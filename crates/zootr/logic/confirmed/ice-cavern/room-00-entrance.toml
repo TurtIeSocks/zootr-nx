@@ -1,0 +1,13 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 0
+name = "Entrance"
+
+# Red ice here holds only pots, never the way in.
+[[link]]
+to = 1
+needs = "always"
+via = "walk"
+why = "the way through is open: the red ice nearby holds pots, not the path"
+evidence = [
+    "playtest 2026-11-24, the maintainer: the entrance isn't blocked by red ice, a few pots are in it",
+]
