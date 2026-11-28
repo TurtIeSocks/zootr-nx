@@ -18,7 +18,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Params, Romfs, Value};
 
 use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
 use crate::chest_levels;
@@ -33,6 +33,22 @@ struct Opening {
     event: String,
     flow: String,
     entry: String,
+    /// How a scene opens it when not by a transition to `event`: the call
+    /// `entry` makes into its get, by entry and params.
+    call: Option<(String, Params)>,
+}
+
+/// The call `entry` of chest flow `f` makes into its get, `Success_`.
+fn get_call(f: &Flowchart, entry: &str) -> Result<(String, Params)> {
+    let call = (runs_of(f, entry)?.into_iter()).find_map(|e| match &f.events[e as usize].kind {
+        EventKind::SubFlow {
+            entry_point,
+            params,
+            ..
+        } if *entry_point == **flow::SUCCESS_ => Some((entry_point.clone(), params.clone())),
+        _ => None,
+    });
+    call.with_context(|| format!("{entry} never calls {}", flow::SUCCESS_.get()))
 }
 
 /// Each size's [`Opening`], in [`Size::ALL`] order.
@@ -47,8 +63,20 @@ fn openings(romfs: &Romfs, runs: &BTreeMap<String, Runs>) -> Result<Openings> {
         let Some((flow, Some(entry))) = runs.get(&event) else {
             bail!("{event} runs no entry");
         };
+        // No scene transitions to the small chest's event: it's an in-game
+        // event, and one started from a scene ends at once. Scenes call
+        // into its flow instead (the Hyrule Field note chest).
+        let call = match size {
+            Size::Small => Some(get_call(&flows::timeline(romfs, flow)?, entry)?),
+            Size::Big | Size::Boss => None,
+        };
         let (flow, entry) = (flow.clone(), entry.clone());
-        Ok(Opening { event, flow, entry })
+        Ok(Opening {
+            event,
+            flow,
+            entry,
+            call,
+        })
     };
     Ok([
         opening(Size::Small)?,
@@ -283,7 +311,7 @@ impl Ref {
     /// Whether it opens a chest the way `opening` does.
     fn opens(&self, opening: &Opening) -> bool {
         match self {
-            Ref::Event(e) => *e == opening.event,
+            Ref::Event(e) => opening.call.is_none() && *e == opening.event,
             Ref::Flow(f) => *f == opening.flow,
         }
     }
@@ -370,6 +398,18 @@ fn point(
 ) -> Result<()> {
     for (e, r) in refs_in(f, openings, events) {
         match (&mut f.events[e as usize].kind, r) {
+            (kind @ EventKind::Action { .. }, Ref::Event(_)) if opening.call.is_some() => {
+                let EventKind::Action { next, .. } = *kind else {
+                    unreachable!()
+                };
+                let (entry_point, params) = opening.call.clone().unwrap();
+                *kind = EventKind::SubFlow {
+                    next,
+                    params,
+                    flowchart: opening.flow.clone(),
+                    entry_point,
+                };
+            }
             (EventKind::Action { params, .. }, Ref::Event(_)) => {
                 flows::set(params, flow::EVENT_NAME, flows::string(&opening.event))?;
             }
