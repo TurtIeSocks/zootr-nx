@@ -212,15 +212,19 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::inventory::{Pouch, section};
     use crate::known::item;
     use crate::progress::{self, StepEvent};
-    use crate::rules::{Book, Ctx};
+    use crate::rules::{Book, Ctx, vocab};
     use crate::settings::{
-        CHESTS, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS, NPC_GIFTS,
+        BOMBCHUS, CHESTS, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS, NPC_GIFTS,
         PROGRESSIVE, SONGS, Settings,
     };
     use crate::shuffle::{Fixed, deal};
+    use crate::starting::{self, Start};
+    use crate::world::Era;
     use crate::{ice_traps, key_tints, keys};
+    use ounce_formats::Romfs;
 
     /// Seeds each settings case must fill.
     const SEEDS: u64 = 200;
@@ -275,6 +279,88 @@ mod tests {
             failed.len(),
             failed.join("\n")
         );
+    }
+
+    /// Starting words whose rule word is spelled otherwise: the item logic
+    /// asks for when Link holds the starting one.
+    const RULE_WORDS: &[(&str, &str)] = &[
+        ("magic-beans", "magic-bean"),
+        ("gold-skulltula-tokens", "gold-skulltula-token"),
+        ("deku-shield", "deku-shield-chest"),
+        ("hylian-shield", "hylian-shield-chest"),
+        ("bottle-1", "bottle"),
+        ("bottle-2", "bottle"),
+        ("bottle-3", "bottle"),
+        ("bottle-4", "bottle"),
+        ("bottle-5", "bottle"),
+        ("deku-sticks", "stick-bag"),
+    ];
+
+    /// The rule word for starting word `word`, when logic asks for it.
+    fn rule_word(word: &str) -> Option<&str> {
+        let spelled = RULE_WORDS.iter().find(|(w, _)| *w == word);
+        let rule = spelled.map_or(word, |(_, r)| r);
+        vocab::ITEMS.iter().any(|(w, _)| *w == rule).then_some(rule)
+    }
+
+    /// A seed's new game starting with `words`, settled to its pouch as
+    /// `generate` does, on the Randomizer favorite plus `settings`.
+    fn starting_with(romfs: &Romfs, words: &[&str], settings: Settings) -> NewGame {
+        let start = serde_json::to_value(Start::of(words)).unwrap();
+        let mut settings = crate::settings::favorites::randomizer_and(settings);
+        settings.insert(starting::SETTING.into(), start);
+        let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let pouch = Pouch::load(romfs).unwrap().seeded(&new_game);
+        new_game.settle_start(&pouch);
+        new_game
+    }
+
+    /// Whether logic's start for `new_game` meets rule `text`.
+    fn starts_meeting(book: &Book, new_game: &NewGame, text: &str) -> bool {
+        let need = book.resolve(text, &Ctx::new(new_game)).unwrap();
+        need.met(&start(new_game), Era::Adult)
+    }
+
+    #[test]
+    fn every_starting_item_meets_the_rule_word_for_it() {
+        needs_names!();
+        let Some(romfs) = dev_dump() else { return };
+        let book = Book::load().unwrap();
+        let mut failed = Vec::new();
+        for progressive in [true, false] {
+            for (word, actor) in starting::WORDS {
+                let barred = section(actor).is_some_and(|s| starting::BARRED.contains(&s));
+                // Kept only beside a cap: its own test below.
+                let capped = *word == "bombchus";
+                let Some(rule) = rule_word(word).filter(|_| !barred && !capped) else {
+                    continue;
+                };
+                let settings = Settings::from([
+                    (PROGRESSIVE.into(), progressive.into()),
+                    // So a starting Bombchu Bag stays in the seed.
+                    (BOMBCHUS.into(), "bag".into()),
+                ]);
+                let new_game = starting_with(&romfs, &[word], settings);
+                let id = vocab::id(&format!("item:{rule}")).unwrap();
+                if !starts_meeting(&book, &new_game, &id) {
+                    failed.push(format!("{word} (item:{rule}, progressive {progressive})"));
+                }
+            }
+        }
+        assert!(failed.is_empty(), "logic misses:\n{}", failed.join("\n"));
+    }
+
+    #[test]
+    fn starting_bombchus_are_bombchus_once_something_caps_them() {
+        needs_names!();
+        let Some(romfs) = dev_dump() else { return };
+        let book = Book::load().unwrap();
+        let chus = |words: &[&str]| {
+            let settings = Settings::from([(BOMBCHUS.into(), "bomb-bag".into())]);
+            starts_meeting(&book, &starting_with(&romfs, words, settings), "bombchus")
+        };
+        assert!(chus(&["bomb-bag", "bombchus"]));
+        assert!(!chus(&["bomb-bag"]));
     }
 
     #[test]

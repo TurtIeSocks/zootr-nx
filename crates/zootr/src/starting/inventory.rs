@@ -153,7 +153,10 @@ pub const BARRED: [Section; 2] = [Section::Stones, Section::Medallions];
 /// (`progressive::LINES`) name theirs too.
 const DROPS: &[(&Name, &Name)] = &[
     (actor::WEAPON_SWORD_KOKIRI, item::SWORD_KOKIRI),
+    (actor::WEAPON_SWORD_GIANT, item::SWORD_GIANT),
+    (actor::WEAPON_SWORD_BIGGORON, item::SWORD_BIGGORON),
     (actor::WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU),
+    (actor::WEAPON_SHIELD_HYLIAN, actor::T_BOX_SHIELD_HYLIAN),
     (actor::WEAPON_SHIELD_MIRROR, item::SHIELD_MIRROR),
     (actor::ARMOR_GLASS_TRUTH, item::GLASS_TRUTH),
     (actor::ARMOR_ADULT_HEAVY_BOOT, item::HEAVY_BOOT),

@@ -18,6 +18,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("bolero-of-fire", item::MELODY_FIRE_BOLERO),
     ("bomb-bag", item::BOMB_BAG_SMALL),
     ("bombchu-bag", crate::bombchu_bags::SMALL),
+    ("bombchus", item::BOMBCHU),
     ("bombchus-large", item::BOMBCHU_BUNDLE_LARGE),
     ("bombchus-medium", item::BOMBCHU_BUNDLE_MEDIUM),
     ("bombchus-small", item::BOMBCHU_BUNDLE_SMALL),
