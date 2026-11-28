@@ -132,7 +132,10 @@ impl Tracker {
             if let Some(name) = name {
                 return Some(named(name));
             }
-            let key = gd.has_key(spot.hash).then_some(Flag::Key(spot.hash));
+            // A silver rupee spot's copy takes its rupee's key under its own
+            // hash in the seed's GameData, which the dump's lacks.
+            let silver = spot.holder == crate::known::actor::OBJ_RUPEE_TOKEN_SILVER.get();
+            let key = (gd.has_key(spot.hash) || silver).then_some(Flag::Key(spot.hash));
             chests(spot.hash).map(Flag::Bool).or(key)
         };
         let flags = spots

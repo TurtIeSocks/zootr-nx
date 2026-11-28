@@ -273,9 +273,11 @@ impl KeyModes {
 }
 
 /// Whether `item` is a ring, small key or boss key copy, the Fortress key
-/// copy, or a map or compass copy, which the hook credits as Link gets it.
+/// copy, a map or compass copy, or a silver rupee or pouch copy, which the
+/// hook credits as Link gets it.
 pub fn is_shuffled(item: &str) -> bool {
-    RINGS.iter().any(|s| s == item)
+    crate::silver::is_copy(item)
+        || RINGS.iter().any(|s| s == item)
         || BOSSES.iter().any(|s| s == item)
         || item == key_tints::fortress()
         || map_copies::is_copy(item)
@@ -317,15 +319,28 @@ pub fn deal_copies(items: &mut [&str], modes: &KeyModes, placed: &[&str]) -> Res
     if items.is_empty() {
         return Ok(());
     }
+    let keys = modes.dealt().into_iter().chain(modes.fortress_dealt());
+    swap_in(items, keys, placed, "key chests for the dungeons' keys")
+}
+
+/// Each of `copies` takes the place of one of `items`' Red Rupees
+/// (`INSTEAD`), but for those `placed` already holds. `what` names the
+/// checks that brought the rupees, for the error when too few did.
+pub fn swap_in(
+    items: &mut [&str],
+    copies: impl IntoIterator<Item = &'static str>,
+    placed: &[&str],
+    what: &str,
+) -> Result<()> {
     let mut placed = placed.to_vec();
-    for key in modes.dealt().into_iter().chain(modes.fortress_dealt()) {
-        if let Some(i) = placed.iter().position(|p| *p == key) {
+    for copy in copies {
+        if let Some(i) = placed.iter().position(|p| *p == copy) {
             placed.swap_remove(i);
             continue;
         }
         let rupee = items.iter().position(|i| *INSTEAD == **i);
-        let rupee = rupee.context("too few key chests for the dungeons' keys")?;
-        items[rupee] = key;
+        let rupee = rupee.with_context(|| format!("too few {what}"))?;
+        items[rupee] = copy;
     }
     Ok(())
 }
@@ -375,6 +390,9 @@ pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -
     if let Some(name) = map_copies::copy_name(actor, &area) {
         return Some(name);
     }
+    if let Some(name) = crate::silver::items::english_name(actor) {
+        return Some(name);
+    }
     let (dungeon, english) = key_tints::english_name(actor, modes)?;
     Some(english.replace("{}", &area(dungeon.name)))
 }
@@ -413,10 +431,10 @@ pub fn is_key(item: &str) -> bool {
     is_dungeon_key(item) || item.starts_with(FORTRESS_KEY)
 }
 
-/// What `check` brings to the pool: its item, `INSTEAD` for a key, or for
-/// a map or compass its dungeon's copy.
+/// What `check` brings to the pool: its item, `INSTEAD` for a key or a
+/// silver rupee, or for a map or compass its dungeon's copy.
 pub fn pooled(check: &ItemCheck) -> &str {
-    match is_key(&check.item) {
+    match is_key(&check.item) || crate::silver::is_copy(&check.item) {
         true => INSTEAD,
         false => map_copies::pooled(check).unwrap_or(&check.item),
     }

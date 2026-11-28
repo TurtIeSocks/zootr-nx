@@ -96,7 +96,11 @@ impl RoomPlaces {
     /// The room of a live dungeon `from` an exit to `to`'s spot `start`
     /// leaves from, as its room file places it.
     pub fn exit_room(&self, from: &str, to: &str, start: &str) -> Option<u32> {
-        self.dungeons.get(from)?.exits.get(&spot(to, start)).copied()
+        self.dungeons
+            .get(from)?
+            .exits
+            .get(&spot(to, start))
+            .copied()
     }
 
     /// Where an exit to `to`'s spot `start` lands.

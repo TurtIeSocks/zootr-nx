@@ -182,6 +182,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     // shows no child way to it.
     ("chests", Later(CHECK_KINDS)),
     ("shuffle-dungeon-entrances", Later(RULES)),
+    // The world deals no silver rupees yet: they wait with the keys.
+    ("silver-rupees", Later(KEYS)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),

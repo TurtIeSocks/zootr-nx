@@ -251,7 +251,7 @@ mod tests {
     }
 
     /// Every check the export deals has a name, and every name is a dealt
-    /// check starting with its area's prefix.
+    /// check (or a silver rupee spot) starting with its area's prefix.
     #[test]
     fn names_and_dealt_checks_match_one_to_one() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -259,9 +259,14 @@ mod tests {
         };
         let names = parse(FILES).unwrap();
         let checks = crate::ap::export::checks(&romfs).unwrap();
-        let areas: BTreeMap<u64, &str> = (checks.iter())
+        let mut areas: BTreeMap<u64, &str> = (checks.iter())
             .map(|c| (c.hash, crate::ap::names::area(&c.area).unwrap()))
             .collect();
+        // The silver rupee spots are named, but Archipelago holds the
+        // setting that deals them, so its export has none.
+        for (map, _, spot) in crate::silver::spots(&romfs).unwrap() {
+            areas.insert(spot, crate::ap::names::area(map).unwrap());
+        }
         let mut wrong: Vec<String> = (checks.iter())
             .filter(|c| !names.contains_key(&c.hash))
             .map(|c| format!("{} in {} has no name", c.hash, c.area))

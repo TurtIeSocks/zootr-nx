@@ -196,10 +196,14 @@ impl Build<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use crate::known::map;
     use crate::logic::World;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::NewGame;
+    use crate::settings::SilverRupees;
+    use crate::silver::PUZZLES;
     use crate::world::Era;
 
     #[test]
@@ -237,5 +241,52 @@ mod tests {
                 spot.need
             );
         }
+    }
+
+    /// A check behind a puzzle's door asks for its rupees once they move,
+    /// and for nothing more while they lie in their room: Sheik in the Ice
+    /// Cavern, by hash, and the Shadow Temple's Falling Spikes Room, by
+    /// room.
+    #[test]
+    fn a_check_behind_a_puzzle_asks_for_its_rupees_once_they_move() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let asks = |mode: SilverRupees| {
+            let new_game = NewGame {
+                silver_rupees: mode,
+                on: [crate::settings::NPC_GIFTS, crate::settings::SONGS]
+                    .map(str::to_owned)
+                    .into(),
+                ..Default::default()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let need_of = |hash: u64| {
+                let spot = world.locations.iter().find(|l| l.hash == hash);
+                let mut items = BTreeSet::new();
+                spot.unwrap_or_else(|| panic!("no {hash}"))
+                    .need
+                    .items(&mut items);
+                items
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect::<BTreeSet<_>>()
+            };
+            let in_room = |p: &crate::silver::Puzzle| {
+                let behind =
+                    |c: &&crate::checks::ItemCheck| p.behind(c) && !p.checks.contains(&c.hash);
+                checks.iter().find(behind).unwrap().hash
+            };
+            let (sheik, spikes) = (&PUZZLES[2], &PUZZLES[4]);
+            (need_of(sheik.checks[0]), need_of(in_room(spikes)))
+        };
+        let (sheik, spikes) = asks(SilverRupees::Shuffled);
+        assert!(sheik.contains(&crate::silver::rupee(3)), "{sheik:?}");
+        assert!(spikes.contains(&crate::silver::rupee(5)), "{spikes:?}");
+        let (sheik, spikes) = asks(SilverRupees::Vanilla);
+        let any = |s: &BTreeSet<String>| s.iter().any(|i| crate::silver::is_copy(i));
+        assert!(!any(&sheik) && !any(&spikes));
     }
 }

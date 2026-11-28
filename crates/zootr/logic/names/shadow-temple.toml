@@ -143,3 +143,26 @@
 # The boss.
 9112680507839779871 = "Shadow Temple B4 Bongo Bongo"
 17599164808183510748 = "Shadow Temple B4 Bongo Bongo Heart"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Spinning Blade Room: silver rupee spots, by their copy's hash.
+2850450893519770284 = "Shadow Temple Spinning Blade Room Silver Rupee 1"
+4964344691950072318 = "Shadow Temple Spinning Blade Room Silver Rupee 2"
+7807123596027219932 = "Shadow Temple Spinning Blade Room Silver Rupee 3"
+7556182441656545554 = "Shadow Temple Spinning Blade Room Silver Rupee 4"
+14159582187998025846 = "Shadow Temple Spinning Blade Room Silver Rupee 5"
+
+# Falling Spikes Room: silver rupee spots, by their copy's hash.
+9781806565198796534 = "Shadow Temple Falling Spikes Room Silver Rupee 1"
+15246562531776017842 = "Shadow Temple Falling Spikes Room Silver Rupee 2"
+3606495838644278433 = "Shadow Temple Falling Spikes Room Silver Rupee 3"
+15023570484292256082 = "Shadow Temple Falling Spikes Room Silver Rupee 4"
+2782074794930041165 = "Shadow Temple Falling Spikes Room Silver Rupee 5"
+
+# Invisible Spikes: silver rupee spots, by their copy's hash.
+6358261996912177550 = "Shadow Temple Invisible Spikes Silver Rupee 1"
+14922998410944387455 = "Shadow Temple Invisible Spikes Silver Rupee 2"
+11857371665618878460 = "Shadow Temple Invisible Spikes Silver Rupee 3"
+5026023670281609359 = "Shadow Temple Invisible Spikes Silver Rupee 4"
+14186808753390508560 = "Shadow Temple Invisible Spikes Silver Rupee 5"

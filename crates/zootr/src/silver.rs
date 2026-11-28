@@ -15,7 +15,8 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
-use crate::checks::{GYAML, ItemCheck, hash_of};
+use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
+use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::names::pretty;
 use crate::rules::Need;
@@ -25,6 +26,8 @@ use crate::standins::{self, Tables, actor_path};
 use crate::sweep::spot::slug;
 
 mod graph;
+pub mod items;
+mod look;
 
 /// Rupees a puzzle's door asks for.
 pub const PER_PUZZLE: usize = 5;
@@ -80,7 +83,7 @@ impl Puzzle {
 }
 
 /// The maps with silver rupee puzzles.
-const MAPS: [&Name; 6] = [
+pub(crate) const MAPS: [&Name; 6] = [
     map::BOTTOM_OF_THE_WELL,
     map::ICE_CAVERN,
     map::SHADOW_TEMPLE,
@@ -149,12 +152,48 @@ pub fn marker(nn: usize, k: usize) -> String {
 
 /// The copy logic counts for puzzle `nn`'s door: one of its five rupees.
 pub fn rupee(nn: usize) -> String {
-    format!("RandoSilverRupee{nn:02}")
+    format!("{MADE}{RUPEE}{nn:02}")
 }
 
 /// The pouch holding all of puzzle `nn`'s rupees at once.
 pub fn pouch(nn: usize) -> String {
-    format!("RandoSilverPouch{nn:02}")
+    format!("{MADE}{POUCH}{nn:02}")
+}
+
+const RUPEE: &str = "SilverRupee";
+const POUCH: &str = "SilverPouch";
+
+/// The puzzle whose rupee or pouch copy `item` is, by its number, and
+/// whether it's the pouch.
+pub fn copy_of(item: &str) -> Option<(usize, bool)> {
+    let rest = item.strip_prefix(MADE)?;
+    let (pouch, nn) = match rest.strip_prefix(RUPEE) {
+        Some(nn) => (false, nn),
+        None => (true, rest.strip_prefix(POUCH)?),
+    };
+    let two = nn.len() == 2 && nn.bytes().all(|b| b.is_ascii_digit());
+    let nn: usize = nn.parse().ok().filter(|_| two)?;
+    (1..=PUZZLES.len()).contains(&nn).then_some((nn, pouch))
+}
+
+/// The copies `mode` deals: five rupees a puzzle, or one pouch.
+pub fn dealt(mode: SilverRupees) -> Vec<&'static str> {
+    static RUPEES: LazyLock<Vec<String>> = LazyLock::new(|| {
+        (numbered().flat_map(|(nn, _)| std::iter::repeat_n(rupee(nn), PER_PUZZLE))).collect()
+    });
+    static POUCHES: LazyLock<Vec<String>> =
+        LazyLock::new(|| numbered().map(|(nn, _)| pouch(nn)).collect());
+    let copies: &[String] = match mode {
+        SilverRupees::Vanilla => &[],
+        SilverRupees::Shuffled => &RUPEES,
+        SilverRupees::Pouches => &POUCHES,
+    };
+    copies.iter().map(String::as_str).collect()
+}
+
+/// Whether `item` is a silver rupee or pouch copy.
+pub fn is_copy(item: &str) -> bool {
+    copy_of(item).is_some()
 }
 
 /// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
@@ -205,6 +244,70 @@ pub fn ints(mode: SilverRupees) -> Vec<(String, i64)> {
     ints
 }
 
+/// Each rupee a counter in `list` (a map's actors) links, with its
+/// puzzle's number and its own (1 to 5) among the counter's links.
+pub fn linked(list: &[Byml]) -> Result<Vec<(usize, usize, u64)>> {
+    let mut out = Vec::new();
+    for (nn, puzzle) in numbered() {
+        let Some(counter) = list.iter().find(|a| hash_of(a) == Some(puzzle.counter)) else {
+            continue;
+        };
+        let rupees = references(counter);
+        let n = rupees.len();
+        ensure!(n == PER_PUZZLE, "{} links {n} rupees", puzzle.slug);
+        out.extend((1..).zip(rupees).map(|(k, hash)| (nn, k, hash)));
+    }
+    Ok(out)
+}
+
+/// The check at a linked rupee's spot, from `check`, the rupee's own: its
+/// copy's hash, holding its puzzle's rupee copy. `None` for a rupee no
+/// counter in its map links.
+pub fn spot_check(mut check: ItemCheck, linked: &[(usize, usize, u64)]) -> Option<ItemCheck> {
+    let (nn, ..) = linked.iter().find(|(.., h)| *h == check.hash)?;
+    check.hash = spot_hash(check.hash);
+    check.item = rupee(*nn);
+    Some(check)
+}
+
+/// Each linked rupee's placement hash with its spot copy's, when `mode`
+/// moves them: the copy takes the rupee's GameData key, so it's taken once.
+pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
+    if !mode.moved() {
+        return Ok(Vec::new());
+    }
+    Ok(spots(romfs)?
+        .into_iter()
+        .map(|(_, h, spot)| (h, spot))
+        .collect())
+}
+
+/// Each linked rupee, all 85: its map, its placement hash and its spot
+/// copy's.
+pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
+    let mut out = Vec::new();
+    for map in MAPS.iter().map(|m| m.get()) {
+        let doc = load_banc(romfs, &static_banc(map))?;
+        let list = crate::checks::actors(&doc.root)?;
+        out.extend(
+            linked(list)?
+                .into_iter()
+                .map(|(.., h)| (map, h, spot_hash(h))),
+        );
+    }
+    ensure!(
+        out.len() == PUZZLES.len() * PER_PUZZLE,
+        "{} linked rupees",
+        out.len()
+    );
+    Ok(out)
+}
+
+/// The Banc file of `map`'s placements that hold its counters.
+pub(crate) fn static_banc(map: &str) -> String {
+    format!("Banc/{map}/{map}_Static.bcett.byml.zs")
+}
+
 /// Makes each rupee a counter in `root` (a map's doc) links its marker,
 /// and copies it to its spot as the check there. Whether the map changed.
 pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
@@ -215,22 +318,14 @@ pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
         return Ok(false);
     };
     let mut spots = Vec::new();
-    for (nn, puzzle) in numbered() {
-        let Some(counter) = list.iter().find(|a| hash_of(a) == Some(puzzle.counter)) else {
-            continue;
-        };
-        let rupees = references(counter);
-        let n = rupees.len();
-        ensure!(n == PER_PUZZLE, "{} links {n} rupees", puzzle.name);
-        for (k, hash) in (1..).zip(rupees) {
-            let rupee = (list.iter_mut().find(|a| hash_of(a) == Some(hash)))
-                .with_context(|| format!("{}'s rupee {hash} isn't in its map", puzzle.name))?;
-            let mut spot = rupee.clone();
-            rehash(&mut spot, spot_hash(hash))?;
-            spots.push(spot);
-            let name = Byml::String(marker(nn, k).into());
-            rupee.as_mut_map()?.insert(GYAML.into(), name);
-        }
+    for (nn, k, hash) in linked(list)? {
+        let rupee = (list.iter_mut().find(|a| hash_of(a) == Some(hash)))
+            .with_context(|| format!("puzzle {nn:02}'s rupee {hash} isn't in its map"))?;
+        let mut spot = rupee.clone();
+        rehash(&mut spot, spot_hash(hash))?;
+        spots.push(spot);
+        let name = Byml::String(marker(nn, k).into());
+        rupee.as_mut_map()?.insert(GYAML.into(), name);
     }
     let placed = !spots.is_empty();
     list.extend(spots);
@@ -277,8 +372,14 @@ pub fn write(
     let mut marking = None;
     for name in [rupee, actor::OBJ_RUPEE_SILVER.get()] {
         let pack = ActorPack::load(romfs, name)?;
-        ensure!(pack.raw(&path) == Some(vanilla), "{name}'s graph isn't the rupee's");
-        let bytes = pack.writer().with_file(path.as_str(), edited.clone()).to_binary();
+        ensure!(
+            pack.raw(&path) == Some(vanilla),
+            "{name}'s graph isn't the rupee's"
+        );
+        let bytes = pack
+            .writer()
+            .with_file(path.as_str(), edited.clone())
+            .to_binary();
         builder.write(&pack_file(name), &bytes)?;
         if name == rupee {
             marking = Some(ActorPack::from_bytes(name, bytes)?);
@@ -303,7 +404,10 @@ pub fn write(
 
 /// The rupee's one root graph.
 fn graph_path(pack: &ActorPack) -> Result<String> {
-    let mut roots = pack.files().into_iter().filter(|f| f.ends_with(".root.ainb"));
+    let mut roots = pack
+        .files()
+        .into_iter()
+        .filter(|f| f.ends_with(".root.ainb"));
     match (roots.next(), roots.next()) {
         (Some(root), None) => Ok(root),
         _ => bail!("the rupee hasn't exactly one root graph"),
@@ -313,7 +417,7 @@ fn graph_path(pack: &ActorPack) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{TRANSLATE, load_banc};
+    use crate::checks::TRANSLATE;
     use crate::game::dev_dump;
     use crate::known::map;
 
@@ -321,27 +425,42 @@ mod tests {
     fn the_table_numbers_17_puzzles_in_a_fixed_order() {
         assert_eq!(PUZZLES.len(), 17);
         let (first, last) = (&PUZZLES[0], &PUZZLES[16]);
-        assert_eq!((first.counter, first.map), (16625183292448018016, map::BOTTOM_OF_THE_WELL.get()));
+        assert_eq!(
+            (first.counter, first.map),
+            (16625183292448018016, map::BOTTOM_OF_THE_WELL.get())
+        );
         assert_eq!(first.slug, "bottom-of-the-well-basement");
         assert_eq!(last.counter, 1049310672076278794);
         assert_eq!(last.slug, "inside-ganon-castle-spirit-trial-armos-room");
-        assert_eq!(by_slug("gerudo-training-ground-boulder-room-wolfos-door").unwrap().0, 10);
+        assert_eq!(
+            by_slug("gerudo-training-ground-boulder-room-wolfos-door")
+                .unwrap()
+                .0,
+            10
+        );
         assert!(by_slug("fake-temple-basement").is_none());
     }
 
     #[test]
     fn a_dungeon_or_counter_the_table_cant_place_is_refused() {
         let entry = |dungeon: &str, counter: u64| {
-            format!("[[dungeon]]\nname = \"{dungeon}\"\n[[dungeon.puzzle]]\nname = \"Fake Room\"\ncounter = {counter}\nrooms = []\nchecks = []\n")
+            format!(
+                "[[dungeon]]\nname = \"{dungeon}\"\n[[dungeon.puzzle]]\nname = \"Fake Room\"\ncounter = {counter}\nrooms = []\nchecks = []\n"
+            )
         };
         assert!(load(&entry("fake-temple", 1)).is_err());
         assert!(load(&(entry("ice-cavern", 1).repeat(2))).is_err());
-        assert_eq!(load(&entry("ice-cavern", 1)).unwrap()[0].slug, "ice-cavern-fake-room");
+        assert_eq!(
+            load(&entry("ice-cavern", 1)).unwrap()[0].slug,
+            "ice-cavern-fake-room"
+        );
     }
 
     #[test]
     fn a_check_is_behind_a_puzzle_by_its_room_or_its_hash() {
-        let core = by_slug("inside-ganon-castle-forest-trial-fan-room").unwrap().1;
+        let core = by_slug("inside-ganon-castle-forest-trial-fan-room")
+            .unwrap()
+            .1;
         let check = |area: &str, room, hash| ItemCheck {
             area: area.into(),
             room,
@@ -362,12 +481,34 @@ mod tests {
             return;
         };
         for (nn, puzzle) in numbered() {
-            let path = format!("Banc/{0}/{0}_Static.bcett.byml.zs", puzzle.map);
+            let path = static_banc(puzzle.map);
             let doc = load_banc(&romfs, &path).unwrap();
             let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();
             let counter = list.iter().find(|a| hash_of(a) == Some(puzzle.counter));
-            let counter = counter.unwrap_or_else(|| panic!("{nn:02} {} isn't in {path}", puzzle.slug));
-            assert_eq!(references(counter).len(), PER_PUZZLE, "{nn:02} {}", puzzle.slug);
+            let counter =
+                counter.unwrap_or_else(|| panic!("{nn:02} {} isn't in {path}", puzzle.slug));
+            assert_eq!(
+                references(counter).len(),
+                PER_PUZZLE,
+                "{nn:02} {}",
+                puzzle.slug
+            );
+        }
+    }
+
+    #[test]
+    fn a_copy_names_its_puzzle_and_nothing_else_reads_as_one() {
+        needs_names!();
+        assert_eq!(rupee(3), "Item_Rando_SilverRupee03");
+        assert_eq!(copy_of(&rupee(3)), Some((3, false)));
+        assert_eq!(copy_of(&pouch(17)), Some((17, true)));
+        for other in [
+            "Item_Rando_SilverRupee18",
+            "Item_Rando_SilverRupee003",
+            "Item_Rando_KeyRing01",
+            actor::OBJ_RUPEE_TOKEN_SILVER.get(),
+        ] {
+            assert!(!is_copy(other), "{other}");
         }
     }
 
@@ -395,6 +536,10 @@ mod tests {
         let counter = PUZZLES[0].counter;
         let before = find(&doc, counter).unwrap();
         let rupees = references(&before);
+        let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();
+        let linked = linked(list).unwrap();
+        assert_eq!(linked.len(), PER_PUZZLE);
+        assert!(linked.iter().all(|(nn, ..)| *nn == 1));
         assert!(place(&mut doc.root, SilverRupees::Shuffled).unwrap());
 
         assert_eq!(find(&doc, counter).unwrap(), before);
@@ -404,7 +549,10 @@ mod tests {
             assert_eq!(marker[GYAML].as_string().unwrap(), &super::marker(1, k));
             let spot = find(&doc, spot_hash(hash)).unwrap();
             let spot = spot.as_map().unwrap();
-            assert_eq!(spot[GYAML].as_string().unwrap(), actor::OBJ_RUPEE_TOKEN_SILVER.get());
+            assert_eq!(
+                spot[GYAML].as_string().unwrap(),
+                actor::OBJ_RUPEE_TOKEN_SILVER.get()
+            );
             assert_eq!(spot[TRANSLATE], marker[TRANSLATE]);
         }
     }

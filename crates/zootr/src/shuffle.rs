@@ -311,6 +311,10 @@ impl<'a> Dealer<'a, '_> {
         bottles.apply(&mut items, cow, placed.iter().map(|p| p.item))?;
         let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
         keys::deal_copies(&mut items, &new_game.key_modes(), &fixed)?;
+        if !items.is_empty() {
+            let silver = crate::silver::dealt(new_game.silver_rupees);
+            keys::swap_in(&mut items, silver, &fixed, "silver rupee spots")?;
+        }
         Ok((started, items))
     }
 }

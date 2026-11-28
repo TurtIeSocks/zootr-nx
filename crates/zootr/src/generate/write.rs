@@ -346,7 +346,8 @@ fn write_text(
     }
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
-    let mut copies = vec![key_lines, foreign::captions(&new_game.foreign)];
+    let silver = crate::silver::items::captions(new_game.silver_rupees)?;
+    let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
     if new_game.shop_slots > 0 {
         copies.push(shops::captions(romfs, shelves)?);
     }
@@ -519,6 +520,8 @@ impl<'a> Parts<'a> {
                 .filter(|&(of, _)| pickups::variants::canonical(of) == of),
         );
         keyed.extend(trap_chests::keyed(self.drops));
+        // Each silver rupee's spot copy is a pickup taken once, as its rupee.
+        keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
         if new_game.breakables_respawn {
@@ -641,6 +644,7 @@ impl<'a> Parts<'a> {
         if maps_move(new_game) {
             map_copies::write(romfs, builder, tables)?;
         }
+        crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for both: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;
@@ -671,13 +675,14 @@ fn levels(
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// and with maps and compasses moving theirs.
+/// with maps and compasses moving theirs, and its silver rupees'.
 fn sets(new_game: &NewGame) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(BOSS_COPIES, &new_game.key_modes(), fortress);
     if maps_move(new_game) {
         sets.extend(map_copies::sets());
     }
+    sets.extend(crate::silver::items::sets(new_game.silver_rupees));
     sets
 }
 

@@ -29,6 +29,7 @@ mod plan;
 mod poses;
 mod rooms;
 mod shapes;
+mod silver;
 mod text;
 mod uvs;
 mod water;
@@ -424,6 +425,9 @@ pub enum Probe {
         /// The area, by its Archipelago name, like "Water Temple".
         area: String,
     },
+    /// The silver rupee puzzles' spots as names-file lines: each spot's
+    /// check hash and name, numbered west to east, then south to north.
+    Silver,
     /// A map's rooms: its navmesh's faces joined without a locked door,
     /// with the chests and locks in each.
     Rooms {
@@ -607,6 +611,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Map { map } => map::map(romfs, game, &map),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
+        Probe::Silver => silver::names(romfs),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
         Probe::Water {
             map,

@@ -72,7 +72,11 @@ pub(super) fn edited(
         f.set_child(waits, "True", hidden)?;
         f.set_child(waits, "False", gone)?;
 
-        let starts = shared::copy(global, &mut f, field::QUERY_GENERIC_STRING_STARTS_WITH.get())?;
+        let starts = shared::copy(
+            global,
+            &mut f,
+            field::QUERY_GENERIC_STRING_STARTS_WITH.get(),
+        )?;
         f.link(starts, "Input", name, field::ACTOR_FILE_NAME.get())?;
         f.set_input(starts, "Token", &text(&prefix(nn)))?;
         let mine = f.copy_node(&vanilla, select)?;
@@ -103,7 +107,9 @@ fn update_of(f: &File) -> Result<(usize, usize)> {
 
 /// Whether node `n` is a bool selector whose input reads a query.
 fn reads_query(f: &File, n: usize) -> bool {
-    let picks = f.children(n).is_ok_and(|c| c.iter().any(|(p, _)| p == "True"));
+    let picks = f
+        .children(n)
+        .is_ok_and(|c| c.iter().any(|(p, _)| p == "True"));
     picks && f.queries(n).is_ok_and(|q| !q.is_empty())
 }
 
@@ -113,8 +119,8 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::actor;
     use crate::pickups::GLOBAL_AI;
-    use ounce_formats::{ActorPack, pack_file};
     use ounce_formats::ainb::{Graph, check};
+    use ounce_formats::{ActorPack, pack_file};
 
     #[test]
     fn a_marker_waits_below_its_count_and_the_rupee_runs_its_own_update() {
@@ -126,7 +132,9 @@ mod tests {
         let token = ActorPack::load(&romfs, actor::OBJ_RUPEE_TOKEN_SILVER.get()).unwrap();
         let path = super::super::graph_path(&token).unwrap();
         let vanilla = token.raw(&path).unwrap();
-        let compares = romfs.read(&pack_file(field::GAME_DATA_ACTOR.get())).unwrap();
+        let compares = romfs
+            .read(&pack_file(field::GAME_DATA_ACTOR.get()))
+            .unwrap();
         let compares = Sarc::new(&compares).unwrap();
         let bytes = edited(&global, &compares, vanilla, 2).unwrap();
         check(&bytes).unwrap();
