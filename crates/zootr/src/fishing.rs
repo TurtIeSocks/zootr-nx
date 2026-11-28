@@ -33,10 +33,14 @@ const TUNE: [(&str, f32); 19] = [
     ("BiteLureFrameBig", 600.0),
     ("BiteLureFrameRndMargin", 0.0),
     ("BiteLureFrameRndMarginBig", 0.0),
-    // The fight: tired from the first frame, and for good.
-    ("FirstStaminaTimeSmall", 1.0),
-    ("FirstStaminaTimeBig", 1.0),
-    ("StaminaTimeMin", 1.0),
+    // The fight: no stamina, so tired from the hook on, and for good. A
+    // hooked fish starts with FirstStaminaTime (no less than
+    // StaminaTimeMin) and fights while it's above 0. It only drains while
+    // the rod is tilted the way the fish swims, which a fish out in the
+    // middle of the pond never allowed: at 1 it fought forever.
+    ("FirstStaminaTimeSmall", 0.0),
+    ("FirstStaminaTimeBig", 0.0),
+    ("StaminaTimeMin", 0.0),
     ("FirstOutOfStaminaFrameSmall", 36000.0),
     ("FirstOutOfStaminaFrameBig", 36000.0),
     ("OutOfStaminaTimeMax", 36000.0),
@@ -125,7 +129,7 @@ mod tests {
             .as_array()
             .unwrap()[0];
         let stamina = stamina.as_map().unwrap();
-        assert_eq!(stamina["FirstStaminaTimeSmall"], Byml::Float(1.0));
+        assert_eq!(stamina["FirstStaminaTimeSmall"], Byml::Float(0.0));
         assert_eq!(stamina["StaminaTimeReductionSmall"], Byml::Float(120.0));
     }
 
