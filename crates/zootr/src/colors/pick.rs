@@ -94,10 +94,67 @@ impl Picked {
     }
 }
 
-/// Random's range: any hue, chroma enough to read as a color, lightness
-/// near the vanilla color's so a part stays readable.
+/// One of Random's families: a hue window in OKLCH degrees, and the
+/// lightness it needs to read as itself.
+struct Family {
+    hue: (f32, f32),
+    floor: f32,
+}
+
+/// Random's families, drawn evenly. A uniform hue drew green or teal a
+/// third of the time and never yellow: the green-to-cyan arc spans about
+/// 120° of the circle, red about 28°, and yellow only exists lighter than
+/// most vanilla parts.
+const FAMILIES: [Family; 8] = [
+    Family {
+        hue: (20.0, 35.0),
+        floor: FLOOR,
+    }, // red
+    Family {
+        hue: (50.0, 65.0),
+        floor: 0.62,
+    }, // orange
+    Family {
+        hue: (100.0, 112.0),
+        floor: 0.82,
+    }, // yellow
+    Family {
+        hue: (130.0, 150.0),
+        floor: FLOOR,
+    }, // green
+    Family {
+        hue: (180.0, 200.0),
+        floor: FLOOR,
+    }, // teal
+    Family {
+        hue: (240.0, 265.0),
+        floor: FLOOR,
+    }, // blue
+    Family {
+        hue: (290.0, 305.0),
+        floor: FLOOR,
+    }, // purple
+    Family {
+        hue: (335.0, 355.0),
+        floor: FLOOR,
+    }, // pink
+];
+
+/// Random's chroma: enough to read as a color.
 const CHROMA: (f32, f32) = (0.08, 0.22);
+/// How far Random's lightness strays from the vanilla color's, so a part
+/// stays readable.
 const LIGHTNESS: f32 = 0.15;
+/// The lightness no family goes below, so a dark part (Goron Tunic,
+/// Hylian Shield) never draws near black.
+const FLOOR: f32 = 0.30;
+/// How far above its floor a family lifted past the vanilla range reaches.
+const LIFT: f32 = 0.10;
+
+/// `t` of the way from `a` to `b`.
+fn lerp((a, b): (f32, f32), t: f32) -> f32 {
+    a + t * (b - a)
+}
 
 /// A color for `palette`, drawn from its own stream: the seed and the
 /// palette's id, so it never moves the shuffle, and the same seed draws
@@ -105,13 +162,18 @@ const LIGHTNESS: f32 = 0.15;
 fn draw(palette: &Palette, seed: u64) -> Color {
     let id = crate::build::fnv1a(palette.id.as_bytes()) as u64;
     let mut rng = Rng::new(seed ^ id.rotate_left(32));
+    let family = &FAMILIES[rng.below(FAMILIES.len() as u64) as usize];
     let mut unit = || rng.below(1 << 24) as f32 / (1 << 24) as f32;
-    let vanilla = oklch::lch(palette.vanilla[0]);
+    let vanilla = oklch::lch(palette.vanilla[0]).l;
     let (h, c, l) = (unit(), unit(), unit());
+    let lightness = (
+        (vanilla - LIGHTNESS).max(family.floor),
+        (vanilla + LIGHTNESS).max(family.floor + LIFT),
+    );
     oklch::color(Lch {
-        l: (vanilla.l + (2.0 * l - 1.0) * LIGHTNESS).clamp(0.1, 0.95),
-        c: CHROMA.0 + c * (CHROMA.1 - CHROMA.0),
-        h,
+        l: lerp(lightness, l).min(0.95),
+        c: lerp(CHROMA, c),
+        h: lerp(family.hue, h) / 360.0,
     })
 }
 
@@ -219,16 +281,40 @@ mod tests {
         assert_eq!(a.keys().collect::<Vec<_>>(), ["kokiri-tunic"]);
     }
 
+    /// Which family a drawn color's hue sits in, its gamut easing allowed.
+    fn family_of(c: Color) -> Option<usize> {
+        let h = oklch::lch(c).h * 360.0;
+        FAMILIES
+            .iter()
+            .position(|f| (f.hue.0 - 3.0..=f.hue.1 + 3.0).contains(&h))
+    }
+
     #[test]
-    fn random_stays_near_the_vanillas_lightness() {
+    fn random_draws_every_family_evenly() {
         let tunic = palette("kokiri-tunic").unwrap();
-        let vanilla = oklch::lch(tunic.vanilla[0]).l;
-        for seed in 0..200 {
-            let l = oklch::lch(draw(tunic, seed)).l;
-            assert!(
-                (l - vanilla).abs() <= LIGHTNESS + 0.02,
-                "seed {seed}: {l} by {vanilla}"
-            );
+        let mut count = [0; FAMILIES.len()];
+        for seed in 0..1600 {
+            let c = draw(tunic, seed);
+            let family = family_of(c).unwrap_or_else(|| panic!("seed {seed}: {c:?}"));
+            count[family] += 1;
+        }
+        // 200 each, give or take chance.
+        assert!(count.iter().all(|&n| (150..=250).contains(&n)), "{count:?}");
+    }
+
+    #[test]
+    fn random_stays_near_the_vanillas_lightness_or_lifts_to_its_floor() {
+        for id in ["kokiri-tunic", "goron-tunic", "hair"] {
+            let pal = palette(id).unwrap();
+            let vanilla = oklch::lch(pal.vanilla[0]).l;
+            for seed in 0..400 {
+                let c = draw(pal, seed);
+                let floor = FAMILIES[family_of(c).unwrap()].floor;
+                let l = oklch::lch(c).l;
+                let lo = (vanilla - LIGHTNESS).max(floor) - 0.02;
+                let hi = (vanilla + LIGHTNESS).max(floor + LIFT) + 0.02;
+                assert!((lo..=hi).contains(&l), "{id} seed {seed}: {l} by {vanilla}");
+            }
         }
     }
 
