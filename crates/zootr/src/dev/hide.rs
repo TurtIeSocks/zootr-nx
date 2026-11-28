@@ -12,10 +12,11 @@ use super::{Dev, Lines, distance};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Hidden};
 
-/// A live actor some placement made, and how far it is from Link.
+/// A live actor, and how far it is from Link. `hash` is its placement's,
+/// None for an actor no placement made (a lure, an effect).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Near {
-    pub hash: u64,
+    pub hash: Option<u64>,
     pub name: String,
     pub at: [f32; 3],
     pub distance: f32,
@@ -31,7 +32,10 @@ impl fmt::Display for Near {
             hidden,
             ..
         } = self;
-        write!(f, "{distance:>6.1} m  {name}  {hash}")?;
+        write!(f, "{distance:>6.1} m  {name}")?;
+        if let Some(hash) = hash {
+            write!(f, "  {hash}")?;
+        }
         match hidden {
             Hidden::Shown => Ok(()),
             Hidden::Ours => f.write_str("  hidden"),
@@ -40,17 +44,17 @@ impl fmt::Display for Near {
     }
 }
 
-/// The actors in `all` a placement made, nearest `link` first.
-fn near(all: Vec<Actor>, link: [f32; 3]) -> Vec<Near> {
+/// The actors in `all` a placement made, or with `unplaced` every one,
+/// nearest `link` first.
+fn near(all: Vec<Actor>, link: [f32; 3], unplaced: bool) -> Vec<Near> {
     let mut found: Vec<Near> = (all.into_iter())
-        .filter_map(|a| {
-            Some(Near {
-                hash: a.hash?,
-                distance: distance(link, a.pos),
-                name: a.name,
-                at: a.pos,
-                hidden: a.hidden,
-            })
+        .filter(|a| unplaced || a.hash.is_some())
+        .map(|a| Near {
+            hash: a.hash,
+            distance: distance(link, a.pos),
+            name: a.name,
+            at: a.pos,
+            hidden: a.hidden,
         })
         .collect();
     found.sort_by(|a, b| a.distance.total_cmp(&b.distance));
@@ -65,10 +69,12 @@ fn picked<'a>(all: &'a [Actor], hashes: &BTreeSet<u64>) -> Vec<&'a Actor> {
 }
 
 impl<M: Memory> Dev<M> {
-    /// The live actors placements made, nearest Link first.
-    pub fn nearby(&self) -> Result<Lines<Near>> {
+    /// The live actors placements made, or with `unplaced` every one,
+    /// nearest Link first.
+    pub fn nearby(&self, unplaced: bool) -> Result<Lines<Near>> {
         let link = self.link()?;
-        Ok(Lines(near(actors::actors(&self.game, self.main)?, link)))
+        let all = actors::actors(&self.game, self.main)?;
+        Ok(Lines(near(all, link, unplaced)))
     }
 
     /// Hide the actors of these placements, or show them again. Says which
@@ -115,12 +121,20 @@ mod tests {
             actor("FakeEffect", 0.5, None),
             actor("Obj_FakeNear", -2.0, Some(2)),
         ];
-        let found = near(all, [0.0; 3]);
-        let named: Vec<_> = found
-            .iter()
-            .map(|n| (n.name.as_str(), n.distance))
-            .collect();
-        assert_eq!(named, [("Obj_FakeNear", 2.0), ("Obj_FakeFar", 9.0)]);
+        let named = |unplaced| {
+            (near(all.clone(), [0.0; 3], unplaced).into_iter())
+                .map(|n| (n.name, n.distance))
+                .collect::<Vec<_>>()
+        };
+        let pair = |name: &str, d| (name.to_string(), d);
+        let placed = [pair("Obj_FakeNear", 2.0), pair("Obj_FakeFar", 9.0)];
+        assert_eq!(named(false), placed);
+        let every = [
+            pair("FakeEffect", 0.5),
+            placed[0].clone(),
+            placed[1].clone(),
+        ];
+        assert_eq!(named(true), every);
     }
 
     #[test]
@@ -138,8 +152,10 @@ mod tests {
 
     #[test]
     fn a_line_says_who_hid_it() {
-        let mut n = near(vec![actor("Obj_FakeA", 3.0, Some(7))], [0.0; 3]).remove(0);
+        let mut n = near(vec![actor("Obj_FakeA", 3.0, Some(7))], [0.0; 3], false).remove(0);
         assert_eq!(n.to_string(), "   3.0 m  Obj_FakeA  7");
+        let effect = near(vec![actor("FakeEffect", 1.0, None)], [0.0; 3], true).remove(0);
+        assert_eq!(effect.to_string(), "   1.0 m  FakeEffect");
         n.hidden = Hidden::Ours;
         assert!(n.to_string().ends_with("  hidden"));
         n.hidden = Hidden::Game;

@@ -238,6 +238,10 @@ pub(super) enum DevCommand {
         /// How many to list.
         #[arg(long, default_value_t = 30)]
         limit: usize,
+        /// Also the actors no placement made (a lure, an effect), with no
+        /// hash.
+        #[arg(long)]
+        unplaced: bool,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,

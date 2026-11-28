@@ -366,8 +366,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             Some(t) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
             None => said(&game.foes(within)?, json)?,
         },
-        DevCommand::Nearby { grep, limit, json } => {
-            let mut near = game.nearby()?;
+        DevCommand::Nearby {
+            grep,
+            limit,
+            unplaced,
+            json,
+        } => {
+            let mut near = game.nearby(unplaced)?;
             if let Some(text) = grep {
                 near.0.retain(|n| n.name.contains(&text));
             }
