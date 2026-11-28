@@ -386,7 +386,7 @@ name = "Claim Check"
 place = "death-mountain-trail-adult"
 era = "adult"
 item = "item:claim-check"
-needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and (setting:gerudo-fortress=freed or longshot or eponas-song) and (explosives or hammer)"
+needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side and (explosives or hammer)"
 
 # The bean seller, past the boulders at the river's mouth.
 [[source]]

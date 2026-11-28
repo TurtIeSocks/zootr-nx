@@ -40,6 +40,93 @@ name = "Desert Colossus platform Skulltula"
 needs = "adult and magic-beans"
 setting = "gold-skulltulas"
 
+# The seven rocks on the Colossus's raised ledge, in each age's map. Only
+# the ride from the colossus's soil reaches the ledge (maintainer,
+# 2026-11-28).
+[[check]]
+hash = 12414690125675705208
+name = "Colossus Ledge Child Rock 1"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 352697202323389437
+name = "Colossus Ledge Child Rock 2"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 15615314528351978483
+name = "Colossus Ledge Child Rock 3"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 17604351797179232812
+name = "Colossus Ledge Child Rock 4"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 18089518693918851857
+name = "Colossus Ledge Child Rock 5"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 16808421367294770117
+name = "Colossus Ledge Child Rock 6"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 2465861655194430312
+name = "Colossus Ledge Child Rock 7"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 9203224707045543681
+name = "Colossus Ledge Adult Rock 1"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 4108432179731449070
+name = "Colossus Ledge Adult Rock 2"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 17813319975073074839
+name = "Colossus Ledge Adult Rock 3"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 14514022023330510682
+name = "Colossus Ledge Adult Rock 4"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 3068749159060442969
+name = "Colossus Ledge Adult Rock 5"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 2046759311695128505
+name = "Colossus Ledge Adult Rock 6"
+needs = "adult and magic-beans"
+setting = "rocks"
+
+[[check]]
+hash = 6141646481426607938
+name = "Colossus Ledge Adult Rock 7"
+needs = "adult and magic-beans"
+setting = "rocks"
+
 # Above the theater, 6 m over the soil beside it.
 [[check]]
 hash = 4335656213162247230

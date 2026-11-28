@@ -251,7 +251,7 @@ needs = "iron-boots and zora-tunic and hookshot"
 [[exit]]
 from = "gerudo-valley-adult"
 to = "gerudo-fortress-adult"
-needs = "setting:gerudo-fortress=freed or longshot or eponas-song"
+needs = "fortress-side"
 
 [[exit]]
 from = "gerudo-fortress-adult"
@@ -282,6 +282,13 @@ needs = "lens"
 from = "desert-colossus-adult"
 to = "haunted-wasteland-adult"
 needs = "lens"
+
+# Requiem brings child Link to the Colossus, but walking the Wasteland
+# back from there is too hard to ask of him (maintainer, 2026-11-28).
+[[exit]]
+from = "desert-colossus-child"
+to = "haunted-wasteland-child"
+needs = "never"
 
 # Boss doors. Boss keys are `always`, like small keys. Each rule is the
 # stricter of Ship's route through the dungeon and the maintainer's notes
