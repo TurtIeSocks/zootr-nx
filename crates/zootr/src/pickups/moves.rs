@@ -422,7 +422,10 @@ mod tests {
         let spot = &checks[0];
         let drops = HashMap::new();
         let moved = moved(&checks, &drops, crate::progressive::Lines::default());
-        let m = moved.iter().find(|m| m.of == spot.hash).expect("the spot moves");
+        let m = moved
+            .iter()
+            .find(|m| m.of == spot.hash)
+            .expect("the spot moves");
         assert_eq!(m.item, spot.item);
         assert!(m.built(), "{} isn't a stand-in", m.actor);
     }
