@@ -302,7 +302,8 @@ pub const ITEMS: [ItemKind; 21] = [
         "ammo",
         (Group::Filler, false),
         || item::BOMB_BUNDLE_SMALL.to_string(),
-        &[Effect::Owned, Effect::Ammo(item::BOMB)],
+        // The bundle sets no flag of its own: it lands as bombs.
+        &[Effect::Ammo(item::BOMB)],
     ),
     kind(
         "bombchus",
@@ -531,12 +532,7 @@ mod tests {
     fn every_item_kind_has_its_effects_and_the_slingshot_its_seed_bag() {
         for k in &ITEMS {
             let trap = k.name == ICE_TRAP;
-            assert_eq!(
-                k.effects.first() == Some(&Effect::Owned),
-                !trap,
-                "{}",
-                k.name
-            );
+            assert_eq!(k.effects.is_empty(), trap, "{}", k.name);
         }
         let sling = ITEMS.iter().find(|k| k.name == "slingshot").unwrap();
         assert!(
