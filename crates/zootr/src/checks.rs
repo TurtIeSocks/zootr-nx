@@ -15,7 +15,7 @@ use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 mod sizes;
-pub use sizes::{Size, is_big, resize_chests, shrunk, size_of};
+pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
 pub const DROP_ACTOR: &Name = field::DROP_DROP_ACTOR;

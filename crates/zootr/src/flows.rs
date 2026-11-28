@@ -392,7 +392,7 @@ pub(crate) fn running(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)
 }
 
 /// An event of a template flow, kept to build copies of.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct Model {
     pub actor: Actor,
     pub name: &'static str,

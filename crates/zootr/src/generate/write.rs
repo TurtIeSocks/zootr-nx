@@ -169,8 +169,7 @@ fn deals(
         Lines::of(new_game),
         &new_game.on,
     )?;
-    // Before the levels, which copy the twins' entries too.
-    reads.twins.write(romfs, rewrites)?;
+    reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
     if new_game.shop_slots > 0 {
         let slots = shops::slots(romfs)?;
@@ -210,6 +209,7 @@ fn deals(
     if let Some((_, arrivals)) = &reads.doors {
         entrances::reveal::flows(romfs, rewrites, &rsdb::events(romfs)?, arrivals)?;
     }
+    reads.twins.write_pointed(romfs, rewrites)?;
     Ok(())
 }
 
@@ -569,7 +569,7 @@ impl<'a> Parts<'a> {
         fields.extend(cows::fields(&self.reads.cows));
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
-        self.reads.twins.events(romfs, &mut events)?;
+        self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {
             ice_traps::event(&mut events)?;
