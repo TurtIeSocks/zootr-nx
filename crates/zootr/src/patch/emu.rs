@@ -387,6 +387,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
     use zootr_hook::switches::{COUNT, ENTRIES, INT, MAP, MAP_SIZE, TABLE};
 
     const RING: &str = "Item_FakeKeyRing";
+    const KEY: &str = "Item_FakeSmallKey";
     for mut m in machines() {
         let b = m.h.build;
         let (cell, gd, map, entries, got) = (
@@ -411,12 +412,16 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
         write(map, counter.into());
         write(entries + value as u64, 5);
         write(got, got + 0x10);
-        let credits = [(RING, Credit::Int(counter, 8))];
+        // A ring sets its dungeon's counter, a single key adds one to it.
+        let credits = [
+            (RING, Credit::Int(counter, 8)),
+            (KEY, Credit::Add(counter, 1)),
+        ];
         let header = encode(0, &[], &[], &credits, &[], &[], None);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
-        for (name, shows) in [(RING, Some(5)), ("Item_FakeOther", None)] {
+        for (name, shows) in [(RING, Some(5)), (KEY, Some(5)), ("Item_FakeOther", None)] {
             m.uc.mem_write(got + 0x10, &[name.as_bytes(), &[0]].concat())
                 .unwrap();
             let set = m.set_registers();
