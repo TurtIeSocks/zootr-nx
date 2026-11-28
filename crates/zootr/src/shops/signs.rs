@@ -30,10 +30,15 @@ pub(super) fn dst(link: &Byml) -> Option<u64> {
     link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()
 }
 
+/// Whether `link` is named `name`.
+pub(super) fn named(link: &Byml, name: &str) -> bool {
+    let of = link.as_map().ok().and_then(|m| m.get("Name"));
+    of.and_then(|n| n.as_string().ok())
+        .is_some_and(|n| *n == name)
+}
+
 fn is_sign(link: &Byml) -> bool {
-    let name = link.as_map().ok().and_then(|m| m.get("Name"));
-    name.and_then(|n| n.as_string().ok())
-        .is_some_and(|n| *n == SIGN)
+    named(link, SIGN)
 }
 
 /// The sign a goods placement names, if any.

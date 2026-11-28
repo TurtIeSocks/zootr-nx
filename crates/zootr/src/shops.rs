@@ -38,6 +38,8 @@ const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
 /// Shopkeepers' actors start so. Those near a shop's slots with a shop
 /// param are its keepers.
 const KEEPER: &str = "Npc_";
+/// The link from a keeper to each goods placement he sells.
+const FOR_SALE: &str = "ForSale";
 /// Each check slot's actor is this plus the slot's number.
 const NEW: &str = "Shop_Rando_";
 /// Copies of one shelf spot sit this close.
@@ -96,6 +98,9 @@ pub struct Slot {
     goods_index: i32,
     /// The actors near the slot's shop that may keep it, each age's.
     keepers: Vec<String>,
+    /// The flag every keeper selling the slot stands on, when they all
+    /// stand on one: the slot sells only while it's set.
+    pub gate: Option<Presence>,
 }
 
 impl Slot {
@@ -169,9 +174,29 @@ struct Found {
     sign: Option<u64>,
 }
 
+/// A keeper's placement: the flag he stands on, if any, and the goods
+/// placements he sells.
+struct Seller {
+    presence: Option<Presence>,
+    sells: Vec<u64>,
+}
+
+/// The flag every seller of `slot` stands on, when they all stand on the
+/// same one. A seller with none, or two sellers on different flags, keep
+/// the slot open somewhere.
+fn gate_of(slot: &Slot, sellers: &[Seller]) -> Option<Presence> {
+    let mut of = sellers
+        .iter()
+        .filter(|s| s.sells.iter().any(|h| slot.placements.contains(h)))
+        .map(|s| s.presence.as_ref().filter(|p| !p.negated));
+    let first = of.next()??;
+    of.all(|p| p == Some(first)).then(|| first.clone())
+}
+
 fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     let mut found = Vec::new();
     let mut npcs = Vec::new();
+    let mut sellers = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
         let area = crate::checks::area_of(&file);
@@ -181,6 +206,14 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             if goods.starts_with(KEEPER) {
                 if let Some(pos) = vec3(actor, "Translate") {
                     npcs.push((area.to_owned(), goods.to_owned(), pos));
+                }
+                let links = signs::links(actor).iter();
+                let sells: Vec<u64> = (links.filter(|l| signs::named(l, FOR_SALE)))
+                    .filter_map(signs::dst)
+                    .collect();
+                if !sells.is_empty() {
+                    let presence = presence_of(actor);
+                    sellers.push(Seller { presence, sells });
                 }
                 continue;
             }
@@ -234,6 +267,7 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     for (i, slot) in out.iter_mut().enumerate() {
         slot.index = i;
         slot.brings = bundles.pool_item(&slot.goods)?.0;
+        slot.gate = gate_of(slot, &sellers);
     }
     Ok(out)
 }
@@ -270,6 +304,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 index: 0,
                 goods_index: f.goods_index,
                 keepers: Vec::new(),
+                gate: None,
             }),
         }
     }
@@ -596,6 +631,22 @@ mod tests {
         assert!(slots.iter().all(|s| !s.goods.starts_with(NOT_GOODS[0])));
         let kokiri = slots.iter().filter(|s| s.area == flag::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
+    }
+
+    #[test]
+    fn the_bombchu_shop_alone_waits_on_its_keepers_flag() {
+        let Some(romfs) = dev_dump() else { return };
+        let book = crate::rules::Book::load().unwrap();
+        let ctx = crate::rules::Ctx::for_checks();
+        for slot in slots(&romfs).unwrap() {
+            let flag = slot.gate.as_ref().map(|g| g.flag.as_str());
+            let chu = slot.shop == "Bombchu Shop";
+            let gated = chu.then(|| flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP.get());
+            assert_eq!(flag, gated, "{} {}", slot.shop, slot.number);
+            if let Some(flag) = flag {
+                book.keeper(flag, &ctx).unwrap();
+            }
+        }
     }
 
     #[test]

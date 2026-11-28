@@ -35,6 +35,12 @@ impl Build<'_> {
                 Some(p) if !p.negated => Need::Flag(p.flag.clone()),
                 _ => Need::Always,
             };
+            // A shelf sells only while its keeper stands there.
+            let slot = self.shop_slots.iter().find(|s| s.hash() == check.hash);
+            let presence = match slot.and_then(|s| s.gate.as_ref()) {
+                Some(gate) => Need::All(vec![presence, self.book.keeper(&gate.flag, ctx)?]),
+                None => presence,
+            };
             // What Link pays there: a shop's price or a Great Fairy's offering.
             let rupees = match shops::is_shop(check) {
                 true => Some(shops::price(ctx.seed, check.hash)),
@@ -235,6 +241,36 @@ mod tests {
                 "{} at {hash}",
                 spot.need
             );
+        }
+    }
+
+    #[test]
+    fn the_bombchu_shop_sells_once_king_dodongo_is_beaten() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            shop_slots: 8,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
+        // Every wallet, so only the keeper stands in the way.
+        let mut rich = Have::default();
+        for wallet in [crate::shops::MEDIUM_WALLET, crate::shops::LARGE_WALLET] {
+            rich.add(wallet);
+        }
+        let mut beaten = rich.clone();
+        beaten.add(&crate::rules::vocab::id("beat:king-dodongo").unwrap());
+        for slot in chu {
+            let spot = (world.locations.iter())
+                .find(|l| l.hash == slot.hash())
+                .unwrap_or_else(|| panic!("{}", slot.hash()));
+            assert!(!spot.need.met(&rich, Era::Child), "{}", slot.number);
+            assert!(spot.need.met(&beaten, Era::Child), "{}", slot.number);
         }
     }
 }
