@@ -171,6 +171,7 @@ fn deals(
         let slots = shops::slots(romfs)?;
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
+        shops::bombs::write(romfs, rewrites)?;
     }
     dampe::give(romfs, rewrites, drops)?;
     if new_game.freestanding {
