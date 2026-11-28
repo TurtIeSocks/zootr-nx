@@ -36,8 +36,10 @@ const OURS: u8 = 0x80;
 const DIRTY: u64 = 0x120;
 /// How far into the block a Life's pointer may be.
 const BLOCK_LEN: usize = 0x8000;
-/// Where a Life keeps its actor, what's left and its most.
+/// Where a Life keeps its actor, its Life entry (MaxLife's `0x10` on), what's
+/// left and its most.
 const OWNER: u64 = 0x8;
+const ENTRY: u64 = 0x10;
 const LEFT: u64 = 0x18;
 const MOST: u64 = 0x28;
 
@@ -195,19 +197,26 @@ impl Actor {
             .map(|w| w[1])
             .collect();
         let heads = each(mem, picks.iter().map(|&p| (p, MOST as usize + 4)).collect());
-        let life = picks.into_iter().zip(heads).find_map(|(at, head)| {
+        // Some kinds (ReDeads, Gibdos) have a Life of their own kind, with
+        // its own vtable: any component of the actor's whose Life and
+        // MaxLife entries share a vtable is one, a plain Life first.
+        let lives = picks.into_iter().zip(heads).filter_map(|(at, head)| {
             let head = head?;
-            let ours =
-                quad(&head, 0) == main + LIFE_VTABLE && quad(&head, OWNER as usize) == self.at;
+            let q = |o: u64| quad(&head, o as usize);
+            let entry = q(ENTRY);
+            let ours = q(OWNER) == self.at && entry != 0 && entry == q(ENTRY + 0x10);
             let i =
                 |o: u64| i32::from_le_bytes(head[o as usize..o as usize + 4].try_into().unwrap());
-            ours.then(|| Life {
+            let life = Life {
                 at,
                 left: i(LEFT),
                 most: i(MOST),
-            })
+            };
+            ours.then_some((q(0) != main + LIFE_VTABLE, life))
         });
-        Ok(life)
+        Ok(lives
+            .min_by_key(|&(other_kind, _)| other_kind)
+            .map(|(_, life)| life))
     }
 }
 
@@ -269,14 +278,27 @@ mod tests {
         }
         // A freed slot keeps its pointer but not its vtable.
         put(&mut h, gone - heap, &7_u64.to_le_bytes());
-        // The block names a decoy (another actor's Life) before the real one.
-        for (o, p) in [(0x10, decoy), (0x40, life)] {
+        // The block names a decoy (another actor's Life) and a component of
+        // the thief's that isn't a Life before the real one.
+        let other = heap + 0xb180;
+        put(&mut h, other - heap, &(main + 0x50).to_le_bytes());
+        put(&mut h, other - heap + OWNER, &thief.to_le_bytes());
+        put(&mut h, other - heap + ENTRY, &(main + 0x60).to_le_bytes());
+        put(
+            &mut h,
+            other - heap + ENTRY + 0x10,
+            &(main + 0x70).to_le_bytes(),
+        );
+        for (o, p) in [(0x10, decoy), (0x20, other), (0x40, life)] {
             put(&mut h, block - heap + o, &thief.to_le_bytes());
             put(&mut h, block - heap + o + 8, &p.to_le_bytes());
         }
         for (p, owner) in [(life, thief), (decoy, rock)] {
             put(&mut h, p - heap, &(main + LIFE_VTABLE).to_le_bytes());
             put(&mut h, p - heap + OWNER, &owner.to_le_bytes());
+            for entry in [ENTRY, ENTRY + 0x10] {
+                put(&mut h, p - heap + entry, &(main + 0x40).to_le_bytes());
+            }
             put(&mut h, p - heap + LEFT, &18_i32.to_le_bytes());
             put(&mut h, p - heap + MOST, &18_i32.to_le_bytes());
         }
@@ -315,6 +337,17 @@ mod tests {
         assert_eq!((found[1].hash, found[1].model), (None, None));
         assert_eq!(found[0].hidden, Hidden::Shown);
         assert!(hide(&mem, &found[1], true).is_err());
+    }
+
+    #[test]
+    fn a_life_of_its_own_kind_is_found_by_its_entries() {
+        // A ReDead's or a Gibdo's Life is a kind of its own, with its own
+        // vtable, but the same owner and Life and MaxLife entries.
+        let (mem, life, _) = fake();
+        mem.write(life, &(MAIN + 0x30).to_le_bytes()).unwrap();
+        let thief = actors(&mem, MAIN).unwrap().remove(0);
+        let got = thief.life(&mem, MAIN).unwrap().unwrap();
+        assert_eq!((got.at, got.left, got.most), (life, 18, 18));
     }
 
     #[test]
