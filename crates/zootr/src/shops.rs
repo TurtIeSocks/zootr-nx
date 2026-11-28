@@ -2,6 +2,7 @@
 //! own, built from its vanilla goods' pack and the seed's item, that sells
 //! the item once at a price rolled from the seed.
 
+pub mod bombs;
 mod goods;
 mod price;
 pub mod rupees;

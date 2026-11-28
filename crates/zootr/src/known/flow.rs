@@ -185,6 +185,7 @@ pub const SAGE_OF_FOREST: &Name = &n!(0xe455cf02e398d6f9);
 pub const SAGE_OF_SPIRIT: &Name = &n!(0x2ea35737f9f26d71);
 pub const SAGE_OF_SPIRIT_RESCUE_CARPENTER: &Name = &n!(0x340cf0e8909e2145);
 pub const SAGE_OF_WATER: &Name = &n!(0x336cf77a134d362f);
+pub const SELECT_ITEM_CHECK_AVAILABLE: &Name = &n!(0xbbd1417268be1a58);
 pub const SELLER_MESSAGE_ID: &Name = &n!(0xea63638934cb1e90);
 pub const SELL_MASK: &Name = &n!(0x2ef3fcee879ddd69);
 pub const SIMPLE_SHOP: &Name = &n!(0xb3852f791456d4d3);
