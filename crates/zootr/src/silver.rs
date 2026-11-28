@@ -220,7 +220,7 @@ pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, mode: SilverRupees) -> Opti
     let needs: Vec<Need> = (numbered().filter(|(_, p)| behind(p)))
         .map(|(nn, _)| need(nn, mode))
         .collect();
-    (!needs.is_empty()).then(|| Need::All(needs))
+    (!needs.is_empty()).then_some(Need::All(needs))
 }
 
 /// The placement hash of the check standing at rupee `rupee`'s spot.
