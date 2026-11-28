@@ -10,7 +10,7 @@ use clap::ValueEnum;
 use serde::Serialize;
 
 use super::loads;
-use crate::known::{actor, item};
+use crate::known::{Name, actor, item};
 use crate::{ice_traps, key_tints};
 
 /// What an item kind is for, so `quick` runs one of each.
@@ -86,11 +86,12 @@ pub const HOLDERS: [HolderKind; 23] = [
     holder("master-sword", 6465850391777915933),
 ];
 
-/// The small chests `items` puts one item kind each in: the 20 the nights
+/// The small chests `items` puts one item kind each in: the 21 the nights
 /// passed most, none ever failing.
 pub const SMALL_CHESTS: [u64; ITEMS.len()] = [
     18277713685010400796,
     14404733996390762670,
+    17445672702269453589,
     11929552275106311978,
     13027331340815880287,
     196331300747102419,
@@ -111,6 +112,32 @@ pub const SMALL_CHESTS: [u64; ITEMS.len()] = [
     8838426083116998768,
 ];
 
+/// What a get should change beside landing, read after each passing
+/// `items` cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    /// The item, or the gear it's owned as, reads got.
+    Owned,
+    /// Its group's cap comes from this bag.
+    Capacity(&'static Name),
+    /// Link holds some of this counted item.
+    Ammo(&'static Name),
+    /// Its progressive line stands one level higher than before.
+    Level,
+}
+
+impl Effect {
+    /// As a fail row names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Effect::Owned => "owned",
+            Effect::Capacity(_) => "capacity",
+            Effect::Ammo(_) => "ammo",
+            Effect::Level => "level",
+        }
+    }
+}
+
 /// A kind of item and the one item that stands for it.
 #[derive(Debug)]
 pub struct ItemKind {
@@ -119,6 +146,8 @@ pub struct ItemKind {
     /// The one `quick` runs from its group.
     pub quick: bool,
     item: fn() -> String,
+    /// What its get changes, none for the trap, which gives nothing.
+    pub effects: &'static [Effect],
 }
 
 impl ItemKind {
@@ -128,75 +157,165 @@ impl ItemKind {
     }
 }
 
-const fn kind(name: &'static str, group: Group, quick: bool, item: fn() -> String) -> ItemKind {
+const fn kind(
+    name: &'static str,
+    (group, quick): (Group, bool),
+    item: fn() -> String,
+    effects: &'static [Effect],
+) -> ItemKind {
     ItemKind {
         name,
         group,
         quick,
         item,
+        effects,
     }
 }
+
+/// The effects of most kinds: the get lands as the item.
+const OWNED: &[Effect] = &[Effect::Owned];
 
 /// The dungeon whose keys stand for every dungeon's: the first with a boss
 /// key.
 const KEYS_OF: usize = 3;
 
-/// Every item kind, as the spec lists them.
-pub const ITEMS: [ItemKind; 20] = [
-    kind("progressive", Group::Gear, true, || {
-        item::HOOKSHOT.to_string()
-    }),
-    kind("major", Group::Gear, false, || item::BOOMERANG.to_string()),
-    kind("equipment", Group::Gear, false, || {
-        actor::OBJ_ARMOR_ZORA.to_string()
-    }),
-    kind("capacity", Group::Gear, false, || {
-        item::WALLET_MEDIUM.to_string()
-    }),
-    kind("magic", Group::Gear, false, || {
-        item::FAIRY_BLESS_MP.to_string()
-    }),
-    kind("bottle", Group::Gear, false, || item::BOTTLE.to_string()),
-    kind("mask", Group::Gear, false, || item::MASK_KEATON.to_string()),
-    kind("song", Group::Quest, true, || {
-        item::MELODY_ZELDA_LULLABY.to_string()
-    }),
-    kind("dungeon-reward", Group::Quest, false, || {
-        item::MEDAL_FOREST.to_string()
-    }),
-    kind("trade", Group::Quest, false, || {
-        item::POCKET_EGG.to_string()
-    }),
-    kind("token", Group::Quest, false, || {
-        item::TOKEN_GOLD.to_string()
-    }),
-    kind("small-key", Group::Dungeon, true, || {
-        key_tints::ring(KEYS_OF)
-    }),
-    kind("boss-key", Group::Dungeon, false, || {
-        key_tints::boss(KEYS_OF)
-    }),
-    kind("map", Group::Dungeon, false, || {
-        item::DUNGEON_MAP.to_string()
-    }),
-    kind("heart-piece", Group::Health, true, || {
-        actor::OBJ_HEART_PIECE.to_string()
-    }),
-    kind("heart-container", Group::Health, false, || {
-        actor::OBJ_HEART_CONTAINER.to_string()
-    }),
-    kind("rupees", Group::Filler, false, || {
-        actor::OBJ_RUPEE_RED.to_string()
-    }),
-    kind("ammo", Group::Filler, false, || {
-        item::BOMB_BUNDLE_SMALL.to_string()
-    }),
-    kind("bombchus", Group::Filler, false, || {
-        item::BOMBCHU_BUNDLE_SMALL.to_string()
-    }),
-    kind(ICE_TRAP, Group::Filler, true, || {
-        ice_traps::POOLED.to_string()
-    }),
+/// Every item kind, as the spec lists them, and the slingshot, whose
+/// first get brings its seed bag (#548).
+pub const ITEMS: [ItemKind; 21] = [
+    kind(
+        "progressive",
+        (Group::Gear, true),
+        || item::HOOKSHOT.to_string(),
+        &[Effect::Owned, Effect::Level],
+    ),
+    kind(
+        "major",
+        (Group::Gear, false),
+        || item::BOOMERANG.to_string(),
+        OWNED,
+    ),
+    kind(
+        "slingshot",
+        (Group::Gear, false),
+        || item::RANGE_SLING_SHOT.to_string(),
+        &[
+            Effect::Owned,
+            Effect::Capacity(item::BULLET_BAG_SMALL),
+            Effect::Ammo(item::DEKU_SEED),
+        ],
+    ),
+    kind(
+        "equipment",
+        (Group::Gear, false),
+        || actor::OBJ_ARMOR_ZORA.to_string(),
+        OWNED,
+    ),
+    kind(
+        "capacity",
+        (Group::Gear, false),
+        || item::WALLET_MEDIUM.to_string(),
+        &[
+            Effect::Owned,
+            Effect::Capacity(item::WALLET_MEDIUM),
+            Effect::Level,
+        ],
+    ),
+    kind(
+        "magic",
+        (Group::Gear, false),
+        || item::FAIRY_BLESS_MP.to_string(),
+        OWNED,
+    ),
+    kind(
+        "bottle",
+        (Group::Gear, false),
+        || item::BOTTLE.to_string(),
+        OWNED,
+    ),
+    kind(
+        "mask",
+        (Group::Gear, false),
+        || item::MASK_KEATON.to_string(),
+        OWNED,
+    ),
+    kind(
+        "song",
+        (Group::Quest, true),
+        || item::MELODY_ZELDA_LULLABY.to_string(),
+        OWNED,
+    ),
+    kind(
+        "dungeon-reward",
+        (Group::Quest, false),
+        || item::MEDAL_FOREST.to_string(),
+        OWNED,
+    ),
+    kind(
+        "trade",
+        (Group::Quest, false),
+        || item::POCKET_EGG.to_string(),
+        OWNED,
+    ),
+    kind(
+        "token",
+        (Group::Quest, false),
+        || item::TOKEN_GOLD.to_string(),
+        OWNED,
+    ),
+    kind(
+        "small-key",
+        (Group::Dungeon, true),
+        || key_tints::ring(KEYS_OF),
+        OWNED,
+    ),
+    kind(
+        "boss-key",
+        (Group::Dungeon, false),
+        || key_tints::boss(KEYS_OF),
+        OWNED,
+    ),
+    kind(
+        "map",
+        (Group::Dungeon, false),
+        || item::DUNGEON_MAP.to_string(),
+        OWNED,
+    ),
+    kind(
+        "heart-piece",
+        (Group::Health, true),
+        || actor::OBJ_HEART_PIECE.to_string(),
+        OWNED,
+    ),
+    kind(
+        "heart-container",
+        (Group::Health, false),
+        || actor::OBJ_HEART_CONTAINER.to_string(),
+        OWNED,
+    ),
+    kind(
+        "rupees",
+        (Group::Filler, false),
+        || actor::OBJ_RUPEE_RED.to_string(),
+        OWNED,
+    ),
+    kind(
+        "ammo",
+        (Group::Filler, false),
+        || item::BOMB_BUNDLE_SMALL.to_string(),
+        &[Effect::Owned, Effect::Ammo(item::BOMB)],
+    ),
+    kind(
+        "bombchus",
+        (Group::Filler, false),
+        || item::BOMBCHU_BUNDLE_SMALL.to_string(),
+        &[Effect::Owned, Effect::Ammo(item::BOMBCHU)],
+    ),
+    kind(
+        ICE_TRAP,
+        (Group::Filler, true),
+        || ice_traps::POOLED.to_string(),
+        &[],
+    ),
 ];
 
 /// One item kind at one holder.
@@ -271,7 +390,7 @@ impl Run {
                 .map(|(h, i)| Cell::at(h, i))
                 .collect(),
             // The full grid's first round: holder kind h holds item kind
-            // h mod 20.
+            // h mod the item kinds.
             Run::Holders => (0..HOLDERS.len())
                 .map(|h| Cell::at(h, h % ITEMS.len()))
                 .collect(),
@@ -289,7 +408,7 @@ impl Run {
 pub const ICE_TRAP: &str = "ice-trap";
 
 /// [`HOLDERS`]' small chest, which `items` fills.
-const SMALL_CHEST: usize = 0;
+pub const SMALL_CHEST: usize = 0;
 
 /// The place in `names` of each of `picked`, or which one isn't there.
 fn places_of(picked: &[String], names: &[&str], what: &str) -> Result<BTreeSet<usize>> {
@@ -316,8 +435,9 @@ pub fn filtered(cells: Vec<Cell>, holders: &[String], items: &[String]) -> Resul
 
 /// `cells` dealt into rounds, at most one a holder a round: each into the
 /// first round without its holder, taken in Latin square order (holder
-/// kind h holds item kind `(h + r) mod 20` in round r), so the full grid
-/// runs in 20 rounds and cells at holders of their own share one.
+/// kind h holds item kind `(h + r) mod n` in round r, n item kinds), so
+/// the full grid runs in n rounds and cells at holders of their own share
+/// one.
 pub fn rounds(cells: &[Cell]) -> Vec<Vec<Cell>> {
     let n = ITEMS.len();
     let mut ordered = cells.to_vec();
@@ -340,11 +460,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_full_grid_runs_every_cell_once_in_twenty_rounds() {
+    fn the_full_grid_runs_every_cell_once_a_round_an_item_kind() {
         let cells = Run::Full.cells();
-        assert_eq!(cells.len(), 460);
+        assert_eq!(cells.len(), HOLDERS.len() * ITEMS.len());
         let rounds = rounds(&cells);
-        assert_eq!(rounds.len(), 20);
+        assert_eq!(rounds.len(), ITEMS.len());
         let mut seen: Vec<Cell> = rounds.iter().flatten().copied().collect();
         seen.sort();
         let mut want = cells.clone();
@@ -364,7 +484,7 @@ mod tests {
         assert_eq!(holders.len(), 23);
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();
-        assert_eq!(items.len(), 20);
+        assert_eq!(items.len(), ITEMS.len());
         assert!(items.iter().all(|c| c.holder_kind == SMALL_CHEST));
         assert_eq!(rounds(&items).len(), 1, "a chest of its own each");
         assert!(Run::Places.tours() && !Run::Items.tours());
@@ -399,12 +519,32 @@ mod tests {
     #[test]
     fn filters_keep_a_row_or_a_column() {
         let pots = filtered(Run::Full.cells(), &["pot".into()], &[]).unwrap();
-        assert_eq!(pots.len(), 20);
+        assert_eq!(pots.len(), ITEMS.len());
         let one = filtered(Run::Full.cells(), &["pot".into()], &["song".into()]).unwrap();
         assert_eq!(one.len(), 1);
         assert_eq!(one[0].name(), "pot × song");
         let err = filtered(Run::Full.cells(), &["fake-holder".into()], &[]).unwrap_err();
         assert!(err.to_string().contains("small-chest"), "{err}");
+    }
+
+    #[test]
+    fn every_item_kind_has_its_effects_and_the_slingshot_its_seed_bag() {
+        for k in &ITEMS {
+            let trap = k.name == ICE_TRAP;
+            assert_eq!(
+                k.effects.first() == Some(&Effect::Owned),
+                !trap,
+                "{}",
+                k.name
+            );
+        }
+        let sling = ITEMS.iter().find(|k| k.name == "slingshot").unwrap();
+        assert!(
+            sling
+                .effects
+                .contains(&Effect::Capacity(item::BULLET_BAG_SMALL))
+        );
+        assert!(sling.effects.contains(&Effect::Ammo(item::DEKU_SEED)));
     }
 
     #[test]
