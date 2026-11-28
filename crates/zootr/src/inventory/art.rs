@@ -16,6 +16,7 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
         .chain(crate::save_editor::STATS.map(|s| s.1))
         .map(|icon| icon.get())
         .chain(pickups::icons())
+        .chain([super::KEY_RING])
 }
 
 /// The grid's art for what `actor` gives: the icon and glyph of the cell
