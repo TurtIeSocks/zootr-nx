@@ -17,9 +17,14 @@ use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::warp;
 
-/// How long an enemy gets to die, and how often it's looked at.
+/// How long an enemy gets to die, and how often it's looked at. One that
+/// moves after the write is awake and dying, and gets [`DYING`]: a ReDead
+/// collapses at once but stays in the table 20 to 27 s.
 const PATIENCE: Duration = Duration::from_secs(10);
+const DYING: Duration = Duration::from_secs(40);
 const TICK: Duration = Duration::from_millis(250);
+/// How far an enemy goes from where it stood at the write to count as moving.
+const STIRRED: f32 = 0.1;
 
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
@@ -133,6 +138,12 @@ fn look(alive: bool, event: bool, life: Option<Life>) -> Look {
     }
 }
 
+/// How long an enemy gets, by whether it moved since the write. A dormant one
+/// stands still, so it isn't kept waiting on.
+fn patience(moved: bool) -> Duration {
+    if moved { DYING } else { PATIENCE }
+}
+
 pub(crate) fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
 }
@@ -214,15 +225,16 @@ impl<M: Memory> Dev<M> {
         let fight = self.fight(a, &mut life);
         kept(
             fight,
-            || self.present(a),
+            || Ok(self.whereabouts(a)?.is_some()),
             || (self.game).write(life.left_at(), &life.most.to_le_bytes()),
         )
     }
 
-    /// Whether `a` is still in the actor table, at the same address.
-    fn present(&self, a: &Actor) -> Result<bool> {
+    /// Where `a` is now, if it's still in the actor table at the same address.
+    fn whereabouts(&self, a: &Actor) -> Result<Option<[f32; 3]>> {
         let table = actors::actors(&self.game, self.main)?;
-        Ok(table.iter().any(|b| b.at == a.at && b.name == a.name))
+        let now = table.iter().find(|b| b.at == a.at && b.name == a.name);
+        Ok(now.map(|b| b.pos))
     }
 
     /// `beat` without the Life put back: `life` follows each reset.
@@ -230,14 +242,16 @@ impl<M: Memory> Dev<M> {
         let zero = 0_i32.to_le_bytes();
         self.game.write(life.left_at(), &zero)?;
         let start = Instant::now();
-        while start.elapsed() < PATIENCE {
+        let mut moved = false;
+        while start.elapsed() < patience(moved) {
             std::thread::sleep(TICK);
-            let alive = self.present(a)?;
-            let now = match alive {
-                true => a.life(&self.game, self.main)?,
-                false => None,
+            let at = self.whereabouts(a)?;
+            moved |= at.is_some_and(|p| distance(p, a.pos) > STIRRED);
+            let now = match at {
+                Some(_) => a.life(&self.game, self.main)?,
+                None => None,
             };
-            match look(alive, self.event()?, now) {
+            match look(at.is_some(), self.event()?, now) {
                 Look::Gone => return Ok(Fate::Died),
                 Look::Reset(reset) => {
                     *life = reset;
@@ -344,6 +358,12 @@ mod tests {
         .unwrap_err();
         assert_eq!(failed.root_cause().to_string(), "read failed");
         assert!(format!("{failed:#}").contains("write failed"));
+    }
+
+    #[test]
+    fn an_enemy_that_moved_gets_long_enough_for_a_redeads_corpse() {
+        assert_eq!(patience(false), PATIENCE);
+        assert!(patience(true) > Duration::from_secs(27));
     }
 
     #[test]
