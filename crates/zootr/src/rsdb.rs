@@ -36,16 +36,20 @@ pub type Runs = (String, Option<String>);
 /// own lookup. `scene::FIRE_TEMPLE_0022`, the jailed Goron's escape, has no flow
 /// of its own and runs `scene::FIRE_TEMPLE_0020` from `EntryPoint8`.
 pub fn events(romfs: &Romfs) -> Result<BTreeMap<String, Runs>> {
-    let doc = BymlDoc::parse(&romfs.read(&path(EVENTS))?)?;
+    Ok(runs(&BymlDoc::parse(&romfs.read(&path(EVENTS))?)?))
+}
+
+/// What each event in setting table `doc` runs.
+fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
     let field = |r: &Byml, key: &str| -> Option<String> {
         let s = r.as_map().ok()?.get(key)?.as_string().ok()?;
         (!s.is_empty()).then(|| s.to_string())
     };
-    let rows = doc.root.as_array()?.iter().filter_map(|r| {
+    let rows = doc.root.as_array().into_iter().flatten().filter_map(|r| {
         let flow = flow_name(&field(r, FLOW_FILE)?).to_owned();
         Some((field(r, ROW_ID)?, (flow, field(r, ENTRY))))
     });
-    Ok(rows.collect())
+    rows.collect()
 }
 
 /// The flow a `FlowchartFileName` names: `Work/Event/EventFlow/X.evfc` is
@@ -266,6 +270,11 @@ impl Events {
         insert(&mut self.analyzed, name, analyzed)?;
         self.added += 1;
         Ok(())
+    }
+
+    /// What each event runs, rows added so far included.
+    pub fn runs(&self) -> BTreeMap<String, Runs> {
+        runs(&self.setting)
     }
 
     /// Writes the tables if any event was added.

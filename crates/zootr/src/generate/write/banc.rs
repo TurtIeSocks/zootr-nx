@@ -175,6 +175,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
         let resize = |size, drop: &str| chest_size::resized(new_game, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
+        let twinned_events = parts.reads.twins.name(root)? > 0;
         let tinted = key_tints::swap(&rel, root, BOSS_COPIES)? > 0;
         // After resizing: a resized chest runs its new size's flow.
         let levels = &parts.reads.levels;
@@ -195,6 +196,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || grouped
             || shelved
             || resized
+            || twinned_events
             || tinted
             || levelled
             || looked

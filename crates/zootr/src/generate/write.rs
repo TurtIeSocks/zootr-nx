@@ -26,11 +26,11 @@ use crate::settings::{DungeonEntrances, NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
-    ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, cows, cutscenes,
-    dampe, day_skulltulas, dig, door, enemies, entrances, foreign, gamedata, gifts, goron_pot,
-    held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys, map_copies, medallions, navi,
-    notice, patch, picked, pickups, presets, rsdb, scrubs, sheik_crater, shops, spawn, standins,
-    starting, steps, text, tracker, trade_chain, trap_chests, twins,
+    ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
+    cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, foreign, gamedata,
+    gifts, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys, map_copies,
+    medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs, sheik_crater, shops,
+    spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests, twins,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -40,6 +40,7 @@ pub(super) struct Reads {
     cows: Vec<cows::Cow>,
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
+    twins: chest_twins::Twins,
     /// With shuffled doors, each dungeon's front door and the arrivals
     /// that mark it.
     doors: Option<(entrances::Blocks, Vec<entrances::reveal::Arrival>)>,
@@ -59,13 +60,15 @@ impl Reads {
                 Some((blocks, arrivals))
             }
         };
+        let twins = chest_twins::Twins::load(romfs)?;
         Ok(Self {
             cows: match new_game.cows {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
             pieces: pickups::dealt(romfs, new_game)?,
-            levels: levels(romfs, drops, new_game)?,
+            levels: levels(romfs, drops, new_game, &twins)?,
+            twins,
             doors,
         })
     }
@@ -166,6 +169,8 @@ fn deals(
         Lines::of(new_game),
         &new_game.on,
     )?;
+    // Before the levels, which copy the twins' entries too.
+    reads.twins.write(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
     if new_game.shop_slots > 0 {
         let slots = shops::slots(romfs)?;
@@ -564,6 +569,7 @@ impl<'a> Parts<'a> {
         fields.extend(cows::fields(&self.reads.cows));
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
+        self.reads.twins.events(romfs, &mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {
             ice_traps::event(&mut events)?;
@@ -664,8 +670,9 @@ fn levels(
     romfs: &Romfs,
     drops: &HashMap<u64, Drop>,
     new_game: &NewGame,
+    twins: &chest_twins::Twins,
 ) -> Result<chest_levels::Levels> {
-    chest_levels::Levels::new(romfs, drops, Lines::of(new_game), sets(new_game))
+    chest_levels::Levels::new(romfs, drops, Lines::of(new_game), sets(new_game), twins)
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
