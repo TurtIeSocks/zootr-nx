@@ -148,6 +148,35 @@ impl FortressKeys {
     }
 }
 
+/// Where the silver rupees are: in their rooms, each one in the pool, or
+/// each puzzle's five as one pouch in the pool.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum SilverRupees {
+    /// In their rooms, counted as the game counts them
+    #[default]
+    Vanilla,
+    /// Each one an item in the pool, its spot a check
+    Shuffled,
+    /// Each puzzle's five as one pouch in the pool, every spot a check
+    Pouches,
+}
+
+impl SilverRupees {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Vanilla => "Vanilla",
+            Self::Shuffled => "Shuffled",
+            Self::Pouches => "Pouches",
+        }
+    }
+
+    /// Whether the rupees' spots are checks and their counters count what
+    /// Link holds.
+    pub fn moved(self) -> bool {
+        self != Self::Vanilla
+    }
+}
+
 /// How many slots of each shop sell a check, with shopsanity on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum ShopSlots {

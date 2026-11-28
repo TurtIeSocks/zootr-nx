@@ -213,6 +213,7 @@ pub const OBJ_RUPEE_GOLD: &Name = &n!(0xa14719ffc937c53b);
 pub const OBJ_RUPEE_GREEN: &Name = &n!(0xa0274b78efc197e4);
 pub const OBJ_RUPEE_PURPLE: &Name = &n!(0x70b5843d76c24437);
 pub const OBJ_RUPEE_RED: &Name = &n!(0x441bcf7b64f6e234);
+pub const OBJ_RUPEE_SILVER: &Name = &n!(0xb0c8705dc9be5ba8);
 pub const OBJ_RUPEE_TOKEN_SILVER: &Name = &n!(0xd5ea902c0c58546b);
 pub const OBJ_SHADOW_TEMPLE_CRACK_WALL_A_02: &Name = &n!(0x165f43e788faa1b2);
 pub const OBJ_SHIELD_DEKU: &Name = &n!(0xbd316ef5d55c5adc);

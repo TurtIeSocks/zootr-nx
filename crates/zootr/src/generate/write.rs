@@ -263,6 +263,7 @@ pub fn write_mod(
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     // Every stand-in is built by now.
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
+    gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
     crate::menu_slots::write(&mut builder)?;
@@ -605,6 +606,7 @@ impl<'a> Parts<'a> {
         if !boots.is_empty() {
             ageless::gear::shortcut(tables, &boots)?;
         }
+        crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
         tables.write(builder)?;
         Ok((fields, look))
     }

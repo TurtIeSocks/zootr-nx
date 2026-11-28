@@ -1,0 +1,246 @@
+//! Silver rupees in the pool (silver rupees spec). Each rupee a counter
+//! links becomes a marker: a hidden actor that stands while Link holds
+//! fewer of the puzzle's rupees than its number, then deletes itself. The
+//! counter counts a linked actor gone as a rupee got, so it fills and
+//! opens its door as Link's count rises, wherever he found the rupees.
+//! The room's logic module still creates each marker with the counter, as
+//! it created the rupee: a placement of our own would load after the
+//! counter, which deletes itself finding nothing alive. Each check is a
+//! copy of the rupee at its spot.
+
+use std::sync::LazyLock;
+
+use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use roead::sarc::Sarc;
+use serde::Deserialize;
+
+use crate::checks::{GYAML, hash_of};
+use crate::known::{self, actor, field};
+use crate::settings::SilverRupees;
+use crate::shows::rehash;
+use crate::standins::{self, Tables, actor_path};
+
+mod graph;
+
+/// Rupees a puzzle's door asks for.
+pub const PER_PUZZLE: usize = 5;
+/// What every marker's name starts with, and nothing else's.
+const MARK: &str = "RandoSilverMark";
+/// What marker `m`'s Int, the count it stands below, is named after `m`.
+const NEED: &str = "Rando_Need_";
+const COUNT: &str = "Rando_Silver_";
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Table {
+    puzzle: Vec<Puzzle>,
+}
+
+/// One silver rupee puzzle: a counter and the five rupees it links.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Puzzle {
+    pub name: String,
+    /// The counter's placement hash.
+    pub counter: u64,
+}
+
+/// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
+pub static PUZZLES: LazyLock<Vec<Puzzle>> = LazyLock::new(|| {
+    let text = include_str!("../logic/silver-rupees.toml");
+    let table: Table = toml::from_str(text).expect("logic/silver-rupees.toml");
+    table.puzzle
+});
+
+/// Each puzzle by its number, from 1.
+pub fn numbered() -> impl Iterator<Item = (usize, &'static Puzzle)> {
+    PUZZLES.iter().enumerate().map(|(i, p)| (i + 1, p))
+}
+
+/// The Int counting puzzle `nn`'s rupees Link holds.
+pub fn count(nn: usize) -> String {
+    format!("{COUNT}{nn:02}")
+}
+
+/// What every marker of puzzle `nn` is named with.
+fn prefix(nn: usize) -> String {
+    format!("{MARK}{nn:02}_")
+}
+
+/// Marker `k` (1 to 5) of puzzle `nn`.
+pub fn marker(nn: usize, k: usize) -> String {
+    format!("{}{k}", prefix(nn))
+}
+
+/// The placement hash of the check standing at rupee `rupee`'s spot.
+pub fn spot_hash(rupee: u64) -> u64 {
+    known::hash(&format!("silver/{rupee}"))
+}
+
+/// The Ints the markers read, each with its value in a new game: every
+/// puzzle's count at 0, and each marker's number under its own name.
+pub fn ints(mode: SilverRupees) -> Vec<(String, i64)> {
+    if !mode.moved() {
+        return Vec::new();
+    }
+    let mut ints = Vec::new();
+    for (nn, _) in numbered() {
+        ints.push((count(nn), 0));
+        for k in 1..=PER_PUZZLE {
+            ints.push((format!("{NEED}{}", marker(nn, k)), k as i64));
+        }
+    }
+    ints
+}
+
+/// Makes each rupee a counter in `root` (a map's doc) links its marker,
+/// and copies it to its spot as the check there. Whether the map changed.
+pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
+    if !mode.moved() {
+        return Ok(false);
+    }
+    let Some(Byml::Array(list)) = root.as_mut_map()?.get_mut("Actors") else {
+        return Ok(false);
+    };
+    let mut spots = Vec::new();
+    for (nn, puzzle) in numbered() {
+        let Some(counter) = list.iter().find(|a| hash_of(a) == Some(puzzle.counter)) else {
+            continue;
+        };
+        let rupees = references(counter);
+        let n = rupees.len();
+        ensure!(n == PER_PUZZLE, "{} links {n} rupees", puzzle.name);
+        for (k, hash) in (1..).zip(rupees) {
+            let rupee = (list.iter_mut().find(|a| hash_of(a) == Some(hash)))
+                .with_context(|| format!("{}'s rupee {hash} isn't in its map", puzzle.name))?;
+            let mut spot = rupee.clone();
+            rehash(&mut spot, spot_hash(hash))?;
+            spots.push(spot);
+            let name = Byml::String(marker(nn, k).into());
+            rupee.as_mut_map()?.insert(GYAML.into(), name);
+        }
+    }
+    let placed = !spots.is_empty();
+    list.extend(spots);
+    Ok(placed)
+}
+
+/// The placements `counter` counts, in link order.
+fn references(counter: &Byml) -> Vec<u64> {
+    let links = counter.as_map().ok().and_then(|m| m.get("Links"));
+    let links = links.and_then(|l| l.as_array().ok()).map_or(&[][..], |l| l);
+    (links.iter())
+        .filter(|l| is_reference(l))
+        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
+        .collect()
+}
+
+fn is_reference(link: &Byml) -> bool {
+    let name = link.as_map().ok().and_then(|m| m.get("Name"));
+    name.and_then(|n| n.as_string().ok())
+        .is_some_and(|n| *n == field::REFERENCE.get())
+}
+
+/// Writes the rupee's graph with the markers' branch into every pack that
+/// carries it, and each marker's pack and table rows.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    mode: SilverRupees,
+) -> Result<()> {
+    if !mode.moved() {
+        return Ok(());
+    }
+    let global = romfs.read(crate::pickups::GLOBAL_AI)?;
+    let global = Sarc::new(&global)?;
+    let rupee = actor::OBJ_RUPEE_TOKEN_SILVER.get();
+    let token = ActorPack::load(romfs, rupee)?;
+    let path = graph_path(&token)?;
+    let vanilla = token.raw(&path).context("no rupee graph")?;
+    let compares = romfs.read(&pack_file(field::GAME_DATA_ACTOR.get()))?;
+    let compares = Sarc::new(&compares)?;
+    let edited = graph::edited(&global, &compares, vanilla, PUZZLES.len())?;
+
+    let mut marking = None;
+    for name in [rupee, actor::OBJ_RUPEE_SILVER.get()] {
+        let pack = ActorPack::load(romfs, name)?;
+        ensure!(pack.raw(&path) == Some(vanilla), "{name}'s graph isn't the rupee's");
+        let bytes = pack.writer().with_file(path.as_str(), edited.clone()).to_binary();
+        builder.write(&pack_file(name), &bytes)?;
+        if name == rupee {
+            marking = Some(ActorPack::from_bytes(name, bytes)?);
+        }
+    }
+    builder.resize(&path, vanilla.len(), edited.len())?;
+
+    let marking = marking.context("no rupee pack")?;
+    let like = actor_path(rupee);
+    let param = token.raw(&like).context("no rupee actor")?;
+    for (nn, _) in numbered() {
+        for k in 1..=PER_PUZZLE {
+            let name = marker(nn, k);
+            let files = [(actor_path(&name), BymlDoc::parse(param)?, like.clone())];
+            standins::write_clone(builder, &marking, &name, files)?;
+            tables.copy(&name, rupee)?;
+            tables.name_itself(&name)?;
+        }
+    }
+    Ok(())
+}
+
+/// The rupee's one root graph.
+fn graph_path(pack: &ActorPack) -> Result<String> {
+    let mut roots = pack.files().into_iter().filter(|f| f.ends_with(".root.ainb"));
+    match (roots.next(), roots.next()) {
+        (Some(root), None) => Ok(root),
+        _ => bail!("the rupee hasn't exactly one root graph"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::checks::{TRANSLATE, load_banc};
+    use crate::game::dev_dump;
+    use crate::known::map;
+
+    #[test]
+    fn every_marker_reads_a_count_and_its_own_number() {
+        assert!(ints(SilverRupees::Vanilla).is_empty());
+        let ints = ints(SilverRupees::Shuffled);
+        assert_eq!(ints.len(), PUZZLES.len() * (PER_PUZZLE + 1));
+        assert_eq!(ints[0], ("Rando_Silver_01".into(), 0));
+        assert_eq!(ints[5], ("Rando_Need_RandoSilverMark01_5".into(), 5));
+    }
+
+    #[test]
+    fn the_well_rupees_become_its_markers_and_their_spots_checks() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let well = map::BOTTOM_OF_THE_WELL.get();
+        let path = format!("Banc/{well}/{well}_Static.bcett.byml.zs");
+        let mut doc = load_banc(&romfs, &path).unwrap();
+        let find = |doc: &BymlDoc, hash: u64| {
+            let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();
+            list.iter().find(|a| hash_of(a) == Some(hash)).cloned()
+        };
+        let counter = PUZZLES[0].counter;
+        let before = find(&doc, counter).unwrap();
+        let rupees = references(&before);
+        assert!(place(&mut doc.root, SilverRupees::Shuffled).unwrap());
+
+        assert_eq!(find(&doc, counter).unwrap(), before);
+        for (k, hash) in (1..).zip(rupees) {
+            let marker = find(&doc, hash).unwrap();
+            let marker = marker.as_map().unwrap();
+            assert_eq!(marker[GYAML].as_string().unwrap(), &super::marker(1, k));
+            let spot = find(&doc, spot_hash(hash)).unwrap();
+            let spot = spot.as_map().unwrap();
+            assert_eq!(spot[GYAML].as_string().unwrap(), actor::OBJ_RUPEE_TOKEN_SILVER.get());
+            assert_eq!(spot[TRANSLATE], marker[TRANSLATE]);
+        }
+    }
+}

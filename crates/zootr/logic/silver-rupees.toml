@@ -1,0 +1,71 @@
+# The silver rupee puzzles, one per counter. A puzzle's number (01 to 17) is
+# its place in this list: it names the puzzle's count, markers and items, so
+# never reorder it. `counter` is the counter's placement hash.
+
+[[puzzle]]
+name = "Bottom of the Well Basement"
+counter = 16625183292448018016
+
+[[puzzle]]
+name = "Ice Cavern Spinning Blade Room"
+counter = 12613027945768783129
+
+[[puzzle]]
+name = "Ice Cavern Block Room"
+counter = 9589276576518015200
+
+[[puzzle]]
+name = "Shadow Temple Spinning Blade Room"
+counter = 2699463646692811448
+
+[[puzzle]]
+name = "Shadow Temple Falling Spikes Room"
+counter = 2682914567583010156
+
+[[puzzle]]
+name = "Shadow Temple Invisible Spikes Room"
+counter = 8473538806559085468
+
+[[puzzle]]
+name = "Spirit Temple Child Silver Rupee Hall"
+counter = 5291099432473101177
+
+[[puzzle]]
+name = "Spirit Temple Sun Block Room"
+counter = 17521946004381847443
+
+[[puzzle]]
+name = "Spirit Temple Boulder Room"
+counter = 10267692997410785041
+
+[[puzzle]]
+name = "Gerudo Training Ground Boulder Room West"
+counter = 6357240931969779658
+
+[[puzzle]]
+name = "Gerudo Training Ground Boulder Room East"
+counter = 12823581757598790153
+
+[[puzzle]]
+name = "Gerudo Training Ground Underwater"
+counter = 1360086147602188847
+
+[[puzzle]]
+name = "Gerudo Training Ground Lava Room"
+counter = 17737439470550412326
+
+[[puzzle]]
+name = "Ganon's Castle Forest Trial"
+counter = 16682450164085901568
+
+[[puzzle]]
+name = "Ganon's Castle Fire Trial"
+counter = 2325832285843758386
+
+[[puzzle]]
+name = "Ganon's Castle Light Trial"
+counter = 17875820752556747042
+
+[[puzzle]]
+name = "Ganon's Castle Spirit Trial"
+counter = 1049310672076278794

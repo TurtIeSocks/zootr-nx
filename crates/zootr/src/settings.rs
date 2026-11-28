@@ -22,8 +22,8 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ScrubPrice, ShopSlots, StartingAge,
-    Trials,
+    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ScrubPrice, ShopSlots, SilverRupees,
+    StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
@@ -318,6 +318,7 @@ pub(crate) const HIVES: &str = "hives";
 pub(crate) const COWS: &str = "cows";
 pub(crate) const KEYS: &str = "keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
+pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
 pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
@@ -440,7 +441,7 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 13] = [
+const ORDER: [&str; 14] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -454,6 +455,7 @@ const ORDER: [&str; 13] = [
     BOSS_HEARTS,
     KEYS,
     FORTRESS_KEYS,
+    SILVER_RUPEES,
 ];
 
 #[cfg(test)]

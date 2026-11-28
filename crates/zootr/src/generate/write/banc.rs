@@ -183,6 +183,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let looked = chest_looks::swap(&rel, root, new_game)? > 0;
         let bridged = carpenters::valley::banc(&rel, root)?;
         self.valley += bridged;
+        let silvered = crate::silver::place(root, new_game.silver_rupees)?;
         let doors = match &parts.reads.doors {
             Some((b, _)) => entrances::rewrite(&rel, root, &new_game.doors, b)? > 0,
             None => false,
@@ -200,6 +201,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || looked
             || doors
             || mouth
+            || silvered
             || bridged > 0
             || !changed.is_empty()
         {
