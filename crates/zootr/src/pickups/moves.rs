@@ -66,7 +66,7 @@ pub fn moved<'a>(
                 kind_of(c)?.field,
                 seats::holds(c),
                 SKULLTULAS.holds(c),
-                c.holder.as_str(),
+                super::placed(c),
             ))
         })
         .collect();
