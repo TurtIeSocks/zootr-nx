@@ -1,0 +1,197 @@
+//! The fishing pond.
+//!
+//! Fast fishing: every pond fish takes an interest in the lure at once,
+//! bites as soon as it's close, holds on long enough to set the hook, tires
+//! at once and never gets loose. Ship's Guarantee Bite and Instant Fishing,
+//! done in the fish's own param (`FishParam`), so the patch never changes.
+//! The param keeps its fight settings in maps nested under each situation
+//! (`SituationParams`), so [`TUNE`] applies wherever its keys appear.
+
+use anyhow::Result;
+use ounce_formats::{Byml, BymlDoc, ModBuilder};
+
+use crate::known::{Name, actor, field};
+
+/// Each pond fish's param, by whose it is, and every pack holding a copy:
+/// each copy gets the edit, so it holds whichever pack loads first. The
+/// loach's pack carries the bass's param too.
+const PARAMS: [(&Name, &[&Name]); 2] = [
+    (
+        actor::ANIMAL_FISH_BASS,
+        &[actor::ANIMAL_FISH_BASS, actor::ANIMAL_FISH_LOACH],
+    ),
+    (actor::ANIMAL_FISH_LOACH, &[actor::ANIMAL_FISH_LOACH]),
+];
+
+/// Each fight value fast fishing sets, wherever it appears in a param. The
+/// bass's param has them all, the loach's some.
+/// Frames are at 30 a second.
+const TUNE: [(&str, f32); 22] = [
+    // Interest: full from the start, and gained at once.
+    ("InitInterestLevelSmall", 100.0),
+    ("InitInterestLevelBig", 100.0),
+    ("InitInterestLevelRandOfs", 0.0),
+    ("InterestPointChgSpdSmall", 100.0),
+    ("InterestPointChgSpdBig", 100.0),
+    ("EatDashableFrameSmall", 1.0),
+    ("EatDashableFrameBig", 1.0),
+    ("MouseOpenDist", 3.0),
+    // The bite: held for 20 s, so the hook is always set in time.
+    ("BiteLureFrame", 600.0),
+    ("BiteLureFrameBig", 600.0),
+    ("BiteLureFrameRndMargin", 0.0),
+    ("BiteLureFrameRndMarginBig", 0.0),
+    // The fight: tired from the first frame, and for good.
+    ("FirstStaminaTimeSmall", 1.0),
+    ("FirstStaminaTimeBig", 1.0),
+    ("StaminaTimeMin", 1.0),
+    ("FirstOutOfStaminaFrameSmall", 36000.0),
+    ("FirstOutOfStaminaFrameBig", 36000.0),
+    ("OutOfStaminaTimeMax", 36000.0),
+    // Never lost, however the rod is held.
+    ("MissFinishTimeNormal", 36000.0),
+    ("MissFinishTimeSuccessDirStick", 36000.0),
+    // Reeled in fast.
+    ("PullingSpeedInWaterMps", 6.0),
+    ("PullingSpeedInWaterBigMps", 6.0),
+];
+
+/// The fish's param, by its path in the pack.
+fn param(fish: &Name) -> String {
+    let kind = field::FISH_PARAM;
+    format!("Component/{kind}/{fish}.game__component__{kind}.bgyml")
+}
+
+/// `node` with every [`TUNE`] key, at any depth, set to its value.
+fn tune(node: &mut Byml) {
+    match node {
+        Byml::Map(map) => {
+            for (key, value) in map.iter_mut() {
+                match TUNE.iter().find(|(k, _)| k == key) {
+                    Some((_, to)) if matches!(value, Byml::Float(_)) => *value = Byml::Float(*to),
+                    _ => tune(value),
+                }
+            }
+        }
+        Byml::HashMap(map) => map.values_mut().for_each(tune),
+        Byml::Array(items) => items.iter_mut().for_each(tune),
+        _ => {}
+    }
+}
+
+/// The param, fast.
+fn fast(param: &[u8]) -> Result<Vec<u8>> {
+    let mut doc = BymlDoc::parse(param)?;
+    tune(&mut doc.root);
+    Ok(doc.to_binary())
+}
+
+/// Write each pond fish's pack with its params fast.
+pub fn write_fast(builder: &mut ModBuilder) -> Result<()> {
+    PARAMS.iter().try_for_each(|(whose, packs)| {
+        let packs: Vec<&str> = packs.iter().map(|p| &***p).collect();
+        builder.edit_param(&packs, &param(whose), fast)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn map(pairs: &[(&str, Byml)]) -> Byml {
+        Byml::Map(pairs.iter().map(|(k, v)| ((*k).into(), v.clone())).collect())
+    }
+
+    #[test]
+    fn tune_sets_its_keys_at_any_depth_and_leaves_the_rest() {
+        let stamina = map(&[
+            ("FirstStaminaTimeSmall", Byml::Float(240.0)),
+            ("StaminaTimeReductionSmall", Byml::Float(120.0)),
+        ]);
+        let situation = map(&[("ParamBattleStamina", Byml::Array(vec![stamina]))]);
+        let mut root = map(&[
+            ("PullingSpeedInWaterMps", Byml::Float(2.0)),
+            ("StruggleTime", Byml::Float(60.0)),
+            (
+                "SituationParams",
+                Byml::HashMap([(1u32, situation)].into_iter().collect()),
+            ),
+        ]);
+        tune(&mut root);
+        let root = root.as_map().unwrap();
+        assert_eq!(root["PullingSpeedInWaterMps"], Byml::Float(6.0));
+        assert_eq!(root["StruggleTime"], Byml::Float(60.0));
+        let stamina = &root["SituationParams"].as_hash_map().unwrap()[&1]
+            .as_map()
+            .unwrap()["ParamBattleStamina"]
+            .as_array()
+            .unwrap()[0];
+        let stamina = stamina.as_map().unwrap();
+        assert_eq!(stamina["FirstStaminaTimeSmall"], Byml::Float(1.0));
+        assert_eq!(stamina["StaminaTimeReductionSmall"], Byml::Float(120.0));
+    }
+
+    fn tuned(param: &[u8], key: &str) -> Vec<f32> {
+        fn walk(node: &Byml, key: &str, out: &mut Vec<f32>) {
+            match node {
+                Byml::Map(map) => map.iter().for_each(|(k, v)| match v {
+                    Byml::Float(f) if k == key => out.push(*f),
+                    _ => walk(v, key, out),
+                }),
+                Byml::HashMap(map) => map.values().for_each(|v| walk(v, key, out)),
+                Byml::Array(items) => items.iter().for_each(|v| walk(v, key, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        walk(&BymlDoc::parse(param).unwrap().root, key, &mut out);
+        out
+    }
+
+    #[test]
+    fn every_tune_key_is_in_the_bass_param() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let bass = actor::ANIMAL_FISH_BASS;
+        let pack = ounce_formats::ActorPack::load(&romfs, bass).unwrap();
+        let param = pack.raw(&param(bass)).unwrap();
+        let missing: Vec<_> = TUNE.iter().filter(|(k, _)| tuned(param, k).is_empty()).collect();
+        assert!(missing.is_empty(), "the bass lacks {missing:?}");
+    }
+
+    #[test]
+    fn params_lists_every_copy_of_each_param() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for (whose, packs) in PARAMS {
+            let packs: Vec<&str> = packs.iter().map(|p| &***p).collect();
+            assert_eq!(crate::game::packs_holding(&romfs, &param(whose)), packs);
+        }
+    }
+
+    #[test]
+    fn every_copy_is_written_fast() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("zootr-fishing-{}", std::process::id()));
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        write_fast(&mut builder).unwrap();
+        builder.finish().unwrap();
+        for (whose, packs) in PARAMS {
+            for pack in packs {
+                let data = crate::game::read_built(&romfs, &dir, &ounce_formats::pack_file(pack));
+                let sarc = roead::sarc::Sarc::new(data).unwrap();
+                let param = sarc.get_data(&param(whose)).unwrap();
+                let set = TUNE.iter().filter(|(key, _)| !tuned(param, key).is_empty());
+                for (key, to) in set {
+                    let got = tuned(param, key);
+                    assert!(got.iter().all(|v| v == to), "{pack} {whose} {key}: {got:?}");
+                }
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

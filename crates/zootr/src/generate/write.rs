@@ -274,6 +274,9 @@ pub fn write_mod(
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
+    if new_game.fast_fishing {
+        crate::fishing::write_fast(&mut builder)?;
+    }
     crate::menu_slots::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After ageless items, which add to the same sound users.

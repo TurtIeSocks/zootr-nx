@@ -91,6 +91,8 @@ pub struct NewGame {
     pub quiet_navi: bool,
     /// Enemies never show, besides those that are checks or hold one.
     pub quiet_enemies: bool,
+    /// Pond fish bite at once, tire at once and never get loose.
+    pub fast_fishing: bool,
     /// Link runs faster in the Bunny Hood.
     pub bunny_hood: bool,
     /// Night-only Gold Skulltulas show by day too.
@@ -276,6 +278,7 @@ impl NewGame {
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
             quiet_enemies: on(QUIET_ENEMIES),
+            fast_fishing: on(FAST_FISHING),
             bunny_hood: on(BUNNY_HOOD),
             day_skulltulas: on(DAY_SKULLTULAS),
             breakables_respawn: on(BREAKABLES_RESPAWN),
@@ -559,6 +562,7 @@ mod tests {
                 magic_with_first_item: false,
                 quiet_navi: false,
                 quiet_enemies: false,
+                fast_fishing: false,
                 bunny_hood: false,
                 day_skulltulas: false,
                 breakables_respawn: false,

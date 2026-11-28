@@ -402,6 +402,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "With the ocarina out and the songbook open (hold ZL), A on a song plays it, as if Link had entered its notes, instead of a preview",
         ),
         toggle(
+            FAST_FISHING,
+            place::COMFORT,
+            "Fast Fishing",
+            "At the fishing pond, a fish bites as soon as it reaches the lure, tires at once and never gets loose, so a hooked fish reels straight in",
+        ),
+        toggle(
             BUNNY_HOOD,
             place::GAMEPLAY,
             "Bunny Hood Speed",
