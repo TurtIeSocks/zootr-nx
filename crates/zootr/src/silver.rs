@@ -15,11 +15,13 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
-use crate::checks::{GYAML, hash_of};
-use crate::known::{self, actor, field};
+use crate::checks::{GYAML, ItemCheck, hash_of};
+use crate::known::{self, Name, actor, field, map};
+use crate::names::pretty;
 use crate::settings::SilverRupees;
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
+use crate::sweep::spot::slug;
 
 mod graph;
 
@@ -34,24 +36,91 @@ const COUNT: &str = "Rando_Silver_";
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Table {
-    puzzle: Vec<Puzzle>,
+    dungeon: Vec<Dungeon>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Dungeon {
+    name: String,
+    puzzle: Vec<Entry>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    name: String,
+    counter: u64,
+    rooms: Vec<u32>,
+    checks: Vec<u64>,
 }
 
 /// One silver rupee puzzle: a counter and the five rupees it links.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Puzzle {
+    /// Its dungeon's map, a Banc folder.
+    pub map: &'static str,
     pub name: String,
     /// The counter's placement hash.
     pub counter: u64,
+    /// The rooms behind its door that Link reaches no other way.
+    pub rooms: Vec<u32>,
+    /// The checks behind it outside those rooms, by placement hash.
+    pub checks: Vec<u64>,
+    /// Its rule atom's name, after `silver:`.
+    pub slug: String,
 }
+
+impl Puzzle {
+    /// Whether `check` lies behind the puzzle's door.
+    pub fn behind(&self, check: &ItemCheck) -> bool {
+        self.checks.contains(&check.hash)
+            || (check.area == self.map && check.room.is_some_and(|r| self.rooms.contains(&r)))
+    }
+}
+
+/// The maps with silver rupee puzzles.
+const MAPS: [&Name; 6] = [
+    map::BOTTOM_OF_THE_WELL,
+    map::ICE_CAVERN,
+    map::SHADOW_TEMPLE,
+    map::SPIRIT_TEMPLE,
+    map::GERUDO_TRAINING_GROUND,
+    map::INSIDE_GANON_CASTLE,
+];
 
 /// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
 pub static PUZZLES: LazyLock<Vec<Puzzle>> = LazyLock::new(|| {
-    let text = include_str!("../logic/silver-rupees.toml");
-    let table: Table = toml::from_str(text).expect("logic/silver-rupees.toml");
-    table.puzzle
+    load(include_str!("../logic/silver-rupees.toml")).expect("logic/silver-rupees.toml")
 });
+
+fn load(text: &str) -> Result<Vec<Puzzle>> {
+    let table: Table = toml::from_str(text)?;
+    let mut out: Vec<Puzzle> = Vec::new();
+    for d in table.dungeon {
+        let map = (MAPS.iter().map(|m| m.get()))
+            .find(|m| slug(&pretty(m)) == d.name)
+            .with_context(|| format!("no map with silver rupees is called {}", d.name))?;
+        for e in d.puzzle {
+            let puzzle = Puzzle {
+                map,
+                slug: format!("{}-{}", d.name, slug(&e.name)),
+                name: e.name,
+                counter: e.counter,
+                rooms: e.rooms,
+                checks: e.checks,
+            };
+            let twice = |p: &Puzzle| p.counter == puzzle.counter || p.slug == puzzle.slug;
+            ensure!(!out.iter().any(twice), "{} twice", puzzle.slug);
+            out.push(puzzle);
+        }
+    }
+    Ok(out)
+}
+
+/// The puzzle whose atom is `silver:<slug>`, by its number from 1.
+pub fn by_slug(slug: &str) -> Option<(usize, &'static Puzzle)> {
+    numbered().find(|(_, p)| p.slug == slug)
+}
 
 /// Each puzzle by its number, from 1.
 pub fn numbered() -> impl Iterator<Item = (usize, &'static Puzzle)> {
@@ -205,6 +274,60 @@ mod tests {
     use crate::checks::{TRANSLATE, load_banc};
     use crate::game::dev_dump;
     use crate::known::map;
+
+    #[test]
+    fn the_table_numbers_17_puzzles_in_a_fixed_order() {
+        assert_eq!(PUZZLES.len(), 17);
+        let (first, last) = (&PUZZLES[0], &PUZZLES[16]);
+        assert_eq!((first.counter, first.map), (16625183292448018016, map::BOTTOM_OF_THE_WELL.get()));
+        assert_eq!(first.slug, "bottom-of-the-well-basement");
+        assert_eq!(last.counter, 1049310672076278794);
+        assert_eq!(last.slug, "inside-ganon-castle-spirit-trial-armos-room");
+        assert_eq!(by_slug("gerudo-training-ground-boulder-room-wolfos-door").unwrap().0, 10);
+        assert!(by_slug("fake-temple-basement").is_none());
+    }
+
+    #[test]
+    fn a_dungeon_or_counter_the_table_cant_place_is_refused() {
+        let entry = |dungeon: &str, counter: u64| {
+            format!("[[dungeon]]\nname = \"{dungeon}\"\n[[dungeon.puzzle]]\nname = \"Fake Room\"\ncounter = {counter}\nrooms = []\nchecks = []\n")
+        };
+        assert!(load(&entry("fake-temple", 1)).is_err());
+        assert!(load(&(entry("ice-cavern", 1).repeat(2))).is_err());
+        assert_eq!(load(&entry("ice-cavern", 1)).unwrap()[0].slug, "ice-cavern-fake-room");
+    }
+
+    #[test]
+    fn a_check_is_behind_a_puzzle_by_its_room_or_its_hash() {
+        let core = by_slug("inside-ganon-castle-forest-trial-fan-room").unwrap().1;
+        let check = |area: &str, room, hash| ItemCheck {
+            area: area.into(),
+            room,
+            hash,
+            ..crate::narrowing::tests::chest(hash, "Fake_Item")
+        };
+        let castle = map::INSIDE_GANON_CASTLE.get();
+        assert!(core.behind(&check(castle, Some(4), 1)));
+        assert!(!core.behind(&check(castle, Some(3), 1)));
+        assert!(!core.behind(&check(map::SHADOW_TEMPLE.get(), Some(4), 1)));
+        let hand = by_slug("spirit-temple-sun-block-room").unwrap().1;
+        assert!(hand.behind(&check("FakeColossus", None, 2490063409521505179)));
+    }
+
+    #[test]
+    fn every_counter_links_five_rupees_in_its_map() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        for (nn, puzzle) in numbered() {
+            let path = format!("Banc/{0}/{0}_Static.bcett.byml.zs", puzzle.map);
+            let doc = load_banc(&romfs, &path).unwrap();
+            let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();
+            let counter = list.iter().find(|a| hash_of(a) == Some(puzzle.counter));
+            let counter = counter.unwrap_or_else(|| panic!("{nn:02} {} isn't in {path}", puzzle.slug));
+            assert_eq!(references(counter).len(), PER_PUZZLE, "{nn:02} {}", puzzle.slug);
+        }
+    }
 
     #[test]
     fn every_marker_reads_a_count_and_its_own_number() {
