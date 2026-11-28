@@ -56,6 +56,7 @@ pub const V65536: Build = Build {
         cancel_sleep: 0x94_26e0,
         request_pause: 0xd4_f700,
         release_pause: 0xd5_d480,
+        place_effect: 0x36d_bfd0,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -79,6 +80,7 @@ pub const V65536: Build = Build {
         gear_create4: 0x2da_e1f4,
         gear_create5: 0x2da_e8d4,
         pickup_count: 0x2f_125c,
+        shop_select: 0x283_8400,
     },
     branches: Branches {
         gate: 0x178_fcbc,

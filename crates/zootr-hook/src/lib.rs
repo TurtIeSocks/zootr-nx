@@ -31,6 +31,7 @@
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
 mod build;
+mod cursors;
 pub mod entry;
 #[cfg(target_os = "none")]
 mod game;
@@ -49,6 +50,7 @@ pub use build::{
     Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, V65536, V131072,
     Vtables,
 };
+pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
     ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, child_armor, every_kokiri_worn,
     gear_through, hud_child, kokiri_worn,
@@ -108,7 +110,7 @@ pub const fn list(b: &Build) -> u32 {
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
 /// the game's `GetNpadStates` stub for that style.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::PICKUP_COUNT + 4;
+pub const SLOTS: u32 = entry::SHOP_SELECT + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

@@ -76,7 +76,7 @@ impl Spot {
         Self {
             flag: who as u32,
             name: (who >> 32) as u16,
-            at: [0, 16, 32].map(|shift| (at >> shift) as u16 as i16),
+            at: unpack(at),
             placed,
             twin,
         }
@@ -87,9 +87,7 @@ impl Spot {
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
         let who = u64::from(self.flag) | u64::from(self.name) << 32;
-        let at = (self.at.iter().zip([0, 16, 32]))
-            .fold(0, |at, (&v, shift)| at | u64::from(v as u16) << shift);
-        [who, at, self.placed, self.twin]
+        [who, pack(self.at), self.placed, self.twin]
     }
 
     fn distance2(&self, at: [f32; 3]) -> f32 {
@@ -99,6 +97,18 @@ impl Spot {
             .map(|d| d * d)
             .sum()
     }
+}
+
+/// Three i16s in one GameData word, X lowest.
+#[inline(always)]
+pub(crate) fn pack(v: [i16; 3]) -> u64 {
+    (v.iter().zip([0, 16, 32])).fold(0, |w, (&v, shift)| w | u64::from(v as u16) << shift)
+}
+
+/// The three i16s [`pack`] put in `w`.
+#[inline(always)]
+pub(crate) fn unpack(w: u64) -> [i16; 3] {
+    [w as i16, (w >> 16) as i16, (w >> 32) as i16]
 }
 
 #[cfg(test)]

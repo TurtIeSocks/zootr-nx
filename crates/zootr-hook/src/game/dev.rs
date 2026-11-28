@@ -9,7 +9,7 @@ use super::{at, func, level_for, name, owned, shared};
 use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot, fnv,
+    ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot, fnv,
     play_event,
 };
 
@@ -143,6 +143,13 @@ unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64>
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out)
 }
 
+/// Cursor entry `i` of those the seed wrote to GameData.
+pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Cursor> {
+    let at = unsafe { get_u64(main, o, gd, Cursor::key(i, 0)) }?;
+    let by = unsafe { get_u64(main, o, gd, Cursor::key(i, 1)) }?;
+    Some(Cursor::from_words([at, by]))
+}
+
 /// Spot `i` of those the seed wrote to GameData.
 pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Spot> {
     let word = |w| unsafe { get_u64(main, o, gd, Spot::key(i, w)) };
@@ -156,6 +163,7 @@ pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, va
 
 /// Make Link `child` or adult. Adult also marks [`ADULT_MAP`]'s scene
 /// played, so his map shows.
+#[unsafe(link_section = ".far")]
 pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: usize, child: bool) {
     unsafe { set_bool(main, o, gd, CHILD, child) };
     if !child {

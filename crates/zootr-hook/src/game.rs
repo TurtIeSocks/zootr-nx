@@ -11,6 +11,7 @@ use crate::{
 mod arrows;
 mod bunny;
 mod chests;
+mod cursor;
 mod dev;
 mod freeze;
 mod look;
@@ -156,6 +157,7 @@ global_asm!(
     "b ocarina_input_entry",
     "b select_drops_entry",
     "b pickup_count",
+    "b shop_select",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",

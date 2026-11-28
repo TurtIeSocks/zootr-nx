@@ -88,9 +88,10 @@ const fn skips(b: &Build) -> [(u32, u32); 3] {
 /// `drop_actor`. The bow draw's child test, which picks its guide, goes
 /// to `seed_guide`, so a child Bow says "Shoot Arrow". The pickup
 /// window's pouch count of the item Link got goes to `pickup_count`, so a
-/// key copy shows its dungeon's key counter, not 0. The gear sites are
-/// [`gear::sites`].
-const fn calls(b: &Build) -> [(u32, u32); 6] {
+/// key copy shows its dungeon's key counter, not 0. The shop shelf's
+/// placing of its cursor goes to `shop_select`, so it sits on a stand-in's
+/// middle. The gear sites are [`gear::sites`].
+const fn calls(b: &Build) -> [(u32, u32); 7] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
@@ -98,6 +99,7 @@ const fn calls(b: &Build) -> [(u32, u32); 6] {
         (b.calls.drop2, entry::DROP_ACTOR),
         (b.calls.seed_guide, entry::SEED_GUIDE),
         (b.calls.pickup_count, entry::PICKUP_COUNT),
+        (b.calls.shop_select, entry::SHOP_SELECT),
     ]
 }
 /// The run node's call to the speed setter and the hook entry it goes to,
@@ -729,14 +731,14 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x9d82_647d_ce83_16dc),
-            ("far", 0xe794_2609_7299_cc13),
-            ("code", 0x07d6_f2de_df78_55af),
-            ("sites", 0x85b3_df54_0482_256f),
-            ("patches", 0x93d6_7836_7a32_7850),
-            ("pchtxt", 0x3aae_0c28_499d_74a2),
-            ("ips", 0xaad8_37f9_3fb4_20eb),
-            ("cheat", 0xe07f_0b32_1c4b_1de4),
+            ("hook", 0x0ac4_a5ec_2d0a_8627),
+            ("far", 0x5d58_80e0_e04c_0796),
+            ("code", 0xe328_7a45_a6f1_2123),
+            ("sites", 0x56f5_91e3_8a4b_c7b4),
+            ("patches", 0x1506_edf5_e203_9be4),
+            ("pchtxt", 0x66e0_4c16_b17a_8feb),
+            ("ips", 0x2dd6_bcca_445e_b26b),
+            ("cheat", 0x2e87_f804_721c_804c),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -747,14 +749,14 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0x4cca_64cb_9461_a791),
-            ("far", 0xc713_ceae_08c9_9cec),
-            ("code", 0x64eb_b710_6ad1_8526),
-            ("sites", 0xf278_02fe_29d2_f375),
-            ("patches", 0x6066_134d_79ec_bf0d),
-            ("pchtxt", 0x3fc7_ff2b_f746_d1c3),
-            ("ips", 0x3ae9_a2f0_2ab4_0628),
-            ("cheat", 0x8bf0_26c2_bba6_a977),
+            ("hook", 0x3616_10f7_e333_79fc),
+            ("far", 0xfb74_452b_f281_cede),
+            ("code", 0xc68c_e70b_8d93_555c),
+            ("sites", 0xf8d9_d50b_e9c0_6e21),
+            ("patches", 0x12a7_6092_f730_0d57),
+            ("pchtxt", 0x6d7a_bbe1_f87d_e3b8),
+            ("ips", 0xbfd3_5a8b_7fe7_4ca0),
+            ("cheat", 0xa388_2fdf_1e1b_eaf3),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -807,6 +809,7 @@ mod tests {
             f.reader,
             f.childhood,
             f.count,
+            f.place_effect,
             f.run_setter,
         ];
         for ((at, _), to) in calls(b).into_iter().chain([run_call(b)]).zip(callees) {

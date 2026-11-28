@@ -147,6 +147,9 @@ pub struct Funcs {
     /// `SeqOneShotReleasePause`), each taking the node.
     pub request_pause: u32,
     pub release_pause: u32,
+    /// Places a system effect (the handle, &direction, &position, the
+    /// scale in `s0`): `shop_select` wraps it.
+    pub place_effect: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -194,6 +197,9 @@ pub struct Calls {
     /// The pickup window's pouch count of the item Link got, the number it
     /// shows.
     pub pickup_count: u32,
+    /// The shop shelf's placing of its select effect, the cursor, on
+    /// the goods just selected.
+    pub shop_select: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -451,6 +457,7 @@ pub const V131072: Build = Build {
         cancel_sleep: 0x94_3550,
         request_pause: 0xd9_aec0,
         release_pause: 0xda_d2c0,
+        place_effect: 0x373_e690,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -474,6 +481,7 @@ pub const V131072: Build = Build {
         gear_create4: 0x2e0_2934,
         gear_create5: 0x2e0_3014,
         pickup_count: 0xa6_8784,
+        shop_select: 0x288_ab90,
     },
     branches: Branches {
         gate: 0x17d_59bc,

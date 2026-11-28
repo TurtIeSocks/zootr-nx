@@ -142,6 +142,7 @@ rows! {
         cancel_sleep: Code,
         request_pause: Code,
         release_pause: Code,
+        place_effect: Code,
     }
     calls: Calls {
         content1: Code,
@@ -165,6 +166,7 @@ rows! {
         gear_create4: Code,
         gear_create5: Code,
         pickup_count: Code,
+        shop_select: Code,
     }
     branches: Branches {
         gate: Code,
