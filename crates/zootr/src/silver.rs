@@ -485,6 +485,32 @@ mod tests {
         assert!(hand.behind(&check("FakeColossus", None, 2490063409521505179)));
     }
 
+    /// The well's basement stairs open to the main hall only from their own
+    /// side, so their four pots are behind the basement's rupees.
+    #[test]
+    fn the_basement_stairs_pots_are_behind_the_basement_rupees() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let mut settings = crate::settings::Settings::new();
+        settings.insert(crate::settings::POTS.into(), true.into());
+        let settings = crate::settings::favorites::randomizer_and(settings);
+        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
+        let stairs = [
+            310141963798030249,
+            5265023541749704555,
+            11499567238563790266,
+            8990185526417596110,
+        ];
+        for hash in stairs {
+            let pot = checks.iter().find(|c| c.hash == hash);
+            let pot = pot.unwrap_or_else(|| panic!("{hash} isn't dealt"));
+            assert!(basement.behind(pot), "{hash}");
+        }
+    }
+
     #[test]
     fn every_counter_links_five_rupees_in_its_map() {
         let Some(romfs) = dev_dump() else {

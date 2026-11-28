@@ -22,13 +22,14 @@
 name = "bottom-of-the-well"
 
 # 01. The shutter between the basement (9) and the stairs (10). The five
-# rupees lie around the basement's central pillar. The stairs hold no
-# check and lead only up to the main hall (1), open from the entrance: the
-# door is the basement's way out, not a way to anything new.
+# rupees lie around the basement's central pillar. The stairs lead up to
+# the main hall (1), but that shutter opens only from the stairs' side, so
+# the stairs and their four pots are behind the rupees. The door is also
+# the basement's only way out once Link drops in.
 [[dungeon.puzzle]]
 counter = 16625183292448018016
 name = "Basement"
-rooms = []
+rooms = [10]
 checks = []
 
 [[dungeon]]
