@@ -325,4 +325,30 @@ mod tests {
         let any = |s: &BTreeSet<String>| s.iter().any(|i| crate::silver::is_copy(i));
         assert!(!any(&sheik) && !any(&spikes));
     }
+
+    /// With songs vanilla, Sheik's Serenade of Water is a source, not a
+    /// check, so the table's hash can't gate it: its rule asks for the Block
+    /// Puzzle's rupees itself.
+    #[test]
+    fn the_vanilla_serenade_asks_for_the_block_puzzles_rupees() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let new_game = NewGame {
+            silver_rupees: SilverRupees::Shuffled,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let serenade = (world.sources.iter())
+            .find(|s| s.name == "Serenade of Water")
+            .expect("the Serenade is a source with songs vanilla");
+        let mut items = BTreeSet::new();
+        serenade.need.items(&mut items);
+        assert!(
+            items.contains(crate::silver::rupee(3).as_str()),
+            "{items:?}"
+        );
+    }
 }
