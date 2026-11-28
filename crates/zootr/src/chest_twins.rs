@@ -211,15 +211,25 @@ impl Twins {
         Ok(())
     }
 
-    /// Add each twin's event row: like its size's own get event's when it
-    /// lives in a chest flow, else like its base's.
+    /// Add each twin's event rows: like its size's own get event's when it
+    /// lives in a chest flow, else like its base's, binding what its
+    /// opening needs: the chest flow it calls and that flow's own, or the
+    /// chest event it goes to.
     pub fn events(&self, events: &mut Events) -> Result<()> {
         for twin in &self.twins {
-            let like = match twin.kind {
-                Kind::Moved(_) => &twin.opening.event,
-                Kind::Pointed => &twin.base,
-            };
-            events.copy(&twin.name(), like)?;
+            let o = &twin.opening;
+            match (&twin.kind, &o.call) {
+                (Kind::Moved(_), _) => events.copy(&twin.name(), &o.event)?,
+                (Kind::Pointed, Some(_)) => {
+                    let mut flows = events.sub_flows(&o.event)?;
+                    flows.push(o.flow.clone());
+                    events.copy_binding(&twin.name(), &twin.base, &flows, &[])?;
+                }
+                (Kind::Pointed, None) => {
+                    let children = [o.event.clone()];
+                    events.copy_binding(&twin.name(), &twin.base, &[], &children)?;
+                }
+            }
         }
         Ok(())
     }
@@ -627,6 +637,13 @@ mod tests {
         let rows = events.runs();
         for (name, runs) in twins.runs() {
             assert_eq!(rows.get(&name), Some(&runs), "{name}");
+        }
+        // A twin calling a chest flow binds it, and what that flow calls.
+        for twin in twins.twins.iter().filter(|t| t.opening.call.is_some()) {
+            let bound = events.sub_flows(&twin.name()).unwrap();
+            let needs = events.sub_flows(&twin.opening.event).unwrap();
+            assert!(bound.contains(&twin.opening.flow), "{}", twin.name());
+            assert!(needs.iter().all(|f| bound.contains(f)), "{}", twin.name());
         }
         // Each base's played flag, which its twin sets, is a GameData Bool.
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();

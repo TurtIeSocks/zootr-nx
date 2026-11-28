@@ -194,6 +194,19 @@ impl Tags {
     }
 }
 
+/// An analyzed event row's flows it binds, and events it goes to.
+// Not words of the dump's name tables.
+const SUB_FLOWS: &str = "SubFlowList";
+const CHILDREN: &str = "ChildEventList";
+
+/// The strings of a row's list field, none when it has none.
+fn strings(list: Option<&Byml>) -> Vec<String> {
+    let items = list.and_then(|l| l.as_array().ok()).into_iter().flatten();
+    items
+        .filter_map(|i| i.as_string().ok().map(|s| s.to_string()))
+        .collect()
+}
+
 /// The table of each actor's tags.
 // Not a word of the dump's name tables.
 const TAGS: &str = "Tag";
@@ -236,24 +249,62 @@ impl Events {
     /// Rows for event `name`, which runs the entry point of the same name
     /// and is like `like` in every other way.
     pub fn copy(&mut self, name: &str, like: &str) -> Result<()> {
-        self.copy_with(name, like, |_| Ok(()))
+        self.copy_with(name, like, |_| Ok(()), |_| Ok(()))
+    }
+
+    /// Like [`Self::copy`], but its analyzed row also binds `flows`, which
+    /// a call into another flow needs (without it the event never starts),
+    /// and lists `children` among the events it goes to.
+    pub fn copy_binding(
+        &mut self,
+        name: &str,
+        like: &str,
+        flows: &[String],
+        children: &[String],
+    ) -> Result<()> {
+        self.copy_with(
+            name,
+            like,
+            |_| Ok(()),
+            |row| {
+                for (list, add) in [(SUB_FLOWS, flows), (CHILDREN, children)] {
+                    let mut names = strings(row.get(list));
+                    names.extend(add.iter().cloned());
+                    names.sort();
+                    names.dedup();
+                    let names = names.into_iter().map(|n| Byml::String(n.into())).collect();
+                    row.insert(list.into(), Byml::Array(names));
+                }
+                Ok(())
+            },
+        )
+    }
+
+    /// The flows `event`'s analyzed row binds.
+    pub fn sub_flows(&self, event: &str) -> Result<Vec<String>> {
+        Ok(strings(row(&self.analyzed, event)?.get(SUB_FLOWS)))
     }
 
     /// Like [`Self::copy`], but run beside play as a sub event, the game's
     /// own kind for a reaction while Link keeps moving: nothing paused, the
     /// HUD kept. A full event, even one that ends at once, flickers it.
     pub fn copy_beside_play(&mut self, name: &str, like: &str) -> Result<()> {
-        self.copy_with(name, like, |row| {
-            let list = row.get(LIST.get()).and_then(|v| v.as_string().ok());
-            let list = list.with_context(|| format!("event {like} names no {LIST}"))?;
-            let (dir, file) = list
-                .rsplit_once('/')
-                .context("a list path without a folder")?;
-            let (_, kind) = file.split_once('.').context("a list path without a kind")?;
-            let sub = format!("{dir}/{}.{kind}", field::SUB_EVENT);
-            row.insert(LIST.get().into(), Byml::String(sub.into()));
-            Ok(())
-        })
+        self.copy_with(
+            name,
+            like,
+            |row| {
+                let list = row.get(LIST.get()).and_then(|v| v.as_string().ok());
+                let list = list.with_context(|| format!("event {like} names no {LIST}"))?;
+                let (dir, file) = list
+                    .rsplit_once('/')
+                    .context("a list path without a folder")?;
+                let (_, kind) = file.split_once('.').context("a list path without a kind")?;
+                let sub = format!("{dir}/{}.{kind}", field::SUB_EVENT);
+                row.insert(LIST.get().into(), Byml::String(sub.into()));
+                Ok(())
+            },
+            |_| Ok(()),
+        )
     }
 
     fn copy_with(
@@ -261,12 +312,14 @@ impl Events {
         name: &str,
         like: &str,
         edit: impl FnOnce(&mut ounce_formats::BymlMap) -> Result<()>,
+        edit_analyzed: impl FnOnce(&mut ounce_formats::BymlMap) -> Result<()>,
     ) -> Result<()> {
         let mut setting = row(&self.setting, like)?;
         setting.insert(ENTRY.get().into(), Byml::String(name.into()));
         edit(&mut setting)?;
         insert(&mut self.setting, name, setting)?;
-        let analyzed = row(&self.analyzed, like)?;
+        let mut analyzed = row(&self.analyzed, like)?;
+        edit_analyzed(&mut analyzed)?;
         insert(&mut self.analyzed, name, analyzed)?;
         self.added += 1;
         Ok(())
