@@ -98,3 +98,146 @@ fn a_pouches_pool_holds_68_more_red_rupees_than_a_shuffled_one() {
     assert_eq!((rupees, pouches), (85, 17));
     assert_eq!(pouches_red, shuffled_red + 68);
 }
+
+/// Seeds each mode plays through, per setting mix.
+const SWEEP_SEEDS: u64 = 20;
+
+/// Fills `seeds` seeds of each mode and of each of three setting mixes
+/// (keys vanilla, keys anywhere, and keys anywhere with pots, crates and
+/// more checks on), songs and gifts on, then plays each one round by round with
+/// logic's own sweep, and holds it to the table's word alone: no check
+/// that `Puzzle::behind` puts behind puzzle `nn`'s door is collected in a
+/// round up to the one that collects the last of `nn`'s rupees (or its
+/// pouch), since a round's finds are held only for the next. Each seed is
+/// beatable and each copy sits at a check the sweep reaches.
+fn rupees_come_before_their_doors(seeds: u64) {
+    use crate::fill::{TRIES, fill};
+    use crate::logic::{Got, World};
+    use crate::rules::{Book, Ctx};
+    use crate::settings::{
+        CRATES, FREESTANDING, KEYS, NPC_GIFTS, POTS, ROCKS, SILVER_RUPEES, SKULLTULAS, SONGS,
+    };
+
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let book = Book::load().unwrap();
+    for (mode, id) in [
+        (SilverRupees::Shuffled, "shuffled"),
+        (SilverRupees::Pouches, "pouches"),
+    ] {
+        // Pots and the like put checks in rooms the chests leave bare.
+        let more = [POTS, CRATES, FREESTANDING, ROCKS, SKULLTULAS];
+        for (keys, extra) in [
+            ("vanilla", &[][..]),
+            ("singles", &[][..]),
+            ("singles", &more[..]),
+        ] {
+            let mut settings = Settings::new();
+            for name in [NPC_GIFTS, SONGS].iter().chain(extra) {
+                settings.insert((*name).into(), true.into());
+            }
+            settings.insert(SILVER_RUPEES.into(), id.into());
+            settings.insert(KEYS.into(), keys.into());
+            let settings = crate::settings::favorites::randomizer_and(settings);
+            let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+            assert_eq!(new_game.silver_rupees, mode);
+            let checks = checks::dealt(&romfs, &new_game).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let fixed = Fixed::new();
+            let gated = std::sync::atomic::AtomicU32::new(0);
+            let each = if mode == SilverRupees::Pouches {
+                1
+            } else {
+                PER_PUZZLE
+            };
+            let one = |&seed: &u64| -> Vec<String> {
+                let at = format!("{mode:?} keys {keys} +{} seed {seed}", extra.len());
+                let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
+                let run = Run::silent();
+                let filled = match fill(&world, &checks, deal, seed * TRIES, &new_game, &run) {
+                    Ok(filled) => filled,
+                    Err(e) => return vec![format!("{at}: {e:#}")],
+                };
+                let mut bad = Vec::new();
+                if !world.beaten(&filled.play.have) {
+                    bad.push(format!("{at}: not beatable"));
+                }
+                let round_of: HashMap<u64, usize> = (filled.play.rounds.iter().enumerate())
+                    .flat_map(|(r, round)| round.iter().map(move |g| (r, g)))
+                    .filter_map(|(r, g)| match g {
+                        Got::Check(h) => Some((*h, r)),
+                        Got::Source(_) => None,
+                    })
+                    .collect();
+                for (nn, puzzle) in crate::silver::numbered() {
+                    let copy = if mode == SilverRupees::Pouches {
+                        crate::silver::pouch(nn)
+                    } else {
+                        crate::silver::rupee(nn)
+                    };
+                    let homes: Vec<u64> = (filled.at.iter())
+                        .filter(|(_, item)| **item == copy)
+                        .map(|(h, _)| *h)
+                        .collect();
+                    if homes.len() != each {
+                        bad.push(format!("{at}: puzzle {nn} has {} copies", homes.len()));
+                        continue;
+                    }
+                    let behind: Vec<(&checks::ItemCheck, usize)> = (checks.iter())
+                        .filter(|c| puzzle.behind(c))
+                        .filter_map(|c| Some((c, *round_of.get(&c.hash)?)))
+                        .collect();
+                    let rounds: Option<Vec<usize>> =
+                        homes.iter().map(|h| round_of.get(h).copied()).collect();
+                    // A door no reachable check lies behind needs no
+                    // reachable copies: logic never mentions them.
+                    let Some(rounds) = rounds else {
+                        if !behind.is_empty() {
+                            bad.push(format!(
+                                "{at}: puzzle {nn} ({}): {} checks behind it are reached \
+                                 though a copy never is",
+                                puzzle.slug,
+                                behind.len()
+                            ));
+                        }
+                        continue;
+                    };
+                    let held = *rounds.iter().max().unwrap();
+                    if !behind.is_empty() {
+                        gated.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
+                    for &(check, r) in behind.iter().filter(|(_, r)| *r <= held) {
+                        bad.push(format!(
+                            "{at}: puzzle {nn} ({}): check {} ({} {}, room {:?}) in round \
+                             {r}, its copies held after round {held}",
+                            puzzle.slug, check.hash, check.area, check.holder, check.room
+                        ));
+                    }
+                }
+                bad
+            };
+            let seeds: Vec<u64> = (0..seeds).collect();
+            let bad: Vec<String> = ounce_formats::par_map(&seeds, one)
+                .into_iter()
+                .flatten()
+                .collect();
+            // Seeds with a reached check behind a door, or the sweep tests
+            // nothing.
+            let gated = gated.into_inner();
+            assert!(gated > 0, "no seed reached a check behind a door");
+            assert!(
+                bad.is_empty(),
+                "{} violations:\n{}",
+                bad.len(),
+                bad.join("\n")
+            );
+        }
+    }
+}
+
+/// 60 seeds of each mode, 20 of each setting mix.
+#[test]
+fn no_check_behind_a_door_comes_before_its_rupees() {
+    rupees_come_before_their_doors(SWEEP_SEEDS);
+}
