@@ -32,6 +32,7 @@ mod checks;
 mod chest_levels;
 mod chest_looks;
 mod chest_size;
+mod chest_twins;
 pub mod colors;
 pub mod config;
 mod copies;
