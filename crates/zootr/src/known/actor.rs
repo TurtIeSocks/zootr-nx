@@ -240,6 +240,7 @@ pub const OBJ_T_BOX_A_03_NO_BAKE: &Name = &n!(0xeb267fe452ad88ed);
 pub const OBJ_T_BOX_A_04: &Name = &n!(0x352f543f8a38f60f);
 pub const OBJ_T_BOX_A_06: &Name = &n!(0x352f563f8a38f975);
 pub const OBJ_T_BOX_A_06_NO_BAKE: &Name = &n!(0xc9d53f70a0c8ffd8);
+pub const OBJ_WARP_POINT_A_01: &Name = &n!(0xcefe1ab1fc69b691);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ADULT: &Name = &n!(0xbb99778f6c7d0697);
 pub const PLAYER_CHILD: &Name = &n!(0x97089bd5ecd54fc5);

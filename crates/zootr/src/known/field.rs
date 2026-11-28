@@ -108,6 +108,7 @@ pub const CHOICE_NUMBER: &Name = &n!(0xdad0133b289f4c43);
 pub const CLIMBING_PLAYER: &Name = &n!(0x092a3df0cd171a3f);
 pub const COLLECT_HEART_PIECE_00: &Name = &n!(0xda38ff869bc55d00);
 pub const COLOR: &Name = &n!(0x344ea8f4939cdc98);
+pub const COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE: &Name = &n!(0x9cc82b7974b8ef94);
 pub const COMPONENT_NAME: &Name = &n!(0x1229523bf2a520e3);
 pub const CONDITION_FROZEN: &Name = &n!(0x72d07165d33febf5);
 pub const CONDITION_REF: &Name = &n!(0x741cdd63ef614e8f);

@@ -24,6 +24,7 @@ use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 use crate::sweep::spot::slug;
 
+pub(crate) mod escape;
 mod graph;
 pub mod items;
 mod look;

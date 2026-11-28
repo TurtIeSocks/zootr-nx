@@ -490,6 +490,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
+        exps.extend(crate::silver::escape::exps(gd)?);
         Ok(exps)
     }
 
@@ -609,6 +610,7 @@ impl<'a> Parts<'a> {
             ageless::gear::shortcut(tables, &boots)?;
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::silver::escape::write(romfs, builder, tables)?;
         tables.write(builder)?;
         Ok((fields, look))
     }
