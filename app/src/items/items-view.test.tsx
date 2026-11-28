@@ -455,6 +455,16 @@ test("an option changed just before leaving the tab is still saved", async () =>
   );
 });
 
+test("the key presets set the background to magenta or green", async () => {
+  showItems();
+  const color = await screen.findByDisplayValue("#00ff00");
+  press("Magenta");
+  expect(useItems.getState().options.background).toBe("#ff00ff");
+  expect((color as HTMLInputElement).value).toBe("#ff00ff");
+  press("Green");
+  expect(useItems.getState().options.background).toBe("#00ff00");
+});
+
 test("says why the tracker couldn't pop out", async () => {
   backend.popOutFail = "No window";
   showItems();
