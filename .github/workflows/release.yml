@@ -142,6 +142,17 @@ jobs:
       - name: Install the pinned toolchain
         run: rustup toolchain install
 
+      # tauri build runs cargo with MACOSX_DEPLOYMENT_TARGET set to the
+      # app's minimum macOS (11.0, the first with Apple silicon). Every
+      # cargo call here needs the same one: the C crates' build scripts
+      # (ring, aws-lc-sys, zstd-sys) rerun when it changes, so the CLI
+      # after the app rebuilt them and zootr, about 5 minutes a release.
+      - name: Match the app's macOS deployment target
+        if: runner.os == 'macOS'
+        run: |
+          target=$(jq -er .bundle.macOS.minimumSystemVersion app/src-tauri/tauri.macos.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$target" >> "$GITHUB_ENV"
+
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: release
