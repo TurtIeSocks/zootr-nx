@@ -3,6 +3,28 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.19.0] - 2026-11-28
+
+### Added
+
+- Grey a setting out while a choice sits at a pick
+- Write golden.json small, one case a line
+
+### Fixed
+
+- One table for the carpenters quest, and every mode built from it
+- Freed starts with the head carpenter's intro played
+- Meeting the head carpenter late never moves the quest back
+- A thief's stepped key shows only the step it gives
+- The Light Arrows and Mirror Shield lean on the shelf
+- The potion shop's bug tutorial ends with its gift on every seed
+- A thief's key rises to its own placement, not a missing pack
+- Count every starting item the way logic and the pool name it
+- The Bombchu Shop's checks wait for King Dodongo
+- Random draws a color family evenly, lifting orange and yellow
+- Trials Done marks the tower barrier scene played, so the lift comes down
+- A Shopsanity shelf sells bombs before Dodongo's Cavern
+
 ## [0.18.0] - 2026-11-28
 
 ### Added
