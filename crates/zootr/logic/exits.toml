@@ -251,7 +251,7 @@ needs = "iron-boots and zora-tunic and hookshot"
 [[exit]]
 from = "gerudo-valley-adult"
 to = "gerudo-fortress-adult"
-needs = "setting:gerudo-fortress=freed or longshot or eponas-song"
+needs = "fortress-side"
 
 [[exit]]
 from = "gerudo-fortress-adult"
