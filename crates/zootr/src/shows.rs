@@ -12,6 +12,7 @@ use ounce_formats::{Byml, murmur3};
 
 use crate::checks::{self, hash_of};
 use crate::gamedata::{GameData, IS_GET, Op};
+use crate::known::field;
 use crate::world::Presence;
 use crate::{ammo, progressive};
 
@@ -179,6 +180,30 @@ pub(crate) fn gate(root: &mut Byml, gates: &HashMap<u64, String>) -> Result<bool
         if let Some(gate) = hash_of(actor).and_then(|h| gates.get(&h)) {
             actor.as_mut_map()?.remove("Presence");
             checks::gate(actor, gate, false)?;
+            changed = true;
+        }
+    }
+    Ok(changed)
+}
+
+/// Point each of `flags`' placements' presence at its flag, watched as
+/// before. Whether `root`, a map's doc, changed.
+pub(crate) fn repoint(root: &mut Byml, flags: &HashMap<u64, String>) -> Result<bool> {
+    let Some(list) = actors(root)? else {
+        return Ok(false);
+    };
+    let mut changed = false;
+    for actor in list.iter_mut() {
+        let Some(hash) = hash_of(actor) else {
+            continue;
+        };
+        if let Some(flag) = flags.get(&hash) {
+            let presence = actor.as_mut_map()?.get_mut("Presence");
+            let presence = presence.with_context(|| format!("{hash} isn't gated"))?;
+            let name = field::FLAG_NAME.get().into();
+            presence
+                .as_mut_map()?
+                .insert(name, Byml::String(flag.as_str().into()));
             changed = true;
         }
     }

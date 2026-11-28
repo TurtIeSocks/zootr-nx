@@ -9,7 +9,7 @@
 //! A logic module that makes or watches a holder (`ItemCheck::watched`)
 //! gets its nodes copied for each step ([`super::groups`],
 //! [`super::nodes`]). A thief's call names each step's key in turn
-//! (`fortress::give`).
+//! (`carpenters::keys::give`).
 
 use std::collections::HashMap;
 
@@ -21,6 +21,7 @@ use crate::checks::{Drop, ItemCheck};
 use crate::gamedata::{GameData, Op};
 use crate::picked::{self, After, Holder};
 use crate::shows::{self, and, by_name, copy_hash, not};
+use crate::world::Presence;
 
 /// Which step of its holder's a placement is.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,6 +51,12 @@ pub(crate) fn gate(placement: u64) -> String {
     format!("Rando_Step_{placement}")
 }
 
+/// The BoolExp a thief's key step's placement stands by: its [`gate`], once
+/// she has fallen.
+pub(crate) fn fallen(placement: u64) -> String {
+    format!("Rando_Step_{placement}_Fallen")
+}
+
 /// Whether a pickup dealt `item` might show it a step at a time: ammo, or
 /// a line's level once progressive items are on. A lying pickup dealt one
 /// stands until picked whatever the setting (`picked::After::Taken`), so
@@ -69,6 +76,9 @@ pub struct Steps {
     /// Each step past a thief's key, by its placement's hash: its own
     /// instance name, so her call can name it apart from the key's.
     named: HashMap<u64, usize>,
+    /// Each step of a thief's key's placement's BoolExp, by its hash, read
+    /// by her vanilla presence in place of her flag ([`fallen`]).
+    fallen: HashMap<u64, String>,
     /// Each placement's BoolExp, then each step stand-in's own.
     pub exps: Vec<(String, Vec<Op>)>,
     /// Whether a step stand-in is built, so the drop graph needs its branch.
@@ -92,6 +102,7 @@ impl Steps {
             copies: Vec::new(),
             gates: HashMap::new(),
             named: HashMap::new(),
+            fallen: HashMap::new(),
             exps: Vec::new(),
             built: false,
             hovering: false,
@@ -121,19 +132,36 @@ impl Steps {
                 None => program,
             };
             let gate = gate(m.hash);
-            steps.exps.push((gate.clone(), program));
-            // A thief's key keeps her vanilla gate, and her call picks the
-            // step by the BoolExp instead (`fortress::give`). Her call finds
-            // the key by its instance name, so each step goes by its own:
-            // sharing one, her warp moved a step that wasn't the one shown
-            // (Mac, 2026-11-19).
-            let named = checks
+            steps.exps.push((gate.clone(), program.clone()));
+            // A thief's key keeps her vanilla presence, eager, so the step her
+            // call picks by its BoolExp (`carpenters::keys::give`) exists as
+            // she falls. Every step lies where she falls, so the presence
+            // reads her flag and the step: on hers alone, a bomb showed over
+            // the Red Rupee given in its place (2026-11-28).
+            // Her call finds the key by its instance name, so each step goes
+            // by its own: sharing one, her warp moved a step that wasn't the
+            // one shown (Mac, 2026-11-19).
+            let thief = checks
                 .iter()
-                .any(|c| c.hash == step.of && super::is_named(c));
-            if !named {
-                steps.gates.insert(m.hash, gate);
-            } else if step.k > 0 {
-                steps.named.insert(m.hash, step.k);
+                .find(|c| c.hash == step.of && super::is_named(c));
+            match thief {
+                None => {
+                    steps.gates.insert(m.hash, gate);
+                }
+                Some(c) => {
+                    let cell = crate::carpenters::cell_of_key(m.vanilla);
+                    let cell = cell.with_context(|| format!("{} is no thief's key", c.hash))?;
+                    let her = Presence {
+                        flag: cell.beaten.to_string(),
+                        negated: false,
+                    };
+                    let shown = shows::within(Some(&her), program, gd)?;
+                    steps.exps.push((fallen(m.hash), shown));
+                    steps.fallen.insert(m.hash, fallen(m.hash));
+                    if step.k > 0 {
+                        steps.named.insert(m.hash, step.k);
+                    }
+                }
             }
             // A boulder's seats are placed with the seats (`seats`).
             if step.k > 0 && m.hash == copy_hash(step.of, step.k) {
@@ -156,7 +184,8 @@ impl Steps {
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
         let copied = shows::copy_in(root, &self.copies)?;
         let named = shows::name_apart(root, &self.named)?;
-        Ok(shows::gate(root, &self.gates)? || copied || named)
+        let fallen = shows::repoint(root, &self.fallen)?;
+        Ok(shows::gate(root, &self.gates)? || copied || named || fallen)
     }
 
     /// The shared pack's graphs: the take tick, and the drop graph's
@@ -294,7 +323,7 @@ mod tests {
     }
 
     #[test]
-    fn a_thiefs_key_steps_stand_by_her_live_gate() {
+    fn a_thiefs_key_steps_stand_by_their_step_once_she_falls() {
         let Some(romfs) = dev_dump() else { return };
         let key = FORTRESS_KEYS.checks(&romfs).unwrap()[0].clone();
         let vanilla = checks::load_banc(&romfs, &key.file).unwrap();
@@ -305,16 +334,24 @@ mod tests {
         for hash in [key.hash, copy_hash(key.hash, 1)] {
             let actors = checks::actors(&root).unwrap();
             let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
-            assert_eq!(presence_of(a).unwrap().flag, own, "{hash}");
+            // Every step lies where she falls, so each stands only while
+            // it's the step given, and only once she has fallen.
+            assert_eq!(presence_of(a).unwrap().flag, fallen(hash), "{hash}");
             let lazy = a.as_map().unwrap()["Presence"].as_map().unwrap()
                 [field::IS_CHECK_LAZY.get()]
             .as_bool()
             .unwrap();
             assert!(!lazy, "{hash} isn't watched live");
-            // Her call reads the step's BoolExp before she falls.
-            let read = exp(&steps, &gate(hash));
             let own = Op::Bool(murmur3(own.as_bytes()));
-            assert!(!read.contains(&own), "{hash} waits on her fall");
+            let shown = exp(&steps, &fallen(hash));
+            assert!(shown.contains(&own), "{hash} stands before she falls");
+            let step = exp(&steps, &gate(hash));
+            assert!(
+                step.iter().all(|op| shown.contains(op)),
+                "{hash} stands on another step"
+            );
+            // Her call reads the step's BoolExp before she falls.
+            assert!(!step.contains(&own), "{hash} waits on her fall");
         }
         // Each step goes by its own name, which her call names it by.
         let name = |root: &Byml, hash| {
