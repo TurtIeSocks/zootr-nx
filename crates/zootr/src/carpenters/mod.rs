@@ -167,11 +167,14 @@ pub fn cell_of_key(key: &str) -> Option<&'static Cell> {
     CELLS.iter().find(|c| *c.key == *key)
 }
 
-/// The flow edits every seed makes: the card stands the guards down, and
-/// the valley's talk follows the clear event.
+/// The flow edits every seed makes: the card stands the guards down, the
+/// valley's talk follows the clear event, and the head carpenter's intro
+/// never puts the guards back on watch. The intro's ask comes after the
+/// valley's, which points his flow's every read of the quest elsewhere.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &DropMap) -> Result<()> {
     guards::stand_down(romfs, rewrites, drops)?;
-    valley::flows(romfs, rewrites)
+    valley::flows(romfs, rewrites)?;
+    guards::never_back(romfs, rewrites)
 }
 
 /// The files every seed writes beside the flows and maps: the carpenters

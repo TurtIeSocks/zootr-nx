@@ -10,16 +10,21 @@
 //! a gift granted in its own flow, a start item or the dev panel. A seed
 //! that moves the card also checks right after every grant the game runs
 //! by a variable item, so a card found in the fortress works at once.
+//!
+//! The head carpenter's intro moves the quest to its first step. Met only
+//! after the guards stood down (Link came in from the Colossus side, or a
+//! seed started him past the valley), it put them back on watch, so in
+//! every seed it moves the quest only while it isn't past that step.
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Params, Romfs, Value};
 
 use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, set, string, switch};
 use crate::gifts::GIFTS;
-use crate::known::{Name, flag, flow, item, scene};
+use crate::known::{Name, actor, flag, flow, item, scene};
 use crate::steps;
 
 /// What the Gerudo give.
@@ -28,6 +33,10 @@ pub const CARD: &Name = item::TOKEN_GERUDO;
 const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
 /// The step past which the guards stand down.
 const STAND_DOWN: &str = super::CLEARED;
+/// The quest's first step, which the head carpenter's intro moves it to.
+const FIRST: &str = "Step01";
+/// The head carpenter's flow, named for him.
+const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT;
 /// The Banc folders the guards watch.
 const GUARDED: [&Name; 2] = [flag::GERUDO_FORTRESS, flag::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
@@ -180,6 +189,35 @@ pub fn stand_down(
         flows::edit(romfs, rewrites, name, |flow| hook(flow, &models))?;
     }
     Ok(())
+}
+
+/// Put each of the head carpenter's moves to the quest's first step behind
+/// an ask: once the quest is past it, go on as the move did.
+pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+    let models = Models::load(romfs)?;
+    flows::edit(romfs, rewrites, HEAD_CARPENTER, |flow| {
+        let moves = steps::rewinds(flow, CHALLENGE, &[FIRST.to_owned()]);
+        ensure!(
+            !moves.is_empty(),
+            "{} never moves {} to {FIRST}",
+            flow.name,
+            &**CHALLENGE
+        );
+        for e in moves {
+            let EventKind::Action {
+                next: Some(after), ..
+            } = flow.events[e as usize].kind
+            else {
+                bail!("{}'s move to {FIRST} ends the flow", flow.name);
+            };
+            let into = flow.links_to(e);
+            let head = ask(flow, &models.is_exp, PAST_FIRST, after, e)?;
+            for link in into {
+                flow.link(link, Some(head))?;
+            }
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -335,5 +373,39 @@ mod tests {
             panic!("no switch")
         };
         assert_eq!(Some(cases[1].1), *was, "no card goes straight on");
+    }
+
+    #[test]
+    fn meeting_the_head_carpenter_late_never_moves_the_quest_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new();
+        // Every seed's edits, in order: the valley's points his reads of the
+        // quest elsewhere, and must leave this ask alone.
+        super::super::flows(&romfs, &mut rewrites, &HashMap::new()).unwrap();
+        let name = HEAD_CARPENTER;
+        let before = flows::load(&romfs, name).unwrap().unwrap();
+        let flow = Flowchart::parse(&rewrites[&flows::rel(name)])
+            .unwrap()
+            .unwrap();
+        let moves = steps::rewinds(&before, CHALLENGE, &[FIRST.to_owned()]);
+        assert!(!moves.is_empty());
+        for e in moves {
+            let EventKind::Action { next: was, .. } = before.events[e as usize].kind else {
+                panic!("not an action")
+            };
+            // The move is reached only through an ask: past the first step
+            // it goes on as the move did, else it moves. The ask takes over
+            // whatever led to the move.
+            let into = flow.links_to(e);
+            let [Link::Branch(head, 1)] = into[..] else {
+                panic!("the move isn't behind an ask: {into:?}")
+            };
+            let EventKind::Switch { params, cases, .. } = &flow.events[head as usize].kind else {
+                panic!("no ask")
+            };
+            assert_eq!(flows::param(params, flows::GAME_DATA), Some(&**PAST_FIRST));
+            assert_eq!(cases, &[(0, was.unwrap()), (1, e)]);
+            assert_eq!(flow.links_to(head), before.links_to(e));
+        }
     }
 }
