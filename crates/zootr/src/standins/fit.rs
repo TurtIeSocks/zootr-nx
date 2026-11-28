@@ -12,13 +12,15 @@ use crate::known::{Name, actor, item};
 use crate::medallions;
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
-/// spins, how far it rises and the turn its placement takes.
+/// spins, how far it rises, the turn its placement takes, and its middle
+/// from its origin once placed ([`Hull::middle`]).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Fit {
     pub pose: String,
     pub spin: bool,
     pub rise: f32,
     pub rotate: Option<[f32; 3]>,
+    pub middle: [f32; 3],
 }
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
@@ -53,6 +55,7 @@ pub(crate) fn fit(
             pose,
             spin: true,
             rotate: None,
+            middle: shown.middle(&place, true),
         }))
     };
     if let Some(fit) = spinning(upright.clone())? {
@@ -77,6 +80,7 @@ pub(crate) fn fit(
         spin: false,
         rise: anchor - shown.lo(&tipped),
         rotate: (tipped != place).then(|| heights::angles(&tipped)),
+        middle: shown.middle(&tipped, false),
     })
 }
 

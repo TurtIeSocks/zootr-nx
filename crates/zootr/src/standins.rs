@@ -138,11 +138,13 @@ pub enum Stand {
 }
 
 /// What a holder writes on a stand-in's placement: how far it rises, and
-/// on a shelf the turn it leans by.
+/// on a shelf the turn it leans by and its middle from its origin, where
+/// the shop cursor goes ([`crate::shops::cursors`]).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Placed {
     pub rise: f32,
     pub rotate: Option<[f32; 3]>,
+    pub middle: Option<[f32; 3]>,
 }
 
 impl Placed {
@@ -462,6 +464,7 @@ impl StandIn<'_> {
                 placed = Placed {
                     rise: fit.rise,
                     rotate: fit.rotate,
+                    middle: Some(fit.middle),
                 };
                 spin = fit.spin;
                 fit.pose

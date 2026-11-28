@@ -7,6 +7,7 @@ use std::path::Path;
 
 use anyhow::{Result, bail};
 use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 
 use super::Written;
@@ -258,7 +259,7 @@ pub fn write_mod(
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = BymlDoc::parse(&romfs.read(gamedata::PATH)?)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
-    let (fields, look) = parts.assets(&mut builder, &shelves, &mut tables)?;
+    let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;
     for (rel, doc) in checks::load_bancs(romfs, checks::banc_files(romfs)?) {
         run.check()?;
@@ -267,6 +268,7 @@ pub fn write_mod(
     let (actors, spots) = maps.finish(&mut builder)?;
     // Last, once every holder's spot is known.
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
+    gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
     // Every stand-in is built by now.
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
@@ -557,7 +559,7 @@ impl<'a> Parts<'a> {
         builder: &mut ModBuilder,
         shelves: &shops::Shelves,
         tables: &mut standins::Tables,
-    ) -> Result<(Vec<String>, Option<LookSpec>)> {
+    ) -> Result<(Vec<String>, Option<LookSpec>, Vec<Cursor>)> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
@@ -584,8 +586,11 @@ impl<'a> Parts<'a> {
             entrances::reveal::retarget(blocks, arrivals)?;
         }
         events.write(builder)?;
+        let mut cursors = Vec::new();
         if new_game.shop_slots > 0 {
-            fields.extend(shops::write(romfs, builder, tables, shelves, new_game)?);
+            let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
+            fields.extend(shelved);
+            cursors = entries;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
@@ -612,7 +617,7 @@ impl<'a> Parts<'a> {
             ageless::gear::shortcut(tables, &boots)?;
         }
         tables.write(builder)?;
-        Ok((fields, look))
+        Ok((fields, look, cursors))
     }
 
     /// Write the item models the seed changes or adds, and their rows in

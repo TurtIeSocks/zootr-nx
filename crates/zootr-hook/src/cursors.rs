@@ -7,7 +7,9 @@
 use crate::spots::{pack, unpack};
 
 /// How far from an entry's spot the effect may be placed and still take
-/// its offset, in metres. A shelf's slots sit more than twice this apart.
+/// its offset, in metres. A stand-in stands on its own entry, and no two
+/// slots in the game sit this near (the closest are 0.59 m apart), so
+/// goods with no entry never take another's.
 pub const CURSOR_REACH: f32 = 0.3;
 
 /// Where the cursor entries' GameData hashes start, [`Cursor::WORDS`] to
