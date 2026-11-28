@@ -53,7 +53,8 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
     };
     // Each actor as it stands placed: the templates, the goods, the
     // holders a placed item anchors to and each item's own pickup.
-    let mut placed: BTreeSet<String> = checks.iter().map(|c| c.holder.clone()).collect();
+    let mut placed: BTreeSet<String> =
+        (checks.iter().map(|c| crate::pickups::placed(c).to_owned())).collect();
     placed.extend(
         (items.iter())
             .flat_map(|i| [false, true].map(|d| crate::pickups::pickup_for(i, d)))

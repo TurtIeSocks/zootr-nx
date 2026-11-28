@@ -474,6 +474,15 @@ pub fn is_named(check: &ItemCheck) -> bool {
     kind_of(check).is_some_and(|k| k.named.is_some())
 }
 
+/// The actor placed at `check`. A named holder is the spoiler's name for
+/// it ([`THIEF`]): its placement is its own item's actor.
+pub fn placed(check: &ItemCheck) -> &str {
+    match is_named(check) {
+        true => &check.item,
+        false => &check.holder,
+    }
+}
+
 /// Whether `check` is a placed holder's, not a chest's. Every one can show
 /// a line's level or ammo a step at a time ([`steps`]), holding whatever
 /// it's dealt. A logic module watching it runs each step's copy too
@@ -493,6 +502,20 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::actor;
+
+    /// Every placement a placed item stands on names a pack: a thief's
+    /// key by its own actor, not the spoiler's name for its holder (#585).
+    #[test]
+    fn every_placed_items_holder_has_a_pack() {
+        let Some(romfs) = dev_dump() else { return };
+        let kinds = by_kind(&romfs).unwrap();
+        let missing: BTreeSet<&str> = (kinds.iter().flatten())
+            .filter(|c| kind_of(c).is_some_and(|k| k.field == GYAML))
+            .map(placed)
+            .filter(|a| ActorPack::load(&romfs, a).is_err())
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
 
     #[test]
     fn king_zora_moved_deals_the_letter_spot_without_npc_gifts() {
