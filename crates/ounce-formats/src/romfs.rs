@@ -161,11 +161,29 @@ fn ensure_ours(dir: &Path, verb: &str) -> Result<()> {
 
 /// Delete `dir` if it exists, but only when [`ensure_ours`] allows it.
 fn clear(dir: &Path) -> Result<()> {
+    clear_with(dir, |d| std::fs::remove_dir_all(d))
+}
+
+/// [`clear`], deleting with `remove`. A delete cut short (seen on the Mac:
+/// "Directory not empty", something writing into it meanwhile) may have
+/// taken the marker already, which left the folder blocking every install
+/// after. So the marker goes back on each failure, and it tries once more.
+fn clear_with(dir: &Path, remove: impl Fn(&Path) -> std::io::Result<()>) -> Result<()> {
     ensure_ours(dir, "clear")?;
     if !dir.exists() {
         return Ok(());
     }
-    std::fs::remove_dir_all(dir).with_context(|| format!("clearing {}", dir.display()))
+    let mut tries = 2;
+    loop {
+        let Err(e) = remove(dir) else { return Ok(()) };
+        if dir.exists() {
+            std::fs::write(dir.join(MARKER), b"")?;
+        }
+        tries -= 1;
+        if tries == 0 {
+            return Err(e).with_context(|| format!("clearing {}", dir.display()));
+        }
+    }
 }
 
 impl<'a> ModBuilder<'a> {
@@ -464,6 +482,35 @@ mod tests {
         clear(&ours).unwrap();
         assert!(theirs.exists() && !ours.exists());
         assert_eq!(sibling(&ours, "part").unwrap(), base.join(".ours.part"));
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn a_delete_cut_short_leaves_the_folder_ours() {
+        let base = std::env::temp_dir().join(format!("ounce-cut-{}", std::process::id()));
+        let ours = base.join("ours");
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join(MARKER), b"").unwrap();
+        std::fs::write(ours.join("a.bin"), b"x").unwrap();
+        // Takes the marker, then fails, as a delete raced by a writer does.
+        let cut_short = |d: &Path| {
+            std::fs::remove_file(d.join(MARKER))?;
+            Err(std::io::Error::other("Directory not empty"))
+        };
+        assert!(clear_with(&ours, cut_short).is_err());
+        assert!(ours.join(MARKER).exists());
+        clear(&ours).unwrap();
+        assert!(!ours.exists());
+        // Cut short once, the second try clears it.
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join(MARKER), b"").unwrap();
+        let tried = std::cell::Cell::new(false);
+        let once = |d: &Path| match tried.replace(true) {
+            false => cut_short(d),
+            true => std::fs::remove_dir_all(d),
+        };
+        clear_with(&ours, once).unwrap();
+        assert!(!ours.exists());
         std::fs::remove_dir_all(base).unwrap();
     }
 
