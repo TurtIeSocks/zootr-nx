@@ -86,18 +86,22 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
         // and its pose.
         for template in &templates {
             add(heights::shown(template, &pack, Role::Rest, None)?, &row);
-            let pose = standins::rest_pose(template, &pack)?;
+            let pose = standins::rest_pose(&tables.actor, template, &pack)?;
             add(
                 heights::shown(template, &pack, Role::Rest, Some(&pose))?,
                 &row,
             );
         }
         let vanilla = standins::vanilla_pose(&tables.actor, &row)?;
+        let lean = standins::lean_pose(&tables.actor, &row)?;
         for pose in [
             vanilla,
             standins::stand_pose(),
             standins::TOKEN_POSE.to_string(),
-        ] {
+        ]
+        .into_iter()
+        .chain(lean)
+        {
             add(
                 heights::shown(&goods[0], &pack, Role::Shelf, Some(&pose))?,
                 &row,

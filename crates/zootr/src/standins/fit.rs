@@ -8,7 +8,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
-use crate::known::actor;
+use crate::known::{Name, actor};
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
 /// spins, how far it rises and the turn its placement takes.
@@ -24,10 +24,11 @@ pub(crate) struct Fit {
 /// `turn` with `gap` up to the shelf above. It plays its own shop pose if
 /// a vanilla shop sells it in one, else the token's, and a model lying
 /// flat there stands up in the Deku Shield's. When standing, its spin's
-/// sweep passes the gap ([`heights::fits`]), it holds still instead,
-/// tipped across the slot facing the customer till it fits
-/// ([`diagonal`]): a spin about a tipped axis tumbles (the maintainer,
-/// 2026-11-28). Its lowest point then sits on the slot's seat.
+/// sweep passes the gap ([`heights::fits`]), it spins in its lean pose
+/// ([`lean_pose`]) if that fits. Else it holds still, tipped across the
+/// slot facing the customer till it fits ([`diagonal`]): a spin about a
+/// tipped placement tumbles (the maintainer, 2026-11-28). Its lowest
+/// point then sits on the slot's seat.
 pub(crate) fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -43,15 +44,25 @@ pub(crate) fn fit(
     };
     let vanilla = vanilla_pose(&tables.actor, &item.name)?;
     let upright = standing(tables, goods, item, vanilla.clone())?;
-    let standing = hull(&upright)?;
-    let Some(gap) = gap.filter(|gap| !heights::fits(&standing, &place, *gap)) else {
-        return Ok(Fit {
-            pose: upright,
+    let spinning = |pose: String| -> Result<Option<Fit>> {
+        let shown = hull(&pose)?;
+        let fits = gap.is_none_or(|gap| heights::fits(&shown, &place, gap));
+        Ok(fits.then(|| Fit {
+            rise: anchor - shown.lo(&place),
+            pose,
             spin: true,
-            rise: anchor - standing.lo(&place),
             rotate: None,
-        });
+        }))
     };
+    if let Some(fit) = spinning(upright.clone())? {
+        return Ok(fit);
+    }
+    if let Some(lean) = lean_pose(&tables.actor, &item.name)?
+        && let Some(fit) = spinning(lean)?
+    {
+        return Ok(fit);
+    }
+    let gap = gap.expect("with no gap, the upright pose fits");
     // A flat model stands up on its own long side, its face to the
     // customer, rather than in the stand pose's lean back.
     let (pose, base) = match upright == vanilla {
@@ -95,14 +106,32 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 }
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
-/// `template`: the first other archive `item` plays there, else the
-/// token's. It lies as that pose leaves it, spinning about up: a tipped
-/// spin would tumble (the maintainer, 2026-11-28).
-pub(crate) fn rest_pose(template: &ActorPack, item: &ActorPack) -> Result<String> {
+/// `template`: its lean pose ([`lean_pose`]), else the first other archive
+/// `item` plays there, else the token's. It lies as that pose leaves it,
+/// spinning about up: a tipped spin would tumble (the maintainer,
+/// 2026-11-28).
+pub(crate) fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
+    if let Some(lean) = lean_pose(actor, &item.name)? {
+        return Ok(lean);
+    }
     let played = heights::shown(template, item, Role::Rest, None)?.archives;
     Ok((played.into_iter())
         .find(|a| *a != **SPIN)
         .unwrap_or_else(|| TOKEN_POSE.to_string()))
+}
+
+/// The long models that lean in Biggoron's Sword's pose, which tips the
+/// bone under the root, so the spin, which turns the root, stays about up
+/// and fits under the shelf above. The Master Sword has no poses and the
+/// bow's own stand it up. A lean in the placement's turn instead makes the
+/// spin tumble (the maintainer, 2026-11-28). The pose scales the model to
+/// 0.8 on its stand-in, as Biggoron's Sword always shows.
+const LEANERS: [&Name; 2] = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_RANGE_BOW];
+
+/// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`].
+pub(crate) fn lean_pose(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
+    let leans = model(actor, item)?.is_some_and(|m| LEANERS.iter().any(|l| m == l.get()));
+    Ok(leans.then(|| own_pose(actor::WEAPON_SWORD_BIGGORON)))
 }
 
 /// Where a shelf item's lowest point goes, over its slot: on the plank
@@ -176,7 +205,7 @@ pub(crate) fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{Name, item};
+    use crate::known::item;
     use crate::standins::OWN_POSE;
 
     #[test]
@@ -210,5 +239,32 @@ mod tests {
         assert_eq!(pose(actor::WEAPON_SHIELD_DEKU), shield);
         assert_eq!(pose(actor::T_BOX_SHIELD_DEKU), shield);
         assert_eq!(pose(item::MEDAL_FIRE), TOKEN_POSE.get());
+    }
+
+    #[test]
+    fn the_master_sword_and_the_bow_lean_in_biggorons_pose_and_spin() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let lean = |i: &Name| lean_pose(&tables.actor, i).unwrap();
+        let biggoron = Some(own_pose(actor::WEAPON_SWORD_BIGGORON));
+        assert_eq!(lean(actor::WEAPON_SWORD_MASTER), biggoron);
+        assert_eq!(lean(item::RANGE_BOW), biggoron);
+        assert_eq!(lean(item::MEDAL_FIRE), None);
+        // Too tall to spin standing, each spins leaned on every shelf.
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        for slot in &slots {
+            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
+            for name in [actor::WEAPON_SWORD_MASTER, item::RANGE_BOW] {
+                let pack = ActorPack::load(&romfs, name).unwrap();
+                let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
+                let plank = heights::plank(slot.hash());
+                let fit = fit(&tables, &goods, &pack, turn, gap.copied(), plank).unwrap();
+                assert_eq!(
+                    (&fit.pose, fit.spin, fit.rotate),
+                    (biggoron.as_ref().unwrap(), true, None)
+                );
+            }
+        }
     }
 }

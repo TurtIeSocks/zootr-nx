@@ -15,7 +15,7 @@ use crate::settings::NewGame;
 mod fit;
 mod tables;
 
-pub(crate) use fit::{fit, placed_rise, rest_pose, seat, stand_pose, vanilla_pose};
+pub(crate) use fit::{fit, lean_pose, placed_rise, rest_pose, seat, stand_pose, vanilla_pose};
 pub(crate) use tables::PLAIN_DEAL;
 pub use tables::Tables;
 use tables::number;
@@ -467,11 +467,11 @@ impl StandIn<'_> {
                 fit.pose
             }
             Stand::Placed(goods) => {
-                let pose = rest_pose(template, item)?;
+                let pose = rest_pose(&tables.actor, template, item)?;
                 placed.rise = placed_rise(tables, goods, template, item, Some(&pose))?;
                 pose
             }
-            Stand::Body => rest_pose(template, item)?,
+            Stand::Body => rest_pose(&tables.actor, template, item)?,
         };
         let animations = self.animate(name, &pose, spin, &like, &mut refs, &mut new_files)?;
         let links = self.links(drop_ai.is_some())?;
