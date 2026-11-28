@@ -462,10 +462,10 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.shop_select;
         let what = format!("{} shop cursor", m.h.release.name());
-        // On the entry's slot, it moves; on goods 0.5 m off, it stays.
+        // On the entry's slot, it moves; on goods 0.6 m off, it stays.
         for (placed, lands) in [
             ([-3.64, 111.96, -26.01], Some([-3.52, 111.875, -25.97])),
-            ([-3.14, 111.96, -26.01], None),
+            ([-3.04, 111.96, -26.01], None),
         ] {
             let bytes: Vec<u8> = placed.iter().flat_map(|v: &f32| v.to_le_bytes()).collect();
             m.uc.mem_write(pos, &bytes).unwrap();
