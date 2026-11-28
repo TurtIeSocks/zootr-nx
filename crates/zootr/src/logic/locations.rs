@@ -201,7 +201,7 @@ impl Build<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::map;
+    use crate::known::{item, map};
     use crate::logic::World;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::NewGame;
@@ -260,7 +260,7 @@ mod tests {
         let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
         // Every wallet, so only the keeper stands in the way.
         let mut rich = Have::default();
-        for wallet in [crate::shops::MEDIUM_WALLET, crate::shops::LARGE_WALLET] {
+        for wallet in [item::WALLET_MEDIUM, item::WALLET_LARGE] {
             rich.add(wallet);
         }
         let mut beaten = rich.clone();

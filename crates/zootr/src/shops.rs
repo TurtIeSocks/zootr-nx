@@ -3,6 +3,7 @@
 //! the item once at a price rolled from the seed.
 
 mod goods;
+mod price;
 pub mod rupees;
 mod signs;
 pub mod sold;
@@ -15,18 +16,17 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3};
 use crate::gifts;
-use crate::known::{Name, actor, field, flag, item, scene};
+use crate::known::{Name, actor, field, flag};
 use crate::names::{ITEMS, name_label};
 use crate::nav::graph::dist;
 use crate::per_dump::PerDump;
-use crate::rng::Rng;
-use crate::rules::Need;
 
 use crate::heights;
 use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
+pub use price::{offering, price, wallet};
 pub use steps::Shelves;
 
 /// A shop check's `file`, since its slot spans several map files.
@@ -68,9 +68,6 @@ const TOWNS: [(&Name, &str); 5] = [
     (flag::GORON_CITY, "Goron"),
     (flag::ZORA_DOMAIN, "Zora"),
 ];
-pub const MEDIUM_WALLET: &Name = item::WALLET_MEDIUM;
-pub const LARGE_WALLET: &Name = item::WALLET_LARGE;
-
 #[derive(Clone)]
 pub struct Slot {
     pub area: String,
@@ -360,47 +357,6 @@ pub fn is_holder(holder: &str) -> bool {
     })
 }
 
-/// A slot's price: steps of 5 from 5 to 300, most of them cheap.
-pub fn price(seed: u64, hash: u64) -> i32 {
-    let x = Rng::new(seed ^ hash).next_u64();
-    let u = (x >> 11) as f64 / (1u64 << 53) as f64;
-    (5 * (1 + (60.0 * u * u * u) as i32)).min(300)
-}
-
-/// The rupees each Great Fairy asks before her gift, by her scene's flow:
-/// its `EventQueryHasRuppe`.
-const OFFERINGS: [(&Name, i32); 6] = [
-    (scene::FAIRY_FOUNTAIN_POWER, 50),
-    (scene::FAIRY_FOUNTAIN_DIN, 25),
-    (scene::FAIRY_FOUNTAIN_FRORE, 100),
-    (scene::FAIRY_FOUNTAIN_WISDOM, 200),
-    (scene::FAIRY_FOUNTAIN_NAYRU, 300),
-    (scene::FAIRY_FOUNTAIN_COURAGE, 500),
-];
-
-/// The offering the gift with check `hash` asks, if it's a Great Fairy's.
-pub fn offering(hash: u64) -> Option<i32> {
-    let gift = gifts::GIFTS.iter().find(|g| g.hash() == hash)?;
-    let &(_, rupees) = OFFERINGS.iter().find(|(flow, _)| *flow == gift.flow)?;
-    Some(rupees)
-}
-
-/// The wallet a price needs: the Kokiri Wallet holds 200, the Adult's
-/// 500 and the Giant's 1,000 (their captions, and 300 rupees given from 0
-/// leave 200 in the Kokiri Wallet).
-pub fn wallet(price: i32, progressive: bool) -> Need {
-    let items = |actors: &[&str], count| Need::Items {
-        actors: actors.iter().map(|a| (*a).to_owned()).collect(),
-        count,
-    };
-    match price {
-        ..=200 => Need::Always,
-        201..=500 => items(&[MEDIUM_WALLET, LARGE_WALLET], 1),
-        _ if progressive => items(&[MEDIUM_WALLET, LARGE_WALLET], 2),
-        _ => items(&[LARGE_WALLET], 1),
-    }
-}
-
 /// The shop text under an item's name, which only the game's own goods
 /// have: `<stem>_ShopCaption`, beside the `<stem>_Name` naming the item.
 const CAPTION: &str = "_ShopCaption";
@@ -584,6 +540,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
+    use crate::known::item;
     use crate::settings::DungeonKeys;
     use crate::standins::*;
     use ounce_formats::{BymlMap, pack_path};
@@ -721,55 +678,6 @@ mod tests {
         assert!(is_holder("Kakariko Potion Shop 8"));
         assert!(!is_holder("Goron Shop"));
         assert!(!is_holder("Business Scrub"));
-    }
-
-    #[test]
-    fn prices_are_cheap_steps_of_five() {
-        let prices: Vec<i32> = (0..2000).map(|h| price(7, h)).collect();
-        assert!(prices.iter().all(|p| (5..=300).contains(p) && p % 5 == 0));
-        let cheap = prices.iter().filter(|p| **p <= 99).count();
-        assert!(cheap > prices.len() * 3 / 5, "{cheap}");
-        assert!(prices.iter().any(|p| *p > 200));
-        assert_eq!(price(7, 42), price(7, 42));
-        assert_ne!(
-            (0..20).map(|h| price(7, h)).collect::<Vec<_>>(),
-            (0..20).map(|h| price(8, h)).collect::<Vec<_>>()
-        );
-    }
-
-    #[test]
-    fn dear_prices_need_a_wallet() {
-        assert_eq!(wallet(200, true), Need::Always);
-        let need = |n: &Need| match n {
-            Need::Items { actors, count } => (actors.len(), *count),
-            _ => (0, 0),
-        };
-        assert_eq!(need(&wallet(201, true)), (2, 1));
-        assert_eq!(need(&wallet(500, false)), (2, 1));
-        assert_eq!(need(&wallet(501, true)), (2, 2));
-        assert_eq!(need(&wallet(501, false)), (1, 1));
-    }
-
-    #[test]
-    fn the_dearest_great_fairies_need_a_wallet() {
-        let fairy = |flow| gifts::GIFTS.iter().find(|g| g.flow == flow).unwrap().hash();
-        assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_DIN)), Some(25));
-        assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_NAYRU)), Some(300));
-        assert_eq!(offering(fairy(scene::KOKIRI_0155)), None);
-    }
-
-    #[test]
-    fn each_offering_is_what_its_fairy_asks() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for (flow, rupees) in OFFERINGS {
-            let f = crate::flows::load(&romfs, flow).unwrap().unwrap();
-            let asks = format!("{}(Value={rupees})", field::EVENT_QUERY_HAS_RUPPE);
-            let lines = crate::flows::render(&f);
-            let all: Vec<_> = lines.lines().filter(|l| l.contains("HasRuppe")).collect();
-            assert!(all.len() == 1 && all[0].contains(&asks), "{flow}: {all:?}");
-        }
     }
 
     #[test]
