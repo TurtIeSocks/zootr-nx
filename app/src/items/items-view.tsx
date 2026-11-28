@@ -159,24 +159,49 @@ function Size() {
   );
 }
 
+/** The colors a stream keys out, one click each. */
+const KEYS = [
+  { label: "Magenta", color: "#ff00ff" },
+  { label: "Green", color: "#00ff00" },
+] as const;
+
 /** The grid's background color, for OBS to key out. The tracker can't be
  * transparent, so the hint says to key it instead. */
 function Background() {
   const [background] = useItems.usePath("options.background");
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="justify-between">
-        Background
-        <input
-          type="color"
-          value={background}
-          onChange={(e) => set({ background: e.target.value })}
-          className="h-7 w-10 cursor-pointer rounded-sm border border-line-strong bg-transparent"
-        />
-      </Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="tracker-background">Background</Label>
+        <div className="flex items-center gap-1">
+          {KEYS.map(({ label, color }) => (
+            <Button
+              key={color}
+              size="sm"
+              variant="ghost"
+              onClick={() => set({ background: color })}
+            >
+              <span
+                aria-hidden
+                className="size-3 rounded-sm border border-line-strong"
+                style={{ background: color }}
+              />
+              {label}
+            </Button>
+          ))}
+          <input
+            id="tracker-background"
+            type="color"
+            value={background}
+            onChange={(e) => set({ background: e.target.value })}
+            className="h-7 w-10 cursor-pointer rounded-sm border border-line-strong bg-transparent"
+          />
+        </div>
+      </div>
       <p className="text-[13px] text-ink-muted leading-[18px]">
-        The tracker can't be transparent. For a stream, pick a color your
-        streaming software keys out
+        The tracker can't be transparent. For a stream, key out its color.
+        Magenta is safest: green also keys out green icons like the Forest
+        Medallion
       </p>
     </div>
   );
