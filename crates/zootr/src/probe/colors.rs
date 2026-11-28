@@ -74,7 +74,11 @@ pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>)
     // to it (skin 1) are carried by.
     for (i, b) in skeleton.bones.iter().enumerate() {
         let [x, y, z] = [b[0][3], b[1][3], b[2][3]];
-        println!("bone {i}  at {x:.4} {y:.4} {z:.4}  y-axis {:.3}", b[1][1]);
+        let name = skeleton.names.get(i).map_or("?", String::as_str);
+        println!(
+            "bone {i} {name}  at {x:.4} {y:.4} {z:.4}  y-axis {:.3}",
+            b[1][1]
+        );
     }
     println!("matrices name bones {:?}", skeleton.matrices);
     Ok(())

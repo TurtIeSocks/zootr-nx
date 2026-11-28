@@ -93,7 +93,7 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
             );
         }
         let vanilla = standins::vanilla_pose(&tables.actor, &row)?;
-        let lean = standins::lean_pose(&tables.actor, &row)?;
+        let lean = standins::lean_pose(&tables.actor, &row, true)?;
         for pose in [
             vanilla,
             standins::stand_pose(),
