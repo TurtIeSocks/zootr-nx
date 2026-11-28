@@ -49,3 +49,27 @@ to = 22
 needs = "always"
 via = "swim"
 why = "swim 18305078603527261656"
+
+[[check]]
+hash = 7249585227432273089
+name = "Water Temple 3F Tektite Hall Pot 4"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7321227760391395251
+name = "Water Temple 3F Tektite Hall Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7331502814510362649
+name = "Water Temple 3F Tektite Hall Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 13892637748591133371
+name = "Water Temple 3F Tektite Hall Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

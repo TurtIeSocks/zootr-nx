@@ -15,6 +15,34 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 13976063739260614866 shut until flag #2bd3636f; Inside Ganon Castle Switch Shutter A 01 15970872372384393881 shut until flag #2bd3636f"
 
 [[check]]
+hash = 1281722240804523266
+name = "Ganons Castle Shadow Trial Like Like Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true
+
+[[check]]
+hash = 3176226373531822041
+name = "Ganons Castle Shadow Trial Like Like Pot 1"
+needs = "always"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true
+
+[[check]]
+hash = 11807736569286227819
+name = "Ganons Castle Shadow Trial Like Like Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 15694138656577583423
+name = "Ganons Castle Shadow Trial Like Like Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true
+
+[[check]]
 hash = 17657623307936361670
 name = "Ganon's Castle Golden Gauntlets Chest"
 needs = "flag:#7126a506"

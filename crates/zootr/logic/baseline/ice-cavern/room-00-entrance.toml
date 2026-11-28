@@ -15,6 +15,13 @@ needs = "always"
 via = "jump"
 why = "gap 1.0 to 2.0 m, falling up to 1.1 m: within a running jump off the edge (3.3 m for that fall)"
 
+[[check]]
+hash = 13545259034644162992
+name = "Ice Cavern Entrance Pot"
+needs = "blue-fire"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 16919949776496418098 in front: blue-fire"
+guess = true
+
 [[arrival]]
 hash = 0x1497ff0e
 name = "Ice Cavern Entrance Pos"

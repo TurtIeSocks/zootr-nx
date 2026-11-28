@@ -14,6 +14,30 @@ needs = "flag:#9b180729"
 via = "walk"
 why = "walk, 18 edges; Spirit Temple Switch Shutter A 01 322920475917812712 shut until flag #9b180729; Switch Shutter A 06 8610852534360824642 shut until flag #9b180729; Switch Shutter A 06 16305076459615501852 shut until flag #9b180729"
 
+[[check]]
+hash = 936538740926387889
+name = "Spirit Temple 4F Big Mirror Flying Pot 3"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 3626249741709483919
+name = "Spirit Temple 4F Big Mirror Flying Pot 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 5414501860520810340
+name = "Spirit Temple 4F Big Mirror Flying Pot 4"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 17150390912473250405
+name = "Spirit Temple 4F Big Mirror Flying Pot 1"
+needs = "always"
+why = "in reach from its room"
+
 [[flag]]
 hash = 0x9b180729
 name = "Spirit Temple Room31 Unlocked"

@@ -34,7 +34,19 @@ via = "jump"
 why = "gap 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
 
 [[check]]
+hash = 5735857708033803819
+name = "Shadow Temple B3 Guillotine Room Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 8721287453021850502
 name = "Shadow Temple Business Scrub"
 needs = "always"
 why = "in reach from its room"
+
+[[check]]
+hash = 11474152021729303804
+name = "Shadow Temple B3 Guillotine Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

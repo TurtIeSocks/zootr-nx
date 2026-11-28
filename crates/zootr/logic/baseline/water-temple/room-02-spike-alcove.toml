@@ -3,17 +3,45 @@ room = 2
 name = "Spike Alcove"
 
 [[check]]
+hash = 116284582719887989
+name = "Water Temple B1 Behind Gate Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 2730270174636576878
+name = "Water Temple B1 Behind Gate Pot 4"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 5604234566446979847
+name = "Water Temple B1 Behind Gate Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 11682974908842171598
-name = "Water Temple Red Rupee (20) Chest"
+name = ""
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
 hash = 16157272130665282352
-name = "Spike Alcove Gold Skulltula"
+name = ""
 needs = "gold-skulltula"
 why = "no floor of its room within 30 m"
+guess = true
+
+[[check]]
+hash = 16356631288008319500
+name = "Water Temple B1 Behind Gate Pot 3"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[flag]]

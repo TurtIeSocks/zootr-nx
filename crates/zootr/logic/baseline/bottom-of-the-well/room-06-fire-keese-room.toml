@@ -20,3 +20,10 @@ name = "Bottom of the Well Deku Shield Chest"
 needs = "lens"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 15 16998500092949096396 in front: lens"
 guess = true
+
+[[check]]
+hash = 7569958918344529585
+name = "BotW B1 Fire Keese Pot"
+needs = "lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Well Glass Truth A 14 10149247553906109223 in front: lens"
+guess = true

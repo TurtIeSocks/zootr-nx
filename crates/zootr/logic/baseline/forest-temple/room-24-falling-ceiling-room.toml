@@ -20,6 +20,13 @@ needs = "flag:#36ff4d30"
 via = "walk"
 why = "walk, 1 edges; Forest Temple Switch Shutter A 03 1276499942178318549 shut until flag #36ff4d30"
 
+[[check]]
+hash = 15117164073907033527
+name = "Forest Temple 1F Falling Ceiling Room Chest"
+needs = "always"
+why = "no floor of its room within a small chest's reach (1.25 m)"
+guess = true
+
 [[flag]]
 hash = 0x36ff4d30
 name = "Forest Temple Room15 Cleard"

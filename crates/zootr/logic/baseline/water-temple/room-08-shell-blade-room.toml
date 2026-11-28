@@ -4,7 +4,7 @@ name = "Shell Blade Room"
 
 [[check]]
 hash = 2503861086004941173
-name = "Water Temple Small Key Chest"
+name = ""
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true

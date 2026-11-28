@@ -15,6 +15,18 @@ via = "jump"
 why = "gap 2.2 to 3.5 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
 
 [[check]]
+hash = 1816878459590690022
+name = "Deku Tree 3F Compass Room Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 1977371275298064713
+name = "Deku Tree 3F Compass Room Grass 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 9284193025315608699
 name = "Deku Tree Upper Compass Chest"
 needs = "always"

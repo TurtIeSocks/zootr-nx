@@ -42,6 +42,24 @@ why = "drop 13.5 m into water; Well Glass Truth A 10 14148845468060933654: lens"
 guess = true
 
 [[check]]
+hash = 3443746144208684083
+name = "BotW B1 West Inner Room Pot 5"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5061848338283631993
+name = "BotW B1 West Inner Room Pot 4"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5777989807578063864
+name = "BotW B1 West Inner Room Pot 3"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 7460556442932201772
 name = "Skulltula Cell Gold Skulltula 1"
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"

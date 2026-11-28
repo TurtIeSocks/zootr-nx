@@ -25,3 +25,15 @@ to = 3
 needs = "always"
 via = "jump"
 why = "gap 2.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
+
+[[check]]
+hash = 1222751158157747144
+name = "Ice Cavern Hall Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 1432738477026131973
+name = "Ice Cavern Hall Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

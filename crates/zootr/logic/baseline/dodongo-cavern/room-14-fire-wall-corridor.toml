@@ -34,3 +34,21 @@ needs = "always"
 via = "jump"
 why = "gap 2.5 to 3.0 m, falling up to 1.7 m: within a running jump off the edge (3.5 m for that fall); on terrain floor no live run has walked"
 guess = true
+
+[[check]]
+hash = 558580124832874594
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 1"
+needs = "always"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 2530082567273905838
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14182867811396955150
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

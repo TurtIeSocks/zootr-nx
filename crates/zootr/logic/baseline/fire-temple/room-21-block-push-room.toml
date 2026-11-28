@@ -25,3 +25,17 @@ to = 10
 needs = "always"
 via = "jump"
 why = "level gap 1.5 to 2.5 m: within a running jump (2.7 m)"
+
+[[check]]
+hash = 1614774357493893481
+name = "Fire Temple 1F Elevator Room Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 7276364588106931231
+name = "Fire Temple 1F Elevator Room Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true

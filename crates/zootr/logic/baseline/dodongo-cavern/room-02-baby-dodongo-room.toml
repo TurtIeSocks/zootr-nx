@@ -57,6 +57,18 @@ needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.0 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
 guess = true
 
+[[check]]
+hash = 1876671093443800633
+name = "Dodongos Cavern 1F Right Side Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9774921074194675290
+name = "Dodongos Cavern 1F Right Side Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[flag]]
 hash = 0x4b640f7e
 name = "Dodongo Cavern Room02 Event Finish"

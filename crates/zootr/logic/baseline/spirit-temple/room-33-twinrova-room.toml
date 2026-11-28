@@ -8,6 +8,36 @@ needs = "flag:#c363cce0"
 via = "walk"
 why = "walk, 2 edges; Spirit Temple Switch Shutter A 05 7552959510754997355 shut until flag #c363cce0; Switch Shutter A 06 7983894095897925840 shut until flag #c363cce0"
 
+[[check]]
+hash = 342314669160649648
+name = "Spirit Temple 3F Near Boss Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 858005297737691317
+name = "Spirit Temple 3F Near Boss Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 4720088048159616469
+name = "Heart container"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 10709279745659693627
+name = "Spirit Temple 3F Near Boss Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 15856393088785445745
+name = "Spirit Temple 3F Near Boss Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[exit]]
 hash = 0x5735fc0c
 name = "Twinrova Stage"

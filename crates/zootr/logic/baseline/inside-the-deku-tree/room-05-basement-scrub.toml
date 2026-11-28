@@ -26,6 +26,18 @@ name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 
+[[check]]
+hash = 10930275110907912056
+name = "Deku Tree B1 Basement Scrub Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 12259396602144487886
+name = "Deku Tree B1 Basement Scrub Grass 1"
+needs = "always"
+why = "in reach from its room"
+
 [[flag]]
 hash = 0xc90d4ed1
 name = "Inside The Deku Tree Room F Cleared"

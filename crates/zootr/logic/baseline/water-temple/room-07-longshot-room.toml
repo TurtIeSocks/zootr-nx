@@ -40,6 +40,6 @@ why = "swim 18305078603527261656"
 
 [[check]]
 hash = 18059711820131847165
-name = "Water Temple Longshot Chest"
+name = ""
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"

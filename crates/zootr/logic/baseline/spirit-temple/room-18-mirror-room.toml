@@ -15,6 +15,12 @@ via = "climb"
 why = "climb 7986637982941605251"
 
 [[check]]
+hash = 876108895472176682
+name = "Spirit Temple 2F First Mirror Right Chest"
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+
+[[check]]
 hash = 12909857529499414969
 name = "Upper Five Bombs 1"
 needs = "flag:#bfc10905"

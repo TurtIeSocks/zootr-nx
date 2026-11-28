@@ -16,10 +16,40 @@ why = "door 2293725469462648563, 15288679770191528000; Door Chain Lock A 01 1943
 guess = true
 
 [[check]]
+hash = 2110020506516121812
+name = "Forest Temple 2F Upper Stalfos Pot 5"
+needs = "always"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 6298504646306157744
+name = "Forest Temple 2F Upper Stalfos Pot 4"
+needs = "always"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 11082303891540711688
 name = "Forest Temple Upper Fairy Bow Chest"
 needs = "flag:#de9e2dc2"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #de9e2dc2"
+
+[[check]]
+hash = 11701653450964348630
+name = "Forest Temple 2F Upper Stalfos Pot 3"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 13098892055243633233
+name = "Forest Temple 2F Upper Stalfos Pot 1"
+needs = "always"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 18069611988256927347
+name = "Forest Temple 2F Upper Stalfos Pot 2"
+needs = "always"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x936fce7b

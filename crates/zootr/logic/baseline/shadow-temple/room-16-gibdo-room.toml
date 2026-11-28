@@ -10,11 +10,35 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); TBox 
 guess = true
 
 [[check]]
+hash = 3296148488970241946
+name = "Shadow Temple B3 After Wind Flying Pot 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 5186468140174045596
+name = "Shadow Temple B3 After Wind Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 5681107746948738726
 name = "Shadow Temple Lower Green Rupee (1) Chest"
 needs = "(flag:#56d16068) and (flag:#2c209dbf)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #56d16068; its graph waits on flag #2c209dbf"
 guess = true
+
+[[check]]
+hash = 9711710493526840537
+name = "Shadow Temple B3 After Wind Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 13367491346939660535
+name = "Shadow Temple B3 After Wind Flying Pot 2"
+needs = "always"
+why = "in reach from its room"
 
 [[flag]]
 hash = 0x56d16068
