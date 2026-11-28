@@ -9,7 +9,7 @@ use super::{Edge, Scan, eras_of};
 use crate::entrances::{self, DUNGEONS, Role};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
-use crate::{adult_jabu, keys};
+use crate::{adult_jabu, keys, silver};
 
 /// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
 pub(super) fn edges(
@@ -75,6 +75,12 @@ pub(super) fn edges(
         }
         if let Some(inside) = inside {
             need = Need::All(vec![need, inside]);
+        }
+        // An exit behind a silver rupee door asks for the puzzle's rupees.
+        let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
+        let behind = |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
+        if let Some(rupees) = silver::need_behind(behind, ctx.silver) {
+            need = Need::All(vec![need, rupees]);
         }
         // A live dungeon is left from the exit's room and entered in its
         // spot's, unless a moved door leads in at the front.

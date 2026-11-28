@@ -9,7 +9,7 @@ use crate::checks::ItemCheck;
 use crate::rules::{CheckEntry, Need};
 use crate::tools::Tools;
 use crate::world::node_of;
-use crate::{gifts, keys, pickups, scrubs, shops};
+use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 impl Build<'_> {
     /// Every check at each of its places, with what it needs there. Fails
@@ -164,6 +164,7 @@ impl Build<'_> {
         let keys = [
             keys::dungeon_need(check, &ctx.keys),
             crate::carpenters::logic::check_need(self.book, ctx, check.hash, &check.item)?,
+            silver::need_behind(|p| p.behind(check), ctx.silver),
         ];
         Ok(match keys.into_iter().flatten().collect::<Vec<_>>() {
             keys if keys.is_empty() => need,

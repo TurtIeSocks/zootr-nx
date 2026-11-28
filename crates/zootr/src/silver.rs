@@ -18,6 +18,7 @@ use serde::Deserialize;
 use crate::checks::{GYAML, ItemCheck, hash_of};
 use crate::known::{self, Name, actor, field, map};
 use crate::names::pretty;
+use crate::rules::Need;
 use crate::settings::SilverRupees;
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
@@ -88,6 +89,10 @@ const MAPS: [&Name; 6] = [
     map::INSIDE_GANON_CASTLE,
 ];
 
+/// The table's file in `logic/`, built in here rather than with the rules.
+#[cfg(test)]
+pub(crate) const FILE: &str = "silver-rupees.toml";
+
 /// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
 pub static PUZZLES: LazyLock<Vec<Puzzle>> = LazyLock::new(|| {
     load(include_str!("../logic/silver-rupees.toml")).expect("logic/silver-rupees.toml")
@@ -140,6 +145,43 @@ fn prefix(nn: usize) -> String {
 /// Marker `k` (1 to 5) of puzzle `nn`.
 pub fn marker(nn: usize, k: usize) -> String {
     format!("{}{k}", prefix(nn))
+}
+
+/// The copy logic counts for puzzle `nn`'s door: one of its five rupees.
+pub fn rupee(nn: usize) -> String {
+    format!("RandoSilverRupee{nn:02}")
+}
+
+/// The pouch holding all of puzzle `nn`'s rupees at once.
+pub fn pouch(nn: usize) -> String {
+    format!("RandoSilverPouch{nn:02}")
+}
+
+/// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
+/// rupees lie in the room before the door, so reaching it reaches them.
+pub fn need(nn: usize, mode: SilverRupees) -> Need {
+    let items = |actor, count| Need::Items {
+        actors: vec![actor],
+        count,
+    };
+    match mode {
+        SilverRupees::Vanilla => Need::Always,
+        SilverRupees::Shuffled => items(rupee(nn), PER_PUZZLE as u32),
+        SilverRupees::Pouches => items(pouch(nn), 1),
+    }
+}
+
+/// What logic adds to something behind every puzzle `behind` picks: each
+/// one's rupees as `mode` deals them. Nothing with vanilla rupees, which
+/// reaching the door reaches.
+pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, mode: SilverRupees) -> Option<Need> {
+    if !mode.moved() {
+        return None;
+    }
+    let needs: Vec<Need> = (numbered().filter(|(_, p)| behind(p)))
+        .map(|(nn, _)| need(nn, mode))
+        .collect();
+    (!needs.is_empty()).then(|| Need::All(needs))
 }
 
 /// The placement hash of the check standing at rupee `rupee`'s spot.

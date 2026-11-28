@@ -10,7 +10,8 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::entrances::Doors;
 use crate::settings::{
-    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, value_word,
+    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, SilverRupees,
+    value_word,
 };
 use crate::world::Era;
 
@@ -51,6 +52,8 @@ pub struct Ctx {
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
+    /// How the silver rupees are dealt, read by the words `silver:<slug>`.
+    pub silver: SilverRupees,
 }
 
 impl Ctx {
@@ -78,6 +81,7 @@ impl Ctx {
                 .then(|| new_game.doors.clone()),
             age: new_game.age,
             adult_jabu: new_game.adult_jabu,
+            silver: new_game.silver_rupees,
         }
     }
 
@@ -94,6 +98,7 @@ impl Ctx {
             doors: None,
             age: Era::Child,
             adult_jabu: AdultJabu::Off,
+            silver: SilverRupees::Vanilla,
         }
     }
 
@@ -287,6 +292,11 @@ impl Book {
                     ensure!(self.toggles.contains(id), "no toggle `{id}`");
                     ctx.setting(id)
                 }
+                Some(("silver", slug)) => {
+                    let (nn, _) = (crate::silver::by_slug(slug))
+                        .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
+                    crate::silver::need(nn, ctx.silver)
+                }
                 Some(("flag", hash)) if hash.starts_with('#') => {
                     let hex = &hash[1..];
                     let ok = hex.len() == 8 && u32::from_str_radix(hex, 16).is_ok();
@@ -326,6 +336,33 @@ mod tests {
         let mut have = Have::default();
         items.iter().for_each(|i| have.add(i));
         have
+    }
+
+    #[test]
+    fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = "silver:ice-cavern-block-puzzle";
+        let at = |silver| {
+            let ctx = Ctx {
+                silver,
+                ..ctx(true, &[])
+            };
+            book.resolve(word, &ctx).unwrap()
+        };
+        assert_eq!(at(SilverRupees::Vanilla), Need::Always);
+        let rupees = at(SilverRupees::Shuffled);
+        let four = (0..4).fold(Have::default(), |mut h, _| {
+            h.add(&crate::silver::rupee(3));
+            h
+        });
+        assert!(!rupees.met(&four, Era::Adult));
+        let mut five = four.clone();
+        five.add(&crate::silver::rupee(3));
+        assert!(rupees.met(&five, Era::Adult));
+        assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
+        let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
+        assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
     }
 
     #[test]
