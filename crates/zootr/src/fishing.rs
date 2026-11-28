@@ -1,9 +1,9 @@
 //! The fishing pond.
 //!
-//! Fast fishing: every pond fish takes an interest in the lure at once,
-//! bites as soon as it's close, holds on long enough to set the hook, tires
-//! at once and never gets loose. Ship's Guarantee Bite and Instant Fishing,
-//! done in the fish's own param (`FishParam`), so the patch never changes.
+//! Fast fishing: a pond fish that bites holds on long enough to set the
+//! hook, tires at once and never gets loose: Ship's Fish Never Escape and
+//! Instant Fishing, done in the fish's own param (`FishParam`), so the
+//! patch never changes.
 //! The param keeps its fight settings in maps nested under each situation
 //! (`SituationParams`), so [`TUNE`] applies wherever its keys appear.
 
@@ -24,18 +24,10 @@ const PARAMS: [(&Name, &[&Name]); 2] = [
 ];
 
 /// Each fight value fast fishing sets, wherever it appears in a param. The
-/// bass's param has them all, the loach's some.
+/// bass's param has them all, the loach's some. Interest (how soon a fish
+/// takes the lure) stays vanilla for now.
 /// Frames are at 30 a second.
-const TUNE: [(&str, f32); 22] = [
-    // Interest: full from the start, and gained at once.
-    ("InitInterestLevelSmall", 100.0),
-    ("InitInterestLevelBig", 100.0),
-    ("InitInterestLevelRandOfs", 0.0),
-    ("InterestPointChgSpdSmall", 100.0),
-    ("InterestPointChgSpdBig", 100.0),
-    ("EatDashableFrameSmall", 1.0),
-    ("EatDashableFrameBig", 1.0),
-    ("MouseOpenDist", 3.0),
+const TUNE: [(&str, f32); 19] = [
     // The bite: held for 20 s, so the hook is always set in time.
     ("BiteLureFrame", 600.0),
     ("BiteLureFrameBig", 600.0),
@@ -48,9 +40,15 @@ const TUNE: [(&str, f32); 22] = [
     ("FirstOutOfStaminaFrameSmall", 36000.0),
     ("FirstOutOfStaminaFrameBig", 36000.0),
     ("OutOfStaminaTimeMax", 36000.0),
-    // Never lost, however the rod is held.
+    // Never lost, however the rod is held: still, reeled alone, tilted
+    // the wrong way (the game's own spelling) or not matched in time.
     ("MissFinishTimeNormal", 36000.0),
     ("MissFinishTimeSuccessDirStick", 36000.0),
+    ("MissFinishTimeNotMoving", 36000.0),
+    ("MissFinishTimeOnlyMovingReel", 36000.0),
+    ("MissFinishTimeNegativeDirSitck", 36000.0),
+    ("MatchDirFailMarginTime", 36000.0),
+    ("MatchDirFailMarginTimeBig", 36000.0),
     // Reeled in fast.
     ("PullingSpeedInWaterMps", 6.0),
     ("PullingSpeedInWaterBigMps", 6.0),

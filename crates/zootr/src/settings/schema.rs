@@ -405,7 +405,7 @@ fn enhancement_defs() -> Vec<SettingDef> {
             FAST_FISHING,
             place::COMFORT,
             "Fast Fishing",
-            "At the fishing pond, a fish bites as soon as it reaches the lure, tires at once and never gets loose, so a hooked fish reels straight in",
+            "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
         ),
         toggle(
             BUNNY_HOOD,
