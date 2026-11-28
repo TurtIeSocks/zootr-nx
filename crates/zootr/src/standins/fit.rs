@@ -9,6 +9,7 @@ use std::f32::consts::FRAC_PI_2;
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
 use crate::known::{Name, actor, item};
+use crate::medallions;
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
 /// spins, how far it rises and the turn its placement takes.
@@ -106,13 +107,19 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 }
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
-/// `template`: its lean pose ([`lean_pose`]), else the first other archive
-/// `item` plays there, else the token's. It lies as that pose leaves it,
+/// `template`: its lean pose ([`lean_pose`]), a song its medallion's
+/// ([`medallions::pose`]), else the first other archive `item` plays
+/// there, else the token's. It lies as that pose leaves it,
 /// spinning about up: a tipped spin would tumble (the maintainer,
 /// 2026-11-28).
 pub(crate) fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
     if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
+    }
+    // The song's own pack names no animations: its medallion's are lent
+    // at write time, so the token's would lay it flat.
+    if medallions::medallion(&item.name).is_some() {
+        return Ok(medallions::pose());
     }
     let played = heights::shown(template, item, Role::Rest, None)?.archives;
     Ok((played.into_iter())
@@ -248,6 +255,18 @@ mod tests {
         assert_eq!(pose(actor::WEAPON_SHIELD_DEKU), shield);
         assert_eq!(pose(actor::T_BOX_SHIELD_DEKU), shield);
         assert_eq!(pose(item::MEDAL_FIRE), TOKEN_POSE.get());
+    }
+
+    #[test]
+    fn a_song_off_the_shelf_stands_up_in_its_medallions_pose() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let song = ActorPack::load(&romfs, item::MELODY_WATER_SERENADE).unwrap();
+        for template in crate::pickups::TEMPLATES {
+            let template = ActorPack::load(&romfs, template).unwrap();
+            let pose = rest_pose(&tables.actor, &template, &song).unwrap();
+            assert_eq!(pose, medallions::pose(), "on {}", template.name);
+        }
     }
 
     #[test]
