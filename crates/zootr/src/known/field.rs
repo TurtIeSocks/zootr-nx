@@ -432,6 +432,7 @@ pub const OCARINA_MELODY_ICON_11: &Name = &n!(0x911953becc28f6b6);
 pub const OCARINA_MELODY_ICON_12: &Name = &n!(0x911952becc28f503);
 pub const OCARINA_SONG_ESTIMATE: &Name = &n!(0x41f288d31369a331);
 pub const ONESHOT_DO_NOTHING: &Name = &n!(0xf69adefb3b435423);
+pub const ONE_SHOT_ADD_OR_REMOVE_POUCH_CONTENT: &Name = &n!(0x55dc5e6747e6c5d7);
 pub const ONE_SHOT_DEATH_REQUEST_DEATH: &Name = &n!(0xfc2a7b52ddbdbaae);
 pub const ONE_SHOT_POUCH_CONTENT_PUSH_TO_POUCH_OWN_IN_EVENT: &Name = &n!(0xe4578e5cd026b8e0);
 pub const ONE_SHOT_SET_NON_STRUCT_GAME_DATA_BOOL: &Name = &n!(0xcdcaa4a5a72313a3);

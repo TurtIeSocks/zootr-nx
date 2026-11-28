@@ -8,12 +8,12 @@ use ounce_formats::ainb::{File, Value};
 use ounce_formats::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
-use super::{GLOBAL_AI, stale, taken};
+use super::{GLOBAL_AI, first_bag, stale, taken};
 use crate::known::{Name, field};
 
-/// Writes the pack with the take tick in the pickup event graph, and the
-/// stale-drop branch in the drop graph when `steps_built`, each size table
-/// entry resized.
+/// Writes the pack with the take tick in the pickup event graph, no Small
+/// Bomb Bag put in the chest bag module, and the stale-drop branch in the
+/// drop graph when `steps_built`, each size table entry resized.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -22,7 +22,9 @@ pub fn write(
 ) -> Result<()> {
     let data = romfs.read(GLOBAL_AI)?;
     let pack = Sarc::new(&data)?;
-    let mut edits = vec![(taken::graph(), taken::ticked(&pack)?)];
+    let bags = first_bag::graph(&pack)?;
+    let unbagged = first_bag::unbagged(pack.get_data(&bags).context("no chest bag module")?)?;
+    let mut edits = vec![(taken::graph(), taken::ticked(&pack)?), (bags, unbagged)];
     if steps_built || hovering {
         edits.push((
             stale::graph(),

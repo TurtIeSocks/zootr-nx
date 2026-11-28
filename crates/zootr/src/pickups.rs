@@ -24,6 +24,7 @@ use crate::settings::{NPC_GIFTS, NewGame};
 use crate::world::presence_of;
 
 mod drops;
+mod first_bag;
 pub mod groups;
 mod moves;
 pub mod nodes;
