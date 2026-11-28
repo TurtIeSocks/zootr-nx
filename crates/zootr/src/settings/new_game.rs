@@ -658,7 +658,9 @@ mod tests {
             assert!(added.contains(&played), "{trial}");
             assert!(added.contains(&format!("{removed}=true")), "{trial}");
         }
-        assert_eq!(added.len(), 14, "{added:?}");
+        let tower = crate::known::flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090;
+        assert!(added.contains(&format!("{tower}=true")));
+        assert_eq!(added.len(), 15, "{added:?}");
         assert_eq!(game.trials, Trials::Done);
         assert!(game.give.is_empty() && game.progress.is_empty());
         let quest = crate::known::flow::DEFEAT_GANON;
