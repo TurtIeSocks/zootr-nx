@@ -18,7 +18,6 @@ use serde::Deserialize;
 use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
-use crate::names::pretty;
 use crate::rules::Need;
 use crate::settings::SilverRupees;
 use crate::shows::rehash;
@@ -82,14 +81,16 @@ impl Puzzle {
     }
 }
 
-/// The maps with silver rupee puzzles.
-pub(crate) const MAPS: [&Name; 6] = [
-    map::BOTTOM_OF_THE_WELL,
-    map::ICE_CAVERN,
-    map::SHADOW_TEMPLE,
-    map::SPIRIT_TEMPLE,
-    map::GERUDO_TRAINING_GROUND,
-    map::INSIDE_GANON_CASTLE,
+/// The maps with silver rupee puzzles, each with the name the table
+/// calls it by (its pretty name as a slug), spelled out so the table
+/// loads without the game's names.
+pub(crate) const MAPS: [(&Name, &str); 6] = [
+    (map::BOTTOM_OF_THE_WELL, "bottom-of-the-well"),
+    (map::ICE_CAVERN, "ice-cavern"),
+    (map::SHADOW_TEMPLE, "shadow-temple"),
+    (map::SPIRIT_TEMPLE, "spirit-temple"),
+    (map::GERUDO_TRAINING_GROUND, "gerudo-training-ground"),
+    (map::INSIDE_GANON_CASTLE, "inside-ganon-castle"),
 ];
 
 /// The table's file in `logic/`, built in here rather than with the rules.
@@ -105,8 +106,8 @@ fn load(text: &str) -> Result<Vec<Puzzle>> {
     let table: Table = toml::from_str(text)?;
     let mut out: Vec<Puzzle> = Vec::new();
     for d in table.dungeon {
-        let map = (MAPS.iter().map(|m| m.get()))
-            .find(|m| slug(&pretty(m)) == d.name)
+        let map = (MAPS.iter().find(|(_, name)| *name == d.name))
+            .map(|(m, _)| m.get())
             .with_context(|| format!("no map with silver rupees is called {}", d.name))?;
         for e in d.puzzle {
             let puzzle = Puzzle {
@@ -286,7 +287,7 @@ pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
 /// copy's.
 pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
     let mut out = Vec::new();
-    for map in MAPS.iter().map(|m| m.get()) {
+    for map in MAPS.iter().map(|(m, _)| m.get()) {
         let doc = load_banc(romfs, &static_banc(map))?;
         let list = crate::checks::actors(&doc.root)?;
         out.extend(
@@ -420,6 +421,15 @@ mod tests {
     use crate::checks::TRANSLATE;
     use crate::game::dev_dump;
     use crate::known::map;
+    use crate::names::pretty;
+
+    #[test]
+    fn each_map_goes_by_its_pretty_name() {
+        needs_names!();
+        for (m, name) in MAPS {
+            assert_eq!(slug(&pretty(m.get())), name);
+        }
+    }
 
     #[test]
     fn the_table_numbers_17_puzzles_in_a_fixed_order() {
