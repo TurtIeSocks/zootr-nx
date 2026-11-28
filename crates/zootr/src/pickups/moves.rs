@@ -69,7 +69,7 @@ pub fn moved<'a>(
                 seats::holds(c),
                 SKULLTULAS.holds(c),
                 SILVER.holds(c),
-                c.holder.as_str(),
+                super::placed(c),
             ))
         })
         .collect();

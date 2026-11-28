@@ -1,9 +1,10 @@
 //! The potion shop's bottle tutorial gives a bottle, lets a bug out, and
 //! ends once Link catches the bug in that bottle. Until then the shopkeeper
 //! only talks about the bug. A seed that deals the check another item may
-//! leave Link no bottle to catch it with, so the tutorial ends with the gift.
-//! The catch also puts the bottled bug on the shelf, a shop slot of its own,
-//! so the gift does that too.
+//! leave Link no bottle to catch it with, so the tutorial ends with the gift,
+//! on every seed: with the vanilla bottle Link skips the chase too. The
+//! catch also puts the bottled bug on the shelf, a shop slot of its own, so
+//! the gift does that too.
 
 use anyhow::{Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link};
@@ -80,7 +81,7 @@ mod tests {
     }
 
     #[test]
-    fn a_dealt_bottle_shelves_the_bug_and_ends_the_tutorial_and_a_vanilla_one_is_left_alone() {
+    fn any_bottle_gift_shelves_the_bug_and_ends_the_tutorial() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -100,30 +101,30 @@ mod tests {
             .unwrap();
             rewrites.get(&flows::rel(FLOW)).cloned()
         };
-        assert!(give(gift.item).is_none());
-        let flow = Flowchart::parse(&give(item::DEKU_NUT).unwrap())
-            .unwrap()
-            .unwrap();
-        // The dealt gift's call is the plain one, so find it by its item.
-        let gives: Vec<usize> = (0..flow.events.len())
-            .filter(|&i| match &flow.events[i].kind {
-                EventKind::SubFlow { params, .. } => {
-                    param(params, flag::ACTOR_NAME) == Some(&**item::DEKU_NUT)
-                }
-                _ => false,
-            })
-            .collect();
-        assert!(!gives.is_empty());
-        // It puts the bottled bug on the shelf, then ends the tutorial.
-        let set = |at: u16| match &flow.events[at as usize].kind {
-            EventKind::Action { params, next, .. } => (param(params, GAME_DATA), *next),
-            _ => panic!("#{at} isn't an action"),
-        };
-        for i in gives {
-            let to = next(&flow, i).expect("the gift goes on");
-            let (shelf, then) = set(to);
-            assert_eq!(shelf, Some(&**ON_SHELF), "#{i}");
-            assert_eq!(set(then.unwrap()).0, Some(&**CLEARED), "#{i}");
+        // The vanilla bottle and a dealt Deku Nut alike.
+        for dealt in [gift.item, item::DEKU_NUT] {
+            let flow = Flowchart::parse(&give(dealt).unwrap()).unwrap().unwrap();
+            // The dealt gift's call is the plain one, so find it by its item.
+            let gives: Vec<usize> = (0..flow.events.len())
+                .filter(|&i| match &flow.events[i].kind {
+                    EventKind::SubFlow { params, .. } => {
+                        param(params, flag::ACTOR_NAME) == Some(&**dealt)
+                    }
+                    _ => false,
+                })
+                .collect();
+            assert!(!gives.is_empty(), "{dealt}");
+            // It puts the bottled bug on the shelf, then ends the tutorial.
+            let set = |at: u16| match &flow.events[at as usize].kind {
+                EventKind::Action { params, next, .. } => (param(params, GAME_DATA), *next),
+                _ => panic!("#{at} isn't an action"),
+            };
+            for i in gives {
+                let to = next(&flow, i).expect("the gift goes on");
+                let (shelf, then) = set(to);
+                assert_eq!(shelf, Some(&**ON_SHELF), "{dealt} #{i}");
+                assert_eq!(set(then.unwrap()).0, Some(&**CLEARED), "{dealt} #{i}");
+            }
         }
     }
 }

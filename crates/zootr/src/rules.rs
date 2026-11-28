@@ -143,6 +143,8 @@ pub struct Book {
     pub alternatives: Vec<PlaceRule>,
     pub insides: Vec<PlaceRule>,
     pub sources: Vec<SourceRule>,
+    /// What each flag a shopkeeper stands on needs, by its hash.
+    keepers: BTreeMap<u32, Expr>,
     toggles: BTreeSet<String>,
     /// The room files, confirmed over baseline.
     pub rooms: Vec<rooms::Room>,
@@ -171,6 +173,14 @@ impl Book {
             .find(|a| a.place == map)
             .with_context(|| format!("{map} has an alternative but no rule for it"))?;
         self.need(&rule.expr, ctx)
+    }
+
+    /// What the flag a shopkeeper stands on needs, resolved. Every such
+    /// flag needs a rule: the game's own is out of logic's reach.
+    pub fn keeper(&self, flag: &str, ctx: &Ctx) -> Result<Need> {
+        let rule = (lang::flag_hash(flag).and_then(|h| self.keepers.get(&h)))
+            .with_context(|| format!("a shopkeeper stands on {flag} but it has no keeper rule"))?;
+        self.need(rule, ctx)
     }
 
     /// A check's draft name in the rule files, if it has one.

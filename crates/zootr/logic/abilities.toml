@@ -7,8 +7,9 @@
 explosives = "bombs or bombchus"
 bombs = "item:bomb-bag"
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
-# Bombchu Bag found in the pool.
-bombchus = "(item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
+# Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
+# the seed keeps it only where something caps them.
+bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
 
 hammer = "adult and item:megaton-hammer"
 goron-bracelet = "item:goron-bracelet"

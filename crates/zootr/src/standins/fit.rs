@@ -8,7 +8,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
-use crate::known::{Name, actor};
+use crate::known::{Name, actor, item};
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
 /// spins, how far it rises and the turn its placement takes.
@@ -57,7 +57,7 @@ pub(crate) fn fit(
     if let Some(fit) = spinning(upright.clone())? {
         return Ok(fit);
     }
-    if let Some(lean) = lean_pose(&tables.actor, &item.name)?
+    if let Some(lean) = lean_pose(&tables.actor, &item.name, true)?
         && let Some(fit) = spinning(lean)?
     {
         return Ok(fit);
@@ -111,7 +111,7 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 /// spinning about up: a tipped spin would tumble (the maintainer,
 /// 2026-11-28).
 pub(crate) fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
-    if let Some(lean) = lean_pose(actor, &item.name)? {
+    if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
     }
     let played = heights::shown(template, item, Role::Rest, None)?.archives;
@@ -128,9 +128,18 @@ pub(crate) fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack)
 /// 0.8 on its stand-in, as Biggoron's Sword always shows.
 const LEANERS: [&Name; 2] = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_RANGE_BOW];
 
-/// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`].
-pub(crate) fn lean_pose(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
-    let leans = model(actor, item)?.is_some_and(|m| LEANERS.iter().any(|l| m == l.get()));
+/// The models that lean so on a shelf alone, where they'd otherwise stand
+/// still, tipped across the slot. Tipped so, about 83°, the Light Arrows
+/// took no cursor in the Kokiri Shop: moving onto them left it on the
+/// item before. Off the shelf they spin standing, as they always have.
+const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
+
+/// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
+/// on a `shelf` one of [`SHELF_LEANERS`].
+pub(crate) fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<String>> {
+    let shelved = SHELF_LEANERS.iter().filter(|_| shelf);
+    let leans =
+        model(actor, item)?.is_some_and(|m| LEANERS.iter().chain(shelved).any(|l| m == l.get()));
     Ok(leans.then(|| own_pose(actor::WEAPON_SWORD_BIGGORON)))
 }
 
@@ -245,7 +254,7 @@ mod tests {
     fn the_master_sword_and_the_bow_lean_in_biggorons_pose_and_spin() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let lean = |i: &Name| lean_pose(&tables.actor, i).unwrap();
+        let lean = |i: &Name| lean_pose(&tables.actor, i, false).unwrap();
         let biggoron = Some(own_pose(actor::WEAPON_SWORD_BIGGORON));
         assert_eq!(lean(actor::WEAPON_SWORD_MASTER), biggoron);
         assert_eq!(lean(item::RANGE_BOW), biggoron);
@@ -263,6 +272,39 @@ mod tests {
                 assert_eq!(
                     (&fit.pose, fit.spin, fit.rotate),
                     (biggoron.as_ref().unwrap(), true, None)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_light_arrows_and_mirror_shield_lean_and_spin_on_every_shelf_alone() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let biggoron = own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let shelved = [item::ARROW_LIGHT, item::SHIELD_MIRROR];
+        for name in shelved {
+            assert_eq!(
+                lean_pose(&tables.actor, name, true).unwrap(),
+                Some(biggoron.clone())
+            );
+            assert_eq!(lean_pose(&tables.actor, name, false).unwrap(), None);
+        }
+        // None holds still on a shelf, where a tip took the cursor away.
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        for slot in &slots {
+            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
+            for name in shelved {
+                let pack = ActorPack::load(&romfs, name).unwrap();
+                let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
+                let plank = heights::plank(slot.hash());
+                let fit = fit(&tables, &goods, &pack, turn, gap.copied(), plank).unwrap();
+                assert!(
+                    fit.spin && fit.rotate.is_none(),
+                    "{name} at {} {}",
+                    slot.shop,
+                    slot.number
                 );
             }
         }

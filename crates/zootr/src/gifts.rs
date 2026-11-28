@@ -366,14 +366,18 @@ const FORETOLD: [(&Name, &Name, &[Call]); 1] = [(
 const TAUGHT: [(&Name, &Name); 1] = [(scene::MELODY_GET_SUN_03, scene::MELODY_GET_SUN)];
 
 /// Flows a dealt gift would leave stuck, each with the edit that frees it.
-const UNSTUCK: [(&Name, Edit); 3] = [
+const UNSTUCK: [(&Name, Edit); 2] = [
     (egg::FLOW, egg::unhatched),
-    (potion::FLOW, potion::cleared_with_the_gift),
     (
         actor::NPC_HYLIA_048_BOTTLE_SHOP,
         sales::rewards_into_a_full_wallet,
     ),
 ];
+
+/// Flows freed so whatever their gift: the potion shop's bottle tutorial
+/// ends with its gift, vanilla bottle or not, so Link never chases the bug
+/// (the maintainer, 2026-11-28).
+const FREED: [(&Name, Edit); 1] = [(potion::FLOW, potion::cleared_with_the_gift)];
 
 /// Write each gift whose item changed, and Zelda's always, so her lesson
 /// never plays without an ocarina. Biggoron never makes Link wait, sword
@@ -408,10 +412,8 @@ pub fn give_all(
                 one_of(f, line, gift.item, mine)
             })?;
         }
-        for (_, free) in UNSTUCK
-            .iter()
-            .filter(|u| u.0 == gift.flow && item != gift.item)
-        {
+        let stuck = UNSTUCK.iter().filter(|_| item != gift.item);
+        for (_, free) in stuck.chain(&FREED).filter(|u| u.0 == gift.flow) {
             flows::edit(romfs, rewrites, gift.flow, free)?;
         }
         let placement = if pocket {

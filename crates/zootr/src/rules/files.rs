@@ -36,6 +36,7 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../logic/lost-woods.toml"),
     ),
     ("vanilla.toml", include_str!("../../logic/vanilla.toml")),
+    ("shops.toml", include_str!("../../logic/shops.toml")),
     ("bosses.toml", include_str!("../../logic/bosses.toml")),
     ("cows.toml", include_str!("../../logic/cows.toml")),
     ("beans.toml", include_str!("../../logic/beans.toml")),
@@ -98,6 +99,17 @@ struct RuleFile {
     alternative: Vec<PlaceRule>,
     #[serde(default)]
     inside: Vec<PlaceRule>,
+    #[serde(default)]
+    keeper: Vec<KeeperRule>,
+}
+
+/// What a shopkeeper there only by a flag needs: logic can't read the
+/// game's flag, so his shelf's checks ask this instead.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeeperRule {
+    flag: String,
+    needs: String,
 }
 
 #[derive(Deserialize)]
@@ -209,6 +221,7 @@ impl Book {
             alternatives: Vec::new(),
             insides: Vec::new(),
             sources: Vec::new(),
+            keepers: BTreeMap::new(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
             kinds: Vec::new(),
@@ -327,6 +340,15 @@ impl Book {
             vocab::words(&mut source.expr)?;
             self.sources.push(source);
         }
+        for keeper in file.keeper {
+            let hash = (keeper.flag.strip_prefix('#'))
+                .and_then(|h| u32::from_str_radix(h, 16).ok())
+                .with_context(|| format!("keeper flag {} isn't a #hash", keeper.flag))?;
+            let mut needs = parse(&keeper.needs)?;
+            vocab::words(&mut needs)?;
+            let twice = self.keepers.insert(hash, needs).is_some();
+            ensure!(!twice, "keeper flag {} has two rules", keeper.flag);
+        }
         Ok(())
     }
 
@@ -369,6 +391,10 @@ impl Book {
         for source in &self.sources {
             self.need(&source.expr, &ctx)
                 .with_context(|| format!("source {}", source.name))?;
+        }
+        for (hash, expr) in &self.keepers {
+            self.need(expr, &ctx)
+                .with_context(|| format!("keeper flag #{hash:08x}"))?;
         }
         Ok(())
     }
