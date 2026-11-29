@@ -3,6 +3,7 @@
 
 pub mod art;
 pub mod fit;
+pub mod givers;
 pub mod links;
 pub mod pins;
 pub mod plan;

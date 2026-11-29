@@ -50,14 +50,16 @@ pub struct FrontDoor {
 }
 
 /// Each spot with a placement, pinned once in each map placing it (a
-/// child and an adult map share a hash). A silver rupee's check, a copy
-/// no map file places, stands where its rupee does. A dungeon check takes
-/// its floor from its name, else from its height.
+/// child and an adult map share a hash). A check no map file places stands
+/// in for another placement: a silver rupee's where its rupee does, a gift
+/// where its giver does. A dungeon check takes its floor from its name,
+/// else from its height.
 pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
     let floors = floors(romfs, game)?;
-    let rupee_of: HashMap<u64, u64> = (crate::silver::spots(romfs)?.into_iter())
-        .map(|(_, rupee, copy)| (copy, rupee))
-        .collect();
+    let mut stand_ins = super::givers::givers(romfs)?;
+    for (_, rupee, copy) in crate::silver::spots(romfs)? {
+        stand_ins.insert(copy, vec![rupee]);
+    }
     let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
     spots
         .iter()
@@ -67,11 +69,11 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
         let maps = crate::warp::poses_in(romfs, area)?;
         for spot in spots {
             for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
-                let placed = |h: &u64| poses.get(h);
-                Some((
-                    m,
-                    placed(&spot.hash).or_else(|| placed(rupee_of.get(&spot.hash)?))?,
-                ))
+                let stand_in = stand_ins.get(&spot.hash).into_iter().flatten();
+                let pose = std::iter::once(&spot.hash)
+                    .chain(stand_in)
+                    .find_map(|h| poses.get(h))?;
+                Some((m, pose))
             }) {
                 let map = super::art::drawn(map);
                 if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
