@@ -3,18 +3,6 @@ room = 18
 name = "Floormaster Junction"
 
 [[link]]
-to = 17
-needs = "explosives or fire"
-via = "walk"
-why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
-
-[[link]]
-to = 17
-needs = "explosives or fire"
-via = "door"
-why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
-
-[[link]]
 to = 19
 needs = "small-key"
 via = "walk"
@@ -31,3 +19,15 @@ to = 21
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = "17b"
+needs = "explosives or fire"
+via = "walk"
+why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
+
+[[link]]
+to = "17b"
+needs = "explosives or fire"
+via = "door"
+why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
