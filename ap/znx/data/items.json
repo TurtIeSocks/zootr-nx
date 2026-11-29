@@ -110,9 +110,19 @@
     "name": "Bottom of the Well Compass"
   },
   {
+    "class": "progression",
+    "id": 161,
+    "name": "Bottom of the Well Key Ring"
+  },
+  {
     "class": "filler",
     "id": 84,
     "name": "Bottom of the Well Map"
+  },
+  {
+    "class": "progression",
+    "id": 162,
+    "name": "Bottom of the Well Small Key"
   },
   {
     "class": "progression",
@@ -270,9 +280,19 @@
     "name": "Fire Medallion"
   },
   {
+    "class": "progression",
+    "id": 163,
+    "name": "Fire Temple Boss Key"
+  },
+  {
     "class": "filler",
     "id": 90,
     "name": "Fire Temple Compass"
+  },
+  {
+    "class": "progression",
+    "id": 164,
+    "name": "Fire Temple Key Ring"
   },
   {
     "class": "filler",
@@ -281,13 +301,28 @@
   },
   {
     "class": "progression",
+    "id": 165,
+    "name": "Fire Temple Small Key"
+  },
+  {
+    "class": "progression",
     "id": 92,
     "name": "Forest Medallion"
+  },
+  {
+    "class": "progression",
+    "id": 166,
+    "name": "Forest Temple Boss Key"
   },
   {
     "class": "filler",
     "id": 93,
     "name": "Forest Temple Compass"
+  },
+  {
+    "class": "progression",
+    "id": 167,
+    "name": "Forest Temple Key Ring"
   },
   {
     "class": "filler",
@@ -296,8 +331,43 @@
   },
   {
     "class": "progression",
+    "id": 168,
+    "name": "Forest Temple Small Key"
+  },
+  {
+    "class": "progression",
+    "id": 169,
+    "name": "Ganon's Castle Boss Key"
+  },
+  {
+    "class": "progression",
+    "id": 170,
+    "name": "Ganon's Castle Key Ring"
+  },
+  {
+    "class": "progression",
+    "id": 171,
+    "name": "Ganon's Castle Small Key"
+  },
+  {
+    "class": "progression",
     "id": 46,
     "name": "Gerudo Membership Card"
+  },
+  {
+    "class": "progression",
+    "id": 172,
+    "name": "Gerudo Training Ground Key Ring"
+  },
+  {
+    "class": "progression",
+    "id": 173,
+    "name": "Gerudo Training Ground Small Key"
+  },
+  {
+    "class": "progression",
+    "id": 174,
+    "name": "Gerudo's Fortress Key Ring"
   },
   {
     "class": "progression",
@@ -560,14 +630,29 @@
     "name": "Shadow Medallion"
   },
   {
+    "class": "progression",
+    "id": 175,
+    "name": "Shadow Temple Boss Key"
+  },
+  {
     "class": "filler",
     "id": 104,
     "name": "Shadow Temple Compass"
   },
   {
+    "class": "progression",
+    "id": 176,
+    "name": "Shadow Temple Key Ring"
+  },
+  {
     "class": "filler",
     "id": 105,
     "name": "Shadow Temple Map"
+  },
+  {
+    "class": "progression",
+    "id": 177,
+    "name": "Shadow Temple Small Key"
   },
   {
     "class": "progression",
@@ -600,14 +685,29 @@
     "name": "Spirit Medallion"
   },
   {
+    "class": "progression",
+    "id": 178,
+    "name": "Spirit Temple Boss Key"
+  },
+  {
     "class": "filler",
     "id": 107,
     "name": "Spirit Temple Compass"
   },
   {
+    "class": "progression",
+    "id": 179,
+    "name": "Spirit Temple Key Ring"
+  },
+  {
     "class": "filler",
     "id": 108,
     "name": "Spirit Temple Map"
+  },
+  {
+    "class": "progression",
+    "id": 180,
+    "name": "Spirit Temple Small Key"
   },
   {
     "class": "filler",
@@ -625,14 +725,29 @@
     "name": "Water Medallion"
   },
   {
+    "class": "progression",
+    "id": 181,
+    "name": "Water Temple Boss Key"
+  },
+  {
     "class": "filler",
     "id": 110,
     "name": "Water Temple Compass"
   },
   {
+    "class": "progression",
+    "id": 182,
+    "name": "Water Temple Key Ring"
+  },
+  {
     "class": "filler",
     "id": 111,
     "name": "Water Temple Map"
+  },
+  {
+    "class": "progression",
+    "id": 183,
+    "name": "Water Temple Small Key"
   },
   {
     "class": "progression",
