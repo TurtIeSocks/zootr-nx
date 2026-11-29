@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
-use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, place, schema};
+use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
 
 pub mod bench;
 pub mod bench_live;
@@ -178,8 +178,10 @@ pub fn exposed() -> Vec<String> {
 /// names every setting the app has, so one the app gains waits on a call
 /// here (a test holds it), and the app marks these as not in AP.
 pub const LEFT_OUT: &[(&str, Archipelago)] = &[
-    // Off, Dodongo's Cavern's Bomb Bag chest keeps its bag, and logic
-    // shows no child way to it.
+    // Off with no other check kind on, the deal has no junk left for an
+    // added item (the Magic Meter, a mask, a bag) to take, so it drops out
+    // and Link can't reach Spirit, Shadow or Ganon's Castle. Waits on the
+    // deal giving such an item another way.
     ("chests", Later(CHECK_KINDS)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     // The world deals no silver rupees yet: they wait with the keys.
@@ -291,17 +293,27 @@ const HELD: &[(&str, &str, &str)] = &[
         "singles",
         " Rings, small keys and boss keys turn up in random chests and gifts, never in their own dungeon.",
     ),
-    (
-        "fortress-keys",
-        "rings",
-        " With Key rings, one ring opens every jailed cell.",
-    ),
-    (
-        "fortress-keys",
-        "mixed",
-        " With Rings or Keysanity, the seed rolls which.",
-    ),
 ];
+
+/// Choice options the world offers but rolls itself, each as setting id,
+/// option and the options it rolls among. The Python world picks one with
+/// AP's random before anything reads the settings, and the seed file
+/// carries the pick, so AP's fill and `ap open` deal the same. The export
+/// builds no seed for a rolled option: no rule or row ever reads it.
+pub const ROLLED: &[(&str, &str, &[&str])] = &[("fortress-keys", "mixed", &["rings", "singles"])];
+
+/// The options `option` of choice `id` rolls among, if the world rolls it.
+pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
+    let rolled = ROLLED.iter().find(|r| (r.0, r.1) == (id, option));
+    rolled.map(|r| r.2)
+}
+
+/// The first setting of `settings` still at an option the world rolls,
+/// as `id=option`: a seed file carries the roll, never the option.
+pub fn unrolled(settings: &Settings) -> Option<String> {
+    let at = |r: &&(&str, &str, &[&str])| settings.get(r.0).and_then(|v| v.as_str()) == Some(r.1);
+    ROLLED.iter().find(at).map(|r| format!("{}={}", r.0, r.1))
+}
 
 /// Whether the world offers `option` of choice `id`.
 fn offers(id: &str, option: &str) -> bool {
@@ -346,7 +358,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{HELD, data_dir, described, kept_ids};
+    use super::{HELD, ROLLED, data_dir, described, kept_ids, offers, rolls, unrolled};
 
     #[test]
     fn a_folder_without_ids_carries_on_from_the_world_s() {
@@ -370,6 +382,34 @@ mod tests {
                 "{id}={option}"
             );
         }
+    }
+
+    /// A rolled option is one of its setting's, offered, and rolls among
+    /// offered options that aren't rolled themselves.
+    #[test]
+    fn a_rolled_option_rolls_among_options_the_world_deals() {
+        let defs = crate::settings::schema();
+        for (id, option, among) in ROLLED {
+            let def = defs.iter().find(|d| d.id == *id).unwrap();
+            let crate::settings::Kind::Choice { options, .. } = &def.kind else {
+                panic!("{id} isn't a choice");
+            };
+            for o in std::iter::once(option).chain(*among) {
+                assert!(options.iter().any(|x| x.id == *o), "{id} has no {o}");
+                assert!(offers(id, o), "{id}={o} is held");
+            }
+            assert!(among.iter().all(|o| rolls(id, o).is_none()), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_seed_file_still_at_a_rolled_option_is_named() {
+        let at = |v: &str| crate::settings::Settings::from([("fortress-keys".into(), v.into())]);
+        assert_eq!(
+            unrolled(&at("mixed")).as_deref(),
+            Some("fortress-keys=mixed")
+        );
+        assert_eq!(unrolled(&at("rings")), None);
     }
 
     /// Every setting is offered or left out, never both, never neither.

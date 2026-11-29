@@ -146,6 +146,19 @@ def forced(values: dict) -> dict:
     return out
 
 
+def rolled(values: dict, random) -> dict:
+    """`values` with each option the world rolls (its `rolls`) turned to
+    one of those, picked by `random`, so the slot's settings carry the
+    roll: Fortress Keys Mixed deals Rings or Keysanity, as the app rolls
+    it from the seed."""
+    out = dict(values)
+    for entry in OPTIONS:
+        picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), None)
+        if picked and "rolls" in picked:
+            out[entry["id"]] = random.choice(picked["rolls"])
+    return out
+
+
 def start(values: dict) -> str:
     """Where these options start Link: the first of the world's starts
     that holds, else its own."""
@@ -199,7 +212,7 @@ class ZnxWorld(World):
         values = {}
         for entry in OPTIONS:
             values.update(setting_values(entry, getattr(self.options, attr(entry["id"]))))
-        self.setting_values = forced(values)
+        self.setting_values = forced(rolled(values, self.random))
         self.origin_region_name = start(self.setting_values)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]

@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::ids::Ids;
 use super::when::{Domain, Variant};
-use super::{JOINT, exposed, names, offers};
+use super::{JOINT, exposed, names, offers, rolls};
 use crate::checks::{self, ItemCheck};
 use crate::fill;
 use crate::ice_traps;
@@ -361,7 +361,8 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
             } => {
                 let first = base.get(id).and_then(Value::as_str).unwrap_or(default);
                 let mut v = vec![Value::String(first.to_owned())];
-                let others = (options.iter()).filter(|o| o.id != first && offers(id, &o.id));
+                let others = (options.iter())
+                    .filter(|o| o.id != first && offers(id, &o.id) && rolls(id, &o.id).is_none());
                 v.extend(others.map(|o| Value::String(o.id.clone())));
                 v
             }
@@ -459,7 +460,8 @@ pub(super) fn open() -> BTreeSet<String> {
                 out.extend(["on", "off"].map(|v| value_word(id, v)));
             }
             Kind::Choice { options, .. } => {
-                let offered = options.iter().filter(|o| offers(id, &o.id));
+                let offered =
+                    (options.iter()).filter(|o| offers(id, &o.id) && rolls(id, &o.id).is_none());
                 out.extend(offered.map(|o| value_word(id, &o.id)));
             }
             Kind::Inventory { .. } => {}
