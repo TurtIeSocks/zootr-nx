@@ -21,5 +21,5 @@ pub(crate) use install::INSTALLS;
 pub use install::{install, running, throwaway, uninstall};
 pub(crate) use report::u64_text;
 pub use report::{Door, Held, Report, RoundEvent, SPOILER, Spot, Start, Written};
-pub use seed::{generate, shuffle, time_seed};
+pub use seed::{generate, known_world, shuffle, time_seed};
 pub use write::write_mod;

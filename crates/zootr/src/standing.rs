@@ -1,0 +1,387 @@
+//! Where each of the installed seed's checks stands in logic for what Link
+//! holds: the Checks tab's colours, age badges and what a check lacks.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use anyhow::Result;
+use serde::Serialize;
+
+use crate::gamedata::GameData;
+use crate::generate::{Held, Spot};
+use crate::inventory::held_key;
+use crate::ledger::{WayIn, ways_by_node, ways_in};
+use crate::logic::World;
+use crate::rules::{Book, Have, Need, texts};
+use crate::savefile::Change;
+
+/// A check's standing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "snake_case")]
+pub enum CheckStatus {
+    Done,
+    InLogic,
+    OutOfLogic,
+    /// Logic has it, but nothing reaches it at either age.
+    Never,
+    /// No seed's logic to ask, or logic has no copy of it.
+    Unknown,
+}
+
+/// The one age that can get a check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum Age {
+    Child,
+    Adult,
+}
+
+/// What a check lacks: its rule's unmet parts where Link reaches it, or
+/// the ways in when he reaches none of its places.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Details {
+    /// In a rule's words, like a spot's `need`. Empty when nothing's lacking
+    /// or Link reaches none of its places.
+    pub missing: String,
+    /// The item ids `missing` names.
+    pub missing_items: Vec<String>,
+    pub ways_in: Vec<WayIn>,
+}
+
+/// A seed's logic, what Link holds by it, and where each check stood when
+/// last asked.
+pub struct Standing {
+    world: World,
+    /// Each item actor the rules name, and the save value that says Link
+    /// holds it.
+    keys: Vec<(String, u32)>,
+    ways: BTreeMap<String, Vec<WayIn>>,
+    /// The save's last value for each of `keys`.
+    values: HashMap<u32, u32>,
+    /// What Link holds, with every event and flag he reaches by it.
+    have: Have,
+    reached: HashSet<u64>,
+    statuses: HashMap<u64, CheckStatus>,
+}
+
+impl Standing {
+    pub fn new(world: World, gd: &GameData) -> Result<Self> {
+        let key = held_key(gd)?;
+        let keys = (world.items().into_iter())
+            .map(|a| (a.to_owned(), key(a)))
+            .collect();
+        let book = Book::load()?;
+        let ways = (ways_by_node(&book).into_iter())
+            .map(|(node, ways)| (node.to_owned(), ways))
+            .collect();
+        Ok(Self {
+            world,
+            keys,
+            ways,
+            values: HashMap::new(),
+            have: Have::default(),
+            reached: HashSet::new(),
+            statuses: HashMap::new(),
+        })
+    }
+
+    /// Reads what Link holds from a save, `value` giving a save value by
+    /// hash (`inventory::in_save`).
+    pub fn load(&mut self, value: impl Fn(u32) -> Option<u32>) {
+        self.values = (self.keys.iter())
+            .filter_map(|(_, k)| Some((*k, value(*k)?)))
+            .collect();
+    }
+
+    /// The save's last value at `hash`, of those [`Standing::load`] read.
+    pub fn value(&self, hash: u32) -> Option<u32> {
+        self.values.get(&hash).copied()
+    }
+
+    /// Takes one change the watcher saw. True when it's something Link
+    /// holds that changed.
+    pub fn change(&mut self, c: &Change) -> bool {
+        if !self.keys.iter().any(|(_, k)| *k == c.hash) {
+            return false;
+        }
+        let Some(value) = c.value() else {
+            return false;
+        };
+        let value = value.max(0) as u32;
+        self.values.insert(c.hash, value) != Some(value)
+    }
+
+    /// Asks logic again for what Link holds now: the start's items, what
+    /// the `checked` spots held, and the save. Returns each spot whose
+    /// status changed since the last time.
+    pub fn update(
+        &mut self,
+        start: &[Held],
+        spots: &[Spot],
+        checked: &BTreeSet<u64>,
+    ) -> Vec<(u64, CheckStatus)> {
+        // Play's own have adds every event and flag reached on the way.
+        let play = self
+            .world
+            .play(&self.have(start, spots, checked), &HashMap::new());
+        (self.have, self.reached) = (play.have, play.reached);
+        let mut changed = vec![];
+        for spot in spots {
+            let status = self.status(spot.hash, checked.contains(&spot.hash));
+            if self.statuses.insert(spot.hash, status) != Some(status) {
+                changed.push((spot.hash, status));
+            }
+        }
+        changed
+    }
+
+    /// For each item the rules name, the larger of the save's count and
+    /// the start's plus what the checked spots held. The save keeps the
+    /// keys Link still holds, not the ones he found; it alone has what came
+    /// from elsewhere (Archipelago, a give).
+    fn have(&self, start: &[Held], spots: &[Spot], checked: &BTreeSet<u64>) -> Have {
+        let mut found: HashMap<&str, u32> = HashMap::new();
+        for held in start {
+            *found.entry(&held.item).or_default() += held.count;
+        }
+        for spot in spots.iter().filter(|s| checked.contains(&s.hash)) {
+            *found.entry(&spot.item).or_default() += 1;
+        }
+        let mut have = Have::default();
+        for (actor, key) in &self.keys {
+            let saved = self.values.get(key).copied().unwrap_or(0);
+            let n = saved.max(found.get(actor.as_str()).copied().unwrap_or(0));
+            if n > 0 {
+                have.items.insert(actor.clone(), n);
+            }
+        }
+        have
+    }
+
+    /// Where the check `hash` stands as of the last [`Standing::update`].
+    pub fn status(&self, hash: u64, checked: bool) -> CheckStatus {
+        if checked {
+            CheckStatus::Done
+        } else if !self.world.locations.iter().any(|l| l.hash == hash) {
+            CheckStatus::Unknown
+        } else if self.world.never(hash) {
+            CheckStatus::Never
+        } else if self.reached.contains(&hash) {
+            CheckStatus::InLogic
+        } else {
+            CheckStatus::OutOfLogic
+        }
+    }
+
+    pub fn age(&self, hash: u64) -> Option<Age> {
+        self.world
+            .only_child(hash)
+            .map(|child| if child { Age::Child } else { Age::Adult })
+    }
+
+    /// What the check `hash` lacks as of the last [`Standing::update`].
+    pub fn details(&self, hash: u64) -> Details {
+        let seen = self.world.seen(&self.have);
+        let unmet: Vec<Need> = (self.world.locations.iter())
+            .filter(|l| l.hash == hash && seen[l.place])
+            .map(|l| l.need.unmet(&self.have, self.world.places[l.place].1))
+            .collect();
+        if unmet.is_empty() {
+            let ways = (self.ways.iter())
+                .map(|(n, w)| (n.as_str(), w.clone()))
+                .collect();
+            return Details {
+                ways_in: ways_in(&self.world, &ways, hash),
+                ..Details::default()
+            };
+        }
+        if unmet.contains(&Need::Always) {
+            return Details::default();
+        }
+        let (missing, missing_items) = texts(&unmet.iter().collect::<Vec<_>>());
+        Details {
+            missing,
+            missing_items,
+            ways_in: vec![],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::settings::Settings;
+
+    /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
+    const MIDO: u64 = 4555665598794293658;
+    /// The Water Temple's fourth small key chest, under water: the Iron
+    /// Boots, adult only.
+    const WATER: u64 = 3693930347660122883;
+    /// The Sacred Forest Meadow grotto chest past a song: child Link
+    /// reaches its grotto with nothing.
+    const GROTTO: u64 = 1764383515296652106;
+    /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
+    const SARIA: u64 = 129299066248871900;
+    /// The Deku Tree's 2F Map Chest: no rule once inside.
+    const DEKU_MAP: u64 = 8579518566955184384;
+
+    /// A vanilla seed's standing, its doors as the player knows them.
+    fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
+        let romfs = dev_dump()?;
+        let settings = crate::settings::favorites::randomizer_and(settings.clone());
+        let extras = Default::default();
+        let world = crate::generate::known_world(&romfs, 1, &settings, &extras, known).unwrap();
+        Some(Standing::new(world, &GameData::load(&romfs).unwrap()).unwrap())
+    }
+
+    /// Link holds nine of every item the rules name but `except`.
+    fn holding_all_but(s: &mut Standing, except: &str) {
+        let keep: HashSet<u32> = (s.keys.iter())
+            .filter(|(a, _)| except.is_empty() || !a.contains(except))
+            .map(|(_, k)| *k)
+            .collect();
+        s.load(|k| keep.contains(&k).then_some(9));
+        s.update(&[], &[], &BTreeSet::new());
+    }
+
+    fn spot(hash: u64, item: &str) -> Spot {
+        Spot {
+            hash,
+            item: item.into(),
+            ..Spot::default()
+        }
+    }
+
+    #[test]
+    fn a_found_key_still_counts_once_spent() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let (ring, key) = (s.keys.iter())
+            .find(|(a, _)| a.starts_with(crate::key_tints::ring(0).trim_end_matches('0')))
+            .cloned()
+            .expect("the rules name small keys");
+        // The save holds none: both were spent on doors.
+        s.load(|k| (k == key).then_some(0));
+        let have = s.have(
+            &[],
+            &[spot(1, &ring), spot(2, &ring)],
+            &BTreeSet::from([1, 2]),
+        );
+        assert_eq!(have.items.get(&ring), Some(&2));
+    }
+
+    #[test]
+    fn a_save_only_item_and_a_starting_item_count() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let (actor, key) = s.keys.first().unwrap().clone();
+        s.load(|k| (k == key).then_some(1));
+        let have = s.have(&[], &[], &BTreeSet::new());
+        assert_eq!(
+            have.items.get(&actor),
+            Some(&1),
+            "an Archipelago or given item"
+        );
+        s.load(|_| None);
+        let start = [Held {
+            item: actor.clone(),
+            name: String::new(),
+            count: 1,
+            from: vec![],
+            via: None,
+        }];
+        let have = s.have(&start, &[], &BTreeSet::new());
+        assert_eq!(have.items.get(&actor), Some(&1), "a starting item");
+    }
+
+    #[test]
+    fn what_link_holds_decides_a_checks_standing() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let spots = [spot(MIDO, ""), spot(WATER, "")];
+        s.update(&[], &spots, &BTreeSet::new());
+        assert_eq!(s.status(MIDO, false), CheckStatus::InLogic);
+        assert_eq!(s.status(MIDO, true), CheckStatus::Done);
+        assert_eq!(s.status(WATER, false), CheckStatus::OutOfLogic);
+        assert_eq!(s.age(WATER), Some(Age::Adult));
+        assert_eq!(s.status(1, false), CheckStatus::Unknown, "no such check");
+    }
+
+    #[test]
+    fn an_update_returns_only_the_statuses_that_changed() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let spots = [spot(MIDO, ""), spot(WATER, "")];
+        let first = s.update(&[], &spots, &BTreeSet::new());
+        assert_eq!(first.len(), 2, "the first says every one");
+        assert!(s.update(&[], &spots, &BTreeSet::new()).is_empty());
+        let checked = BTreeSet::from([MIDO]);
+        assert_eq!(s.update(&[], &spots, &checked), [(MIDO, CheckStatus::Done)]);
+    }
+
+    #[test]
+    fn a_reached_check_says_what_it_lacks() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        holding_all_but(&mut s, "");
+        assert_eq!(s.details(GROTTO), Details::default(), "nothing lacking");
+        s.load(|_| None);
+        s.update(&[], &[], &BTreeSet::new());
+        assert_eq!(s.status(GROTTO, false), CheckStatus::OutOfLogic);
+        let lacks = s.details(GROTTO);
+        assert!(lacks.ways_in.is_empty(), "Link stands beside it: {lacks:?}");
+        assert!(
+            lacks
+                .missing_items
+                .iter()
+                .any(|a| a == crate::known::item::OCARINA_FAIRY.as_ref()),
+            "{lacks:?}"
+        );
+        let saria = s.details(SARIA);
+        assert!(!saria.missing.is_empty(), "the Deku Tree beaten");
+        assert!(
+            !saria.missing.contains("never"),
+            "a copy no item opens drops out: {saria:?}"
+        );
+    }
+
+    #[test]
+    fn an_unreached_check_gives_its_ways_in() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let lacks = s.details(WATER);
+        assert!(
+            lacks.missing.is_empty() && !lacks.ways_in.is_empty(),
+            "{lacks:?}"
+        );
+    }
+
+    #[test]
+    fn a_hidden_door_closes_its_dungeon_and_a_known_one_opens_it() {
+        let shuffled = Settings::from([(crate::settings::DUNGEON_ENTRANCES.into(), "on".into())]);
+        let deku = crate::entrances::DUNGEONS[0].id;
+        let map_chest = |known: &[(&str, &str)]| {
+            let mut s = standing(&shuffled, known)?;
+            holding_all_but(&mut s, "");
+            Some(s.status(DEKU_MAP, false))
+        };
+        let Some(hidden) = map_chest(&[]) else {
+            return;
+        };
+        assert_eq!(
+            hidden,
+            CheckStatus::OutOfLogic,
+            "nobody knows where its door leads"
+        );
+        assert_eq!(map_chest(&[(deku, deku)]), Some(CheckStatus::InLogic));
+    }
+}

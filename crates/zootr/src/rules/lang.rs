@@ -144,6 +144,51 @@ impl Need {
             _ => {}
         }
     }
+
+    /// What's left of this for `have` in `era`: met parts and ways no item
+    /// opens drop out, so the rest says what Link lacks.
+    pub fn unmet(&self, have: &Have, era: Era) -> Need {
+        if self.met(have, era) {
+            return Need::Always;
+        }
+        match self {
+            Need::All(needs) => Need::All(
+                (needs.iter().map(|n| n.unmet(have, era)))
+                    .filter(|n| *n != Need::Always)
+                    .collect(),
+            ),
+            Need::Any(needs) => {
+                let mut left: Vec<Need> = (needs.iter())
+                    .filter(|n| n.ever(era))
+                    .map(|n| n.unmet(have, era))
+                    .collect();
+                match left.len() {
+                    1 => left.remove(0),
+                    _ => Need::Any(left),
+                }
+            }
+            other => other.clone(),
+        }
+    }
+}
+
+/// `needs` as one rule's text, each joined with "or", and the item ids it
+/// names: a check's rule across its copies.
+pub fn texts(needs: &[&Need]) -> (String, Vec<String>) {
+    let mut texts: Vec<String> = Vec::new();
+    for text in needs.iter().map(|n| n.to_string()) {
+        if !texts.contains(&text) {
+            texts.push(text);
+        }
+    }
+    let wrap = |t: &String| match texts.len() > 1 && t.contains(' ') {
+        true => format!("({t})"),
+        false => t.clone(),
+    };
+    let text = texts.iter().map(wrap).collect::<Vec<_>>().join(" or ");
+    let mut items = BTreeSet::new();
+    needs.iter().for_each(|n| n.items(&mut items));
+    (text, items.into_iter().map(str::to_owned).collect())
 }
 
 /// An `and` (`all`) or `or` group of `needs` in `era`, simplified.

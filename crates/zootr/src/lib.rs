@@ -126,6 +126,7 @@ mod shuffle;
 mod silver;
 pub mod spawn;
 pub mod sprites;
+pub mod standing;
 mod standins;
 mod starter_bags;
 pub mod starting;

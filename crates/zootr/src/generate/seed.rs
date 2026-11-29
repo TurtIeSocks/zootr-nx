@@ -315,20 +315,7 @@ fn need(world: &World, hash: u64) -> (String, Vec<String>) {
         .filter(|l| l.hash == hash)
         .map(|l| &l.need)
         .collect();
-    let mut texts: Vec<String> = Vec::new();
-    for text in needs.iter().map(|n| n.to_string()) {
-        if !texts.contains(&text) {
-            texts.push(text);
-        }
-    }
-    let wrap = |t: &String| match texts.len() > 1 && t.contains(' ') {
-        true => format!("({t})"),
-        false => t.clone(),
-    };
-    let text = texts.iter().map(wrap).collect::<Vec<_>>().join(" or ");
-    let mut items = BTreeSet::new();
-    needs.iter().for_each(|n| n.items(&mut items));
-    (text, items.into_iter().map(str::to_owned).collect())
+    crate::rules::texts(&needs)
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The
@@ -406,6 +393,25 @@ pub fn generate(
     );
     std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
     Ok(report)
+}
+
+/// The logic world seed `seed` was made with, its dungeon doors as the
+/// player knows them (door and dungeon ids): the Checks tab's logic. Each
+/// other door leads nowhere.
+pub fn known_world(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    known: &[(&str, &str)],
+) -> Result<World> {
+    let mut new_game = NewGame {
+        seed,
+        ..new_game(settings, extras, seed)?
+    };
+    new_game.doors = Doors::known(new_game.dungeon_entrances, known);
+    let checks = checks::dealt(romfs, &new_game)?;
+    World::build(romfs, &Book::load()?, &Ctx::new(&new_game), &checks)
 }
 
 /// A seed from the clock, for when none is given.

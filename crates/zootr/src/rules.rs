@@ -29,7 +29,7 @@ pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
-pub use lang::{Expr, Have, Need, parse};
+pub use lang::{Expr, Have, Need, parse, texts};
 
 /// What a seed's rules resolve against.
 pub struct Ctx {

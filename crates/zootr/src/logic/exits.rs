@@ -76,6 +76,11 @@ pub(super) fn edges(
         if let Some(inside) = inside {
             need = Need::All(vec![need, inside]);
         }
+        if let (Some(doors), Some(Role::Into(door))) = (&ctx.doors, role(e))
+            && doors.hidden(door)
+        {
+            need = Need::Never;
+        }
         // An exit behind a silver rupee door asks for the puzzle's rupees.
         let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
         let behind =

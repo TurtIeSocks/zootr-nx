@@ -123,6 +123,15 @@ pub struct Change {
 }
 
 impl Change {
+    /// The value it changed to, a Bool as 0 or 1, when that's a number.
+    pub fn value(&self) -> Option<i32> {
+        match self.change.rsplit_once("-> ")?.1 {
+            "true" => Some(1),
+            "false" => Some(0),
+            n => n.parse().ok(),
+        }
+    }
+
     pub fn new(gd: &GameData, hash: u32, kind: &str, change: impl Into<String>) -> Self {
         Self {
             hash,

@@ -176,13 +176,14 @@ pub fn pool(mode: DungeonEntrances) -> std::ops::Range<usize> {
 }
 
 /// Which dungeon is behind each door. Both are named by their index in
-/// [`DUNGEONS`], a door by the dungeon behind it in the vanilla game.
+/// [`DUNGEONS`], a door by the dungeon behind it in the vanilla game. The
+/// tracker hides each door Link hasn't been through: logic leads it nowhere.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Doors([usize; DUNGEONS.len()]);
+pub struct Doors([usize; DUNGEONS.len()], [bool; DUNGEONS.len()]);
 
 impl Default for Doors {
     fn default() -> Self {
-        Self(std::array::from_fn(|i| i))
+        Self(std::array::from_fn(|i| i), [false; DUNGEONS.len()])
     }
 }
 
@@ -213,6 +214,39 @@ impl Doors {
             out.0[door] = dungeon;
         }
         Ok(out)
+    }
+
+    /// The doors `mode` shuffles as far as the player knows them: each of
+    /// `known` (door and dungeon, by id) where it leads, every other door
+    /// hidden. A pick that clashes with an earlier one stays hidden.
+    pub fn known(mode: DungeonEntrances, known: &[(&str, &str)]) -> Self {
+        let mut out = Self::default();
+        let (mut doors, mut dungeons): (Vec<usize>, Vec<usize>) =
+            (pool(mode).collect(), pool(mode).collect());
+        for (door, dungeon) in known {
+            let (Ok(door), Ok(dungeon)) = (index(door), index(dungeon)) else {
+                continue;
+            };
+            let (Some(d), Some(x)) = (
+                doors.iter().position(|&d| d == door),
+                dungeons.iter().position(|&x| x == dungeon),
+            ) else {
+                continue;
+            };
+            doors.remove(d);
+            dungeons.remove(x);
+            out.0[door] = dungeon;
+        }
+        for (door, dungeon) in doors.into_iter().zip(dungeons) {
+            out.0[door] = dungeon;
+            out.1[door] = true;
+        }
+        out
+    }
+
+    /// Whether the player doesn't know where `door` leads yet.
+    pub fn hidden(&self, door: usize) -> bool {
+        self.1[door]
     }
 
     /// The dungeon behind `door`.
@@ -396,6 +430,23 @@ mod tests {
 
     fn id(i: usize) -> &'static str {
         DUNGEONS[i].id
+    }
+
+    #[test]
+    fn known_doors_lead_where_known_and_the_rest_hide() {
+        let (deku, well) = (DUNGEONS[0].id, DUNGEONS[DUNGEONS.len() - 2].id);
+        let doors = Doors::known(DungeonEntrances::On, &[(deku, well), ("fake-door", deku)]);
+        let (deku, well) = (index(deku).unwrap(), index(well).unwrap());
+        assert_eq!(doors.behind(deku), well);
+        assert!(!doors.hidden(deku));
+        let others: Vec<usize> = pool(DungeonEntrances::On).filter(|&d| d != deku).collect();
+        assert!(
+            others.iter().all(|&d| doors.hidden(d)),
+            "every unknown door hides"
+        );
+        let mut dealt = doors.0;
+        dealt.sort();
+        assert_eq!(dealt, Doors::default().0, "still each dungeon once");
     }
 
     #[test]
