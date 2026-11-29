@@ -146,6 +146,9 @@ era = "child"
 needs = "always"
 setting = "fishsanity"
 
+# The loach waits out of the water until a size prize is won, at either
+# age, then swims whenever the rod is rented. Each age's prize has this
+# rule's reach, so the rule stays the bass's.
 [[check]]
 hash = 12041320460575263016
 name = "Pond loach as a child"
