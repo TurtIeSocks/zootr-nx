@@ -88,11 +88,13 @@ function Drawing({
   const { box, setBox, svg, handlers } = useZoom(whole, onMove);
   const { x: lx, z: lz } = link ?? {};
   useEffect(() => {
+    // Off the picture there's nothing to see round him.
     if (!following || lx === undefined || lz === undefined) return;
+    if (!inside(whole, lx, lz)) return;
     setBox((b) =>
       near(b, lx, lz) ? b : [lx - b[2] / 2, lz - b[3] / 2, b[2], b[3]],
     );
-  }, [following, lx, lz, setBox]);
+  }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
   const pictures = picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh

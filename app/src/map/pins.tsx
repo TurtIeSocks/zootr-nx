@@ -68,14 +68,19 @@ export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).
   const turn = 180 - (yaw * 180) / Math.PI;
-  const size = r * 3;
+  // The arrow fills the middle two fifths of its picture.
+  const size = r * 6;
   const box = { x: x - size / 2, y: z - size / 2, width: size, height: size };
   return (
     <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
       <title>Link</title>
       {art ? (
         <>
-          <image href={schemeUrl("zootr-map", "link-shadow.png")} {...box} />
+          <image
+            href={schemeUrl("zootr-map", "link_shadow.png")}
+            {...box}
+            onError={() => setArt(false)}
+          />
           <image
             href={schemeUrl("zootr-map", "link.png")}
             {...box}

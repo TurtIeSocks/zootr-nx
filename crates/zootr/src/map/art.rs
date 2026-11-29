@@ -25,7 +25,7 @@ pub const WORLD: &str = "MapTexWorldAll_00";
 /// the world map's archive, each with the name the bake writes it as.
 const LINK_MARK: [(&str, &str); 2] = [
     ("MapIconPlayer_01", "link"),
-    ("MapIconPlayerSh_00", "link-shadow"),
+    ("MapIconPlayerSh_00", "link_shadow"),
 ];
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
@@ -34,7 +34,7 @@ const MINI: &str = "Mini_";
 const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written. A new name
 /// each time the bake writes more, so an older folder bakes again.
-const DONE: &str = "done.2";
+const DONE: &str = "done.3";
 
 /// A pause map's top-down camera: what it looks at on the ground and how
 /// much of the world its picture spans top to bottom, in m.
