@@ -23,6 +23,5 @@ why = "level gap 3.0 to 3.2 m: past a running jump, within the Hover Boots' floa
 [[check]]
 hash = 1171854281537584829
 name = "Keese Corridor Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.1 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.1 m from its room's floor, within a blade's reach (2 m)"

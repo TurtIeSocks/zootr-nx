@@ -28,3 +28,13 @@ evidence = [
     "game data: the head gimmick graph deletes the four invisible walls in the mouth (Air Wall Player Generate Nav Mesh) and turns the open skull (Dodongo Cave Huge Bone A 02) on once Dodongo Cavern Opened Dodongo Mouth holds",
     "both references enter Dodongos Cavern Before Boss through the mouth once the eyes are lit",
 ]
+
+[[link]]
+to = 19
+needs = "flag:#16cb45c3 and hover-boots"
+via = "hover"
+why = "the skull's mouth is shut and walled until both eyes are blasted; the Hover Boots float to the jaw only once it is open"
+evidence = [
+    "game data: the head gimmick graph deletes the four invisible walls in the mouth (Air Wall Player Generate Nav Mesh) only once Dodongo Cavern Opened Dodongo Mouth holds (this file's jaw link)",
+    "both references enter Before Boss only with the eyes lit (Archipelago has_explosives from the Far Bridge, Ship LOGIC_DC_EYES_LIT)",
+]
