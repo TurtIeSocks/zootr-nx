@@ -43,15 +43,13 @@ export function MapWindow() {
         link={follow.link}
         following={follow.following}
         onMove={follow.moved}
+        overlay={follow.button}
         extra={
-          <>
-            <Segmented
-              options={FILTERS}
-              value={filter}
-              onValueChange={setFilter}
-            />
-            {follow.button}
-          </>
+          <Segmented
+            options={FILTERS}
+            value={filter}
+            onValueChange={setFilter}
+          />
         }
       />
       <CheckDetail />

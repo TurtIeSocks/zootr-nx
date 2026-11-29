@@ -34,6 +34,8 @@ interface MapViewProps {
   onPick: (row: Row) => void;
   /** Beside the tabs, at the bar's end. */
   extra?: React.ReactNode;
+  /** Over the map's top right corner. */
+  overlay?: React.ReactNode;
   /** Where to draw Link, when the level shows him. */
   link?: readonly [number, number] | null;
   /** Follow is following: the map pans to keep Link in view. */
@@ -54,7 +56,14 @@ export function MapView(props: MapViewProps) {
           <span className="ml-auto flex items-center gap-2">{extra}</span>
         )}
       </div>
-      <Drawing {...props} />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <Drawing {...props} />
+        {props.overlay && (
+          <div className="absolute top-2 right-2 flex flex-col gap-1">
+            {props.overlay}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

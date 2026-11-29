@@ -2,32 +2,36 @@ import { Locate, LocateFixed, LocateOff } from "lucide-react";
 import { useEffect, useReducer, useState } from "react";
 import { commands, type Here, type MapState } from "@/bindings";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { follow, levelOf, linkOn, type Mode } from "@/map/follow";
 import { type Level, WORLD } from "@/map/levels";
 
 /** How often the map asks where Link is, in ms. */
 const POLL = 1000;
 
-/** What the button shows in each mode: its look, icon, words and what a
- * click does. */
+/** What the button shows in each mode: its look, icon, name and tooltip. */
 const LOOKS = {
   off: {
     variant: "secondary",
     Icon: Locate,
-    text: "Follow",
-    title: "Show Link and follow him",
+    name: "Follow",
+    tip: "Follow Link",
   },
   following: {
     variant: "default",
     Icon: LocateFixed,
-    text: "Following",
-    title: "Stop following Link",
+    name: "Following",
+    tip: "Following Link. Click to stop",
   },
   on: {
     variant: "selected",
     Icon: Locate,
-    text: "Follow",
-    title: "Back to Link",
+    name: "Follow",
+    tip: "Back to Link",
   },
 } as const;
 
@@ -68,22 +72,30 @@ export function useFollow(state: MapState | null, mode: Mode) {
     /** The map dragged or zoomed by hand, which stops following. */
     moved: () => dispatch({ type: "moved" }),
     link: on && state && here ? linkOn(state, view.level, here) : null,
+    /** An icon button for over the map, its state in its tooltip. */
     button: (
-      <Button
-        size="sm"
-        variant={look.variant}
-        aria-pressed={view.mode === "following"}
-        title={look.title}
-        onClick={() =>
-          dispatch({
-            type: "button",
-            level: state && here ? levelOf(state, here) : null,
-          })
-        }
-      >
-        <Icon />
-        {lost ? "No game" : look.text}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon-sm"
+            variant={look.variant}
+            className="shadow-md"
+            aria-label={lost ? "No game" : look.name}
+            aria-pressed={view.mode === "following"}
+            onClick={() =>
+              dispatch({
+                type: "button",
+                level: state && here ? levelOf(state, here) : null,
+              })
+            }
+          >
+            <Icon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="left">
+          {lost ? "No game running" : look.tip}
+        </TooltipContent>
+      </Tooltip>
     ),
   };
 }

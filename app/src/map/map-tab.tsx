@@ -59,7 +59,6 @@ function Loaded() {
             onValueChange={setFilter}
           />
           <span className="ml-auto flex items-center gap-2">
-            {follow.button}
             <Button
               size="sm"
               variant="secondary"
@@ -88,6 +87,7 @@ function Loaded() {
           link={follow.link}
           following={follow.following}
           onMove={follow.moved}
+          overlay={follow.button}
         />
         <OffMap rows={offMap(state, rows)} picked={picked} onPick={pick} />
       </div>
