@@ -311,6 +311,10 @@ pub enum Probe {
         /// `ActorLogicEventRequestActor`.
         #[arg(long)]
         node: Option<String>,
+        /// With `--node`, only these inputs (comma-separated), like a
+        /// shutter's `Open`.
+        #[arg(long, requires = "node", value_delimiter = ',')]
+        inputs: Vec<String>,
         /// Instead, every placement a logic node makes appear: hash, area,
         /// actor, the graph and node, how many times the graph is placed,
         /// and whether its group is quiet (reads state and asks for actors,
@@ -783,9 +787,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Gates {
             trace,
             node,
+            inputs,
             creators,
             checks,
-        } => gates(romfs, trace, node, creators, checks),
+        } => gates(romfs, trace, node, &inputs, creators, checks),
         Probe::Checks {
             area,
             settings,

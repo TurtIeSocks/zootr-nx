@@ -81,6 +81,7 @@ pub(super) fn gates(
     romfs: &Romfs,
     trace: bool,
     node: Option<String>,
+    inputs: &[String],
     creators: bool,
     checks: bool,
 ) -> Result<()> {
@@ -121,7 +122,14 @@ pub(super) fn gates(
         return Ok(());
     }
     if let Some(node) = node {
-        for g in crate::gates::trace_node(romfs, &node)? {
+        let gates = match inputs.is_empty() {
+            true => crate::gates::trace_node(romfs, &node)?,
+            false => {
+                let inputs: Vec<&str> = inputs.iter().map(String::as_str).collect();
+                crate::gates::trace_inputs(romfs, &node, &inputs)?
+            }
+        };
+        for g in gates {
             println!("{} {}\n    {}", g.hash, g.area, g.expr);
         }
         return Ok(());
