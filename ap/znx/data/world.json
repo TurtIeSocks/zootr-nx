@@ -950,7 +950,10 @@
       "hash": "566103236844767323",
       "id": 4,
       "name": "Dream World Boss Rush Chest 5",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -1350,10 +1353,17 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Magic Bean",
-              "Magic Beans"
+            "all": [
+              {
+                "count": 1,
+                "items": [
+                  "Magic Bean",
+                  "Magic Beans"
+                ]
+              },
+              {
+                "ref": 105
+              }
             ]
           }
         }
@@ -5261,7 +5271,10 @@
       "hash": "2854211238375368215",
       "id": 20,
       "name": "Dream World Boss Rush Chest 9",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -6250,7 +6263,10 @@
       "hash": "3522439980243161940",
       "id": 23,
       "name": "Dream World Boss Rush Chest 6",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -8048,7 +8064,10 @@
       "hash": "4529748032854378492",
       "id": 33,
       "name": "Dream World Boss Rush Chest 4",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -12401,7 +12420,10 @@
       "hash": "7234638808238324101",
       "id": 47,
       "name": "Dream World Boss Rush Chest 2",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -12677,7 +12699,10 @@
       "hash": "7346745174625046398",
       "id": 48,
       "name": "Dream World Boss Rush Chest 7",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -12904,7 +12929,10 @@
       "hash": "7458365564915336038",
       "id": 50,
       "name": "Dream World Boss Rush Chest 8",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -13150,7 +13178,10 @@
       "hash": "7589985979641292928",
       "id": 53,
       "name": "Dream World Boss Rush Chest 1",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [],
@@ -17238,7 +17269,10 @@
       "hash": "9947351236862205040",
       "id": 71,
       "name": "Dream World Boss Rush Chest 10",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -26901,7 +26935,10 @@
       "hash": "15858708076894317041",
       "id": 111,
       "name": "Dream World Boss Rush Chest 3",
-      "unprovable": true
+      "unprovable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -32725,7 +32762,10 @@
           "rule": true
         }
       ],
-      "name": "vanilla-13470335506895943486"
+      "name": "vanilla-13470335506895943486",
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -33538,7 +33578,10 @@
           "rule": true
         }
       ],
-      "name": "vanilla-4316212377750265553"
+      "name": "vanilla-4316212377750265553",
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
@@ -33749,7 +33792,10 @@
           "rule": true
         }
       ],
-      "name": "vanilla-6855679749452423265"
+      "name": "vanilla-6855679749452423265",
+      "when": {
+        "setting": "boss-rush-chests"
+      }
     },
     {
       "at": [
