@@ -1,0 +1,24 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 9
+name = "Guillotine Hall"
+
+# Derive reads the guillotine's blade as a wall at its resting height, so
+# the lift's landing past it gets no room.
+
+[[floor]]
+at = "94.4,65.5,52.0"
+why = "the Huge Pit lift's landing, which the hall's first guillotine (at z 63.2) cuts off from the rest of the hall"
+evidence = [
+    "game data: the lift that stops here (Shadow Temple Move Floor A 03, 13764789644293427132) carries DefaultDungeonRoomIndex 9",
+    "playtest 2026-11-29, a slot: Link walked off the lift onto the landing at 94.4, 65.5, 53.4, and the game put him in room 9 there",
+]
+
+[[link]]
+to = 8
+needs = "always"
+via = "ride"
+why = "ride the Huge Pit lift (Shadow Temple Move Floor A 03, 13764789644293427132) back up to the corridor"
+evidence = [
+    "playtest 2026-11-29, a slot: Link rode the lift from 65.3 m (room 9) back up to 75.4 m (room 8) without stepping off",
+    "game data: the Huge Pit lift (Shadow Temple Move Floor A 03, 13764789644293427132) names a rail and no switch, flag or link that starts it",
+]

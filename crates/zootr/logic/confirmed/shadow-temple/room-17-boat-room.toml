@@ -1,0 +1,23 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 17
+name = "Boat Room"
+
+[[link]]
+to = 6
+needs = "always"
+via = "ride"
+why = "ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) up to the silver rupee room"
+evidence = [
+    "playtest 2026-11-29, a slot: from the boat room's floor Link walked onto the lift at its foot and rode it up into room 6 (72.5 m and rising)",
+    "game data: the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) names a rail and no switch, flag or link that starts it",
+]
+
+[[link]]
+to = 16
+needs = "always"
+via = "ride"
+why = "ride the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) up toward the Gibdo room"
+evidence = [
+    "playtest 2026-11-29, a slot: the lift ran on its own between 41.9 m (room 17) and 52.0 m (room 29) with adult Link on it",
+    "game data: the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) names a rail and no switch, flag or link that starts it",
+]
