@@ -22,5 +22,7 @@ export const row = (
   flag: 1,
   label: null,
   mark: null,
+  status: "unknown",
+  age: null,
   ...patch,
 });

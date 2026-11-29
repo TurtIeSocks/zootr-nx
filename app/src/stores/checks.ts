@@ -5,10 +5,12 @@ import {
   commands,
   type DoorRow,
   events,
+  type Held,
   type Mark,
   type Row,
+  type StandingEvent,
 } from "@/bindings";
-import { isDone, update } from "@/checks/rows";
+import { isDone, restand, update } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
 import { useSeeds } from "@/stores/seeds";
@@ -24,6 +26,10 @@ interface Checks {
   rows: Row[];
   /** The installed seed's shuffled doors, none with the setting off. */
   doors: DoorRow[];
+  /** What Link starts with in the installed seed. */
+  start: Held[];
+  /** The check whose detail shows, by hash. */
+  picked: string | null;
   /** How many rows are done, kept in step with `rows`. */
   done: number;
   /** How many rows there are, kept in step with `rows`. */
@@ -40,6 +46,8 @@ export const useChecks = create<Checks>()(
       id: null,
       rows: [],
       doors: [],
+      start: [],
+      picked: null,
       done: 0,
       total: 0,
     }),
@@ -55,28 +63,37 @@ useChecks.subscribePath("rows", (rows) => {
 const apply = ({ hash, checked }: ChecksEvent) =>
   useChecks.setPath("rows", (rows) => update(rows, hash, { checked }));
 
+/** Takes the statuses logic changed. */
+const stand = ({ statuses }: StandingEvent) =>
+  useChecks.setPath("rows", (rows) => restand(rows, statuses));
+
 /** Events that came while a load ran, held for after it. */
-let early: ChecksEvent[] | undefined;
+let early: (() => void)[] | undefined;
+
+/** Takes an event now, or after the load that's running. */
+const take = (event: () => void) => (early ? early.push(event) : event());
 /** The last doors sent while a load ran, which win over the load's. */
 let earlyDoors: DoorRow[] | undefined;
 
 /** Loads the installed seed's checks. The old rows stay until the new ones
  * come, and only the latest load is taken. */
 export async function load() {
-  const held: ChecksEvent[] = [];
+  const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, doors } = await call(commands.checksState());
+    const { id, rows, doors, start } = await call(commands.checksState());
     if (early !== held) return;
     useChecks.setState((s) => ({
       ...s,
       loaded: true,
       id,
       rows,
+      start,
+      picked: s.id === id ? s.picked : null,
       doors: earlyDoors ?? doors,
     }));
     useChecks.setPath("error", undefined);
-    held.forEach(apply);
+    for (const event of held) event();
   } catch (e) {
     if (early === held) useChecks.setPath("error", message(e));
   }
@@ -91,7 +108,10 @@ export async function load() {
 const started = once(async () => {
   // Listen first, then load: a flip is safe to apply twice.
   const unlisten = await events.checksEvent.listen(({ payload }) =>
-    early ? early.push(payload) : apply(payload),
+    take(() => apply(payload)),
+  );
+  const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
+    take(() => stand(payload)),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
     if (early) earlyDoors = payload.doors;
@@ -103,6 +123,7 @@ const started = once(async () => {
   await load();
   return () => {
     unlisten();
+    unlistenStanding();
     unlistenDoors();
     unsubscribe();
     early = undefined;

@@ -6,6 +6,8 @@ interface AreaHeadingProps {
   name: string;
   done: number;
   total: number;
+  /** How many are in logic now, shown when any are. */
+  inLogic?: number;
   /** The heading's borders. */
   className?: string;
 }
@@ -16,6 +18,7 @@ export function AreaHeading({
   name,
   done,
   total,
+  inLogic,
   className,
 }: AreaHeadingProps) {
   return (
@@ -32,6 +35,9 @@ export function AreaHeading({
           <Meter value={done} max={total}>
             {done}/{total}
           </Meter>
+          {!!inLogic && (
+            <span className="text-info-ink text-xs">{inLogic} in logic</span>
+          )}
         </div>
       </th>
     </tr>
