@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CHROMA_MAX, PAD_HEIGHT, PAD_WIDTH } from "./color-picker.constants";
-import { clamp01, oklchToSrgb } from "./color-picker.helpers";
+import { clamp01, dragHandlers, oklchToSrgb } from "./color-picker.helpers";
 
 export function LcPad({
   l,
@@ -62,13 +62,7 @@ export function LcPad({
       tabIndex={0}
       className="relative w-full cursor-crosshair touch-none overflow-hidden rounded border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{ height: PAD_HEIGHT }}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        handlePointer(event);
-      }}
-      onPointerMove={(event) => {
-        if (event.buttons) handlePointer(event);
-      }}
+      {...dragHandlers(handlePointer)}
       onKeyDown={(event) => {
         const step = event.shiftKey ? 0.05 : 0.01;
         if (event.key === "ArrowLeft") {

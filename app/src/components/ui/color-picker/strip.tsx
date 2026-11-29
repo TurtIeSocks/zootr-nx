@@ -1,4 +1,4 @@
-import { clamp01 } from "./color-picker.helpers";
+import { clamp01, dragHandlers } from "./color-picker.helpers";
 
 /** Props for {@link Strip}. */
 interface StripProps {
@@ -46,13 +46,7 @@ export function Strip({
       tabIndex={0}
       className="relative h-4 w-full cursor-pointer touch-none rounded-[3px]"
       style={{ background }}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        handlePointer(event);
-      }}
-      onPointerMove={(event) => {
-        if (event.buttons) handlePointer(event);
-      }}
+      {...dragHandlers(handlePointer)}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") onChange(clamp01(fraction - 1 / max));
         if (event.key === "ArrowRight") onChange(clamp01(fraction + 1 / max));
