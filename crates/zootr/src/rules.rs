@@ -8,14 +8,11 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::entrances::Doors;
-use crate::settings::{
-    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE,
-    SHUFFLE_KOKIRI_WALLET, SilverRupees, value_word,
-};
+use crate::settings::{ADULT_JABU, AdultJabu, value_word};
 use crate::world::Era;
 
 pub mod audit;
+mod ctx;
 mod files;
 mod item;
 pub(crate) use item::item;
@@ -30,113 +27,10 @@ mod words;
 pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
+pub use ctx::Ctx;
 pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, parse, texts};
 pub use words::{Term, Words};
-
-/// What a seed's rules resolve against.
-pub struct Ctx {
-    pub progressive: bool,
-    /// The levels the seed's upgrade lines hold.
-    pub lines: crate::progressive::Lines,
-    /// Toggles that are on.
-    pub on: BTreeSet<String>,
-    /// For what's rolled per seed, like shop prices.
-    pub seed: u64,
-    /// How each dungeon's keys are dealt: as copies, logic asks for them.
-    pub keys: crate::keys::KeyModes,
-    /// Toggles left open, each a [`Need::Setting`] instead of always or
-    /// never. Only the Archipelago export opens any.
-    pub open: BTreeSet<String>,
-    /// Where each dungeon door leads, while dungeon entrances shuffle.
-    pub doors: Option<Doors>,
-    /// Link's age on a new file.
-    pub age: Era,
-    /// When Jabu-Jabu waits in the adult fountain, read by the word
-    /// `adult-jabu-jabu`.
-    pub adult_jabu: AdultJabu,
-    /// How the silver rupees are dealt, read by the words `silver:<slug>`.
-    pub silver: SilverRupees,
-}
-
-impl Ctx {
-    /// Toggle `id`: met when on, unmet when off, left to the player when
-    /// open.
-    pub fn setting(&self, id: &str) -> Need {
-        if self.open.contains(id) {
-            Need::Setting(id.into())
-        } else if self.on.contains(id) {
-            Need::Always
-        } else {
-            Need::Never
-        }
-    }
-
-    pub fn new(new_game: &NewGame) -> Self {
-        Self {
-            progressive: new_game.progressive,
-            lines: crate::progressive::Lines::of(new_game),
-            on: new_game.on.clone(),
-            seed: new_game.seed,
-            keys: new_game.key_modes(),
-            open: BTreeSet::new(),
-            doors: (new_game.dungeon_entrances != DungeonEntrances::Off)
-                .then(|| new_game.doors.clone()),
-            age: new_game.age,
-            adult_jabu: new_game.adult_jabu,
-            silver: new_game.silver_rupees,
-        }
-    }
-
-    /// Progressive items and every toggle off: what the load check
-    /// resolves each rule against.
-    pub(crate) fn for_checks() -> Self {
-        Self {
-            progressive: true,
-            lines: Default::default(),
-            on: BTreeSet::new(),
-            seed: 0,
-            keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
-            open: BTreeSet::new(),
-            doors: None,
-            age: Era::Child,
-            adult_jabu: AdultJabu::Off,
-            silver: SilverRupees::Vanilla,
-        }
-    }
-
-    /// What `form` needs with the seed's progressive items, or with the
-    /// setting left open, either form behind its own word: one id names a
-    /// level's items each way (`rules::item`), and the export's world
-    /// has to hold both.
-    pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        self.either(PROGRESSIVE, self.progressive, form)
-    }
-
-    /// What `form` needs with toggle `id` as the seed has it (`on`), or
-    /// with it left open, either form behind its own word.
-    fn either(&self, id: &str, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(id) {
-            return form(on);
-        }
-        let (on, off) = (form(true)?, form(false)?);
-        if on == off {
-            return Ok(on);
-        }
-        Ok(Need::Any(vec![
-            Need::All(vec![self.setting(id), on]),
-            Need::All(vec![self.setting(&value_word(id, "off")), off]),
-        ]))
-    }
-
-    /// The wallet that holds `price` rupees, as the seed deals wallets.
-    pub fn wallet(&self, price: i32) -> Result<Need> {
-        let shuffled = self.on.contains(SHUFFLE_KOKIRI_WALLET);
-        self.either(SHUFFLE_KOKIRI_WALLET, shuffled, |kokiri| {
-            self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
-        })
-    }
-}
 
 /// What a check needs beyond reaching its place.
 pub struct CheckEntry {
@@ -345,6 +239,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::*;
     use crate::known::{actor, item, map};
+    use crate::settings::{SHUFFLE_KOKIRI_WALLET, SilverRupees};
 
     /// The id of a boss defeat, by its word.
     fn beat(word: &str) -> String {
