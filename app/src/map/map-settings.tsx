@@ -17,7 +17,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ArrowColor } from "@/map/arrow-color";
-import { KIND_ORDER, KINDS, KindIcon } from "@/map/check-icons";
+import { KindIcon } from "@/map/check-icons";
+import { KIND_ORDER, KINDS } from "@/map/check-kinds";
 import { REVEAL_NOTES, REVEALS } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
 
