@@ -157,6 +157,8 @@ pub(crate) struct Here {
     floor: Option<String>,
     /// Which way he faces, in radians: toward `(sin, 0, cos)` of it.
     yaw: f32,
+    /// Whether he's a child: a dungeon's map is both ages'.
+    child: bool,
 }
 
 /// Where Link is in the running game, for Follow. Fails with no game.
@@ -168,6 +170,7 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
         let here = dev.here()?;
         let at = dev.link()?;
         let yaw = dev.yaw()?;
+        let child = dev.child()?;
         let dump = app.state::<Maps>().dump(&app)?;
         let (map, floor) = zootr::map::pins::followed(&dump.heights, &here.map, here.room, at[1]);
         Ok(Here {
@@ -175,6 +178,7 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
             at,
             floor,
             yaw,
+            child,
         })
     })
     .await

@@ -123,6 +123,14 @@ export function firstFloor(state: MapState, area: Area): string | null {
   );
 }
 
+/** `level` at `age`, where its area has a map for that age. */
+export function atAge(state: MapState, level: Level, age: 0 | 1): Level {
+  const area = areaOf(state, level);
+  return !area || isDungeon(area) || area.maps[age] !== null
+    ? { ...level, age }
+    : level;
+}
+
 /** The level that opens `area`, keeping `age` where it has a map. */
 export function levelFor(state: MapState, area: Area, age: 0 | 1): Level {
   if (isDungeon(area))
