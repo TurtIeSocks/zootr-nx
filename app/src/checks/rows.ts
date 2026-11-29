@@ -58,7 +58,7 @@ export const FILTERS = [
 export type Filter = (typeof FILTERS)[number]["id"];
 
 /** The rows `filter` keeps. */
-const keeps = (filter: Filter) =>
+export const keeps = (filter: Filter) =>
   FILTERS.find((f) => f.id === filter)?.keep ?? (() => true);
 
 /** Rows by area, both sorted by name. Counts cover the whole area, the

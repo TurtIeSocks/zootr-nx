@@ -1,0 +1,122 @@
+import type { Area, CheckStatus, MapState, Pin, Row } from "@/bindings";
+
+/** What the map shows: the world (no area), an area at one age, or a
+ * dungeon's floor. */
+export interface Level {
+  area: string | null;
+  /** 0 child, 1 adult. A dungeon's maps are the same for both. */
+  age: 0 | 1;
+  floor: string | null;
+}
+
+export const WORLD: Level = { area: null, age: 0, floor: null };
+
+/** The world map picture's size, which its spots are fractions of. */
+export const WORLD_SIZE = [4608, 3360] as const;
+
+/** A dungeon shows the same map for both ages, and has floors. */
+export const isDungeon = (a: Area) => a.pictures[0] === a.pictures[1];
+
+/** `[left, top, width, depth]`: a picture's ground, in m, or the world
+ * picture's pixels. */
+export type Box = [number, number, number, number];
+
+/** Whether ground point `(x, z)` lies in `frame`. */
+export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
+  x >= left && x <= left + w && z >= top && z <= top + d;
+
+export const xz = (p: { at: (number | null)[] }) =>
+  [p.at[0] ?? 0, p.at[2] ?? 0] as const;
+
+/** The area a level shows, if any. */
+export const areaOf = (state: MapState, level: Level) =>
+  state.areas.find((a) => a.name === level.area);
+
+/** What the level draws over: its area's frame, or the world picture. */
+export function frameOf(state: MapState, level: Level): Box | null {
+  if (level.area === null) return [0, 0, WORLD_SIZE[0], WORLD_SIZE[1]];
+  return (areaOf(state, level)?.frame as Box | null | undefined) ?? null;
+}
+
+/** The pictures a level draws, bottom to top. */
+export function picturesOf(state: MapState, level: Level): string[] {
+  const area = areaOf(state, level);
+  if (!area) return ["MapTexWorldAll_00"];
+  if (!isDungeon(area)) return [area.pictures[level.age]];
+  const floors = state.floors[area.pictures[0]] ?? [];
+  return floors.find((f) => f.label === level.floor)?.layers ?? [];
+}
+
+/** Whether `pin` shows on `area` at `age`: in its map, and in its frame or
+ * on one of its drawn floors. */
+function shows(state: MapState, area: Area, age: 0 | 1, pin: Pin) {
+  if (area.maps[age] !== pin.map) return false;
+  if (isDungeon(area))
+    return (state.floors[area.pictures[0]] ?? []).some(
+      (f) => f.label === pin.floor,
+    );
+  const frame = area.frame as Box | null;
+  return frame !== null && inside(frame, ...xz(pin));
+}
+
+/** The pins `level` draws. */
+export function pinsOn(state: MapState, level: Level): Pin[] {
+  const area = areaOf(state, level);
+  if (!area) return [];
+  return state.pins.filter(
+    (p) =>
+      shows(state, area, level.age, p) &&
+      (!isDungeon(area) || p.floor === level.floor),
+  );
+}
+
+/** Every pin an area shows at either age. */
+export const pinsIn = (state: MapState, area: Area) =>
+  state.pins.filter((p) =>
+    ([0, 1] as const).some((age) => shows(state, area, age, p)),
+  );
+
+/** The rows no level shows a pin for: gifts, shop flows, and checks in
+ * maps with no picture. */
+export function offMap(state: MapState, rows: Row[]): Row[] {
+  const shown = new Set(
+    state.pins
+      .filter((p) =>
+        state.areas.some((a) =>
+          ([0, 1] as const).some((age) => shows(state, a, age, p)),
+        ),
+      )
+      .map((p) => p.hash),
+  );
+  return rows.filter((r) => !shown.has(r.spot.hash));
+}
+
+/** A dungeon's first floor at or above 1F, else its lowest. */
+export function firstFloor(state: MapState, area: Area): string | null {
+  const floors = state.floors[area.pictures[0]] ?? [];
+  return (
+    (floors.find((f) => !f.label.startsWith("B")) ?? floors[0])?.label ?? null
+  );
+}
+
+/** The level that opens `area`, keeping `age` where it has a map. */
+export function levelFor(state: MapState, area: Area, age: 0 | 1): Level {
+  if (isDungeon(area))
+    return { area: area.name, age, floor: firstFloor(state, area) };
+  const shown = area.maps[age] !== null ? age : age === 0 ? 1 : 0;
+  return { area: area.name, age: shown, floor: null };
+}
+
+/** A check's status as the map colours it: done once ticked. */
+export const statusOf = (r: Row): CheckStatus =>
+  r.checked ? "done" : r.status;
+
+/** How many of `rows` stand at each status. */
+export function tally(rows: Row[]): Partial<Record<CheckStatus, number>> {
+  const out: Partial<Record<CheckStatus, number>> = {};
+  for (const r of rows) {
+    const s = statusOf(r);
+    out[s] = (out[s] ?? 0) + 1;
+  }
+  return out;
+}

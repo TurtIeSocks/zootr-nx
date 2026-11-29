@@ -155,6 +155,14 @@ export const TOPICS = {
       "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done.",
     ],
   },
+  map: {
+    title: "Map",
+    at: { tab: "Map" },
+    body: [
+      "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's.",
+      "A door shows ? until you've been through it. Pop Out follows Link as you play.",
+    ],
+  },
   items: {
     title: "Items",
     at: { tab: "Items" },

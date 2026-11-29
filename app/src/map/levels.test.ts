@@ -1,0 +1,67 @@
+import { expect, test } from "vitest";
+import { row } from "@/checks/fixture";
+import { field, state } from "@/map/fixture";
+import { follow, levelOf } from "@/map/follow";
+import { levelFor, offMap, pinsOn, WORLD } from "@/map/levels";
+
+test("an area shows the pins in its frame, a dungeon those on its floor", () => {
+  const s = state();
+  const hashes = (level: Parameters<typeof pinsOn>[1]) =>
+    pinsOn(s, level).map((p) => p.hash);
+  expect(hashes({ area: "FakeField", age: 0, floor: null })).toEqual([
+    "1",
+    "2",
+  ]);
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4"]);
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "1F" })).toEqual([]);
+  expect(hashes(WORLD)).toEqual([]);
+});
+
+test("a check outside every frame, or with no pin, is listed off the map", () => {
+  const rows = ["1", "3", "9"].map((h) => row(h, "Fake Field", `Check ${h}`));
+  expect(offMap(state(), rows).map((r) => r.spot.hash)).toEqual(["3", "9"]);
+});
+
+test("an area opens at the age asked where it has that map", () => {
+  const s = state();
+  expect(levelFor(s, field(), 1)).toEqual({
+    area: "FakeField",
+    age: 0,
+    floor: null,
+  });
+  expect(levelFor(s, s.areas[1], 1)).toEqual({
+    area: "FakeKeep",
+    age: 1,
+    floor: "1F",
+  });
+});
+
+test("Link's spot picks between areas sharing a map", () => {
+  const lake = field({ name: "FakeLake", frame: [200, 0, 100, 72] });
+  const s = state({ areas: [field(), lake] });
+  const here = (x: number) => ({
+    map: "FakeField_Child",
+    at: [x, 0, 10] as [number, number, number],
+    floor: null,
+  });
+  expect(levelOf(s, here(10))?.area).toBe("FakeField");
+  expect(levelOf(s, here(250))?.area).toBe("FakeLake");
+  expect(levelOf(s, { ...here(0), map: "FakeShop" })).toBeNull();
+});
+
+test("a level picked by hand holds until Follow is picked again", () => {
+  const area = { area: "FakeField", age: 0 as const, floor: null };
+  const keep = { area: "FakeKeep", age: 0 as const, floor: "B1" };
+  let f = follow(
+    { following: true, level: WORLD },
+    { type: "seen", level: area },
+  );
+  expect(f).toEqual({ following: true, level: area });
+  f = follow(f, { type: "pick", level: WORLD });
+  f = follow(f, { type: "seen", level: keep });
+  expect(f).toEqual({ following: false, level: WORLD });
+  f = follow(f, { type: "follow" });
+  f = follow(f, { type: "seen", level: keep });
+  expect(f).toEqual({ following: true, level: keep });
+  expect(follow(f, { type: "seen", level: null }).level).toEqual(keep);
+});

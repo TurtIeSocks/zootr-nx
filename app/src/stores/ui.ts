@@ -92,6 +92,9 @@ export interface Ui {
   /** The Checks tab's search, filter, and whether its detail shows what
    * each check holds. */
   checks: { query: string; filter: Filter; spoilers: boolean };
+  /** The map pop out's own filter (the Map tab shares the Checks tab's),
+   * and the age an area opens at. */
+  map: { filter: Filter; age: 0 | 1 };
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -190,6 +193,7 @@ const INITIAL: Ui = {
   },
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", spoilers: false },
+  map: { filter: "all", age: 0 },
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },

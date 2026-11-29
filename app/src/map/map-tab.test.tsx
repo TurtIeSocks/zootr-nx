@@ -1,0 +1,75 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { row } from "@/checks/fixture";
+import { state } from "@/map/fixture";
+import { MapTab } from "@/map/map-tab";
+import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
+
+vi.mock("@/bindings", () => ({
+  commands: {
+    mapState: () => Promise.resolve({ status: "ok", data: state() }),
+    mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
+    checksDetails: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { needs: [], missing: [], ways_in: [] },
+      }),
+  },
+  events: {},
+}));
+
+afterEach(() => {
+  cleanup();
+  useUi.setPath("checks.filter", "all");
+});
+
+/** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
+async function open() {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [
+      row("1", "Fake Field", "Near", { status: "in_logic" }),
+      row("2", "Fake Field", "Far", { status: "out_of_logic" }),
+      row("3", "Fake Field", "Gift"),
+    ],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+}
+
+test("pins take the Checks tab's status colours", async () => {
+  await open();
+  const colour = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("class");
+  expect(colour("Near, In logic")).toContain("text-info-ink");
+  expect(colour("Far, Out of logic")).toContain("text-danger");
+});
+
+test("the Map tab's filter is the Checks tab's", async () => {
+  await open();
+  fireEvent.click(
+    screen.getByRole("button", { name: "In logic", pressed: false }),
+  );
+  expect(useUi.getState().checks.filter).toBe("logic");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Far/ })).toBeNull(),
+  );
+  useUi.setPath("checks.filter", "all");
+  await screen.findByRole("button", { name: /^Far/ });
+});
+
+test("a check with no pin is listed off the map, and picks its check", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Gift" }));
+  expect(useChecks.getState().picked).toBe("3");
+});

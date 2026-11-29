@@ -85,6 +85,8 @@ impl Capture {
 pub struct Area {
     /// The menu's name for it, like the Banc folder's.
     pub name: String,
+    /// Its name in the game's text.
+    pub label: String,
     /// Its child map and its adult map (a dungeon's are the same), `None`
     /// for an age the game has no map of it for.
     pub maps: [Option<String>; 2],
@@ -109,6 +111,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
     let list = doc.root.as_map()?.get("MapMenuParamArray");
     let list = list.context("no map menu list")?.as_array()?;
     let cams = captures(romfs, game)?;
+    let names = crate::names::Names::load(romfs, std::iter::empty())?;
     let real: std::collections::BTreeSet<String> = (crate::checks::banc_files(romfs)?.iter())
         .map(|rel| crate::warp::map_of(rel).to_owned())
         .collect();
@@ -126,6 +129,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
             let frame = cams.get(i).copied().flatten();
             Some(Area {
                 world: world_spot(&name),
+                label: names.area(&name),
                 frame: frame.map(|c| c.frame(PICTURE.0, PICTURE.1)),
                 name,
                 maps,

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, anyhow, bail};
+use baked::Icons;
 use generating::Generating;
 use live_tab::Live;
 use ounce_formats::Romfs;
@@ -29,12 +30,14 @@ use zootr::share;
 mod app_log;
 mod archipelago;
 mod audio;
+mod baked;
 mod checks;
 mod colors;
 mod dev_panel;
 mod generating;
 mod items;
 mod live_tab;
+mod map;
 mod save_editor;
 mod targets;
 mod ui;
@@ -537,7 +540,7 @@ const TRACKER: &str = "tracker";
 const DEV: &str = "dev";
 
 /// Opens the window `tauri.conf.json` names `label`, or brings it forward.
-fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
+pub(crate) fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
@@ -577,33 +580,6 @@ fn icon_dump(config: &Config) -> anyhow::Result<PathBuf> {
         bail!("Turn on game assets in Settings first");
     }
     config.game.clone().context("Set the game dump first")
-}
-
-/// The icons folder, kept with the dump it was built from.
-#[derive(Default)]
-struct Icons(Mutex<Option<(PathBuf, PathBuf)>>);
-
-impl Icons {
-    /// The dump's icon folder, built on first use. Callers wait while
-    /// another builds it. Refused while game assets are off.
-    fn folder(&self) -> anyhow::Result<PathBuf> {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let mut cached = self.0.lock().unwrap();
-        if cached.as_ref().is_none_or(|(had, _)| *had != game) {
-            let dir = zootr::sprites::folder(&romfs(&config)?, &game)?;
-            *cached = Some((game, dir));
-        }
-        Ok(cached.as_ref().expect("just built").1.clone())
-    }
-
-    fn read(&self, name: &str) -> anyhow::Result<Vec<u8>> {
-        let icon = name.strip_suffix(".png").unwrap_or_default();
-        if icon.is_empty() || !icon.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-            bail!("{name} isn't an icon");
-        }
-        Ok(std::fs::read(self.folder()?.join(name))?)
-    }
 }
 
 /// A file served to the UI as `mime`, or a 404 that the log says why of.
@@ -705,6 +681,9 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items::items_options,
             items_icons,
             items_pop_out,
+            map::map_state,
+            map::map_here,
+            map::map_pop_out,
             dev_pop_out,
             archipelago::ap_state,
             archipelago::ap_connect,
@@ -793,6 +772,14 @@ pub fn run() -> tauri::Result<()> {
                 responder.respond(served(png, "image/png", request.uri()));
             });
         })
+        .register_asynchronous_uri_scheme_protocol(map::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            std::thread::spawn(move || {
+                let png = (app.state::<map::Pictures>())
+                    .read(request.uri().path().trim_start_matches('/'));
+                responder.respond(served(png, "image/png", request.uri()));
+            });
+        })
         .register_asynchronous_uri_scheme_protocol(audio::SCHEME, |_, request, responder| {
             std::thread::spawn(move || {
                 let wav = audio::serve(request.uri().path());
@@ -808,6 +795,8 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Generating::default());
             app.manage(save_editor::Layout::default());
             app.manage(Icons::default());
+            app.manage(map::Pictures::default());
+            app.manage(map::Maps::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());

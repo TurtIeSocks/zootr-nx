@@ -166,6 +166,12 @@ export const commands = {
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out, or brings it forward. */
 	itemsPopOut: () => typedError<null, string>(__TAURI_INVOKE("items_pop_out")),
+	/**  The map's pictures, pins and doors for the installed seed. */
+	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
+	/**  Where Link is in the running game, for Follow. Fails with no game. */
+	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
+	/**  Opens the map pop out, or brings it forward. */
+	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -296,6 +302,31 @@ export type Archipelago = { ap: "offered" } |
 { ap: "on-until"; why: string } | 
 /**  [`Never`](Self::Never), and on in every Archipelago seed. */
 { ap: "always-on"; why: string };
+
+/**  One entry of the pause map's menu: an area or a dungeon. */
+export type Area = {
+	/**  The menu's name for it, like the Banc folder's. */
+	name: string,
+	/**  Its name in the game's text. */
+	label: string,
+	/**
+	 *  Its child map and its adult map (a dungeon's are the same), `None`
+	 *  for an age the game has no map of it for.
+	 */
+	maps: [(string | null), (string | null)],
+	/**
+	 *  Its picture for each age: an area's `_Child_00`, or for a dungeon
+	 *  its own name, which its floors' pictures start with.
+	 */
+	pictures: [string, string],
+	/**
+	 *  Where its pictures lie, `[left, top, width, depth]` in m. `None`
+	 *  without a camera.
+	 */
+	frame: [(number | null), (number | null), (number | null), (number | null)] | null,
+	/**  Its spot on the world map, 0 to 1 across. */
+	world: [(number | null), (number | null)] | null,
+};
 
 /**
  *  The pane's draft: each pool's mode (Vanilla when not named), and each
@@ -685,6 +716,28 @@ export type FlagsView = {
 	kinds: string[],
 };
 
+/**
+ *  A dungeon floor's pictures, drawn in order: its back, its rooms, its
+ *  gradient. A floor lacking one kind leaves it out.
+ */
+export type Floor = {
+	/**  The game's label: `B2`, `1F`. */
+	label: string,
+	layers: string[],
+};
+
+/**  A dungeon's front door, where it stands. */
+export type FrontDoor = {
+	/**  The dungeon behind it in vanilla, by `--door`'s id. */
+	id: string,
+	label: string,
+	/**  That dungeon's map. */
+	dungeon: string,
+	/**  The map it stands in, and where. */
+	map: string,
+	at: [(number | null), (number | null), (number | null)],
+};
+
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
 	/**  Every arrival point, `MAP/SPOT`, both ages. */
@@ -730,6 +783,19 @@ export type Held = {
 	 *  starting inventory), when there are any.
 	 */
 	via?: string | null,
+};
+
+/**  Where Link is, as the map shows it. */
+export type Here = {
+	/**  His map, by Banc param name. */
+	map: string,
+	/**
+	 *  x, y (up), z in m: the lake and the ranch share Hyrule Field's
+	 *  map, so the spot picks between their pictures.
+	 */
+	at: [(number | null), (number | null), (number | null)],
+	/**  In a dungeon, the floor its map shows him on. */
+	floor: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -853,6 +919,17 @@ export type LiveStatus =
 /**  The game is running but live reads aren't ready yet. */
 { state: "Attaching"; reason: string } | { state: "Recording"; session: Session };
 
+/**  What the map draws for the installed seed. */
+export type MapState = {
+	/**  The installed seed's history entry, if one is installed. */
+	id: number | null,
+	areas: Area[],
+	/**  Each dungeon's floors that have pictures, by its picture name. */
+	floors: { [key in string]: Floor[] },
+	doors: FrontDoor[],
+	pins: Pin[],
+};
+
 /**  A check the player set aside, or a note on it. */
 export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string };
 
@@ -908,6 +985,17 @@ export type Pick = Mode | Picked;
 export type Picked = {
 	hex: string,
 	split?: string[],
+};
+
+/**  A check where it sits. */
+export type Pin = {
+	hash: string,
+	/**  The map placing it, by Banc param name. */
+	map: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
+	floor: string | null,
 };
 
 /**  Where a section sits in the grid and how wide it draws. */

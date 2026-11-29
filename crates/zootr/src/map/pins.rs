@@ -34,7 +34,7 @@ pub struct Pin {
 /// A dungeon's front door, where it stands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Door {
+pub struct FrontDoor {
     /// The dungeon behind it in vanilla, by `--door`'s id.
     pub id: String,
     pub label: String,
@@ -83,19 +83,38 @@ fn named_floor(name: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// A dungeon map's floors, lowest first, each with its ground height.
+/// A dungeon map's floors, lowest first, each with its ground height, and
+/// each room's lowest and highest floor.
 #[derive(Debug, Default)]
-pub struct Floors(Vec<(i32, f32)>);
+pub struct Floors {
+    grounds: Vec<(i32, f32)>,
+    rooms: HashMap<i32, (i32, i32)>,
+}
 
 impl Floors {
     /// The floor at height `y`: the highest whose ground is at or below it,
     /// with a little give for a check standing on the floor's edge.
     pub fn at(&self, y: f32) -> String {
+        super::art::label(self.level(y))
+    }
+
+    fn level(&self, y: f32) -> i32 {
         const GIVE: f32 = 1.0;
-        let level = (self.0.iter().rev())
+        (self.grounds.iter().rev())
             .find(|(_, ground)| *ground <= y + GIVE)
-            .or(self.0.first())
-            .map_or(1, |f| f.0);
+            .or(self.grounds.first())
+            .map_or(1, |f| f.0)
+    }
+
+    /// The floor the game's map shows for Link at height `y` in `room`:
+    /// his height's, kept within the room's floors (dungeon map floors
+    /// research).
+    pub fn shown(&self, room: i32, y: f32) -> String {
+        let level = self.level(y);
+        let level = match self.rooms.get(&room) {
+            Some(&(low, high)) => level.clamp(low, high),
+            None => level,
+        };
         super::art::label(level)
     }
 }
@@ -120,13 +139,35 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
             .collect::<Option<Vec<f32>>>()
             .context("a floor without TransY")?;
         let levels = (0..).map(|i| super::art::level_of(min + i));
-        out.insert(map.to_string(), Floors(levels.zip(grounds).collect()));
+        let rooms = (param
+            .get("Room")
+            .map(|r| r.as_array())
+            .transpose()?
+            .unwrap_or_default()
+            .iter())
+        .enumerate()
+        .filter_map(|(i, room)| {
+            let list = room.as_map().ok()?.get("Floor")?.as_array().ok()?;
+            let levels: Vec<i32> = list
+                .iter()
+                .filter_map(|f| float(f).map(|f| super::art::level_of(f as i32)))
+                .collect();
+            Some((i as i32, (*levels.iter().min()?, *levels.iter().max()?)))
+        })
+        .collect();
+        out.insert(
+            map.to_string(),
+            Floors {
+                grounds: levels.zip(grounds).collect(),
+                rooms,
+            },
+        );
     }
     Ok(out)
 }
 
 /// Each dungeon's front door on the map outside it.
-pub fn doors(romfs: &Romfs) -> Result<Vec<Door>> {
+pub fn doors(romfs: &Romfs) -> Result<Vec<FrontDoor>> {
     let exits = crate::world::exits(romfs)?;
     let mut out = Vec::new();
     for d in &DUNGEONS {
@@ -140,7 +181,7 @@ pub fn doors(romfs: &Romfs) -> Result<Vec<Door>> {
         let Some(p) = (placed.iter()).find(|p| p.label == exit.name) else {
             continue;
         };
-        out.push(Door {
+        out.push(FrontDoor {
             id: d.id.to_owned(),
             label: d.label.to_owned(),
             dungeon: dungeon.to_owned(),
@@ -166,10 +207,15 @@ mod tests {
             Some("B2")
         );
         assert_eq!(named_floor("Fake Fields Big Chest"), None);
-        let floors = Floors(vec![(-1, 0.0), (1, 10.0), (2, 20.0)]);
+        let floors = Floors {
+            grounds: vec![(-1, 0.0), (1, 10.0), (2, 20.0)],
+            rooms: HashMap::from([(3, (1, 1))]),
+        };
         assert_eq!(floors.at(-5.0), "B1");
         assert_eq!(floors.at(9.5), "1F");
         assert_eq!(floors.at(25.0), "2F");
+        assert_eq!(floors.shown(3, 25.0), "1F", "kept within its room's floors");
+        assert_eq!(floors.shown(9, 25.0), "2F");
     }
 
     /// Every dungeon check gets a floor its dungeon has a picture for.
