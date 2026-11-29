@@ -6,7 +6,7 @@
 /// its variations play from and the maps its materials sample. Hashes, so
 /// no game name is written here (`crate::game::extract` finds each).
 #[rustfmt::skip]
-pub(crate) const FILES: [u64; 574] = [
+pub(crate) const FILES: [u64; 579] = [
     0x001b2265268234f7,
     0x009ed38b09ad5ade,
     0x01f1a5cbeec6fef7,
@@ -89,6 +89,7 @@ pub(crate) const FILES: [u64; 574] = [
     0x22205959dd1f66d9,
     0x2263680c4577a449,
     0x228e9a21ae0b837a,
+    0x22a3c929f8334bdb,
     0x22a6eeaa754cd5c5,
     0x2325b147e3f0e953,
     0x23c33f76a686d495,
@@ -132,6 +133,7 @@ pub(crate) const FILES: [u64; 574] = [
     0x33468fe675594e4f,
     0x33d5598157cf8da8,
     0x34e977e997ea4558,
+    0x3506c5704c9adb3e,
     0x3555a00427158fb5,
     0x3562045285681840,
     0x3568bf330ce8fb85,
@@ -314,6 +316,7 @@ pub(crate) const FILES: [u64; 574] = [
     0x8699aa84fc306939,
     0x882cf99a85ed711a,
     0x88be00cdeb31fdca,
+    0x8937cd31841645dc,
     0x894da8ca0188affe,
     0x8a7502931412aee6,
     0x8aee2353ae9d3a51,
@@ -404,6 +407,7 @@ pub(crate) const FILES: [u64; 574] = [
     0xb2e41aa7a23ea1e5,
     0xb33130bfeefa9d5c,
     0xb46900486f20affc,
+    0xb473738d6a51045d,
     0xb53065135218efbe,
     0xb5713af3a37f4900,
     0xb57ccde72a379b54,
@@ -468,6 +472,7 @@ pub(crate) const FILES: [u64; 574] = [
     0xd1de53645bafa920,
     0xd25b09ab3f4ebdce,
     0xd4040e0dd4545d95,
+    0xd45b384806c5d111,
     0xd555cf691600f7a6,
     0xd57d12689617970f,
     0xd58761cc66bb5d23,
