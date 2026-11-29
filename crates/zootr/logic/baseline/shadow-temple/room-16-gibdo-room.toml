@@ -24,9 +24,8 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 5681107746948738726
 name = "Shadow Temple Lower Green Rupee (1) Chest"
-needs = "(flag:#56d16068) and (flag:#2c209dbf)"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #56d16068; its graph waits on flag #2c209dbf"
-guess = true
+needs = "flag:#56d16068"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #56d16068"
 
 [[check]]
 hash = 9711710493526840537

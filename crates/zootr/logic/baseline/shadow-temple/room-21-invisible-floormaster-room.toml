@@ -23,9 +23,8 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 17902550525792072472
 name = "Shadow Temple Lower Small Key Chest"
-needs = "(flag:#a4f02c90) and (flag:#2190ae8e) and (flag:#e53a50c5)"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #a4f02c90; its graph waits on flag #2190ae8e; its graph waits on flag #e53a50c5"
-guess = true
+needs = "(flag:#a4f02c90) and (flag:#2190ae8e)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #a4f02c90; its graph waits on flag #2190ae8e"
 
 [[flag]]
 hash = 0x2190ae8e

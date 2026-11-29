@@ -4,9 +4,9 @@ name = "Big Octo Room"
 
 [[link]]
 to = 3
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "walk, 3 edges"
 
 [[link]]
 to = 4
@@ -33,13 +33,6 @@ hash = 6978589088482176618
 name = "Jabu 2F Above Big Octo Pot 1"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
-
-[[flag]]
-hash = 0xe588f9dc
-name = "Inside Jabu Jabu Belly Gimic Midboss Doorlock"
-needs = "always"
-why = "Inside Jabu Jabu Elevator Lift A 01 sets it (1): always"
 guess = true
 
 [[arrival]]

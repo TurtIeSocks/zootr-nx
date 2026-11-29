@@ -280,7 +280,7 @@ pub fn derive(
     let kind_of = kinds_by_hash(book);
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
     let jump = limits().level_jump();
-    let shutters = crate::gates::trace_node(romfs, SHUTTER)?;
+    let shutters = crate::gates::trace_inputs(romfs, SHUTTER, &["Open"])?;
     let chest_gates = crate::gates::trace(romfs)?;
     let chest_gate = |h: u64| chest_gates.iter().find(|g| g.hash == h);
     let (checks, named) = checks_and_names(romfs)?;

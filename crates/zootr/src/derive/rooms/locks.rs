@@ -50,9 +50,16 @@ pub(super) fn room_in_name(name: &str) -> Option<u32> {
     matches!(chars.next(), Some('_') | None).then(|| letter as u32 - 'A' as u32)
 }
 
-/// The flags `expr` waits on, with the placements that set each.
+/// The flags `expr` waits on, with the placements that set each. A flag
+/// read only negated (`!flag`) holds nothing: the door is open until
+/// something sets it, so it shuts behind Link at most, on the way he came.
 pub(super) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>>) {
+    walk(expr, false, out);
+}
+
+fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>>) {
     match expr {
+        GateExpr::SetFlag(..) | GateExpr::Atom(Atom::Flag(_)) if negated => {}
         GateExpr::SetFlag(name, drives) => {
             let setters = drives
                 .iter()
@@ -66,8 +73,8 @@ pub(super) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>
         GateExpr::Atom(Atom::Flag(name)) => {
             out.entry(name.clone()).or_default();
         }
-        GateExpr::And(v) | GateExpr::Or(v) => v.iter().for_each(|e| locks_in(e, out)),
-        GateExpr::Not(e) => locks_in(e, out),
+        GateExpr::And(v) | GateExpr::Or(v) => v.iter().for_each(|e| walk(e, negated, out)),
+        GateExpr::Not(e) => walk(e, !negated, out),
         GateExpr::Const(_) | GateExpr::Atom(_) => {}
     }
 }
@@ -119,6 +126,19 @@ mod tests {
         assert!(fight.holds(6, 5));
         let switch = fake_lock(4, false);
         assert!(switch.holds(4, 3) && switch.holds(3, 4));
+    }
+
+    #[test]
+    fn a_flag_read_only_negated_holds_nothing() {
+        let flag = |n: &str| GateExpr::Atom(Atom::Flag(n.into()));
+        let not = |e| GateExpr::Not(Box::new(e));
+        let gate = GateExpr::Or(vec![
+            not(flag("FakeTemple_DoorLock")),
+            not(not(flag("FakeTemple_Beaten"))),
+        ]);
+        let mut found = BTreeMap::new();
+        locks_in(&gate, &mut found);
+        assert_eq!(found.keys().collect::<Vec<_>>(), ["FakeTemple_Beaten"]);
     }
 
     #[test]
