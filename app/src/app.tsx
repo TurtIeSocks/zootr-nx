@@ -6,6 +6,7 @@ import { ItemsView } from "@/items/items-view";
 import { timeCommands } from "@/lib/timing";
 import { cn } from "@/lib/utils";
 import { LiveView } from "@/live/live-view";
+import { MapTab } from "@/map/map-tab";
 import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
@@ -30,6 +31,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Play: PlayView,
   Save: SaveView,
   Checks: ChecksView,
+  Map: MapTab,
   Items: ItemsView,
   Live: LiveView,
   Spoiler: SpoilerView,
@@ -37,7 +39,13 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
 };
 
 /** Views that fill the window and scroll their own rows. */
-const FILLS: (Tab | "Settings")[] = ["Checks", "Items", "Live", "Spoiler"];
+const FILLS: (Tab | "Settings")[] = [
+  "Checks",
+  "Map",
+  "Items",
+  "Live",
+  "Spoiler",
+];
 
 /** Whether the view showing fills the window, as a Settings pane may. */
 const fills = (tab: Tab | "Settings", section: Section) =>

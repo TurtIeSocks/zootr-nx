@@ -323,7 +323,7 @@ const NAME: &str = "Name";
 /// grass brings a rupee rather than its bugs.
 const ANIMAL: &str = "Animal_";
 /// The remix's Dream World, outside the story a seed plays.
-const REMIX: &str = "Banc/DreamWorld/";
+pub(crate) const REMIX: &str = "Banc/DreamWorld/";
 
 /// Each stand-in's actor is this plus its holder's number.
 const NEW: &str = "Obj_Rando_";

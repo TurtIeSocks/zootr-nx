@@ -270,6 +270,7 @@ pub(crate) const CHEST_SIZE: &str = "chest-size";
 pub(crate) const CHEST_LOOKS: &str = "chest-looks";
 pub(crate) const LOGIC: &str = "logic";
 pub(crate) const CHESTS: &str = "chests";
+pub(crate) const BOSS_RUSH_CHESTS: &str = "boss-rush-chests";
 pub(crate) const PROGRESSIVE: &str = "progressive-items";
 pub(crate) const BOMBCHUS: &str = "bombchus";
 pub(crate) const SHUFFLE_NUT_BAG: &str = "shuffle-nut-bag";
@@ -561,6 +562,7 @@ mod tests {
         assert_eq!(
             needs,
             [
+                (BOSS_RUSH_CHESTS, CHESTS, None),
                 (SCRUB_PRICE, SCRUBS, None),
                 (HUNDRED_TOKENS, NPC_GIFTS, None),
                 (SHOP_SLOTS, SHOPS, None),

@@ -1,0 +1,172 @@
+import { expect, test } from "vitest";
+import type { Link } from "@/bindings";
+import { row } from "@/checks/fixture";
+import { field, keep, pin, state } from "@/map/fixture";
+import { follow, levelOf, linkOn } from "@/map/follow";
+import { exitsOn, levelFor, offMap, pinsOn, rowsOn, WORLD } from "@/map/levels";
+
+test("an area shows the pins in its frame, a dungeon those on its floor", () => {
+  const s = state();
+  const hashes = (level: Parameters<typeof pinsOn>[1]) =>
+    pinsOn(s, level).map((p) => p.hash);
+  expect(hashes({ area: "FakeField", age: 0, floor: null })).toEqual([
+    "1",
+    "2",
+  ]);
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4"]);
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "1F" })).toEqual([]);
+  expect(hashes(WORLD)).toEqual([]);
+});
+
+test("a check outside every frame, or with no pin, is listed off the map", () => {
+  const rows = ["1", "3", "9"].map((h) => row(h, "Fake Field", `Check ${h}`));
+  expect(offMap(state(), rows).map((r) => r.spot.hash)).toEqual(["3", "9"]);
+});
+
+test("an area opens at the age asked where it has that map", () => {
+  const s = state();
+  expect(levelFor(s, field(), 1)).toEqual({
+    area: "FakeField",
+    age: 0,
+    floor: null,
+  });
+  expect(levelFor(s, keep(), 1)).toEqual({
+    area: "FakeKeep",
+    age: 1,
+    floor: "1F",
+  });
+});
+
+test("Link's spot picks between areas sharing a map", () => {
+  const lake = field({ name: "FakeLake", frame: [200, 0, 100, 72] });
+  const s = state({ areas: [field(), lake] });
+  const here = (x: number) => ({
+    map: "FakeField_Child",
+    at: [x, 0, 10] as [number, number, number],
+    floor: null,
+    yaw: 0,
+  });
+  expect(levelOf(s, here(10))?.area).toBe("FakeField");
+  expect(levelOf(s, here(250))?.area).toBe("FakeLake");
+  expect(levelOf(s, { ...here(0), map: "FakeShop" })).toBeNull();
+});
+
+test("Follow has three modes, as a locate control does", () => {
+  const area = { area: "FakeField", age: 0 as const, floor: null };
+  const keep = { area: "FakeKeep", age: 0 as const, floor: "B1" };
+  let f = follow({ mode: "off", level: WORLD }, { type: "seen", level: area });
+  expect(f).toEqual({ mode: "off", level: WORLD });
+  f = follow(f, { type: "button", level: area });
+  expect(f).toEqual({ mode: "following", level: area });
+  f = follow(f, { type: "seen", level: keep });
+  expect(f).toEqual({ mode: "following", level: keep });
+  expect(follow(f, { type: "seen", level: null }).level).toEqual(keep);
+  // A pick or a drag leaves it on, but no longer following.
+  f = follow(f, { type: "pick", level: WORLD });
+  expect(f).toEqual({ mode: "on", level: WORLD });
+  f = follow(f, { type: "seen", level: area });
+  expect(f).toEqual({ mode: "on", level: WORLD });
+  expect(
+    follow({ mode: "following", level: area }, { type: "moved" }).mode,
+  ).toBe("on");
+  // The button from on goes back to Link, and from following turns it off.
+  f = follow(f, { type: "button", level: keep });
+  expect(f).toEqual({ mode: "following", level: keep });
+  expect(follow(f, { type: "button", level: keep }).mode).toBe("off");
+  expect(follow({ mode: "off", level: WORLD }, { type: "moved" }).mode).toBe(
+    "off",
+  );
+});
+
+test("Link is drawn at his spot on his level, and at his area on the world", () => {
+  const s = state();
+  const inKeep = {
+    map: "FakeKeep",
+    at: [5, 0, 7] as [number, number, number],
+    floor: "B1",
+    yaw: 0,
+  };
+  const keepAt = (age: 0 | 1, floor: string) => ({
+    area: "FakeKeep",
+    age,
+    floor,
+  });
+  expect(linkOn(s, keepAt(1, "B1"), inKeep)).toEqual([5, 7]);
+  expect(linkOn(s, keepAt(0, "1F"), inKeep)).toBeNull();
+  expect(
+    linkOn(s, { area: "FakeField", age: 0, floor: null }, inKeep),
+  ).toBeNull();
+  expect(linkOn(s, WORLD, inKeep)).toEqual([0.2 * 4608, 0.2 * 3360]);
+  expect(linkOn(s, WORLD, { ...inKeep, map: "FakeShop" })).toBeNull();
+});
+
+test("a level counts each check once, at its age, as its world badge does", () => {
+  const both = field({ maps: ["FakeField_Child", "FakeField_Adult"] });
+  const s = state({
+    areas: [both, keep()],
+    pins: [
+      pin("1", "FakeField_Child", 10, 10),
+      pin("1", "FakeField_Adult", 10, 10),
+      pin("2", "FakeField_Adult", 20, 20),
+      pin("4", "FakeKeep", 5, 5, "B1"),
+      pin("5", "FakeKeep", 5, 5, "1F"),
+    ],
+  });
+  const rows = ["1", "2", "4", "5"].map((h) => row(h, "Fake Field", h));
+  const hashes = (
+    level: Parameters<typeof rowsOn>[1],
+    hidden = new Set<string>(),
+  ) => rowsOn(s, level, rows, hidden).map((r) => r.spot.hash);
+  expect(hashes({ area: "FakeField", age: 0, floor: null })).toEqual(["1"]);
+  expect(hashes({ area: "FakeField", age: 1, floor: null })).toEqual([
+    "1",
+    "2",
+  ]);
+  // Every floor of a dungeon, not just the one drawn.
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4", "5"]);
+  expect(hashes(WORLD)).toEqual(["1", "4", "5"]);
+  expect(hashes(WORLD, new Set(["FakeKeep"]))).toEqual(["1"]);
+});
+
+test("an area's map offers its ways into other overworld areas, at its age", () => {
+  const hill = field({
+    name: "FakeHill",
+    label: "Fake Hill",
+    maps: ["FakeHill_Child", null],
+  });
+  const link = (map: string, to: string, x: number): Link => ({
+    map,
+    to,
+    at: [x, 0, 10],
+    floor: null,
+  });
+  const s = state({
+    areas: [field(), hill, keep()],
+    links: [
+      link("FakeField_Child", "FakeHill_Child", 90),
+      // Off the picture, into a dungeon, and out of another map.
+      link("FakeField_Child", "FakeHill_Child", 900),
+      link("FakeField_Child", "FakeKeep", 20),
+      link("FakeHill_Child", "FakeField_Child", 5),
+    ],
+  });
+  const on = (age: 0 | 1) =>
+    exitsOn(s, { area: "FakeField", age, floor: null }).map(
+      (e) => `${e.to.label} ${e.link.at[0]}`,
+    );
+  expect(on(0)).toEqual(["Fake Hill 90"]);
+  expect(on(1)).toEqual([]);
+  expect(exitsOn(s, WORLD)).toEqual([]);
+});
+
+test("a dungeon offers its way out on the floor it stands on", () => {
+  const s = state({
+    links: [
+      { map: "FakeKeep", to: "FakeField_Child", at: [5, 0, 5], floor: "1F" },
+    ],
+  });
+  const on = (floor: string) =>
+    exitsOn(s, { area: "FakeKeep", age: 0, floor }).map((e) => e.to.label);
+  expect(on("1F")).toEqual(["Fake Field"]);
+  expect(on("B1")).toEqual([]);
+});

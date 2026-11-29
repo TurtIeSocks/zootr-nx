@@ -1,0 +1,255 @@
+import { useState } from "react";
+import type { CheckStatus, Row } from "@/bindings";
+import { nameOf, statusLabel } from "@/checks/rows";
+import { statusClass } from "@/checks/status-looks";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { schemeUrl } from "@/lib/platform";
+import { cn } from "@/lib/utils";
+import { statusOf, tally } from "@/map/levels";
+import { arc } from "@/map/pie";
+
+/** The order a pie's slices go round, from the top. */
+const ORDER: CheckStatus[] = [
+  "in_logic",
+  "out_of_logic",
+  "unknown",
+  "never",
+  "done",
+];
+
+/** Props for {@link CheckPin}. */
+interface CheckPinProps {
+  row: Row;
+  x: number;
+  z: number;
+  r: number;
+  picked: boolean;
+  onPick: (row: Row) => void;
+  /** The pointer or focus came onto it, or left. */
+  onHover?: (row: Row | null) => void;
+}
+
+/** One check, in its status's colour. */
+export function CheckPin({
+  row,
+  x,
+  z,
+  r,
+  picked,
+  onPick,
+  onHover,
+}: CheckPinProps) {
+  const status = statusOf(row);
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={`${nameOf(row)}, ${statusLabel(status) ?? "unknown"}`}
+      data-pin={row.spot.hash}
+      className={cn("cursor-pointer", statusClass(status))}
+      onClick={() => onPick(row)}
+      // Not while a drag pans the map.
+      onPointerEnter={(e) => !e.buttons && onHover?.(row)}
+      onPointerLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(row)}
+      onBlur={() => onHover?.(null)}
+      onKeyDown={(e) => e.key === "Enter" && onPick(row)}
+    >
+      <circle
+        cx={x}
+        cy={z}
+        r={picked ? r * 1.5 : r}
+        fill="currentColor"
+        stroke="var(--color-surface)"
+        strokeWidth={r * 0.3}
+      />
+    </g>
+  );
+}
+
+/** Props for {@link LinkMark}. */
+interface LinkMarkProps {
+  x: number;
+  z: number;
+  /** Half the arrow's length. */
+  r: number;
+  /** Which way Link faces, in radians: toward `(sin, cos)` in `(x, z)`. */
+  yaw: number;
+  color: string;
+}
+
+/** Where Link stands and which way he faces: an arrow in `color` with a
+ * cream rim, as the pause map draws him, over the game's own shadow when
+ * its art is on. */
+export function LinkMark({ x, z, r, yaw, color }: LinkMarkProps) {
+  const [shadow, setShadow] = useState(true);
+  // The arrow points up, -z, and turns clockwise: π - yaw faces it along
+  // (sin yaw, cos yaw).
+  const turn = 180 - (yaw * 180) / Math.PI;
+  // The shadow's arrow fills the middle two fifths of its picture.
+  const size = r * 5;
+  return (
+    <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
+      <title>Link</title>
+      {shadow && (
+        <image
+          href={schemeUrl("zootr-map", "link_shadow.png")}
+          x={x - size / 2}
+          y={z - size / 2}
+          width={size}
+          height={size}
+          onError={() => setShadow(false)}
+        />
+      )}
+      <path
+        d={`M ${x} ${z - r} L ${x + r * 0.7} ${z + r * 0.75} L ${x} ${z + r * 0.4} L ${x - r * 0.7} ${z + r * 0.75} Z`}
+        fill={color}
+        stroke="#fff3dc"
+        strokeWidth={r * 0.16}
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+/** Props for {@link ExitMark}. */
+interface ExitMarkProps {
+  x: number;
+  z: number;
+  r: number;
+  /** Which way is out, in radians from +x toward +z. */
+  out: number;
+  /** The area it leads to. */
+  label: string;
+  onOpen: () => void;
+}
+
+/** A way into a neighbouring area: an arrow pointing out, named. */
+export function ExitMark({ x, z, r, out, label, onOpen }: ExitMarkProps) {
+  // The name sits on the map's side of the arrow, where it isn't cut off.
+  const right = Math.cos(out) < 0;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={`To ${label}`}
+      className="cursor-pointer"
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === "Enter" && onOpen()}
+    >
+      <circle
+        cx={x}
+        cy={z}
+        r={r}
+        fill="var(--color-surface)"
+        stroke="var(--color-line-strong)"
+        strokeWidth={r * 0.12}
+      />
+      <path
+        d={`M ${x - r * 0.25} ${z - r * 0.45} L ${x + r * 0.35} ${z} L ${x - r * 0.25} ${z + r * 0.45}`}
+        transform={`rotate(${(out * 180) / Math.PI} ${x} ${z})`}
+        fill="none"
+        stroke="var(--color-ink)"
+        strokeWidth={r * 0.18}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text
+        x={right ? x + r * 1.4 : x - r * 1.4}
+        y={z}
+        fontSize={r * 0.95}
+        textAnchor={right ? "start" : "end"}
+        dominantBaseline="central"
+        stroke="var(--color-surface)"
+        strokeWidth={r * 0.35}
+        paintOrder="stroke"
+        className="fill-ink font-medium"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** Props for {@link Badge}. */
+interface BadgeProps {
+  /** What its checks stand at, drawn as a pie round it. */
+  rows: Row[];
+  x: number;
+  z: number;
+  r: number;
+  /** Its text: how many remain, or `?` for a door not yet seen. */
+  text: string;
+  label: string;
+  onOpen?: () => void;
+}
+
+/** A place holding checks (an area on the world map, a dungeon's door):
+ * a pie of its checks by status round its count. */
+export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
+  const counts = tally(rows);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element */}
+        <g
+          role="button"
+          tabIndex={0}
+          aria-label={label}
+          className={onOpen ? "cursor-pointer" : undefined}
+          onClick={onOpen}
+          onKeyDown={(e) => e.key === "Enter" && onOpen?.()}
+        >
+          <circle cx={x} cy={z} r={r} fill="var(--color-surface)" />
+          <Pie counts={counts} x={x} z={z} r={r} />
+          <circle cx={x} cy={z} r={r * 0.62} fill="var(--color-surface)" />
+          <text
+            x={x}
+            y={z}
+            fontSize={r * 0.9}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-ink font-semibold"
+          >
+            {text}
+          </text>
+        </g>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Props for {@link Pie}. */
+interface PieProps {
+  counts: Partial<Record<CheckStatus, number>>;
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Slices by status, clockwise from the top. */
+function Pie({ counts, x, z, r }: PieProps) {
+  const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), 0);
+  if (total === 0) return null;
+  let from = 0;
+  return ORDER.filter((s) => counts[s]).map((s) => {
+    const share = (counts[s] ?? 0) / total;
+    const slice = { s, from, to: from + share };
+    from += share;
+    return (
+      <path
+        key={s}
+        d={arc(x, z, r, slice.from, slice.to)}
+        fill="currentColor"
+        className={statusClass(s)}
+      />
+    );
+  });
+}

@@ -127,6 +127,15 @@ fn check_defs() -> Vec<SettingDef> {
             "Chests",
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
         ),
+        requires(
+            CHESTS,
+            toggle(
+                BOSS_RUSH_CHESTS,
+                place::CHECKS,
+                "Boss Rush Chests",
+                "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+            ),
+        ),
         toggle(
             SCRUBS,
             place::CHECKS,
