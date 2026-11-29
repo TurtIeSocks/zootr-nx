@@ -32,8 +32,26 @@ const PULL_TRIES: usize = 8;
 impl<'a> Graph<'a> {
     /// Each gap across which another face sits within `reach` of a border
     /// edge and no more than a step above or below it: the floor a jump
-    /// lands on.
+    /// lands on. Both ways: a level gap seen only from one side (a short
+    /// edge facing a doorway, a long wall edge on the other) is jumped
+    /// back across the same line.
     pub fn gaps(&self, reach: f32) -> Vec<Hop> {
+        let mut found = self.gaps_out(reach);
+        let back: Vec<Hop> = (found.iter())
+            .filter(|h| !found.iter().any(|o| o.from == h.to && o.to == h.from))
+            .map(|h| Hop {
+                from: h.to,
+                to: h.from,
+                leave: h.land,
+                land: h.leave,
+            })
+            .collect();
+        found.extend(back);
+        found
+    }
+
+    /// Each gap a border edge's midpoint looks straight out across.
+    fn gaps_out(&self, reach: f32) -> Vec<Hop> {
         let rise = self.step_up;
         let mut found = vec![];
         for b in self.borders() {
@@ -325,6 +343,21 @@ mod tests {
         assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
         let far = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(5.0, 0.0, 7.0, 2.0, 0.0)]);
         assert!(Graph::build(&far, &[], step_up()).gaps(2.0).is_empty());
+    }
+
+    /// A gap seen only from a short edge facing it is jumped back too: a
+    /// corridor's end 1.5 m from the side of a wide floor whose facing
+    /// edge's middle looks past the corridor.
+    #[test]
+    fn a_level_gap_seen_from_one_side_goes_both_ways() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 1.0, 0.0),
+            quad(3.5, -8.0, 5.5, 2.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let gaps: Vec<(usize, usize)> = g.gaps(2.0).iter().map(|h| (h.from, h.to)).collect();
+        assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
+        assert_eq!(g.gaps_out(2.0).iter().filter(|h| h.from == 1).count(), 0);
     }
 
     /// A wall standing in the yz plane at `x`, `h` m tall.
