@@ -316,6 +316,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let word = if faced { "facing" } else { "not facing" };
             format!("{word} {target}, {off:.1} m off")
         }
+        DevCommand::Fish { hash, budget, json } => {
+            let budget = std::time::Duration::from_secs(budget);
+            let fished =
+                crate::nav::fish::fish(&game, &mut input()?, romfs, game_path, hash, budget)?;
+            said(&fished, json)?
+        }
         DevCommand::Use { hash, json } => said(
             &act::used(&game, &mut input()?, romfs, game_path, hash)?,
             json,

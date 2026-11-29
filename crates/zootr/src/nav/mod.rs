@@ -39,6 +39,7 @@ pub mod crawl;
 pub mod disjoint;
 pub mod drive;
 pub mod filter;
+pub mod fish;
 pub mod floors;
 pub mod graph;
 pub mod kinds;

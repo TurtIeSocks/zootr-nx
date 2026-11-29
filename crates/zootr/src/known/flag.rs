@@ -170,6 +170,7 @@ pub const MINI_GAME_CATCH_CUCCO_IS_COMPLETED: &Name = &n!(0xf340c333fb5e970d);
 pub const MINI_GAME_DAMPE_RACE_IS_APPEAR_TREASURE_BOX: &Name = &n!(0x095a85fa964badf9);
 pub const MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX: &Name = &n!(0xea9d84ac50b4100a);
 pub const MINI_GAME_DIVING_CLEARED: &Name = &n!(0x39cebc33218b46fb);
+pub const MINI_GAME_FISHING_CATCH_FISH_SIZE: &Name = &n!(0x364736c39adec9ae);
 pub const MINI_GAME_FISHING_GET_GOLD_SCALE: &Name = &n!(0x0fe8ed681b82393a);
 pub const MINI_GAME_FISHING_GET_HEART_PIECE: &Name = &n!(0x3bf04ebc5c24d220);
 pub const MINI_GAME_FROG_TENORS_INSECT_REPELLENT: &Name = &n!(0x44e6b154aeec64b0);
