@@ -6,11 +6,11 @@ import { area, areas, type Spot, spots } from "@/dev/areas";
 import { GroupHead } from "@/dev/dev-card";
 import { MapActors, MapGate } from "@/dev/map-actors";
 import { RECENT_PLACES, warpTo } from "@/dev/requests";
-import { StarButton } from "@/dev/star-button";
+import { StarRow } from "@/dev/star-button";
 import { toggled } from "@/dev/stars";
-import { LIST, ROW, ROW_BUTTON } from "@/dev/styles";
+import { LIST } from "@/dev/styles";
 import { cn } from "@/lib/utils";
-import { useCanSend, useDev } from "@/stores/dev";
+import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
 /** Warp's tabs. */
@@ -125,29 +125,23 @@ function PlaceRow({
   mixed: boolean;
   children: ReactNode;
 }) {
-  const can = useCanSend();
   const [starred, setStarred] = useUi.usePath("dev.starred");
   const on = starred.includes(spot.place);
 
   return (
-    <div className={cn(ROW, "group")}>
-      <button
-        type="button"
-        disabled={!can}
-        onClick={() => void warpTo(spot)}
-        className={ROW_BUTTON}
-      >
-        {on ? <Star className="fill-gold text-gold" /> : children}
-        <span className="truncate">{spot.spot}</span>
-        {mixed && (
-          <span className="truncate text-ink-faint">{area(spot.map)}</span>
-        )}
-      </button>
-      <StarButton
-        name={spot.spot}
-        on={on}
-        onToggle={() => setStarred((s) => toggled(s, spot.place))}
-      />
-    </div>
+    <StarRow
+      star={{
+        name: spot.spot,
+        on,
+        onToggle: () => setStarred((s) => toggled(s, spot.place)),
+      }}
+      onClick={() => void warpTo(spot)}
+    >
+      {on ? <Star className="fill-gold text-gold" /> : children}
+      <span className="truncate">{spot.spot}</span>
+      {mixed && (
+        <span className="truncate text-ink-faint">{area(spot.map)}</span>
+      )}
+    </StarRow>
   );
 }

@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
-import { MapActors, MapGate } from "@/dev/map-actors";
+import { ActorText, MapActors, MapGate } from "@/dev/map-actors";
 import { warpBeside } from "@/dev/requests";
 import { sortRows } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
-import { StarButton } from "@/dev/star-button";
+import { StarRow } from "@/dev/star-button";
 import { useStars } from "@/dev/stars";
-import { HOVER_ACTION, LIST, ROW, ROW_BUTTON } from "@/dev/styles";
+import { HOVER_ACTION, LIST, ROW } from "@/dev/styles";
 import {
   type HiddenChip,
   type LiveRow,
@@ -234,7 +234,7 @@ function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
   ));
 }
 
-/** A row's name, tag and distance, after its leading mark. */
+/** A live row's name, tag and distance, after its leading mark. */
 function RowText({
   row: { near, tag },
   note,
@@ -245,21 +245,12 @@ function RowText({
   struck?: boolean;
 }) {
   return (
-    <>
-      <span className={cn("truncate", struck && "line-through")}>
-        {near.actor}
-      </span>
-      {tag && (
-        <span
-          className={cn("truncate text-ink-faint", struck && "line-through")}
-        >
-          {tag}
-        </span>
-      )}
-      <span className="ml-auto shrink-0 text-ink-faint tabular-nums">
-        {note ?? `${near.distance?.toFixed(1) ?? "?"} m`}
-      </span>
-    </>
+    <ActorText
+      actor={near.actor}
+      tag={tag}
+      note={note ?? `${near.distance?.toFixed(1) ?? "?"} m`}
+      struck={struck}
+    />
   );
 }
 
@@ -273,38 +264,32 @@ function LiveActor({ row, map }: { row: LiveRow; map: string }) {
   const stars = useStars("actors");
 
   return (
-    <div className={cn(ROW, "group")}>
-      <button
-        type="button"
-        aria-pressed={hidden}
-        disabled={!can}
-        onClick={() =>
-          send("hide", `${hidden ? "show" : "hide"} ${name}`, () =>
-            toggle(row.near, map, row.tag),
-          )
-        }
-        className={cn(ROW_BUTTON, hidden && "text-ink-muted")}
-      >
-        {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-        <RowText row={row} struck={hidden} />
-      </button>
-      <Tip tip="Warp beside">
-        <button
-          type="button"
-          aria-label={`Warp beside ${name}`}
-          disabled={!can}
-          onClick={() => void warpBeside(actor, hash)}
-          className={cn(HOVER_ACTION, "text-ink-muted")}
-        >
-          <Navigation />
-        </button>
-      </Tip>
-      <StarButton
-        name={name}
-        on={stars.has(hash)}
-        onToggle={() => stars.toggle(hash)}
-      />
-    </div>
+    <StarRow
+      star={{ name, on: stars.has(hash), onToggle: () => stars.toggle(hash) }}
+      aria-pressed={hidden}
+      onClick={() =>
+        send("hide", `${hidden ? "show" : "hide"} ${name}`, () =>
+          toggle(row.near, map, row.tag),
+        )
+      }
+      className={cn(hidden && "text-ink-muted")}
+      actions={
+        <Tip tip="Warp beside">
+          <button
+            type="button"
+            aria-label={`Warp beside ${name}`}
+            disabled={!can}
+            onClick={() => void warpBeside(actor, hash)}
+            className={cn(HOVER_ACTION, "text-ink-muted")}
+          >
+            <Navigation />
+          </button>
+        </Tip>
+      }
+    >
+      {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+      <RowText row={row} struck={hidden} />
+    </StarRow>
   );
 }
 
