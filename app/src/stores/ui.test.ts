@@ -146,7 +146,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   expect(shared).toEqual({
     theme: "dark",
     linkArrow: LINK_RED,
-    hideUnmapped: false,
+    mapReveal: "all",
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");

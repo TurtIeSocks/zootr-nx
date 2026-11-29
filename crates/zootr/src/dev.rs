@@ -16,7 +16,7 @@ use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, 
 use crate::ammo;
 use crate::checks::{Swap, flat};
 use crate::gamedata::GameData;
-use crate::known::{Name, flag, scene};
+use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
@@ -275,6 +275,16 @@ impl<M: Memory> Dev<M> {
             }
         }
         Ok(unfound)
+    }
+
+    /// Those of `areas`, by location name, that Link hasn't visited: the
+    /// pause map leaves them out. An area with no visit flag (a boss's
+    /// stage) is left out of the answer.
+    pub fn unvisited<'a>(&self, areas: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+        let visited = |area: &str| self.flag(&format!("{}.{area}", field::IS_VISIT_LOCATION));
+        (areas.into_iter())
+            .filter(|area| matches!(visited(area), Ok(false)))
+            .collect()
     }
 
     fn flag(&self, name: &str) -> Result<bool> {

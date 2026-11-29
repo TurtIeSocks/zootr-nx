@@ -1,7 +1,7 @@
 import { ColorPicker } from "@/components/ui/color-picker";
 import { LINK_RED, useUi } from "@/stores/ui";
 
-/** The colour of Link's arrow, for over the map below Follow. */
+/** The colour of Link's arrow, for the map's settings. */
 export function ArrowColor() {
   const [color, setColor] = useUi.usePath("linkArrow");
   return (
@@ -19,7 +19,7 @@ export function ArrowColor() {
         "#ffffff",
       ]}
       aria-label="Link's arrow colour"
-      className="size-7 rounded-sm shadow-md"
+      className="size-6 rounded-sm"
     />
   );
 }

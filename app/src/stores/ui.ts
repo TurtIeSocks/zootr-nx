@@ -18,6 +18,7 @@ import {
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
+import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import type { SaveTab } from "@/save/tabs";
 import type { Section, Tab } from "@/shell/nav";
@@ -100,8 +101,8 @@ export interface Ui {
   map: { filter: Filter; age: 0 | 1 };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
-  /** The map leaves out a dungeon's floors until Link finds its map. */
-  hideUnmapped: boolean;
+  /** How much of the map shows, as the game's pause map would. */
+  mapReveal: Reveal;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -202,7 +203,7 @@ const INITIAL: Ui = {
   checks: { query: "", filter: "all", spoilers: false },
   map: { filter: "all", age: 0 },
   linkArrow: LINK_RED,
-  hideUnmapped: false,
+  mapReveal: "all",
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
@@ -242,7 +243,7 @@ const INITIAL: Ui = {
 const SHARED = [
   "theme",
   "linkArrow",
-  "hideUnmapped",
+  "mapReveal",
 ] as const satisfies (keyof Ui)[];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */

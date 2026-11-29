@@ -1,8 +1,18 @@
+import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DoorRow, MapState, Pin, Row } from "@/bindings";
 import { isDone, nameOf } from "@/checks/rows";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { schemeUrl } from "@/lib/platform";
-import { LevelTabs } from "@/map/level-tabs";
+import { cn } from "@/lib/utils";
+import { AreaSearch } from "@/map/area-search";
+import { GLASS } from "@/map/glass";
+import { LevelPicker } from "@/map/level-picker";
 import {
   areaOf,
   type Box,
@@ -14,6 +24,7 @@ import {
   picturesOf,
   pinsIn,
   pinsOn,
+  WORLD,
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
@@ -33,47 +44,25 @@ interface MapViewProps {
   onLevel: (level: Level) => void;
   picked: string | null;
   onPick: (row: Row) => void;
-  /** Beside the tabs, at the bar's end. */
-  extra?: React.ReactNode;
-  /** Over the map's top right corner. */
-  overlay?: React.ReactNode;
+  /** Stacked over the map's top right corner. */
+  corner?: React.ReactNode;
+  /** Over the bottom right corner, above the zoom buttons. */
+  follow?: React.ReactNode;
   /** Where to draw Link and which way he faces, when the level shows him. */
   link?: { x: number; z: number; yaw: number } | null;
   /** Follow is following: the map pans to keep Link in view. */
   following?: boolean;
   /** The map dragged or zoomed by hand. */
   onMove?: () => void;
-  /** Dungeons, by map, drawn without their floors: no map found yet. */
-  hidden?: string[];
+  /** Areas, by name, drawn without their pictures: the pause map would
+   * leave them out. */
+  hidden?: Set<string>;
 }
 
-/** The map: the level's pictures with its pins, doors and badges, and the
- * tabs that pick a level. */
-export function MapView(props: MapViewProps) {
-  const { state, level, onLevel, extra } = props;
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-line border-b px-3 py-2">
-        <LevelTabs state={state} level={level} onLevel={onLevel} />
-        {extra && (
-          <span className="ml-auto flex items-center gap-2">{extra}</span>
-        )}
-      </div>
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <Drawing {...props} />
-        {props.overlay && (
-          <div className="absolute top-2 right-2 flex flex-col gap-1">
-            {props.overlay}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** The level as an SVG over its pictures: wheel to zoom about the pointer,
- * drag to pan, double-click to see it whole. */
-function Drawing({
+/** The level as an SVG over its pictures, its controls over its corners:
+ * wheel to zoom about the pointer, drag to pan, double-click to see it
+ * whole. */
+export function MapView({
   state,
   rows,
   all,
@@ -86,11 +75,13 @@ function Drawing({
   following,
   onMove,
   hidden,
+  corner,
+  follow,
 }: MapViewProps) {
   const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
-  const { box, setBox, svg, handlers } = useZoom(whole, onMove);
+  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove);
   const { x: lx, z: lz } = link ?? {};
   useEffect(() => {
     // Off the picture there's nothing to see round him.
@@ -102,8 +93,8 @@ function Drawing({
   }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
   const area = areaOf(state, level);
-  const unmapped = !!area?.maps[0] && !!hidden?.includes(area.maps[0]);
-  const pictures = unmapped ? [] : picturesOf(state, level);
+  const unseen = !!area && !!hidden?.has(area.name);
+  const pictures = unseen ? [] : picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
   useEffect(() => setMissing([]), [level]);
   const r = box[2] / 110;
@@ -117,134 +108,225 @@ function Drawing({
   );
   const rowsOf = (pins: Pin[], from = byHash) =>
     pins.flatMap((p) => from.get(p.hash) ?? []);
-  if (!frame) {
-    return (
-      <p className="p-6 text-center text-ink-muted text-sm">
-        No map art for this area
-      </p>
-    );
-  }
+  const note = !frame
+    ? "No map art for this area"
+    : unseen
+      ? area && isDungeon(area)
+        ? "Map not found yet"
+        : "Not visited yet"
+      : area?.plan
+        ? "No map art: its floor plan"
+        : missing.length > 0 && missing.length === pictures.length
+          ? "No map art"
+          : null;
   return (
-    <div className="relative min-h-0 flex-1">
-      {(unmapped ||
-        area?.plan ||
-        (missing.length > 0 && missing.length === pictures.length)) && (
-        <p className="absolute top-2 left-3 text-ink-muted text-xs">
-          {unmapped
-            ? "Map not found yet"
-            : area?.plan
-              ? "No map art: its floor plan"
-              : "No map art"}
-        </p>
-      )}
-      <svg
-        ref={svg}
-        role="img"
-        aria-label={area ? `Map of ${area.label}` : "World map"}
-        viewBox={box.join(" ")}
-        className="size-full cursor-grab touch-none select-none active:cursor-grabbing"
-        {...handlers}
-      >
-        {pictures.map((name) => (
-          <image
-            key={name}
-            href={schemeUrl("zootr-map", `${name}.png`)}
-            x={frame[0]}
-            y={frame[1]}
-            width={frame[2]}
-            height={frame[3]}
-            preserveAspectRatio="none"
-            onError={() => setMissing((m) => [...m, name])}
-          />
-        ))}
-        {!area &&
-          state.areas.map((a) => {
-            const shown = rowsOf(pinsIn(state, a), allByHash);
-            if (!a.world || shown.length === 0) return null;
-            const [u, v] = a.world;
-            return (
-              <Badge
-                key={a.name}
-                rows={shown}
-                x={(u ?? 0) * WORLD_SIZE[0]}
-                z={(v ?? 0) * WORLD_SIZE[1]}
-                r={r * 1.6}
-                text={String(shown.filter((r) => !isDone(r)).length)}
-                label={a.label}
-                onOpen={() => onLevel(levelFor(state, a, level.age))}
-              />
-            );
-          })}
-        {area &&
-          !isDungeon(area) &&
-          state.doors
-            .filter(
-              (d) => d.map === area.maps[level.age] && inside(frame, ...xz(d)),
-            )
-            .map((d) => {
-              const row = doors.find((r) => r.id === d.id);
-              const behind = row ? row.found : d.id;
-              const dungeon = state.doors.find((x) => x.id === behind);
-              const target = state.areas.find(
-                (a) => a.maps[0] === dungeon?.dungeon,
-              );
-              const shown = dungeon
-                ? rowsOf(
-                    state.pins.filter((p) => p.map === dungeon.dungeon),
-                    allByHash,
-                  )
-                : [];
-              const [x, z] = xz(d);
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      {frame && (
+        <svg
+          ref={svg}
+          role="img"
+          aria-label={area ? `Map of ${area.label}` : "World map"}
+          viewBox={box.join(" ")}
+          className="size-full cursor-grab touch-none select-none active:cursor-grabbing"
+          {...handlers}
+        >
+          {pictures.map((name) => (
+            <image
+              key={name}
+              href={schemeUrl("zootr-map", `${name}.png`)}
+              x={frame[0]}
+              y={frame[1]}
+              width={frame[2]}
+              height={frame[3]}
+              preserveAspectRatio="none"
+              onError={() => setMissing((m) => [...m, name])}
+            />
+          ))}
+          {!area &&
+            state.areas.map((a) => {
+              const shown = rowsOf(pinsIn(state, a), allByHash);
+              if (!a.world || shown.length === 0) return null;
+              const [u, v] = a.world;
               return (
                 <Badge
-                  key={d.id}
+                  key={a.name}
                   rows={shown}
-                  x={x}
-                  z={z}
-                  r={r * 1.4}
-                  text={
-                    dungeon
-                      ? String(shown.filter((r) => !isDone(r)).length)
-                      : "?"
-                  }
-                  label={
-                    dungeon ? dungeon.label : `${d.label} door, not yet seen`
-                  }
-                  onOpen={
-                    target
-                      ? () => onLevel(levelFor(state, target, level.age))
-                      : undefined
-                  }
+                  x={(u ?? 0) * WORLD_SIZE[0]}
+                  z={(v ?? 0) * WORLD_SIZE[1]}
+                  r={r * 1.6}
+                  text={String(shown.filter((r) => !isDone(r)).length)}
+                  label={a.label}
+                  onOpen={() => onLevel(levelFor(state, a, level.age))}
                 />
               );
             })}
-        {pinsOn(state, level).map((p) => {
-          const row = byHash.get(p.hash);
-          if (!row) return null;
-          const [x, z] = xz(p);
-          return (
-            <CheckPin
-              key={`${p.map}-${p.hash}`}
-              row={row}
-              x={x}
-              z={z}
-              r={r * 0.55}
-              picked={picked === p.hash}
-              onPick={onPick}
+          {area &&
+            !isDungeon(area) &&
+            state.doors
+              .filter(
+                (d) =>
+                  d.map === area.maps[level.age] && inside(frame, ...xz(d)),
+              )
+              .map((d) => {
+                const row = doors.find((r) => r.id === d.id);
+                const behind = row ? row.found : d.id;
+                const dungeon = state.doors.find((x) => x.id === behind);
+                const target = state.areas.find(
+                  (a) => a.maps[0] === dungeon?.dungeon,
+                );
+                const shown = dungeon
+                  ? rowsOf(
+                      state.pins.filter((p) => p.map === dungeon.dungeon),
+                      allByHash,
+                    )
+                  : [];
+                const [x, z] = xz(d);
+                return (
+                  <Badge
+                    key={d.id}
+                    rows={shown}
+                    x={x}
+                    z={z}
+                    r={r * 1.4}
+                    text={
+                      dungeon
+                        ? String(shown.filter((r) => !isDone(r)).length)
+                        : "?"
+                    }
+                    label={
+                      dungeon ? dungeon.label : `${d.label} door, not yet seen`
+                    }
+                    onOpen={
+                      target
+                        ? () => onLevel(levelFor(state, target, level.age))
+                        : undefined
+                    }
+                  />
+                );
+              })}
+          {pinsOn(state, level).map((p) => {
+            const row = byHash.get(p.hash);
+            if (!row) return null;
+            const [x, z] = xz(p);
+            return (
+              <CheckPin
+                key={`${p.map}-${p.hash}`}
+                row={row}
+                x={x}
+                z={z}
+                r={r * 0.55}
+                picked={picked === p.hash}
+                onPick={onPick}
+              />
+            );
+          })}
+          {link && (
+            <LinkMark
+              x={link.x}
+              z={link.z}
+              yaw={link.yaw}
+              r={r * (area ? 1.8 : 2.4)}
+              color={arrow}
             />
-          );
-        })}
-        {link && (
-          <LinkMark
-            x={link.x}
-            z={link.z}
-            yaw={link.yaw}
-            r={r * (area ? 1.8 : 2.4)}
-            color={arrow}
-          />
+          )}
+        </svg>
+      )}
+      <AreaSearch state={state} level={level} onLevel={onLevel} />
+      {area && (
+        <Corner className="top-2 left-2">
+          <Tip tip="World map" side="right">
+            <Button
+              size="icon-sm"
+              variant="secondary"
+              className="shadow-md"
+              aria-label="Back to the world map"
+              onClick={() => onLevel({ ...WORLD, age: level.age })}
+            >
+              <ArrowLeft />
+            </Button>
+          </Tip>
+        </Corner>
+      )}
+      {corner && <Corner className="top-2 right-2">{corner}</Corner>}
+      <Corner className="bottom-2 left-2">
+        <LevelPicker state={state} level={level} onLevel={onLevel} />
+      </Corner>
+      <Corner className="right-2 bottom-2">
+        {follow}
+        {frame && (
+          <>
+            <Tip tip="Zoom in" side="left">
+              <Button
+                size="icon-sm"
+                variant="secondary"
+                className="shadow-md"
+                aria-label="Zoom in"
+                onClick={() => zoom(1 / STEP)}
+              >
+                <Plus />
+              </Button>
+            </Tip>
+            <Tip tip="Zoom out" side="left">
+              <Button
+                size="icon-sm"
+                variant="secondary"
+                className="shadow-md"
+                aria-label="Zoom out"
+                onClick={() => zoom(STEP)}
+              >
+                <Minus />
+              </Button>
+            </Tip>
+          </>
         )}
-      </svg>
+      </Corner>
+      {note && (
+        <p
+          className={cn(
+            GLASS,
+            "absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-ink-muted text-xs",
+          )}
+        >
+          {note}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** How far one zoom button press zooms. */
+const STEP = 1.5;
+
+/** A stack of controls over one of the map's corners. */
+function Corner({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("absolute z-10 flex flex-col gap-1", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** `children` with `tip` beside it on hover. */
+function Tip({
+  tip,
+  side,
+  children,
+}: {
+  tip: string;
+  side: "left" | "right";
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side}>{tip}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -260,6 +342,14 @@ function useZoom(whole: Box, onMove?: () => void) {
   const [box, setBox] = useState<Box>(whole);
   useEffect(() => setBox(whole), [whole]);
   const svg = useRef<SVGSVGElement>(null);
+  /** Zooms by `k` about `at`, within 40 times in and twice out. */
+  const scale = (k: number, at?: readonly [number, number]) =>
+    setBox(([x, z, w, d]) => {
+      const [ax, az] = at ?? [x + w / 2, z + d / 2];
+      const nw = Math.min(Math.max(w * k, whole[2] / 40), whole[2] * 2);
+      const s = nw / w;
+      return [ax - (ax - x) * s, az - (az - z) * s, nw, d * s];
+    });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const toWorld = (cx: number, cy: number) => {
     const m = svg.current?.getScreenCTM()?.inverse();
@@ -275,12 +365,7 @@ function useZoom(whole: Box, onMove?: () => void) {
       const at = toWorld(e.clientX, e.clientY);
       if (!at) return;
       onMove?.();
-      const k = Math.exp(e.deltaY * 0.0015);
-      setBox(([x, z, w, d]) => {
-        const nw = Math.min(Math.max(w * k, whole[2] / 40), whole[2] * 2);
-        const s = nw / w;
-        return [at[0] - (at[0] - x) * s, at[1] - (at[1] - z) * s, nw, d * s];
-      });
+      scale(Math.exp(e.deltaY * 0.0015), at);
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
@@ -313,7 +398,9 @@ function useZoom(whole: Box, onMove?: () => void) {
       setBox(whole);
     },
   };
-  return { box, setBox, svg, handlers };
+  // The buttons zoom about the middle, which keeps Link there while
+  // following, so they don't stop it as the wheel does.
+  return { box, setBox, svg, handlers, zoom: (k: number) => scale(k) };
 }
 
 /** Props for {@link OffMap}. */

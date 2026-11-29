@@ -1,21 +1,11 @@
-import { ExternalLink } from "lucide-react";
-import { useEffect, useMemo } from "react";
-import { commands, type Row } from "@/bindings";
+import { useEffect } from "react";
 import { CheckDetail } from "@/checks/detail";
-import { FILTERS, keeps } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
-import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
 import { NoSeed } from "@/components/no-seed";
-import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
-import { call } from "@/lib/api";
-import { useRequestState } from "@/lib/request";
-import { ArrowColor } from "@/map/arrow-color";
 import { offMap } from "@/map/levels";
-import { MapView, OffMap } from "@/map/map-view";
-import { useFollow } from "@/map/use-follow";
-import { useUnmapped } from "@/map/use-unmapped";
+import { MapPanel } from "@/map/map-panel";
+import { OffMap } from "@/map/map-view";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { init, useMap } from "@/stores/map";
@@ -41,66 +31,26 @@ export function MapTab() {
 function Loaded() {
   const [state] = useMap.usePath("state");
   const [error] = useMap.usePath("error");
-  const [all] = useChecks.usePath("rows");
-  const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("checks.filter");
-  const follow = useFollow(state, "off");
-  const unmapped = useUnmapped();
-  const popOut = useRequestState();
-  const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
-  const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
   if (!state || state.id === null) return <NoSeed />;
   return (
-    <PanelPage
-      barClassName="gap-x-4"
-      bar={
-        <>
-          <Segmented
-            options={FILTERS}
-            value={filter}
-            onValueChange={setFilter}
+    <PanelPage>
+      <InlineError error={error} className="px-3 pt-2" />
+      <MapPanel
+        state={state}
+        filter={filter}
+        onFilter={setFilter}
+        follow="off"
+        popOut
+        aside={(rows) => (
+          <OffMap
+            rows={offMap(state, rows)}
+            picked={picked}
+            onPick={(r) => useChecks.setPath("picked", r.spot.hash)}
           />
-          <span className="ml-auto flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={popOut.busy}
-              onClick={() => popOut.run(() => call(commands.mapPopOut()))}
-            >
-              <ExternalLink />
-              Pop Out
-            </Button>
-            <Help topic="map" />
-          </span>
-        </>
-      }
-    >
-      <InlineError error={error ?? popOut.error} className="px-3 pt-2" />
-      <div className="flex min-h-0 flex-1">
-        <MapView
-          state={state}
-          rows={rows}
-          all={all}
-          doors={doors}
-          level={follow.level}
-          onLevel={follow.pick}
-          picked={picked}
-          onPick={pick}
-          link={follow.link}
-          following={follow.following}
-          onMove={follow.moved}
-          hidden={unmapped.hidden}
-          overlay={
-            <>
-              {follow.button}
-              <ArrowColor />
-              {unmapped.button}
-            </>
-          }
-        />
-        <OffMap rows={offMap(state, rows)} picked={picked} onPick={pick} />
-      </div>
+        )}
+      />
       <CheckDetail />
     </PanelPage>
   );

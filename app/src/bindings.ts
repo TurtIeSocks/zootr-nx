@@ -171,10 +171,10 @@ export const commands = {
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
-	 *  The dungeons whose map Link hasn't found, in the running game, by map
-	 *  name. Fails with no game.
+	 *  What the pause map would leave out, for the map's reveal setting.
+	 *  Fails with no game.
 	 */
-	mapUnfound: () => typedError<string[], string>(__TAURI_INVOKE("map_unfound")),
+	mapUnseen: () => typedError<Unseen, string>(__TAURI_INVOKE("map_unseen")),
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
@@ -1621,6 +1621,13 @@ export type UiParts = {
 /**  The shared part changed, so the pop outs follow the main window. */
 export type UiShared = Value;
 
+/**  What the pause map would leave out in the running game. */
+export type Unseen = {
+	/**  Dungeons whose map Link hasn't found, by map name. */
+	unmapped: string[],
+	/**  Areas Link hasn't visited, by name. */
+	unvisited: string[],
+};
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
 export type View = {

@@ -170,14 +170,28 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
     .await
 }
 
-/// The dungeons whose map Link hasn't found, in the running game, by map
-/// name. Fails with no game.
+/// What the pause map would leave out in the running game.
+#[derive(Serialize, Type)]
+pub(crate) struct Unseen {
+    /// Dungeons whose map Link hasn't found, by map name.
+    unmapped: Vec<String>,
+    /// Areas Link hasn't visited, by name.
+    unvisited: Vec<String>,
+}
+
+/// What the pause map would leave out, for the map's reveal setting.
+/// Fails with no game.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_unfound() -> Res<Vec<String>> {
-    blocking(|| {
+pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
+    blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        Ok(dev.maps_unfound()?.into_iter().map(String::from).collect())
+        let dump = app.state::<Maps>().dump(&app)?;
+        let names = dump.areas.iter().map(|a| a.name.as_str());
+        Ok(Unseen {
+            unmapped: dev.maps_unfound()?.into_iter().map(String::from).collect(),
+            unvisited: dev.unvisited(names).into_iter().map(String::from).collect(),
+        })
     })
     .await
 }

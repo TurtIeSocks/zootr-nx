@@ -22,7 +22,11 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1", yaw: 0 },
       }),
-    mapUnfound: () => Promise.resolve({ status: "ok", data: ["FakeKeep"] }),
+    mapUnseen: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { unmapped: ["FakeKeep"], unvisited: ["FakeField"] },
+      }),
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
@@ -35,7 +39,7 @@ vi.mock("@/bindings", () => ({
 afterEach(() => {
   cleanup();
   useUi.setPath("checks.filter", "all");
-  useUi.setPath("hideUnmapped", false);
+  useUi.setPath("mapReveal", "all");
 });
 
 /** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
@@ -63,8 +67,13 @@ test("pins take the Checks tab's status colours", async () => {
   expect(colour("Far, Unavailable")).toContain("text-danger");
 });
 
+/** Opens the map's settings. */
+const settings = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
+
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
+  settings();
   fireEvent.click(
     screen.getByRole("button", { name: "Available", pressed: false }),
   );
@@ -98,7 +107,7 @@ test("Follow starts off in the tab, and takes the map to Link once on", async ()
   expect(within(map).getByText("Link")).toBeTruthy();
 });
 
-test("a dungeon whose map Link hasn't found loses its floors, once hiding is on", async () => {
+test("a dungeon whose map Link hasn't found loses its floors, once Show is Mapped", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Follow" }));
   const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
@@ -107,12 +116,59 @@ test("a dungeon whose map Link hasn't found loses its floors, once hiding is on"
       i.getAttribute("href")?.includes("FakeKeep"),
     );
   expect(floors().length).toBeGreaterThan(0);
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: "Hide dungeons until their map is found",
-    }),
-  );
+  settings();
+  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
   await screen.findByText("Map not found yet");
   expect(floors()).toEqual([]);
   expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("an area Link hasn't been to shows only once Show is Visited", async () => {
+  await open();
+  settings();
+  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  await waitFor(() => expect(screen.queryByText("Not visited yet")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Visited" }));
+  await screen.findByText("Not visited yet");
+});
+
+test("the search opens an area, and the back arrow the world", async () => {
+  await open();
+  const search = screen.getByRole("searchbox", { name: "Find an area" });
+  expect(search.getAttribute("placeholder")).toBe("Fake Field");
+  fireEvent.focus(search);
+  fireEvent.change(search, { target: { value: "keep" } });
+  expect(
+    within(screen.getByRole("group", { name: "Areas" }))
+      .getAllByRole("button")
+      .map((o) => o.textContent),
+  ).toEqual(["Fake KeepDungeon"]);
+  fireEvent.keyDown(search, { key: "Enter" });
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await screen.findByRole("img", { name: "World map" });
+  expect(
+    screen.queryByRole("button", { name: "Back to the world map" }),
+  ).toBeNull();
+});
+
+test("a dungeon's floors stack highest first, and the buttons zoom", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const floors = within(screen.getByRole("group", { name: "Floor" }));
+  expect(floors.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "1F",
+    "B1",
+  ]);
+  const map = screen.getByRole("img", { name: "Map of Fake Keep" });
+  const width = () => Number(map.getAttribute("viewBox")?.split(" ")[2]);
+  const whole = width();
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(width()).toBeCloseTo(whole / 1.5);
+  fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+  expect(width()).toBeCloseTo(whole);
+  screen.getByRole("button", { name: "Following" });
 });
