@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Row } from "@/bindings";
-import { nameOf } from "@/checks/rows";
+import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { SearchInput } from "@/components/search-input";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,8 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
       <div className="border-line border-b p-2">
         <SearchInput
           label="Filter checks"
-          placeholder={`${here.length} check${here.length === 1 ? "" : "s"} here`}
+          // Left, as the area's badge counts, of every check here.
+          placeholder={`${here.filter((r) => !isDone(r)).length} of ${here.length} left`}
           value={query}
           onChange={setQuery}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}

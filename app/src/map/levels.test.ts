@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { row } from "@/checks/fixture";
-import { field, keep, state } from "@/map/fixture";
+import { field, keep, pin, state } from "@/map/fixture";
 import { follow, levelOf, linkOn } from "@/map/follow";
-import { levelFor, offMap, pinsOn, WORLD } from "@/map/levels";
+import { levelFor, offMap, pinsOn, rowsOn, WORLD } from "@/map/levels";
 
 test("an area shows the pins in its frame, a dungeon those on its floor", () => {
   const s = state();
@@ -97,4 +97,32 @@ test("Link is drawn at his spot on his level, and at his area on the world", () 
   ).toBeNull();
   expect(linkOn(s, WORLD, inKeep)).toEqual([0.2 * 4608, 0.2 * 3360]);
   expect(linkOn(s, WORLD, { ...inKeep, map: "FakeShop" })).toBeNull();
+});
+
+test("a level counts each check once, at its age, as its world badge does", () => {
+  const both = field({ maps: ["FakeField_Child", "FakeField_Adult"] });
+  const s = state({
+    areas: [both, keep()],
+    pins: [
+      pin("1", "FakeField_Child", 10, 10),
+      pin("1", "FakeField_Adult", 10, 10),
+      pin("2", "FakeField_Adult", 20, 20),
+      pin("4", "FakeKeep", 5, 5, "B1"),
+      pin("5", "FakeKeep", 5, 5, "1F"),
+    ],
+  });
+  const rows = ["1", "2", "4", "5"].map((h) => row(h, "Fake Field", h));
+  const hashes = (
+    level: Parameters<typeof rowsOn>[1],
+    hidden = new Set<string>(),
+  ) => rowsOn(s, level, rows, hidden).map((r) => r.spot.hash);
+  expect(hashes({ area: "FakeField", age: 0, floor: null })).toEqual(["1"]);
+  expect(hashes({ area: "FakeField", age: 1, floor: null })).toEqual([
+    "1",
+    "2",
+  ]);
+  // Every floor of a dungeon, not just the one drawn.
+  expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4", "5"]);
+  expect(hashes(WORLD)).toEqual(["1", "4", "5"]);
+  expect(hashes(WORLD, new Set(["FakeKeep"]))).toEqual(["1"]);
 });

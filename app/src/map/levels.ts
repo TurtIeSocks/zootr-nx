@@ -70,14 +70,19 @@ export function pinsOn(state: MapState, level: Level): Pin[] {
   );
 }
 
-/** Every pin an area shows at either age. */
-export const pinsIn = (state: MapState, area: Area) =>
-  state.pins.filter((p) =>
-    ([0, 1] as const).some((age) => shows(state, area, age, p)),
+/** The pins `area` shows at `age`, on any floor, each check once: a
+ * check placed in two of its maps has a pin in each. */
+export function pinsAt(state: MapState, area: Area, age: 0 | 1): Pin[] {
+  const seen = new Set<string>();
+  return state.pins.filter(
+    (p) =>
+      shows(state, area, age, p) && !seen.has(p.hash) && !!seen.add(p.hash),
   );
+}
 
-/** The rows `level` shows: its pins' on an area, and on the world every
- * area's but those `hidden` (not yet found or visited). */
+/** The rows `level` counts at its age, as its badge on the world does:
+ * an area's on every floor, and on the world every badged area's but
+ * those `hidden` (not yet found or visited). */
 export function rowsOn(
   state: MapState,
   level: Level,
@@ -85,14 +90,13 @@ export function rowsOn(
   hidden: Set<string>,
 ): Row[] {
   const area = areaOf(state, level);
-  const pins = area
-    ? hidden.has(area.name)
-      ? []
-      : pinsOn(state, level)
-    : state.areas
-        .filter((a) => !hidden.has(a.name))
-        .flatMap((a) => pinsIn(state, a));
-  const shown = new Set(pins.map((p) => p.hash));
+  const areas = area ? [area] : state.areas.filter((a) => a.world);
+  const shown = new Set(
+    areas
+      .filter((a) => !hidden.has(a.name))
+      .flatMap((a) => pinsAt(state, a, level.age))
+      .map((p) => p.hash),
+  );
   return rows.filter((r) => shown.has(r.spot.hash));
 }
 

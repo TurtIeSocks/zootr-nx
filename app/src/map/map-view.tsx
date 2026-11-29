@@ -1,6 +1,6 @@
 import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DoorRow, MapState, Pin, Row } from "@/bindings";
+import type { Area, DoorRow, MapState, Pin, Row } from "@/bindings";
 import { isDone } from "@/checks/rows";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +22,7 @@ import {
   type Level,
   levelFor,
   picturesOf,
-  pinsIn,
+  pinsAt,
   pinsOn,
   WORLD,
   WORLD_SIZE,
@@ -31,6 +31,12 @@ import {
 import { Badge, CheckPin, LinkMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
 import { useUi } from "@/stores/ui";
+
+/** Why Show hides `area`: its map not found yet, or not visited yet. */
+const unseenNote = (area: Area) =>
+  isDungeon(area) ? "map not found yet" : "not visited yet";
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Props for {@link MapView}. */
 interface MapViewProps {
@@ -120,10 +126,8 @@ export function MapView({
     pins.flatMap((p) => from.get(p.hash) ?? []);
   const note = !frame
     ? "No map art for this area"
-    : unseen
-      ? area && isDungeon(area)
-        ? "Map not found yet"
-        : "Not visited yet"
+    : unseen && area
+      ? capital(unseenNote(area))
       : area?.plan
         ? "No map art: its floor plan"
         : missing.length > 0 && missing.length === pictures.length
@@ -154,8 +158,13 @@ export function MapView({
           ))}
           {!area &&
             state.areas.map((a) => {
-              const shown = rowsOf(pinsIn(state, a), allByHash);
-              if (!a.world || shown.length === 0) return null;
+              if (!a.world) return null;
+              // An area Show hides keeps its badge, but not its count.
+              const unseen = !!hidden?.has(a.name);
+              const shown = unseen
+                ? []
+                : rowsOf(pinsAt(state, a, level.age), allByHash);
+              if (!unseen && shown.length === 0) return null;
               const [u, v] = a.world;
               return (
                 <Badge
@@ -164,8 +173,12 @@ export function MapView({
                   x={(u ?? 0) * WORLD_SIZE[0]}
                   z={(v ?? 0) * WORLD_SIZE[1]}
                   r={r * 1.6}
-                  text={String(shown.filter((r) => !isDone(r)).length)}
-                  label={a.label}
+                  text={
+                    unseen
+                      ? "?"
+                      : String(shown.filter((r) => !isDone(r)).length)
+                  }
+                  label={unseen ? `${a.label}, ${unseenNote(a)}` : a.label}
                   onOpen={() => onLevel(levelFor(state, a, level.age))}
                 />
               );
