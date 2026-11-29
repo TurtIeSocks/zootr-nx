@@ -3,6 +3,7 @@ import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { HiddenMenu } from "@/components/log-view/hidden-menu";
 import { type LineProps, PICKED } from "@/components/log-view/line";
+import { LogPage } from "@/components/log-view/log-page";
 import {
   CopyButton,
   GrepInput,
@@ -14,10 +15,8 @@ import { useSelection } from "@/components/log-view/use-selection";
 import { CutText, Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { useRequest } from "@/lib/request";
-import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { type AppLog, LEVELS, textOf, visible } from "@/logs/lines";
-import { PanelPage } from "@/shell/page-header";
 import { useAppLog } from "@/stores/app-log";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
@@ -126,32 +125,28 @@ export function LogsView() {
   const copyButton = useLogCopy(shown, selection, textOf);
 
   return (
-    <RequestProvider>
-      <PanelPage
-        bar={
-          <>
-            <FileNote />
-            <div className="ml-auto flex items-center gap-2">
-              <LogsGrep />
-              <LevelsMenu />
-              <CopyButton {...copyButton} />
-              <LogsFileButton />
-            </div>
-          </>
-        }
+    <LogPage
+      note={<FileNote />}
+      tools={
+        <>
+          <LogsGrep />
+          <LevelsMenu />
+          <CopyButton {...copyButton} />
+          <LogsFileButton />
+        </>
+      }
+    >
+      <LogsError />
+      <Tail
+        shown={shown}
+        next={() => useAppLog.getState().next}
+        selection={selection}
+        empty="Nothing logged yet"
       >
-        <LogsError />
-        <Tail
-          shown={shown}
-          next={() => useAppLog.getState().next}
-          selection={selection}
-          empty="Nothing logged yet"
-        >
-          {shown.map((l) => (
-            <LogRow key={l.id} line={l} {...selection.line(l.id, shown)} />
-          ))}
-        </Tail>
-      </PanelPage>
-    </RequestProvider>
+        {shown.map((l) => (
+          <LogRow key={l.id} line={l} {...selection.line(l.id, shown)} />
+        ))}
+      </Tail>
+    </LogPage>
   );
 }

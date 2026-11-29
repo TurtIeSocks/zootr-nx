@@ -11,6 +11,7 @@ import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { HiddenMenu } from "@/components/log-view/hidden-menu";
 import { typing } from "@/components/log-view/keys";
+import { LogPage } from "@/components/log-view/log-page";
 import {
   CopyButton,
   GrepInput,
@@ -39,12 +40,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useRequest, useRequestState } from "@/lib/request";
-import { RequestProvider } from "@/lib/request-provider";
 import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
 import { fold, type Item, isRow, kindsOf, textOf, visible } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
 import { useFresh } from "@/live/use-fresh";
-import { PanelPage } from "@/shell/page-header";
 import { LiveDot } from "@/shell/status-pill";
 import { clear, mark, useLive } from "@/stores/live";
 import { useUi } from "@/stores/ui";
@@ -308,40 +307,36 @@ export function LiveView() {
   const copyButton = useLogCopy(shown, selection, textOf);
 
   return (
-    <RequestProvider>
-      <PanelPage
-        bar={
-          <>
-            <SourceNote />
-            <div className="ml-auto flex items-center gap-2">
-              <ViewPicker />
-              <LiveGrep />
-              <TypesMenu />
-              <FoldButton />
-              <MutedCount />
-              <MarkButton />
-              <Tip tip="Clear every line">
-                <ArmedButton
-                  size="sm"
-                  verb="clear"
-                  onAct={() => {
-                    clear();
-                    selection.clear();
-                  }}
-                >
-                  Clear
-                </ArmedButton>
-              </Tip>
-              <CopyButton {...copyButton} />
-              <LiveLogButton />
-            </div>
-          </>
-        }
-      >
-        <LiveError />
-        <Log shown={shown} selection={selection} />
-      </PanelPage>
-    </RequestProvider>
+    <LogPage
+      note={<SourceNote />}
+      tools={
+        <>
+          <ViewPicker />
+          <LiveGrep />
+          <TypesMenu />
+          <FoldButton />
+          <MutedCount />
+          <MarkButton />
+          <Tip tip="Clear every line">
+            <ArmedButton
+              size="sm"
+              verb="clear"
+              onAct={() => {
+                clear();
+                selection.clear();
+              }}
+            >
+              Clear
+            </ArmedButton>
+          </Tip>
+          <CopyButton {...copyButton} />
+          <LiveLogButton />
+        </>
+      }
+    >
+      <LiveError />
+      <Log shown={shown} selection={selection} />
+    </LogPage>
   );
 }
 
