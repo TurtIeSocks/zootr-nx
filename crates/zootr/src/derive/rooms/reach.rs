@@ -8,9 +8,14 @@ use crate::nav::limits::limits;
 /// range.
 pub(super) const REACH_MAX: f32 = 30.0;
 
-/// Below this height a sword or a bomb may hit a gold skulltula too,
-/// which no playtest has settled, so its rule is a guess there.
+/// Below this height, past a blade's reach, a sword or a bomb may hit a
+/// gold skulltula too, which no playtest has settled, so its rule is a
+/// guess there.
 const SKULLTULA_LOW: f32 = 2.5;
+
+/// What hits a gold skulltula within a blade's reach besides the ranged
+/// weapons: its kind is hurt by swords, bombs and the hammer too.
+const CLOSE: [&str; 3] = ["melee", "explosives", "hammer"];
 
 /// Up to this height over its room's floor a blade reaches a switch: the
 /// gold skulltula's playtested 2.0 m.
@@ -44,6 +49,15 @@ pub(super) fn skulltula_reach(
     let words = limits().reaching(d);
     if words.is_empty() {
         return far(format!("{d:.1} m from its room's floor, past every weapon"));
+    }
+    if d <= BLADE {
+        let mut close: Vec<&str> = CLOSE.to_vec();
+        close.extend(words.iter().copied().filter(|w| !CLOSE.contains(w)));
+        return Reach {
+            needs: close.join(" or "),
+            why: format!("{d:.1} m from its room's floor, within a blade's reach ({BLADE} m)"),
+            guess: false,
+        };
     }
     let needs = words.join(" or ");
     let mut why = format!("{d:.1} m from its room's floor, in each one's range");
@@ -124,5 +138,19 @@ mod tests {
         assert!(!high.guess && high.needs.contains("slingshot"));
         assert!(!high.needs.contains("melee"));
         assert_eq!(switch_reach(&g, |_| false, [2.0, 6.7, 2.0]), None);
+    }
+
+    /// A gold skulltula within a blade's reach falls to a sword or a bomb
+    /// as well as anything ranged (the Dodongo's Cavern's Keese corridor's).
+    #[test]
+    fn a_low_gold_skulltula_falls_to_a_blade_too() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0]);
+        assert!(!low.guess);
+        assert!(low.needs.starts_with("melee or explosives or hammer or "));
+        assert!(low.needs.contains("slingshot"));
+        let high = skulltula_reach(&g, |_| true, [2.0, 2.3, 2.0]);
+        assert!(high.guess && !high.needs.contains("melee"));
     }
 }
