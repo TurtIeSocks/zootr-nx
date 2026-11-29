@@ -249,7 +249,7 @@
   },
   {
     "default": "vanilla",
-    "description": "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Keysanity, each key comes on its own. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
+    "description": "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
     "id": "fortress-keys",
     "joint": 0,
     "kind": "choice",
@@ -267,8 +267,22 @@
       },
       {
         "forces": [],
+        "id": "rings",
+        "label": "Key rings"
+      },
+      {
+        "forces": [],
         "id": "singles",
         "label": "Keysanity"
+      },
+      {
+        "forces": [],
+        "id": "mixed",
+        "label": "Rings or Keysanity",
+        "rolls": [
+          "rings",
+          "singles"
+        ]
       }
     ]
   },

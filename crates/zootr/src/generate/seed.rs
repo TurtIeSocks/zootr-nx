@@ -363,6 +363,12 @@ pub fn generate(
         ap.is_none() || extras.place.is_empty(),
         "an Archipelago seed places every item itself"
     );
+    let unrolled = ap.as_ref().and_then(|_| crate::ap::unrolled(settings));
+    ensure!(
+        unrolled.is_none(),
+        "an Archipelago seed carries what its world rolled, never {}",
+        unrolled.unwrap_or_default()
+    );
     let mut new_game = new_game(settings, extras, seed)?;
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
     for note in new_game.settle_start(&pouch) {

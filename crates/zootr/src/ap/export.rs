@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::rule::{self, Rules, all, any};
 use super::seed::{Dump, Everything, Seed, base, domains, open, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
-use super::{JOINT, OPTIONS, SETS, described, ids::Ids, names, offers};
+use super::{JOINT, OPTIONS, SETS, described, ids::Ids, names, offers, rolls};
 use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::World;
@@ -555,7 +555,13 @@ fn options() -> Value {
                 "kind": "choice", "default": default,
                 "options": (options.iter())
                     .filter(|o| offers(&d.id, &o.id))
-                    .map(|o| json!({ "id": o.id, "label": o.label, "forces": o.forces }))
+                    .map(|o| {
+                        let mut row = json!({ "id": o.id, "label": o.label, "forces": o.forces });
+                        if let Some(among) = rolls(&d.id, &o.id) {
+                            row["rolls"] = json!(among);
+                        }
+                        row
+                    })
                     .collect::<Vec<_>>(),
             }),
             Kind::Inventory { default } => json!({
