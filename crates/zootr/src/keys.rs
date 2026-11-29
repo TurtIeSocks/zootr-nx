@@ -797,7 +797,7 @@ mod tests {
         for (i, d) in DUNGEONS.iter().enumerate() {
             let n = i + 1;
             let ctx = Ctx {
-                keys: modes.clone(),
+                keys: modes,
                 ..Ctx::for_checks()
             };
             let Need::Items { actors, count } = dungeon_need(&at(d.name), &ctx).unwrap() else {
