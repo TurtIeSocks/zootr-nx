@@ -14,3 +14,9 @@ name = "Fire Temple Small Key Chest"
 needs = "flag:#453a0d7e"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #453a0d7e"
 guess = true
+
+[[flag]]
+hash = 0x453a0d7e
+name = "Npc Goron 003 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"

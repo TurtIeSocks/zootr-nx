@@ -11,9 +11,9 @@ guess = true
 
 [[link]]
 to = 14
-needs = "flag:#eddaa0bd"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
+why = "walk, 2 edges"
 
 [[check]]
 hash = 9496373148524757782

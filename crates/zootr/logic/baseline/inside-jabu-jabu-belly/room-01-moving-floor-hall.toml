@@ -4,9 +4,9 @@ name = "Moving Floor Hall"
 
 [[link]]
 to = 0
-needs = "flag:#2d748eb5"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
+why = "walk, 3 edges"
 
 [[link]]
 to = 2

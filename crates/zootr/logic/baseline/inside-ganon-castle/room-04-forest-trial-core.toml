@@ -4,9 +4,9 @@ name = "Forest Trial Core"
 
 [[link]]
 to = 3
-needs = "flag:#04e5dca5"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 16084285568842918632 shut until flag #04e5dca5; Inside Ganon Castle Switch Shutter A 01 16547757579712762477 shut until flag #04e5dca5"
+why = "walk, 2 edges"
 
 [[check]]
 hash = 14131308900302015809

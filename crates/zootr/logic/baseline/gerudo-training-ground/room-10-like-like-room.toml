@@ -4,15 +4,15 @@ name = "Like Like Room"
 
 [[link]]
 to = 3
-needs = "flag:#9961be86"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86"
+why = "walk, 2 edges"
 
 [[link]]
 to = 3
-needs = "flag:#9961be86"
+needs = "always"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 3824068294818258154 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86"
+why = "level gap 1.5 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 3750231902048775592

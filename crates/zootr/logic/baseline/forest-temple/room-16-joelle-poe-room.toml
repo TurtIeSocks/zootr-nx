@@ -16,9 +16,9 @@ why = "gap 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m
 
 [[link]]
 to = 17
-needs = "flag:#936fce7b"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 3452877867018573937 shut until flag #936fce7b; Forest Temple Switch Shutter A 03 8429336115493724386 shut until flag #936fce7b"
+why = "walk, 1 edges"
 
 [[check]]
 hash = 3433400840978782007

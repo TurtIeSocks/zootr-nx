@@ -4,15 +4,15 @@ name = "Water Trial Core"
 
 [[link]]
 to = 6
-needs = "flag:#79c94a4f"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
+why = "walk, 2 edges"
 
 [[link]]
 to = 6
-needs = "flag:#79c94a4f"
+needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
+why = "level gap 1.2 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 14427616187459203223

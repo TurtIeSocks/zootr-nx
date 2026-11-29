@@ -9,6 +9,12 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+to = 7
+needs = "always"
+via = "climb"
+why = "confirmed: up the wall from the block room's floor to the lower block ledge"
+
+[[link]]
 to = 9
 needs = "flag:#9fa20f98"
 via = "ride"

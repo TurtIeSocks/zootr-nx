@@ -4,9 +4,9 @@ name = "Red Rupee Room"
 
 [[link]]
 to = 22
-needs = "flag:#79155dc5"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3482585178191715824 shut until flag #79155dc5; Switch Shutter A 06 11873812366036975181 shut until flag #79155dc5; Spirit Temple Switch Shutter A 01 13929644218146884025 shut until flag #79155dc5"
+why = "walk, 1 edges"
 
 [[link]]
 to = 24

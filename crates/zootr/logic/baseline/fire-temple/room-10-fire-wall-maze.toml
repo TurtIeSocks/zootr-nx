@@ -121,3 +121,9 @@ hash = 18015303210027196984
 name = "Fire Temple 3F Flame Maze Pot 1"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[flag]]
+hash = 0x4631d402
+name = "Npc Goron 004 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"

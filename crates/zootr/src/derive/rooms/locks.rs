@@ -1,7 +1,7 @@
 //! The flags a shutter waits on, the rooms that set them, and what
 //! setting each one needs.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ounce_formats::murmur3;
 
@@ -9,7 +9,9 @@ use super::all_of;
 use super::reach::Reach;
 use crate::derive::ALWAYS;
 use crate::gates::{Atom, Expr as GateExpr};
+use crate::known::field;
 use crate::rules::kinds::Kind;
+use crate::warp::Placement;
 
 /// A flag a shutter waits on.
 #[derive(Clone, Default)]
@@ -28,6 +30,9 @@ pub(super) struct Lock {
     pub clears: bool,
     /// What reaches its hit switches where they hang, when a blade doesn't.
     pub reach: Option<Reach>,
+    /// The one room it bars the door from, for a lattice on one side of
+    /// its door (`side_of`): from the other side the door opens.
+    pub side: Option<u32>,
 }
 
 impl Lock {
@@ -40,9 +45,22 @@ impl Lock {
     /// play) holds Link in that room; a flag a switch or torches set, or
     /// a fight elsewhere, holds the door shut both ways.
     pub fn holds(&self, from: u32, to: u32) -> bool {
+        if self.side.is_some_and(|r| r != from) {
+            return false;
+        }
         let elsewhere = self.room.is_some_and(|r| r != from && r != to);
         (!self.setters.is_empty() && (!self.clears || elsewhere)) || self.room == Some(from)
     }
+}
+
+/// The room a door's lattice bars, for one placed on one side of its door
+/// and named for that side: a door that locks Link in carries one each
+/// side, each with the room index of its own side, and only the locked
+/// side's waits on a flag (the Forest Temple's Bow Room).
+pub(super) fn side_of(p: &Placement, rooms_of: &HashMap<u64, u32>) -> Option<u32> {
+    let sides = [field::SWITCH_SHUTTER_MINUS_Z, field::SWITCH_SHUTTER_PLUS_Z];
+    let sided = (p.label.as_deref()).is_some_and(|l| sides.iter().any(|s| s.get() == l));
+    sided.then(|| rooms_of.get(&p.hash?).copied()).flatten()
 }
 
 /// The room a flag's name gives: `..._RoomB_...` is room 1.
@@ -126,7 +144,19 @@ mod tests {
             room: Some(room),
             clears,
             reach: None,
+            side: None,
         }
+    }
+
+    /// A lattice barring the door from room 4 alone lets Link in from 3.
+    #[test]
+    fn a_lattice_on_one_side_bars_only_that_side() {
+        let lattice = Lock {
+            side: Some(4),
+            ..fake_lock(4, false)
+        };
+        assert!(lattice.holds(4, 3), "leaving waits on its flag");
+        assert!(!lattice.holds(3, 4), "entering doesn't");
     }
 
     #[test]

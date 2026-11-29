@@ -4,9 +4,9 @@ name = "Spirit Trial Mirror Room"
 
 [[link]]
 to = 16
-needs = "flag:#cf4f16d6"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
+why = "walk, 2 edges"
 
 [[link]]
 to = 18

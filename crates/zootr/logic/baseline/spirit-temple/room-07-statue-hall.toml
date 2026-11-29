@@ -30,13 +30,13 @@ why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 8083289725046989008 shut
 to = 18
 needs = "flag:#0f91b475"
 via = "jump"
-why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 1326672788871137700 shut until flag #0f91b475; Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
 
 [[link]]
 to = 19
 needs = "flag:#bca3b267"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3697690774822940062 shut until flag #bca3b267; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267; Switch Shutter A 06 11591023251243493679 shut until flag #bca3b267"
+why = "walk, 1 edges; Switch Shutter A 06 3697690774822940062 shut until flag #bca3b267; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267"
 
 [[link]]
 to = 20

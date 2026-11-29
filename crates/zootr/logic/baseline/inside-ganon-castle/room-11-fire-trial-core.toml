@@ -4,21 +4,21 @@ name = "Fire Trial Core"
 
 [[link]]
 to = 10
-needs = "flag:#7a447d5e"
+needs = "always"
 via = "walk"
-why = "walk, 15 edges; Switch Shutter A 02 7136719779249418971 shut until flag #7a447d5e; Inside Ganon Castle Switch Shutter A 01 8540530808124215779 shut until flag #7a447d5e"
+why = "walk, 15 edges"
 
 [[link]]
 to = 10
-needs = "flag:#7a447d5e"
+needs = "always"
 via = "drop"
-why = "drop 0.7 to 3.1 m; Inside Ganon Castle Switch Shutter A 01 8540530808124215779 shut until flag #7a447d5e"
+why = "drop 0.7 to 3.1 m"
 
 [[link]]
 to = 10
-needs = "flag:#7a447d5e"
+needs = "always"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Switch Shutter A 02 6797372654808541300 shut until flag #7a447d5e; Switch Shutter A 02 7136719779249418971 shut until flag #7a447d5e; Inside Ganon Castle Switch Shutter A 01 8540530808124215779 shut until flag #7a447d5e"
+why = "level gap 1.5 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 12505442962093959743

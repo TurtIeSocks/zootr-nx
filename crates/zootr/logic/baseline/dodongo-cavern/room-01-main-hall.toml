@@ -49,15 +49,15 @@ why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = 12
-needs = "flag:#03061f09"
+needs = "always"
 via = "walk"
-why = "walk, 4 edges; Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09"
+why = "walk, 4 edges"
 
 [[link]]
 to = 12
-needs = "flag:#03061f09"
+needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09; Switch Shutter A 06 12320693207838952747 shut until flag #03061f09; on terrain floor no live run has walked"
+why = "level gap 2.0 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]

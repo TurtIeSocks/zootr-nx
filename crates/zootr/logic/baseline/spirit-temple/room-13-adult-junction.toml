@@ -13,19 +13,19 @@ guess = true
 to = 14
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889; Switch Shutter A 06 9942344109721650373 shut until flag #918ed889"
+why = "walk, 2 edges; Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
 
 [[link]]
 to = 14
 needs = "flag:#918ed889"
 via = "jump"
-why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889; Switch Shutter A 06 9942344109721650373 shut until flag #918ed889"
+why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
 
 [[link]]
 to = 15
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 10444923596737803219 shut until flag #918ed889; Switch Shutter A 06 16704575883008333656 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
+why = "walk, 1 edges; Switch Shutter A 06 10444923596737803219 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
 
 [[link]]
 to = 17

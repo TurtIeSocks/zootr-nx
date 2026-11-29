@@ -4,9 +4,9 @@ name = "Lower Lizalfos Room"
 
 [[link]]
 to = 4
-needs = "flag:#dba3c3ef"
+needs = "always"
 via = "walk"
-why = "walk, 7 edges; Dodongo Cave Switch Shutter A 01 5859121431558704523 shut until flag #dba3c3ef; Switch Shutter A 06 6947539486009694291 shut until flag #dba3c3ef"
+why = "walk, 7 edges"
 
 [[link]]
 to = 4

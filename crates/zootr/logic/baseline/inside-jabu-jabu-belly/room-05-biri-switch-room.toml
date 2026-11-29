@@ -22,9 +22,9 @@ why = "door 14229319297368664455; Inside Jabu Jabu Switch Shutter A 02 113414235
 
 [[link]]
 to = 17
-needs = "flag:#73b398db"
+needs = "always"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Inside Jabu Jabu Switch Shutter A 02 5106454608943493741 shut until flag #73b398db; Inside Jabu Jabu Switch Shutter A 02 5407938005132540139 shut until flag #73b398db"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 15983944335296207002

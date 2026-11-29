@@ -67,3 +67,15 @@ name = "Boulder Maze Gold Skulltula"
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.5 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
 guess = true
+
+[[flag]]
+hash = 0x7c6a945f
+name = "Npc Goron 008 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+
+[[flag]]
+hash = 0xa5207b77
+name = "Npc Goron 007 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"

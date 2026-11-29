@@ -38,7 +38,7 @@ use entries::{past_shutters, past_shutters_from};
 use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
-use locks::{Lock, locks_in, room_in_name};
+use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{REACH_MAX, Reach, loose_reach, skulltula_reach, switch_reach};
 use render::{CheckOut, Traced, room_files};
 
@@ -94,10 +94,9 @@ const SHUTTER: &str = "ActorLogicShutter";
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 const WITH: f32 = 1.0;
 /// How far from a blast obstacle a bomb flower still blasts it, flat, in
-/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's entrance
-/// crack has flowers 9.8 and 11.6 m off, its Main Hall's east crack one
-/// 14.9 m off, and both references take the Goron Bracelet at both. A
-/// guess until a live run carries one that far.
+/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's cracks have
+/// flowers 9.8 to 14.9 m off, where both references take the Goron
+/// Bracelet. A guess until a live run carries one that far.
 const FLOWER_CARRY: f32 = 16.0;
 /// How far above or below the obstacle the flower may stand, in m: one
 /// on another floor isn't carried to it.
@@ -343,7 +342,7 @@ pub fn derive(
         // The flag `name` and what sets it: the placements a graph names
         // (`setters`), or else those playing an event. Beating enemies or
         // playing an event clears the setters' room.
-        let lock_of = |name: &str, mut setters: BTreeSet<u64>| -> (Lock, Vec<&Kind>) {
+        let lock_of = |name: &str, mut setters: BTreeSet<u64>, side| -> (Lock, Vec<&Kind>) {
             let played = setters.is_empty();
             if played {
                 let placed = flagmap.played_by(name).into_iter();
@@ -389,16 +388,17 @@ pub fn derive(
                 named,
                 clears: played || foes,
                 reach,
+                side,
             };
             (lock, kinds)
         };
         // Each shutter's flags, and the rooms that set them.
         let gates = shutters.iter().chain(&lifts);
-        for gate in gates.filter(|g| level.placement(g.hash).is_ok()) {
+        for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
             let mut found = BTreeMap::new();
             locks_in(&gate.expr, &mut found);
             for (name, setters) in found {
-                let (lock, kinds) = lock_of(&name, setters);
+                let (lock, kinds) = lock_of(&name, setters, side_of(p, rooms_of));
                 traced.flags.entry(name).or_insert((lock.clone(), kinds));
                 traced.locks.entry(gate.hash).or_default().push(lock);
             }
@@ -805,7 +805,7 @@ pub fn derive(
                     guess = true;
                 }
                 for (name, setters) in found {
-                    let (lock, kinds) = lock_of(&name, setters);
+                    let (lock, kinds) = lock_of(&name, setters, None);
                     write!(why, "; its graph waits on flag #{:08x}", lock.hash()).unwrap();
                     guess |= lock.room.is_none();
                     waits.push(format!("flag:#{:08x}", lock.hash()));

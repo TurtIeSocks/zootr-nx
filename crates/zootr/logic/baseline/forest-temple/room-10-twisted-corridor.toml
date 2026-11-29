@@ -7,3 +7,9 @@ to = 9
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = 11
+needs = "always"
+via = "walk"
+why = "confirmed: through the twisted corridor to the Wallmaster Hall's door"

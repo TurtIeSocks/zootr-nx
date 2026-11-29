@@ -4,9 +4,9 @@ name = "Spike Pit"
 
 [[link]]
 to = 17
-needs = "(flag:#4b9c4e36) and (flag:#a1194afb)"
+needs = "flag:#a1194afb"
 via = "walk"
-why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #4b9c4e36; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #a1194afb; Switch Shutter A 02 11789951689557365618 shut until flag #a1194afb"
+why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #a1194afb; Switch Shutter A 02 11789951689557365618 shut until flag #a1194afb"
 
 [[check]]
 hash = 18099019250896853049

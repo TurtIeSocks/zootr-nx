@@ -96,3 +96,9 @@ name = "Fire Temple 1F Big Lava Room Pot 1"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true
+
+[[flag]]
+hash = 0x963cce38
+name = "Npc Goron 001 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"

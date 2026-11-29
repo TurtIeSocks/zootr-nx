@@ -4,9 +4,9 @@ name = "Water Room"
 
 [[link]]
 to = 5
-needs = "flag:#c90d4ed1"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 5330171711635485670 shut until flag #c90d4ed1; Switch Shutter A 01 15855065730333870421 shut until flag #c90d4ed1"
+why = "walk, 1 edges"
 
 [[link]]
 to = 7

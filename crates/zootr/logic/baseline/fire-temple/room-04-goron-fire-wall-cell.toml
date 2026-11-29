@@ -8,3 +8,9 @@ name = "Fire Temple Upper Small Key Chest"
 needs = "flag:#7defc137"
 why = "0.7 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7defc137"
 guess = true
+
+[[flag]]
+hash = 0x7defc137
+name = "Npc Goron 002 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Step Switch A 01) opens its cage"
