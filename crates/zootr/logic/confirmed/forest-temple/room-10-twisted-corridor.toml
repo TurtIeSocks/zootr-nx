@@ -1,0 +1,25 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 10
+name = "Twisted Corridor"
+
+[[floor]]
+at = "-53.5,124.51,-22.8"
+why = "the corridor from the block room's chained key door to the Wallmaster Hall's door, which no placement numbers"
+evidence = [
+    "game data: one navmesh part runs from the chained key door at -56.5, 124.5, -11.3 (room 9's, by its room index) north to the door at -45.9, 124.5, -58.8 (room 11's), and no placement in it carries a room index",
+    "both references go from the block push room's top through a key door into the twisted hallway, then on to the boss key chest's room",
+]
+
+# The corridor's floor and the strip inside room 11's door are separate
+# navmesh parts with no edge between them: the corridor is a turning
+# actor of its own (Twisted Corridor A 01, room 10 by its index).
+[[link]]
+from = "-53.5,124.51,-22.8"
+to = "-44.9,124.51,-58.3"
+needs = "always"
+via = "walk"
+why = "through the twisted corridor to the Wallmaster Hall's door"
+evidence = [
+    "both references go through the twisted hallway on keys alone, on to the red poe's room (Ship: the twisted hallway to the red poe room on the third key; Archipelago: the bow region on keys, strength and adult, with no shot)",
+    "game data: the corridor's one far door (Door A 01 at -45.9, 124.5, -58.8) is room 11's, and room 11 walks on to the Joelle Poe Room (16), the red poe's",
+]
