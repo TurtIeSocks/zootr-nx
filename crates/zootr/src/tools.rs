@@ -565,7 +565,9 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let block = tools.of(&named(actor::OBJ_MOVABLE_BOX_A_04)).unwrap();
         assert_eq!(block.as_deref(), Some("silver-gauntlets"));
-        let forest = tools.of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04)).unwrap();
+        let forest = tools
+            .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
+            .unwrap();
         assert_eq!(forest, None);
     }
 
