@@ -32,3 +32,9 @@ name = "Gerudo Training Ground Small Key Chest"
 needs = "flag:#a08ebbb9"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #a08ebbb9"
 guess = true
+
+[[flag]]
+hash = 0xa08ebbb9
+name = "Gerudo Training Ground Room04 Spawn Treasure Box"
+needs = "bow"
+why = "confirmed: shoot the turning stone statue's eyes"
