@@ -1,0 +1,47 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 2
+name = "Darunia Door"
+
+# The four pots stand on a ledge at 110 m by the boss door, with no
+# navmesh on it: 5 m over the room's floor at 105 m, and 12 m under the
+# floor above. Derive found no floor within a pot's reach and guessed.
+
+[[check]]
+hash = 15304985273997957319
+name = "Fire Temple 1F Near Boss Pot 1"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 5818975214008540983
+name = "Fire Temple 1F Near Boss Pot 2"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 4888253376140319316
+name = "Fire Temple 1F Near Boss Pot 3"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 15267562180962122590
+name = "Fire Temple 1F Near Boss Pot 4"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
