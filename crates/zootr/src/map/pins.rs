@@ -208,6 +208,22 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
     Ok(out)
 }
 
+/// What Follow shows for Link at height `y` on `map` (in a dungeon, in
+/// `room`): the map whose picture draws it, and his floor where it has floors.
+pub fn followed(
+    floors: &HashMap<String, Floors>,
+    map: &str,
+    room: Option<i32>,
+    y: f32,
+) -> (String, Option<String>) {
+    let map = super::art::drawn(map).to_owned();
+    let floor = (floors.get(&map)).map(|f| match room {
+        Some(room) => f.shown(room, y),
+        None => f.at(y),
+    });
+    (map, floor)
+}
+
 /// Each dungeon's front door on the map outside it.
 pub fn doors(romfs: &Romfs) -> Result<Vec<FrontDoor>> {
     let exits = crate::world::exits(romfs)?;

@@ -156,12 +156,7 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
         let here = dev.here()?;
         let at = dev.link()?;
         let dump = app.state::<Maps>().dump(&app)?;
-        let map = zootr::map::art::drawn(&here.map).to_owned();
-        let floor = match (dump.heights.get(&map), here.room) {
-            (Some(floors), Some(room)) => Some(floors.shown(room, at[1])),
-            (Some(floors), None) => Some(floors.at(at[1])),
-            (None, _) => None,
-        };
+        let (map, floor) = zootr::map::pins::followed(&dump.heights, &here.map, here.room, at[1]);
         Ok(Here { map, at, floor })
     })
     .await

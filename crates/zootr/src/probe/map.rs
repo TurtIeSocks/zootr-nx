@@ -1,5 +1,6 @@
-//! `zootr probe map` and `map-fit`: a map's floor plan, and which capture
-//! camera took its pause-map picture.
+//! `zootr probe map`, `map-fit`, `map-off` and `map-here`: a map's floor
+//! plan, which capture camera took its pause-map picture, what no picture
+//! shows, and what Follow shows.
 
 use std::path::Path;
 
@@ -87,6 +88,14 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
             }
         }
     }
+}
+
+/// What Follow shows for Link at height `y` on `map`, in `room`.
+pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
+    let floors = crate::map::pins::floors(romfs, game)?;
+    let (map, floor) = crate::map::pins::followed(&floors, map, room, y);
+    println!("{map} {}", floor.as_deref().unwrap_or("-"));
+    Ok(())
 }
 
 /// Each map holding dealt checks that no pause map picture shows, with how

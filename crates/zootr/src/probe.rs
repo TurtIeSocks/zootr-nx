@@ -428,10 +428,20 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
-    /// How well each pause-map area's picture fits its map at the game's
-    /// capture camera (1 is perfect), each age.
     /// Each map holding dealt checks that no pause map picture shows.
     MapOff,
+    /// What the map's Follow shows for Link at height `y` on `map`: the map
+    /// whose picture draws it, and his floor (`zootr dev here` gives each).
+    MapHere {
+        map: String,
+        #[arg(allow_negative_numbers = true)]
+        y: f32,
+        /// The dungeon room he stands in.
+        #[arg(long)]
+        room: Option<i32>,
+    },
+    /// How well each pause-map area's picture fits its map at the game's
+    /// capture camera (1 is perfect), each age.
     MapFit {
         /// One menu area, like the Banc folder's name.
         area: Option<String>,
@@ -633,6 +643,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         }
         Probe::Map { map } => map::map(romfs, game, &map),
         Probe::MapOff => map::off(romfs, game),
+        Probe::MapHere { map, y, room } => map::here(romfs, game, &map, room, y),
         Probe::MapFit { area, out } => map::fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
