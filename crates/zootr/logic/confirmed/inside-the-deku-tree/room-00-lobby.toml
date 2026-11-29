@@ -20,3 +20,14 @@ why = "derive's running jump from the lobby to the compass room, never found liv
 evidence = [
     "the maintainer's call 2026-11-24: the walk already reaches the compass room",
 ]
+
+# The walk into the room covers it, so logic loses nothing.
+[[link]]
+to = 1
+needs = "never"
+via = "hover"
+why = "derive's Hover Boots hop from the lobby ledge lands on a dead-end strip outside the room's south wall, not in the room"
+evidence = [
+    "playtest 2026-11-29, a slot: adult Link ran from -13.0, 109.4, 15.6 along the strip to -23.6, 109.4, 15.1, with the boots and without them, and stopped at a closed door and an air wall",
+    "the strip is terrain floor the navmesh leaves out, so derive read a 4 m gap there",
+]
