@@ -47,8 +47,6 @@ pub(crate) struct MapState {
     /// The ways from each map into another.
     links: Vec<Link>,
     pins: Vec<Pin>,
-    /// The checks the map leaves out (`pins::LEFT_OUT`), by hash.
-    left_out: Vec<String>,
 }
 
 /// What a dump gives the map, read once.
@@ -112,10 +110,7 @@ impl Maps {
             Some(id) => self.pins(id, &history)?.to_vec(),
             None => vec![],
         };
-        let left_out = (pins.iter())
-            .filter(|p| pins::LEFT_OUT.contains(&p.map.as_str()))
-            .map(|p| p.hash.to_string())
-            .collect();
+        // A map with no drawing keeps no pins: its checks list off the map.
         pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
         Ok(MapState {
             id,
@@ -124,7 +119,6 @@ impl Maps {
             doors: dump.doors.clone(),
             links: dump.links.clone(),
             pins,
-            left_out,
         })
     }
 
