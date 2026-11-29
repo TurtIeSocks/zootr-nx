@@ -97,6 +97,19 @@ pub(super) enum LogicCommand {
         /// One dungeon, by its id (`deku-tree`).
         dungeon: Option<String>,
     },
+    /// Which of a dungeon's checks each age reaches from its entrance with
+    /// each item set, its rooms live and every key held, never leaving
+    /// the dungeon: one JSON line per set. What a comparison with another
+    /// randomizer's logic reads.
+    Sample {
+        /// The dungeon, by its id (`deku-tree`).
+        dungeon: String,
+        /// A JSON file: a list of item sets, each a list of `item:` words
+        /// (`bomb-bag`), a word repeated for each copy.
+        sets: PathBuf,
+        #[command(flatten)]
+        new_game: Box<super::args::NewGame>,
+    },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,

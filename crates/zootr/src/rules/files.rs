@@ -268,8 +268,7 @@ impl Book {
     }
 
     /// The book with the dungeon in `folder` live, as if it were in
-    /// [`rooms::LIVE`].
-    #[cfg(test)]
+    /// [`rooms::LIVE`]: what `logic sample` reads.
     pub(crate) fn with_live(mut self, folder: &str) -> Self {
         for room in self
             .rooms

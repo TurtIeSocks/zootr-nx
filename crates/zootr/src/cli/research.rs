@@ -216,6 +216,62 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     Ok(())
 }
 
+/// `zootr logic sample`: for each item set, the dungeon's checks each age
+/// reaches from its entrance, rooms live and every key held, as a JSON
+/// line. The first line names each check: its room file's name and its
+/// Archipelago name.
+pub(super) fn logic_sample(romfs: &Romfs, new_game: &NewGame, id: &str, sets: &Path) -> Result<()> {
+    let new_game = new_game.resolve()?;
+    let dungeon = dungeon_of(id)?;
+    let node = dungeon.node.get();
+    let book = rules::Book::load()?.with_live(&rules::rooms::folder(node));
+    let mut every = checks::all(romfs)?;
+    every.extend(crate::pickups::every(romfs)?);
+    let world = logic::World::build(romfs, &book, &rules::Ctx::new(&new_game), &every)?;
+    let rooms: HashMap<u64, &str> = (book.rooms.iter())
+        .filter(|r| r.node == node)
+        .flat_map(|r| r.file.check.iter().map(|c| (c.hash, c.name.as_str())))
+        .collect();
+    let mut ap = HashMap::new();
+    for c in every.iter().filter(|c| rooms.contains_key(&c.hash)) {
+        // Named one at a time: one Archipelago can't name fails only itself.
+        let name = crate::ap::names::locations(romfs, std::slice::from_ref(c));
+        ap.extend(name.ok().and_then(|mut n| n.pop_first()));
+    }
+    let names: serde_json::Map<String, serde_json::Value> = (rooms.iter())
+        .map(|(h, n)| (h.to_string(), serde_json::json!({"name": n, "ap": ap.get(h)})))
+        .collect();
+    println!("{}", serde_json::Value::Object(names));
+    let boss = dungeon.boss.map(|b| b.get());
+    let inside = |i: usize| {
+        let n = world.places[i].0.as_str();
+        n == node || n.strip_prefix(node).is_some_and(|r| r.starts_with('#')) || Some(n) == boss
+    };
+    let sets: Vec<Vec<String>> = serde_json::from_str(&std::fs::read_to_string(sets)?)?;
+    for set in sets {
+        let mut have = fill::start(&new_game);
+        keys::SINGLES.iter().for_each(|k| (0..9).for_each(|_| have.add(k)));
+        for word in &set {
+            let (_, actor) = (rules::vocab::ITEMS.iter())
+                .find(|(w, _)| w == word)
+                .with_context(|| format!("no item word `{word}`"))?;
+            have.add(actor.get());
+        }
+        let mut line = serde_json::Map::new();
+        for era in [crate::world::Era::Child, crate::world::Era::Adult] {
+            let from = world.places.iter().position(|p| p.0 == node && p.1 == era);
+            let reached = from.map_or_else(HashSet::new, |from| {
+                world.play_in(from, &inside, &have, &HashMap::new()).reached
+            });
+            let mut got: Vec<u64> = reached.into_iter().filter(|h| rooms.contains_key(h)).collect();
+            got.sort_unstable();
+            line.insert(era.to_string(), serde_json::json!(got));
+        }
+        println!("{}", serde_json::Value::Object(line));
+    }
+    Ok(())
+}
+
 pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand) -> Result<()> {
     match cmd {
         LogicCommand::Explain {
@@ -257,6 +313,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             anyhow::ensure!(!audits.is_empty(), "no room files for that dungeon yet");
             audits.iter().for_each(|a| print!("{a}"));
         }
+        LogicCommand::Sample { .. } => unreachable!("`zootr logic` runs `sample` with its settings"),
         LogicCommand::QuestGates => {
             let (graph, book) = (
                 crate::flagmap::Graph::build(romfs)?,
