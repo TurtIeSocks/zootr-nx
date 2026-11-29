@@ -1,0 +1,12 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 24
+name = "Bongo Bongo Room"
+
+[[check]]
+hash = 17599164808183510748
+name = "Heart container"
+needs = "lens and adult-sword and (bow or hookshot)"
+why = "beating Bongo Bongo drops it: the Lens to see him, the Bow or Hookshot to stun his hands, a sword"
+evidence = [
+    "both references: Archipelago (Kokiri Sword or is_adult) and (Hookshot or Bow or Slingshot) and Lens; Ship CanKillEnemy(RE_BONGO_BONGO); docs/research/ship-boss-logic.md row: lens and sword and (hookshot or bow or slingshot), adult only",
+]
