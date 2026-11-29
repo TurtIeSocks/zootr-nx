@@ -13,6 +13,9 @@ import { MapTab } from "@/map/map-tab";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
+/** Link's age in the mocked game. */
+const game = vi.hoisted(() => ({ child: true }));
+
 vi.mock("@/bindings", () => ({
   commands: {
     mapState: () => Promise.resolve({ status: "ok", data: state() }),
@@ -20,7 +23,13 @@ vi.mock("@/bindings", () => ({
     mapHere: () =>
       Promise.resolve({
         status: "ok",
-        data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1", yaw: 0 },
+        data: {
+          map: "FakeKeep",
+          at: [5, 0, 7],
+          floor: "B1",
+          yaw: 0,
+          child: game.child,
+        },
       }),
     mapUnseen: () =>
       Promise.resolve({
@@ -40,6 +49,8 @@ afterEach(() => {
   cleanup();
   useUi.setPath("checks.filter", "all");
   useUi.setPath("mapReveal", "all");
+  useUi.setPath("mapAuto", true);
+  game.child = true;
 });
 
 /** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
@@ -244,6 +255,29 @@ test("ages show in a dungeon too, and an area's missing age can't be picked", as
   expect(
     ages().getByRole("button", { name: "Adult" }).hasAttribute("disabled"),
   ).toBe(false);
+});
+
+test("Auto shows Link's age with Follow off, until an age is picked", async () => {
+  game.child = false;
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [row("1", "Fake Field", "Near")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  const ages = within(screen.getByRole("group", { name: "Age" }));
+  const pressed = (name: string) =>
+    ages.getByRole("button", { name }).getAttribute("aria-pressed");
+  expect(pressed("Auto")).toBe("true");
+  // An adult Link: the child-only field leaves the world map.
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Fake Field" })).toBeNull(),
+  );
+  fireEvent.click(ages.getByRole("button", { name: "Child" }));
+  await screen.findByRole("button", { name: "Fake Field" });
+  expect(useUi.getPath("mapAuto")).toBe(false);
+  expect(pressed("Child")).toBe("true");
 });
 
 test("a place on the world map names itself in a tooltip", async () => {

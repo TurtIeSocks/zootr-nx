@@ -805,6 +805,8 @@ export type Here = {
 	floor: string | null,
 	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
 	yaw: number | null,
+	/**  Whether he's a child: a dungeon's map is both ages'. */
+	child: boolean,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */

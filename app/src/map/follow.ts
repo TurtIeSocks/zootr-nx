@@ -10,14 +10,22 @@ import {
   xz,
 } from "@/map/levels";
 
+/** Link's age as a level's: 0 a child, 1 an adult. */
+export const ageOf = (here: Here): 0 | 1 => (here.child ? 0 : 1);
+
 /** Where Link is, as a level: his map's area (by his spot where areas share
- * a map), its age, and his floor. Null when no area shows his map. */
+ * a map), its age (his own where both ages share the map, as a dungeon's
+ * do), and his floor. Null when no area shows his map. */
 export function levelOf(state: MapState, here: Here): Level | null {
-  const found = state.areas.flatMap((a) =>
-    ([0, 1] as const)
-      .filter((age) => a.maps[age] === here.map)
-      .map((age) => ({ a, age })),
-  );
+  const found = state.areas
+    .flatMap((a) =>
+      ([0, 1] as const)
+        .filter((age) => a.maps[age] === here.map)
+        .map((age) => ({ a, age })),
+    )
+    .sort(
+      (p, q) => Number(q.age === ageOf(here)) - Number(p.age === ageOf(here)),
+    );
   const at = xz(here);
   const pick =
     found.find(({ a }) => a.frame && inside(a.frame as Box, ...at)) ?? found[0];
