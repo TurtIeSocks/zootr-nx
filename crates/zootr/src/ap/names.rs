@@ -629,6 +629,29 @@ mod tests {
     }
 
     #[test]
+    fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
+        needs_names!();
+        let n = keys::dungeon_in(flag::FOREST_TEMPLE.get()).unwrap();
+        let (ring, boss) = (key_tints::ring(n), key_tints::boss(n));
+        let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
+        assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
+        assert_eq!(
+            dealt(&ring, DungeonKeys::Singles),
+            "Forest Temple Small Key"
+        );
+        assert_eq!(item(&ring, false).unwrap(), "Forest Temple Small Key");
+        // A boss key goes by one name either way.
+        assert_eq!(ring_name(&boss), None);
+        assert_eq!(dealt(&boss, DungeonKeys::Rings), "Forest Temple Boss Key");
+        let fortress = key_tints::fortress();
+        assert_eq!(
+            item(&fortress, false).unwrap(),
+            "Gerudo's Fortress Small Key"
+        );
+        assert_eq!(ring_name(&fortress), Some("Gerudo's Fortress Key Ring"));
+    }
+
+    #[test]
     fn the_running_man_s_purple_rupee_is_a_chest_s_to_ap() {
         let race = item(actor::OBJ_RUPEE_PURPLE, false).unwrap();
         assert_eq!(race, item(actor::T_BOX_RUPEE_PURPLE, false).unwrap());

@@ -119,6 +119,18 @@ mod tests {
     }
 
     #[test]
+    fn a_ring_copy_s_ring_id_is_its_own_and_finds_it() {
+        let mut ids = Ids::default();
+        let (id, ring) = (ids.item("Item_FakeRing"), ids.ring("Item_FakeRing"));
+        assert_ne!(id, ring);
+        let actors = ids.actors(["Item_FakeRing"]);
+        assert_eq!(
+            (actors[&id], actors[&ring]),
+            ("Item_FakeRing", "Item_FakeRing")
+        );
+    }
+
+    #[test]
     fn a_retired_key_keeps_its_id_from_the_next() {
         let mut ids = Ids::default();
         ids.location(1);
