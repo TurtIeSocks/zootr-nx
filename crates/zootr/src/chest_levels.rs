@@ -359,7 +359,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();
-        twins.write(&romfs, &mut rewrites).unwrap();
+        twins.write_moved(&romfs, &mut rewrites).unwrap();
         levels.give(&romfs, &flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];
@@ -383,7 +383,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();
-        twins.write(&romfs, &mut rewrites).unwrap();
+        twins.write_moved(&romfs, &mut rewrites).unwrap();
         levels.give(&romfs, &flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];

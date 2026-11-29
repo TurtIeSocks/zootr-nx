@@ -392,7 +392,7 @@ pub(crate) fn running(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)
 }
 
 /// An event of a template flow, kept to build copies of.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct Model {
     pub actor: Actor,
     pub name: &'static str,
@@ -631,7 +631,13 @@ pub fn render(flow: &Flowchart) -> String {
             true => String::new(),
             false => format!(" (calls {})", calls.join(" ")),
         };
-        writeln!(out, "entry {} -> {}{calls}", ep.name, next(&ep.main)).unwrap();
+        let vars: Vec<&str> = ep.vars.iter().map(|(n, _)| n.as_str()).collect();
+        let vars = match vars.is_empty() {
+            true => String::new(),
+            false => format!("({})", vars.join(" ")),
+        };
+        let main = next(&ep.main);
+        writeln!(out, "entry {}{vars} -> {main}{calls}", ep.name).unwrap();
     }
     for (i, e) in flow.events.iter().enumerate() {
         let line = match &e.kind {

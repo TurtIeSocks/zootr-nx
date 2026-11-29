@@ -29,14 +29,21 @@ pub enum Size {
     Boss,
 }
 
-const SIZES: [Size; 3] = [Size::Small, Size::Big, Size::Boss];
+impl Size {
+    pub const ALL: [Size; 3] = [Size::Small, Size::Big, Size::Boss];
+}
+
+/// The plain chest of `size`, not `_NoBake`.
+pub fn plain(size: Size) -> &'static Name {
+    FAMILIES[0][size as usize]
+}
 
 /// Chest `gyaml`'s family and size, when it comes in more than one size.
 fn family_of(gyaml: &str) -> Option<(usize, Size)> {
     let gyaml = &*crate::chest_looks::host(gyaml);
     FAMILIES.iter().enumerate().find_map(|(f, family)| {
         let at = family.iter().position(|g| *g == gyaml)?;
-        Some((f, SIZES[at]))
+        Some((f, Size::ALL[at]))
     })
 }
 
