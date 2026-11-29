@@ -21,11 +21,12 @@ const MENU: &str = "MapMenuInfo.game__ui__MapMenuInfo.";
 /// The archive holding the world map picture, and its name.
 const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
 pub const WORLD: &str = "MapTexWorldAll_00";
-/// The pause map's mark for Link (an arrow pointing up) and its shadow, in
-/// the world map's archive, each with the name the bake writes it as.
-const LINK_MARK: [(&str, &str); 2] = [("MapIconPlayer_01", "link"), (LINK_SHADOW, "link_shadow")];
-/// The arrow's shadow: a mask, opaque, its darkness in the red channel.
+/// The pause map's shadow for its arrow marking Link, in the world map's
+/// archive: a mask, opaque, its darkness in the red channel. The app draws
+/// the arrow itself, in a colour the player picks.
 const LINK_SHADOW: &str = "MapIconPlayerSh_00";
+/// What the bake writes the shadow as.
+const LINK_SHADOW_FILE: &str = "link_shadow";
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
 /// A dungeon floor's room mask, which the map doesn't draw (and whose
@@ -33,7 +34,7 @@ const MINI: &str = "Mini_";
 const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written. A new name
 /// each time the bake writes more, so an older folder bakes again.
-const DONE: &str = "done.4";
+const DONE: &str = "done.5";
 
 /// A pause map's top-down camera: what it looks at on the ground and how
 /// much of the world its picture spans top to bottom, in m.
@@ -309,16 +310,17 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
         let world = path.contains(WORLD_ARCHIVE);
         // A picture's name becomes a file name, so it must be a plain one.
         let wanted = |n: &str| match world {
-            true => n == WORLD || LINK_MARK.iter().any(|(m, _)| *m == n),
+            true => n == WORLD || n == LINK_SHADOW,
             false => !n.starts_with(MINI) && !n.ends_with(ALPHA) && nup_format::safe(n),
         };
         for mut t in ounce_formats::textures_named(data, wanted)? {
-            if t.name == LINK_SHADOW {
-                shade(&mut t.rgba);
-            }
-            let name = (LINK_MARK.iter())
-                .find(|(m, _)| *m == t.name)
-                .map_or(t.name.as_str(), |(_, file)| file);
+            let name = match t.name == LINK_SHADOW {
+                true => {
+                    shade(&mut t.rgba);
+                    LINK_SHADOW_FILE
+                }
+                false => t.name.as_str(),
+            };
             fs::write(dir.join(format!("{name}.png")), crate::sprites::png(&t)?)?;
         }
         Ok(())

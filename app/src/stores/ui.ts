@@ -65,6 +65,9 @@ export interface DevStars {
 export type ActorSort = "az" | "near";
 
 /** View state, kept in `ui.json` across tabs and restarts. */
+/** Link's arrow on the pause map: its red. */
+export const LINK_RED = "#c62828";
+
 export interface Ui {
   /** The view showing. */
   tab: Tab | "Settings";
@@ -95,6 +98,8 @@ export interface Ui {
   /** The map pop out's own filter (the Map tab shares the Checks tab's),
    * and the age an area opens at. */
   map: { filter: Filter; age: 0 | 1 };
+  /** The colour of Link's arrow on the map, in every window. */
+  linkArrow: string;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -194,6 +199,7 @@ const INITIAL: Ui = {
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", spoilers: false },
   map: { filter: "all", age: 0 },
+  linkArrow: LINK_RED,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
@@ -230,7 +236,7 @@ const INITIAL: Ui = {
 };
 
 /** Keys the main window sets for every window. */
-const SHARED = ["theme"] as const satisfies (keyof Ui)[];
+const SHARED = ["theme", "linkArrow"] as const satisfies (keyof Ui)[];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
 type Upgrade = (saved: Record<string, unknown>) => Record<string, unknown>;

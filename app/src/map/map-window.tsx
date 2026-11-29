@@ -3,6 +3,7 @@ import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { FILTERS, keeps } from "@/checks/rows";
 import { Segmented } from "@/components/ui/segmented";
+import { ArrowColor } from "@/map/arrow-color";
 import { MapView } from "@/map/map-view";
 import { useFollow } from "@/map/use-follow";
 import { init as initChecks, useChecks } from "@/stores/checks";
@@ -43,7 +44,12 @@ export function MapWindow() {
         link={follow.link}
         following={follow.following}
         onMove={follow.moved}
-        overlay={follow.button}
+        overlay={
+          <>
+            {follow.button}
+            <ArrowColor />
+          </>
+        }
         extra={
           <Segmented
             options={FILTERS}

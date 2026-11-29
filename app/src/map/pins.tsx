@@ -56,46 +56,43 @@ export function CheckPin({ row, x, z, r, picked, onPick }: CheckPinProps) {
 interface LinkMarkProps {
   x: number;
   z: number;
+  /** Half the arrow's length. */
   r: number;
   /** Which way Link faces, in radians: toward `(sin, cos)` in `(x, z)`. */
   yaw: number;
+  color: string;
 }
 
-/** Where Link stands and which way he faces: the pause map's own arrow,
- * or with game art off, an arrow drawn in the primary colour. */
-export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
-  const [art, setArt] = useState(true);
+/** Where Link stands and which way he faces: an arrow in `color` with a
+ * cream rim, as the pause map draws him, over the game's own shadow when
+ * its art is on. */
+export function LinkMark({ x, z, r, yaw, color }: LinkMarkProps) {
+  const [shadow, setShadow] = useState(true);
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).
   const turn = 180 - (yaw * 180) / Math.PI;
-  // The arrow fills the middle two fifths of its picture.
-  const size = r * 6;
-  const box = { x: x - size / 2, y: z - size / 2, width: size, height: size };
+  // The shadow's arrow fills the middle two fifths of its picture.
+  const size = r * 5;
   return (
     <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
       <title>Link</title>
-      {art ? (
-        <>
-          <image
-            href={schemeUrl("zootr-map", "link_shadow.png")}
-            {...box}
-            onError={() => setArt(false)}
-          />
-          <image
-            href={schemeUrl("zootr-map", "link.png")}
-            {...box}
-            onError={() => setArt(false)}
-          />
-        </>
-      ) : (
-        <path
-          d={`M ${x} ${z - r} L ${x + r * 0.7} ${z + r * 0.7} L ${x} ${z + r * 0.35} L ${x - r * 0.7} ${z + r * 0.7} Z`}
-          fill="var(--color-primary)"
-          stroke="var(--color-surface)"
-          strokeWidth={r * 0.15}
-          strokeLinejoin="round"
+      {shadow && (
+        <image
+          href={schemeUrl("zootr-map", "link_shadow.png")}
+          x={x - size / 2}
+          y={z - size / 2}
+          width={size}
+          height={size}
+          onError={() => setShadow(false)}
         />
       )}
+      <path
+        d={`M ${x} ${z - r} L ${x + r * 0.7} ${z + r * 0.75} L ${x} ${z + r * 0.4} L ${x - r * 0.7} ${z + r * 0.75} Z`}
+        fill={color}
+        stroke="#fff3dc"
+        strokeWidth={r * 0.16}
+        strokeLinejoin="round"
+      />
     </g>
   );
 }

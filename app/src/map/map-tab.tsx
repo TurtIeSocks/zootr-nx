@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
+import { ArrowColor } from "@/map/arrow-color";
 import { offMap } from "@/map/levels";
 import { MapView, OffMap } from "@/map/map-view";
 import { useFollow } from "@/map/use-follow";
@@ -87,7 +88,12 @@ function Loaded() {
           link={follow.link}
           following={follow.following}
           onMove={follow.moved}
-          overlay={follow.button}
+          overlay={
+            <>
+              {follow.button}
+              <ArrowColor />
+            </>
+          }
         />
         <OffMap rows={offMap(state, rows)} picked={picked} onPick={pick} />
       </div>

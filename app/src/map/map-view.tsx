@@ -18,6 +18,7 @@ import {
   xz,
 } from "@/map/levels";
 import { Badge, CheckPin, LinkMark } from "@/map/pins";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapView}. */
 interface MapViewProps {
@@ -83,6 +84,7 @@ function Drawing({
   following,
   onMove,
 }: MapViewProps) {
+  const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
   const { box, setBox, svg, handlers } = useZoom(whole, onMove);
@@ -228,7 +230,8 @@ function Drawing({
             x={link.x}
             z={link.z}
             yaw={link.yaw}
-            r={r * (area ? 0.8 : 1.2)}
+            r={r * (area ? 1.8 : 2.4)}
+            color={arrow}
           />
         )}
       </svg>
