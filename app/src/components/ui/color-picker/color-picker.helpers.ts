@@ -32,39 +32,15 @@ export function parseHex(
   if (!match) return null;
   const body = match[1];
   const read = (hex: string) => parseInt(hex, 16) / 255;
-  if (body.length === 3) {
-    return {
-      r: read(body.charAt(0).repeat(2)),
-      g: read(body.charAt(1).repeat(2)),
-      b: read(body.charAt(2).repeat(2)),
-      a: 1,
-    };
-  }
-  if (body.length === 4) {
-    return {
-      r: read(body.charAt(0).repeat(2)),
-      g: read(body.charAt(1).repeat(2)),
-      b: read(body.charAt(2).repeat(2)),
-      a: read(body.charAt(3).repeat(2)),
-    };
-  }
-  if (body.length === 6) {
-    return {
-      r: read(body.slice(0, 2)),
-      g: read(body.slice(2, 4)),
-      b: read(body.slice(4, 6)),
-      a: 1,
-    };
-  }
-  if (body.length === 8) {
-    return {
-      r: read(body.slice(0, 2)),
-      g: read(body.slice(2, 4)),
-      b: read(body.slice(4, 6)),
-      a: read(body.slice(6, 8)),
-    };
-  }
-  return null;
+  // #rgb and #rgba double each digit, reading as #rrggbb and #rrggbbaa.
+  const full = body.length <= 4 ? body.replace(/./g, "$&$&") : body;
+  if (full.length !== 6 && full.length !== 8) return null;
+  return {
+    r: read(full.slice(0, 2)),
+    g: read(full.slice(2, 4)),
+    b: read(full.slice(4, 6)),
+    a: full.length === 8 ? read(full.slice(6, 8)) : 1,
+  };
 }
 
 export function parseRgb(
