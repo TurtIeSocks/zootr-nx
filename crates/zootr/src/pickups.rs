@@ -29,7 +29,7 @@ pub mod groups;
 mod moves;
 pub mod nodes;
 pub mod seats;
-mod shared;
+pub(crate) mod shared;
 mod stale;
 pub mod steps;
 pub mod taken;
@@ -256,6 +256,17 @@ pub const LOOSE: Kind = Kind {
     named: None,
 };
 
+/// The silver rupees a puzzle's counter links, each check a copy at its
+/// rupee's spot (`crate::silver`), holding its puzzle's rupee copy. The
+/// silver rupees setting deals them.
+pub const SILVER: Kind = Kind {
+    actors: &[actor::OBJ_RUPEE_TOKEN_SILVER],
+    item: None,
+    field: GYAML,
+    needs: None,
+    named: None,
+};
+
 /// The holders Link breaks for what they drop.
 const BREAKABLE: [&Kind; 4] = [&POTS, &CRATES, &ROCKS, &GRASS];
 
@@ -267,7 +278,10 @@ fn any_holds(kinds: &[&Kind], holder: &str) -> bool {
 /// Whether the sweep takes what `holder` holds by walking up to it: a
 /// pickup lying in the open, which A takes, or one of [`BREAKABLE`].
 pub fn within_reach(holder: &str) -> bool {
-    any_holds(&[&FREESTANDING, &BOSS_HEARTS, &LOOSE_KEYS, &LOOSE], holder) || broken(holder)
+    any_holds(
+        &[&FREESTANDING, &BOSS_HEARTS, &LOOSE_KEYS, &LOOSE, &SILVER],
+        holder,
+    ) || broken(holder)
 }
 
 /// Whether `holder` is broken for what it drops: a pot, crate, rock or
@@ -276,7 +290,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 17] = [
+const KINDS: [&Kind; 18] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -294,6 +308,7 @@ const KINDS: [&Kind; 17] = [
     &BOULDERS,
     &RED_BOULDERS,
     &SILVER_ROCKS,
+    &SILVER,
 ];
 
 /// What a thief's key check is held by, in the spoiler.
@@ -389,9 +404,15 @@ fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
         .collect();
     for (file, doc) in load_bancs(romfs, files) {
         let doc = doc?;
-        for actor in actors(&doc.root)? {
+        let list = actors(&doc.root)?;
+        let linked = crate::silver::linked(list)?;
+        for actor in list {
             for (kind, checks) in KINDS.iter().zip(&mut out) {
-                checks.extend(kind.check_of(actor, &file)?);
+                let check = kind.check_of(actor, &file)?;
+                checks.extend(match *kind == &SILVER {
+                    true => check.and_then(|c| crate::silver::spot_check(c, &linked)),
+                    false => check,
+                });
             }
         }
     }
@@ -416,6 +437,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.grass, &GRASS),
         (new_game.hives, &HIVES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
+        (new_game.silver_rupees.moved(), &SILVER),
         // Always, so logic counts them: with vanilla keys they stay put
         // like the key chests.
         (true, &LOOSE_KEYS),

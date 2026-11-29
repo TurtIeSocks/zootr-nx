@@ -123,6 +123,7 @@ mod sheik_crater;
 mod shops;
 mod shows;
 mod shuffle;
+mod silver;
 pub mod spawn;
 pub mod sprites;
 mod standins;

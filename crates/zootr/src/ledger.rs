@@ -28,12 +28,12 @@ pub const SCHEMA: u32 = 1;
 /// and the `accounting` test fails one that adds debt.
 pub const BASELINE: Debt = Debt {
     refused: 6,
-    left_out: 323,
+    left_out: 238,
 };
 
 /// Placements `left_out` calls no holder that aren't breakables, by
 /// holder, and why.
-const NOT_HOLDERS: [(&Name, Why); 23] = [
+const NOT_HOLDERS: [(&Name, Why); 22] = [
     // Furniture in the Iron Knuckle rooms, a tree and a cow bone.
     (actor::OBJ_IRON_KNUCKLE_PILLAR_A_01, Why::Scenery),
     (actor::OBJ_IRON_KNUCKLE_CHAIR_A_02, Why::Scenery),
@@ -50,9 +50,6 @@ const NOT_HOLDERS: [(&Name, Why); 23] = [
     // The boss rush's copies of the pots before Ganondorf, in Ganon's
     // Castle and the Dream World's stage: only the rush places them.
     (actor::OBJ_POT_A_06_DREAM, Why::Maintainer),
-    // Silver rupees, obstacles a room counts until its door opens: their
-    // own spec is next (EIE row 19).
-    (actor::OBJ_RUPEE_TOKEN_SILVER, Why::Eie { eie: 19 }),
     // What Link catches in a bottle, fairies and Blue Fire: the loose
     // items spec's second phase (EIE row 20).
     (actor::OBJ_FAIRY, Why::Eie { eie: 20 }),
@@ -217,8 +214,8 @@ impl Debt {
     }
 }
 
-/// Every shuffle on: each toggle the Shuffles panel shows,
-/// and the dungeon keys moved.
+/// Every shuffle on: each toggle the Shuffles panel shows, and the
+/// dungeon keys and silver rupees moved.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (settings::schema().into_iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
@@ -226,6 +223,7 @@ pub fn every_shuffle() -> Settings {
         .collect();
     out.insert(settings::KEYS.into(), "singles".into());
     out.insert(settings::FORTRESS_KEYS.into(), "singles".into());
+    out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
     out
 }
 
@@ -571,11 +569,16 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
     out.extend(pickups::SILVER_ROCKS.checks(romfs)?);
     let placed: BTreeSet<u64> = out.iter().map(|c| c.hash).collect();
     let pickups = placed_pickups(romfs)?;
+    // A silver rupee's check is the copy at its spot (silver rupees spec).
+    let silver: BTreeMap<u64, u64> = (crate::silver::spots(romfs)?.into_iter())
+        .map(|(_, rupee, spot)| (rupee, spot))
+        .collect();
     for (file, doc) in load_bancs(romfs, banc_files(romfs)?) {
         let doc = doc?;
         for actor in actors(&doc.root)? {
             let holder = str_field(actor, GYAML).unwrap_or_default();
             let hash = hash_of(actor).context("actor without Hash")?;
+            let hash = silver.get(&hash).copied().unwrap_or(hash);
             let holds = breakable.contains(holder) || pickups.contains(holder);
             if holds && !placed.contains(&hash) {
                 out.push(ItemCheck {

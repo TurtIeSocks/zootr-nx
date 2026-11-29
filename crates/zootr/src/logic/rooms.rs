@@ -85,12 +85,22 @@ impl RoomPlaces {
 
     /// Where an exit from `from` to `to`'s spot `start` leaves from.
     pub fn leave(&self, from: &str, to: &str, start: &str) -> Result<String> {
-        let Some(d) = self.dungeons.get(from) else {
+        if !self.dungeons.contains_key(from) {
             return Ok(from.to_owned());
-        };
-        let room = d.exits.get(&spot(to, start));
+        }
+        let room = self.exit_room(from, to, start);
         let room = room.with_context(|| format!("the exit from {from} to {to} is in no room"))?;
-        Ok(self.node(from, *room))
+        Ok(self.node(from, room))
+    }
+
+    /// The room of a live dungeon `from` an exit to `to`'s spot `start`
+    /// leaves from, as its room file places it.
+    pub fn exit_room(&self, from: &str, to: &str, start: &str) -> Option<u32> {
+        self.dungeons
+            .get(from)?
+            .exits
+            .get(&spot(to, start))
+            .copied()
     }
 
     /// Where an exit to `to`'s spot `start` lands.

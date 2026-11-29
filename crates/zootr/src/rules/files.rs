@@ -487,6 +487,7 @@ mod tests {
         built.insert(crate::key_rooms::FILE.into());
         built.insert(crate::nav::limits::FILE.into());
         built.insert(crate::derive::rooms::NAMES_FILE.into());
+        built.insert(crate::silver::FILE.into());
         assert_eq!(on_disk, built);
     }
 }

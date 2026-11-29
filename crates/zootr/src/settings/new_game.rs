@@ -58,6 +58,8 @@ pub struct NewGame {
     /// Where the thieves' keys are. Unless vanilla, the keys they carry
     /// are checks.
     pub fortress_keys: FortressKeys,
+    /// Where the silver rupees are. Unless vanilla, their spots are checks.
+    pub silver_rupees: SilverRupees,
     /// How the fortress carpenters start.
     pub gerudo_fortress: GerudoFortress,
     /// How much junk becomes ice traps.
@@ -251,6 +253,7 @@ impl NewGame {
             cows: on(COWS),
             keys,
             fortress_keys,
+            silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
             gerudo_fortress,
             dungeon_entrances,
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
@@ -540,6 +543,7 @@ mod tests {
                 cows: false,
                 keys: DungeonKeys::Vanilla,
                 fortress_keys: FortressKeys::Vanilla,
+                silver_rupees: SilverRupees::Vanilla,
                 gerudo_fortress: GerudoFortress::Normal,
                 ice_traps: IceTraps::Off,
                 dungeon_entrances: DungeonEntrances::Off,

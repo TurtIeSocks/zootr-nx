@@ -127,8 +127,19 @@ impl Tables {
 
     /// `name`'s row shows `model`, a copy of `like`'s model.
     pub(crate) fn show(&mut self, name: &str, like: &str, model: &str) -> Result<()> {
+        self.show_at(name, like, model, model)
+    }
+
+    /// [`Self::show`], naming `fmdb` in model project `project`.
+    pub(crate) fn show_at(
+        &mut self,
+        name: &str,
+        like: &str,
+        project: &str,
+        fmdb: &str,
+    ) -> Result<()> {
         self.take(name, like, &MODEL_FIELDS[1..])?;
-        self.point(name, model)
+        self.point_at(name, project, fmdb)
     }
 
     /// `name`'s row names `model`, its own fields otherwise kept.

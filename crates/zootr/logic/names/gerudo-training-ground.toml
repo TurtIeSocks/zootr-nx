@@ -54,3 +54,33 @@
 5329807728555596183 = "Gerudo Training Ground Heavy Block Third Chest" # guess: a small key, as OoTR's Third Chest holds
 3750231902048775592 = "Gerudo Training Ground Heavy Block Fourth Chest" # guess: OoTR's order unknown here, taken west to east
 7881496104962067240 = "Gerudo Training Ground Heavy Block Fifth Chest" # the ice trap's, on the ledge: new in the remake, so after the four
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Boulder Room Wolfos Door: silver rupee spots, by their copy's hash.
+6488780355878508928 = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1"
+5955622514981452373 = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2"
+2179702105562313507 = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3"
+4054698303206481466 = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 4"
+6921854117581717250 = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 5"
+
+# Boulder Room Stalfos Door: silver rupee spots, by their copy's hash.
+6475582617743324466 = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 1"
+11171532316470786710 = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 2"
+8950711599469309027 = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 3"
+4218416340058423109 = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 4"
+6087088908881183668 = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 5"
+
+# Underwater Room: silver rupee spots, by their copy's hash.
+4848750683706652384 = "Gerudo Training Ground Underwater Room Silver Rupee 1"
+15033911767537537068 = "Gerudo Training Ground Underwater Room Silver Rupee 2"
+11173738815177823867 = "Gerudo Training Ground Underwater Room Silver Rupee 3"
+16697926999004944220 = "Gerudo Training Ground Underwater Room Silver Rupee 4"
+7081832400545952953 = "Gerudo Training Ground Underwater Room Silver Rupee 5"
+
+# Lava Room: silver rupee spots, by their copy's hash.
+11087196331772080142 = "Gerudo Training Ground Lava Room Silver Rupee 1"
+10612919987963674108 = "Gerudo Training Ground Lava Room Silver Rupee 2"
+13212566305220149652 = "Gerudo Training Ground Lava Room Silver Rupee 3"
+3438876188776749212 = "Gerudo Training Ground Lava Room Silver Rupee 4"
+2368579369146395445 = "Gerudo Training Ground Lava Room Silver Rupee 5"

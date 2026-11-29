@@ -249,6 +249,12 @@ pub fn of(new_game: &NewGame, item: &str, rel: &str) -> Option<Look> {
     if keys::is_boss(item) || keys::is_small(item) {
         return keys::dungeon_of(rel).map(Look::Key);
     }
+    // A silver rupee takes its own dungeon's key look, wherever it lies.
+    // The Ice Cavern has no keys, so its rupees take the gold look.
+    if let Some((nn, _)) = crate::silver::copy_of(item) {
+        let map = crate::silver::PUZZLES[nn - 1].map;
+        return Some(keys::dungeon_in(map).map_or(Look::Gold, Look::Key));
+    }
     if item == item::TOKEN_GOLD {
         Some(Look::Skull)
     } else if HEARTS.iter().any(|h| *h == item) {
@@ -522,6 +528,15 @@ mod tests {
         assert_eq!(look(&tinted), Some(Look::Key(3)), "a vanilla key, tinted");
         let fortress = format!("{}01", keys::FORTRESS_KEY);
         assert_eq!(look(&fortress), Some(Look::Key(KEY_DUNGEONS)));
+        let shadow = keys::dungeon_in(flag::SHADOW_TEMPLE).unwrap();
+        let rupee = crate::silver::rupee(4);
+        assert_eq!(
+            look(&rupee),
+            Some(Look::Key(shadow)),
+            "a silver rupee's own"
+        );
+        let ice = crate::silver::pouch(2);
+        assert_eq!(look(&ice), Some(Look::Gold), "the keyless Ice Cavern's");
     }
 
     #[test]

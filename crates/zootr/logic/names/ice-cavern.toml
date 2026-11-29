@@ -45,3 +45,19 @@
 # The back way out to Zoras Fountain, new in the remake.
 3530383460685013192 = "Ice Cavern Back Exit Pot 1"
 2926506116712030829 = "Ice Cavern Back Exit Pot 2"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Spinning Blade Room: silver rupee spots, by their copy's hash.
+12272902984026919757 = "Ice Cavern Spinning Blade Room Silver Rupee 1"
+11519611782242398950 = "Ice Cavern Spinning Blade Room Silver Rupee 2"
+14562314731806453465 = "Ice Cavern Spinning Blade Room Silver Rupee 3"
+15212601420114647455 = "Ice Cavern Spinning Blade Room Silver Rupee 4"
+3465110665061600550 = "Ice Cavern Spinning Blade Room Silver Rupee 5"
+
+# Block Puzzle: silver rupee spots, by their copy's hash.
+9450586114177661982 = "Ice Cavern Block Puzzle Silver Rupee 1"
+664854582515905358 = "Ice Cavern Block Puzzle Silver Rupee 2"
+7839431695834170798 = "Ice Cavern Block Puzzle Silver Rupee 3"
+7999157160684092074 = "Ice Cavern Block Puzzle Silver Rupee 4"
+10278887064966523210 = "Ice Cavern Block Puzzle Silver Rupee 5"

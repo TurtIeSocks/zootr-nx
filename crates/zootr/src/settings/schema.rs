@@ -343,6 +343,13 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 FortressKeys::label,
             ),
         ),
+        choice(
+            SILVER_RUPEES,
+            place::DUNGEONS,
+            "Silver Rupees",
+            "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+            SilverRupees::label,
+        ),
         toggle(
             BOSS_HEARTS,
             place::DUNGEONS,

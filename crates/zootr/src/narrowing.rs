@@ -264,38 +264,45 @@ pub(crate) mod tests {
         assert!(allowed(&watched, item::HOOKSHOT, true));
     }
 
+    /// A silver rupee or pouch goes wherever a key copy does.
     #[test]
-    fn key_copies_go_in_chests_and_every_gift() {
+    fn key_and_silver_copies_go_in_chests_and_every_gift() {
         needs_names!();
-        let ring = crate::key_tints::ring(1);
-        let pot = ItemCheck {
-            holder: actor::OBJ_POT_A_01.to_string(),
-            ..chest(1, "Item_A")
-        };
-        let other = ItemCheck {
-            holder: "Obj_P".into(),
-            ..chest(1, "Item_A")
-        };
-        let saria = ItemCheck {
-            hash: gifts::GIFTS[0].hash(),
-            ..chest(1, "Item_A")
-        };
-        assert!(allowed(&chest(1, "Item_A"), &ring, false));
-        assert!(allowed(&saria, &ring, false));
-        assert!(allowed(&pot, &ring, false));
-        let prize = ItemCheck {
-            hash: gifts::PRIZE_CHESTS[0],
-            ..chest(1, "Item_A")
-        };
-        let cow = ItemCheck {
-            holder: cows::HOLDER.to_string(),
-            ..chest(1, "Item_A")
-        };
-        assert!(allowed(&prize, &ring, false));
-        assert!(allowed(&cow, &ring, false));
-        assert!(!allowed(&other, &ring, false));
-        assert!(allowed(&other, "Item_A", false));
-        assert_eq!(refusal(&other, &ring, false), Some(Narrowing::Uncredited));
+        let copies = [
+            crate::key_tints::ring(1),
+            crate::silver::rupee(1),
+            crate::silver::pouch(1),
+        ];
+        for ring in &copies {
+            let pot = ItemCheck {
+                holder: actor::OBJ_POT_A_01.to_string(),
+                ..chest(1, "Item_A")
+            };
+            let other = ItemCheck {
+                holder: "Obj_P".into(),
+                ..chest(1, "Item_A")
+            };
+            let saria = ItemCheck {
+                hash: gifts::GIFTS[0].hash(),
+                ..chest(1, "Item_A")
+            };
+            assert!(allowed(&chest(1, "Item_A"), ring, false));
+            assert!(allowed(&saria, ring, false));
+            assert!(allowed(&pot, ring, false));
+            let prize = ItemCheck {
+                hash: gifts::PRIZE_CHESTS[0],
+                ..chest(1, "Item_A")
+            };
+            let cow = ItemCheck {
+                holder: cows::HOLDER.to_string(),
+                ..chest(1, "Item_A")
+            };
+            assert!(allowed(&prize, ring, false));
+            assert!(allowed(&cow, ring, false));
+            assert!(!allowed(&other, ring, false));
+            assert!(allowed(&other, "Item_A", false));
+            assert_eq!(refusal(&other, ring, false), Some(Narrowing::Uncredited));
+        }
     }
 
     #[test]

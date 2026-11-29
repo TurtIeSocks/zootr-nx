@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, ModBuilder, Romfs};
 
 use super::drops::{pickup_for, template_for};
-use super::{DROP, Kind, NEW, SKULLTULAS, kind_of, seats, stale, steps};
+use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, seats, stale, steps};
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
 use crate::settings::NewGame;
@@ -49,8 +49,10 @@ impl Moved<'_> {
 
 /// Every holder in `checks` whose item in `drops` isn't its own, and each
 /// step's placement past a holder's own when it shows them a step at a
-/// time. Ammo still steps when a holder keeps its own drop, and a
-/// boulder's item always lies in its seat.
+/// time. Ammo still steps when a holder keeps its own drop, a boulder's
+/// item always lies in its seat, and a silver rupee's spot always gets a
+/// stand-in: the rupee placed there gives nothing of its own, even when
+/// its puzzle's copy (its check's own item) lands back on it.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Drop>,
@@ -66,14 +68,17 @@ pub fn moved<'a>(
                 kind_of(c)?.field,
                 seats::holds(c),
                 SKULLTULAS.holds(c),
+                SILVER.holds(c),
                 super::placed(c),
             ))
         })
         .collect();
     let mut out = Vec::new();
-    for (n, (of, vanilla, field, seated, hovering, holder)) in holders.into_iter().enumerate() {
+    for (n, (of, vanilla, field, seated, hovering, silver, holder)) in
+        holders.into_iter().enumerate()
+    {
         let item = gifts::item_at(drops, of, vanilla);
-        if item == vanilla && !seated && ammo::need(item, progressive).is_none() {
+        if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
             continue;
         }
         let lies = |placement, k| match seated {
@@ -223,7 +228,7 @@ mod tests {
 
     use super::super::drops::LANDS;
     use super::super::{
-        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, RUTOS_LETTER, SKULLTULAS,
+        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, RUTOS_LETTER, SILVER, SKULLTULAS,
     };
     use super::*;
     use crate::checks::GYAML;
@@ -410,6 +415,21 @@ mod tests {
     /// A loose rupee dealt the Hookshot lies as a stand-in, and one dealt
     /// a Green Rupee lies as that rupee. Each keeps its placement hash, so
     /// the game's own key still marks it taken.
+    #[test]
+    fn a_silver_spot_holding_its_own_copy_still_gets_a_stand_in() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = SILVER.checks(&romfs).unwrap();
+        let spot = &checks[0];
+        let drops = HashMap::new();
+        let moved = moved(&checks, &drops, crate::progressive::Lines::default());
+        let m = moved
+            .iter()
+            .find(|m| m.of == spot.hash)
+            .expect("the spot moves");
+        assert_eq!(m.item, spot.item);
+        assert!(m.built(), "{} isn't a stand-in", m.actor);
+    }
+
     #[test]
     fn a_loose_spot_swaps_its_actor_under_its_own_hash() {
         let Some(romfs) = dev_dump() else { return };

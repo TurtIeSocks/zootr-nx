@@ -3,11 +3,11 @@
 //! as it's found. Key colors, map copies, ammo, bags and the rest build on
 //! these.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, murmur3};
 use zootr_hook::Credit;
 
-use crate::known::field;
+use crate::known::{Name, field};
 use crate::standins::{
     MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of, pouch_actor, raw,
     renamed, resolved, with_ref, write_clone,
@@ -19,8 +19,52 @@ pub(crate) const MADE: &str = "Item_Rando_";
 /// `template`'s pack as an own copy named `item` showing `model`, as
 /// [`copy`] writes it.
 pub(crate) fn own_pack(template: &ActorPack, item: &str, model: &str) -> Result<ActorPack> {
-    let files = copied(template, item, model)?;
-    clone_pack(template, item, files)
+    own_pack_showing(template, item, &Shows::own(template, model))
+}
+
+/// [`own_pack`] showing `shows`.
+pub(crate) fn own_pack_showing(
+    template: &ActorPack,
+    item: &str,
+    shows: &Shows,
+) -> Result<ActorPack> {
+    clone_pack(template, item, copied_showing(template, item, shows)?)
+}
+
+/// The model a copy shows: a model project and fmdb, and the actor whose
+/// row's model facts (animations, bounds, heaps) the copy's row takes.
+pub(crate) struct Shows<'a> {
+    pub like: &'a str,
+    pub project: String,
+    pub fmdb: String,
+}
+
+impl<'a> Shows<'a> {
+    /// `model`, a model of its own named like `template`'s.
+    pub(crate) fn own(template: &'a ActorPack, model: &str) -> Self {
+        Self {
+            like: &template.name,
+            project: model.into(),
+            fmdb: model.into(),
+        }
+    }
+
+    /// The model `actor` shows, as its own ModelInfo names it.
+    pub(crate) fn actor(actor: &'a ActorPack) -> Result<Self> {
+        let info = BymlDoc::parse(&raw(actor, &path_of(actor, MODEL)?)?)?;
+        let info = info.root.as_map()?;
+        let named = |key: &Name| {
+            let value = info.get(key.get()).and_then(|v| v.as_string().ok());
+            value
+                .map(|s| s.to_string())
+                .with_context(|| format!("{} has no {key}", actor.name))
+        };
+        Ok(Self {
+            like: &actor.name,
+            project: named(field::MODEL_PROJECT_NAME)?,
+            fmdb: named(field::FMDB_NAME)?,
+        })
+    }
 }
 
 /// The lines a copy's get reads, each under the copy's name.
@@ -67,16 +111,35 @@ pub(crate) fn copy(
     model: &str,
     own: bool,
 ) -> Result<()> {
+    copy_showing(
+        builder,
+        tables,
+        template,
+        name,
+        &Shows::own(template, model),
+        own,
+    )
+}
+
+/// [`copy`] showing `shows`.
+pub(crate) fn copy_showing(
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    template: &ActorPack,
+    name: &str,
+    shows: &Shows,
+    own: bool,
+) -> Result<()> {
     let files = match own {
-        true => copied(template, name, model)?,
-        false => pointed(template, name, model)?.into(),
+        true => copied_showing(template, name, shows)?,
+        false => pointed_at(template, name, &shows.project, &shows.fmdb)?.into(),
     };
     write_clone(builder, template, name, files)?;
     tables.copy_item(name, &template.name)?;
     if own {
         tables.name_itself(name)?;
     }
-    tables.show(name, &template.name, model)
+    tables.show_at(name, shows.like, &shows.project, &shows.fmdb)
 }
 
 /// `name`'s ActorParam and ModelInfo as `template`'s, the ModelInfo a file
@@ -123,7 +186,17 @@ pub(crate) fn copied(
     name: &str,
     model: &str,
 ) -> Result<Vec<(String, BymlDoc, String)>> {
-    let [(actor_at, actor, actor_like), info] = pointed(template, name, model)?;
+    copied_showing(template, name, &Shows::own(template, model))
+}
+
+/// [`copied`] showing `shows`.
+pub(crate) fn copied_showing(
+    template: &ActorPack,
+    name: &str,
+    shows: &Shows,
+) -> Result<Vec<(String, BymlDoc, String)>> {
+    let [(actor_at, actor, actor_like), info] =
+        pointed_at(template, name, &shows.project, &shows.fmdb)?;
     let pouch_like = path_of(template, POUCH)?;
     let pouch_at = renamed(&pouch_like, name);
     let pouch_doc = BymlDoc::parse(&raw(template, &pouch_like)?)?;

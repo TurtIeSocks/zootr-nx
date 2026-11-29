@@ -75,6 +75,24 @@ pub fn add_ints(root: &mut Byml, names: &[String]) -> Result<()> {
     add(root, "Int", names, is_kept)
 }
 
+/// [`add_ints`], each `(name, value)` starting at its value.
+pub fn add_valued_ints(root: &mut Byml, ints: &[(String, i64)]) -> Result<()> {
+    let names: Vec<String> = ints.iter().map(|(n, _)| n.clone()).collect();
+    add_ints(root, &names)?;
+    let entries = table(root, "Int")?;
+    for (name, value) in ints {
+        let hash = murmur3(name.as_bytes());
+        let entry = (entries.iter_mut().rev())
+            .find(|e| has_hash(e, hash))
+            .with_context(|| format!("no Int {name}"))?
+            .as_mut_map()?;
+        let key = field::DEFAULT_VALUE.to_string();
+        let default = like(entry.get(&*key).context("an Int with no default")?, *value)?;
+        entry.insert(key.into(), default);
+    }
+    Ok(())
+}
+
 /// Append an unsaved `UInt64` for each `(hash, value)`, a copy of the
 /// table's first unsaved entry. A save never holds one, so it can't carry
 /// one seed's values into another, and the save layout stays as it is.

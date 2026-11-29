@@ -116,3 +116,12 @@
 11141178457141260693 = "BotW B2 Basement Boulder 6"
 6527832079093591587 = "BotW B2 Basement Boulder 7"
 14603693818119288124 = "BotW B2 Basement Boulder 8"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Basement: silver rupee spots, by their copy's hash.
+2575627336307115468 = "BotW Basement Silver Rupee 1"
+8944738067405300325 = "BotW Basement Silver Rupee 2"
+16870123125592286947 = "BotW Basement Silver Rupee 3"
+16594887348476994396 = "BotW Basement Silver Rupee 4"
+14948798438618573732 = "BotW Basement Silver Rupee 5"
