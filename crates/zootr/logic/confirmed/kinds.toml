@@ -35,3 +35,14 @@ evidence = [
     "playtest 2026-11-29, a slot: child Link stood under the green tentacle and swung the Kokiri Sword ten times plus a spin attack; it hangs out of reach near the ceiling and never died",
     "both references kill the tentacles with the Boomerang only (Ship RE_TENTACLE; Archipelago gates the depths on the Boomerang)",
 ]
+
+[[kind]]
+hash = 0x4f666d04
+name = "Dodongo Cave Broken Stair A 01"
+uses = "explosives or goron-bracelet or dins-fire"
+sets = "opens"
+why = "the broken stair between the stair room's floors, lowered by setting off the bomb flowers along it"
+evidence = [
+    "game data: the room's two floors meet only at the broken stair (-49.0, 98.7 to 103.7, -43.5), with sixteen bomb flowers (Bomb Flower A 02) along it at x -52.1 and -45.9, y 103.7",
+    "both references climb the stair room only with explosives, a strength upgrade or Din's Fire (Archipelago: Staircase Room to Climb; Ship: Stairs Lower to Upper)",
+]
