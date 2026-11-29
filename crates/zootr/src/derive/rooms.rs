@@ -36,7 +36,7 @@ mod seen;
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::{label, path_of};
 use locks::{Lock, locks_in, room_in_name};
-use reach::{REACH_MAX, loose_reach, skulltula_reach};
+use reach::{REACH_MAX, Reach, loose_reach, skulltula_reach, switch_reach};
 use render::{CheckOut, Traced, room_files};
 
 /// A straight path between two points, or a link's two ends.
@@ -419,12 +419,32 @@ pub fn derive(
                 })
                 .collect();
             let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
+            // A hit switch hung past a blade's reach needs a weapon that
+            // gets there from its room's floor.
+            let reaches: Vec<Reach> = placed()
+                .filter(|p| kind_at(p).is_some_and(Kind::hit))
+                .filter_map(|p| {
+                    let r = room_at(p)?;
+                    let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+                    switch_reach(&graph, stands, p.pose.at)
+                })
+                .collect();
+            let reach = (!reaches.is_empty()).then(|| Reach {
+                needs: all_of(&reaches.iter().map(|r| r.needs.as_str()).collect::<Vec<_>>()),
+                why: reaches
+                    .iter()
+                    .map(|r| r.why.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; "),
+                guess: reaches.iter().any(|r| r.guess),
+            });
             let lock = Lock {
                 room: setter_room.or_else(|| room_in_name(name)),
                 name: name.to_owned(),
                 setters,
                 named,
                 clears: played || foes,
+                reach,
             };
             (lock, kinds)
         };

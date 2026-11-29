@@ -12,7 +12,12 @@ pub(super) const REACH_MAX: f32 = 30.0;
 /// which no playtest has settled, so its rule is a guess there.
 const SKULLTULA_LOW: f32 = 2.5;
 
+/// Up to this height over its room's floor a blade reaches a switch: the
+/// gold skulltula's playtested 2.0 m.
+const BLADE: f32 = 2.0;
+
 /// What hits a gold skulltula from its room's floor.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Reach {
     pub needs: String,
     pub why: String,
@@ -53,6 +58,34 @@ pub(super) fn skulltula_reach(
     }
 }
 
+/// What hits a switch any attack fires, at `at`, past a blade's reach
+/// from the nearest floor `stands` keeps: the weapons whose range gets
+/// there. `None` within a blade's reach, where any attack does.
+pub(super) fn switch_reach(
+    graph: &Graph,
+    stands: impl Fn(usize) -> bool,
+    at: [f32; 3],
+) -> Option<Reach> {
+    let floor = graph.nearest_floor(at, REACH_MAX, &stands)?;
+    let d = dist(floor.at, at);
+    if d <= BLADE {
+        return None;
+    }
+    let words = limits().reaching(d);
+    Some(match words.is_empty() {
+        true => Reach {
+            needs: "never".into(),
+            why: format!("{d:.1} m from its room's floor, past every weapon"),
+            guess: true,
+        },
+        false => Reach {
+            needs: words.join(" or "),
+            why: format!("{d:.1} m from its room's floor, past a blade: in each one's range"),
+            guess: false,
+        },
+    })
+}
+
 /// How far from its room's floor Link takes a loose pickup by walking
 /// into it. Past this it may want a jump, the Boomerang or a hookshot,
 /// which derive doesn't trace, so its rule is a guess.
@@ -74,4 +107,22 @@ pub(super) fn loose_reach(
             "lies {d:.1} m from its room's floor, past a walk's reach; what takes it isn't traced"
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nav::fixture::{mesh, quad};
+    use crate::nav::graph::step_up;
+
+    #[test]
+    fn a_switch_past_a_blade_needs_a_weapon_that_reaches() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        assert_eq!(switch_reach(&g, |_| true, [2.0, 1.5, 2.0]), None);
+        let high = switch_reach(&g, |_| true, [2.0, 6.7, 2.0]).unwrap();
+        assert!(!high.guess && high.needs.contains("slingshot"));
+        assert!(!high.needs.contains("melee"));
+        assert_eq!(switch_reach(&g, |_| false, [2.0, 6.7, 2.0]), None);
+    }
 }

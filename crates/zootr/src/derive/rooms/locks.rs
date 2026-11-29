@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ounce_formats::murmur3;
 
 use super::all_of;
+use super::reach::Reach;
 use crate::derive::ALWAYS;
 use crate::gates::{Atom, Expr as GateExpr};
 use crate::rules::kinds::Kind;
@@ -25,6 +26,8 @@ pub(super) struct Lock {
     /// Whether clearing its room sets it: its setters are enemies to beat,
     /// or play an event (a fight, a talk), rather than a switch or torches.
     pub clears: bool,
+    /// What reaches its hit switches where they hang, when a blade doesn't.
+    pub reach: Option<Reach>,
 }
 
 impl Lock {
@@ -92,14 +95,22 @@ pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) 
         );
         return (ALWAYS.into(), why, true);
     }
-    let uses: Vec<&str> = kinds.iter().map(|k| k.uses.as_str()).collect();
+    let hit = |k: &Kind| lock.reach.is_some() && k.hit();
+    let mut uses: Vec<&str> = (kinds.iter().filter(|k| !hit(k)))
+        .map(|k| k.uses.as_str())
+        .collect();
     let mut seen = BTreeSet::new();
-    let why = (kinds.iter())
+    let mut why = (kinds.iter())
         .filter(|k| seen.insert(k.hash))
         .map(|k| format!("{} sets it ({}): {}", k.name, lock.setters.len(), k.uses))
         .collect::<Vec<_>>()
         .join("; ");
-    let guess = kinds.iter().any(|k| k.guess);
+    let mut guess = kinds.iter().any(|k| k.guess);
+    if let Some(reach) = &lock.reach {
+        uses.push(&reach.needs);
+        why = format!("{why}; {}", reach.why);
+        guess |= reach.guess;
+    }
     (all_of(&uses), why, guess)
 }
 
@@ -114,6 +125,7 @@ mod tests {
             named: vec![],
             room: Some(room),
             clears,
+            reach: None,
         }
     }
 
