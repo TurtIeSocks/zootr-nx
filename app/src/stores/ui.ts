@@ -100,6 +100,8 @@ export interface Ui {
   map: { filter: Filter; age: 0 | 1 };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
+  /** The map leaves out a dungeon's floors until Link finds its map. */
+  hideUnmapped: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -200,6 +202,7 @@ const INITIAL: Ui = {
   checks: { query: "", filter: "all", spoilers: false },
   map: { filter: "all", age: 0 },
   linkArrow: LINK_RED,
+  hideUnmapped: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
@@ -236,7 +239,11 @@ const INITIAL: Ui = {
 };
 
 /** Keys the main window sets for every window. */
-const SHARED = ["theme", "linkArrow"] as const satisfies (keyof Ui)[];
+const SHARED = [
+  "theme",
+  "linkArrow",
+  "hideUnmapped",
+] as const satisfies (keyof Ui)[];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
 type Upgrade = (saved: Record<string, unknown>) => Record<string, unknown>;

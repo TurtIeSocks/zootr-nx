@@ -6,6 +6,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { ArrowColor } from "@/map/arrow-color";
 import { MapView } from "@/map/map-view";
 import { useFollow } from "@/map/use-follow";
+import { useUnmapped } from "@/map/use-unmapped";
 import { init as initChecks, useChecks } from "@/stores/checks";
 import { init as initMap, useMap } from "@/stores/map";
 import { init as initSeeds } from "@/stores/seeds";
@@ -21,6 +22,7 @@ export function MapWindow() {
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("map.filter");
   const follow = useFollow(state, "following");
+  const unmapped = useUnmapped();
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
 
   useEffect(() => {
@@ -44,10 +46,12 @@ export function MapWindow() {
         link={follow.link}
         following={follow.following}
         onMove={follow.moved}
+        hidden={unmapped.hidden}
         overlay={
           <>
             {follow.button}
             <ArrowColor />
+            {unmapped.button}
           </>
         }
         extra={

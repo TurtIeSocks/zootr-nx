@@ -22,6 +22,7 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1", yaw: 0 },
       }),
+    mapUnfound: () => Promise.resolve({ status: "ok", data: ["FakeKeep"] }),
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
@@ -34,6 +35,7 @@ vi.mock("@/bindings", () => ({
 afterEach(() => {
   cleanup();
   useUi.setPath("checks.filter", "all");
+  useUi.setPath("hideUnmapped", false);
 });
 
 /** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
@@ -93,5 +95,24 @@ test("Follow starts off in the tab, and takes the map to Link once on", async ()
   expect(within(map).getByText("Link")).toBeTruthy();
   fireEvent.doubleClick(map);
   await screen.findByRole("button", { name: "Follow", pressed: false });
+  expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("a dungeon whose map Link hasn't found loses its floors, once hiding is on", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const floors = () =>
+    [...map.querySelectorAll("image")].filter((i) =>
+      i.getAttribute("href")?.includes("FakeKeep"),
+    );
+  expect(floors().length).toBeGreaterThan(0);
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Hide dungeons until their map is found",
+    }),
+  );
+  await screen.findByText("Map not found yet");
+  expect(floors()).toEqual([]);
   expect(within(map).getByText("Link")).toBeTruthy();
 });

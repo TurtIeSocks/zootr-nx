@@ -683,6 +683,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items_pop_out,
             map::map_state,
             map::map_here,
+            map::map_unfound,
             map::map_pop_out,
             dev_pop_out,
             archipelago::ap_state,

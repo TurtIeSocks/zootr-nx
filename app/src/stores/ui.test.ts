@@ -143,7 +143,11 @@ test("the backend keeps the theme in the shared part and lays it over the window
     version: 0,
   });
   const [own, shared] = backendFile.uiSave.mock.calls[0] ?? [];
-  expect(shared).toEqual({ theme: "dark", linkArrow: LINK_RED });
+  expect(shared).toEqual({
+    theme: "dark",
+    linkArrow: LINK_RED,
+    hideUnmapped: false,
+  });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
 

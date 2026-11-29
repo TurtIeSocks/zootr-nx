@@ -43,6 +43,8 @@ interface MapViewProps {
   following?: boolean;
   /** The map dragged or zoomed by hand. */
   onMove?: () => void;
+  /** Dungeons, by map, drawn without their floors: no map found yet. */
+  hidden?: string[];
 }
 
 /** The map: the level's pictures with its pins, doors and badges, and the
@@ -83,6 +85,7 @@ function Drawing({
   link,
   following,
   onMove,
+  hidden,
 }: MapViewProps) {
   const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
@@ -98,7 +101,9 @@ function Drawing({
     );
   }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
-  const pictures = picturesOf(state, level);
+  const area = areaOf(state, level);
+  const unmapped = !!area?.maps[0] && !!hidden?.includes(area.maps[0]);
+  const pictures = unmapped ? [] : picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
   useEffect(() => setMissing([]), [level]);
   const r = box[2] / 110;
@@ -112,7 +117,6 @@ function Drawing({
   );
   const rowsOf = (pins: Pin[], from = byHash) =>
     pins.flatMap((p) => from.get(p.hash) ?? []);
-  const area = areaOf(state, level);
   if (!frame) {
     return (
       <p className="p-6 text-center text-ink-muted text-sm">
@@ -122,10 +126,15 @@ function Drawing({
   }
   return (
     <div className="relative min-h-0 flex-1">
-      {(area?.plan ||
+      {(unmapped ||
+        area?.plan ||
         (missing.length > 0 && missing.length === pictures.length)) && (
         <p className="absolute top-2 left-3 text-ink-muted text-xs">
-          {area?.plan ? "No map art: its floor plan" : "No map art"}
+          {unmapped
+            ? "Map not found yet"
+            : area?.plan
+              ? "No map art: its floor plan"
+              : "No map art"}
         </p>
       )}
       <svg

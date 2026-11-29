@@ -170,6 +170,11 @@ export const commands = {
 	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
+	/**
+	 *  The dungeons whose map Link hasn't found, in the running game, by map
+	 *  name. Fails with no game.
+	 */
+	mapUnfound: () => typedError<string[], string>(__TAURI_INVOKE("map_unfound")),
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),

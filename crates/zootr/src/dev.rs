@@ -264,6 +264,19 @@ impl<M: Memory> Dev<M> {
         Ok(i32::from_le_bytes(quarters.try_into()?))
     }
 
+    /// The dungeons with a map whose map Link hasn't found, by their
+    /// `DungeonInfo` member (also their map's name).
+    pub fn maps_unfound(&self) -> Result<Vec<&'static str>> {
+        let mut unfound = vec![];
+        for dungeon in crate::map_copies::DUNGEONS {
+            let flag = crate::keys::dungeon_flag(dungeon, crate::keys::IS_GET_MAP);
+            if !self.flag(&flag)? {
+                unfound.push(dungeon.get());
+            }
+        }
+        Ok(unfound)
+    }
+
     fn flag(&self, name: &str) -> Result<bool> {
         Ok(self.value(name)?[0] & 1 == 1)
     }

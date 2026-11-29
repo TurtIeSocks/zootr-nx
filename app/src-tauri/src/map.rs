@@ -170,6 +170,18 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
     .await
 }
 
+/// The dungeons whose map Link hasn't found, in the running game, by map
+/// name. Fails with no game.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_unfound() -> Res<Vec<String>> {
+    blocking(|| {
+        let dev = crate::dev_panel::dev_game()?;
+        Ok(dev.maps_unfound()?.into_iter().map(String::from).collect())
+    })
+    .await
+}
+
 /// Opens the map pop out, or brings it forward.
 #[tauri::command]
 #[specta::specta]

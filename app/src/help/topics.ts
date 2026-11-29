@@ -160,7 +160,7 @@ export const TOPICS = {
     at: { tab: "Map" },
     body: [
       "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's.",
-      "A door shows ? until you've been through it. Follow marks where Link stands and takes the map with him. Picking a level, dragging or zooming leaves the mark on but stops the map moving: click Follow to go back to him, or Following to turn it off. It starts on in the pop out.",
+      "A door shows ? until you've been through it. Follow marks where Link stands and takes the map with him. Picking a level, dragging or zooming leaves the mark on but stops the map moving: click Follow to go back to him, or Following to turn it off. It starts on in the pop out. The swatch below it colours Link's arrow, and the eye hides a dungeon's floors until Link finds its map.",
     ],
   },
   items: {

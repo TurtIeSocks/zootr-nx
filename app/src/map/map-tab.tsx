@@ -15,6 +15,7 @@ import { ArrowColor } from "@/map/arrow-color";
 import { offMap } from "@/map/levels";
 import { MapView, OffMap } from "@/map/map-view";
 import { useFollow } from "@/map/use-follow";
+import { useUnmapped } from "@/map/use-unmapped";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { init, useMap } from "@/stores/map";
@@ -45,6 +46,7 @@ function Loaded() {
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("checks.filter");
   const follow = useFollow(state, "off");
+  const unmapped = useUnmapped();
   const popOut = useRequestState();
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
@@ -88,10 +90,12 @@ function Loaded() {
           link={follow.link}
           following={follow.following}
           onMove={follow.moved}
+          hidden={unmapped.hidden}
           overlay={
             <>
               {follow.button}
               <ArrowColor />
+              {unmapped.button}
             </>
           }
         />
