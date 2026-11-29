@@ -88,6 +88,9 @@ fn reads(b: &Build, callee: u32) -> Reads {
         c if c == f.run_setter => Reads(2, 1, 0),
         // The pouch count: (manager, name, two flags) -> an int.
         c if c == f.count => Reads(4, 0, 32),
+        // The effect placer: (handle, &direction, &position) and the scale
+        // in s0. The shelf doesn't read its result.
+        c if c == f.place_effect => Reads(3, 1, 0),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -435,6 +438,76 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
                 }
                 // Any other name: the game's own pouch count.
                 None => m.run(at(site), at(m.callee(site)), &what),
+            }
+        }
+    }
+}
+
+#[test]
+fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
+    use zootr_hook::{CURSOR_KEY, Cursor};
+
+    let entry = Cursor {
+        at: [-364, 11_196, -2_601],
+        by: [120, -85, 40],
+    };
+    for mut m in machines() {
+        let b = m.h.build;
+        let (cell, gd, pos) = (SCRATCH + 0x1000, SCRATCH + 0x2000, SCRATCH + 0x3000);
+        let mut write =
+            |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
+        write(at(b.got.gamedata), cell);
+        write(cell, gd);
+        let header = encode(0, &[], &[], &[], &[], &[], None);
+        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        let site = b.calls.shop_select;
+        let what = format!("{} shop cursor", m.h.release.name());
+        // On the entry's slot, it moves; on goods 0.6 m off, it stays.
+        for (placed, lands) in [
+            ([-3.64, 111.96, -26.01], Some([-3.52, 111.875, -25.97])),
+            ([-3.04, 111.96, -26.01], None),
+        ] {
+            let bytes: Vec<u8> = placed.iter().flat_map(|v: &f32| v.to_le_bytes()).collect();
+            m.uc.mem_write(pos, &bytes).unwrap();
+            let set = m.set_registers();
+            m.uc.reg_write(R::X2, pos).unwrap();
+            // The entry's two words, and no entry after it.
+            let mut called = m.next_call(at(site));
+            while called == Some(b.funcs.get_u64) {
+                let (out, hash) = (m.uc.reg_read(R::X1).unwrap(), m.uc.reg_read(R::X2).unwrap());
+                let word = match (hash as u32).wrapping_sub(CURSOR_KEY) {
+                    w @ (0 | 1) => Some(entry.words()[w as usize]),
+                    _ => None,
+                };
+                if let Some(w) = word {
+                    m.uc.mem_write(out, &w.to_le_bytes()).unwrap();
+                }
+                let lr = m.uc.reg_read(R::X30).unwrap();
+                m.uc.reg_write(R::X0, word.is_some().into()).unwrap();
+                called = m.next_call(lr);
+            }
+            assert_eq!(called, Some(b.funcs.place_effect), "{what}");
+            let kept = [R::X0, R::X1, R::D0];
+            assert_eq!(
+                m.changed(&set, &kept),
+                [""; 0],
+                "{what}: the handle, direction and scale"
+            );
+            let given = m.uc.reg_read(R::X2).unwrap();
+            match lands {
+                None => assert_eq!(given, pos, "{what}: the game's own position"),
+                Some(want) => {
+                    let mut got = [0u8; 12];
+                    m.uc.mem_read(given, &mut got).unwrap();
+                    let got: Vec<f32> = (got.chunks(4))
+                        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+                        .collect();
+                    let near = got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-3);
+                    assert!(near, "{what}: placed at {got:?}, not {want:?}");
+                    let mut still = [0u8; 12];
+                    m.uc.mem_read(pos, &mut still).unwrap();
+                    assert_eq!(still.to_vec(), bytes, "{what}: the node's own copy");
+                }
             }
         }
     }

@@ -3,6 +3,7 @@
 //! the item once at a price rolled from the seed.
 
 pub mod bombs;
+pub(crate) mod cursors;
 mod goods;
 mod price;
 pub mod rupees;
@@ -14,6 +15,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
+use zootr_hook::Cursor;
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3};
 use crate::gifts;
@@ -397,15 +399,16 @@ pub fn captions(romfs: &Romfs, shelves: &Shelves) -> Result<Copies<'static>> {
 }
 
 /// Build each check slot's actor and its RSDB rows, and return the
-/// placement fields, as `HASH.PATH=VALUE`, that shelve it.
+/// placement fields, as `HASH.PATH=VALUE`, that shelve it, and each
+/// stand-in's cursor entry ([`cursors`]).
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     shelves: &Shelves,
     new_game: &NewGame,
-) -> Result<Vec<String>> {
-    let mut fields = Vec::new();
+) -> Result<(Vec<String>, Vec<Cursor>)> {
+    let (mut fields, mut entries) = (Vec::new(), Vec::new());
     stock_once(romfs, builder, shelves.sold.iter().copied())?;
     let gaps = match shelves.stands.is_empty() {
         true => HashMap::new(),
@@ -430,11 +433,14 @@ pub fn write(
             fields.push(format!("{h}.{GYAML}={name}"));
             fields.extend(placed.fields(*h));
         }
+        if let Some(middle) = placed.middle {
+            entries.push(cursors::entry(slot.pos, placed.rise, middle));
+        }
         if let Some(tag) = &stand.sign {
             fields.extend(stand.signs.iter().map(|h| format!("{h}.{GYAML}={tag}")));
         }
     }
-    Ok(fields)
+    Ok((fields, entries))
 }
 
 /// Above this, a slot sits a row up from another.
@@ -738,7 +744,8 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
         assert!(shelves.exps.is_empty(), "a plain item has no steps");
-        let fields = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, cursors) =
+            write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
 
@@ -766,6 +773,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(rise, fit.rise);
+        // Its cursor entry stands where it does, risen, and moves the
+        // cursor onto its middle: spinning upright and centred on its
+        // origin, the Hookshot's middle is its origin, so the cursor comes
+        // down by the lift.
+        assert_eq!(cursors.len(), shelves.stands.len());
+        let [x, y, z] = goron.pos;
+        let entry = cursors::entry([x, y, z], rise, fit.middle);
+        assert!(cursors.contains(&entry), "{entry:?} in {cursors:?}");
+        assert!(fit.spin);
+        let lift = (cursors::LIFT * 1000.0) as i16;
+        assert_eq!(entry.by, [0, -lift, 0]);
         let placing = |f: &&String| f.contains("+=") || f.contains(".Rotate.");
         assert_eq!(fields.len() - fields.iter().filter(placing).count(), placed);
         // One Hookshot: no sign names a count, so no sign is renamed. Each
@@ -911,7 +929,7 @@ mod tests {
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let fields = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, _) = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         builder.finish().unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         let prefix = format!("{sign}.{GYAML}=");

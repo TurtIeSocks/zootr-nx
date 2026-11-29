@@ -486,12 +486,19 @@ pub(super) fn shelves(
                 gap,
                 heights::plank(slot.hash()),
             )?;
+            // Its whole box's middle, still, beside the middle the cursor
+            // takes: a spin's off-axis sweep shows as their difference.
+            let still = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose))?
+                .hull(&tables.actor, &pack.name)?
+                .middle(&heights::euler(turn), false);
             println!(
-                "    {item}: pose {}{}  rise {:+.4}  turn {}",
+                "    {item}: pose {}{}  rise {:+.4}  turn {}  middle {:+.3?}  box {:+.3?}",
                 fit.pose,
                 if fit.spin { "" } else { " (still)" },
                 fit.rise,
                 fit.rotate.map_or("none".into(), |r| format!("{r:.4?}")),
+                fit.middle,
+                still,
             );
         }
     }

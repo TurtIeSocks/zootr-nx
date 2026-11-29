@@ -48,13 +48,15 @@ pub const OCARINA_INPUT: u32 = 108;
 pub const SELECT_DROPS: u32 = 112;
 /// The pickup window's pouch count of the item Link got.
 pub const PICKUP_COUNT: u32 = 116;
+/// The shop shelf's placing of its cursor on the goods just selected.
+pub const SHOP_SELECT: u32 = 120;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 30] = [
+    const ENTRIES: [(&str, u32); 31] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -85,6 +87,7 @@ mod tests {
         ("ocarina_input_entry", OCARINA_INPUT),
         ("select_drops_entry", SELECT_DROPS),
         ("pickup_count", PICKUP_COUNT),
+        ("shop_select", SHOP_SELECT),
     ];
 
     #[test]

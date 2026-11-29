@@ -180,7 +180,7 @@ pub fn write(
                     let own = ActorPack::load(romfs, &m.actor)?;
                     Placed {
                         rise: placed_rise(tables, &goods, &own, &own, None)?,
-                        rotate: None,
+                        ..Placed::default()
                     }
                 }
                 None => Placed::default(),
