@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { commands, type Row } from "@/bindings";
+import { commands, type Here, type Row } from "@/bindings";
 import { FILTERS, keeps, nameOf, statusLabel } from "@/checks/rows";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
-import { follow, levelOf } from "@/map/follow";
+import { follow, levelOf, linkOn } from "@/map/follow";
 import { statusOf, WORLD } from "@/map/levels";
 import { MapView } from "@/map/map-view";
 import { init as initChecks, useChecks } from "@/stores/checks";
@@ -11,7 +11,7 @@ import { init as initMap, useMap } from "@/stores/map";
 import { init as initSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
-/** How often Follow asks where Link is, in ms. */
+/** How often the pop out asks where Link is, in ms. */
 const POLL = 1000;
 
 /** The map pop out: the map alone, with its own filter, following Link
@@ -25,7 +25,8 @@ export function MapWindow() {
     following: true,
     level: WORLD,
   });
-  const [game, setGame] = useState(true);
+  /** Where Link is: null with no game, undefined until first asked. */
+  const [here, setHere] = useState<Here | null>();
   const [picked, setPicked] = useState<Row | null>(null);
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
 
@@ -35,15 +36,16 @@ export function MapWindow() {
     void initMap();
   }, []);
 
+  // Asked while not following too, so Link's mark keeps moving.
   useEffect(() => {
-    if (!view.following || !state) return;
+    if (!state) return;
     let live = true;
     const ask = async () => {
-      const here = await commands.mapHere();
+      const found = await commands.mapHere();
       if (!live) return;
-      setGame(here.status === "ok");
-      if (here.status === "ok")
-        dispatch({ type: "seen", level: levelOf(state, here.data) });
+      setHere(found.status === "ok" ? found.data : null);
+      if (found.status === "ok")
+        dispatch({ type: "seen", level: levelOf(state, found.data) });
     };
     void ask();
     const timer = setInterval(ask, POLL);
@@ -51,7 +53,7 @@ export function MapWindow() {
       live = false;
       clearInterval(timer);
     };
-  }, [view.following, state]);
+  }, [state]);
 
   if (!state) return null;
   const status = picked ? statusLabel(statusOf(picked)) : undefined;
@@ -66,6 +68,7 @@ export function MapWindow() {
         onLevel={(level) => dispatch({ type: "pick", level })}
         picked={picked?.spot.hash ?? null}
         onPick={setPicked}
+        link={here && linkOn(state, view.level, here)}
         extra={
           <>
             <Segmented
@@ -79,7 +82,7 @@ export function MapWindow() {
               aria-pressed={view.following}
               onClick={() => dispatch({ type: "follow" })}
             >
-              {view.following && !game ? "No game" : "Follow"}
+              {view.following && here === null ? "No game" : "Follow"}
             </Button>
           </>
         }

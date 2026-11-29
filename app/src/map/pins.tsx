@@ -50,6 +50,38 @@ export function CheckPin({ row, x, z, r, picked, onPick }: CheckPinProps) {
   );
 }
 
+/** Props for {@link LinkMark}. */
+interface LinkMarkProps {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Where Link stands: a ring round a dot, apart from the checks' discs. */
+export function LinkMark({ x, z, r }: LinkMarkProps) {
+  return (
+    <g className="pointer-events-none">
+      <title>Link</title>
+      <circle
+        cx={x}
+        cy={z}
+        r={r}
+        fill="none"
+        stroke="var(--color-primary)"
+        strokeWidth={r * 0.35}
+      />
+      <circle
+        cx={x}
+        cy={z}
+        r={r * 0.45}
+        fill="var(--color-primary)"
+        stroke="var(--color-surface)"
+        strokeWidth={r * 0.15}
+      />
+    </g>
+  );
+}
+
 /** Props for {@link Badge}. */
 interface BadgeProps {
   /** What its checks stand at, drawn as a pie round it. */

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { row } from "@/checks/fixture";
 import { field, keep, state } from "@/map/fixture";
-import { follow, levelOf } from "@/map/follow";
+import { follow, levelOf, linkOn } from "@/map/follow";
 import { levelFor, offMap, pinsOn, WORLD } from "@/map/levels";
 
 test("an area shows the pins in its frame, a dungeon those on its floor", () => {
@@ -64,4 +64,25 @@ test("a level picked by hand holds until Follow is picked again", () => {
   f = follow(f, { type: "seen", level: keep });
   expect(f).toEqual({ following: true, level: keep });
   expect(follow(f, { type: "seen", level: null }).level).toEqual(keep);
+});
+
+test("Link is drawn at his spot on his level, and at his area on the world", () => {
+  const s = state();
+  const inKeep = {
+    map: "FakeKeep",
+    at: [5, 0, 7] as [number, number, number],
+    floor: "B1",
+  };
+  const keepAt = (age: 0 | 1, floor: string) => ({
+    area: "FakeKeep",
+    age,
+    floor,
+  });
+  expect(linkOn(s, keepAt(1, "B1"), inKeep)).toEqual([5, 7]);
+  expect(linkOn(s, keepAt(0, "1F"), inKeep)).toBeNull();
+  expect(
+    linkOn(s, { area: "FakeField", age: 0, floor: null }, inKeep),
+  ).toBeNull();
+  expect(linkOn(s, WORLD, inKeep)).toEqual([0.2 * 4608, 0.2 * 3360]);
+  expect(linkOn(s, WORLD, { ...inKeep, map: "FakeShop" })).toBeNull();
 });

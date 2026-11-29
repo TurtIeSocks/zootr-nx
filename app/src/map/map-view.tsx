@@ -17,7 +17,7 @@ import {
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
-import { Badge, CheckPin } from "@/map/pins";
+import { Badge, CheckPin, LinkMark } from "@/map/pins";
 
 /** Props for {@link MapView}. */
 interface MapViewProps {
@@ -34,6 +34,8 @@ interface MapViewProps {
   onPick: (row: Row) => void;
   /** Beside the tabs, at the bar's end. */
   extra?: React.ReactNode;
+  /** Where to draw Link, when the level shows him. */
+  link?: readonly [number, number] | null;
 }
 
 /** The map: the level's pictures with its pins, doors and badges, and the
@@ -64,6 +66,7 @@ function Drawing({
   onLevel,
   picked,
   onPick,
+  link,
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
@@ -196,6 +199,9 @@ function Drawing({
             />
           );
         })}
+        {link && (
+          <LinkMark x={link[0]} z={link[1]} r={r * (area ? 0.8 : 1.2)} />
+        )}
       </svg>
     </div>
   );
