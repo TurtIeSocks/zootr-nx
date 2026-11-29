@@ -30,9 +30,9 @@ guess = true
 
 [[link]]
 to = 10
-needs = "always"
+needs = "flag:#f13c8337"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Inside Jabu Jabu Switch Shutter A 02 2467224336261454364 on the way across the room shut until flag #f13c8337"
 
 [[link]]
 to = 11

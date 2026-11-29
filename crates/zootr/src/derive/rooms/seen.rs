@@ -119,12 +119,13 @@ pub(super) fn link(
     if via == rooms::Via::Crawl {
         needs.push("child".to_owned());
     }
-    for (h, k) in &s.on {
+    // An obstacle's needs: its kind's, or the flags its locks wait on.
+    let mut pay = |h: &u64, k: &Kind, across: &str| {
         if k.uses != ALWAYS {
-            write!(why, "; {} {h}: {}", k.name, k.uses).unwrap();
+            write!(why, "; {} {h}{across}: {}", k.name, k.uses).unwrap();
             guess |= k.guess;
             needs.push(k.uses.clone());
-            continue;
+            return;
         }
         // A shutter may carry one flag in two locks: name it once.
         let mut flags: Vec<(u32, bool)> = (locks.get(h).into_iter().flatten())
@@ -134,20 +135,17 @@ pub(super) fn link(
         flags.sort_unstable();
         flags.dedup_by_key(|f| f.0);
         for (flag, roomless) in flags {
-            write!(why, "; {} {h} shut until flag #{flag:08x}", k.name).unwrap();
+            write!(why, "; {} {h}{across} shut until flag #{flag:08x}", k.name).unwrap();
             guess |= roomless;
             needs.push(format!("flag:#{flag:08x}"));
         }
+    };
+    for (h, k) in &s.on {
+        pay(h, k, "");
     }
     let inside = &s.inside;
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
-        write!(
-            why,
-            "; {} {h} on the way across the room: {}",
-            k.name, k.uses
-        )
-        .unwrap();
-        needs.push(k.uses.clone());
+        pay(h, k, " on the way across the room");
     }
     if inside.crawl && via != rooms::Via::Crawl {
         why += "; through a crawl across the room: child";
@@ -180,6 +178,34 @@ mod tests {
         s.add(0.0, None, at, false);
         let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
         assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
+    }
+
+    /// A shutter free by kind but locked by a flag, standing on the way
+    /// across the room to where a link leaves, holds that link shut.
+    #[test]
+    fn a_locked_shutter_across_the_room_holds_the_link() {
+        let kind: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Shutter\"\nuses = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let lock = Lock {
+            name: "FakeTemple_Switch".into(),
+            setters: [9].into(),
+            room: Some(1),
+            ..Lock::default()
+        };
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.inside.on.push((7, &kind));
+        let locks = HashMap::from([(7, vec![lock.clone()])]);
+        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &locks);
+        assert_eq!(needs, format!("flag:#{:08x}", lock.hash()));
+        assert!(
+            why.contains("on the way across the room shut until flag"),
+            "{why}"
+        );
+        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        assert_eq!(needs, "always");
     }
 
     #[test]

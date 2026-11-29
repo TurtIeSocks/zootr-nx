@@ -619,6 +619,9 @@ pub fn derive(
         // the way there, from where he enters it by any door but the one
         // the link leads back through (the Ice Cavern's red ice walls).
         let sources = past_shutters_from(sources, &opens);
+        // An obstacle free by kind may still wait on a flag (a tentacle).
+        let locked: HashSet<u64> = traced.locks.keys().copied().collect();
+        let pays = |(h, k): &&(u64, &Kind)| k.uses != super::ALWAYS || locked.contains(h);
         for (&(ra, rb, _), s) in traced.seen.iter_mut() {
             if s.puzzle.is_some() {
                 continue;
@@ -633,7 +636,7 @@ pub fn derive(
                 .min_by_key(cost);
             let Some(way) = best else { continue };
             for c in way {
-                (s.inside.on).extend(c.on.iter().filter(|(_, k)| k.uses != super::ALWAYS));
+                (s.inside.on).extend(c.on.iter().filter(pays));
                 s.inside.crawl |= c.crawl;
                 if let Some(p) = c.puzzle.filter(|p| !confirmed::free(p)) {
                     s.inside.needs.push(p.needs.clone());
