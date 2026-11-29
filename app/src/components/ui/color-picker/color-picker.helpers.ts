@@ -133,27 +133,31 @@ export function formatOklch({ l, c, h, a }: Oklch): string {
   return closeWithAlpha(base, a, trimNumber);
 }
 
+/** The color's sRGB channels, each clamped into 0 to 1. */
+function srgbOf({ l, c, h }: Oklch): [number, number, number] {
+  const [r, g, b] = oklchToSrgb(l, c, h);
+  return [clamp01(r), clamp01(g), clamp01(b)];
+}
+
+/** A 0-to-1 channel as a byte, 0 to 255. */
+const toByte = (n: number) => Math.round(clamp01(n) * 255);
+
 export function formatHex(oklch: Oklch, includeAlpha: boolean): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const channel = (n: number) =>
-    Math.round(clamp01(n) * 255)
-      .toString(16)
-      .padStart(2, "0");
+  const [r, g, b] = srgbOf(oklch);
+  const channel = (n: number) => toByte(n).toString(16).padStart(2, "0");
   const base = `#${channel(r)}${channel(g)}${channel(b)}`;
   if (!includeAlpha) return base;
   return `${base}${channel(oklch.a)}`;
 }
 
 export function formatRgb(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const channel = (n: number) => Math.round(clamp01(n) * 255);
-  const base = `rgb(${channel(r)} ${channel(g)} ${channel(b)}`;
+  const [r, g, b] = srgbOf(oklch);
+  const base = `rgb(${toByte(r)} ${toByte(g)} ${toByte(b)}`;
   return closeWithAlpha(base, oklch.a);
 }
 
 export function formatHsl(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const hsl = srgbToHsl(clamp01(r), clamp01(g), clamp01(b));
+  const hsl = srgbToHsl(...srgbOf(oklch));
   const h = Math.round(hsl.h);
   const s = Math.round(hsl.s * 100);
   const l = Math.round(hsl.l * 100);
@@ -207,8 +211,7 @@ export function parseHwb(value: string): {
 }
 
 export function formatHwb(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const hwb = srgbToHwb(clamp01(r), clamp01(g), clamp01(b));
+  const hwb = srgbToHwb(...srgbOf(oklch));
   const h = Math.round(hwb.h);
   const w = Math.round(hwb.w * 100);
   const bk = Math.round(hwb.b * 100);
