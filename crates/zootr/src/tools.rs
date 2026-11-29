@@ -13,7 +13,16 @@ use crate::items::follow;
 use crate::known::{Name, field, flag};
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
-const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+
+/// Obstacles named without a prefix: the cracked walls bombs break in
+/// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
+const NAMED: &[&str] = &["WallCrack"];
+
+/// Whether an actor is an object, which only can be an obstacle.
+pub(crate) fn is_object(gyaml: &str) -> bool {
+    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml)
+}
 
 /// Obstacle actors by name fragment, first match wins, with the tool each
 /// needs when its pack says nothing. Those tools are guesses. `None` marks
@@ -33,6 +42,7 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("BrokenRubble", Some("explosives or hammer")),
         ("CrackWall", Some("explosives or hammer")),
         ("CrackFloor", Some("explosives or hammer")),
+        ("WallCrack", Some("explosives or hammer")),
         ("LiftRock", Some("gold-gauntlets")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
         (flag::GLASS_TRUTH, Some("lens")),
@@ -209,7 +219,7 @@ impl<'a> Tools<'a> {
 
 /// The guessed tool for an obstacle actor, `None` if it's no obstacle.
 fn guess(gyaml: &str) -> Option<&'static str> {
-    if !PREFIXES.iter().any(|p| gyaml.starts_with(p)) {
+    if !is_object(gyaml) {
         return None;
     }
     OBSTACLES.iter().find(|(frag, _)| gyaml.contains(frag))?.1
@@ -263,16 +273,26 @@ fn any_of(types: &[&str]) -> Option<String> {
 
 /// Damage types the actor takes in full, from its damage table.
 fn full_damage(pack: &ActorPack, param: &BymlMap) -> Result<Vec<&'static str>> {
+    let rates = rates(pack, param)?;
+    let known = DAMAGE.iter().map(|d| d.0).chain(FREE.iter().copied());
+    Ok(known
+        .filter(|t| rates.get(&hash(t)).is_some_and(|r| *r >= FULL))
+        .collect())
+}
+
+/// Each damage type's rate in the actor's damage table, by its name's
+/// hash: empty without one.
+fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
     let Some(life) = follow(pack, param, field::LIFE_REF)? else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
     let Some(damage) = string(&life, field::DAMAGE_PARAMETERS) else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
     let Some(damage) = pack.resolve(damage)? else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
-    let Some(rates) = damage
+    let rates = damage
         .get(&**field::EXTERNAL_DAMAGE_PARAMETERS)
         .and_then(|e| {
             e.as_map()
@@ -280,17 +300,51 @@ fn full_damage(pack: &ActorPack, param: &BymlMap) -> Result<Vec<&'static str>> {
                 .get(&**field::DAMAGE_RATES)?
                 .as_hash_map()
                 .ok()
-        })
-    else {
-        return Ok(vec![]);
-    };
-    let known = DAMAGE.iter().map(|d| d.0).chain(FREE.iter().copied());
-    Ok(known
-        .filter(|t| {
-            let rate = rates.get(&hash(t)).and_then(|r| r.as_float().ok());
-            rate.is_some_and(|r| r >= FULL)
-        })
+        });
+    Ok((rates.into_iter().flatten())
+        .filter_map(|(h, r)| Some((*h, r.as_float().ok()?)))
         .collect())
+}
+
+/// Swings Link makes with what's in his hand, as an enemy's damage table
+/// names them: a sword, a stick.
+const SWINGS: &[&str] = &["SmallWeapon", "LargeWeapon", "ThrustWeapon"];
+
+/// What hurts the enemy `gyaml`, joined with `or`, and why: `melee` for
+/// a swing, then each ability whose damage type its table doesn't zero.
+/// `None` with no damage table. It says what hits, not how the enemy
+/// fights (a scrub ducks, a Stalfos guards): a guess until a live test or
+/// a confirmed entry settles it.
+pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
+    let pack = ActorPack::load(romfs, gyaml)?;
+    let Some(param) = pack.actor_param()? else {
+        return Ok(None);
+    };
+    let rates = rates(&pack, &param)?;
+    if rates.is_empty() {
+        return Ok(None);
+    }
+    let hits = |t: &str| rates.get(&hash(t)).is_some_and(|r| *r > 0.0);
+    let mut tools = vec![];
+    let mut types = vec![];
+    if let Some(swing) = SWINGS.iter().find(|t| hits(t)) {
+        tools.push("melee");
+        types.push(*swing);
+    }
+    for (t, tool) in DAMAGE.iter().filter(|(t, _)| hits(t)) {
+        tools.push(tool);
+        types.push(t);
+    }
+    if tools.is_empty() {
+        return Ok(Some((
+            "never".into(),
+            "its damage table zeroes every hit".into(),
+        )));
+    }
+    Ok(Some((
+        tools.join(" or "),
+        format!("hurt by {}", types.join(", ")),
+    )))
 }
 
 /// The actors this one holds, by name.
@@ -454,6 +508,34 @@ mod tests {
             assert_eq!(rule.as_deref(), Some("explosives or hammer"), "{wall}");
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
+    }
+
+    #[test]
+    fn a_wall_crack_is_an_obstacle_without_a_prefix() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let wall: &str = flag::WALL_CRACK;
+        assert!(is_object(wall));
+        assert_eq!(
+            tools.of(&named(wall)).unwrap().as_deref(),
+            Some("explosives or hammer")
+        );
+    }
+
+    #[test]
+    fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
+        let Some(romfs) = dev_dump() else { return };
+        let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
+        assert_eq!(
+            rule,
+            "melee or explosives or hammer or slingshot or bow or fire"
+        );
+        assert!(
+            !why.contains("Boomerang") && !why.contains("Hookshot"),
+            "{why}"
+        );
+        let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
+        assert!(gold.contains("boomerang or hookshot"), "{gold}");
     }
 
     #[test]

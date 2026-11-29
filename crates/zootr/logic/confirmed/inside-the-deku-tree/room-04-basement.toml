@@ -27,10 +27,11 @@ evidence = [
 # is a trick, not a route.
 [[link]]
 to = 9
-needs = "sticks or fire"
+needs = "(sticks or fire) and (adult or flag:#f85ceb3f)"
 via = "drop"
-why = "the floor web burns to a lit stick or magic fire, not bombs, then the drop lands in the water"
+why = "the floor web burns to a lit stick or magic fire, not bombs, then the drop lands in the water. Both burn it from the upper ledge, where a stick lights at the torch: adult Link climbs to it, a child reaches it only by the crawl back from above Gohma, past the torch room's shutter (its flag)"
 evidence = [
+    "Ship's Deku Tree: the basement web breaks from the upper ledge (to sticks or magic fire), or from below to sticks only once the block is pushed or as adult; Archipelago's: the ledge's way down needs a torch fire source, and a child reaches the ledge only through the back room",
     "playtest 2026-11-24, the maintainer: bombs don't break the web",
     "playtest 2026-11-24, the maintainer: a lit Deku Stick burns it too",
     "the maintainer's call 2026-11-24: logic always burns the web, the slip past it doesn't count",

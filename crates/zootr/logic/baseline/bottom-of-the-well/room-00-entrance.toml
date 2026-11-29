@@ -9,6 +9,14 @@ via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); Well Glass Truth A 01 1970470067956792049: lens"
 guess = true
 
+[[exit]]
+hash = 0x24a5f12c
+name = "Kakariko Village Adult Kakariko Well Side"
+
+[[exit]]
+hash = 0x6c22ec13
+name = "Kakariko Village Child Kakariko Well Side"
+
 [[arrival]]
 hash = 0xac4fabdd
 name = "Bottom Of The Well Entrance Pos"

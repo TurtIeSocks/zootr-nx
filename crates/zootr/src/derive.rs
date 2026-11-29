@@ -12,7 +12,7 @@ use crate::checks::{GYAML, actors, bancs, str_field};
 use crate::entrances::DUNGEONS;
 use crate::rules::kinds::{FILE, Sets};
 use crate::rules::quote;
-use crate::tools::Tools;
+use crate::tools::{PREFIXES, Tools, hurts, is_object};
 use crate::world::node_of;
 
 pub mod rooms;
@@ -20,9 +20,8 @@ pub mod rooms;
 /// The needs that cost nothing, as `rules` parses and prints them.
 pub(crate) const ALWAYS: &str = "always";
 
-/// Only these are objects. The rest of a dungeon's actors are enemies,
-/// people, scenery models and managers.
-const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+/// Enemies are kinds too: beating a room's sets the flag that clears it.
+const ENEMY: &str = "Enemy_";
 
 /// Name families that say what a kind does when its pack doesn't, first
 /// match wins, and whether that's a guess a live test should settle.
@@ -57,6 +56,11 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     ("WaterPlaneDynamic", Sets::Platform, true),
 ];
 
+/// Torches, lit by a stick carried from a burning one or by magic fire,
+/// when their pack names no damage that lights them.
+const TORCHES: &[&str] = &["CandleStick", "CandleStand"];
+const LIGHT: &str = "sticks or fire";
+
 /// Every object kind placed in a dungeon, its boss room included.
 fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let in_dungeon = |node: &str| {
@@ -71,7 +75,9 @@ fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
         }
         for actor in actors(&doc?.root)? {
             let gyaml = str_field(actor, GYAML).unwrap_or_default();
-            if PREFIXES.iter().any(|p| gyaml.starts_with(p)) {
+            // The rest of a dungeon's actors are enemies, people, scenery
+            // models and managers.
+            if is_object(gyaml) || gyaml.starts_with(ENEMY) {
                 kinds.insert(gyaml.to_owned());
             }
         }
@@ -111,12 +117,30 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
     for gyaml in dungeon_kinds(romfs)? {
+        if gyaml.starts_with(ENEMY) {
+            let (uses, why) =
+                hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
+            let why = format!("{why}; how it fights isn't traced");
+            rows.push((
+                words(&gyaml),
+                murmur3(gyaml.as_bytes()),
+                uses,
+                Sets::Defeat,
+                why,
+                true,
+            ));
+            continue;
+        }
         let said = tools.explain(&gyaml)?;
         let family = FAMILIES.iter().find(|(f, ..)| gyaml.contains(f));
-        let (uses, mut why, mut guess) = match said {
+        let (mut uses, mut why, mut guess) = match said {
             Some((rule, why, guess)) => (rule.unwrap_or_else(|| ALWAYS.into()), why, guess),
             None => (ALWAYS.into(), "no obstacle".into(), false),
         };
+        if uses == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
+            uses = LIGHT.into();
+            write!(why, "; a torch: {LIGHT}")?;
+        }
         let sets = match family {
             Some((frag, sets, family_guess)) => {
                 write!(why, "; name `{frag}`: {}", sets.word())?;

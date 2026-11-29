@@ -22,6 +22,14 @@ needs = "blue-fire"
 why = "0.8 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 16919949776496418098 in front: blue-fire"
 guess = true
 
+[[exit]]
+hash = 0xa704c4dd
+name = "Zora Fountain Child Zora Fountain From Ice Cavern"
+
+[[exit]]
+hash = 0xa76ee407
+name = "Zora Fountain Adult Zora Fountain From Ice Cavern"
+
 [[arrival]]
 hash = 0x1497ff0e
 name = "Ice Cavern Entrance Pos"

@@ -5,8 +5,9 @@ use std::collections::{BTreeSet, HashMap};
 use super::*;
 
 impl World {
-    /// Grow `seen` to every place reachable with `have`.
-    fn grow(&self, seen: &mut [bool], have: &Have) {
+    /// Grow `seen` to every place reachable with `have`, among the places
+    /// `inside` keeps.
+    fn grow(&self, seen: &mut [bool], have: &Have, inside: &dyn Fn(usize) -> bool) {
         let mut grew = true;
         while grew {
             grew = false;
@@ -17,7 +18,7 @@ impl World {
                 }
             }
             for e in &self.edges {
-                if seen[e.to] {
+                if seen[e.to] || !inside(e.to) {
                     continue;
                 }
                 let (from, era) = match e.from {
@@ -38,13 +39,25 @@ impl World {
     /// Collect everything reachable from `START`, starting with `start`,
     /// with `items` at the checks that hold them, round by round.
     pub fn play(&self, start: &Have, items: &HashMap<u64, &str>) -> Play {
+        self.play_in(self.start(), &|_| true, start, items)
+    }
+
+    /// [`World::play`] from the place `from`, never leaving the places
+    /// `inside` keeps: a dungeon's rooms, for `logic sample`.
+    pub fn play_in(
+        &self,
+        from: usize,
+        inside: &dyn Fn(usize) -> bool,
+        start: &Have,
+        items: &HashMap<u64, &str>,
+    ) -> Play {
         let mut have = start.clone();
         let mut seen = vec![false; self.places.len()];
-        seen[self.start()] = true;
+        seen[from] = true;
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
         let mut rounds = Vec::new();
         loop {
-            self.grow(&mut seen, &have);
+            self.grow(&mut seen, &have, inside);
             let mut round = Vec::new();
             for l in &self.locations {
                 let era = self.places[l.place].1;
@@ -86,9 +99,20 @@ impl World {
 
     /// Which places are reachable with `have`, without collecting anything.
     pub(crate) fn seen(&self, have: &Have) -> Vec<bool> {
+        self.seen_in(self.start(), &|_| true, have)
+    }
+
+    /// [`World::seen`] from the place `from`, never leaving the places
+    /// `inside` keeps.
+    pub(crate) fn seen_in(
+        &self,
+        from: usize,
+        inside: &dyn Fn(usize) -> bool,
+        have: &Have,
+    ) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
-        seen[self.start()] = true;
-        self.grow(&mut seen, have);
+        seen[from] = true;
+        self.grow(&mut seen, have, inside);
         seen
     }
 

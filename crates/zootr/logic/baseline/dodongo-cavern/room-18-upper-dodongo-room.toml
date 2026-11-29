@@ -4,21 +4,15 @@ name = "Upper Dodongo Room"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 17 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "walk, 3 edges; Wall Crack 1823997448213534774: explosives or hammer"
 
 [[link]]
 to = 13
 needs = "always"
 via = "walk"
-why = "walk, 11 edges"
+why = "walk, 16 edges"
 
 [[check]]
 hash = 4565265801822094851

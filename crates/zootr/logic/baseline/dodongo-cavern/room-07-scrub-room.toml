@@ -4,9 +4,9 @@ name = "Scrub Room"
 
 [[link]]
 to = 6
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 9 edges; Wall Crack 14949303250999372259: explosives or hammer"
 
 [[check]]
 hash = 7388739057158296701

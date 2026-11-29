@@ -41,6 +41,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[flag]]
 hash = 0x1c7725f8
 name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
-needs = "always"
-why = "clearing its room sets it (Enemy Beamos 2867582777575272608, Enemy Dinolfos 12009423391904997210, Enemy Dinolfos 12467404423873689606): what that takes isn't traced yet"
+needs = "(melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire) and (melee or explosives or hammer or slingshot or bow or fire)"
+why = "Enemy Beamos sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Enemy Dinolfos sets it (3): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

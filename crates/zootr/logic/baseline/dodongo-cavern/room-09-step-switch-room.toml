@@ -4,21 +4,27 @@ name = "Step Switch Room"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 12 edges"
+why = "walk, 8 edges; Wall Crack 5587238701582185492: explosives or hammer"
 
 [[link]]
 to = 1
 needs = "always"
 via = "drop"
-why = "drop 4.3 to 4.4 m"
+why = "drop 4.0 to 4.5 m"
+
+[[link]]
+to = 1
+needs = "always"
+via = "jump"
+why = "gap 0.7 to 1.2 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
 to = 2
 needs = "always"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 15 edges"
 
 [[link]]
 to = 2
@@ -30,7 +36,7 @@ why = "level gap 2.2 m: within a running jump (2.7 m)"
 to = 8
 needs = "flag:#67b834a5"
 via = "walk"
-why = "walk, 9 edges; Dodongo Cave Switch Shutter A 01 15713307316211495812 shut until flag #67b834a5; Switch Shutter A 06 18414161731649864422 shut until flag #67b834a5"
+why = "walk, 12 edges; Dodongo Cave Switch Shutter A 01 15713307316211495812 shut until flag #67b834a5; Switch Shutter A 06 18414161731649864422 shut until flag #67b834a5"
 
 [[flag]]
 hash = 0xcf5e43e4

@@ -70,6 +70,15 @@ pub(crate) const NAMES_FILE: &str = "room-names.toml";
 /// its room, in metres.
 const NEAR: f32 = 6.0;
 
+/// Floors that break under Link, by a name fragment: a bomb or the hammer
+/// opens a cracked floor, and he falls through it to the floor below.
+const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
+/// How far a breaking floor's fall runs from above it to below it, in m.
+const FLOOR_DEPTH: f32 = 1.0;
+/// How far down a fall through a breaking floor may land, in m: King
+/// Dodongo's arena lies 18.5 m under the floor that drops Link in.
+const FALL_REACH: f32 = 30.0;
+
 /// How far from the floor a holder whose placement names no room may sit
 /// and still take the nearest floor's room, in metres: the Forest Temple's
 /// Boss Key chest is about 7 m from Wallmaster Hall's.
@@ -328,11 +337,26 @@ pub fn derive(
             NO_START_POS => super::words(to),
             _ => format!("{} {}", super::words(to), super::words(start)),
         };
+        // An exit's trigger box stands high over its door, often further
+        // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
+        // Castle's 17 m). It takes the room of the spot an entry by that
+        // door lands on: the one named as it is, else the closest flat.
+        let starts: Vec<&Placement> = (level.placed.iter())
+            .filter(|p| p.name == flag::START_POS.get())
+            .collect();
+        let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
         let exit_placed = |label: &str| {
-            (level.placed.iter())
+            let trigger = (level.placed.iter())
                 .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
-                .filter(|p| p.label.as_deref() == Some(label))
-                .find_map(room_near)
+                .find(|p| p.label.as_deref() == Some(label))?;
+            let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
+            let below = (starts.iter())
+                .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
+                .map(|s| (flat(s.pose.at, trigger.pose.at), s))
+                .filter(|(d, _)| *d < NEAR)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, s)| s);
+            (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
         };
         for e in exits.iter().filter(|e| e.from == map) {
             let name = name_of(&e.to, &e.to_start);
@@ -507,6 +531,35 @@ pub fn derive(
                 0.0,
             );
             crossings.extend(cross(a, b, (from, to), rooms::Via::Drop));
+        }
+        // A floor that breaks drops Link to the floor under it. The navmesh
+        // stops at its rim, so no arc crosses it: the fall runs from the
+        // rim nearest it to the floor straight under it, through it.
+        for (h, _, _) in obstacles.iter() {
+            let Ok(p) = level.placement(*h) else { continue };
+            if !BREAKING_FLOORS.iter().any(|f| p.name.contains(f)) {
+                continue;
+            }
+            let at = p.pose.at;
+            let placed = |f: usize| room[f].is_some();
+            let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
+                continue;
+            };
+            let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
+            let Some(land) = graph.floor_under(below, FALL_REACH, placed) else {
+                continue;
+            };
+            let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
+            let height = rim.at[1] - land.at[1];
+            note(
+                rim.face,
+                land.face,
+                rooms::Via::Fall,
+                height,
+                None,
+                (over, land.at),
+                height,
+            );
         }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));
