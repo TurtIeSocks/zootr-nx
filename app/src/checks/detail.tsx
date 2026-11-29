@@ -98,7 +98,7 @@ export function CheckDetail() {
   return (
     <section
       aria-label="Check detail"
-      className="border-line border-t bg-surface px-5 py-3 text-[13px]"
+      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
     >
       <div className="flex items-center gap-2 font-medium">
         <span>{nameOf(row)}</span>
