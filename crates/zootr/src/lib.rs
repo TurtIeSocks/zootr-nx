@@ -89,6 +89,7 @@ pub mod logging;
 mod logic;
 pub mod look;
 mod magic;
+pub mod map;
 mod map_copies;
 pub mod marks;
 mod masks;

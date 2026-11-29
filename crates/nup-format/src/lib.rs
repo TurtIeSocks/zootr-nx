@@ -145,7 +145,7 @@ fn span(count: u64, each: usize) -> Result<usize> {
 
 /// Names are labels, not paths: anything that could leave the folder it is
 /// extracted into is refused.
-fn safe(name: &str) -> bool {
+pub fn safe(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', ':', '\0'])
 }
 

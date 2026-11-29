@@ -433,6 +433,29 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// Each map holding dealt checks that no pause map picture shows, and
+    /// each dealt check no map places.
+    MapOff,
+    /// What the map's Follow shows for Link at height `y` on `map`: the map
+    /// whose picture draws it, and his floor (`zootr dev here` gives each).
+    MapHere {
+        map: String,
+        #[arg(allow_negative_numbers = true)]
+        y: f32,
+        /// The dungeon room he stands in.
+        #[arg(long)]
+        room: Option<i32>,
+    },
+    /// How well each pause-map area's picture fits its map at the game's
+    /// capture camera (1 is perfect), each age.
+    MapFit {
+        /// One menu area, like the Banc folder's name.
+        area: Option<String>,
+        /// With an area: draw its placements (chests red, doors blue) on its
+        /// pictures, as `OUT.0.png` (child) and `OUT.1.png` (adult).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// A draft names file for one area (`logic/names/`): each check the
     /// world has a location for, by room and position, its current name on
     /// the line, and its rule's name and comment, room and vanilla item as
@@ -625,6 +648,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Map { map } => map::map(romfs, game, &map),
+        Probe::MapOff => map::off(romfs, game),
+        Probe::MapHere { map, y, room } => map::here(romfs, game, &map, room, y),
+        Probe::MapFit { area, out } => map::fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),

@@ -57,6 +57,7 @@ pub const OPTIONS: &[&str] = &[
     "npc-gifts",
     "songs",
     "hundred-token-reward",
+    "boss-rush-chests",
     "trade-chain",
     "merchants",
     "master-sword-shuffle",

@@ -6,12 +6,14 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { DevWindow } from "@/dev/dev-window";
 import { TrackerWindow } from "@/items/tracker-window";
 import { applyTheme, followSystem } from "@/lib/theme";
+import { MapWindow } from "@/map/map-window";
 import { init, useUi } from "@/stores/ui";
 import "@/styles/globals.css";
 
 /** The pop outs, by the labels `tauri.conf.json` gives them. */
 const WINDOWS: Record<string, ReactNode> = {
   tracker: <TrackerWindow />,
+  map: <MapWindow />,
   dev: <DevWindow />,
 };
 

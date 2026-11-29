@@ -38,6 +38,7 @@ gerudo-fortress = "normal"
 npc-gifts = true
 songs = true
 hundred-token-reward = true
+boss-rush-chests = true
 trade-chain = true
 merchants = true
 master-sword-shuffle = true
