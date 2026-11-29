@@ -6,13 +6,13 @@ name = "Compass Room"
 to = 5
 needs = "always"
 via = "walk"
-why = "walk, 6 edges"
+why = "walk, 14 edges"
 
 [[link]]
 to = 5
 needs = "always"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m)"
+why = "gap 0.7 to 2.3 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall)"
 
 [[link]]
 to = 6
@@ -30,7 +30,7 @@ why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m)"
 to = 10
 needs = "always"
 via = "walk"
-why = "walk, 58 edges"
+why = "walk, 63 edges"
 
 [[link]]
 to = 10
@@ -61,7 +61,8 @@ why = "in reach from its room"
 hash = 11945600822575070219
 name = "Fire Temple 3F Moving Fire Room Pot"
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
 
 [[check]]
 hash = 16713240760352215634

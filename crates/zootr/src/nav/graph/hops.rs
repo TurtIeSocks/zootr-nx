@@ -299,12 +299,14 @@ impl<'a> Graph<'a> {
         part
     }
 
-    /// Every edge of the mesh's border with a length.
+    /// Every edge of the mesh's border with a length: off the faces on
+    /// lava, an edge into one too.
     pub(in crate::nav) fn borders(&self) -> Vec<Border> {
         let mesh = self.mesh;
         let mut found = vec![];
-        for face in 0..mesh.faces.len() {
-            for e in mesh.ring(face).iter().filter(|e| e.across.is_none()) {
+        for face in (0..mesh.faces.len()).filter(|&f| !self.lava[f]) {
+            let open = |e: &&ounce_formats::Edge| e.across.is_none_or(|to| self.lava[to]);
+            for e in mesh.ring(face).iter().filter(open) {
                 let (a, b) = (mesh.vertices[e.a], mesh.vertices[e.b]);
                 let mid: [f32; 3] = std::array::from_fn(|i| (a[i] + b[i]) / 2.0);
                 let (dx, dz) = (b[0] - a[0], b[2] - a[2]);

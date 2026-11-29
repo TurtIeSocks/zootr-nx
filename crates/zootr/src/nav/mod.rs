@@ -42,6 +42,7 @@ pub mod filter;
 pub mod floors;
 pub mod graph;
 pub mod kinds;
+pub mod lava;
 pub mod leap;
 pub mod limits;
 pub mod mesh;
@@ -152,6 +153,8 @@ pub struct Level {
     pub soft: Vec<Placement>,
     /// The waters there, by the flags their presence reads.
     pub waters: Vec<water::Water>,
+    /// The lava pools there, whose floor is no floor.
+    pub lava: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
     pub child: bool,
     /// The first of the mesh's faces that are collision floor, not
@@ -194,6 +197,7 @@ impl Level {
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
+            lava: lava::lavas(romfs, game, &placed)?,
             child: map.ends_with(warp::CHILD),
             floors: None,
             terrain: vec![],
@@ -256,6 +260,7 @@ impl Level {
             crawls: vec![],
             soft: vec![],
             waters: vec![],
+            lava: vec![],
             child: false,
             floors: None,
             terrain: vec![],
@@ -263,10 +268,11 @@ impl Level {
     }
 
     /// The graph of its mesh, with its doors, climbs, swims, collision
-    /// meshes and solids.
+    /// meshes and solids, and no floor on its lava.
     pub fn graph(&self) -> graph::Graph<'_> {
         let graph =
-            graph::Graph::build(&self.mesh, &self.placed, graph::step_up()).with_doors(&self.soft);
+            graph::Graph::build_with_lava(&self.mesh, &self.placed, graph::step_up(), &self.lava)
+                .with_doors(&self.soft);
         let graph = match self.floors {
             Some(first) => graph.with_floors(first, &self.walls),
             None => graph,

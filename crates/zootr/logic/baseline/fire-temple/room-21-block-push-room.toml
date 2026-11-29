@@ -6,13 +6,7 @@ name = "Block Push Room"
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 6 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "drop"
-why = "drop 2.8 m"
+why = "walk, 3 edges"
 
 [[link]]
 to = 1

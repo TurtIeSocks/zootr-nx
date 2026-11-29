@@ -2,12 +2,6 @@
 room = 22
 name = "Bombable Cell"
 
-[[link]]
-to = 1
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 2 edges; Fire Temple Crack Wall A 01 3450708986142730000: explosives or hammer"
-
 [[check]]
 hash = 1705064956286753527
 name = "Fire Temple Small Key Chest"

@@ -32,7 +32,7 @@ why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 
 to = 16
 needs = "always"
 via = "walk"
-why = "walk, 58 edges"
+why = "walk, 63 edges"
 
 [[link]]
 to = 16
