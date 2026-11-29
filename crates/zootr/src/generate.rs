@@ -6,6 +6,7 @@
 
 mod extras;
 mod install;
+pub mod kind;
 pub mod plando;
 mod report;
 mod seed;
