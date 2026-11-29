@@ -274,6 +274,7 @@ pub(crate) const PROGRESSIVE: &str = "progressive-items";
 pub(crate) const BOMBCHUS: &str = "bombchus";
 pub(crate) const SHUFFLE_NUT_BAG: &str = "shuffle-nut-bag";
 pub(crate) const SHUFFLE_STICK_BAG: &str = "shuffle-stick-bag";
+pub(crate) const SHUFFLE_KOKIRI_WALLET: &str = "shuffle-kokiri-wallet";
 pub(crate) const SHUFFLE_MASKS: &str = "shuffle-masks";
 const BUNNY_HOOD: &str = "bunny-hood";
 const DAY_SKULLTULAS: &str = "day-skulltulas";

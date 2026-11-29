@@ -203,6 +203,14 @@
     "Progressive Wallet": [
       {
         "names": [
+          "Kokiri Wallet"
+        ],
+        "when": {
+          "setting": "shuffle-kokiri-wallet"
+        }
+      },
+      {
+        "names": [
           "Adult's Wallet"
         ]
       },
@@ -40936,6 +40944,14 @@
             "setting": "progressive-items"
           }
         ]
+      }
+    },
+    {
+      "added": true,
+      "count": 1,
+      "item": "Kokiri Wallet",
+      "when": {
+        "setting": "shuffle-kokiri-wallet"
       }
     },
     {

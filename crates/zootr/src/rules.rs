@@ -10,14 +10,15 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::entrances::Doors;
 use crate::settings::{
-    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, SilverRupees,
-    value_word,
+    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE,
+    SHUFFLE_KOKIRI_WALLET, SilverRupees, value_word,
 };
 use crate::world::Era;
 
 pub mod audit;
 mod files;
 mod item;
+pub(crate) use item::item;
 pub mod kinds;
 mod lang;
 pub mod quest_gates;
@@ -109,17 +110,31 @@ impl Ctx {
     /// level's items each way (`rules::item`), and the export's world
     /// has to hold both.
     pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(PROGRESSIVE) {
-            return form(self.progressive);
+        self.either(PROGRESSIVE, self.progressive, form)
+    }
+
+    /// What `form` needs with toggle `id` as the seed has it (`on`), or
+    /// with it left open, either form behind its own word.
+    fn either(&self, id: &str, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
+        if !self.open.contains(id) {
+            return form(on);
         }
         let (on, off) = (form(true)?, form(false)?);
         if on == off {
             return Ok(on);
         }
         Ok(Need::Any(vec![
-            Need::All(vec![self.setting(PROGRESSIVE), on]),
-            Need::All(vec![self.setting(&value_word(PROGRESSIVE, "off")), off]),
+            Need::All(vec![self.setting(id), on]),
+            Need::All(vec![self.setting(&value_word(id, "off")), off]),
         ]))
+    }
+
+    /// The wallet that holds `price` rupees, as the seed deals wallets.
+    pub fn wallet(&self, price: i32) -> Result<Need> {
+        let shuffled = self.on.contains(SHUFFLE_KOKIRI_WALLET);
+        self.either(SHUFFLE_KOKIRI_WALLET, shuffled, |kokiri| {
+            self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
+        })
     }
 }
 
@@ -728,6 +743,34 @@ mod tests {
                     "{giver} without {}",
                     items[gone]
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn with_the_kokiri_wallet_shuffled_every_paid_check_needs_a_wallet() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let gift = |c: &Ctx, giver: &str| {
+            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, c)
+                .unwrap()
+        };
+        let kept = ctx(true, &[]);
+        let shuffled = Ctx {
+            lines: crate::progressive::Lines {
+                kokiri_wallet: true,
+                ..Default::default()
+            },
+            ..ctx(true, &[SHUFFLE_KOKIRI_WALLET])
+        };
+        let none = have(&[]);
+        for giver in ["Market shooting gallery", "Diving game", "Dampe's dig"] {
+            assert!(gift(&kept, giver).met(&none, Era::Child), "{giver}");
+            let needs = gift(&shuffled, giver);
+            assert!(!needs.met(&none, Era::Child), "{giver}");
+            for wallet in [item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE] {
+                assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
         }
     }

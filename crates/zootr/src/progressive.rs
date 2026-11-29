@@ -28,7 +28,11 @@ pub const LINES: [&[(&Name, &Name)]; 12] = [
     ],
     &[same(item::OCARINA_FAIRY), same(item::OCARINA_TIME)],
     &[same(item::SCALE_SILVER), same(item::SCALE_GOLD)],
-    &[same(item::WALLET_MEDIUM), same(item::WALLET_LARGE)],
+    &[
+        same(item::WALLET_SMALL),
+        same(item::WALLET_MEDIUM),
+        same(item::WALLET_LARGE),
+    ],
     &[
         same(item::BOMB_BAG_SMALL),
         same(item::BOMB_BAG_MEDIUM),
@@ -79,7 +83,8 @@ pub fn worn(level: &str) -> Option<&'static Name> {
 }
 
 /// The levels a seed's lines hold: [`LINES`] less the small nut or stick
-/// bag the first nut or stick brings, less the Bombchu Bags in a seed
+/// bag the first nut or stick brings, less the Kokiri Wallet a new game
+/// holds, less the Bombchu Bags in a seed
 /// without them, and less the Magic Meter where magic comes with the first
 /// magic item and progressive items are off. With `progressive` on, a
 /// holder of any level gives the next one Link doesn't have.
@@ -87,6 +92,7 @@ pub fn worn(level: &str) -> Option<&'static Name> {
 pub struct Lines {
     pub nut_bag: bool,
     pub stick_bag: bool,
+    pub kokiri_wallet: bool,
     /// What caps Bombchus: Bombchu Bags make a line of their own, and
     /// whatever caps them holds Bombchus back ([`crate::bombchus::fires`]).
     pub bombchus: Bombchus,
@@ -110,6 +116,7 @@ impl Lines {
         Self {
             nut_bag: new_game.shuffle_nut_bag,
             stick_bag: new_game.shuffle_stick_bag,
+            kokiri_wallet: new_game.shuffle_kokiri_wallet,
             bombchus: new_game.bombchus,
             magic_meter: !new_game.magic_with_first_item || new_game.progressive,
             progressive: new_game.progressive,
@@ -122,6 +129,7 @@ impl Lines {
         Self {
             nut_bag: true,
             stick_bag: true,
+            kokiri_wallet: true,
             bombchus: Bombchus::Bag,
             magic_meter: true,
             progressive,
@@ -142,11 +150,17 @@ impl Lines {
         LINES.into_iter().filter_map(move |l| self.trim(l))
     }
 
+    /// Whether a new game holds `actor`: the Kokiri Wallet, unshuffled.
+    pub fn held_from_start(self, actor: &str) -> bool {
+        actor == item::WALLET_SMALL.get() && !self.kokiri_wallet
+    }
+
     /// `line` as this seed has it, or none.
     fn trim(self, line: &'static [Level]) -> Option<&'static [Level]> {
         let first = line[0].0;
         let unshuffled = (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
+            || (first == item::WALLET_SMALL && !self.kokiri_wallet)
             || (first == meter::METER && !self.magic_meter);
         let gone = first == bombchu_bags::SMALL && self.bombchus != Bombchus::Bag;
         (!gone).then_some(&line[usize::from(unshuffled)..])
@@ -326,7 +340,9 @@ mod tests {
             return;
         };
         let levels = LINES.iter().flat_map(|l| l.iter());
-        for &(drop, _) in levels.filter(|(d, _)| !crate::known::is_ours(d.get())) {
+        // The seed builds the Kokiri Wallet's pack (`starter_bags::wallet`).
+        let built = |d: &Name| crate::known::is_ours(d.get()) || crate::starter_bags::is_wallet(d);
+        for &(drop, _) in levels.filter(|(d, _)| !built(d)) {
             assert!(
                 romfs.read(&format!("Pack/Actor/{drop}.pack.zs")).is_ok(),
                 "{drop}"

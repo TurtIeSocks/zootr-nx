@@ -71,6 +71,7 @@ ice-traps = "mayhem"
 progressive-items = true
 shuffle-nut-bag = true
 shuffle-stick-bag = true
+shuffle-kokiri-wallet = true
 # At its widest off: the Magic Meter pooled, its line at full length.
 magic-with-first-item = false
 logic = "glitchless"

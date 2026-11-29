@@ -43,12 +43,14 @@ enum Cap {
 
 /// What the pouch table says about counts: each bag's group and the cap it
 /// gives, where each counted item's cap comes from, and the groups whose
-/// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group.
+/// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
+/// and whether a new game lacks its Kokiri Wallet.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     bags: HashMap<String, (String, i32)>,
     caps: HashMap<String, Cap>,
     brings: HashMap<String, String>,
+    no_wallet: bool,
 }
 
 impl Pouch {
@@ -126,6 +128,16 @@ impl Pouch {
     /// `group`'s ammo stops bringing its smallest bag.
     pub(crate) fn keep_bag(&mut self, group: &str) {
         self.brings.remove(group);
+    }
+
+    /// A new game holds no Kokiri Wallet: it's in the pool.
+    pub(crate) fn take_wallet(&mut self) {
+        self.no_wallet = true;
+    }
+
+    /// The Kokiri Wallet, if a new game holds it.
+    pub fn new_game_wallet(&self) -> Option<&'static Name> {
+        (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL)
     }
 
     /// The smallest bags a group's first ammo brings, which a new game
@@ -223,7 +235,7 @@ impl Pouch {
             caps: (counted.iter())
                 .map(|(a, g)| (a.to_string(), Cap::Bag(g.to_string())))
                 .collect(),
-            brings: HashMap::new(),
+            ..Self::default()
         }
     }
 }
@@ -498,7 +510,7 @@ mod tests {
                 (item::TOKEN_GOLD.to_string(), Cap::Fixed(100)),
             ]
             .into(),
-            brings: HashMap::new(),
+            ..Pouch::default()
         }
     }
 

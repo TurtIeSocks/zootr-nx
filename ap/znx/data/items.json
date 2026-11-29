@@ -661,6 +661,11 @@
   },
   {
     "class": "progression",
+    "id": 160,
+    "name": "Kokiri Wallet"
+  },
+  {
+    "class": "progression",
     "id": 120,
     "name": "Deku Stick Bag (10)"
   },

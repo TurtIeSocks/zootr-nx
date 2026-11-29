@@ -296,6 +296,12 @@ fn pool_defs() -> Vec<SettingDef> {
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
         ),
         toggle(
+            SHUFFLE_KOKIRI_WALLET,
+            place::ITEM_POOL,
+            "Shuffle the Kokiri Wallet",
+            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+        ),
+        toggle(
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",

@@ -80,7 +80,11 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
         let (pack, row) = match (medallions::medallion(item), progressive::worn(item)) {
             (Some(_), _) => (ActorPack::load(romfs, item)?, item.clone()),
             (None, Some(worn)) => (ActorPack::load(romfs, worn)?, worn.to_string()),
-            (None, None) => (ActorPack::load(romfs, item)?, item.clone()),
+            // The seed builds the Kokiri Wallet's pack, on its own model.
+            (None, None) => match crate::starter_bags::wallet_pack(romfs, item)? {
+                Some(pack) => (pack, item.clone()),
+                None => (ActorPack::load(romfs, item)?, item.clone()),
+            },
         };
         // On each template: as its own archives play (the key an item
         // placed as its own actor shares), and as a stand-in plays the spin

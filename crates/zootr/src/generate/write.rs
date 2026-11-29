@@ -136,6 +136,10 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
             new_game.age == Era::Adult,
         )?);
     }
+    // Before the grants, so a starting wallet or rupees land in it.
+    if new_game.shuffle_kokiri_wallet {
+        starter_bags::take_wallet(romfs, &mut rewrites)?;
+    }
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     starting::grant(romfs, &mut rewrites, &grants)?;
@@ -319,12 +323,13 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
                 .into_iter()
                 .chain(d.swap.iter().flat_map(|s| [s.check, s.then]))
         })
-        // Key copies, Red Rupee copies, other players' items, ice traps and
-        // Bombchu Bags are written with the mod.
+        // Key copies, Red Rupee copies, other players' items, ice traps,
+        // Bombchu Bags and the Kokiri Wallet are written with the mod.
         .find(|i| {
             !keys::is_shuffled(i)
                 && !foreign::is_copy(i)
                 && !crate::known::is_ours(i)
+                && !starter_bags::is_wallet(i)
                 && ammo::copied(i).is_none()
                 && !romfs.root().join(pack_file(i)).is_file()
         })

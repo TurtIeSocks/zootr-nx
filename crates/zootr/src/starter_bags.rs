@@ -13,6 +13,9 @@ use crate::settings::{Bombchus, NewGame};
 use crate::standins::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::text::{Copies, CopyLine, Says};
 
+mod wallet;
+pub use wallet::{copy_pack as wallet_pack, is_wallet, take_in_opening as take_wallet};
+
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
 /// pouch param that hands the bag over with the first one picked up and
 /// the packs carrying a copy of it.
@@ -85,10 +88,12 @@ fn keep_bag(map: &mut BymlMap) {
 /// `large` carry `small`'s param as their parent's, and the game keeps
 /// whichever copy loads first: theirs get the same rewrite, or a Small
 /// bag loading after them overflows the components it read from theirs.
+/// `new` names the shipped pack a `small` the game lacks is sized like.
 fn take_get(
     builder: &mut ModBuilder,
     small: &ActorPack,
     [medium, large]: [&ActorPack; 2],
+    new: Option<&str>,
 ) -> Result<()> {
     let actor_at = actor_path(&small.name);
     let actor_raw = raw(small, &actor_at)?;
@@ -128,7 +133,11 @@ fn take_get(
     let like_size = raw(medium, &like)?.len();
     builder.resize_like(&actor_at, actor_raw.len(), actor.len(), &like, like_size)?;
     writer.add_file(actor_at.clone(), actor.clone());
-    builder.write(&pack_file(&small.name), &writer.to_binary())?;
+    let small_pack = writer.to_binary();
+    match new {
+        Some(like) => builder.add(&pack_file(&small.name), &small_pack, &pack_file(like))?,
+        None => builder.write(&pack_file(&small.name), &small_pack)?,
+    }
     for heir in [medium, large] {
         ensure!(
             heir.raw(&actor_at).is_some(),
@@ -147,7 +156,7 @@ impl Ammo {
     /// Give the Small bag the Medium one's get.
     fn take_get(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         let [small, medium, large] = self.bags.map(|b| ActorPack::load(romfs, b));
-        take_get(builder, &small?, [&medium?, &large?])
+        take_get(builder, &small?, [&medium?, &large?], None)
     }
 
     /// Make every row and param of this ammo keep its bag.
@@ -184,6 +193,9 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
             pouch.keep_bag(ammo.slot);
         }
     }
+    if new_game.shuffle_kokiri_wallet {
+        pouch.take_wallet();
+    }
 }
 
 /// Each starter bag's ammo, with whether its setting shuffles the bag.
@@ -208,15 +220,19 @@ pub fn write(
             ammo.take_get(romfs, builder)?;
         }
     }
+    if new_game.shuffle_kokiri_wallet {
+        wallet::write(romfs, builder, tables)?;
+    }
     Ok(())
 }
 
 /// Each bag whose get text a seed writes, since the game has none (the
-/// small nut and stick bags came only with a first nut or stick), with
+/// small nut and stick bags came only with a first nut or stick, the
+/// Kokiri Wallet with a new game), with
 /// the bag whose lines it's copied from in every language and its own
 /// lines: name (none keeps the game's), get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
-const GET_TEXT: [GetText; 6] = [
+const GET_TEXT: [GetText; 7] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -233,6 +249,15 @@ const GET_TEXT: [GetText; 6] = [
             None,
             Some("You got a Deku-stick bag!"),
             Some("Now you can carry Deku sticks! This bag fits up to 10 of them."),
+        ],
+    ),
+    (
+        item::WALLET_SMALL,
+        item::WALLET_MEDIUM,
+        [
+            None,
+            Some("You got the Kokiri Wallet!"),
+            Some("Now you can carry rupees! This wallet holds up to 200 of them."),
         ],
     ),
     (
@@ -275,13 +300,14 @@ const GET_TEXT: [GetText; 6] = [
 
 /// The bags whose get text a seed writes.
 #[cfg(test)]
-pub const GET_TEXTS: [&Name; 6] = [
+pub const GET_TEXTS: [&Name; 7] = [
     GET_TEXT[0].0,
     GET_TEXT[1].0,
     GET_TEXT[2].0,
     GET_TEXT[3].0,
     GET_TEXT[4].0,
     GET_TEXT[5].0,
+    GET_TEXT[6].0,
 ];
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
@@ -311,13 +337,14 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags it shuffles, and the Magic Meter when magic doesn't come with
+/// the bags and wallet it shuffles, and the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
     let stick = new_game
         .shuffle_stick_bag
         .then(|| item::STICK_BAG_SMALL.get());
+    let wallet = (new_game.shuffle_kokiri_wallet).then(|| item::WALLET_SMALL.get());
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -327,6 +354,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .then_some(crate::magic::meter::NAME);
     nut.into_iter()
         .chain(stick)
+        .chain(wallet)
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))

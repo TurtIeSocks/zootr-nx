@@ -181,6 +181,7 @@ pub const OBJ_LIFT_ROCK_B_01: &Name = &n!(0xf464513e7794d28c);
 pub const OBJ_LIFT_ROCK_C_01: &Name = &n!(0x4aca1d4612fe9661);
 pub const OBJ_MAGIC_JAR_LARGE: &Name = &n!(0xc81eb8102dab81f3);
 pub const OBJ_MAGIC_JAR_SMALL: &Name = &n!(0x960f099fc9a09b6b);
+pub const OBJ_MINI_GAME_CHOICE_TREASURE_HIT_PRIZE: &Name = &n!(0xf02ab943a49931ed);
 pub const OBJ_PLANT_A: &Name = &n!(0xe0b36210190ca060);
 pub const OBJ_PLANT_GRASS_A_01: &Name = &n!(0xbc060d718b624995);
 pub const OBJ_PLANT_GRASS_A_01_RESPAWN: &Name = &n!(0x32f92ff608532256);
