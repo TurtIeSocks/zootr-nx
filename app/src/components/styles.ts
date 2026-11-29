@@ -20,3 +20,6 @@ export const cellClass = "h-8.5 border-line border-t px-3 align-middle";
 
 /** A table of rows, cells meeting with no gap so their rules join. */
 export const tableClass = "w-full border-separate border-spacing-0 text-[13px]";
+
+/** A line of muted text under a title, saying what the thing is for. */
+export const noteClass = "text-[13px] text-ink-muted leading-[18px]";

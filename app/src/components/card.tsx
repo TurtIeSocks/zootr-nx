@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Help } from "@/components/help";
+import { noteClass } from "@/components/styles";
 import type { HelpTopic } from "@/help/topics";
 import { cn } from "@/lib/utils";
 
@@ -56,9 +57,7 @@ export function CardHeader({
           {help && <Help topic={help} />}
         </div>
         {description && (
-          <p className="mt-0.5 text-[13px] text-ink-muted leading-[18px]">
-            {description}
-          </p>
+          <p className={cn(noteClass, "mt-0.5")}>{description}</p>
         )}
       </div>
       {(meta || action) && (

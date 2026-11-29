@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Help } from "@/components/help";
+import { noteClass } from "@/components/styles";
 import type { HelpTopic } from "@/help/topics";
 import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
@@ -63,9 +64,7 @@ export function PageHeader({
           {help && <Help topic={help} />}
         </div>
         {description && (
-          <p className="mt-1 max-w-[60ch] text-[13px] text-ink-muted leading-[18px]">
-            {description}
-          </p>
+          <p className={cn(noteClass, "mt-1 max-w-[60ch]")}>{description}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}

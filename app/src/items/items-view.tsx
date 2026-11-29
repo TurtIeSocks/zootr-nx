@@ -4,7 +4,7 @@ import { commands, type IconSize, TRACKER_MAX_GAP } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
-import { linkClass } from "@/components/styles";
+import { linkClass, noteClass } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -57,7 +57,7 @@ export function ItemsView() {
             <Background />
             <Missing />
             <Setting title="Layout">
-              <p className="text-[13px] text-ink-muted leading-[18px]">
+              <p className={noteClass}>
                 Hover a section to move, resize or hide it.
               </p>
               <Titles />
@@ -198,7 +198,7 @@ function Background() {
           />
         </div>
       </div>
-      <p className="text-[13px] text-ink-muted leading-[18px]">
+      <p className={noteClass}>
         The tracker can't be transparent. For a stream, key out its color.
         Magenta is safest: green also keys out green icons like the Forest
         Medallion
@@ -234,7 +234,7 @@ function Missing() {
           />
         </div>
       </div>
-      <p className="text-[13px] text-ink-muted leading-[18px]">
+      <p className={noteClass}>
         {missing === null
           ? "Faded into the background. If your key eats them, pick a color and opacity of their own"
           : "Laid over each missing item, so the background never shows through"}

@@ -1,5 +1,5 @@
-import { Link2, Lock, RotateCcw } from "lucide-react";
-import { Fragment, useMemo } from "react";
+import { Link2, Lock, type LucideIcon, RotateCcw } from "lucide-react";
+import { Fragment, type ReactNode, useMemo } from "react";
 import type { SettingDef } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { TipButton } from "@/components/tip-button";
@@ -75,14 +75,30 @@ function SettingLink({ def }: SettingLinkProps) {
   );
 }
 
+/** A faint line under a setting, after its icon, saying how another
+ * setting holds it. */
+function Hint({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
+      <Icon className="size-3" />
+      {children}
+    </p>
+  );
+}
+
 /** "On because of Parent", or "Pick because of Parent" for a choice, under
  * a locked setting. */
 export function LockedBy({ parent, pick }: LockedByProps) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Link2 className="size-3" />
+    <Hint icon={Link2}>
       {pick ?? "On"} because of <SettingLink def={parent} />
-    </p>
+    </Hint>
   );
 }
 
@@ -96,8 +112,7 @@ interface AffectsProps {
  * whatever it's picked now. */
 function Affects({ forced }: AffectsProps) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Link2 className="size-3" />
+    <Hint icon={Link2}>
       Affects
       <span>
         {forced.map((d, i) => (
@@ -107,7 +122,7 @@ function Affects({ forced }: AffectsProps) {
           </Fragment>
         ))}
       </span>
-    </p>
+    </Hint>
   );
 }
 
@@ -128,8 +143,7 @@ function Needs({ def, needed }: NeedsProps) {
       ? needed.kind.options.find((o) => o.id === not)?.label
       : undefined;
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Lock className="size-3" />
+    <Hint icon={Lock}>
       {not ? (
         <>
           Off with <SettingLink def={needed} />: {label ?? not}
@@ -139,7 +153,7 @@ function Needs({ def, needed }: NeedsProps) {
           Needs <SettingLink def={needed} /> on first
         </>
       )}
-    </p>
+    </Hint>
   );
 }
 

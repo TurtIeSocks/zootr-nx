@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Archipelago } from "@/bindings";
 import { Help } from "@/components/help";
+import { noteClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -96,7 +97,7 @@ export function Row({
           {archipelago && <ApBadge mark={apMark(archipelago)} />}
         </div>
         {text && (
-          <p className="mt-0.5 max-w-[62ch] text-pretty text-[13px] text-ink-muted leading-[18px]">
+          <p className={cn(noteClass, "mt-0.5 max-w-[62ch] text-pretty")}>
             {text}
           </p>
         )}

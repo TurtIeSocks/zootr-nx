@@ -1,5 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { noteClass } from "@/components/styles";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -7,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { type HelpTopic, TOPICS, type Topic } from "@/help/topics";
+import { cn } from "@/lib/utils";
 import { go } from "@/stores/shell";
 
 /** How long the pointer rests before the card opens, and how long it
@@ -71,10 +73,7 @@ export function Help({ topic }: HelpProps) {
       >
         <p className="font-medium text-sm">{t.title}</p>
         {t.body.map((line) => (
-          <p
-            key={line}
-            className="mt-1 text-[13px] text-ink-muted leading-[18px]"
-          >
+          <p key={line} className={cn(noteClass, "mt-1")}>
             {line}
           </p>
         ))}
