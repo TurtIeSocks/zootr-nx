@@ -19,7 +19,7 @@ import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { RequestError } from "@/components/request-error";
 import { SearchInput } from "@/components/search-input";
-import { cellClass } from "@/components/styles";
+import { cellClass, tableClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -321,7 +321,7 @@ function Areas() {
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
   return (
-    <table className="w-full border-separate border-spacing-0 text-[13px]">
+    <table className={tableClass}>
       <Columns />
       <EntranceRows />
       {areas(rows, query, filter).map((a) => (

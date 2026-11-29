@@ -17,3 +17,6 @@ export const linkClass =
 
 /** What every cell in a check's or a door's row shares. */
 export const cellClass = "h-8.5 border-line border-t px-3 align-middle";
+
+/** A table of rows, cells meeting with no gap so their rules join. */
+export const tableClass = "w-full border-separate border-spacing-0 text-[13px]";
