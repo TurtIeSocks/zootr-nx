@@ -1,7 +1,7 @@
 //! What derive saw crossing from one room to another, and the link a
 //! room file writes for it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::nav::limits::limits;
@@ -208,6 +208,8 @@ pub(super) fn link(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::super::locks::Lock;
     use super::*;
 
