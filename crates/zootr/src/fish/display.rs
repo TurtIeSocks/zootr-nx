@@ -142,7 +142,8 @@ impl Display {
     }
 
     /// Each clone's files: its look, read as the mod has it so far (a key
-    /// copy's model is the seed's), and the fish's pack pointed at it.
+    /// copy's model is the seed's), and the fish's pack pointed at it, in
+    /// the fish's own model project.
     /// Run once every model a look may draw is written.
     pub fn write(
         &self,
@@ -151,6 +152,7 @@ impl Display {
         tables: &mut Tables,
     ) -> Result<()> {
         for c in &self.clones {
+            let host = c.host.actor.get();
             let files = {
                 let read = |p: &str| builder.read(p);
                 c.host.build(&read, &c.shown, &c.model)
@@ -159,12 +161,11 @@ impl Display {
             for (path, bytes, like) in files {
                 builder.add(&path, &bytes, &like)?;
             }
-            let host = c.host.actor.get();
             let template = ActorPack::load(romfs, host)?;
-            let files = crate::copies::pointed_at(&template, &c.actor, &c.model, &c.model)?;
+            let files = crate::copies::pointed_at(&template, &c.actor, host, &c.model)?;
             write_clone(builder, &template, &c.actor, files)?;
             tables.copy(&c.actor, host)?;
-            tables.point(&c.actor, &c.model)?;
+            tables.point_at(&c.actor, host, &c.model)?;
         }
         Ok(())
     }

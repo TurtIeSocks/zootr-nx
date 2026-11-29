@@ -103,7 +103,9 @@ impl Host {
     }
 
     /// Look `name`'s files: the host's model drawing `item`'s shapes, and
-    /// its maps.
+    /// its maps. The model stays in the host's project, so it plays the
+    /// host's animations: without them the fish never bites down on the
+    /// lure.
     pub(crate) fn build(&self, read: Read, item: &Shown, name: &str) -> Result<Vec<File>> {
         let host = self.actor.get();
         let host_model = read(&model_file(host, host))?;
@@ -115,7 +117,7 @@ impl Host {
         let mut model = self.draw(&host_model, &parts, &tiles)?;
         model = self.take_values(&model, &data, &parts, &varied)?;
         let mut files = vec![(
-            model_file(name, name),
+            model_file(host, name),
             rename(&model, host, name)?,
             model_file(host, host),
         )];
@@ -642,6 +644,8 @@ mod tests {
         let name = BASS.look_name(1).unwrap();
         let files = BASS.build(&|p| romfs.read(p), &shown, &name).unwrap();
         assert_eq!(files.len(), 1 + KINDS.len());
+        // In the bass's project, so it plays the bass's animations.
+        assert_eq!(files[0].0, model_file(BASS.actor.get(), &name));
         let model = &files[0].1;
         let rupee = romfs
             .read(&model_file(&shown.project, &shown.fmdb))
