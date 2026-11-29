@@ -302,16 +302,26 @@ fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
         let report = shuffle(&romfs, &out, 7, &Fixed::new(), &new_game, &Run::silent());
         (out, report.unwrap())
     };
-    let (on, report) = seed("on", true);
-    assert_eq!(fish(&report), 38);
+    let (on, on_report) = seed("on", true);
+    assert_eq!(fish(&on_report), 38);
     assert!(on.join("romfs").join(&flow).is_file());
     let (off, report) = seed("off", false);
     assert_eq!(fish(&report), 0);
     assert!(!off.join("romfs").join(&flow).is_file());
-    // Two Bools a fish, and a spot of four words.
+    // Two Bools a fish, and a spot of four words for each of its
+    // placements: one a step it shows (`fish::Display`), then the plain
+    // fish.
     assert_eq!(count(&on, "Bool"), count(&off, "Bool") + 76);
+    let lines = crate::progressive::Lines::of(&NewGame::default());
+    let placements: usize = (on_report.spots.iter())
+        .filter(|s| crate::fish::is_holder(&s.holder))
+        .map(|s| crate::shows::steps(&s.item, lines).map_or(1, |steps| steps.len()) + 1)
+        .sum();
     let words = zootr_hook::Spot::WORDS as usize;
-    assert_eq!(count(&on, "UInt64"), count(&off, "UInt64") + 38 * words);
+    assert_eq!(
+        count(&on, "UInt64"),
+        count(&off, "UInt64") + placements * words
+    );
 }
 
 #[test]

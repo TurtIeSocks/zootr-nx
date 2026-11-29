@@ -273,7 +273,7 @@ pub fn write_mod(
         maps.edit(&mut builder, rel, doc?)?;
     }
     let (actors, mut spots) = maps.finish(&mut builder)?;
-    spots.extend(fish::spots(&parts.reads.fish));
+    spots.extend(parts.fish.spots.iter().copied());
     // Last, once every holder's spot is known.
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
@@ -387,6 +387,8 @@ struct Parts<'a> {
     reads: Reads,
     picked: Vec<picked::Holder>,
     steps: pickups::steps::Steps,
+    /// What each fish shows, a step at a time.
+    fish: fish::Display,
     /// Each holder whose step copies stand by their module's own gate, with
     /// the program each waits on (`pickups::nodes::gates`).
     gates: HashMap<u64, Vec<Op>>,
@@ -446,6 +448,7 @@ impl<'a> Parts<'a> {
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
+        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
@@ -463,6 +466,7 @@ impl<'a> Parts<'a> {
             reads,
             picked,
             steps,
+            fish,
             gates,
             seats,
             copies,
@@ -508,6 +512,7 @@ impl<'a> Parts<'a> {
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
+        exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
         exps.extend(crate::silver::escape::exps(gd)?);
@@ -635,6 +640,8 @@ impl<'a> Parts<'a> {
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
         crate::silver::escape::write(romfs, builder, tables)?;
+        // Last, so a look reads every model the seed makes.
+        self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;
         Ok((fields, look, cursors))
     }

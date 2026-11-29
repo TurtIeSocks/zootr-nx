@@ -15,10 +15,15 @@ use crate::checks::{GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_
 use crate::gifts;
 use crate::known::{Name, actor, flag, map};
 
+mod display;
+mod files;
 mod flow;
+pub(crate) mod look;
 #[cfg(test)]
 mod tests;
 
+pub use display::Display;
+pub(crate) use files::FILES;
 pub use flow::give;
 
 /// The pond's fish: its bass, and its one loach.
@@ -140,11 +145,6 @@ pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
 /// The Bools the fish add, two each.
 pub fn flags(fish: &[Fish]) -> Vec<String> {
     fish.iter().flat_map(|f| [f.landed(), f.got()]).collect()
-}
-
-/// The fish as spots, for the hook to find the one landed.
-pub fn spots(fish: &[Fish]) -> Vec<Spot> {
-    fish.iter().map(Fish::spot).collect()
 }
 
 /// The Bool set once the fish at check `hash`, held by `holder`, gives its
