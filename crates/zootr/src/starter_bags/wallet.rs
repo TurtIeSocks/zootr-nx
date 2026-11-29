@@ -9,7 +9,7 @@
 //! copy's row holds 200.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, Value, murmur3};
+use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, Value};
 
 use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
@@ -234,6 +234,7 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 mod tests {
     use super::*;
     use crate::copies::MADE;
+    use ounce_formats::murmur3;
 
     #[test]
     fn the_slot_and_count_are_the_save_entries_a_new_game_fills() {
