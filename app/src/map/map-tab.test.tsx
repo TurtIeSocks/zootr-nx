@@ -89,6 +89,37 @@ test("a check with no pin is listed off the map, and picks its check", async () 
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Gift" }));
   expect(useChecks.getState().picked).toBe("3");
+  const card = await screen.findByRole("dialog", { name: "Check detail" });
+  expect(within(card).getByText("Gift")).toBeTruthy();
+});
+
+test("hovering a pin shows its card, and a click keeps it", async () => {
+  useChecks.setPath("picked", null);
+  await open();
+  const near = screen.getByRole("button", { name: "Near, Available" });
+  fireEvent.pointerEnter(near);
+  const card = await screen.findByRole("dialog", { name: "Check detail" });
+  expect(within(card).getByText("Near")).toBeTruthy();
+  expect(
+    within(card).queryByRole("button", { name: "Close check detail" }),
+  ).toBeNull();
+  fireEvent.pointerLeave(near);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(near);
+  const kept = await screen.findByRole("dialog", { name: "Check detail" });
+  fireEvent.click(
+    within(kept).getByRole("button", { name: "Close check detail" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(useChecks.getState().picked).toBeNull();
+});
+
+test("the map has no drawer: a check's card is beside its pin", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  await screen.findByRole("dialog", { name: "Check detail" });
+  expect(screen.queryByRole("region", { name: "Check detail" })).toBeNull();
 });
 
 test("Follow starts off in the tab, and takes the map to Link once on", async () => {

@@ -101,16 +101,35 @@ function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
     .flatMap((p, i) => (i === 0 ? [p] : [{ text: " · " }, p]));
 }
 
-/** The picked check at the tab's foot: its rule in words, what Link still
- * lacks, and with spoilers on what it holds and where each item it lacks
- * is. */
+/** The picked check at the tab's foot, as {@link CheckInfo} tells it. */
 export function CheckDetail() {
   const row = useChecks((s) => s.rows.find((r) => r.spot.hash === s.picked));
+  if (!row) return null;
+  return (
+    <section
+      aria-label="Check detail"
+      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
+    >
+      <CheckInfo row={row} onClose={() => useChecks.setPath("picked", null)} />
+    </section>
+  );
+}
+
+/** Props for {@link CheckInfo}. */
+interface CheckInfoProps {
+  row: Row;
+  /** Given, a close button in its heading calls it. */
+  onClose?: () => void;
+}
+
+/** A check: its rule in words, what Link still lacks, and with spoilers on
+ * what it holds and where each item it lacks is. A link to another check
+ * picks that one. */
+export function CheckInfo({ row, onClose }: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
   const [spoilers] = useUi.usePath("checks.spoilers");
   const details = useDetails(row);
-  if (!row) return null;
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
   const lacking = row.status === "out_of_logic" ? details?.missing.length : 0;
@@ -134,23 +153,22 @@ export function CheckDetail() {
       ? where(details.missing, spots, start)
       : [];
   return (
-    <section
-      aria-label="Check detail"
-      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
-    >
+    <>
       <div className="flex items-center gap-2 font-medium">
         <span>{nameOf(row)}</span>
         <AgeBadge age={row.age} />
         {label && <span className="text-ink-muted text-xs">{label}</span>}
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="ml-auto"
-          aria-label="Close check detail"
-          onClick={() => useChecks.setPath("picked", null)}
-        >
-          <X />
-        </Button>
+        {onClose && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="ml-auto"
+            aria-label="Close check detail"
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        )}
       </div>
       {details && details.needs.length > 0 ? (
         <Terms
@@ -183,6 +201,6 @@ export function CheckDetail() {
           <span className="font-medium text-ink">{itemOf(spot)}</span>
         </p>
       )}
-    </section>
+    </>
   );
 }

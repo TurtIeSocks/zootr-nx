@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { CheckDetail } from "@/checks/detail";
 import { MapPanel } from "@/map/map-panel";
 import { init as initChecks } from "@/stores/checks";
 import { init as initMap, useMap } from "@/stores/map";
@@ -28,7 +27,6 @@ export function MapWindow() {
         onFilter={setFilter}
         follow="following"
       />
-      <CheckDetail />
     </div>
   );
 }

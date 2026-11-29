@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
 import { commands, type MapState, type Row } from "@/bindings";
 import { type Filter, keeps } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
@@ -11,10 +11,12 @@ import {
 } from "@/components/ui/tooltip";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
+import { CheckCard } from "@/map/check-card";
 import type { Mode } from "@/map/follow";
 import { forAge } from "@/map/levels";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
+import { useCard } from "@/map/use-card";
 import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
 import { useChecks } from "@/stores/checks";
@@ -29,12 +31,14 @@ interface MapPanelProps {
   follow: Mode;
   /** Offers to pop the map out: not in the pop out itself. */
   popOut?: boolean;
-  /** Beside the map, given the rows the filter keeps. */
-  aside?: (rows: Row[]) => ReactNode;
+  /** Beside the map, given the rows the filter keeps and what a hover
+   * over one of them calls, to show its card. */
+  aside?: (rows: Row[], onHover: (row: Row | null) => void) => ReactNode;
 }
 
 /** The map with every control over it, as the Map tab and the pop out
- * both show it. A pin picks its check. */
+ * both show it. Hovering a pin shows its check in a card, and a click
+ * keeps the card open. */
 export function MapPanel({
   state,
   filter,
@@ -49,6 +53,9 @@ export function MapPanel({
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
   const popping = useRequestState();
+  const box = useRef<HTMLDivElement>(null);
+  const card = useCard(box);
+  const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
@@ -56,7 +63,7 @@ export function MapPanel({
   return (
     <>
       <InlineError error={popping.error} className="px-3 pt-2" />
-      <div className="flex min-h-0 flex-1">
+      <div ref={box} className="flex min-h-0 flex-1">
         <MapView
           state={state}
           rows={rows}
@@ -66,6 +73,7 @@ export function MapPanel({
           onLevel={follow.pick}
           picked={picked}
           onPick={(r: Row) => useChecks.setPath("picked", r.spot.hash)}
+          onHover={hover}
           link={follow.link}
           following={follow.following}
           onMove={follow.moved}
@@ -100,8 +108,16 @@ export function MapPanel({
             </>
           }
         />
-        {aside?.(rows)}
+        {aside?.(rows, hover)}
       </div>
+      <CheckCard
+        row={all.find((r) => r.spot.hash === card.shown)}
+        anchor={card.anchor}
+        pinned={card.pinned}
+        onClose={card.close}
+        onEnter={card.stay}
+        onLeave={card.leave}
+      />
     </>
   );
 }

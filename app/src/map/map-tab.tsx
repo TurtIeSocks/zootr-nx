@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { CheckDetail } from "@/checks/detail";
 import { InlineError } from "@/components/callout";
 import { LoadGate } from "@/components/load-gate";
 import { NoSeed } from "@/components/no-seed";
@@ -43,15 +42,15 @@ function Loaded() {
         onFilter={setFilter}
         follow="off"
         popOut
-        aside={(rows) => (
+        aside={(rows, onHover) => (
           <OffMap
             rows={offMap(state, rows)}
             picked={picked}
             onPick={(r) => useChecks.setPath("picked", r.spot.hash)}
+            onHover={onHover}
           />
         )}
       />
-      <CheckDetail />
     </PanelPage>
   );
 }

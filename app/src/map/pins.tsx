@@ -29,10 +29,20 @@ interface CheckPinProps {
   r: number;
   picked: boolean;
   onPick: (row: Row) => void;
+  /** The pointer or focus came onto it, or left. */
+  onHover?: (row: Row | null) => void;
 }
 
 /** One check, in its status's colour. */
-export function CheckPin({ row, x, z, r, picked, onPick }: CheckPinProps) {
+export function CheckPin({
+  row,
+  x,
+  z,
+  r,
+  picked,
+  onPick,
+  onHover,
+}: CheckPinProps) {
   const status = statusOf(row);
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
@@ -40,11 +50,16 @@ export function CheckPin({ row, x, z, r, picked, onPick }: CheckPinProps) {
       role="button"
       tabIndex={0}
       aria-label={`${nameOf(row)}, ${statusLabel(status) ?? "unknown"}`}
+      data-pin={row.spot.hash}
       className={cn("cursor-pointer", statusClass(status))}
       onClick={() => onPick(row)}
+      // Not while a drag pans the map.
+      onPointerEnter={(e) => !e.buttons && onHover?.(row)}
+      onPointerLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(row)}
+      onBlur={() => onHover?.(null)}
       onKeyDown={(e) => e.key === "Enter" && onPick(row)}
     >
-      <title>{nameOf(row)}</title>
       <circle
         cx={x}
         cy={z}

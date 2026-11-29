@@ -45,6 +45,8 @@ interface MapViewProps {
   onLevel: (level: Level) => void;
   picked: string | null;
   onPick: (row: Row) => void;
+  /** The pointer or focus came onto a pin, or left it. */
+  onHover?: (row: Row | null) => void;
   /** Stacked over the map's top right corner. */
   corner?: React.ReactNode;
   /** Over the bottom right corner, above the zoom buttons. */
@@ -78,6 +80,7 @@ export function MapView({
   hidden,
   corner,
   follow,
+  onHover,
 }: MapViewProps) {
   const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
@@ -224,6 +227,7 @@ export function MapView({
                 r={r * 0.55}
                 picked={picked === p.hash}
                 onPick={onPick}
+                onHover={onHover}
               />
             );
           })}
@@ -417,10 +421,12 @@ interface OffMapProps {
   rows: Row[];
   picked: string | null;
   onPick: (row: Row) => void;
+  /** The pointer or focus came onto an entry, or left it. */
+  onHover?: (row: Row | null) => void;
 }
 
 /** The checks no map shows: gifts, shop flows, maps with no picture. */
-export function OffMap({ rows, picked, onPick }: OffMapProps) {
+export function OffMap({ rows, picked, onPick, onHover }: OffMapProps) {
   return (
     <section className="flex min-h-0 w-60 flex-col border-line border-l">
       <h2 className="border-line border-b px-3 py-2 font-medium text-ink-muted text-xs">
@@ -432,6 +438,11 @@ export function OffMap({ rows, picked, onPick }: OffMapProps) {
             <button
               type="button"
               aria-pressed={picked === r.spot.hash}
+              data-pin={r.spot.hash}
+              onPointerEnter={() => onHover?.(r)}
+              onPointerLeave={() => onHover?.(null)}
+              onFocus={() => onHover?.(r)}
+              onBlur={() => onHover?.(null)}
               className="w-full truncate px-3 py-1 text-left hover:bg-hover aria-pressed:bg-hover"
               onClick={() => onPick(r)}
             >
