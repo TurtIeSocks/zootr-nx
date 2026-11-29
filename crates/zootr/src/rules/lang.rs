@@ -146,7 +146,7 @@ impl Need {
     }
 
     /// What's left of this for `have` in `era`: met parts and ways no item
-    /// opens drop out, so the rest says what Link lacks.
+    /// opens drop out, so the rest says what Link lacks, settled at `era`.
     pub fn unmet(&self, have: &Have, era: Era) -> Need {
         if self.met(have, era) {
             return Need::Always;
@@ -169,6 +169,7 @@ impl Need {
             }
             other => other.clone(),
         }
+        .in_era(era)
     }
 }
 
@@ -212,9 +213,23 @@ fn group(needs: &[Need], era: Era, all: bool) -> Need {
             }
         }
     }
-    // `a and (a or b)` is `a`, and `a or (a and b)` is `a`.
+    if !all {
+        parts = merge_items(parts);
+    }
+    // `a and (a or b)` is `a`, and `a or (a and b)` is `a`. Items count
+    // the same way: `a and a|b` is `a`, and `a|b or (a|b)*2` is `a|b`.
     let covered = |n: &Need, parts: &[Need]| match (n, all) {
         (Need::Any(v), true) | (Need::All(v), false) => v.iter().any(|m| parts.contains(m)),
+        (Need::Items { actors, count }, _) => parts.iter().any(|m| match m {
+            Need::Items {
+                actors: a,
+                count: c,
+            } if m != n => match all {
+                true => c >= count && a.iter().all(|x| actors.contains(x)),
+                false => c <= count && actors.iter().all(|x| a.contains(x)),
+            },
+            _ => false,
+        }),
         _ => false,
     };
     let kept: Vec<Need> = (parts.iter())
@@ -227,6 +242,37 @@ fn group(needs: &[Need], era: Era, all: bool) -> Need {
         _ if all => Need::All(kept),
         _ => Need::Any(kept),
     }
+}
+
+/// An `or`'s single items as one group: `a or b` is `a|b`.
+fn merge_items(parts: Vec<Need>) -> Vec<Need> {
+    let mut one: Vec<String> = Vec::new();
+    let mut rest = Vec::new();
+    let mut at = None;
+    for n in parts {
+        match n {
+            Need::Items { actors, count: 1 } => {
+                at.get_or_insert(rest.len());
+                one.extend(
+                    actors
+                        .into_iter()
+                        .filter(|a| !one.contains(a))
+                        .collect::<Vec<_>>(),
+                );
+            }
+            n => rest.push(n),
+        }
+    }
+    if let Some(at) = at {
+        rest.insert(
+            at,
+            Need::Items {
+                actors: one,
+                count: 1,
+            },
+        );
+    }
+    rest
 }
 
 impl std::fmt::Display for Need {
@@ -343,6 +389,27 @@ mod tests {
             Need::All(vec![Need::Era(Era::Adult)]).in_era(Era::Adult),
             Need::Always
         );
+    }
+
+    #[test]
+    fn an_or_of_items_merges_and_drops_a_larger_count_of_the_same() {
+        let items = |a: &[&str], count| Need::Items {
+            actors: a.iter().map(|a| a.to_string()).collect(),
+            count,
+        };
+        let need = Need::Any(vec![
+            items(&["Meter"], 1),
+            items(&["Double"], 1),
+            items(&["Meter", "Double"], 2),
+            items(&["Meter"], 1),
+            Need::All(vec![Need::Never, items(&["Din"], 1)]),
+        ]);
+        assert_eq!(need.in_era(Era::Child).to_string(), "Meter|Double");
+        let bags = Need::All(vec![
+            items(&["Lens"], 1),
+            Need::Any(vec![items(&["Bag"], 1), items(&["Chus"], 1)]),
+        ]);
+        assert_eq!(bags.in_era(Era::Child).to_string(), "Lens and Bag|Chus");
     }
 
     fn w(s: &str) -> Expr {

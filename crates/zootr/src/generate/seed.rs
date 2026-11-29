@@ -308,14 +308,14 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
-/// The rule at a check's locations, eras joined with "or", and the items
-/// it names.
+/// The rule at a check's locations, each settled at its place's age and
+/// joined with "or", and the items it names.
 fn need(world: &World, hash: u64) -> (String, Vec<String>) {
-    let needs: Vec<&Need> = (world.locations.iter())
+    let needs: Vec<Need> = (world.locations.iter())
         .filter(|l| l.hash == hash)
-        .map(|l| &l.need)
+        .map(|l| l.need.in_era(world.places[l.place].1))
         .collect();
-    crate::rules::texts(&needs)
+    crate::rules::texts(&needs.iter().collect::<Vec<_>>())
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The

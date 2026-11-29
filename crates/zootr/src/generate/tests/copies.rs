@@ -166,7 +166,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
             "{}",
             s.item
         );
-        assert!(s.need.contains("adult"), "{}", s.need);
+        assert_eq!(s.child, Some(false), "adult only: {}", s.need);
     }
     assert_eq!(
         report
