@@ -27,6 +27,7 @@ mod names;
 mod navmesh;
 mod plan;
 mod poses;
+mod rails;
 mod rooms;
 mod shapes;
 mod silver;
@@ -266,6 +267,9 @@ pub enum Probe {
     /// Arrival points a teleport can go to, as `MAP/SPOT`, whose text
     /// contains this, any case.
     Places { filter: Option<String> },
+    /// A map's rails (or one, by hash): the points a moving floor or a
+    /// walker follows, in order.
+    Rails { map: String, hash: Option<u64> },
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -703,6 +707,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             }
             Ok(())
         }
+        Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
