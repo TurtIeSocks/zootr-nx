@@ -244,7 +244,7 @@ pub fn derive(
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
         let mut labels = floor.labels(&graph);
-        confirmed.claim(&graph, &mut labels)?;
+        confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;

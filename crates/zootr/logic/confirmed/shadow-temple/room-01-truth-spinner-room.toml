@@ -1,0 +1,11 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 1
+name = "Truth Spinner Room"
+
+[[floor]]
+at = "26.0,90.5,7.3"
+why = "the platform across the first pit, at the hookshot target's foot, walks into this room through the fake wall at its door"
+evidence = [
+    "playtest 2026-11-29, a slot: adult Link with no Lens warped onto the platform at 27.5, 90.5, 7.3 and walked east through Shadow Temple Glass Truth A 02 at 30.6, 90.5, 7.4 into this room",
+    "game data: the hookshot target (and its decoration) stands at 26.0, 90.0, 7.3 on the platform",
+]

@@ -149,8 +149,14 @@ impl<'b> Confirmed<'b> {
     }
 
     /// Gives each `[[floor]]`'s floor to its room: the faces in no room
-    /// walk-joined to its spot.
-    pub fn claim(&self, graph: &Graph, labels: &mut Labels) -> Result<()> {
+    /// walk-joined to its spot, across shared edges and the seams between
+    /// two navmesh pieces, never past what `blocked` says stands on a path.
+    pub fn claim(
+        &self,
+        graph: &Graph,
+        labels: &mut Labels,
+        blocked: impl Fn([f32; 3], [f32; 3]) -> bool,
+    ) -> Result<()> {
         for e in &self.floors {
             let Some(snap) = floor_at(graph, e.it.at) else {
                 continue;
@@ -167,7 +173,12 @@ impl<'b> Confirmed<'b> {
             labels.room[snap.face] = Some(e.room);
             while let Some(f) = queue.pop_front() {
                 for arc in &graph.arcs[f] {
-                    if matches!(arc.cross, Cross::Edge(_)) && labels.room[arc.to].is_none() {
+                    let walk = match arc.cross {
+                        Cross::Edge(_) => true,
+                        Cross::Link { via, .. } => via == crate::nav::graph::Via::Walk,
+                    };
+                    let (a, b) = super::label::path_of(graph, f, arc);
+                    if walk && labels.room[arc.to].is_none() && !blocked(a, b) {
                         labels.room[arc.to] = Some(e.room);
                         queue.push_back(arc.to);
                     }
@@ -450,13 +461,13 @@ mod tests {
         let claim = "[[floor]]\nat = \"9,0,1\"\nwhy = \"fake\"\n";
         let rooms = [room(2, claim)];
         let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
-        c.claim(&g, &mut labels).unwrap();
+        c.claim(&g, &mut labels, |_, _| false).unwrap();
         assert_eq!(labels.room, [Some(1), Some(1), Some(2), Some(2), Some(2)]);
         c.finish().unwrap();
         let (_, mut labels) = row();
         let taken = [room(2, &claim.replace("9,0,1", "1,0,1"))];
         let c = Confirmed::of(&taken, "FakeTemple", |_| true).unwrap();
-        assert!(err(c.claim(&g, &mut labels)).contains("room 1's already"));
+        assert!(err(c.claim(&g, &mut labels, |_, _| false)).contains("room 1's already"));
     }
 
     #[test]
