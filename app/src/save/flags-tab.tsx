@@ -11,9 +11,9 @@ import { Card } from "@/components/card";
 import { SearchInput } from "@/components/search-input";
 import { divided, fieldClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
+import { CheckboxField } from "@/components/toggle-field";
 import { ChangedDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useRequestState } from "@/lib/request";
 import { cn } from "@/lib/utils";
 import { elementKind, isArray, kindOptions, kindWord } from "@/save/flag-kinds";
@@ -86,30 +86,19 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
           </option>
         ))}
       </select>
-      <Toggle label="Changed" checked={changed} onChange={setChanged} />
-      <Toggle label="Staged" checked={staged} onChange={setStaged} />
-    </div>
-  );
-}
-
-/** Props for {@link Toggle}. */
-interface ToggleProps {
-  label: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}
-
-/** A labelled checkbox filter. */
-function Toggle({ label, checked, onChange }: ToggleProps) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside
-    <label className="flex items-center gap-1.5 text-[13px]">
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(c) => onChange(c === true)}
+      <CheckboxField
+        label="Changed"
+        checked={changed}
+        onChange={setChanged}
+        className="gap-1.5"
       />
-      {label}
-    </label>
+      <CheckboxField
+        label="Staged"
+        checked={staged}
+        onChange={setStaged}
+        className="gap-1.5"
+      />
+    </div>
   );
 }
 

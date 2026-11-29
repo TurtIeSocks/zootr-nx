@@ -1,10 +1,9 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
+import { SwitchField } from "@/components/toggle-field";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
-import { Switch } from "@/components/ui/switch";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
 import { MapActors, MapGate } from "@/dev/map-actors";
@@ -144,10 +143,13 @@ function LiveControls() {
         onChange={setQuery}
       />
       <SortToggle list="nearby" />
-      <Switch id="live-follow" checked={follow} onCheckedChange={setFollow} />
-      <Label htmlFor="live-follow" className="text-xs">
-        Follow
-      </Label>
+      <SwitchField
+        id="live-follow"
+        label="Follow"
+        labelClassName="text-xs"
+        checked={follow}
+        onChange={setFollow}
+      />
     </div>
   );
 }
