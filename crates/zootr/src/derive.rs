@@ -30,6 +30,9 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     // finds per placement.
     ("SwitchShutter", Sets::Opens, false),
     ("HookShotTarget", Sets::TargetHookshot, false),
+    // Pierre stands at the marker once the Scarecrow's Song calls him,
+    // and the hookshot catches him as it does a target.
+    ("ScarecrowMarker", Sets::TargetHookshot, true),
     // Its pack's AI fires on hits, and its placement's logic reads that.
     ("EyeSwitch", Sets::Flag, false),
     ("Switch", Sets::Flag, true),

@@ -60,15 +60,15 @@ why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 17044246235202554271
 name = "Shadow Temple B4 Before Boat Pot 2"
-needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+needs = "(scarecrow) and (hookshot)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrow; by hookshot: hookshot"
 guess = true
 
 [[check]]
 hash = 17234756865109480535
 name = "Shadow Temple B4 Before Boat Pot 1"
-needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+needs = "(scarecrow) and (hookshot)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrow; by hookshot: hookshot"
 guess = true
 
 [[arrival]]
