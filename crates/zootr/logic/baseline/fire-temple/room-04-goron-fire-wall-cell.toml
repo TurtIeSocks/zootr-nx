@@ -2,6 +2,12 @@
 room = 4
 name = "Goron Fire Wall Cell"
 
+[[link]]
+to = 5
+needs = "goron-bracelet and (explosives or bow or hookshot)"
+via = "climb"
+why = "confirmed: climb the room by its second block and hit its switch, up into the boulder maze"
+
 [[check]]
 hash = 16785682308850448108
 name = "Fire Temple Upper Small Key Chest"

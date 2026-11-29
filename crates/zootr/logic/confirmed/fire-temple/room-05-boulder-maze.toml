@@ -25,3 +25,13 @@ why = "talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01
 evidence = [
     "game data: Goron 008's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Gimmick StepOn Open 01), setting his cage-open flag",
 ]
+
+[[check]]
+hash = 12751796212121957464
+name = "Boulder Maze Gold Skulltula"
+needs = "explosives or hammer"
+why = "behind a cracked wall; once it breaks, a sword reaches the token from the floor"
+evidence = [
+    "game data: Obj FireTemple CrackWall A 01 3767799004117692338 at 59.0, 147.0, -28.8 stands 1.2 m in front of the token (59.0, 148.4, -30.0)",
+    "both references: has_explosives (Archipelago Boulder Maze Lower; Ship HasExplosives and adult)",
+]

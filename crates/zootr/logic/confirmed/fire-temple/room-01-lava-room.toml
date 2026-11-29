@@ -13,3 +13,23 @@ why = "talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01
 evidence = [
     "game data: Goron 001's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Gimmick StepOn Open 01), setting his cage-open flag",
 ]
+
+[[link]]
+to = 19
+needs = "song-of-time"
+via = "walk"
+why = "the stairs up to the Like Like ledge are two Song of Time blocks"
+evidence = [
+    "game data: Song Of Time Block A 01 4334693472860839622 at 48.0, 110.3, -32.2 and 7992322371304483848 at 48.0, 113.8, -34.8 step from the lava room's floor up to room 19 at 113.8 m",
+    "both references: GS Song of Time Room on can_play(Song_of_Time) (Archipelago), Big Lava SoT Ledge on CanUse(SONG_OF_TIME) (Ship)",
+]
+
+[[link]]
+to = 19
+needs = "song-of-time"
+via = "jump"
+why = "the stairs up to the Like Like ledge are two Song of Time blocks"
+evidence = [
+    "game data: Song Of Time Block A 01 4334693472860839622 at 48.0, 110.3, -32.2 and 7992322371304483848 at 48.0, 113.8, -34.8 step from the lava room's floor up to room 19 at 113.8 m",
+    "both references: GS Song of Time Room on can_play(Song_of_Time) (Archipelago), Big Lava SoT Ledge on CanUse(SONG_OF_TIME) (Ship)",
+]

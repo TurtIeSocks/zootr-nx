@@ -13,3 +13,14 @@ why = "talk to the Goron in the cell once a floor switch (Step Switch A 01) open
 evidence = [
     "game data: Goron 002's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Step Switch A 01), setting his cage-open flag",
 ]
+
+[[link]]
+from = "93.4,127.00,4.1"
+to = "80.5,151.32,-6.7"
+needs = "goron-bracelet and (explosives or bow or hookshot)"
+via = "climb"
+why = "climb the room by its second block and hit its switch, up into the boulder maze"
+evidence = [
+    "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
+    "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
+]

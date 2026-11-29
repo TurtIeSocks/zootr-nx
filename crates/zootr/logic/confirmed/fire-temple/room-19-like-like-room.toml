@@ -1,0 +1,13 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 19
+name = "Like Like Room"
+
+[[check]]
+hash = 6789992996625105554
+name = "Like Like Room Gold Skulltula"
+needs = "always"
+why = "the token hangs 1.5 m over the Like Like ledge's floor, in a sword's reach"
+evidence = [
+    "game data: the gold skulltula at 67.7, 115.3, -47.0 over the ledge's floor at 113.8",
+    "Ship allows the adult's close range there; the ledge itself is reached by the Song of Time stairs (room 1's link)",
+]

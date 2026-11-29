@@ -38,5 +38,5 @@ guess = true
 [[flag]]
 hash = 0x0fa4811b
 name = "Npc Goron 009 Delete"
-needs = "hammer"
+needs = "hammer and song-of-time"
 why = "confirmed: talk to the Goron in the cell once a hammer switch (Hammer Switch A 01) opens its cage"
