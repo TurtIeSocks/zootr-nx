@@ -64,6 +64,8 @@ test("a level picked by hand holds until Follow is picked again", () => {
   f = follow(f, { type: "seen", level: keep });
   expect(f).toEqual({ following: true, level: keep });
   expect(follow(f, { type: "seen", level: null }).level).toEqual(keep);
+  f = follow(f, { type: "pick", level: WORLD });
+  expect(follow(f, { type: "follow", level: area }).level).toEqual(area);
 });
 
 test("Link is drawn at his spot on his level, and at his area on the world", () => {

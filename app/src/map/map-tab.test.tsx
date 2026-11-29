@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { row } from "@/checks/fixture";
@@ -16,6 +17,11 @@ vi.mock("@/bindings", () => ({
   commands: {
     mapState: () => Promise.resolve({ status: "ok", data: state() }),
     mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
+    mapHere: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1" },
+      }),
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
@@ -72,4 +78,13 @@ test("a check with no pin is listed off the map, and picks its check", async () 
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Gift" }));
   expect(useChecks.getState().picked).toBe("3");
+});
+
+test("Follow starts off in the tab, and takes the map to Link once on", async () => {
+  await open();
+  const follow = screen.getByRole("button", { name: "Follow" });
+  expect(follow.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(follow);
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
 });

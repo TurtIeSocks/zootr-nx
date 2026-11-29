@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { commands, type Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { FILTERS, keeps } from "@/checks/rows";
@@ -11,15 +11,17 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
-import { type Level, offMap, WORLD } from "@/map/levels";
+import { offMap } from "@/map/levels";
 import { MapView, OffMap } from "@/map/map-view";
+import { useFollow } from "@/map/use-follow";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { init, useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
 /** The Map tab: the installed seed's checks on the pause map, filtered as
- * the Checks tab is. A pin picks its check, which the detail shows. */
+ * the Checks tab is. A pin picks its check, which the detail shows.
+ * Follow starts off here, on in the pop out. */
 export function MapTab() {
   const [loaded] = useMap.usePath("loaded");
   const [checks] = useChecks.usePath("loaded");
@@ -41,7 +43,7 @@ function Loaded() {
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("checks.filter");
-  const [level, setLevel] = useState<Level>(WORLD);
+  const follow = useFollow(state, false);
   const popOut = useRequestState();
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
@@ -57,6 +59,7 @@ function Loaded() {
             onValueChange={setFilter}
           />
           <span className="ml-auto flex items-center gap-2">
+            {follow.button}
             <Button
               size="sm"
               variant="secondary"
@@ -78,10 +81,11 @@ function Loaded() {
           rows={rows}
           all={all}
           doors={doors}
-          level={level}
-          onLevel={setLevel}
+          level={follow.level}
+          onLevel={follow.pick}
           picked={picked}
           onPick={pick}
+          link={follow.link}
         />
         <OffMap rows={offMap(state, rows)} picked={picked} onPick={pick} />
       </div>

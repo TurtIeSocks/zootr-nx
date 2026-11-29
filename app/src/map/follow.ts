@@ -62,7 +62,8 @@ export interface Follow {
 
 export type FollowAction =
   | { type: "pick"; level: Level }
-  | { type: "follow" }
+  /** Follow again, going straight to Link's last seen level if known. */
+  | { type: "follow"; level?: Level | null }
   | { type: "seen"; level: Level | null };
 
 export function follow(state: Follow, action: FollowAction): Follow {
@@ -70,7 +71,7 @@ export function follow(state: Follow, action: FollowAction): Follow {
     case "pick":
       return { following: false, level: action.level };
     case "follow":
-      return { ...state, following: true };
+      return { following: true, level: action.level ?? state.level };
     case "seen":
       return state.following && action.level
         ? { ...state, level: action.level }

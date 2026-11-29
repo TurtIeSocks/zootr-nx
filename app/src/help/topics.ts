@@ -160,7 +160,7 @@ export const TOPICS = {
     at: { tab: "Map" },
     body: [
       "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's.",
-      "A door shows ? until you've been through it. Pop Out follows Link as you play.",
+      "A door shows ? until you've been through it. Follow moves the map with Link and marks where he stands. It starts on in the pop out.",
     ],
   },
   items: {
