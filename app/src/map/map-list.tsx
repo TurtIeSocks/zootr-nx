@@ -66,17 +66,48 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
           className="h-8 text-[13px]"
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-auto text-[13px]">
-        <ul aria-label="Here">{entries(here)}</ul>
-        {off.length > 0 && (
-          <details className="border-line border-t" open={!!q}>
-            <summary className="cursor-pointer px-3 py-2 text-ink-muted text-xs">
-              Not on the map ({found(off).length})
-            </summary>
-            <ul aria-label="Not on the map">{entries(off)}</ul>
-          </details>
-        )}
-      </div>
+      <Heading>On the map ({found(here).length})</Heading>
+      <ul
+        aria-label="Here"
+        className="min-h-0 flex-1 overflow-auto text-[13px]"
+      >
+        {entries(here)}
+      </ul>
+      {off.length > 0 && (
+        // Its own list with its own scroll, so it stays in view however
+        // long the list above runs.
+        <>
+          <Heading className="border-t">
+            Not on the map ({found(off).length})
+          </Heading>
+          <ul
+            aria-label="Not on the map"
+            className="max-h-[40%] min-h-0 shrink-0 overflow-auto text-[13px]"
+          >
+            {entries(off)}
+          </ul>
+        </>
+      )}
     </section>
+  );
+}
+
+/** Props for {@link Heading}. */
+interface HeadingProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+/** A section's name in the list, over its entries. */
+function Heading({ children, className }: HeadingProps) {
+  return (
+    <h3
+      className={cn(
+        "border-line border-b bg-surface-sunken px-3 py-1.5 font-medium text-ink-muted text-xs",
+        className,
+      )}
+    >
+      {children}
+    </h3>
   );
 }

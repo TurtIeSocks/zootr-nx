@@ -317,6 +317,10 @@ test("the list beside the map has this map's checks, then those off it", async (
     "Far",
   ]);
   expect(off.queryAllByRole("button")).toHaveLength(0);
+  expect(list.getByRole("heading", { name: "On the map (1)" })).toBeTruthy();
+  expect(
+    list.getByRole("heading", { name: "Not on the map (0)" }),
+  ).toBeTruthy();
 });
 
 test("the map leaves out the checks it has no place for", async () => {
