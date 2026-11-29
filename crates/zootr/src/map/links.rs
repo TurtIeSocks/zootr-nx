@@ -214,5 +214,10 @@ mod tests {
             .find(|l| l.map == **map::INSIDE_THE_DEKU_TREE && l.to == **map::KOKIRI_FOREST_CHILD)
             .unwrap();
         assert_eq!(out.floor.as_deref(), Some("1F"));
+        // The well's way up to Kakariko is on B1, where Link climbs down.
+        let well = (links.iter())
+            .find(|l| l.map == **map::BOTTOM_OF_THE_WELL && l.to == **map::KAKARIKO_VILLAGE_CHILD)
+            .unwrap();
+        assert_eq!(well.floor.as_deref(), Some("B1"));
     }
 }

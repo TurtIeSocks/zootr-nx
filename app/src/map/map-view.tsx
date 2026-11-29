@@ -222,7 +222,8 @@ export function MapView({
                     }
                     onOpen={
                       target
-                        ? () => onLevel(levelFor(state, target, level.age))
+                        ? () =>
+                            onLevel(levelFor(state, target, level.age, area))
                         : undefined
                     }
                   />
@@ -244,7 +245,9 @@ export function MapView({
                   r={r * 0.9}
                   out={out}
                   label={to.label}
-                  onOpen={() => onLevel(levelFor(state, to, level.age))}
+                  onOpen={() =>
+                    onLevel(levelFor(state, to, level.age, area ?? undefined))
+                  }
                 />
               );
             })}
