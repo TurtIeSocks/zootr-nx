@@ -31,8 +31,8 @@ const ahead = (names: string[], first: string[]) =>
         ...names.filter((n) => !first.includes(n)),
       ];
 
-/** A text field suggesting the names that match what's typed. The list is
- * drawn in the page, since the webview puts a datalist's popup far from its
+/** A text field suggesting the names that match what's typed, or every
+ * name while it's empty. The list is drawn in the page, since the webview puts a datalist's popup far from its
  * field. */
 export function NameField({
   label,
@@ -48,7 +48,13 @@ export function NameField({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
-  const shown = open ? matching(ahead(names, first), value) : [];
+  const listed = ahead(names, first);
+  const shown = !open ? [] : value.trim() ? matching(listed, value) : listed;
+
+  const show = () => {
+    setOpen(true);
+    setActive(0);
+  };
 
   const pick = (name: string) => {
     onChange(name);
@@ -83,10 +89,10 @@ export function NameField({
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
-          setOpen(true);
-          setActive(0);
+          show();
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={show}
+        onClick={show}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />
@@ -98,7 +104,14 @@ export function NameField({
           {shown.map((n, i) => {
             const quiet = note?.(n);
             return (
-              <li key={n}>
+              <li
+                key={n}
+                ref={
+                  i === active
+                    ? (el) => el?.scrollIntoView?.({ block: "nearest" })
+                    : undefined
+                }
+              >
                 <button
                   type="button"
                   tabIndex={-1}
