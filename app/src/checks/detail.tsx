@@ -63,6 +63,9 @@ function Lacks({ row, details, spots, start }: LacksProps) {
       <p className="mt-1 text-ink-muted">No item gets Link to it at this age</p>
     );
   if (row.status !== "out_of_logic" || !details) return null;
+  // Lacking all it needs, Needs already says it.
+  if (details.missing.length > 0 && sameTerms(details.missing, details.needs))
+    return null;
   if (details.missing.length > 0)
     return (
       <Terms
@@ -91,6 +94,10 @@ function Lacks({ row, details, spots, start }: LacksProps) {
     </div>
   );
 }
+
+/** Whether `a` and `b` name the same terms, in the same order. */
+const sameTerms = (a: Term[], b: Term[]) =>
+  a.length === b.length && a.every((t, i) => t.text === b[i]?.text);
 
 /** Each item a term names, once, as a link to where it is. */
 function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
@@ -162,7 +169,9 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
           <Button
             size="icon-sm"
             variant="ghost"
-            className="ml-auto"
+            // Within the heading's line, so a card with it is the same
+            // height as one without.
+            className="-my-1.5 -mr-1 ml-auto size-6"
             aria-label="Close check detail"
             onClick={onClose}
           >
@@ -170,36 +179,45 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
           </Button>
         )}
       </div>
-      {details && details.needs.length > 0 ? (
-        <Terms
-          label="Needs"
-          terms={details.needs}
-          spots={spots}
-          start={start}
-        />
-      ) : (
-        <Needs
-          label="Needs"
-          parts={parts(
-            spot.need ?? "",
-            spot.need_items ?? [],
-            spots,
-            start,
-            spoilers,
-          )}
-          empty="no rule, logic has no location here"
-          giver={giver}
-        />
-      )}
-      <Lacks row={row} details={details} spots={spots} start={start} />
-      {found.length > 0 && (
-        <Needs label="Where" parts={found} empty={null} giver={giver} />
-      )}
-      {spoilers && (
+      {row.checked ? (
         <p className="mt-1 text-ink-muted">
-          <span className="text-ink-faint">Holds: </span>
+          <span className="text-ink-faint">Received: </span>
           <span className="font-medium text-ink">{itemOf(spot)}</span>
         </p>
+      ) : (
+        <>
+          {details && details.needs.length > 0 ? (
+            <Terms
+              label="Needs"
+              terms={details.needs}
+              spots={spots}
+              start={start}
+            />
+          ) : (
+            <Needs
+              label="Needs"
+              parts={parts(
+                spot.need ?? "",
+                spot.need_items ?? [],
+                spots,
+                start,
+                spoilers,
+              )}
+              empty="no rule, logic has no location here"
+              giver={giver}
+            />
+          )}
+          <Lacks row={row} details={details} spots={spots} start={start} />
+          {found.length > 0 && (
+            <Needs label="Where" parts={found} empty={null} giver={giver} />
+          )}
+          {spoilers && (
+            <p className="mt-1 text-ink-muted">
+              <span className="text-ink-faint">Holds: </span>
+              <span className="font-medium text-ink">{itemOf(spot)}</span>
+            </p>
+          )}
+        </>
       )}
     </>
   );

@@ -93,12 +93,12 @@ test("a check with no pin is listed off the map, and picks its check", async () 
   expect(within(card).getByText("Gift")).toBeTruthy();
 });
 
-test("hovering a pin shows its card, and a click keeps it", async () => {
+test("hovering a pin previews it, and a click keeps its card", async () => {
   useChecks.setPath("picked", null);
   await open();
   const near = screen.getByRole("button", { name: "Near, Available" });
   fireEvent.pointerEnter(near);
-  const card = await screen.findByRole("dialog", { name: "Check detail" });
+  const card = await screen.findByRole("dialog", { name: "Check preview" });
   expect(within(card).getByText("Near")).toBeTruthy();
   expect(
     within(card).queryByRole("button", { name: "Close check detail" }),
@@ -113,6 +113,23 @@ test("hovering a pin shows its card, and a click keeps it", async () => {
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(useChecks.getState().picked).toBeNull();
+});
+
+test("hovering another pin leaves the clicked card open beside it", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  await screen.findByRole("dialog", { name: "Check detail" });
+  const gift = screen.getByRole("button", { name: "Gift" });
+  fireEvent.pointerEnter(gift);
+  const preview = await screen.findByRole("dialog", { name: "Check preview" });
+  expect(within(preview).getByText("Gift")).toBeTruthy();
+  const kept = screen.getByRole("dialog", { name: "Check detail" });
+  expect(within(kept).getByText("Near")).toBeTruthy();
+  fireEvent.pointerLeave(gift);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Check preview" })).toBeNull(),
+  );
+  expect(screen.getByRole("dialog", { name: "Check detail" })).toBeTruthy();
 });
 
 test("the map has no drawer: a check's card is beside its pin", async () => {
@@ -262,7 +279,7 @@ test("clicking a hovered pin keeps its card open, first time", async () => {
   await open();
   const near = screen.getByRole("button", { name: "Near, Available" });
   fireEvent.pointerEnter(near);
-  await screen.findByRole("dialog", { name: "Check detail" });
+  await screen.findByRole("dialog", { name: "Check preview" });
   // A real click, as Radix sees it: the press lands outside the card.
   fireEvent.pointerDown(near);
   fireEvent.mouseDown(near);

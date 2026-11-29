@@ -525,3 +525,27 @@ test("an unreached check names its ways in", async () => {
     expect(detail.textContent).toContain("Ways in: from lost-woods: slingshot"),
   );
 });
+
+test("Missing goes when it says just what Needs says", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", { status: "out_of_logic" }),
+  ];
+  const term = { text: "Fake Song", met: false, items: [], more: null };
+  backend.details = { needs: [term], missing: [term], ways_in: [] };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() => expect(detail.textContent).toContain("Needs: Fake Song"));
+  expect(detail.textContent).not.toContain("Missing");
+});
+
+test("a done check says what Link received from it, not its rule", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Got", { status: "done", checked: true }),
+  ];
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Got" }));
+  const detail = await screen.findByLabelText("Check detail");
+  expect(detail.textContent).toContain("Received: Item in Got");
+  expect(detail.textContent).not.toContain("Needs");
+});

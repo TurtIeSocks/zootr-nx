@@ -17,8 +17,8 @@ interface CheckCardProps {
   pinned: boolean;
   onClose: () => void;
   /** The pointer came onto it, or left it. */
-  onEnter: () => void;
-  onLeave: () => void;
+  onEnter?: () => void;
+  onLeave?: () => void;
 }
 
 /** A check's details in a card beside its mark, for the map. */
@@ -52,7 +52,7 @@ export function CheckCard({
         onCloseAutoFocus={(e) => e.preventDefault()}
         onPointerEnter={onEnter}
         onPointerLeave={onLeave}
-        aria-label="Check detail"
+        aria-label={pinned ? "Check detail" : "Check preview"}
         className="max-h-80 w-96 overflow-auto text-[13px]"
       >
         <CheckInfo row={row} onClose={pinned ? onClose : undefined} />

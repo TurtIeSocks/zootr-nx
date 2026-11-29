@@ -7,8 +7,9 @@ import { useChecks } from "@/stores/checks";
 const SHOW = 100;
 const HIDE = 200;
 
-/** Which check's card shows, and beside what: the one hovered, else the
- * one picked (clicked), each found by its `data-pin` within `box`. */
+/** The cards to show: the picked (clicked) check's, which stays, and the
+ * hovered one's beside it while the pointer's there. Each sits beside its
+ * mark, found by its `data-pin` within `box`. */
 export function useCard(box: React.RefObject<HTMLElement | null>) {
   const [picked] = useChecks.usePath("picked");
   const [hover, setHover] = useState<string | null>(null);
@@ -18,32 +19,39 @@ export function useCard(box: React.RefObject<HTMLElement | null>) {
     timer.current = window.setTimeout(then, ms);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  // A pick, from a pin or a link in a card, shows that check.
+  // A pick, from a pin or a link in a card, takes the hover's place.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on each new pick
   useEffect(() => setHover(null), [picked]);
-  const shown = hover ?? picked;
+  const hovered = hover === picked ? null : hover;
   // Found after each render, since a level change takes its pins away.
-  const [anchor, setAnchor] = useState<Element | null>(null);
+  const [anchors, setAnchors] = useState<[Element | null, Element | null]>([
+    null,
+    null,
+  ]);
   useLayoutEffect(() => {
-    const el = shown
-      ? (box.current?.querySelector(`[data-pin="${shown}"]`) ?? null)
-      : null;
-    if (el !== anchor) setAnchor(el);
+    const find = (hash: string | null) =>
+      hash
+        ? (box.current?.querySelector(`[data-pin="${hash}"]`) ?? null)
+        : null;
+    const next = [find(picked), find(hovered)] as const;
+    if (next[0] !== anchors[0] || next[1] !== anchors[1])
+      setAnchors([next[0], next[1]]);
   });
   return {
-    shown,
-    anchor,
-    pinned: hover === null && picked !== null,
+    picked: { hash: picked, anchor: anchors[0] },
+    hovered: { hash: hovered, anchor: anchors[1] },
     /** The pointer or focus came onto `hash`'s mark. */
     enter: (hash: string) => later(SHOW, () => setHover(hash)),
-    /** It left a mark or the card. */
+    /** It left a mark or the hovered card. */
     leave: () => later(HIDE, () => setHover(null)),
-    /** It came onto the card, which stays. */
+    /** It came onto the hovered card, which stays. */
     stay: () => window.clearTimeout(timer.current),
-    close: () => {
+    /** The hovered card goes at once. */
+    unhover: () => {
       window.clearTimeout(timer.current);
       setHover(null);
-      useChecks.setPath("picked", null);
     },
+    /** The picked card closes. */
+    unpick: () => useChecks.setPath("picked", null),
   };
 }

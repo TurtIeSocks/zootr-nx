@@ -55,6 +55,7 @@ export function MapPanel({
   const popping = useRequestState();
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
+  const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
@@ -111,10 +112,16 @@ export function MapPanel({
         {aside?.(rows, hover)}
       </div>
       <CheckCard
-        row={all.find((r) => r.spot.hash === card.shown)}
-        anchor={card.anchor}
-        pinned={card.pinned}
-        onClose={card.close}
+        row={rowOf(card.picked.hash)}
+        anchor={card.picked.anchor}
+        pinned
+        onClose={card.unpick}
+      />
+      <CheckCard
+        row={rowOf(card.hovered.hash)}
+        anchor={card.hovered.anchor}
+        pinned={false}
+        onClose={card.unhover}
         onEnter={card.stay}
         onLeave={card.leave}
       />
