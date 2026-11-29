@@ -23,21 +23,24 @@ why = "walk, 1 edges; Forest Temple Switch Shutter A 03 9521508169413026823 shut
 
 [[link]]
 to = 15
-needs = "always"
+needs = "song-of-time"
 via = "walk"
-why = "walk, 4 edges"
+why = "walk, 4 edges; Song Of Time Block A 01 18213160908111148771 on the way across the room: song-of-time"
+guess = true
 
 [[link]]
 to = 15
-needs = "always"
+needs = "song-of-time"
 via = "drop"
-why = "drop 0.9 m"
+why = "drop 0.9 m; Song Of Time Block A 01 18213160908111148771 on the way across the room: song-of-time"
+guess = true
 
 [[link]]
 to = 15
-needs = "always"
+needs = "song-of-time"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m)"
+why = "level gap 1.5 m: within a running jump (2.7 m); Song Of Time Block A 01 18213160908111148771 on the way across the room: song-of-time"
+guess = true
 
 [[link]]
 to = 21

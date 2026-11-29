@@ -4,16 +4,17 @@ name = "Crawlspace"
 
 [[link]]
 to = 1
-needs = "child"
+needs = "(child) and (small-key)"
 via = "crawl"
-why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: child; Air Wall Crawl Hole 11201623088262835932: child"
+why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: child; Air Wall Crawl Hole 11201623088262835932: child; Spirit Temple Door Chain Lock A 01 10169003630175364030 on the way across the room: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729 on the way across the room: small-key"
 guess = true
 
 [[link]]
 to = 6
-needs = "always"
+needs = "small-key"
 via = "climb"
-why = "climb 11669494390516371978"
+why = "climb 11669494390516371978; Spirit Temple Door Chain Lock A 01 10169003630175364030 on the way across the room: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729 on the way across the room: small-key"
+guess = true
 
 [[check]]
 hash = 13333368700054583083

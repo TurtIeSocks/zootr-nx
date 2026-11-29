@@ -17,9 +17,9 @@ guess = true
 
 [[link]]
 to = 11
-needs = "always"
+needs = "explosives or hammer"
 via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall)"
+why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: explosives or hammer"
 
 [[link]]
 to = 12

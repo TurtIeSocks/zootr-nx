@@ -42,7 +42,7 @@ pub(super) struct Crossing<'k> {
 impl Crossing<'_> {
     /// What it costs: each obstacle, a crawl as one more, and a confirmed
     /// link that needs something.
-    fn cost(&self) -> usize {
+    pub fn cost(&self) -> usize {
         let paid = self.puzzle.is_some_and(|p| !super::confirmed::free(p));
         self.on.len() + usize::from(self.crawl) + usize::from(paid)
     }

@@ -16,9 +16,10 @@ why = "walk, 1 edges; Switch Shutter A 06 15410948085878511211 shut until flag #
 
 [[link]]
 to = 27
-needs = "always"
+needs = "small-key"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Spirit Temple Door Chain Lock A 01 2766708938549560407 on the way across the room: small-key; Spirit Temple Door Chain Lock A 01 4659246881237799603 on the way across the room: small-key"
+guess = true
 
 [[check]]
 hash = 9063034506877571508

@@ -6,14 +6,15 @@ name = "Wallmaster Hall"
 to = 1
 needs = "lens"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens"
+why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
 guess = true
 
 [[link]]
 to = 3
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+guess = true
 
 [[check]]
 hash = 637997711414805291

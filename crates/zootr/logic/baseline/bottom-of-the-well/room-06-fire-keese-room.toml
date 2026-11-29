@@ -4,15 +4,17 @@ name = "Fire Keese Room"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Well Glass Truth A 14 10149247553906109223 on the way across the room: lens; Well Glass Truth A 15 16998500092949096396 on the way across the room: lens"
+guess = true
 
 [[link]]
 to = 7
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Well Glass Truth A 14 10149247553906109223 on the way across the room: lens; Well Glass Truth A 15 16998500092949096396 on the way across the room: lens"
+guess = true
 
 [[check]]
 hash = 874970148260328653

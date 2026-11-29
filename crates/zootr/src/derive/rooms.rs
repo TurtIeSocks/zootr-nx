@@ -461,6 +461,8 @@ pub fn derive(
         // Where Link enters each room: (room, part) of each arrival spot,
         // and of the floor each arc from another room lands on.
         let mut entries: HashSet<(u32, usize)> = HashSet::new();
+        // The rooms each entry is entered from: `None` for an arrival.
+        let mut sources: HashMap<(u32, usize), BTreeSet<Option<u32>>> = HashMap::new();
         // Each arc between two parts of one room, and what stands on it.
         let mut crossings: Vec<hand::Crossing> = vec![];
         let cross = |a: usize, b: usize, path: Segment, via: rooms::Via| {
@@ -480,6 +482,7 @@ pub fn derive(
                 && let Some(r) = room[snap.face]
             {
                 entries.insert((r, labels.part[snap.face]));
+                (sources.entry((r, labels.part[snap.face])).or_default()).insert(None);
             }
         }
         let mut note = |a: usize,
@@ -494,7 +497,9 @@ pub fn derive(
             };
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
                 entries.insert((rb, labels.part[b]));
+                (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
                 let s = traced.seen.entry((ra, rb, via)).or_default();
+                s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
                 s.on.extend(on(path.0, path.1));
@@ -589,7 +594,9 @@ pub fn derive(
                 continue;
             }
             entries.insert((rb, pb));
+            (sources.entry((rb, pb)).or_default()).insert(Some(ra));
             let s = traced.seen.entry((ra, rb, p.link.via)).or_default();
+            s.parts.insert(pa);
             s.add(0.0, None, p.at, false);
             s.puzzle = Some(p.link);
         }
@@ -631,6 +638,35 @@ pub fn derive(
             false => largest(r) == Some(part),
         };
         let has_main = |r: u32| sizes.keys().any(|&(sr, p)| sr == r && main(r, p));
+        // A link leaving from a part Link reaches only across the room pays
+        // the way there, from where he enters it by any door but the one
+        // the link leads back through (the Ice Cavern's red ice walls).
+        let sources = past_shutters_from(sources, &opens);
+        for (&(ra, rb, _), s) in traced.seen.iter_mut() {
+            if s.puzzle.is_some() {
+                continue;
+            }
+            let start = |p: usize| match entered.contains(&ra) {
+                true => (sources.get(&(ra, p))).is_some_and(|f| f.iter().any(|&f| f != Some(rb))),
+                false => main(ra, p),
+            };
+            let cost = |w: &Vec<&hand::Crossing>| w.iter().map(|c| c.cost()).sum::<usize>();
+            let best = (s.parts.iter())
+                .filter_map(|&d| hand::way(&crossings, start, d))
+                .min_by_key(cost);
+            let Some(way) = best else { continue };
+            for c in way {
+                (s.inside.on).extend(c.on.iter().filter(|(_, k)| k.uses != super::ALWAYS));
+                s.inside.crawl |= c.crawl;
+                if let Some(p) = c.puzzle.filter(|p| !confirmed::free(p)) {
+                    s.inside.needs.push(p.needs.clone());
+                    s.inside.guess |= p.guess;
+                }
+            }
+            s.inside.guess |= s.inside.on.iter().any(|(_, k)| k.guess);
+            s.inside.on.sort_by_key(|(h, _)| *h);
+            s.inside.on.dedup_by_key(|(h, _)| *h);
+        }
         // Floor Link shoots from: its room's main part, out of water too
         // deep to stand in. The rest is out of bounds or swum.
         let stands = |f: usize| {
@@ -847,6 +883,32 @@ fn past_shutters(
             return entries;
         }
         entries.extend(more);
+    }
+}
+
+/// `sources` (each entry's rooms it is entered from) grown across `opens`
+/// the way `past_shutters` grows the entries.
+fn past_shutters_from(
+    mut sources: HashMap<(u32, usize), BTreeSet<Option<u32>>>,
+    opens: &[(usize, usize)],
+) -> HashMap<(u32, usize), BTreeSet<Option<u32>>> {
+    loop {
+        let mut grew = false;
+        for &(a, b) in opens {
+            let from: Vec<(u32, BTreeSet<Option<u32>>)> = (sources.iter())
+                .filter(|((_, p), _)| *p == a)
+                .map(|(&(r, _), f)| (r, f.clone()))
+                .collect();
+            for (r, f) in from {
+                let to = sources.entry((r, b)).or_default();
+                let before = to.len();
+                to.extend(f);
+                grew |= to.len() > before;
+            }
+        }
+        if !grew {
+            return sources;
+        }
     }
 }
 

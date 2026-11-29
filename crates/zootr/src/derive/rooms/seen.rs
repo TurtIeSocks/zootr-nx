@@ -32,6 +32,20 @@ pub(super) struct Seen<'k> {
     pub firm: bool,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
+    /// The parts of its room it leaves from.
+    pub parts: BTreeSet<usize>,
+    /// What stands between where Link enters its room and the part it
+    /// leaves from: obstacles, a crawl, confirmed links' needs.
+    pub inside: Inside<'k>,
+}
+
+/// The way across a room to the part a link leaves from.
+#[derive(Default)]
+pub(super) struct Inside<'k> {
+    pub on: Vec<(u64, &'k Kind)>,
+    pub crawl: bool,
+    pub needs: Vec<String>,
+    pub guess: bool,
 }
 
 impl Seen<'_> {
@@ -118,6 +132,22 @@ pub(super) fn link(
             needs.push(format!("flag:#{flag:08x}"));
         }
     }
+    let inside = &s.inside;
+    for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
+        write!(
+            why,
+            "; {} {h} on the way across the room: {}",
+            k.name, k.uses
+        )
+        .unwrap();
+        needs.push(k.uses.clone());
+    }
+    if inside.crawl && via != rooms::Via::Crawl {
+        why += "; through a crawl across the room: child";
+        needs.push("child".to_owned());
+    }
+    needs.extend(inside.needs.iter().cloned());
+    guess |= inside.guess;
     // Terrain's heightmap stands in for floor the navmesh leaves out, and
     // one such link (the Deku Tree's scrub room) led out of bounds.
     if !s.firm {
