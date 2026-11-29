@@ -7,5 +7,6 @@ pub mod givers;
 pub mod links;
 pub mod pins;
 pub mod plan;
+pub mod regions;
 pub(crate) mod rooms;
 pub mod sketch;

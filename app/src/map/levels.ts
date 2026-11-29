@@ -175,11 +175,16 @@ export function exitsOn(state: MapState, level: Level): Exit[] {
   const map = area.maps[level.age];
   return state.links.flatMap((link) => {
     const to = state.areas.find(
-      (a) => a !== area && !isDungeon(a) && a.maps[level.age] === link.to,
+      (a) =>
+        a !== area &&
+        !isDungeon(a) &&
+        a.maps[level.age] === link.to &&
+        (link.to_area === null || a.name === link.to_area),
     );
     const here = dungeon
       ? link.floor === level.floor
-      : inside(frame, ...xz(link));
+      : (link.area === null || link.area === area.name) &&
+        inside(frame, ...xz(link));
     return link.map === map && to && here ? [{ link, to }] : [];
   });
 }

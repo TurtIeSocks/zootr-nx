@@ -441,6 +441,13 @@ pub enum Probe {
         #[arg(long)]
         room: Option<i32>,
     },
+    /// A map's areas by the game's `LocationArea` volumes, each footprint's
+    /// size, and where one opens into another by its map icons (where Lon
+    /// Lon Ranch meets Hyrule Field on one map).
+    Regions {
+        /// A map, by its Banc param name.
+        map: String,
+    },
     /// How well each pause-map area's picture fits its map at the game's
     /// capture camera (1 is perfect), each age.
     MapFit {
@@ -645,6 +652,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Map { map } => map::map(romfs, game, &map),
         Probe::MapOff => map::off(romfs, game),
         Probe::MapHere { map, y, room } => map::here(romfs, game, &map, room, y),
+        Probe::Regions { map } => map::regions(romfs, &map),
         Probe::MapFit { area, out } => map::fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),

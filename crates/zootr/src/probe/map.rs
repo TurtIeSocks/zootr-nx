@@ -46,7 +46,7 @@ pub(super) fn fit(
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();
             println!(
-                "{:.3} {} {map} {}",
+                "{:.3} {} {map} {} frame {frame:?}",
                 fit::Mask::of(&pic).score(&uvs),
                 area.name,
                 pic.name
@@ -136,5 +136,23 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
     }
     println!("pictures: {}", art::baked(romfs, game)?.display());
+    Ok(())
+}
+
+pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
+    let all = crate::map::regions::Regions::all(romfs)?;
+    let Some(regions) = all.get(map) else {
+        println!("{map} holds one area");
+        return Ok(());
+    };
+    for (name, size) in regions.sizes() {
+        println!("{name} {size:.0} m2");
+    }
+    for c in &regions.crossings {
+        println!(
+            "{} -> {} at {:.1},{:.1},{:.1}",
+            c.from, c.to, c.at[0], c.at[1], c.at[2]
+        );
+    }
     Ok(())
 }
