@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use clap::Subcommand;
 use ounce_formats::{ActorPack, Romfs, files_with_suffix, murmur3, pack_file};
 
-use crate::items::{scalar, show};
+use crate::items::show;
 
 mod actors;
 mod arsenal;
@@ -31,6 +31,7 @@ mod poses;
 mod rooms;
 mod shapes;
 mod silver;
+mod tables;
 mod text;
 mod uvs;
 mod water;
@@ -42,6 +43,7 @@ use formats::{
 };
 use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, tools};
 use navmesh::nav;
+use tables::{rsdb, tags};
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -884,32 +886,6 @@ fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
         println!("{path}");
         for name in strings(data) {
             println!("  {name}");
-        }
-        Ok(())
-    })
-}
-
-fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
-    unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
-        let doc = ounce_formats::BymlDoc::parse(data)?;
-        for row in doc.root.as_array()? {
-            let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
-            if name.contains(pattern) {
-                println!("{name} {}", show(row));
-            }
-        }
-        Ok(())
-    })
-}
-
-fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
-    unpacked(romfs, game, "RSDB/Tag.", |_, data, _| {
-        let table = crate::rsdb::Tags::parse(data)?;
-        for actor in actors {
-            match table.of(actor) {
-                Some(on) => println!("{actor}: {}", on.join(" ")),
-                None => println!("{actor}: not listed"),
-            }
         }
         Ok(())
     })
