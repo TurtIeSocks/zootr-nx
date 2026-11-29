@@ -6686,16 +6686,63 @@
       }
     },
     {
-      "count": 10,
+      "count": 1,
       "item": "Gold Rupee (200)",
-      "trappable": true
+      "trappable": true,
+      "when": {
+        "any": [
+          {
+            "setting": "boss-rush-chests"
+          },
+          {
+            "setting": "npc-gifts"
+          }
+        ]
+      }
     },
     {
       "count": 1,
       "item": "Gold Rupee (200)",
       "trappable": true,
       "when": {
-        "setting": "npc-gifts"
+        "any": [
+          {
+            "setting": "boss-rush-chests"
+          },
+          {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "hundred-token-reward"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "count": 8,
+      "item": "Gold Rupee (200)",
+      "trappable": true,
+      "when": {
+        "setting": "boss-rush-chests"
+      }
+    },
+    {
+      "count": 1,
+      "item": "Gold Rupee (200)",
+      "trappable": true,
+      "when": {
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "boss-rush-chests"
+          }
+        ]
       }
     },
     {
@@ -6709,6 +6756,9 @@
           },
           {
             "setting": "hundred-token-reward"
+          },
+          {
+            "setting": "boss-rush-chests"
           }
         ]
       }

@@ -110,6 +110,13 @@
   },
   {
     "default": false,
+    "description": "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+    "id": "boss-rush-chests",
+    "kind": "toggle",
+    "label": "Boss Rush Chests"
+  },
+  {
+    "default": false,
     "description": "Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg",
     "id": "trade-chain",
     "kind": "toggle",
