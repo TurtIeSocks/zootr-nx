@@ -78,6 +78,7 @@ mod tests {
 
     #[test]
     fn dear_prices_need_a_wallet() {
+        needs_names!();
         let lines = Lines::default();
         let wallet = |price, progressive| wallet(price, progressive, false, lines).unwrap();
         assert_eq!(wallet(200, true), Need::Always);
