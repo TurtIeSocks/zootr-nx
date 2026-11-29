@@ -1,5 +1,6 @@
 //! `zootr logic explain`: what derive sees around a spot or in some rooms.
-//! Each navmesh face near the spot with its room, part and arcs out, the
+//! Each navmesh face near the spot with its room, part, walk floor (what
+//! a confirmed `[[part]]` cuts) and arcs out, the
 //! numbered placements there, and a top-down picture of the floor by room.
 
 use std::fmt::Write as _;
@@ -95,12 +96,13 @@ pub fn explain(
                 };
                 writeln!(
                     out,
-                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}{water}",
+                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}, walk floor {}{water}",
                     c[0],
                     c[1],
                     c[2],
                     show(room[f]),
-                    labels.part[f]
+                    labels.part[f],
+                    labels.walk[f]
                 )?;
                 for arc in &graph.arcs[f] {
                     let how = match arc.cross {
