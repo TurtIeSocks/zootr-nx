@@ -180,6 +180,7 @@ pub const NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO_LON_LON: &Name = &n!(0x9b70b8a
 pub const OBJ_SMALL_KEY: &Name = &n!(0x24413f1128c89db5);
 pub const OPENING_EVENT: &Name = &n!(0xf87607ce40ecc835);
 pub const PAYMENT_MESSAGE_ID: &Name = &n!(0x9ae00d4939c05824);
+pub const RELEASE: &Name = &n!(0x1cdeecda0baf365e);
 pub const REPLACE_EQUIPMENT_FOR_ERA_CHANGE: &Name = &n!(0x541c61b65314665e);
 pub const REVEIVE_ITEM: &Name = &n!(0xbcc4c76e9338d5f2);
 pub const ROOT_BUY: &Name = &n!(0x0d17b77b51b82d2e);

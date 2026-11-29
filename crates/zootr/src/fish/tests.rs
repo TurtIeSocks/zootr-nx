@@ -164,10 +164,11 @@ fn runs(flow: &Flowchart, e: u16) -> (&str, &str) {
 }
 
 /// Before the size talk, each fish in turn: landed and not got, set got,
-/// grant its item, show the get window, then the next fish. Past the last,
-/// the size talk as before.
+/// grant its item, show the get window, then let it go with no size talk.
+/// A fish not landed, or got, asks of the next fish. Past the last, the
+/// size talk as before.
 #[test]
-fn the_catch_gives_each_fish_landed_and_not_got_before_the_size() {
+fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
     let Some((romfs, fish)) = fish() else { return };
     let drops: HashMap<u64, Drop> = (fish.iter().zip(0..))
         .map(|(f, i)| (f.hash, Drop::from(format!("Item_Test_{i:02}"))))
@@ -187,6 +188,12 @@ fn the_catch_gives_each_fish_landed_and_not_got_before_the_size() {
         })
     };
     let (call, after) = size(&flow).unwrap();
+    let EventKind::SubFlow {
+        params: talk_args, ..
+    } = &flow.events[call as usize].kind
+    else {
+        unreachable!()
+    };
     assert_eq!(
         size(&before).unwrap().1,
         after,
@@ -241,7 +248,21 @@ fn the_catch_gives_each_fish_landed_and_not_got_before_the_size() {
             assert_eq!(param(&params, field::MESSAGE_ID), Some(id.as_str()));
             line = next;
         }
-        assert_eq!(line, Some(skip));
+        let Some(EventKind::SubFlow {
+            entry_point,
+            params,
+            next,
+            ..
+        }) = line.map(|l| &flow.events[l as usize].kind)
+        else {
+            panic!("after the get window, {line:?} isn't the let-go")
+        };
+        assert_eq!(entry_point, flow::RELEASE.get());
+        assert_eq!(
+            params, talk_args,
+            "the let-go takes the size talk's fishman"
+        );
+        assert_eq!(*next, after, "then the catch ends as the size talk would");
         head = skip;
     }
     assert_eq!(head, call);
