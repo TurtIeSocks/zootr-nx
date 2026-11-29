@@ -123,7 +123,7 @@ mod tests {
             v.dedup();
             v
         };
-        let kf = to(&**map::KOKIRI_FOREST_CHILD);
+        let kf = to(map::KOKIRI_FOREST_CHILD);
         assert!(kf.contains(&&**map::HYRULE_FIELD_CHILD), "{kf:?}");
         assert!(kf.contains(&&**map::LOST_WOOD_CHILD), "{kf:?}");
         // The Deku Tree's way out is on 1F, where Link comes in, though
