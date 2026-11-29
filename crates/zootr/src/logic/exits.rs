@@ -85,7 +85,7 @@ pub(super) fn edges(
         let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
         let behind =
             |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
-        if let Some(rupees) = silver::need_behind(behind, ctx.silver) {
+        if let Some(rupees) = silver::need_behind(behind, ctx) {
             need = Need::All(vec![need, rupees]);
         }
         // A live dungeon is left from the exit's room and entered in its

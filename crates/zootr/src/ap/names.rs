@@ -15,6 +15,7 @@ use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
 use crate::{
     check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, shops,
+    silver,
 };
 
 /// Each area by its folder.
@@ -254,7 +255,8 @@ pub fn same(actor: &str) -> &str {
 }
 
 /// Each copy the hook credits (a dungeon's map, compass, small key or
-/// boss key, a Fortress key), by its actor, named for its dungeon.
+/// boss key, a Fortress key, a puzzle's silver rupee or pouch), by its
+/// actor, named for its dungeon.
 static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
     let mut out = BTreeMap::new();
     for copy in crate::map_copies::copies() {
@@ -262,6 +264,12 @@ static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
         out.insert(copy, name.expect("a map copy names itself"));
     }
     out.extend(key_copies(false).map(|(copy, _, name)| (copy, name)));
+    for (nn, _) in silver::numbered() {
+        for copy in [silver::rupee(nn), silver::pouch(nn)] {
+            let name = silver::items::english_name(&copy);
+            out.insert(copy, name.expect("a silver copy names itself"));
+        }
+    }
     out
 });
 
@@ -649,6 +657,21 @@ mod tests {
             "Gerudo's Fortress Small Key"
         );
         assert_eq!(ring_name(&fortress), Some("Gerudo's Fortress Key Ring"));
+    }
+
+    #[test]
+    fn each_puzzle_s_silver_rupee_and_pouch_go_by_its_dungeon_and_name() {
+        let names: std::collections::BTreeSet<&str> = (silver::numbered())
+            .flat_map(|(nn, _)| [silver::rupee(nn), silver::pouch(nn)])
+            .map(|copy| item(&copy, false).unwrap())
+            .collect();
+        assert_eq!(names.len(), 2 * silver::PUZZLES.len());
+        let (nn, puzzle) = silver::numbered().next().unwrap();
+        let dungeon = area(puzzle.map).unwrap();
+        assert_eq!(
+            item(&silver::pouch(nn), false).unwrap(),
+            format!("{dungeon} Silver Rupee Pouch ({})", puzzle.name)
+        );
     }
 
     #[test]

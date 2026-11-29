@@ -174,7 +174,7 @@ impl Build<'_> {
         let keys = [
             keys::dungeon_need(check, ctx),
             crate::carpenters::logic::check_need(self.book, ctx, check.hash, &check.item)?,
-            silver::need_behind(|p| p.behind(check), ctx.silver),
+            silver::need_behind(|p| p.behind(check), ctx),
         ];
         Ok(match keys.into_iter().flatten().collect::<Vec<_>>() {
             keys if keys.is_empty() => need,
