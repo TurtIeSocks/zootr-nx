@@ -10,7 +10,7 @@ use crate::derive::ALWAYS;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
 use crate::rules::kinds::Kind;
-use crate::rules::rooms::SpotLink;
+use crate::rules::rooms::{self, SpotLink};
 
 /// Whether `holder` is a chest, big or small.
 pub(super) fn is_chest(holder: &str) -> bool {
@@ -30,23 +30,37 @@ pub(super) fn holder(check: &ItemCheck) -> Option<Holder> {
 }
 
 /// An arc from one part of a room to another: the obstacles on it,
-/// whether it's a crawl (a child's only), and the confirmed link it is.
+/// how Link goes (a crawl is a child's), and the confirmed link it is.
 pub(super) struct Crossing<'k> {
     pub from: usize,
     pub to: usize,
     pub on: Vec<(u64, &'k Kind)>,
-    pub crawl: bool,
+    pub via: rooms::Via,
     pub puzzle: Option<&'k SpotLink>,
     /// Over floor the navmesh leaves out (a blind gap): a guess.
     pub blind: bool,
 }
 
 impl Crossing<'_> {
-    /// What it costs: each obstacle, a crawl as one more, and a confirmed
+    /// The ability word its way takes, when no confirmed link says what
+    /// it needs instead.
+    pub fn tool(&self) -> Option<&'static str> {
+        self.puzzle.is_none().then(|| self.via.tool()).flatten()
+    }
+
+    /// How the why says its way: "through a crawl", "by hookshot".
+    pub fn by(via: rooms::Via) -> String {
+        match via {
+            rooms::Via::Crawl => "through a crawl".to_owned(),
+            _ => format!("by {}", via.word()),
+        }
+    }
+
+    /// What it costs: each obstacle, a tool as one more, and a confirmed
     /// link that needs something.
     pub fn cost(&self) -> usize {
         let paid = self.puzzle.is_some_and(|p| !super::confirmed::free(p));
-        self.on.len() + usize::from(self.crawl) + usize::from(paid)
+        self.on.len() + usize::from(self.tool().is_some()) + usize::from(paid)
     }
 }
 
@@ -149,17 +163,16 @@ impl<'k> TakenBy<'_, '_, 'k> {
             why.push_str(", but no way there from where Link enters the room");
             return Taken {
                 on: blocking,
-                child: false,
                 needs: vec![],
                 why,
                 guess: true,
             };
         };
-        let (mut crawl, mut needs, mut guess, mut puzzles) = (false, vec![], false, vec![]);
-        let mut blind = false;
+        let (mut needs, mut guess, mut puzzles) = (vec![], false, vec![]);
+        let (mut vias, mut blind) = (vec![], false);
         for c in way {
             blocking.extend(c.on.iter().filter(|(_, k)| k.uses != ALWAYS).cloned());
-            crawl |= c.crawl;
+            vias.extend(c.tool().map(|_| c.via));
             blind |= c.blind;
             if let Some(p) = c.puzzle {
                 needs.push(p.needs.clone());
@@ -172,8 +185,12 @@ impl<'k> TakenBy<'_, '_, 'k> {
         if !blocking.is_empty() {
             why = format!("{why}; {}", in_front(&blocking));
         }
-        if crawl {
-            why.push_str("; through a crawl: child");
+        vias.sort_unstable();
+        vias.dedup();
+        for via in vias {
+            let tool = via.tool().unwrap_or_default();
+            why = format!("{why}; {}: {tool}", Crossing::by(via));
+            needs.push(tool.to_owned());
         }
         if blind {
             why.push_str("; across a gap the navmesh leaves out, with no collision to read");
@@ -184,19 +201,17 @@ impl<'k> TakenBy<'_, '_, 'k> {
         Taken {
             guess: guess || blind || blocking.iter().any(|(_, k)| k.guess),
             on: blocking,
-            child: crawl,
             needs,
             why,
         }
     }
 }
 
-/// How a check is taken: the obstacles on the way, whether only a child
-/// gets there (a crawl), what the confirmed links on the way need, why,
-/// and whether it's a guess.
+/// How a check is taken: the obstacles on the way, what else the way
+/// needs (a crawl's age, a pull's hookshot, confirmed links'), why, and
+/// whether it's a guess.
 pub(super) struct Taken<'k> {
     pub on: Vec<(u64, &'k Kind)>,
-    pub child: bool,
     pub needs: Vec<String>,
     pub why: String,
     pub guess: bool,
@@ -206,7 +221,6 @@ impl Taken<'_> {
     fn guess(why: String) -> Self {
         Taken {
             on: vec![],
-            child: false,
             needs: vec![],
             why,
             guess: true,
@@ -231,7 +245,7 @@ mod tests {
             from,
             to,
             on: (0..n).map(|i| (i as u64, &web)).collect(),
-            crawl: false,
+            via: rooms::Via::Walk,
             puzzle: None,
             blind: false,
         };

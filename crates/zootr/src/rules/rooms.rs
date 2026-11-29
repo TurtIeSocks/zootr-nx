@@ -91,6 +91,17 @@ impl Via {
             Via::Event => "event",
         }
     }
+
+    /// The ability word going this way takes on top of what stands on
+    /// it: a crawl is a child's, a pull the hookshot's.
+    pub fn tool(self) -> Option<&'static str> {
+        match self {
+            Via::Crawl => Some("child"),
+            Via::Hookshot => Some("hookshot"),
+            Via::Longshot => Some("longshot"),
+            _ => None,
+        }
+    }
 }
 
 /// This room to another.

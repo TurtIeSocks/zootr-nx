@@ -37,7 +37,7 @@ pub(super) struct Seen<'k> {
     /// The parts of its room it leaves from.
     pub parts: BTreeSet<usize>,
     /// What stands between where Link enters its room and the part it
-    /// leaves from: obstacles, a crawl, confirmed links' needs.
+    /// leaves from: obstacles, a crawl or a pull, confirmed links' needs.
     pub inside: Inside<'k>,
 }
 
@@ -45,7 +45,8 @@ pub(super) struct Seen<'k> {
 #[derive(Default)]
 pub(super) struct Inside<'k> {
     pub on: Vec<(u64, &'k Kind)>,
-    pub crawl: bool,
+    /// The ways on it that take a tool (a crawl, a pull).
+    pub by: Vec<rooms::Via>,
     pub needs: Vec<String>,
     pub guess: bool,
 }
@@ -116,9 +117,7 @@ pub(super) fn link(
     };
     let mut guess = blind;
     let mut needs: Vec<String> = vec![];
-    if via == rooms::Via::Crawl {
-        needs.push("child".to_owned());
-    }
+    needs.extend(via.tool().map(str::to_owned));
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str| {
         if k.uses != ALWAYS {
@@ -147,9 +146,18 @@ pub(super) fn link(
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
         pay(h, k, " on the way across the room");
     }
-    if inside.crawl && via != rooms::Via::Crawl {
-        why += "; through a crawl across the room: child";
-        needs.push("child".to_owned());
+    let mut by = inside.by.clone();
+    by.sort_unstable();
+    by.dedup();
+    for v in by.into_iter().filter(|&v| v != via) {
+        let tool = v.tool().unwrap_or_default();
+        write!(
+            why,
+            "; {} across the room: {tool}",
+            super::hand::Crossing::by(v)
+        )
+        .unwrap();
+        needs.push(tool.to_owned());
     }
     needs.extend(inside.needs.iter().cloned());
     guess |= inside.guess;

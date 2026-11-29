@@ -424,7 +424,7 @@ pub fn derive(
                 from: pa,
                 to: pb,
                 on: on(path.0, path.1),
-                crawl: via == rooms::Via::Crawl,
+                via,
                 puzzle: None,
                 blind: false,
             })
@@ -564,7 +564,7 @@ pub fn derive(
                     from: pa,
                     to: pb,
                     on: vec![],
-                    crawl: false,
+                    via: p.link.via,
                     puzzle: Some(p.link),
                     blind: false,
                 });
@@ -586,7 +586,7 @@ pub fn derive(
             .filter(|c| match c.puzzle {
                 Some(p) => confirmed::free(p) && !p.guess,
                 None => {
-                    !c.crawl
+                    c.tool().is_none()
                         && !c.on.is_empty()
                         && c.on.iter().all(|(_, k)| k.uses == super::ALWAYS)
                 }
@@ -637,7 +637,7 @@ pub fn derive(
             let Some(way) = best else { continue };
             for c in way {
                 (s.inside.on).extend(c.on.iter().filter(pays));
-                s.inside.crawl |= c.crawl;
+                s.inside.by.extend(c.tool().map(|_| c.via));
                 if let Some(p) = c.puzzle.filter(|p| !confirmed::free(p)) {
                     s.inside.needs.push(p.needs.clone());
                     s.inside.guess |= p.guess;
@@ -707,7 +707,6 @@ pub fn derive(
                     Taken {
                         guess: blocking.iter().any(|(_, k)| k.guess),
                         on: blocking,
-                        child: false,
                         needs: vec![],
                         why,
                     }
@@ -715,7 +714,6 @@ pub fn derive(
             };
             let Taken {
                 on: blocking,
-                child,
                 needs,
                 mut why,
                 mut guess,
@@ -741,9 +739,6 @@ pub fn derive(
             let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
-            if child {
-                uses.push("child");
-            }
             let reach =
                 skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
             if let Some(reach) = &reach {
