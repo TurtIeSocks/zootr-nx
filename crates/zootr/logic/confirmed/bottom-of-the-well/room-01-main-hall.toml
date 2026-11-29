@@ -166,3 +166,13 @@ evidence = [
     "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
     "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
 ]
+
+[[link]]
+to = 7
+needs = "never"
+via = "swim"
+why = "cage bars close the Like Like cell to the main hall's water"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link swam from the ledge at 17.7, 100.0, -14.6 toward the cell floor at 21.8, 100.0, -17.1 and was stopped at 20.1, 99.0, -17.0, 1.7 m short, with bars to the north and a stone wall to the east",
+    "both references reach the Like Like cell only past the locked doors with the Lens (Archipelago: Bottom of the Well Behind Locked Doors; Ship: Bottom of the Well Locked Cage), the same as the derive's other way in, from room 6 with the Lens",
+]

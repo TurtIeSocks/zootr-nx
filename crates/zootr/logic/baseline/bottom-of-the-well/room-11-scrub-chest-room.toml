@@ -8,6 +8,12 @@ needs = "flag:#f2a863c4"
 via = "walk"
 why = "walk, 2 edges; Switch Shutter A 02 1601825993391194101 shut until flag #f2a863c4; Well Switch Shutter A 01 18026681071134944615 shut until flag #f2a863c4"
 
+[[link]]
+to = 8
+needs = "always"
+via = "drop"
+why = "confirmed: off the balcony's end, 9.8 m down onto the Dead Hand room's floor"
+
 [[check]]
 hash = 6064359710907908886
 name = "Bottom of the Well Business Scrub Seed Chest"
