@@ -24,9 +24,14 @@ const BESIDE: f32 = 3.0;
 /// it (the Shadow Temple's lift stops 1.2 m under the corridor it leaves
 /// and 1.4 m under the landing it reaches).
 const RISE: f32 = 1.5;
-/// How far below the deck that floor may stand, in m. Floor further down
-/// lies under the deck, in the shaft it rides.
-const SINK: f32 = 0.3;
+/// How far below the deck that floor may stand, in m, when none stands
+/// level with it: Link steps down off it (the Forest Temple's cage lift
+/// stops 0.6 m over the floors at both ends). Floor further down lies
+/// under the deck, in the shaft it rides.
+const SINK: f32 = 1.0;
+/// How far below the deck floor still counts as level with it, in m: a
+/// shaft's floor a step under a lift's lowest stop loses to the landing.
+const LEVEL: f32 = 0.3;
 /// How tall a moving floor's collision part may stand and still be its
 /// deck, in m: a taller one is a post, a shaft or a mesh round it all.
 const DECK: f32 = 4.0;
@@ -100,7 +105,9 @@ pub(super) fn rides(
             .map(|p| [p[0], p[1] + deck, p[2]])
             .filter_map(|p| {
                 let y = |f: usize| graph.centers[f][1] - p[1];
-                graph.nearest_floor(p, BESIDE, |f| (-SINK..=RISE).contains(&y(f)))
+                let within =
+                    |low: f32| graph.nearest_floor(p, BESIDE, |f| (-low..=RISE).contains(&y(f)));
+                within(LEVEL).or_else(|| within(SINK))
             })
             .collect();
         for a in &beside {
@@ -182,5 +189,33 @@ mod tests {
         let ends: Vec<(usize, usize)> = rides.iter().map(|r| (r.from, r.to)).collect();
         assert_eq!(ends, [(0, 2), (2, 0)]);
         assert!(rides.iter().all(|r| r.by == 7));
+    }
+
+    /// A cage lift whose deck stops 0.6 m over the floors at both ends:
+    /// Link steps down off it.
+    #[test]
+    fn a_lift_over_its_landings_steps_down_onto_them() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 10.0),
+            quad(5.0, 0.0, 7.0, 2.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], graph::step_up());
+        let points = vec![[3.5, 10.0, 1.0], [3.5, 0.0, 1.0]];
+        let rails = HashMap::from([(
+            1,
+            Rail {
+                closed: false,
+                points,
+            },
+        )]);
+        let lift = Rider {
+            hash: 7,
+            name: "FakeLift".into(),
+            rails: vec![1],
+        };
+        let ends: Vec<(usize, usize)> = (rides(&g, &rails, &[(&lift, 0.6)]).iter())
+            .map(|r| (r.from, r.to))
+            .collect();
+        assert_eq!(ends, [(0, 1), (1, 0)]);
     }
 }
