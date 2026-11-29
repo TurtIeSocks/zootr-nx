@@ -1,0 +1,13 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 14
+name = "Light Trial Boulder Room"
+
+[[flag]]
+hash = 0x1af5aa9e
+name = "Inside Ganon Castle Dungeon Room14 Silver Rupee"
+needs = "hookshot"
+why = "one of the five silver rupees hangs high, under a Hookshot target"
+evidence = [
+    "game data: Rupee Token Silver 12932474451250284286 at -69.2, 103.4, -21.0, 3.7 m over the 99.7 floor, under Hook Shot Target A 12 13290470071083275072 (-67.5, 108.3, -21.0); the other four lie on the floor",
+    "both references: the upper silver rupee and the trial's end on the Hookshot (Ship: UPPER_LIGHT_SILVER on CanUse(RG_HOOKSHOT); Archipelago: Light Trial Ending on Hookshot)",
+]

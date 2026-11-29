@@ -8,6 +8,12 @@ needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
+[[link]]
+to = 14
+needs = "small-key"
+via = "walk"
+why = "confirmed: through the chained key door to the Boulder Room"
+
 [[check]]
 hash = 4733634471038136588
 name = "Lower Green Rupee"

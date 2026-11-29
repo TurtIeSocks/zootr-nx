@@ -1,0 +1,52 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 10
+name = "Fire Trial Room"
+
+[[flag]]
+hash = 0x7a447d5e
+name = "Inside Ganon Castle Dungeon Room10 Silver Rupee"
+needs = "gold-gauntlets and goron-tunic"
+why = "one silver rupee lies under a pillar only the Golden Gauntlets lift, in a lava room"
+evidence = [
+    "game data: Rupee Token Silver 8585876699831930812 at -47.5, 105.7, -71.0 under Lift Rock C 01 3853917559410573871 (-47.5, 105.7, -70.9), gold-gauntlets by probe tools",
+    "both references: the fire silver rupees on the Golden Gauntlets and the Goron Tunic (Ship: FireTimer and CanUse(RG_GOLDEN_GAUNTLETS); Archipelago: Fire Trial Ending on Goron Tunic and Golden Gauntlets)",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "drop"
+why = "the core is past the silver rupees' shutter; the 'drop' lands on lava, which the navmesh counts as floor"
+evidence = [
+    "game data: Inside Ganon Castle Abyss Lava A 01 9533392720410218922 (-30.9, 100.9, -74.9) and Eldin Hard Lava Plane 12850423266779566636 (-36.2, 100.2, -73.6) cover the pit derive draws as room 10 floor",
+    "both references: the core only past the silver door, reached with the Longshot (Ship: to the barred door on CanUse(RG_LONGSHOT); Archipelago: Longshot)",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "step"
+why = "the step up to the core starts on lava, not floor"
+evidence = [
+    "game data: Abyss Lava A 01 9533392720410218922 under the room's pit; the core's only door is the silver rupee shutter (Switch Shutter A 02 7136719779249418971)",
+    "both references: Longshot to the barred door",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "walk"
+why = "the walk to the core's shutter crosses the lava pit"
+evidence = [
+    "game data: Abyss Lava A 01 9533392720410218922; Hook Shot Target A 01 16439447793147494925 at -46.8, 106.2, -99.8 by the counter (-49.3, 104.0, -98.3) at the core's door",
+    "both references: Longshot to the barred door",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "jump"
+why = "as the walk"
+evidence = [
+    "both references: Longshot to the barred door",
+]

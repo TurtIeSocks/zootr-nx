@@ -1,0 +1,13 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 16
+name = "Spirit Trial Armos Room"
+
+[[flag]]
+hash = 0xcf4f16d6
+name = "Inside Ganon Castle Dungeon Room16 Silver Rupee"
+needs = "hookshot"
+why = "one of the five silver rupees floats high, under a Hookshot target"
+evidence = [
+    "game data: Rupee Token Silver 14789842768175616537 at -22.3, 106.9, 18.7, 3.0 m over the 103.9 floor, under Hook Shot Target A 12 15807087930812391182 (-22.3, 109.1, 18.8)",
+    "both references: the Spirit Trial's second room on the Hookshot (Archipelago: Second Room Front on can_use(Hookshot); Ship: AIRBORNE_SPIRIT_SILVER on CanUse(RG_HOOKSHOT))",
+]
