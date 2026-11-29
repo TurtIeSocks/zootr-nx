@@ -16,9 +16,10 @@ why = "gap 1.0 to 3.0 m, falling up to 1.9 m: within a running jump off the edge
 
 [[link]]
 to = 7
-needs = "explosives or hammer"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 9 edges; Wall Crack 14949303250999372259: explosives or hammer"
+why = "walk, 9 edges; Wall Crack 14949303250999372259: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
 to = 8

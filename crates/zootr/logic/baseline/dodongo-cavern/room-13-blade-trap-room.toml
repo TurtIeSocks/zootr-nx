@@ -23,9 +23,10 @@ guess = true
 
 [[link]]
 to = 14
-needs = "explosives or hammer"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 4510904998256755578: explosives or hammer"
+why = "walk, 2 edges; Wall Crack 4510904998256755578: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
 to = 14

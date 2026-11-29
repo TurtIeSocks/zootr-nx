@@ -38,6 +38,16 @@ evidence = [
 ]
 
 [[link]]
+to = 9
+needs = "(sticks or fire) and (adult or flag:#f85ceb3f)"
+via = "climb"
+why = "the vines down to the scrub room start on the upper ledge, past the floor web: the drop's rule"
+evidence = [
+    "playtest 2026-11-24, the maintainer: bombs don't break the web, a lit Deku Stick burns it",
+    "Ship's Deku Tree: the basement's upper ledge is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
+]
+
+[[link]]
 to = 0
 needs = "always"
 via = "climb"
@@ -48,9 +58,45 @@ evidence = [
 
 [[link]]
 to = 8
-needs = "child"
+needs = "child and flag:#f85ceb3f"
 via = "crawl"
-why = "the crawl hole between the basement and above Gohma fits child Link only"
+why = "the crawl hole between the basement and above Gohma fits child Link only. It opens off the upper ledge, which a child reaches only by that crawl back from above Gohma, past the torch room's shutter (its flag), as the web link above says"
 evidence = [
     "playtest 2026-11-24, the maintainer: the crawl hole is child only",
+    "Ship's Deku Tree: the basement's upper ledge (the crawl's end) is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
+]
+
+[[check]]
+hash = 18075358844331090388
+name = "Basement Gold Skulltula 2"
+needs = "slingshot or bow or boomerang or hookshot or dins-fire"
+why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb"
+evidence = [
+    "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",
+    "dev go finds no floor within 1.5 m of it",
+]
+
+# The chest sits in a wall hollow behind a web.
+[[check]]
+hash = 12889104996486369065
+name = "Lower Three Deku Sticks"
+needs = "explosives or fire"
+why = "Spider Web A 02 covers the hollow the chest sits in: Link can't reach it until a bomb or fire clears the web"
+evidence = [
+    "playtest 2026-11-29, a slot: Link walked into the web and the chest wouldn't open; after a bomb by the web it opened",
+    "no lit torch stands before the web: the switch candle beside it starts unlit (seen live, 2026-11-29)",
+    "Ship and Archipelago have no web here (the chest is free in both): the remake adds it",
+]
+
+# The passage to the basement scrub's room has the same web, then a door.
+[[link]]
+to = 5
+needs = "explosives or fire"
+via = "walk"
+why = "Spider Web A 02 fills the passage before the door to the scrub's room; derive saw a way round its edge that isn't there"
+evidence = [
+    "playtest 2026-11-29, a slot: adult Link pushed into the web three ways and stayed blocked; after a bomb by it he walked through to the door's Open prompt",
+    "playtest 2026-11-29, a slot: child Link reached the web's edge and stayed blocked in front of it; the sword does nothing to it",
+    "no lit torch stands before it for a Deku Stick: the lit ones are in rooms 7 and 8, past it",
+    "Ship's Deku Tree: the passage web needs fire from a torch or the bow; the remake moved the torch past it (dungeons-live-patches.tsv)",
 ]

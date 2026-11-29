@@ -1,0 +1,14 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 0
+name = "Entrance"
+
+[[link]]
+to = 1
+needs = "always"
+via = "jump"
+why = "the fake wall before the Main Hall lets Link through without the Lens"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link with no Lens walked through Well Glass Truth A 01 at 0.0, 100.0, 14.7, room 0 to room 1",
+    "game data: its pack holds a pass-through area (tools.rs PASS_THROUGH)",
+    "Ship bottom_of_the_well.cpp: passing the entryway's fake wall lensless is intended in vanilla",
+]

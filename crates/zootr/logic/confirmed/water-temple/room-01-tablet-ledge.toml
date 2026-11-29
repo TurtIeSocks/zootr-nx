@@ -1,0 +1,13 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 1
+name = "Tablet Ledge"
+
+[[check]]
+hash = 11571778270592589517
+name = ""
+needs = "zeldas-lullaby and longshot"
+why = "the token hangs 19.1 m over the room's floor: the Longshot fetches it once the water is lowered"
+evidence = [
+    "Archipelago: GS Central Pillar on the Longshot at the lowered water levels",
+    "game data: 19.1 m over room 1's floor (baseline)",
+]

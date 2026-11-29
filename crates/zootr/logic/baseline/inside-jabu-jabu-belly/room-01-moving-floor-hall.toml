@@ -4,12 +4,32 @@ name = "Moving Floor Hall"
 
 [[link]]
 to = 0
-needs = "flag:#2d748eb5"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
+why = "walk, 3 edges"
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "walk across a gap 2.3 to 2.4 m the navmesh leaves out, with no collision under it to read"
+guess = true
+
+[[link]]
+to = 2
+needs = "always"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 18
 needs = "always"
 via = "drop"
 why = "drop 17.6 to 18.2 m into water"
+
+[[link]]
+to = 18
+needs = "flag:#f6412c4b"
+via = "ride"
+why = "ride moving floor 13800759749904197688 along its rail: a guess until a playtest; moving floor 13800759749904197688 still until flag #f6412c4b"
+guess = true

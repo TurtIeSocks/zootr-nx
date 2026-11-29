@@ -20,6 +20,12 @@ needs = "always"
 via = "walk"
 why = "walk, 14 edges"
 
+[[link]]
+to = 9
+needs = "always"
+via = "jump"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m)"
+
 [[check]]
 hash = 4128092231168513176
 name = "Ice Cavern Red Rupee (20) Chest"

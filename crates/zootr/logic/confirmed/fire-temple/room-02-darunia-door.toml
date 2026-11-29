@@ -1,0 +1,69 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 2
+name = "Darunia Door"
+
+# The four pots stand on a ledge at 110 m by the boss door, with no
+# navmesh on it: 5 m over the room's floor at 105 m, and 12 m under the
+# floor above. Derive found no floor within a pot's reach and guessed.
+
+[[check]]
+hash = 15304985273997957319
+name = "Fire Temple 1F Near Boss Pot 1"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 5818975214008540983
+name = "Fire Temple 1F Near Boss Pot 2"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 4888253376140319316
+name = "Fire Temple 1F Near Boss Pot 3"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+[[check]]
+hash = 15267562180962122590
+name = "Fire Temple 1F Near Boss Pot 4"
+needs = "hover-boots or hookshot"
+why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+evidence = [
+    "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
+    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+]
+
+# The cell's chest waits on its Goron's talk, which frees him; the talk
+# is his own, so no placement plays it and derive finds no setter.
+[[flag]]
+hash = 0x5984f34c
+name = "Npc Goron 005 Delete"
+needs = "always"
+at = "-40.4,105.0,24.1"
+why = "talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+evidence = [
+    "game data: Goron 005's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Gimmick StepOn Open 01), setting his cage-open flag",
+]
+
+[[link]]
+to = 17
+needs = "never"
+via = "walk"
+why = "the foyer-side cage shuts the cell until the hammer switch on the loop side opens it; Link comes in from the loop (room 3's link)"
+evidence = [
+    "game data: Fire Temple Prison Cage A 01 7686643401242953219 at -7.0, 100.0, -4.8 (foyer side) and 9805272107556791344 at -7.0, 100.0, -12.7 (loop side) close the cell of Goron 010 (-5.7, 100.0, -9.9); the only Hammer Switch A 01 nearby, 1842607493168499122, is at -7.0, 100.0, -15.1, past the loop-side cage",
+    "both references reach the boss key chest only through the loop and its hammer switch (Ship: Loop Cage Switch on the Megaton Hammer, then the Goron cage and the foyer side; Archipelago: Lower Locked Door on the Megaton Hammer)",
+]

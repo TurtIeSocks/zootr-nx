@@ -3,6 +3,20 @@ room = 17
 name = "Boat Room"
 
 [[link]]
+to = 6
+needs = "always"
+via = "ride"
+why = "ride moving floor 1531498091461464828 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
+to = 16
+needs = "always"
+via = "ride"
+why = "ride moving floor 17260829956752640064 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
 to = 18
 needs = "explosives or fire"
 via = "walk"
@@ -10,9 +24,9 @@ why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667:
 
 [[link]]
 to = 18
-needs = "always"
+needs = "explosives or fire"
 via = "door"
-why = "door 4903162769868361059, 12401815814089351641"
+why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
 
 [[link]]
 to = 22

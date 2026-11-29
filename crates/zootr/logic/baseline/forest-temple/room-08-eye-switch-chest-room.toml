@@ -8,12 +8,23 @@ needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
+[[link]]
+to = 7
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 9
+needs = "goron-bracelet"
+via = "climb"
+why = "confirmed: push the middle block to the wall with the Goron Bracelet and climb it to the room's top"
+
 [[check]]
 hash = 15920957434854338961
 name = "Forest Temple Upper Purple Rupee (50) Chest"
-needs = "flag:#2662855d"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room; its graph waits on flag #2662855d"
-guess = true
+needs = "(hover-boots) and (flag:#2662855d)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hover: hover-boots; its graph waits on flag #2662855d"
 
 [[flag]]
 hash = 0x2662855d

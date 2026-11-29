@@ -1,0 +1,13 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 3
+name = "Wolfos Room"
+
+[[flag]]
+hash = 0x9961be86
+name = "Gerudo Training Ground Dungeon Room03 Step Switch"
+needs = "lens and (slingshot or bow or boomerang or hookshot)"
+why = "an eye switch only the Lens shows, then a shot"
+evidence = [
+    "game data: Eye Switch Glass Truth A 02 (10731754838093134223) at -47.3, 109.2, -110.6, behind Gerudo Glass Truth A 02 (11844376349297631037 at -47.3, 107.9, -110.1); room 3's graph (Room_03_Prefab_5a95) sets #9961be86, which opens the door to the Like Like room",
+    "both references gate the Like Like side on the Lens of Truth",
+]

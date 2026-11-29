@@ -27,6 +27,12 @@ via = "drop"
 why = "drop 1.8 m"
 
 [[link]]
+to = 5
+needs = "always"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 12
 needs = "song-of-time"
 via = "walk"
@@ -48,8 +54,26 @@ why = "drop 1.3 to 1.8 m"
 [[link]]
 to = 14
 needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 14
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 14
+needs = "always"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
+
+[[link]]
+to = 27
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38"
+via = "ride"
+why = "confirmed: ride the main hall's elevator down to the basement once the four poes are beaten"
 
 [[check]]
 hash = 139743615625578751

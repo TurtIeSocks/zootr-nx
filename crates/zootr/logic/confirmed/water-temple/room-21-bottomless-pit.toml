@@ -1,0 +1,12 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 21
+name = "Bottomless Pit"
+
+[[check]]
+hash = 15506432733081566465
+name = ""
+needs = "hookshot and song-of-time and iron-boots"
+why = "the river past Dark Link: its gate opens on the Song of Time, and the token lies under water"
+evidence = [
+    "Archipelago: River on can_play(Song_of_Time) past the Dark Link region (Hookshot); GS River on Iron Boots",
+]

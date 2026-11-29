@@ -2,6 +2,12 @@
 room = 2
 name = "Spike Alcove"
 
+[[link]]
+to = 1
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16717503271093479163 from 17.3 m, within its reach (20 m)"
+
 [[check]]
 hash = 116284582719887989
 name = "Water Temple B1 Behind Gate Pot 1"

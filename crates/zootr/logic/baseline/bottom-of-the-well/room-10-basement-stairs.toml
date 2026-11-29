@@ -4,9 +4,9 @@ name = "Basement Stairs"
 
 [[link]]
 to = 1
-needs = "flag:#b8daefc7"
+needs = "always"
 via = "walk"
-why = "walk, 5 edges; Switch Shutter A 02 14093933060114608571 shut until flag #b8daefc7; Well Switch Shutter A 01 16223843310602570648 shut until flag #b8daefc7"
+why = "walk, 5 edges"
 
 [[link]]
 to = 9

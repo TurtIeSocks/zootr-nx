@@ -9,6 +9,12 @@ via = "walk"
 why = "walk, 2 edges; Switch Shutter A 02 2673009987344317179 shut until flag #5d840f9e"
 
 [[link]]
+to = 19
+needs = "flag:#5d840f9e"
+via = "jump"
+why = "level gap 1.7 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 02 1130372459033636510 shut until flag #5d840f9e; Switch Shutter A 02 2673009987344317179 shut until flag #5d840f9e"
+
+[[link]]
 to = 21
 needs = "flag:#5d840f9e"
 via = "walk"

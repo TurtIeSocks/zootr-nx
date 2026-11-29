@@ -7,3 +7,9 @@ to = 7
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = 7
+needs = "always"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"

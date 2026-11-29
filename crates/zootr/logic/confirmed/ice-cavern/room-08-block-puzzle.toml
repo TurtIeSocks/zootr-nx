@@ -1,0 +1,12 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 8
+name = "Block Puzzle"
+
+[[check]]
+hash = 4128092231168513176
+name = "Ice Cavern Red Rupee (20) Chest"
+needs = "song-of-time"
+why = "out of reach from the floor until the Song of Time raises its block"
+evidence = [
+    "playtest 2026-11-24, the maintainer: Song of Time and the Ocarina",
+]

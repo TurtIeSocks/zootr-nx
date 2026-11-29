@@ -113,6 +113,7 @@ pub mod presets;
 mod probe;
 pub mod progress;
 mod progressive;
+mod rails;
 pub mod recorder;
 mod rng;
 mod rsdb;

@@ -1,0 +1,23 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 12
+name = "Empty Room"
+
+[[floor]]
+at = "0.2,96.26,-81.6"
+why = "the corridor at y 96.3 north of the Dead Hand room, where the four pots before Dead Hand stand; no placement numbers it"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link walked this corridor from the top of Land Well Ladder A 03 6751830144836035876 east through Well Glass Truth A 32 and A 33 and broke the pots at 3.9, 96.3, -76.6 and 9.7, 96.3, -86.5",
+    "game data: the corridor's faces are one navmesh part with the ladder's foot and no room index, next to the Dead Hand room's pots",
+]
+
+# Down off the corridor's west end, through the fake wall, to the Dead Hand
+# room's pots: the thorn barrier stands south of them.
+[[link]]
+from = "0.2,96.26,-81.6"
+to = "2.4,92.42,-90.7"
+needs = "always"
+via = "drop"
+why = "off the corridor's west end 3.8 m down to the ladder's foot, then south through Well Glass Truth A 17 to the Dead Hand room's pots, north of its thorn barrier"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link with no Lens dropped from 3.9, 96.3, -82.8 to -0.7, 92.5, -84.2, walked through Well Glass Truth A 17 16335000776423891905 at 0.0, 92.5, -87.1 into the Dead Hand room at 0.0, 92.4, -92.4 and broke Dead Hand Pot 1 (3307762411934841364)",
+]

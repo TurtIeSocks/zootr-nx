@@ -1,0 +1,13 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 2
+name = "Ruto Hole Room"
+
+[[link]]
+to = 7
+needs = "always"
+via = "walk"
+why = "a shutter Link opens with A, then a flat floor through the flesh gate"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link opened the shutter at 0.6, 94.3, -108.5 with A, walked a flat floor (y 91.7 to 91.9) through the flesh gate at 0.9, 92.3, -117.9 and read room 7 from z -113.4",
+    "Ship jabujabus_belly.cpp: the holes room to the forked corridor is a free way",
+]

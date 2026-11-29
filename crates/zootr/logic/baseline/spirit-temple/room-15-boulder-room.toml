@@ -6,7 +6,7 @@ name = "Boulder Room"
 to = 13
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 10444923596737803219 shut until flag #918ed889; Switch Shutter A 06 16704575883008333656 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
+why = "walk, 1 edges; Switch Shutter A 06 16704575883008333656 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
 
 [[link]]
 to = 16

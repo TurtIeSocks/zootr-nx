@@ -42,6 +42,17 @@ evidence = [
     "measured: crosses the Deku Tree Lobby's 2.5 m gap both ways (deku-leap*-0-1, deku-leap*-1-0)",
 ]
 
+# The widest gap at one height the Hover Boots carry the adult across, in
+# m: from the edge he runs off to where he starts to sink. X doesn't jump
+# with them on.
+[adult.hover]
+value = 5.8
+evidence = [
+    "static: HoverBootsFloatingTime 84 frames, 1.4 s at 60 fps (probe arsenal)",
+    "measured: Shadow Temple first pit, run off its edge at x 17.4 at the boots' 4.5 m/s, level to x 23.2, then down (a slot, 2026-11-29, four runs, two with X at the edge)",
+    "measured: the same run without the boots drops at x 17.4, the edge",
+]
+
 # How far past a ledge's edge a running jump lands, in m, for a drop of
 # `drop` m.
 [child.edge-jump]

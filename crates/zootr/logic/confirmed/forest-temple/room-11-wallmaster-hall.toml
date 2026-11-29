@@ -1,0 +1,13 @@
+# Settled by both references. Overrides baseline/ by key.
+room = 11
+name = "Wallmaster Hall"
+
+[[check]]
+hash = 5306318520835485827
+name = "Forest Temple Upper Boss Key Chest"
+needs = "bow or slingshot"
+why = "on a ledge 5 m over the hall's floor, at the end of the corridor once the eye over the block room's key door is shot to straighten it"
+evidence = [
+    "both references reach the boss key chest only through the straightened hallway, after shooting the eye (Ship: the block push room's top to the straightened hallway on hitting eye targets, the Bow or the Slingshot; Archipelago: the straightened hall on the Bow)",
+    "game data: the chest stands at 129.5 m, 5 m over room 11's floor at 124.5 m, and an eye switch (Eye Switch A 01 at -56.5, 131.5, -10.8) with the twist relief hangs over the corridor's near door",
+]

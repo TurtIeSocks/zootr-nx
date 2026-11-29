@@ -1,14 +1,17 @@
 //! The flags a shutter waits on, the rooms that set them, and what
 //! setting each one needs.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ounce_formats::murmur3;
 
 use super::all_of;
+use super::reach::Reach;
 use crate::derive::ALWAYS;
 use crate::gates::{Atom, Expr as GateExpr};
+use crate::known::field;
 use crate::rules::kinds::Kind;
+use crate::warp::Placement;
 
 /// A flag a shutter waits on.
 #[derive(Clone, Default)]
@@ -25,6 +28,11 @@ pub(super) struct Lock {
     /// Whether clearing its room sets it: its setters are enemies to beat,
     /// or play an event (a fight, a talk), rather than a switch or torches.
     pub clears: bool,
+    /// What reaches its hit switches where they hang, when a blade doesn't.
+    pub reach: Option<Reach>,
+    /// The one room it bars the door from, for a lattice on one side of
+    /// its door (`side_of`): from the other side the door opens.
+    pub side: Option<u32>,
 }
 
 impl Lock {
@@ -37,9 +45,22 @@ impl Lock {
     /// play) holds Link in that room; a flag a switch or torches set, or
     /// a fight elsewhere, holds the door shut both ways.
     pub fn holds(&self, from: u32, to: u32) -> bool {
+        if self.side.is_some_and(|r| r != from) {
+            return false;
+        }
         let elsewhere = self.room.is_some_and(|r| r != from && r != to);
         (!self.setters.is_empty() && (!self.clears || elsewhere)) || self.room == Some(from)
     }
+}
+
+/// The room a door's lattice bars, for one placed on one side of its door
+/// and named for that side: a door that locks Link in carries one each
+/// side, each with the room index of its own side, and only the locked
+/// side's waits on a flag (the Forest Temple's Bow Room).
+pub(super) fn side_of(p: &Placement, rooms_of: &HashMap<u64, u32>) -> Option<u32> {
+    let sides = [field::SWITCH_SHUTTER_MINUS_Z, field::SWITCH_SHUTTER_PLUS_Z];
+    let sided = (p.label.as_deref()).is_some_and(|l| sides.iter().any(|s| s.get() == l));
+    sided.then(|| rooms_of.get(&p.hash?).copied()).flatten()
 }
 
 /// The room a flag's name gives: `..._RoomB_...` is room 1.
@@ -50,9 +71,16 @@ pub(super) fn room_in_name(name: &str) -> Option<u32> {
     matches!(chars.next(), Some('_') | None).then(|| letter as u32 - 'A' as u32)
 }
 
-/// The flags `expr` waits on, with the placements that set each.
+/// The flags `expr` waits on, with the placements that set each. A flag
+/// read only negated (`!flag`) holds nothing: the door is open until
+/// something sets it, so it shuts behind Link at most, on the way he came.
 pub(super) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>>) {
+    walk(expr, false, out);
+}
+
+fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>>) {
     match expr {
+        GateExpr::SetFlag(..) | GateExpr::Atom(Atom::Flag(_)) if negated => {}
         GateExpr::SetFlag(name, drives) => {
             let setters = drives
                 .iter()
@@ -66,8 +94,8 @@ pub(super) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>
         GateExpr::Atom(Atom::Flag(name)) => {
             out.entry(name.clone()).or_default();
         }
-        GateExpr::And(v) | GateExpr::Or(v) => v.iter().for_each(|e| locks_in(e, out)),
-        GateExpr::Not(e) => locks_in(e, out),
+        GateExpr::And(v) | GateExpr::Or(v) => v.iter().for_each(|e| walk(e, negated, out)),
+        GateExpr::Not(e) => walk(e, !negated, out),
         GateExpr::Const(_) | GateExpr::Atom(_) => {}
     }
 }
@@ -85,14 +113,22 @@ pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) 
         );
         return (ALWAYS.into(), why, true);
     }
-    let uses: Vec<&str> = kinds.iter().map(|k| k.uses.as_str()).collect();
+    let hit = |k: &Kind| lock.reach.is_some() && k.hit();
+    let mut uses: Vec<&str> = (kinds.iter().filter(|k| !hit(k)))
+        .map(|k| k.uses.as_str())
+        .collect();
     let mut seen = BTreeSet::new();
-    let why = (kinds.iter())
+    let mut why = (kinds.iter())
         .filter(|k| seen.insert(k.hash))
         .map(|k| format!("{} sets it ({}): {}", k.name, lock.setters.len(), k.uses))
         .collect::<Vec<_>>()
         .join("; ");
-    let guess = kinds.iter().any(|k| k.guess);
+    let mut guess = kinds.iter().any(|k| k.guess);
+    if let Some(reach) = &lock.reach {
+        uses.push(&reach.needs);
+        why = format!("{why}; {}", reach.why);
+        guess |= reach.guess;
+    }
     (all_of(&uses), why, guess)
 }
 
@@ -107,7 +143,20 @@ mod tests {
             named: vec![],
             room: Some(room),
             clears,
+            reach: None,
+            side: None,
         }
+    }
+
+    /// A lattice barring the door from room 4 alone lets Link in from 3.
+    #[test]
+    fn a_lattice_on_one_side_bars_only_that_side() {
+        let lattice = Lock {
+            side: Some(4),
+            ..fake_lock(4, false)
+        };
+        assert!(lattice.holds(4, 3), "leaving waits on its flag");
+        assert!(!lattice.holds(3, 4), "entering doesn't");
     }
 
     #[test]
@@ -119,6 +168,19 @@ mod tests {
         assert!(fight.holds(6, 5));
         let switch = fake_lock(4, false);
         assert!(switch.holds(4, 3) && switch.holds(3, 4));
+    }
+
+    #[test]
+    fn a_flag_read_only_negated_holds_nothing() {
+        let flag = |n: &str| GateExpr::Atom(Atom::Flag(n.into()));
+        let not = |e| GateExpr::Not(Box::new(e));
+        let gate = GateExpr::Or(vec![
+            not(flag("FakeTemple_DoorLock")),
+            not(not(flag("FakeTemple_Beaten"))),
+        ]);
+        let mut found = BTreeMap::new();
+        locks_in(&gate, &mut found);
+        assert_eq!(found.keys().collect::<Vec<_>>(), ["FakeTemple_Beaten"]);
     }
 
     #[test]

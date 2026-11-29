@@ -34,9 +34,21 @@ why = "level gap 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 8
-needs = "flag:#67b834a5"
+needs = "always"
 via = "walk"
-why = "walk, 12 edges; Dodongo Cave Switch Shutter A 01 15713307316211495812 shut until flag #67b834a5; Switch Shutter A 06 18414161731649864422 shut until flag #67b834a5"
+why = "walk, 12 edges"
+
+[[link]]
+to = 8
+needs = "always"
+via = "jump"
+why = "level gap 1.3 to 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 8
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[flag]]
 hash = 0xcf5e43e4

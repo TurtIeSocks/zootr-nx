@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use ounce_formats::{ActorPack, Romfs, files_with_suffix, murmur3, pack_file};
+use ounce_formats::{Romfs, files_with_suffix, murmur3};
 
 use crate::items::show;
 
@@ -28,10 +28,10 @@ mod names;
 mod navmesh;
 mod plan;
 mod poses;
+mod rails;
 mod rooms;
 mod shapes;
 mod silver;
-mod tables;
 mod text;
 mod uvs;
 mod water;
@@ -39,11 +39,11 @@ mod water;
 use actors::print_actors;
 pub use filter::Filter;
 use formats::{
-    ainb, ainbs, byml, files, grep, pool, print_types, restbl, strings, unpack, unpacked,
+    ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
+    unpack, unpacked,
 };
 use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, tools};
 use navmesh::nav;
-use tables::{rsdb, tags};
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -83,6 +83,9 @@ pub enum Probe {
         /// Read the pack a seed wrote into this mod folder instead.
         #[arg(long)]
         mod_dir: Option<PathBuf>,
+        /// Save each matching file's raw bytes into this folder instead.
+        #[arg(long, requires = "file")]
+        out: Option<PathBuf>,
     },
     /// What each kind of hit does to an enemy: its Life, each damage type's
     /// multiplier (0 is immune), and its exceptions, named.
@@ -273,6 +276,9 @@ pub enum Probe {
     /// Arrival points a teleport can go to, as `MAP/SPOT`, whose text
     /// contains this, any case.
     Places { filter: Option<String> },
+    /// A map's rails (or one, by hash): the points a moving floor or a
+    /// walker follows, in order.
+    Rails { map: String, hash: Option<u64> },
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -310,6 +316,10 @@ pub enum Probe {
         /// `ActorLogicEventRequestActor`.
         #[arg(long)]
         node: Option<String>,
+        /// With `--node`, only these inputs (comma-separated), like a
+        /// shutter's `Open`.
+        #[arg(long, requires = "node", value_delimiter = ',')]
+        inputs: Vec<String>,
         /// Instead, every placement a logic node makes appear: hash, area,
         /// actor, the graph and node, how many times the graph is placed,
         /// and whether its group is quiet (reads state and asks for actors,
@@ -587,7 +597,14 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             actor,
             file,
             mod_dir,
-        } => pack(romfs, &actor, file.as_deref(), mod_dir.as_deref()),
+            out,
+        } => pack(
+            romfs,
+            &actor,
+            file.as_deref(),
+            mod_dir.as_deref(),
+            out.as_deref(),
+        ),
         Probe::Hash { text } => {
             text.iter().for_each(|t| {
                 let (data, ours) = (murmur3(t.as_bytes()), crate::known::hash(t));
@@ -708,6 +725,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             }
             Ok(())
         }
+        Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
@@ -772,9 +790,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Gates {
             trace,
             node,
+            inputs,
             creators,
             checks,
-        } => gates(romfs, trace, node, creators, checks),
+        } => gates(romfs, trace, node, &inputs, creators, checks),
         Probe::Checks {
             area,
             settings,
@@ -816,77 +835,6 @@ fn tally<'a, T>(
         }
     }
     Ok(())
-}
-
-fn pack(romfs: &Romfs, actor: &str, file: Option<&str>, mod_dir: Option<&Path>) -> Result<()> {
-    let pack = match mod_dir {
-        None => ActorPack::load(romfs, actor)?,
-        Some(dir) => {
-            let rel = pack_file(actor);
-            let at = dir.join("romfs").join(&rel);
-            let raw = std::fs::read(&at).with_context(|| format!("reading {}", at.display()))?;
-            ActorPack::from_bytes(actor, romfs.dicts().decompress(&rel, &raw)?)?
-        }
-    };
-    for name in pack.files() {
-        match file {
-            None => println!("{name}"),
-            Some(want) if name.contains(want) && name.ends_with(".ainb") => {
-                println!("{name}");
-                for s in strings(pack.raw(&name).unwrap_or_default()) {
-                    println!("  {s}");
-                }
-            }
-            Some(want) if name.contains(want) => {
-                println!("{name}");
-                let map = pack.resolve(&name)?.unwrap_or_default();
-                let mut keys: Vec<_> = map.iter().collect();
-                keys.sort_by_key(|(k, _)| k.as_str());
-                for (k, v) in keys {
-                    println!("  {k}: {}", show(v));
-                }
-            }
-            Some(_) => {}
-        }
-    }
-    Ok(())
-}
-
-fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
-    unpacked(romfs, game, path, |path, data, _| {
-        println!("{path}");
-        for name in strings(data) {
-            println!("  {name}");
-        }
-        Ok(())
-    })
-}
-
-fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Result<()> {
-    std::fs::create_dir_all(out)?;
-    unpacked(romfs, game, pattern, |path, data, member| {
-        if member && !path.ends_with(".bntx") {
-            return Ok(());
-        }
-        match ounce_formats::textures(data) {
-            Ok(all) => {
-                let redrawn = match ounce_formats::format(data) {
-                    Ok(f) if ounce_formats::redraws(f) => format!("format {f:#06x}, redrawable"),
-                    Ok(f) => format!("format {f:#06x}, not redrawable"),
-                    Err(e) => format!("format unread: {e:#}"),
-                };
-                for t in all {
-                    std::fs::write(
-                        out.join(format!("{}.png", t.name)),
-                        crate::sprites::png(&t)?,
-                    )?;
-                    println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
-                }
-            }
-            Err(e) => println!("FAIL {path}: {e:#}"),
-        }
-        Ok(())
-    })
 }
 
 /// Every actor pack's name by its murmur3, which is how the pouch keys

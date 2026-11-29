@@ -4,9 +4,9 @@ name = "Skull Pot Room"
 
 [[link]]
 to = 12
-needs = "(flag:#6da58703) and (flag:#f2b38f41)"
+needs = "flag:#6da58703"
 via = "walk"
-why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #6da58703; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
+why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #6da58703"
 
 [[check]]
 hash = 6544503533980361638

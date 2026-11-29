@@ -4,12 +4,19 @@ name = "Water Room"
 
 [[link]]
 to = 5
-needs = "flag:#c90d4ed1"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 5330171711635485670 shut until flag #c90d4ed1; Switch Shutter A 01 15855065730333870421 shut until flag #c90d4ed1"
+why = "walk, 1 edges"
 
 [[link]]
 to = 7
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
+
+[[link]]
+to = 7
+needs = "always"
+via = "jump"
+why = "gap 2.5 to 3.2 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
+guess = true

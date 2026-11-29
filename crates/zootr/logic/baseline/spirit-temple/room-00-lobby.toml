@@ -11,15 +11,24 @@ guess = true
 
 [[link]]
 to = 13
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
+needs = "silver-gauntlets"
+via = "drop"
+why = "drop 4.5 m; Movable Box A 04 1069396631401100563: silver-gauntlets"
+guess = true
+
+[[link]]
+to = 13
+needs = "(hover-boots) and (silver-gauntlets)"
+via = "hover"
+why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Movable Box A 04 1069396631401100563: silver-gauntlets"
+guess = true
 
 [[link]]
 to = 14
-needs = "always"
+needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Movable Box A 04 14772749472426218783: silver-gauntlets"
+guess = true
 
 [[check]]
 hash = 103563951645462556

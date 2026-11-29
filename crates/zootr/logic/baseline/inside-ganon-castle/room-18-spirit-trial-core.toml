@@ -4,9 +4,9 @@ name = "Spirit Trial Core"
 
 [[link]]
 to = 17
-needs = "flag:#7e05d77e"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9280501248130802789 shut until flag #7e05d77e; Switch Shutter A 02 12401612894395122706 shut until flag #7e05d77e"
+why = "walk, 2 edges"
 
 [[check]]
 hash = 6946222676302551361

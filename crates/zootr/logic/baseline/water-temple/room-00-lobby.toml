@@ -3,6 +3,18 @@ room = 0
 name = "Lobby"
 
 [[link]]
+to = 1
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16717503271093479163 from 6.9 to 9.7 m, within its reach (10 m)"
+
+[[link]]
+to = 1
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16717503271093479163 from 10.0 to 10.3 m, within its reach (20 m)"
+
+[[link]]
 to = 2
 needs = "always"
 via = "drop"
@@ -39,6 +51,12 @@ via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
+to = 10
+needs = "always"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 11
 needs = "always"
 via = "walk"
@@ -66,7 +84,7 @@ why = "swim 12541865752730803128"
 to = 20
 needs = "always"
 via = "drop"
-why = "drop 12.8 m into water"
+why = "drop 12.8 to 12.9 m into water"
 
 [[check]]
 hash = 1279554567131519582

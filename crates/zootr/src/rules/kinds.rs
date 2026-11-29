@@ -42,6 +42,14 @@ pub struct Kind {
     pub expr: Expr,
 }
 
+impl Kind {
+    /// Whether it's a hit switch: a flag any attack sets, so where it
+    /// hangs says which attacks reach it.
+    pub fn hit(&self) -> bool {
+        self.sets == Sets::Flag && self.uses == crate::derive::HIT
+    }
+}
+
 /// What a kind does once used.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub enum Sets {

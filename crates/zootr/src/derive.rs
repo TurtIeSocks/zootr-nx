@@ -54,12 +54,31 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     ("MoveClimbWall", Sets::Platform, true),
     ("SpiralStaircase", Sets::Platform, true),
     ("WaterPlaneDynamic", Sets::Platform, true),
+    // Last, so a hidden switch keeps its own family. A fake wall or
+    // hole stays out of the floor, even when Link passes it lensless.
+    ("GlassTruth", Sets::Opens, false),
 ];
 
 /// Torches, lit by a stick carried from a burning one or by magic fire,
 /// when their pack names no damage that lights them.
 const TORCHES: &[&str] = &["CandleStick", "CandleStand"];
 const LIGHT: &str = "sticks or fire";
+
+/// The sensor a crystal switch fires from: every attack but the one type
+/// its blacklist names, so it needs an attack, not nothing.
+const SWITCH_HIT: &str = "SensorHitParam/SwitchHit.";
+/// Every attack Link has, the way an enemy's damage table lists them.
+pub(crate) const HIT: &str =
+    "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire";
+
+/// Whether `gyaml`'s pack fires on hits through a crystal switch's sensor.
+fn hit_switch(romfs: &Romfs, gyaml: &str) -> Result<bool> {
+    if !romfs.root().join(ounce_formats::pack_file(gyaml)).exists() {
+        return Ok(false);
+    }
+    let pack = ounce_formats::ActorPack::load(romfs, gyaml)?;
+    Ok(pack.files().iter().any(|f| f.contains(SWITCH_HIT)))
+}
 
 /// Every object kind placed in a dungeon, its boss room included.
 fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
@@ -140,6 +159,9 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         if uses == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
             uses = LIGHT.into();
             write!(why, "; a torch: {LIGHT}")?;
+        } else if uses == ALWAYS && hit_switch(romfs, &gyaml)? {
+            uses = HIT.into();
+            write!(why, "; a hit switch: any attack")?;
         }
         let sets = match family {
             Some((frag, sets, family_guess)) => {

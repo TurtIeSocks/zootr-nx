@@ -9,6 +9,12 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8"
 
 [[link]]
+to = 0
+needs = "flag:#1c7725f8"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m); Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8"
+
+[[link]]
 to = 6
 needs = "always"
 via = "walk"

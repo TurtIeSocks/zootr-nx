@@ -2224,16 +2224,14 @@ hash = 0x0d2885fa
 name = "Gerudo Glass Truth A 01"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x446194e6
 name = "Gerudo Glass Truth A 02"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x159efe9b
@@ -2246,9 +2244,9 @@ guess = true
 [[kind]]
 hash = 0x4d22e3bd
 name = "Gerudo Stone Statue B 01"
-uses = "always"
-sets = "none"
-why = "no obstacle"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "opens"
+why = "no obstacle; a hit switch: any attack"
 
 [[kind]]
 hash = 0x05030c9b
@@ -2585,23 +2583,21 @@ hash = 0x61ca2cc6
 name = "Inside Ganon Castle Glass Truth A 01"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x4b763519
 name = "Inside Ganon Castle Glass Truth A 02"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x15bdae85
 name = "Inside Ganon Castle Glass Truth A 03"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -2609,7 +2605,7 @@ hash = 0x82d35e16
 name = "Inside Ganon Castle Glass Truth A 04"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -2617,7 +2613,7 @@ hash = 0xae978a92
 name = "Inside Ganon Castle Glass Truth A 05"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -2911,25 +2907,25 @@ guess = true
 [[kind]]
 hash = 0x599d0868
 name = "Inside Jabu Jabu Switch Hit A 01"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0x9bec711a
 name = "Inside Jabu Jabu Switch Hit A 02"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0x0cd097e6
 name = "Inside Jabu Jabu Switch Hit A 03"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
@@ -3167,9 +3163,10 @@ why = "no obstacle"
 [[kind]]
 hash = 0x2cb9e91f
 name = "Movable Box A 04"
-uses = "always"
-sets = "none"
-why = "no obstacle"
+uses = "silver-gauntlets"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
 
 [[kind]]
 hash = 0x5f0c119d
@@ -3510,47 +3507,42 @@ hash = 0x822074c7
 name = "Shadow Temple Glass Truth A 02"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xe8ccef53
 name = "Shadow Temple Glass Truth A 03"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xc010916a
 name = "Shadow Temple Glass Truth A 06"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa5129206
 name = "Shadow Temple Glass Truth A 08"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x6c788344
 name = "Shadow Temple Glass Truth A 09"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x676d21c8
 name = "Shadow Temple Glass Truth A 10"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3558,23 +3550,21 @@ hash = 0x71cd4ca0
 name = "Shadow Temple Glass Truth A 11"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x286ea427
 name = "Shadow Temple Glass Truth A 12"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3133df8e
 name = "Shadow Temple Glass Truth A 13"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3582,7 +3572,7 @@ hash = 0xc0323523
 name = "Shadow Temple Glass Truth A 16"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3590,7 +3580,7 @@ hash = 0x5f0e6a58
 name = "Shadow Temple Glass Truth A 17"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3598,7 +3588,7 @@ hash = 0x1ae0f773
 name = "Shadow Temple Glass Truth A 18"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3606,7 +3596,7 @@ hash = 0x1e3176cb
 name = "Shadow Temple Glass Truth A 19"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3614,7 +3604,7 @@ hash = 0x7a6a4e3a
 name = "Shadow Temple Glass Truth A 20"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3622,7 +3612,7 @@ hash = 0x1303ba89
 name = "Shadow Temple Glass Truth A 21"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3630,7 +3620,7 @@ hash = 0xb27da20d
 name = "Shadow Temple Glass Truth A 22"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -3638,32 +3628,28 @@ hash = 0x012b74a3
 name = "Shadow Temple Glass Truth A 24"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x16bc2d72
 name = "Shadow Temple Glass Truth A 25"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3566b754
 name = "Shadow Temple Glass Truth A 26"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd564d371
 name = "Shadow Temple Glass Truth A 27"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x60f58cfd
@@ -3754,7 +3740,7 @@ hash = 0xe5bce6a5
 name = "Shadow Temple Rotate Blade Glass Truth A 01"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -4183,41 +4169,41 @@ guess = true
 [[kind]]
 hash = 0x6e1a577d
 name = "Switch Hit A 02"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0x70181b71
 name = "Switch Hit A 03"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0x6ec7cdff
 name = "Switch Hit A 04"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0x98c467b8
 name = "Switch Hit A 05"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
 hash = 0xe0b502c3
 name = "Switch Hit A 06"
-uses = "always"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "flag"
-why = "no obstacle; name `Switch`: flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
 
 [[kind]]
@@ -4316,7 +4302,7 @@ hash = 0xca95f08d
 name = "TBox Glass Truth A 01"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -4760,103 +4746,91 @@ hash = 0x6e396d78
 name = "Well Glass Truth A 01"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xb8bcc97e
 name = "Well Glass Truth A 02"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x9752a334
 name = "Well Glass Truth A 03"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xc3802df5
 name = "Well Glass Truth A 04"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x0b454b09
 name = "Well Glass Truth A 05"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x57304452
 name = "Well Glass Truth A 06"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xed70ce3a
 name = "Well Glass Truth A 07"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3f616b54
 name = "Well Glass Truth A 08"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x04dace09
 name = "Well Glass Truth A 09"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa8bc14de
 name = "Well Glass Truth A 10"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa5aff271
 name = "Well Glass Truth A 11"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x111a1bb9
 name = "Well Glass Truth A 12"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xf551fe9f
 name = "Well Glass Truth A 13"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
+why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
@@ -4864,80 +4838,70 @@ hash = 0x3d4f659a
 name = "Well Glass Truth A 14"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x7cc692d9
 name = "Well Glass Truth A 15"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x93e8b15e
 name = "Well Glass Truth A 16"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x5b85d2a4
 name = "Well Glass Truth A 17"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xf6312555
 name = "Well Glass Truth A 29"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd68ddb07
 name = "Well Glass Truth A 30"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd2385440
 name = "Well Glass Truth A 31"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x98b52a5d
 name = "Well Glass Truth A 32"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xab8a360b
 name = "Well Glass Truth A 33"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xecb48a72
 name = "Well Glass Truth A 34"
 uses = "lens"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xe57977e3

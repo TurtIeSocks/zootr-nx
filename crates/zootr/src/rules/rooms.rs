@@ -68,6 +68,8 @@ pub enum Via {
     Fall,
     /// A scene moves Link.
     Event,
+    /// A moving floor carries Link along its rail.
+    Ride,
 }
 
 impl Via {
@@ -89,6 +91,19 @@ impl Via {
             Via::Sink => "sink",
             Via::Fall => "fall",
             Via::Event => "event",
+            Via::Ride => "ride",
+        }
+    }
+
+    /// The ability word going this way takes on top of what stands on
+    /// it: a crawl is a child's, a pull the hookshot's.
+    pub fn tool(self) -> Option<&'static str> {
+        match self {
+            Via::Crawl => Some("child"),
+            Via::Hover => Some("hover-boots"),
+            Via::Hookshot => Some("hookshot"),
+            Via::Longshot => Some("longshot"),
+            _ => None,
         }
     }
 }
@@ -289,7 +304,7 @@ impl Entry for Knowledge {
 /// freshness tests are ignored until then (each derives a whole dungeon,
 /// minutes of CI for files no seed reads): a dungeon that joins takes the
 /// ignore off its own.
-pub const LIVE: &[&str] = &["inside-the-deku-tree"];
+pub const LIVE: &[&str] = &["inside-the-deku-tree", "ice-cavern"];
 
 /// One room, its confirmed entries laid over its baseline.
 #[derive(Debug)]
