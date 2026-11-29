@@ -256,3 +256,24 @@ test("the age picked leaves out checks only the other age can get", async () => 
   fireEvent.click(ages.getByRole("button", { name: "Adult" }));
   await screen.findByRole("button", { name: /^Deep/ });
 });
+
+test("clicking a hovered pin keeps its card open, first time", async () => {
+  useChecks.setPath("picked", null);
+  await open();
+  const near = screen.getByRole("button", { name: "Near, Available" });
+  fireEvent.pointerEnter(near);
+  await screen.findByRole("dialog", { name: "Check detail" });
+  // A real click, as Radix sees it: the press lands outside the card.
+  fireEvent.pointerDown(near);
+  fireEvent.mouseDown(near);
+  fireEvent.focus(near);
+  fireEvent.pointerUp(near);
+  fireEvent.mouseUp(near);
+  fireEvent.click(near);
+  fireEvent.pointerLeave(near);
+  await new Promise((r) => setTimeout(r, 400));
+  const card = screen.getByRole("dialog", { name: "Check detail" });
+  expect(
+    within(card).getByRole("button", { name: "Close check detail" }),
+  ).toBeTruthy();
+});

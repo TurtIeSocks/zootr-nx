@@ -42,6 +42,12 @@ export function CheckCard({
         collisionPadding={12}
         // The map pans and zooms under it: it follows its mark each frame.
         updatePositionStrategy="always"
+        // A press on a pin isn't outside: its click pins this card, or
+        // moves it to that pin, where closing first would undo the click.
+        onInteractOutside={(e) => {
+          if (e.target instanceof Element && e.target.closest("[data-pin]"))
+            e.preventDefault();
+        }}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
         onPointerEnter={onEnter}
