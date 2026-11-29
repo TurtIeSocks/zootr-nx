@@ -92,6 +92,15 @@ const SHUTTER: &str = "ActorLogicShutter";
 /// How near an obstacle stands to a locked one to share its locks, in m: a
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 const WITH: f32 = 1.0;
+/// How far from a blast obstacle a bomb flower still blasts it, flat, in
+/// m: Link carries a lifted one a few steps before it goes off. The
+/// Dodongo's Cavern entrance's two stand 9.8 and 11.6 m from its crack,
+/// and both references take the Goron Bracelet there. A guess until a
+/// live run times the fuse.
+const FLOWER_CARRY: f32 = 12.0;
+/// How far above or below the obstacle the flower may stand, in m: one
+/// on another floor isn't carried to it.
+const FLOWER_RISE: f32 = 2.0;
 
 fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     match via {
@@ -410,6 +419,21 @@ pub fn derive(
             if !shared.is_empty() {
                 traced.locks.insert(*h, shared);
             }
+        }
+        // A bomb flower Link lifts blasts what stands in reach of it, from
+        // the flower's own room.
+        let flowers: Vec<(u32, [f32; 3])> = (level.placed.iter())
+            .filter(|p| p.name.contains(flag::BOMB_FLOWER.get()))
+            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::Opens))
+            .filter_map(|p| Some((room_at(p)?, p.pose.at)))
+            .collect();
+        for (h, _, _) in obstacles {
+            let Ok(p) = level.placement(*h) else { continue };
+            let at = p.pose.at;
+            let rooms = (flowers.iter())
+                .filter(|(_, f)| flat(*f, at) <= FLOWER_CARRY && (f[1] - at[1]).abs() <= FLOWER_RISE)
+                .map(|(r, _)| *r);
+            traced.flowers.entry(*h).or_default().extend(rooms);
         }
         // Where Link enters each room: (room, part) of each arrival spot,
         // and of the floor each arc from another room lands on.

@@ -139,6 +139,17 @@ pub(super) fn link(
     needs.extend(via.tool().map(str::to_owned));
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str| {
+        let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
+        if flower && k.uses.split(' ').any(|w| w == EXPLOSIVES) {
+            let uses = match k.uses.contains(" and ") {
+                true => format!("({}) or goron-bracelet", k.uses),
+                false => format!("{} or goron-bracelet", k.uses),
+            };
+            write!(why, "; {} {h}{across}: {uses}, a bomb flower in reach", k.name).unwrap();
+            guess = true;
+            needs.push(uses);
+            return;
+        }
         if k.uses != ALWAYS {
             write!(why, "; {} {h}{across}: {}", k.name, k.uses).unwrap();
             guess |= k.guess;
@@ -192,7 +203,30 @@ pub(super) fn link(
 
 #[cfg(test)]
 mod tests {
+    use super::super::locks::Lock;
     use super::*;
+
+    /// A cracked wall takes the Goron Bracelet too from a room with a bomb
+    /// flower in reach of it, and only from there.
+    #[test]
+    fn a_bomb_flower_on_the_near_side_blasts_a_crack() {
+        let kind: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Crack\"\nuses = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.on.insert(7, &kind);
+        let traced = Traced {
+            flowers: HashMap::from([(7, BTreeSet::from([1]))]),
+            ..Traced::default()
+        };
+        let (near, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &traced);
+        assert_eq!(near, "explosives or hammer or goron-bracelet");
+        assert!(guess && why.contains("bomb flower"), "{why}");
+        let (far, ..) = link(rooms::Via::Walk, (2, 1), &s, &traced);
+        assert_eq!(far, "explosives or hammer");
+    }
 
     #[test]
     fn a_walk_seen_only_over_unknown_floor_is_a_guess() {
@@ -200,10 +234,10 @@ mod tests {
         let mut s = Seen::default();
         s.add(3.5, None, at, false);
         s.floorless = 1;
-        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert!(guess && why.contains("no collision"), "{why}");
         s.add(0.0, None, at, false);
-        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
     }
 
