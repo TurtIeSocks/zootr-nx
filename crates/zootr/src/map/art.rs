@@ -267,8 +267,9 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
         .collect()
 }
 
-/// A floor's layers, bottom to top.
-const KINDS: [&str; 4] = ["_Back", "_Main", "_Grad", super::sketch::KIND];
+/// A floor's layers, bottom to top. Not `_Grad`: a mask of the floor's
+/// glows, black where it has none, which drawn over the floor hides it.
+const KINDS: [&str; 3] = ["_Back", "_Main", super::sketch::KIND];
 
 /// `B2` is -2, `1F` is 1.
 pub fn level(label: &str) -> Option<i32> {
@@ -378,14 +379,7 @@ mod tests {
             got,
             [
                 ("B1", vec!["FakeKeep_B1_Main"]),
-                (
-                    "1F",
-                    vec![
-                        "FakeKeep_1F_Back",
-                        "FakeKeep_1F_State00_Main",
-                        "FakeKeep_1F_Grad"
-                    ]
-                ),
+                ("1F", vec!["FakeKeep_1F_Back", "FakeKeep_1F_State00_Main"]),
             ]
         );
     }
