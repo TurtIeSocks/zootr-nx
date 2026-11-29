@@ -14,7 +14,10 @@ use crate::standins::{Tables, actor_path, component, doc, path_of, raw, renamed,
 use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
-pub use wallet::{copy_pack as wallet_pack, is_wallet, take_in_opening as take_wallet};
+pub use wallet::{
+    NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack, game_data as wallet_game_data,
+    name_label as wallet_label, rows as wallet_rows, take_in_opening as take_wallet,
+};
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
 /// pouch param that hands the bag over with the first one picked up and
@@ -88,12 +91,10 @@ fn keep_bag(map: &mut BymlMap) {
 /// `large` carry `small`'s param as their parent's, and the game keeps
 /// whichever copy loads first: theirs get the same rewrite, or a Small
 /// bag loading after them overflows the components it read from theirs.
-/// `new` names the shipped pack a `small` the game lacks is sized like.
 fn take_get(
     builder: &mut ModBuilder,
     small: &ActorPack,
     [medium, large]: [&ActorPack; 2],
-    new: Option<&str>,
 ) -> Result<()> {
     let actor_at = actor_path(&small.name);
     let actor_raw = raw(small, &actor_at)?;
@@ -133,11 +134,7 @@ fn take_get(
     let like_size = raw(medium, &like)?.len();
     builder.resize_like(&actor_at, actor_raw.len(), actor.len(), &like, like_size)?;
     writer.add_file(actor_at.clone(), actor.clone());
-    let small_pack = writer.to_binary();
-    match new {
-        Some(like) => builder.add(&pack_file(&small.name), &small_pack, &pack_file(like))?,
-        None => builder.write(&pack_file(&small.name), &small_pack)?,
-    }
+    builder.write(&pack_file(&small.name), &writer.to_binary())?;
     for heir in [medium, large] {
         ensure!(
             heir.raw(&actor_at).is_some(),
@@ -156,7 +153,7 @@ impl Ammo {
     /// Give the Small bag the Medium one's get.
     fn take_get(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         let [small, medium, large] = self.bags.map(|b| ActorPack::load(romfs, b));
-        take_get(builder, &small?, [&medium?, &large?], None)
+        take_get(builder, &small?, [&medium?, &large?])
     }
 
     /// Make every row and param of this ammo keep its bag.
@@ -230,7 +227,8 @@ pub fn write(
 /// small nut and stick bags came only with a first nut or stick, the
 /// Kokiri Wallet with a new game), with
 /// the bag whose lines it's copied from in every language and its own
-/// lines: name (none keeps the game's), get and caption.
+/// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
+/// get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
 const GET_TEXT: [GetText; 7] = [
     (
@@ -252,7 +250,7 @@ const GET_TEXT: [GetText; 7] = [
         ],
     ),
     (
-        item::WALLET_SMALL,
+        WALLET,
         item::WALLET_MEDIUM,
         [
             None,
@@ -329,6 +327,13 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 })
             })
         })
+        .chain(
+            added
+                .contains(&wallet::NAME)
+                .then(wallet::text)
+                .into_iter()
+                .flatten(),
+        )
         .collect();
     Copies {
         file: POUCH_TEXT,
@@ -344,7 +349,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let stick = new_game
         .shuffle_stick_bag
         .then(|| item::STICK_BAG_SMALL.get());
-    let wallet = (new_game.shuffle_kokiri_wallet).then(|| item::WALLET_SMALL.get());
+    let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],

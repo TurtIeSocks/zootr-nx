@@ -139,16 +139,12 @@ pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
         .or_else(|| crate::foreign::name_label(actor))
         .or_else(|| crate::bombchu_bags::name_label(actor))
         .or_else(|| crate::magic::meter::name_label(actor))
+        .or_else(|| crate::starter_bags::wallet_label(actor))
         .or_else(|| crate::silver::items::name_label(actor));
     if let Some(label) = copy {
         return Ok(Some(label));
     }
-    // The Kokiri Wallet's pack is the seed's, its name the game's own.
-    let pack = match crate::starter_bags::wallet_pack(romfs, actor)? {
-        Some(pack) => pack,
-        None => ActorPack::load(romfs, actor)?,
-    };
-    let Some(param) = pack.actor_param()? else {
+    let Some(param) = ActorPack::load(romfs, actor)?.actor_param()? else {
         return Ok(None);
     };
     let stem = component(&param, field::ACTOR_NAME_REF)

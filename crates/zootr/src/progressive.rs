@@ -29,7 +29,7 @@ pub const LINES: [&[(&Name, &Name)]; 12] = [
     &[same(item::OCARINA_FAIRY), same(item::OCARINA_TIME)],
     &[same(item::SCALE_SILVER), same(item::SCALE_GOLD)],
     &[
-        same(item::WALLET_SMALL),
+        same(crate::starter_bags::WALLET),
         same(item::WALLET_MEDIUM),
         same(item::WALLET_LARGE),
     ],
@@ -152,7 +152,7 @@ impl Lines {
 
     /// Whether a new game holds `actor`: the Kokiri Wallet, unshuffled.
     pub fn held_from_start(self, actor: &str) -> bool {
-        actor == item::WALLET_SMALL.get() && !self.kokiri_wallet
+        actor == crate::starter_bags::WALLET.get() && !self.kokiri_wallet
     }
 
     /// `line` as this seed has it, or none.
@@ -160,7 +160,7 @@ impl Lines {
         let first = line[0].0;
         let unshuffled = (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
-            || (first == item::WALLET_SMALL && !self.kokiri_wallet)
+            || (first == crate::starter_bags::WALLET && !self.kokiri_wallet)
             || (first == meter::METER && !self.magic_meter);
         let gone = first == bombchu_bags::SMALL && self.bombchus != Bombchus::Bag;
         (!gone).then_some(&line[usize::from(unshuffled)..])
@@ -340,9 +340,7 @@ mod tests {
             return;
         };
         let levels = LINES.iter().flat_map(|l| l.iter());
-        // The seed builds the Kokiri Wallet's pack (`starter_bags::wallet`).
-        let built = |d: &Name| crate::known::is_ours(d.get()) || crate::starter_bags::is_wallet(d);
-        for &(drop, _) in levels.filter(|(d, _)| !built(d)) {
+        for &(drop, _) in levels.filter(|(d, _)| !crate::known::is_ours(d.get())) {
             assert!(
                 romfs.read(&format!("Pack/Actor/{drop}.pack.zs")).is_ok(),
                 "{drop}"

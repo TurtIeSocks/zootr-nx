@@ -65,7 +65,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("iron-boots", item::HEAVY_BOOT),
     ("kokiri-emerald", item::STONE_FOREST),
     ("kokiri-sword", item::SWORD_KOKIRI),
-    ("kokiri-wallet", item::WALLET_SMALL),
+    ("kokiri-wallet", crate::starter_bags::WALLET),
     ("lens-of-truth", item::GLASS_TRUTH),
     ("skull-mask", item::MASK_SKULL),
     ("mask-of-truth", item::MASK_TRUTH),

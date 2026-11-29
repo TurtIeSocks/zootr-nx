@@ -13,7 +13,7 @@ use crate::rules::Need;
 /// the Adult's 500 and the Giant's 1,000 (their captions, and 300 rupees
 /// given from 0 leave 200 in the Kokiri Wallet).
 const WALLETS: [(&Name, i32); 3] = [
-    (item::WALLET_SMALL, 200),
+    (crate::starter_bags::WALLET, 200),
     (item::WALLET_MEDIUM, 500),
     (item::WALLET_LARGE, 1000),
 ];

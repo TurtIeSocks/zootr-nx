@@ -323,13 +323,12 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
                 .into_iter()
                 .chain(d.swap.iter().flat_map(|s| [s.check, s.then]))
         })
-        // Key copies, Red Rupee copies, other players' items, ice traps,
-        // Bombchu Bags and the Kokiri Wallet are written with the mod.
+        // Key copies, Red Rupee copies, other players' items, ice traps and
+        // Bombchu Bags are written with the mod.
         .find(|i| {
             !keys::is_shuffled(i)
                 && !foreign::is_copy(i)
                 && !crate::known::is_ours(i)
-                && !starter_bags::is_wallet(i)
                 && ammo::copied(i).is_none()
                 && !romfs.root().join(pack_file(i)).is_file()
         })
@@ -552,6 +551,9 @@ impl<'a> Parts<'a> {
             bombchu_bags::game_data(root)?;
         }
         crate::magic::meter::game_data(root)?;
+        if new_game.shuffle_kokiri_wallet {
+            starter_bags::wallet_game_data(root)?;
+        }
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;

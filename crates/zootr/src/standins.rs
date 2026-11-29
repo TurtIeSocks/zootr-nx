@@ -341,9 +341,9 @@ pub(crate) fn clone_pack(
 
 /// What a clone is: `template`'s pack with `files` added over it, and
 /// each added file's path, the file it's sized like and both sizes.
-pub(crate) type Cloned = (Vec<u8>, Vec<(String, String, usize, usize)>);
+type Cloned = (Vec<u8>, Vec<(String, String, usize, usize)>);
 
-pub(crate) fn cloned(
+fn cloned(
     template: &ActorPack,
     files: impl IntoIterator<Item = (String, BymlDoc, String)>,
 ) -> Result<Cloned> {

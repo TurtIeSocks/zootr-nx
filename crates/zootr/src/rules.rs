@@ -664,7 +664,11 @@ mod tests {
             assert!(gift(&kept, giver).met(&none, Era::Child), "{giver}");
             let needs = gift(&shuffled, giver);
             assert!(!needs.met(&none, Era::Child), "{giver}");
-            for wallet in [item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE] {
+            for wallet in [
+                crate::starter_bags::WALLET,
+                item::WALLET_MEDIUM,
+                item::WALLET_LARGE,
+            ] {
                 assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
         }
