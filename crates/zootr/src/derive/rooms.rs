@@ -31,6 +31,7 @@ mod label;
 mod locks;
 mod reach;
 mod render;
+mod ride;
 mod seen;
 
 use entries::{past_shutters, past_shutters_from};
@@ -223,6 +224,7 @@ pub fn derive(
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
     let jump = limits().level_jump();
     let shutters = crate::gates::trace_inputs(romfs, SHUTTER, &["Open"])?;
+    let lifts = crate::gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS])?;
     let chest_gates = crate::gates::trace(romfs)?;
     let chest_gate = |h: u64| chest_gates.iter().find(|g| g.hash == h);
     let (checks, named) = checks_and_names(romfs)?;
@@ -391,7 +393,8 @@ pub fn derive(
             (lock, kinds)
         };
         // Each shutter's flags, and the rooms that set them.
-        for gate in shutters.iter().filter(|g| level.placement(g.hash).is_ok()) {
+        let gates = shutters.iter().chain(&lifts);
+        for gate in gates.filter(|g| level.placement(g.hash).is_ok()) {
             let mut found = BTreeMap::new();
             locks_in(&gate.expr, &mut found);
             for (name, setters) in found {
@@ -575,6 +578,18 @@ pub fn derive(
                 note(a, b, rooms::Via::Hover, width, None, path, 0.0);
                 crossings.extend(cross(a, b, path, rooms::Via::Hover));
             }
+        }
+        // A moving floor on a rail carries Link from the floor beside one of
+        // its points to another's.
+        let platform = |name: &str| {
+            kind_of
+                .get(&murmur3(name.as_bytes()))
+                .is_some_and(|k| k.sets == Sets::Platform)
+        };
+        for r in ride::in_level(romfs, level, &graph, platform)? {
+            let (path, rise) = ((r.leave, r.land), (r.leave[1] - r.land[1]).abs());
+            note(r.from, r.to, rooms::Via::Ride, rise, Some(r.by), path, 0.0);
+            crossings.extend(cross(r.from, r.to, path, rooms::Via::Ride));
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: within the hookshot's range, or the longshot's.

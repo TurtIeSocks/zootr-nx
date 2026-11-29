@@ -68,6 +68,8 @@ pub enum Via {
     Fall,
     /// A scene moves Link.
     Event,
+    /// A moving floor carries Link along its rail.
+    Ride,
 }
 
 impl Via {
@@ -89,6 +91,7 @@ impl Via {
             Via::Sink => "sink",
             Via::Fall => "fall",
             Via::Event => "event",
+            Via::Ride => "ride",
         }
     }
 

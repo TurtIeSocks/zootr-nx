@@ -1,7 +1,7 @@
 //! What derive saw crossing from one room to another, and the link a
 //! room file writes for it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use crate::nav::limits::limits;
@@ -10,6 +10,7 @@ use crate::rules::rooms;
 
 use super::Segment;
 use super::all_of;
+use super::locks::Lock;
 use super::render::Traced;
 use crate::derive::ALWAYS;
 
@@ -131,10 +132,14 @@ pub(super) fn link(
                 _ => limits().range.longshot.value,
             }
         ),
+        rooms::Via::Ride => format!(
+            "ride moving floor {} along its rail: a guess until a playtest",
+            by()
+        ),
         _ if s.by.is_empty() => via.word().to_owned(),
         _ => format!("{} {}", via.word(), by()),
     };
-    let mut guess = blind;
+    let mut guess = blind || via == rooms::Via::Ride;
     let mut needs: Vec<String> = vec![];
     needs.extend(via.tool().map(str::to_owned));
     // An obstacle's needs: its kind's, or the flags its locks wait on.
@@ -161,18 +166,14 @@ pub(super) fn link(
             needs.push(k.uses.clone());
             return;
         }
-        // A shutter may carry one flag in two locks: name it once.
-        let mut flags: Vec<(u32, bool)> = (locks.get(h).into_iter().flatten())
-            .filter(|l| l.holds(from, to))
-            .map(|l| (l.hash(), l.room.is_none()))
-            .collect();
-        flags.sort_unstable();
-        flags.dedup_by_key(|f| f.0);
-        for (flag, roomless) in flags {
-            write!(why, "; {} {h}{across} shut until flag #{flag:08x}", k.name).unwrap();
-            guess |= roomless;
-            needs.push(format!("flag:#{flag:08x}"));
-        }
+        let what = format!("{} {h}{across} shut", k.name);
+        wait_on(
+            locks,
+            *h,
+            &what,
+            (from, to),
+            (&mut why, &mut needs, &mut guess),
+        );
     };
     for (h, k) in &s.on {
         pay(h, k, "");
@@ -180,6 +181,19 @@ pub(super) fn link(
     let inside = &s.inside;
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
         pay(h, k, " on the way across the room");
+    }
+    // A moving floor waits on what starts it, as a shutter on what opens it.
+    if via == rooms::Via::Ride {
+        for h in &s.by {
+            let what = format!("moving floor {h} still");
+            wait_on(
+                locks,
+                *h,
+                &what,
+                (from, to),
+                (&mut why, &mut needs, &mut guess),
+            );
+        }
     }
     let mut by = inside.by.clone();
     by.sort_unstable();
@@ -206,11 +220,31 @@ pub(super) fn link(
     (all_of(&needs), why, guess)
 }
 
+/// The flags placement `h`'s locks wait on, crossing from room `from` to
+/// `to`: each named in `why` after `what`, and added to `needs`.
+fn wait_on(
+    locks: &HashMap<u64, Vec<Lock>>,
+    h: u64,
+    what: &str,
+    (from, to): (u32, u32),
+    (why, needs, guess): (&mut String, &mut Vec<String>, &mut bool),
+) {
+    // A shutter may carry one flag in two locks: name it once.
+    let mut flags: Vec<(u32, bool)> = (locks.get(&h).into_iter().flatten())
+        .filter(|l| l.holds(from, to))
+        .map(|l| (l.hash(), l.room.is_none()))
+        .collect();
+    flags.sort_unstable();
+    flags.dedup_by_key(|f| f.0);
+    for (flag, roomless) in flags {
+        write!(why, "; {what} until flag #{flag:08x}").unwrap();
+        *guess |= roomless;
+        needs.push(format!("flag:#{flag:08x}"));
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
-    use super::super::locks::Lock;
     use super::*;
 
     /// A cracked wall takes the Goron Bracelet too from a room with a bomb
@@ -277,6 +311,32 @@ mod tests {
         );
         let (needs, ..) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert_eq!(needs, "always");
+    }
+
+    /// A ride waits on the flags that start its moving floor, and stays a
+    /// guess until a playtest.
+    #[test]
+    fn a_ride_waits_on_what_starts_its_moving_floor() {
+        let lock = Lock {
+            name: "FakeTemple_LiftDown".into(),
+            setters: [9].into(),
+            room: Some(1),
+            ..Lock::default()
+        };
+        let mut s = Seen::default();
+        s.add(5.0, Some(7), ([0.0; 3], [0.0, -5.0, 0.0]), false);
+        let traced = Traced {
+            locks: HashMap::from([(7, vec![lock.clone()])]),
+            ..Traced::default()
+        };
+        let (needs, why, guess) = link(rooms::Via::Ride, (1, 2), &s, &traced);
+        assert_eq!(needs, format!("flag:#{:08x}", lock.hash()));
+        assert!(
+            guess && why.contains("moving floor 7 still until flag"),
+            "{why}"
+        );
+        let (free, ..) = link(rooms::Via::Ride, (1, 2), &s, &Traced::default());
+        assert_eq!(free, "always");
     }
 
     #[test]
