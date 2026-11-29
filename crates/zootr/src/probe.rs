@@ -430,6 +430,8 @@ pub enum Probe {
     },
     /// How well each pause-map area's picture fits its map at the game's
     /// capture camera (1 is perfect), each age.
+    /// Each map holding dealt checks that no pause map picture shows.
+    MapOff,
     MapFit {
         /// One menu area, like the Banc folder's name.
         area: Option<String>,
@@ -630,6 +632,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Map { map } => map::map(romfs, game, &map),
+        Probe::MapOff => map::off(romfs, game),
         Probe::MapFit { area, out } => map::fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),

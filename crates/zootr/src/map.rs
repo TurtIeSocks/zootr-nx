@@ -6,3 +6,4 @@ pub mod fit;
 pub mod pins;
 pub mod plan;
 pub(crate) mod rooms;
+pub mod sketch;

@@ -13,6 +13,7 @@ use zootr::config::Config;
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin};
+use zootr::map::sketch;
 
 use crate::baked::{Bake, Baked};
 use crate::{Res, blocking, icon_dump, romfs};
@@ -72,7 +73,8 @@ impl Maps {
         }
         let romfs = romfs(&config)?;
         let names = art::names(&app.state::<Pictures>().folder()?)?;
-        let areas = art::areas(&romfs, &game)?;
+        let mut areas = art::areas(&romfs, &game)?;
+        areas.extend(sketch::areas(&romfs, &game)?);
         let floors = (areas.iter())
             .filter(|a| a.pictures[0] == a.pictures[1])
             .map(|a| {
@@ -154,16 +156,13 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
         let here = dev.here()?;
         let at = dev.link()?;
         let dump = app.state::<Maps>().dump(&app)?;
-        let floor = match (dump.heights.get(&here.map), here.room) {
+        let map = zootr::map::art::drawn(&here.map).to_owned();
+        let floor = match (dump.heights.get(&map), here.room) {
             (Some(floors), Some(room)) => Some(floors.shown(room, at[1])),
             (Some(floors), None) => Some(floors.at(at[1])),
             (None, _) => None,
         };
-        Ok(Here {
-            map: here.map,
-            at,
-            floor,
-        })
+        Ok(Here { map, at, floor })
     })
     .await
 }

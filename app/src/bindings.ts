@@ -326,6 +326,8 @@ export type Area = {
 	frame: [(number | null), (number | null), (number | null), (number | null)] | null,
 	/**  Its spot on the world map, 0 to 1 across. */
 	world: [(number | null), (number | null)] | null,
+	/**  Drawn from its navmesh: the game has no map art for it. */
+	plan: boolean,
 };
 
 /**

@@ -23,6 +23,9 @@ const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
 pub const WORLD: &str = "MapTexWorldAll_00";
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
+/// A dungeon floor's room mask, which the map doesn't draw (and whose
+/// R8G8 format isn't decoded).
+const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written.
 const DONE: &str = "done";
 
@@ -98,6 +101,8 @@ pub struct Area {
     pub frame: Option<[f32; 4]>,
     /// Its spot on the world map, 0 to 1 across.
     pub world: Option<[f32; 2]>,
+    /// Drawn from its navmesh: the game has no map art for it.
+    pub plan: bool,
 }
 
 /// Every pause map picture is this size (a floor's gradient is half,
@@ -131,6 +136,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
                 world: world_spot(&name),
                 label: names.area(&name),
                 frame: frame.map(|c| c.frame(PICTURE.0, PICTURE.1)),
+                plan: false,
                 name,
                 maps,
                 pictures,
@@ -255,7 +261,7 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
 }
 
 /// A floor's layers, bottom to top.
-const KINDS: [&str; 3] = ["_Back", "_Main", "_Grad"];
+const KINDS: [&str; 4] = ["_Back", "_Main", "_Grad", super::sketch::KIND];
 
 /// `B2` is -2, `1F` is 1.
 pub fn level(label: &str) -> Option<i32> {
@@ -297,7 +303,7 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
         // A picture's name becomes a file name, so it must be a plain one.
         let wanted = |n: &str| match world {
             true => n == WORLD,
-            false => !n.starts_with(MINI) && nup_format::safe(n),
+            false => !n.starts_with(MINI) && !n.ends_with(ALPHA) && nup_format::safe(n),
         };
         for t in ounce_formats::textures_named(data, wanted)? {
             fs::write(
@@ -307,8 +313,16 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
         }
         Ok(())
     })?;
+    super::sketch::bake(romfs, game, &dir)?;
     fs::write(dir.join(DONE), "")?;
     Ok(dir)
+}
+
+/// The map whose picture draws `map`. An area's alternative map (adult
+/// Kakariko and Zora's Domain each have one) stands on its base map's
+/// ground, so it shares that picture.
+pub fn drawn(map: &str) -> &str {
+    map.strip_suffix("_Alternative").unwrap_or(map)
 }
 
 /// The picture names in a baked folder.
@@ -471,6 +485,12 @@ mod tests {
             let ink = patch.filter(|&(x, y)| inked(x, y)).count();
             assert!(ink > 40, "{name}'s spot has no ink near it ({ink})");
         }
+    }
+
+    #[test]
+    fn an_alternative_map_is_drawn_as_its_base() {
+        assert_eq!(drawn("FakeVillage_Adult_Alternative"), "FakeVillage_Adult");
+        assert_eq!(drawn("FakeVillage_Adult"), "FakeVillage_Adult");
     }
 
     #[test]

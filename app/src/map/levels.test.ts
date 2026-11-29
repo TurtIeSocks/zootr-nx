@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { row } from "@/checks/fixture";
-import { field, state } from "@/map/fixture";
+import { field, keep, state } from "@/map/fixture";
 import { follow, levelOf } from "@/map/follow";
 import { levelFor, offMap, pinsOn, WORLD } from "@/map/levels";
 
@@ -29,7 +29,7 @@ test("an area opens at the age asked where it has that map", () => {
     age: 0,
     floor: null,
   });
-  expect(levelFor(s, s.areas[1], 1)).toEqual({
+  expect(levelFor(s, keep(), 1)).toEqual({
     area: "FakeKeep",
     age: 1,
     floor: "1F",

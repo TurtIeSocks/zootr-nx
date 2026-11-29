@@ -88,3 +88,29 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
         }
     }
 }
+
+/// Each map holding dealt checks that no pause map picture shows, with how
+/// many: those off every picture's edge, and those with no picture at all.
+pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
+    use crate::map::{art, pins, sketch};
+    let mut areas = art::areas(romfs, game)?;
+    areas.extend(sketch::areas(romfs, game)?);
+    let mut off: std::collections::BTreeMap<String, usize> = Default::default();
+    for pin in pins::pins(romfs, game, &pins::every_check(romfs)?)? {
+        let shown = areas.iter().any(|a| {
+            a.maps.contains(&Some(pin.map.clone()))
+                && (a.pictures[0] == a.pictures[1]
+                    || a.frame.is_some_and(|[l, t, w, d]| {
+                        (l..=l + w).contains(&pin.at[0]) && (t..=t + d).contains(&pin.at[2])
+                    }))
+        });
+        if !shown {
+            *off.entry(pin.map).or_default() += 1;
+        }
+    }
+    for (map, n) in off {
+        println!("{n:4} {map}");
+    }
+    println!("pictures: {}", art::baked(romfs, game)?.display());
+    Ok(())
+}

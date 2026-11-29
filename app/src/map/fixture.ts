@@ -8,6 +8,7 @@ export const field = (patch: Partial<Area> = {}): Area => ({
   pictures: ["FakeField_Child_00", "FakeField_Adult_00"],
   frame: [0, 0, 100, 72],
   world: [0.5, 0.5],
+  plan: false,
   ...patch,
 });
 
@@ -19,6 +20,7 @@ export const keep = (): Area => ({
   pictures: ["FakeKeep", "FakeKeep"],
   frame: [0, 0, 50, 36],
   world: [0.2, 0.2],
+  plan: false,
 });
 
 export const pin = (

@@ -93,9 +93,10 @@ function Drawing({
   }
   return (
     <div className="relative min-h-0 flex-1">
-      {missing.length > 0 && missing.length === pictures.length && (
+      {(area?.plan ||
+        (missing.length > 0 && missing.length === pictures.length)) && (
         <p className="absolute top-2 left-3 text-ink-muted text-xs">
-          No map art
+          {area?.plan ? "No map art: its floor plan" : "No map art"}
         </p>
       )}
       <svg

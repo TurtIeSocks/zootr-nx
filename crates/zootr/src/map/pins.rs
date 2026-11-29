@@ -61,11 +61,16 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
             for (map, pose) in
                 (maps.iter()).filter_map(|(m, poses)| Some((m, poses.get(&spot.hash)?)))
             {
-                let floor = (floors.get(map))
-                    .map(|f| named_floor(&spot.custom).unwrap_or_else(|| f.at(pose.at[1])));
+                let map = super::art::drawn(map);
+                if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
+                    continue;
+                }
+                let floor = (floors.get(map)).map(|f| {
+                    named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, pose.at[1]))
+                });
                 out.push(Pin {
                     hash: spot.hash,
-                    map: map.clone(),
+                    map: map.to_owned(),
                     at: pose.at,
                     floor,
                 });
@@ -73,6 +78,22 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
         }
     }
     Ok(out)
+}
+
+/// Every check a seed can shuffle, as the spots a seed's report lists:
+/// for dump tests and probes that pin them all.
+pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
+    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    Ok((crate::checks::dealt(romfs, &new_game)?.into_iter())
+        .map(|c| Spot {
+            custom: crate::check_names::of(c.hash)
+                .unwrap_or_default()
+                .to_owned(),
+            hash: c.hash,
+            area: c.area,
+            ..Spot::default()
+        })
+        .collect())
 }
 
 /// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map
@@ -89,9 +110,28 @@ fn named_floor(name: &str) -> Option<String> {
 pub struct Floors {
     grounds: Vec<(i32, f32)>,
     rooms: HashMap<i32, (i32, i32)>,
+    /// Each placement's level where a floor plan says it, by hash.
+    placed: HashMap<u64, i32>,
 }
 
 impl Floors {
+    /// A floor plan's floors: `grounds` by height, `placed` by placement.
+    pub(super) fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
+        Floors {
+            grounds,
+            rooms: HashMap::new(),
+            placed,
+        }
+    }
+
+    /// The floor placement `hash` at height `y` stands on.
+    fn of(&self, hash: u64, y: f32) -> String {
+        match self.placed.get(&hash) {
+            Some(&level) => super::art::label(level),
+            None => self.at(y),
+        }
+    }
+
     /// The floor at height `y`: the highest whose ground is at or below it,
     /// with a little give for a check standing on the floor's edge.
     pub fn at(&self, y: f32) -> String {
@@ -160,9 +200,11 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
             Floors {
                 grounds: levels.zip(grounds).collect(),
                 rooms,
+                placed: HashMap::new(),
             },
         );
     }
+    out.extend(super::sketch::floors(romfs, game)?);
     Ok(out)
 }
 
@@ -210,7 +252,10 @@ mod tests {
         let floors = Floors {
             grounds: vec![(-1, 0.0), (1, 10.0), (2, 20.0)],
             rooms: HashMap::from([(3, (1, 1))]),
+            placed: HashMap::from([(7, 2)]),
         };
+        assert_eq!(floors.of(7, -5.0), "2F", "a floor plan's storey wins");
+        assert_eq!(floors.of(8, -5.0), "B1");
         assert_eq!(floors.at(-5.0), "B1");
         assert_eq!(floors.at(9.5), "1F");
         assert_eq!(floors.at(25.0), "2F");
@@ -226,19 +271,7 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let floors = floors(&romfs, game).unwrap();
-        let new_game =
-            crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
-        let spots: Vec<Spot> = (crate::checks::dealt(&romfs, &new_game).unwrap().into_iter())
-            .map(|c| Spot {
-                custom: crate::check_names::of(c.hash)
-                    .unwrap_or_default()
-                    .to_owned(),
-                hash: c.hash,
-                area: c.area,
-                ..Spot::default()
-            })
-            .collect();
-        let pins = pins(&romfs, game, &spots).unwrap();
+        let pins = pins(&romfs, game, &every_check(&romfs).unwrap()).unwrap();
         let mut pictures: Vec<String> = Vec::new();
         crate::game::unpacked_where(
             &romfs,
