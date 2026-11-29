@@ -482,12 +482,15 @@ export type Config = {
  */
 export type Details = {
 	/**
-	 *  In a rule's words, like a spot's `need`. Empty when nothing's lacking
-	 *  or Link reaches none of its places.
+	 *  The check's rule in its rule file's words, each `and` part a term.
+	 *  Empty when the book has no rule for it.
 	 */
-	missing: string,
-	/**  The item ids `missing` names. */
-	missing_items: string[],
+	needs: Term[],
+	/**
+	 *  What the rule lacks where Link reaches it. Empty when nothing's
+	 *  lacking or he reaches none of its places.
+	 */
+	missing: Term[],
 	ways_in: WayIn[],
 };
 
@@ -1429,6 +1432,17 @@ export type TargetStatus = {
 	 *  installed one.
 	 */
 	foreign?: string | null,
+};
+
+/**  One part of a rule as a player reads it. */
+export type Term = {
+	/**  Its words, labelled. A compiled rule's fallback names item ids. */
+	text: string,
+	met: boolean,
+	/**  The item actors it comes down to. */
+	items: string[],
+	/**  An ability word's own rule, in words. */
+	more: string | null,
 };
 
 /**

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type {
@@ -53,7 +54,7 @@ const backend = {
     | ((e: { payload: StandingEvent }) => void)
     | undefined,
   state: fresh(),
-  details: { missing: "", missing_items: [], ways_in: [] } as Details,
+  details: { needs: [], missing: [], ways_in: [] } as Details,
   send(payload: ChecksEvent) {
     act(() => backend.listener?.({ payload }));
   },
@@ -117,10 +118,18 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
+/** A missing song, as standing words it. */
+const song = {
+  text: "Item_FakeSong",
+  met: false,
+  items: ["Item_FakeSong"],
+  more: null,
+};
+
 afterEach(() => {
   cleanup();
   backend.state = fresh();
-  backend.details = { missing: "", missing_items: [], ways_in: [] };
+  backend.details = { needs: [], missing: [], ways_in: [] };
   useChecks.setPath("picked", null);
   useUi.setPath("checks.spoilers", false);
 });
@@ -436,8 +445,8 @@ test("the detail says what a check lacks, and spoilers add what it holds", async
     },
   ];
   backend.details = {
-    missing: "Item_FakeSong",
-    missing_items: ["Item_FakeSong"],
+    needs: [],
+    missing: [song],
     ways_in: [],
   };
   await show();
@@ -456,13 +465,55 @@ test("the detail says what a check lacks, and spoilers add what it holds", async
   );
 });
 
+test("a rule in words marks what's met and says where what's missing is", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", {
+      status: "out_of_logic",
+      spot: {
+        ...row("1", "Kokiri Forest", "Grotto").spot,
+        need: "Item_FakeSong",
+      },
+    }),
+    {
+      ...row("2", "Kokiri Forest", "Stump"),
+      spot: {
+        ...row("2", "Kokiri Forest", "Stump").spot,
+        item: "Item_FakeSong",
+        item_name: "Song of Storms",
+        round: 3,
+      },
+    },
+  ];
+  backend.details = {
+    needs: [
+      { ...song, text: "Fake Song", more: "Ocarina and Item_FakeSong" },
+      { text: "Explosives", met: true, items: [], more: null },
+    ],
+    missing: [song],
+    ways_in: [],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() =>
+    expect(detail.textContent).toContain("Needs: Fake SongExplosives"),
+  );
+  expect(within(detail).getAllByLabelText("met")).toHaveLength(1);
+  expect(detail.textContent).toContain("Missing: Song of Storms");
+  expect(detail.textContent).not.toContain("Where");
+  fireEvent.click(screen.getByLabelText("Spoilers"));
+  expect(detail.textContent).toContain(
+    "Where: Song of Storms (round 3, Kokiri Forest · Stump)",
+  );
+});
+
 test("an unreached check names its ways in", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", { status: "out_of_logic" }),
   ];
   backend.details = {
-    missing: "",
-    missing_items: [],
+    needs: [],
+    missing: [],
     ways_in: [{ from: "lost-woods", to: "sacred-meadow", needs: "slingshot" }],
   };
   await show();

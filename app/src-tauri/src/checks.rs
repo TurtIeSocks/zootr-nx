@@ -96,7 +96,7 @@ impl Seed {
                 })
                 .collect();
             let romfs = romfs(&config)?;
-            let world = zootr::generate::known_world(
+            let (world, words) = zootr::generate::known_world(
                 &romfs,
                 entry.brief.seed,
                 &entry.settings,
@@ -104,7 +104,7 @@ impl Seed {
                 &known,
             )?;
             let gd = app.state::<Live>().gamedata(&config)?;
-            Standing::new(world, &gd)
+            Standing::new(world, words, &gd)
         })();
         self.standing = match built {
             Ok(mut s) => {
