@@ -1,6 +1,6 @@
-import { Search, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import type { PropsWithChildren } from "react";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/search-input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { GroupHead } from "@/dev/dev-card";
@@ -15,37 +15,6 @@ import { SIDES } from "@/lib/sides";
 import { cn } from "@/lib/utils";
 import { useCanSend, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
-
-/** A search field with its icon. */
-export function SearchField({
-  label,
-  placeholder,
-  value,
-  onChange,
-  className,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn("relative min-w-0", className)}>
-      <Search
-        aria-hidden
-        className="pointer-events-none absolute top-2 left-2.5 size-4 text-ink-faint z-1"
-      />
-      <Input
-        aria-label={label}
-        placeholder={placeholder}
-        className="pl-8"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  );
-}
 
 /** Its children, once the game says which map Link is on. */
 export function MapGate({ children }: PropsWithChildren) {
@@ -67,12 +36,12 @@ export function MapActors({ list }: { list: "warp" | "all" }) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <SearchField
+        <SearchInput
           label="Search actors"
           placeholder={`Actors in ${map}`}
+          boxClassName="flex-1"
           value={query}
           onChange={setQuery}
-          className="flex-1"
         />
         <SortToggle list={list} />
       </div>

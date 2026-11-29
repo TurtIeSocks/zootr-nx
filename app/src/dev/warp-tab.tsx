@@ -1,9 +1,10 @@
 import { CornerDownRight, History, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { SearchInput } from "@/components/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { area, areas, type Spot, spots } from "@/dev/areas";
 import { GroupHead } from "@/dev/dev-card";
-import { MapActors, MapGate, SearchField } from "@/dev/map-actors";
+import { MapActors, MapGate } from "@/dev/map-actors";
 import { RECENT_PLACES, warpTo } from "@/dev/requests";
 import { StarButton } from "@/dev/star-button";
 import { toggled } from "@/dev/stars";
@@ -61,7 +62,7 @@ function Places() {
 
   return (
     <>
-      <SearchField
+      <SearchInput
         label="Search places"
         placeholder="Area or entrance"
         value={query}

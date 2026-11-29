@@ -300,11 +300,11 @@ function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
   return (
     <SearchInput
-      className="ml-auto min-w-40 max-w-64 flex-1"
-      aria-label="Filter checks"
-      placeholder="Filter checks"
+      label="Filter checks"
+      boxClassName="ml-auto min-w-40 max-w-64 flex-1"
+      className="h-7"
       value={query}
-      onChange={(e) => setQuery(e.target.value)}
+      onChange={setQuery}
     />
   );
 }

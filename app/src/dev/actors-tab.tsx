@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
+import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -6,7 +7,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
-import { MapActors, MapGate, SearchField } from "@/dev/map-actors";
+import { MapActors, MapGate } from "@/dev/map-actors";
 import { warpBeside } from "@/dev/requests";
 import { sortRows } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
@@ -135,12 +136,12 @@ function LiveControls() {
 
   return (
     <div className="flex items-center gap-2">
-      <SearchField
+      <SearchInput
         label="Search live actors"
         placeholder="Search nearby actors"
+        boxClassName="flex-1"
         value={query}
         onChange={setQuery}
-        className="flex-1"
       />
       <SortToggle list="nearby" />
       <Switch id="live-follow" checked={follow} onCheckedChange={setFollow} />

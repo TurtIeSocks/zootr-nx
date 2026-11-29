@@ -8,12 +8,12 @@ import { useState } from "react";
 import type { FlagGroup, FlagRow, FlagsView, Info } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
+import { SearchInput } from "@/components/search-input";
 import { divided, fieldClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { ChangedDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { useRequestState } from "@/lib/request";
 import { cn } from "@/lib/utils";
 import { elementKind, isArray, kindOptions, kindWord } from "@/save/flag-kinds";
@@ -65,12 +65,11 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
   const [staged, setStaged] = useUi.usePath("save.flags.staged");
   return (
     <div className="flex items-center gap-3">
-      <Input
-        aria-label="Filter flags by name, hash or label"
-        placeholder="Filter flags by name, hash or label"
+      <SearchInput
+        label="Filter flags by name, hash or label"
         boxClassName="flex-1"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
       />
       <select
         aria-label="Type"

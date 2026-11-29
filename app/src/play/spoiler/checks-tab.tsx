@@ -1,7 +1,6 @@
-import { Search } from "lucide-react";
 import { useMemo } from "react";
+import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { GivenAtStart, HeroStar } from "@/play/spoiler/icons";
 import { PickButton } from "@/play/spoiler/pick-button";
@@ -38,16 +37,13 @@ export function ChecksTab() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-4 px-5 py-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-faint" />
-          <Input
-            autoFocus
-            className="pl-8"
-            placeholder="Search areas and items"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        <SearchInput
+          autoFocus
+          label="Search areas and items"
+          boxClassName="flex-1"
+          value={query}
+          onChange={setQuery}
+        />
         <span className="text-[13px] text-ink-muted">
           {shown.length} of {spots.length} checks
         </span>
