@@ -91,12 +91,14 @@ impl Maps {
             })
             .filter(|(_, f)| !f.is_empty())
             .collect();
+        let heights = pins::floors(&romfs, &game)?;
+        let links = zootr::map::links::links(&romfs, &heights)?;
         let dump = Arc::new(Dump {
             areas,
             floors,
-            doors: pins::doors(&romfs)?,
-            links: zootr::map::links::links(&romfs)?,
-            heights: pins::floors(&romfs, &game)?,
+            doors: pins::doors(&links),
+            links,
+            heights,
         });
         *kept = Some((game, dump.clone()));
         Ok(dump)

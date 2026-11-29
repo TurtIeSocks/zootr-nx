@@ -156,19 +156,22 @@ export interface Exit {
   to: Area;
 }
 
-/** The ways out an overworld level draws, into another overworld area at
- * its age. A dungeon's way in is its door's badge. */
+/** The ways out a level draws into an overworld area at its age: an
+ * overworld area's within its picture, a dungeon's on the floor shown. A
+ * way into a dungeon is its door's badge. */
 export function exitsOn(state: MapState, level: Level): Exit[] {
   const area = areaOf(state, level);
   const frame = area?.frame as Box | null | undefined;
-  if (!area || !frame || isDungeon(area)) return [];
+  if (!area || !frame) return [];
+  const dungeon = isDungeon(area);
   const map = area.maps[level.age];
   return state.links.flatMap((link) => {
     const to = state.areas.find(
       (a) => a !== area && !isDungeon(a) && a.maps[level.age] === link.to,
     );
-    return link.map === map && to && inside(frame, ...xz(link))
-      ? [{ link, to }]
-      : [];
+    const here = dungeon
+      ? link.floor === level.floor
+      : inside(frame, ...xz(link));
+    return link.map === map && to && here ? [{ link, to }] : [];
   });
 }

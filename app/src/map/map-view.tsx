@@ -207,7 +207,7 @@ export function MapView({
                 const [x, z] = xz(d);
                 return (
                   <Badge
-                    key={d.id}
+                    key={`${d.id}-${d.map}`}
                     rows={shown}
                     x={x}
                     z={z}

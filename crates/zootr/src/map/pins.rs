@@ -236,30 +236,23 @@ pub fn followed(
     (map, floor)
 }
 
-/// Each dungeon's front door on the map outside it.
-pub fn doors(romfs: &Romfs) -> Result<Vec<FrontDoor>> {
-    let exits = crate::world::exits(romfs)?;
-    let mut out = Vec::new();
-    for d in &DUNGEONS {
-        let dungeon = d.node.get();
-        let Some(exit) =
-            (exits.iter()).find(|e| e.to == dungeon && e.from != dungeon && e.name.is_some())
-        else {
-            continue;
-        };
-        let placed = crate::warp::placements_in(romfs, &exit.from)?;
-        let Some(p) = (placed.iter()).find(|p| p.label == exit.name) else {
-            continue;
-        };
-        out.push(FrontDoor {
-            id: d.id.to_owned(),
-            label: d.label.to_owned(),
-            dungeon: dungeon.to_owned(),
-            map: exit.from.clone(),
-            at: p.pose.at,
-        });
-    }
-    Ok(out)
+/// Each dungeon's front door on every map placing it, child and adult
+/// alike: the ways in from another map among `links`.
+pub fn doors(links: &[super::links::Link]) -> Vec<FrontDoor> {
+    (DUNGEONS.iter())
+        .flat_map(|d| {
+            let dungeon = d.node.get();
+            (links.iter())
+                .filter(move |l| l.to == dungeon && l.map != dungeon)
+                .map(move |l| FrontDoor {
+                    id: d.id.to_owned(),
+                    label: d.label.to_owned(),
+                    dungeon: dungeon.to_owned(),
+                    map: l.map.clone(),
+                    at: l.at,
+                })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -354,7 +347,17 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doors = doors(&romfs).unwrap();
+        let game = Path::new(crate::game::DEV_DUMP);
+        let links = super::super::links::links(&romfs, &floors(&romfs, game).unwrap()).unwrap();
+        let doors = doors(&links);
+        // The Deku Tree's door stands in both ages' Kokiri Forest.
+        use crate::known::map;
+        let deku: Vec<&str> = (doors.iter())
+            .filter(|d| d.dungeon == **map::INSIDE_THE_DEKU_TREE)
+            .map(|d| d.map.as_str())
+            .collect();
+        assert!(deku.contains(&&**map::KOKIRI_FOREST_CHILD), "{deku:?}");
+        assert!(deku.contains(&&**map::KOKIRI_FOREST_ADULT), "{deku:?}");
         let missing: Vec<&str> = (DUNGEONS.iter())
             .filter(|d| !doors.iter().any(|door| door.id == d.id))
             .map(|d| d.id)

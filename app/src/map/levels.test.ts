@@ -138,6 +138,7 @@ test("an area's map offers its ways into other overworld areas, at its age", () 
     map,
     to,
     at: [x, 0, 10],
+    floor: null,
   });
   const s = state({
     areas: [field(), hill, keep()],
@@ -156,4 +157,16 @@ test("an area's map offers its ways into other overworld areas, at its age", () 
   expect(on(0)).toEqual(["Fake Hill 90"]);
   expect(on(1)).toEqual([]);
   expect(exitsOn(s, WORLD)).toEqual([]);
+});
+
+test("a dungeon offers its way out on the floor it stands on", () => {
+  const s = state({
+    links: [
+      { map: "FakeKeep", to: "FakeField_Child", at: [5, 0, 5], floor: "1F" },
+    ],
+  });
+  const on = (floor: string) =>
+    exitsOn(s, { area: "FakeKeep", age: 0, floor }).map((e) => e.to.label);
+  expect(on("1F")).toEqual(["Fake Field"]);
+  expect(on("B1")).toEqual([]);
 });

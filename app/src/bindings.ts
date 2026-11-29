@@ -922,6 +922,8 @@ export type Link = {
 	to: string,
 	/**  x, y (up), z in m: the middle of its trigger boxes. */
 	at: [(number | null), (number | null), (number | null)],
+	/**  Its floor's label, in a map with floors. */
+	floor: string | null,
 };
 
 /**  Every Live tab event, to whichever page is listening. */
