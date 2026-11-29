@@ -112,7 +112,11 @@ impl Ctx {
     /// each open value's `ask` behind its own word, so the need is the same
     /// whichever value a seed picks. `None` with none open: the caller asks
     /// the seed's own value.
-    pub fn each_open<T: ValueEnum + Copy>(&self, id: &str, ask: impl Fn(T) -> Need) -> Option<Need> {
+    pub fn each_open<T: ValueEnum + Copy>(
+        &self,
+        id: &str,
+        ask: impl Fn(T) -> Need,
+    ) -> Option<Need> {
         let forms: Vec<Need> = (T::value_variants().iter().copied())
             .filter_map(|value| {
                 let word = value_word(id, &choice_id(value));
