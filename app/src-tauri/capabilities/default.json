@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window, the items pop out and the dev panel: core permissions, the open and save dialogs for picking paths, resizing the pop out to its grid, the dev panel's pin, closing a window once its view state is saved, opening https links in the browser, and installing an update then restarting on it. The app's own commands are open to all three.",
+  "description": "The main window, the items and map pop outs and the dev panel: core permissions, the open and save dialogs for picking paths, resizing the pop out to its grid, the dev panel's pin, closing a window once its view state is saved, opening https links in the browser, and installing an update then restarting on it. The app's own commands are open to all four.",
   "windows": [
     "main",
     "tracker",
+    "map",
     "dev"
   ],
   "permissions": [

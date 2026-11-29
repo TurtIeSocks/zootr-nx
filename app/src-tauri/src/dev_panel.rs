@@ -48,7 +48,7 @@ static ATTACHED: Mutex<Option<(Target, Arc<Dev>)>> = Mutex::new(None);
 
 /// The running game, through the picked target: the one attached before
 /// while it still answers a read, or a new attach.
-fn dev_game() -> anyhow::Result<Arc<Dev>> {
+pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
     let target = Config::load()?.target()?;
     let mut kept = ATTACHED.lock().unwrap();
     if let Some((was, dev)) = kept.as_ref()

@@ -63,6 +63,9 @@ function Lacks({ row, details, spots, start }: LacksProps) {
       <p className="mt-1 text-ink-muted">No item gets Link to it at this age</p>
     );
   if (row.status !== "out_of_logic" || !details) return null;
+  // Lacking all it needs, Needs already says it.
+  if (details.missing.length > 0 && sameTerms(details.missing, details.needs))
+    return null;
   if (details.missing.length > 0)
     return (
       <Terms
@@ -92,6 +95,10 @@ function Lacks({ row, details, spots, start }: LacksProps) {
   );
 }
 
+/** Whether `a` and `b` name the same terms, in the same order. */
+const sameTerms = (a: Term[], b: Term[]) =>
+  a.length === b.length && a.every((t, i) => t.text === b[i]?.text);
+
 /** Each item a term names, once, as a link to where it is. */
 function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
   const ids = [...new Set(terms.flatMap((t) => t.items))];
@@ -101,19 +108,41 @@ function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
     .flatMap((p, i) => (i === 0 ? [p] : [{ text: " · " }, p]));
 }
 
-/** The picked check at the tab's foot: its rule in words, what Link still
- * lacks, and with spoilers on what it holds and where each item it lacks
- * is. */
+/** The picked check at the tab's foot, as {@link CheckInfo} tells it. */
 export function CheckDetail() {
   const row = useChecks((s) => s.rows.find((r) => r.spot.hash === s.picked));
+  if (!row) return null;
+  return (
+    <section
+      aria-label="Check detail"
+      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
+    >
+      <CheckInfo row={row} onClose={() => useChecks.setPath("picked", null)} />
+    </section>
+  );
+}
+
+/** Props for {@link CheckInfo}. */
+interface CheckInfoProps {
+  row: Row;
+  /** Given, a close button in its heading calls it. */
+  onClose?: () => void;
+}
+
+/** A check: its rule in words, what Link still lacks, and with spoilers on
+ * what it holds and where each item it lacks is. A link to another check
+ * picks that one. */
+export function CheckInfo({ row, onClose }: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
   const [spoilers] = useUi.usePath("checks.spoilers");
   const details = useDetails(row);
-  if (!row) return null;
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
-  const label = statusLabel(row.checked ? "done" : row.status);
+  const lacking = row.status === "out_of_logic" ? details?.missing.length : 0;
+  const label = lacking
+    ? `Needs ${lacking} item${lacking === 1 ? "" : "s"}`
+    : statusLabel(row.checked ? "done" : row.status);
   const pick = (hash: string) => useChecks.setPath("picked", hash);
   const giver = (p: Named & { giver: Spot }) => (
     <button type="button" className={link} onClick={() => pick(p.giver.hash)}>
@@ -131,55 +160,65 @@ export function CheckDetail() {
       ? where(details.missing, spots, start)
       : [];
   return (
-    <section
-      aria-label="Check detail"
-      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
-    >
+    <>
       <div className="flex items-center gap-2 font-medium">
         <span>{nameOf(row)}</span>
         <AgeBadge age={row.age} />
         {label && <span className="text-ink-muted text-xs">{label}</span>}
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="ml-auto"
-          aria-label="Close check detail"
-          onClick={() => useChecks.setPath("picked", null)}
-        >
-          <X />
-        </Button>
+        {onClose && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            // Within the heading's line, so a card with it is the same
+            // height as one without.
+            className="-my-1.5 -mr-1 ml-auto size-6"
+            aria-label="Close check detail"
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        )}
       </div>
-      {details && details.needs.length > 0 ? (
-        <Terms
-          label="Needs"
-          terms={details.needs}
-          spots={spots}
-          start={start}
-        />
-      ) : (
-        <Needs
-          label="Needs"
-          parts={parts(
-            spot.need ?? "",
-            spot.need_items ?? [],
-            spots,
-            start,
-            spoilers,
-          )}
-          empty="no rule, logic has no location here"
-          giver={giver}
-        />
-      )}
-      <Lacks row={row} details={details} spots={spots} start={start} />
-      {found.length > 0 && (
-        <Needs label="Where" parts={found} empty={null} giver={giver} />
-      )}
-      {spoilers && (
+      {row.checked ? (
         <p className="mt-1 text-ink-muted">
-          <span className="text-ink-faint">Holds: </span>
+          <span className="text-ink-faint">Received: </span>
           <span className="font-medium text-ink">{itemOf(spot)}</span>
         </p>
+      ) : (
+        <>
+          {details && details.needs.length > 0 ? (
+            <Terms
+              label="Needs"
+              terms={details.needs}
+              spots={spots}
+              start={start}
+            />
+          ) : (
+            <Needs
+              label="Needs"
+              parts={parts(
+                spot.need ?? "",
+                spot.need_items ?? [],
+                spots,
+                start,
+                spoilers,
+              )}
+              empty="no rule, logic has no location here"
+              giver={giver}
+            />
+          )}
+          <Lacks row={row} details={details} spots={spots} start={start} />
+          {found.length > 0 && (
+            <Needs label="Where" parts={found} empty={null} giver={giver} />
+          )}
+          {spoilers && (
+            <p className="mt-1 text-ink-muted">
+              <span className="text-ink-faint">Holds: </span>
+              <span className="font-medium text-ink">{itemOf(spot)}</span>
+            </p>
+          )}
+        </>
       )}
-    </section>
+    </>
   );
 }

@@ -250,22 +250,9 @@ pub(super) fn unpacked(
     romfs: &Romfs,
     game: &Path,
     pattern: &str,
-    mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
+    f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    crate::game::each(game, pattern, |path, data| {
-        let data = romfs.dicts().decompress(&path, &data)?;
-        match Sarc::new(&data) {
-            Ok(sarc) => {
-                for file in sarc.files() {
-                    if let Some(name) = file.name() {
-                        f(&format!("{path}/{name}"), file.data(), true)?;
-                    }
-                }
-                Ok(())
-            }
-            Err(_) => f(&path, &data, false),
-        }
-    })
+    crate::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
 }
 
 pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {

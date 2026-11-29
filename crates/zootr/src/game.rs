@@ -381,6 +381,30 @@ pub fn each(
     each_where(path, |p| p.contains(pattern), f)
 }
 
+/// [`each_where`], opening archives: a SARC hands over each member as
+/// `ARCHIVE/MEMBER` with `true`, any other file itself with `false`.
+pub fn unpacked_where(
+    romfs: &Romfs,
+    path: &Path,
+    keep: impl Fn(&str) -> bool,
+    mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
+) -> Result<()> {
+    each_where(path, keep, |rel, data| {
+        let data = romfs.dicts().decompress(&rel, &data)?;
+        match roead::sarc::Sarc::new(&data) {
+            Ok(sarc) => {
+                for file in sarc.files() {
+                    if let Some(name) = file.name() {
+                        f(&format!("{rel}/{name}"), file.data(), true)?;
+                    }
+                }
+                Ok(())
+            }
+            Err(_) => f(&rel, &data, false),
+        }
+    })
+}
+
 /// [`each`] for the files whose path `keep` takes, so one walk of the
 /// `.nup` reads many named files.
 pub fn each_where(
