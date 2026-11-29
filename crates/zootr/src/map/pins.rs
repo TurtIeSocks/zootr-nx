@@ -350,7 +350,9 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        let links = super::super::links::links(&romfs, &floors(&romfs, game).unwrap()).unwrap();
+        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let links =
+            super::super::links::links(&romfs, &floors(&romfs, game).unwrap(), &regions).unwrap();
         let doors = doors(&links);
         // The Deku Tree's door stands in both ages' Kokiri Forest.
         use crate::known::map;

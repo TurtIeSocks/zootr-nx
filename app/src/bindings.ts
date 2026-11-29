@@ -807,6 +807,11 @@ export type Here = {
 	yaw: number | null,
 	/**  Whether he's a child: a dungeon's map is both ages'. */
 	child: boolean,
+	/**
+	 *  The area he stands in, where his map holds several (the field
+	 *  holds the ranch and the lake).
+	 */
+	area: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -926,6 +931,12 @@ export type Link = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its floor's label, in a map with floors. */
 	floor: string | null,
+	/**
+	 *  Where a map holds several areas (the field holds the ranch and the
+	 *  lake): the area it stands in, and the one it leads to.
+	 */
+	area: string | null,
+	to_area: string | null,
 };
 
 /**  Every Live tab event, to whichever page is listening. */

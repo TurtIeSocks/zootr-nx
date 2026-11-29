@@ -29,6 +29,7 @@ vi.mock("@/bindings", () => ({
           floor: "B1",
           yaw: 0,
           child: game.child,
+          area: null,
         },
       }),
     mapUnseen: () =>

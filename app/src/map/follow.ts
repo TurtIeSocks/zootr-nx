@@ -13,8 +13,8 @@ import {
 /** Link's age as a level's: 0 a child, 1 an adult. */
 export const ageOf = (here: Here): 0 | 1 => (here.child ? 0 : 1);
 
-/** Where Link is, as a level: his map's area (by his spot where areas share
- * a map), its age (his own where both ages share the map, as a dungeon's
+/** Where Link is, as a level: his map's area (the one he stands in where
+ * areas share a map, else by his spot in their pictures), its age (his own where both ages share the map, as a dungeon's
  * do), and his floor. Null when no area shows his map. */
 export function levelOf(state: MapState, here: Here): Level | null {
   const found = state.areas
@@ -28,7 +28,9 @@ export function levelOf(state: MapState, here: Here): Level | null {
     );
   const at = xz(here);
   const pick =
-    found.find(({ a }) => a.frame && inside(a.frame as Box, ...at)) ?? found[0];
+    found.find(({ a }) => a.name === here.area) ??
+    found.find(({ a }) => a.frame && inside(a.frame as Box, ...at)) ??
+    found[0];
   if (!pick) return null;
   return isDungeon(pick.a)
     ? {
