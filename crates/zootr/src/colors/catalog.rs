@@ -127,7 +127,7 @@ impl Write {
 
 // The four color params Link's and the gear's materials share, by name
 // hash. What each means is the shader's: base, shade, rim or shine, tip.
-const C0: u64 = 0x68e1_31e7_2bcd_91ad;
+const C0: u64 = ounce_formats::BASE_COLOR;
 const C1: u64 = 0xe647_277d_46e8_c1d8;
 const C2: u64 = 0x0187_464e_c654_1f6e;
 const C3: u64 = 0x9613_83b7_9667_f911;

@@ -11,9 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    ActorPack, AnimParam, Byml, Lod, ModelMaterial, Romfs, Vertex, attribute, bone_visibility,
-    lods, material_anim, materials, model_vertices, pack, positions, redraw, rename,
-    replace_mesh_like, set_material_param, shapes_of, skeleton, top_level, triangles, weights,
+    ActorPack, AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Romfs, Vertex, attribute,
+    bone_visibility, lods, material_anim, materials, model_vertices, pack, positions, redraw,
+    rename, replace_mesh_like, set_material_param, shapes_of, skeleton, top_level, triangles,
+    weights,
 };
 
 use crate::colors::{from_linear, to_linear};
@@ -392,11 +393,15 @@ struct Part {
     maps: BTreeMap<String, String>,
 }
 
-/// Each shape of model `data` but those on a bone in `hidden`.
+/// Each shape of model `data` but those on a bone in `hidden`, and but the
+/// see-through ones: a glass drawn solid hides what it holds (a heart
+/// piece's heart). A solid lining with a glass's bounds is part of that
+/// glass and goes too. An item that is all glass keeps it, drawn solid.
 fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
     let bones = skeleton(data)?;
     let mats = materials(data)?;
     let mut parts = Vec::new();
+    let mut glass = Vec::new();
     for shape in shapes_of(data)? {
         if bones
             .names
@@ -434,14 +439,35 @@ fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
         let maps = (material.textures.iter())
             .filter_map(|t| Some((kind_of(t)?.to_owned(), t.clone())))
             .collect();
-        parts.push(Part {
+        let part = Part {
             vertices,
             indices,
             material: shape.material,
             maps,
-        });
+        };
+        if material.see_through {
+            glass.push(part);
+        } else {
+            parts.push(part);
+        }
     }
-    Ok(parts)
+    let shells: Vec<_> = glass.iter().map(Part::bounds).collect();
+    parts.retain(|p| {
+        let b = p.bounds();
+        !shells.iter().any(|s| {
+            (0..3).all(|a| (s.0[a] - b.0[a]).abs() < SAME && (s.1[a] - b.1[a]).abs() < SAME)
+        })
+    });
+    Ok(if parts.is_empty() { glass } else { parts })
+}
+
+/// How near two bounds' corners are to be the same shell, in metres.
+const SAME: f32 = 0.005;
+
+impl Part {
+    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        bounds(&self.vertices.iter().map(|v| v.position).collect::<Vec<_>>())
+    }
 }
 
 fn bounds(points: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
@@ -464,7 +490,8 @@ struct Tiles {
     /// Each tile's maps, by kind: its material's.
     maps: Vec<BTreeMap<String, String>>,
     /// Each tile's color in linear light, where a variation sets its
-    /// material's: a blue rupee's blue.
+    /// material's (a blue rupee's blue), or where its material has no
+    /// albedo map, its own color (a heart piece's red).
     tints: Vec<Option<[f32; 3]>>,
     side: usize,
 }
@@ -486,13 +513,21 @@ impl Tiles {
                     .unwrap_or_default()
             })
             .collect();
-        let tints = (materials.iter())
-            .map(|&m| {
-                let name = &mats.get(m)?.name;
+        let tints = (materials.iter().zip(&maps))
+            .map(|(&m, maps): (&usize, &BTreeMap<String, String>)| {
+                let mat = mats.get(m)?;
                 let v = varied
                     .iter()
-                    .find(|v| &v.material == name && v.values[..3].iter().all(Option::is_some))?;
-                Some([0, 1, 2].map(|k| v.values[k].unwrap_or(1.0)))
+                    .find(|v| v.material == mat.name && v.values[..3].iter().all(Option::is_some));
+                match v {
+                    Some(v) => Some([0, 1, 2].map(|k| v.values[k].unwrap_or(1.0))),
+                    // No albedo map: the material's own color is all it has.
+                    None if !maps.contains_key(ALBEDO) => {
+                        let (_, c) = mat.params.iter().find(|(h, _)| *h == BASE_COLOR)?;
+                        Some([c[0], c[1], c[2]])
+                    }
+                    None => None,
+                }
             })
             .collect();
         let side = (1..).find(|s| s * s >= materials.len()).unwrap_or(1);
@@ -550,6 +585,7 @@ impl Tiles {
             for x in 0..w {
                 let (col, row) = (x * self.side / w, y * self.side / h);
                 let t = row * self.side + col;
+                let tint = self.tints.get(t).copied().flatten().filter(|_| tinted);
                 let mut px = match maps.get(t).and_then(Option::as_ref) {
                     Some(m) => {
                         let fx = (x * self.side) as f32 / w as f32 - col as f32;
@@ -559,9 +595,11 @@ impl Tiles {
                         let at = 4 * (sy * m.width + sx);
                         [m.rgba[at], m.rgba[at + 1], m.rgba[at + 2], m.rgba[at + 3]]
                     }
+                    // A color with no map is that color, not the blank's shade of it.
+                    None if tint.is_some() => [255, 255, 255, blank[3]],
                     None => blank,
                 };
-                if let Some(tint) = self.tints.get(t).copied().flatten().filter(|_| tinted) {
+                if let Some(tint) = tint {
                     let lin = to_linear([px[0], px[1], px[2]]);
                     let [r, g, b] = from_linear([0, 1, 2].map(|k| lin[k] * tint[k]));
                     px = [r, g, b, px[3]];
@@ -634,6 +672,24 @@ mod tests {
             .unwrap();
         let rgb: Vec<f32> = color.values[..3].iter().map(|v| v.unwrap()).collect();
         assert!(rgb[2] > 0.9 && rgb[0] < 0.1 && rgb[1] < 0.1, "{rgb:?}");
+    }
+
+    /// A heart piece's glass, outer (blended) and inner (its lining), is
+    /// left out, so its heart shows, painted its own red: it has no
+    /// albedo map.
+    #[test]
+    fn a_heart_piece_shows_its_red_heart_not_its_glass() {
+        let Some(romfs) = dev_dump() else { return };
+        let pack = ActorPack::load(&romfs, actor::OBJ_HEART_PIECE.get()).unwrap();
+        let data = romfs.read(&Shown::of(&pack).unwrap().model()).unwrap();
+        let mats = materials(&data).unwrap();
+        assert_eq!(mats.iter().filter(|m| m.see_through).count(), 1);
+        let parts = parts(&data, &BTreeSet::new()).unwrap();
+        assert_eq!(parts.len(), 2, "the heart and its frame");
+        assert!(parts.iter().all(|p| !mats[p.material].see_through));
+        let tiles = Tiles::new(&parts, &mats, &[]);
+        let red = |t: &[f32; 3]| t[0] > 0.9 && t[1] < 0.1 && t[2] < 0.1;
+        assert!(tiles.tints.iter().flatten().any(red), "{:?}", tiles.tints);
     }
 
     #[test]

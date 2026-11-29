@@ -67,7 +67,7 @@ pub(crate) const CLASS_LOOK: Look = Look {
 /// The spirit's glow colors, by their names' hashes: the flame's own, and
 /// the lighter one round it. The flame's is purple until a Poe's color
 /// animation sets it; a copy's is its class's.
-const GLOW: u64 = 0x68e1_31e7_2bcd_91ad;
+const GLOW: u64 = ounce_formats::BASE_COLOR;
 const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 
 /// The files [`CLASS_LOOK`] is made from, spelled out like
