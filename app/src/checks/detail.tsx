@@ -19,6 +19,7 @@ import {
   type Named,
   type Part,
   parts,
+  ruleInWords,
   whereOf,
 } from "@/play/spoiler/rows";
 import { useChecks } from "@/stores/checks";
@@ -196,13 +197,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
           ) : (
             <Needs
               label="Needs"
-              parts={parts(
-                spot.need ?? "",
-                spot.need_items ?? [],
-                spots,
-                start,
-                spoilers,
-              )}
+              parts={ruleInWords(spot, spots, start, spoilers)}
               empty="no rule, logic has no location here"
               giver={giver}
             />

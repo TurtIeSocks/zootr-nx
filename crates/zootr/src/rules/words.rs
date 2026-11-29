@@ -126,6 +126,83 @@ impl Words {
         }
     }
 
+    /// Compiled `needs`, each at its era, read back in words: wherever a
+    /// part is an ability word's rule, the word stands in its place, so
+    /// `Bomb Bag|…|Bombchus (20)` reads `Explosives`. Eras joined with `or`,
+    /// one that can never pass dropped. Returns the text and every item it
+    /// comes down to.
+    pub fn texts(&self, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
+        let mut items = BTreeSet::new();
+        let mut texts: Vec<(String, bool)> = Vec::new();
+        let settled: Vec<(Need, Era)> = (needs.iter())
+            .map(|(n, era)| (n.in_era(*era), *era))
+            .filter(|(n, _)| *n != Need::Never)
+            .collect();
+        for (need, era) in &settled {
+            need.items(&mut items);
+            let text = self.read(need, &self.forms(*era));
+            if !texts.contains(&text) {
+                texts.push(text);
+            }
+        }
+        let text = match texts.len() {
+            0 if !needs.is_empty() => "never".to_owned(),
+            1 => texts.remove(0).0,
+            _ => join(texts, " or ").0,
+        };
+        (text, items.into_iter().map(str::to_owned).collect())
+    }
+
+    /// Each ability word's rule settled at `era` and its label, the
+    /// widest first so a word folds before the words inside it. A word
+    /// naming another that settles the same gives way to it: a child's
+    /// `break-boulder` is just `explosives`.
+    fn forms(&self, era: Era) -> Vec<(Need, String)> {
+        let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
+            .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
+            .filter(|(_, n)| match n {
+                Need::All(_) | Need::Any(_) => true,
+                Need::Items { actors, .. } => actors.len() > 1,
+                _ => false,
+            })
+            .collect();
+        let inner = |w: &String, n: &Need| {
+            (direct(&self.book.abilities[w]).into_iter())
+                .any(|d| settled.iter().any(|(o, m)| *o == d && m == n))
+        };
+        let mut forms: Vec<(Need, String)> = (settled.iter())
+            .filter(|(w, n)| !inner(w, n))
+            .map(|(w, n)| (n.clone(), self.label(w)))
+            .collect();
+        forms.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
+        forms
+    }
+
+    /// `need` as text, each part matching a form read as its word, and
+    /// whether it's a group a bigger one brackets.
+    fn read(&self, need: &Need, forms: &[(Need, String)]) -> (String, bool) {
+        if let Some((_, label)) = forms.iter().find(|(f, _)| f == need) {
+            return (label.clone(), false);
+        }
+        let (mut rest, all) = match need {
+            Need::All(parts) => (parts.clone(), true),
+            Need::Any(parts) => (parts.clone(), false),
+            Need::Items { count: 1, .. } => (vec![need.clone()], false),
+            leaf => return (leaf.to_string(), false),
+        };
+        let words: Vec<(String, bool)> = (forms.iter())
+            .filter(|(form, _)| take(&mut rest, form, all))
+            .map(|(_, label)| (label.clone(), false))
+            .collect();
+        if words.is_empty() && rest.len() == 1 && rest[0] == *need {
+            return (need.to_string(), false);
+        }
+        let parts = words
+            .into_iter()
+            .chain(rest.iter().map(|p| self.read(p, forms)));
+        join(parts.collect(), if all { " and " } else { " or " })
+    }
+
     /// `expr` resolved and settled at `era`. A word the book can't resolve
     /// reads as never.
     fn need(&self, expr: &Expr, era: Era) -> Need {
@@ -208,6 +285,64 @@ impl Words {
     }
 }
 
+/// Takes `form`'s parts out of `parts`, an `and` group's when `all`,
+/// else an `or` group's, where they're all there. An `or` group's single
+/// items are one `Items` part, which gives up just the form's actors.
+/// Whether it took them.
+fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
+    let wanted: &[Need] = match (form, all) {
+        (Need::All(v), true) | (Need::Any(v), false) => v,
+        (Need::Items { count: 1, .. }, false) => std::slice::from_ref(form),
+        _ => return false,
+    };
+    let singles = |n: &Need| match n {
+        Need::Items { actors, count: 1 } if !all => Some(actors.clone()),
+        _ => None,
+    };
+    let pool = parts.iter().find_map(singles).unwrap_or_default();
+    let mut gone: Vec<String> = Vec::new();
+    for w in wanted {
+        match singles(w) {
+            Some(a) if a.iter().all(|x| pool.contains(x)) => gone.extend(a),
+            _ if parts.contains(w) => {}
+            _ => return false,
+        }
+    }
+    parts.retain(|p| singles(p).is_some() || !wanted.contains(p));
+    for p in parts.iter_mut() {
+        if let Need::Items { actors, count: 1 } = p
+            && !all
+        {
+            actors.retain(|x| !gone.contains(x));
+        }
+    }
+    parts.retain(|p| !matches!(p, Need::Items { actors, .. } if actors.is_empty()));
+    true
+}
+
+/// How many words and items a need names, to fold the widest first.
+fn width(need: &Need) -> usize {
+    match need {
+        Need::Items { actors, .. } => actors.len(),
+        Need::All(v) | Need::Any(v) => v.iter().map(width).sum(),
+        _ => 1,
+    }
+}
+
+/// Parts joined by `op`, a group among several bracketed.
+fn join(parts: Vec<(String, bool)>, op: &str) -> (String, bool) {
+    match parts.len() {
+        1 => parts.into_iter().next().unwrap_or_default(),
+        _ => {
+            let text = (parts.iter())
+                .map(|(t, group)| if *group { format!("({t})") } else { t.clone() })
+                .collect::<Vec<_>>()
+                .join(op);
+            (text, true)
+        }
+    }
+}
+
 /// The words `expr` names itself, not inside a nested group.
 fn direct(expr: &Expr) -> Vec<&String> {
     match expr {
@@ -242,6 +377,31 @@ fn title(words: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn items(actors: &[&str]) -> Need {
+        let actors = actors.iter().map(|a| (*a).to_owned()).collect();
+        Need::Items { actors, count: 1 }
+    }
+
+    #[test]
+    fn an_or_group_gives_up_a_words_items_and_keeps_the_rest() {
+        let form = Need::Any(vec![items(&["FakeBomb", "FakeChu"])]);
+        let mut parts = vec![items(&["FakeBomb", "FakeChu", "FakeHammer"])];
+        assert!(take(&mut parts, &form, false));
+        assert_eq!(parts, vec![items(&["FakeHammer"])]);
+        let mut short = vec![items(&["FakeBomb"])];
+        assert!(!take(&mut short, &form, false), "every item of the word");
+    }
+
+    #[test]
+    fn an_and_group_gives_up_a_words_parts_only_when_all_are_there() {
+        let (lens, magic) = (items(&["FakeLens"]), items(&["FakeMagic"]));
+        let form = Need::All(vec![lens.clone(), magic.clone()]);
+        let mut parts = vec![magic.clone(), items(&["FakeHammer"]), lens.clone()];
+        assert!(take(&mut parts, &form, true));
+        assert_eq!(parts, vec![items(&["FakeHammer"])]);
+        assert!(!take(&mut vec![lens], &form, true));
+    }
 
     #[test]
     fn a_word_title_cases_with_small_words_kept_small() {
