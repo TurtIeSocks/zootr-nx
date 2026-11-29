@@ -58,9 +58,10 @@ impl<'s> Counted<'s> {
         };
         for n in 0..seeds.len() {
             let seed = twin(n)?;
+            let modes = seed.dealt.new_game.key_modes();
             for raw in &seed.dealt.before {
                 let actor = names::same(raw);
-                let name = names::item(actor, false)?;
+                let name = names::dealt(actor, false, &modes)?;
                 let key = (name, junk_actor(raw), seed.trappable.contains(raw));
                 let row = (counted.counts.entry(key)).or_insert((vec![0; seeds.len()], actor));
                 ensure!(row.1 == actor, "{name} names two items");
@@ -109,9 +110,11 @@ impl<'s> Counted<'s> {
                 // A line's key level keeps its first id for the line's name.
                 let line = names::line(actor)?;
                 let plain = line.is_some_and(|(_, key)| key == *actor);
-                items.push(
-                    json!({ "id": ids.item_as(actor, plain), "name": name, "class": class(name) }),
-                );
+                let id = match names::ring_name(actor) == Some(name) {
+                    true => ids.ring(actor),
+                    false => ids.item_as(actor, plain),
+                };
+                items.push(json!({ "id": id, "name": name, "class": class(name) }));
                 if let Some((line, key)) = line {
                     keys.insert(line, key);
                 }

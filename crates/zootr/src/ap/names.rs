@@ -9,9 +9,13 @@ use ounce_formats::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
+use crate::keys::{self, FORTRESS_N, KeyMode, KeyModes};
 use crate::known::{Name, actor, flag, flow, item, map};
 use crate::progressive::{Level, Lines};
-use crate::{check_names, cows, gifts, goron_pot, ice_traps, pickups, places, scrubs, shops};
+use crate::settings::DungeonKeys;
+use crate::{
+    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, shops,
+};
 
 /// Each area by its folder.
 const AREAS: &[(&Name, &str)] = &[
@@ -249,20 +253,67 @@ pub fn same(actor: &str) -> &str {
         .map_or(actor, |(_, to)| to.get())
 }
 
-/// Each copy the hook credits (a dungeon's map or compass, a Fortress
-/// key), by its actor, named for its dungeon.
+/// Each copy the hook credits (a dungeon's map, compass, small key or
+/// boss key, a Fortress key), by its actor, named for its dungeon.
 static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
     let mut out = BTreeMap::new();
     for copy in crate::map_copies::copies() {
         let name = crate::map_copies::copy_name(&copy, |f| area(f).unwrap_or(f).to_owned());
         out.insert(copy, name.expect("a map copy names itself"));
     }
-    out.insert(
-        crate::key_tints::fortress(),
-        "Gerudo's Fortress Small Key".into(),
-    );
+    out.extend(key_copies(false).map(|(copy, _, name)| (copy, name)));
     out
 });
+
+/// Each ring copy's name where its keys come as a ring, by its actor, with
+/// its dungeon's number: one at a time it's a Small Key ([`COPIES`]). Each
+/// name has its own id, both giving the same actor.
+static RINGS: LazyLock<BTreeMap<String, (usize, String)>> = LazyLock::new(|| {
+    let differs = |(copy, _, name): &(String, usize, String)| COPIES.get(copy) != Some(name);
+    (key_copies(true).filter(differs))
+        .map(|(copy, n, name)| (copy, (n, name)))
+        .collect()
+});
+
+/// Each key copy with its dungeon's number and its name, with `rings` its
+/// ring copy as a ring, else as a single small key.
+fn key_copies(rings: bool) -> impl Iterator<Item = (String, usize, String)> {
+    let keys = match rings {
+        true => DungeonKeys::Rings,
+        false => DungeonKeys::Singles,
+    };
+    let modes = KeyModes::roll(keys, 0);
+    let fortress = match rings {
+        true => "Gerudo's Fortress Key Ring",
+        false => "Gerudo's Fortress Small Key",
+    };
+    let area = |f: &str| area(f).unwrap_or(f).to_owned();
+    key_tints::made(true, true, true)
+        .into_iter()
+        .map(move |(copy, _, n)| {
+            let name = match n {
+                // Its area isn't a folder.
+                FORTRESS_N => fortress.to_owned(),
+                _ => keys::copy_name(&copy, area, &modes).expect("a key copy names itself"),
+            };
+            (copy, n, name)
+        })
+}
+
+/// The name ring copy `actor` goes by where its keys come as a ring.
+pub fn ring_name(actor: &str) -> Option<&'static str> {
+    RINGS.get(actor).map(|(_, name)| name.as_str())
+}
+
+/// The item's name as a seed with `modes` deals it ([`item`]): a ring copy
+/// dealt as a ring goes by its ring's name.
+pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'static str> {
+    let actor = same(actor);
+    match RINGS.get(actor) {
+        Some((n, name)) if modes.mode(*n) == KeyMode::Rings => Ok(name),
+        _ => item(actor, progressive),
+    }
+}
 
 /// Every actor the world names: any of ours another slot's seed can hold.
 pub fn named() -> impl Iterator<Item = &'static str> {
@@ -575,6 +626,29 @@ mod tests {
         }
         let nuts = item(item::NUT_BAG_SMALL.get(), true).unwrap();
         assert_eq!(nuts, "Progressive Deku Nut Bag");
+    }
+
+    #[test]
+    fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
+        needs_names!();
+        let n = keys::dungeon_in(flag::FOREST_TEMPLE.get()).unwrap();
+        let (ring, boss) = (key_tints::ring(n), key_tints::boss(n));
+        let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
+        assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
+        assert_eq!(
+            dealt(&ring, DungeonKeys::Singles),
+            "Forest Temple Small Key"
+        );
+        assert_eq!(item(&ring, false).unwrap(), "Forest Temple Small Key");
+        // A boss key goes by one name either way.
+        assert_eq!(ring_name(&boss), None);
+        assert_eq!(dealt(&boss, DungeonKeys::Rings), "Forest Temple Boss Key");
+        let fortress = key_tints::fortress();
+        assert_eq!(
+            item(&fortress, false).unwrap(),
+            "Gerudo's Fortress Small Key"
+        );
+        assert_eq!(ring_name(&fortress), Some("Gerudo's Fortress Key Ring"));
     }
 
     #[test]

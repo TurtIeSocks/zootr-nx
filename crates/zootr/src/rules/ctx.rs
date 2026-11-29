@@ -3,12 +3,13 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
+use clap::ValueEnum;
 
 use super::Need;
 use crate::entrances::Doors;
 use crate::settings::{
     AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET,
-    SilverRupees, value_word,
+    SilverRupees, choice_id, value_word,
 };
 use crate::world::Era;
 
@@ -105,6 +106,27 @@ impl Ctx {
             Need::All(vec![self.setting(id), on]),
             Need::All(vec![self.setting(&value_word(id, "off")), off]),
         ]))
+    }
+
+    /// With choice `id` left open (only the Archipelago export opens any),
+    /// each open value's `ask` behind its own word, so the need is the same
+    /// whichever value a seed picks. `None` with none open: the caller asks
+    /// the seed's own value.
+    pub fn each_open<T: ValueEnum + Copy>(
+        &self,
+        id: &str,
+        ask: impl Fn(T) -> Need,
+    ) -> Option<Need> {
+        let forms: Vec<Need> = (T::value_variants().iter().copied())
+            .filter_map(|value| {
+                let word = value_word(id, &choice_id(value));
+                self.open.contains(&word).then(|| match ask(value) {
+                    Need::Always => Need::Setting(word),
+                    ask => Need::All(vec![Need::Setting(word), ask]),
+                })
+            })
+            .collect();
+        (!forms.is_empty()).then_some(Need::Any(forms))
     }
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.

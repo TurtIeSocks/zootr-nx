@@ -159,7 +159,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .collect();
     let golden = par_map(&cases, |&(n, s)| {
         let seed = Seed::build_in(&dump, s, &Default::default())?;
-        super::golden::case(n, s, &seed, &names, &ids, &item_ids)
+        super::golden::case(n, s, &seed, &ids, &item_ids)
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;
@@ -381,6 +381,7 @@ impl Ctx<'_> {
                         for form in [true, false] {
                             for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
                                 forbid.insert(names.item_in(actor, Some(form))?);
+                                forbid.extend(names::ring_name(actor));
                             }
                         }
                         forbids.entry(hash).or_insert(forbid).clone()
@@ -717,7 +718,8 @@ mod tests {
         }
         let mut want_pool: BTreeMap<String, u64> = BTreeMap::new();
         for a in &seed.dealt.pool {
-            let name = names::item(names::same(a), seed.dealt.new_game.progressive).unwrap();
+            let new_game = &seed.dealt.new_game;
+            let name = names::dealt(a, new_game.progressive, &new_game.key_modes()).unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
         }
         let held: Vec<&Value> = pool["rows"]
