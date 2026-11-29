@@ -408,7 +408,9 @@ mod tests {
     #[test]
     fn a_stop_between_tries_ends_the_fill_with_stopped() {
         let Some(romfs) = dev_dump() else { return };
-        let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        // On, nothing joins the pool, and the defaults hold no junk.
+        let magic = Settings::from([(crate::settings::MAGIC_WITH_FIRST_ITEM.into(), true.into())]);
+        let new_game = NewGame::from_settings(&magic, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();

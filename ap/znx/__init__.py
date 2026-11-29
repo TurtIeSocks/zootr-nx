@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from BaseClasses import Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
+from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
 from . import rules
@@ -38,8 +39,8 @@ PROGRESSIVE = "progressive-items"
 def dealt(rows) -> tuple[Counter, Counter]:
     """The items `rows` hold, each `added` one in place of the cheapest
     rupee left among the `junk` rows (a chest's, not a pot's), in row
-    order, one with none left left out; and those of them a trap may
-    take."""
+    order; and those of them a trap may take. One with no rupee left
+    refuses the seed, as the app's deal does."""
     counts, takeable, trappable = Counter(), Counter(), Counter()
     trappable_junk = set()
     added = []
@@ -55,14 +56,19 @@ def dealt(rows) -> tuple[Counter, Counter]:
             trappable[item] += count
             if row.get("junk"):
                 trappable_junk.add(item)
+    left = []
     for item in added:
         rupee = next((j for j in JUNK if takeable[j] > 0), None)
-        if rupee is not None:
-            takeable[rupee] -= 1
-            counts[rupee] -= 1
-            counts[item] += 1
-            if rupee in trappable_junk:
-                trappable[rupee] -= 1
+        if rupee is None:
+            left.append(item)
+            continue
+        takeable[rupee] -= 1
+        counts[rupee] -= 1
+        counts[item] += 1
+        if rupee in trappable_junk:
+            trappable[rupee] -= 1
+    if left:
+        raise OptionError(f"no junk rupee left in the pool for {', '.join(left)}: turn on Chests")
     return +counts, +trappable
 
 

@@ -6,6 +6,7 @@ from collections import Counter
 from itertools import product
 
 from BaseClasses import LocationProgressType
+from Options import OptionError
 from .. import dealt, rolled, traded, trapped
 from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD
 from ..options import ZnxOptions, attr, setting_values
@@ -176,13 +177,14 @@ class TestTradeOrder(unittest.TestCase):
         ]
         self.assertEqual(traded(rows), Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
-    def test_none_left_leaves_it_out(self) -> None:
+    def test_none_left_refuses_the_seed(self) -> None:
         rows = [
             {"item": JUNK[1], "count": 1, "junk": True},
             {"item": "Fake Bag", "count": 1, "added": True},
             {"item": "Fake Meter", "count": 1, "added": True},
         ]
-        self.assertEqual(traded(rows), Counter({"Fake Bag": 1}))
+        with self.assertRaisesRegex(OptionError, "for Fake Meter:"):
+            traded(rows)
 
 
 class TestProgressiveItemsOffDealsEachLevel(ZnxTestBase):
