@@ -20,7 +20,7 @@ vi.mock("@/bindings", () => ({
     mapHere: () =>
       Promise.resolve({
         status: "ok",
-        data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1" },
+        data: { map: "FakeKeep", at: [5, 0, 7], floor: "B1", yaw: 0 },
       }),
     checksDetails: () =>
       Promise.resolve({

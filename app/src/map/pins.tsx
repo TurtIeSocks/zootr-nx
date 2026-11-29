@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { CheckStatus, Row } from "@/bindings";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
+import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
@@ -55,29 +57,40 @@ interface LinkMarkProps {
   x: number;
   z: number;
   r: number;
+  /** Which way Link faces, in radians: toward `(sin, cos)` in `(x, z)`. */
+  yaw: number;
 }
 
-/** Where Link stands: a ring round a dot, apart from the checks' discs. */
-export function LinkMark({ x, z, r }: LinkMarkProps) {
+/** Where Link stands and which way he faces: the pause map's own arrow,
+ * or with game art off, an arrow drawn in the primary colour. */
+export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
+  const [art, setArt] = useState(true);
+  // The arrow points up, -z, and turns clockwise: π - yaw faces it along
+  // (sin yaw, cos yaw).
+  const turn = 180 - (yaw * 180) / Math.PI;
+  const size = r * 3;
+  const box = { x: x - size / 2, y: z - size / 2, width: size, height: size };
   return (
-    <g className="pointer-events-none">
+    <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
       <title>Link</title>
-      <circle
-        cx={x}
-        cy={z}
-        r={r}
-        fill="none"
-        stroke="var(--color-primary)"
-        strokeWidth={r * 0.35}
-      />
-      <circle
-        cx={x}
-        cy={z}
-        r={r * 0.45}
-        fill="var(--color-primary)"
-        stroke="var(--color-surface)"
-        strokeWidth={r * 0.15}
-      />
+      {art ? (
+        <>
+          <image href={schemeUrl("zootr-map", "link-shadow.png")} {...box} />
+          <image
+            href={schemeUrl("zootr-map", "link.png")}
+            {...box}
+            onError={() => setArt(false)}
+          />
+        </>
+      ) : (
+        <path
+          d={`M ${x} ${z - r} L ${x + r * 0.7} ${z + r * 0.7} L ${x} ${z + r * 0.35} L ${x - r * 0.7} ${z + r * 0.7} Z`}
+          fill="var(--color-primary)"
+          stroke="var(--color-surface)"
+          strokeWidth={r * 0.15}
+          strokeLinejoin="round"
+        />
+      )}
     </g>
   );
 }

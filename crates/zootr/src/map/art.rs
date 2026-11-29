@@ -21,13 +21,20 @@ const MENU: &str = "MapMenuInfo.game__ui__MapMenuInfo.";
 /// The archive holding the world map picture, and its name.
 const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
 pub const WORLD: &str = "MapTexWorldAll_00";
+/// The pause map's mark for Link (an arrow pointing up) and its shadow, in
+/// the world map's archive, each with the name the bake writes it as.
+const LINK_MARK: [(&str, &str); 2] = [
+    ("MapIconPlayer_01", "link"),
+    ("MapIconPlayerSh_00", "link-shadow"),
+];
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
 /// A dungeon floor's room mask, which the map doesn't draw (and whose
 /// R8G8 format isn't decoded).
 const ALPHA: &str = "_Alpha";
-/// What marks a cache folder whose pictures are all written.
-const DONE: &str = "done";
+/// What marks a cache folder whose pictures are all written. A new name
+/// each time the bake writes more, so an older folder bakes again.
+const DONE: &str = "done.2";
 
 /// A pause map's top-down camera: what it looks at on the ground and how
 /// much of the world its picture spans top to bottom, in m.
@@ -302,14 +309,14 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
         let world = path.contains(WORLD_ARCHIVE);
         // A picture's name becomes a file name, so it must be a plain one.
         let wanted = |n: &str| match world {
-            true => n == WORLD,
+            true => n == WORLD || LINK_MARK.iter().any(|(m, _)| *m == n),
             false => !n.starts_with(MINI) && !n.ends_with(ALPHA) && nup_format::safe(n),
         };
         for t in ounce_formats::textures_named(data, wanted)? {
-            fs::write(
-                dir.join(format!("{}.png", t.name)),
-                crate::sprites::png(&t)?,
-            )?;
+            let name = (LINK_MARK.iter())
+                .find(|(m, _)| *m == t.name)
+                .map_or(t.name.as_str(), |(_, file)| file);
+            fs::write(dir.join(format!("{name}.png")), crate::sprites::png(&t)?)?;
         }
         Ok(())
     })?;

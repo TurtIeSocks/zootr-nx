@@ -36,8 +36,8 @@ interface MapViewProps {
   extra?: React.ReactNode;
   /** Over the map's top right corner. */
   overlay?: React.ReactNode;
-  /** Where to draw Link, when the level shows him. */
-  link?: readonly [number, number] | null;
+  /** Where to draw Link and which way he faces, when the level shows him. */
+  link?: { x: number; z: number; yaw: number } | null;
   /** Follow is following: the map pans to keep Link in view. */
   following?: boolean;
   /** The map dragged or zoomed by hand. */
@@ -86,7 +86,7 @@ function Drawing({
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
   const { box, setBox, svg, handlers } = useZoom(whole, onMove);
-  const [lx, lz] = link ?? [];
+  const { x: lx, z: lz } = link ?? {};
   useEffect(() => {
     if (!following || lx === undefined || lz === undefined) return;
     setBox((b) =>
@@ -222,7 +222,12 @@ function Drawing({
           );
         })}
         {link && (
-          <LinkMark x={link[0]} z={link[1]} r={r * (area ? 0.8 : 1.2)} />
+          <LinkMark
+            x={link.x}
+            z={link.z}
+            yaw={link.yaw}
+            r={r * (area ? 0.8 : 1.2)}
+          />
         )}
       </svg>
     </div>

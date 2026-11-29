@@ -43,6 +43,7 @@ test("Link's spot picks between areas sharing a map", () => {
     map: "FakeField_Child",
     at: [x, 0, 10] as [number, number, number],
     floor: null,
+    yaw: 0,
   });
   expect(levelOf(s, here(10))?.area).toBe("FakeField");
   expect(levelOf(s, here(250))?.area).toBe("FakeLake");
@@ -82,6 +83,7 @@ test("Link is drawn at his spot on his level, and at his area on the world", () 
     map: "FakeKeep",
     at: [5, 0, 7] as [number, number, number],
     floor: "B1",
+    yaw: 0,
   };
   const keepAt = (age: 0 | 1, floor: string) => ({
     area: "FakeKeep",

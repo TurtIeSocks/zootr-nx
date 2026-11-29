@@ -35,6 +35,12 @@ const LOOKS = {
   },
 } as const;
 
+/** Where `level` draws Link's mark and which way it points, if at all. */
+function markOf(state: MapState, level: Level, here: Here) {
+  const at = linkOn(state, level, here);
+  return at && { x: at[0], z: at[1], yaw: here.yaw ?? 0 };
+}
+
 /** Follow over `state`, starting in `mode`: the level shown, where Link's
  * mark goes, and the Follow button. It asks where Link is while it's on,
  * following or not, so the mark keeps moving. */
@@ -71,7 +77,7 @@ export function useFollow(state: MapState | null, mode: Mode) {
     pick: (level: Level) => dispatch({ type: "pick", level }),
     /** The map dragged or zoomed by hand, which stops following. */
     moved: () => dispatch({ type: "moved" }),
-    link: on && state && here ? linkOn(state, view.level, here) : null,
+    link: on && state && here ? markOf(state, view.level, here) : null,
     /** An icon button for over the map, its state in its tooltip. */
     button: (
       <Tooltip>

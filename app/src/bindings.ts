@@ -798,6 +798,8 @@ export type Here = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  In a dungeon, the floor its map shows him on. */
 	floor: string | null,
+	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
+	yaw: number | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
