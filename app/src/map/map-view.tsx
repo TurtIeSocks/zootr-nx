@@ -12,7 +12,7 @@ import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
 import { GLASS } from "@/map/glass";
-import { LevelPicker } from "@/map/level-picker";
+import { AgePicker, FloorPicker } from "@/map/level-picker";
 import {
   areaOf,
   type Box,
@@ -29,6 +29,7 @@ import {
   xz,
 } from "@/map/levels";
 import { Badge, CheckPin, LinkMark } from "@/map/pins";
+import { useBack } from "@/map/use-back";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapView}. */
@@ -93,6 +94,12 @@ export function MapView({
   }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
   const area = areaOf(state, level);
+  const { age } = level;
+  const back = useMemo(
+    () => (area ? () => onLevel({ ...WORLD, age }) : undefined),
+    [area, age, onLevel],
+  );
+  useBack(back);
   const unseen = !!area && !!hidden?.has(area.name);
   const pictures = unseen ? [] : picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
@@ -232,26 +239,28 @@ export function MapView({
         </svg>
       )}
       <AreaSearch state={state} level={level} onLevel={onLevel} />
-      {area && (
-        <Corner className="top-2 left-2">
-          <Tip tip="World map" side="right">
-            <Button
-              size="icon-sm"
-              variant="secondary"
-              className="shadow-md"
-              aria-label="Back to the world map"
-              onClick={() => onLevel({ ...WORLD, age: level.age })}
-            >
-              <ArrowLeft />
-            </Button>
-          </Tip>
-        </Corner>
-      )}
-      {corner && <Corner className="top-2 right-2">{corner}</Corner>}
-      <Corner className="bottom-2 left-2">
-        <LevelPicker state={state} level={level} onLevel={onLevel} />
+      <Corner className="top-3 left-3">
+        <Tip tip="World map" side="right">
+          <Button
+            size="icon-sm"
+            variant="secondary"
+            className="shadow-md"
+            aria-label="Back to the world map"
+            disabled={!back}
+            onClick={back}
+          >
+            <ArrowLeft />
+          </Button>
+        </Tip>
       </Corner>
-      <Corner className="right-2 bottom-2">
+      {corner && <Corner className="top-3 right-3">{corner}</Corner>}
+      <Corner className="top-1/2 left-3 -translate-y-1/2">
+        <FloorPicker state={state} level={level} onLevel={onLevel} />
+      </Corner>
+      <Corner className="bottom-3 left-3">
+        <AgePicker state={state} level={level} onLevel={onLevel} />
+      </Corner>
+      <Corner className="right-3 bottom-3">
         {follow}
         {frame && (
           <>
@@ -284,7 +293,7 @@ export function MapView({
         <p
           className={cn(
             GLASS,
-            "absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-ink-muted text-xs",
+            "absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-ink-muted text-xs",
           )}
         >
           {note}

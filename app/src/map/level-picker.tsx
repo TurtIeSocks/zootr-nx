@@ -1,50 +1,53 @@
 import type { MapState } from "@/bindings";
 import { Segmented } from "@/components/ui/segmented";
-import { cn } from "@/lib/utils";
 import { GLASS } from "@/map/glass";
 import { areaOf, isDungeon, type Level } from "@/map/levels";
 
-const AGES = [
-  { id: "0", label: "Child" },
-  { id: "1", label: "Adult" },
-] as const;
-
-/** Props for {@link LevelPicker}. */
-interface LevelPickerProps {
+/** Props for {@link FloorPicker} and {@link AgePicker}. */
+interface PickerProps {
   state: MapState;
   level: Level;
   onLevel: (level: Level) => void;
 }
 
-/** A dungeon's floors, the highest on top, or an area's two ages, stacked
- * for the map's corner. Nothing where there's only one. */
-export function LevelPicker({ state, level, onLevel }: LevelPickerProps) {
+/** A dungeon's floors, the highest on top, as the game stacks them down
+ * its map's left side. Nothing for one floor, or outside a dungeon. */
+export function FloorPicker({ state, level, onLevel }: PickerProps) {
   const area = areaOf(state, level);
-  if (!area) return null;
-  if (isDungeon(area)) {
-    const floors = state.floors[area.pictures[0]] ?? [];
-    if (floors.length < 2) return null;
-    return (
-      <Segmented
-        vertical
-        aria-label="Floor"
-        className={GLASS}
-        options={[...floors]
-          .reverse()
-          .map((f) => ({ id: f.label, label: f.label }))}
-        value={level.floor ?? ""}
-        onValueChange={(floor) => onLevel({ ...level, floor })}
-      />
-    );
-  }
-  if (area.maps.some((m) => m === null)) return null;
+  const floors =
+    area && isDungeon(area) ? (state.floors[area.pictures[0]] ?? []) : [];
+  if (floors.length < 2) return null;
+  return (
+    <Segmented
+      vertical
+      aria-label="Floor"
+      className={GLASS}
+      options={[...floors]
+        .reverse()
+        .map((f) => ({ id: f.label, label: f.label }))}
+      value={level.floor ?? ""}
+      onValueChange={(floor) => onLevel({ ...level, floor })}
+    />
+  );
+}
+
+/** Child or adult: an area's map for that age. On the world or in a
+ * dungeon, whose map is both ages', the age the next area opens at. An
+ * age the area has no map for can't be picked. */
+export function AgePicker({ state, level, onLevel }: PickerProps) {
+  const area = areaOf(state, level);
+  const has = (age: 0 | 1) =>
+    !area || isDungeon(area) || area.maps[age] !== null;
   return (
     <Segmented
       vertical
       aria-label="Age"
-      className={cn(GLASS)}
-      options={AGES}
-      value={String(level.age) as "0" | "1"}
+      className={GLASS}
+      options={[
+        { id: "0", label: "Child", disabled: !has(0) },
+        { id: "1", label: "Adult", disabled: !has(1) },
+      ]}
+      value={String(level.age)}
       onValueChange={(age) => onLevel({ ...level, age: Number(age) as 0 | 1 })}
     />
   );

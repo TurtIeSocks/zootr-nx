@@ -150,8 +150,10 @@ test("the search opens an area, and the back arrow the world", async () => {
   );
   await screen.findByRole("img", { name: "World map" });
   expect(
-    screen.queryByRole("button", { name: "Back to the world map" }),
-  ).toBeNull();
+    screen
+      .getByRole("button", { name: "Back to the world map" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
 });
 
 test("a dungeon's floors stack highest first, and the buttons zoom", async () => {
@@ -171,4 +173,37 @@ test("a dungeon's floors stack highest first, and the buttons zoom", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
   expect(width()).toBeCloseTo(whole);
   screen.getByRole("button", { name: "Following" });
+});
+
+test("a back gesture goes back to the world map", async () => {
+  await open();
+  fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  fireEvent.mouseUp(window, { button: 3 });
+  await screen.findByRole("img", { name: "World map" });
+});
+
+test("ages show in a dungeon too, and an area's missing age can't be picked", async () => {
+  await open();
+  const ages = () => within(screen.getByRole("group", { name: "Age" }));
+  expect(
+    ages().getByRole("button", { name: "Adult" }).hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(
+    ages().getByRole("button", { name: "Adult" }).hasAttribute("disabled"),
+  ).toBe(false);
+});
+
+test("a place on the world map names itself in a tooltip", async () => {
+  await open();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.focus(screen.getByRole("button", { name: "Fake Field" }));
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Fake Field");
 });

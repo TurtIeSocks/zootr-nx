@@ -14,9 +14,8 @@ interface AreaSearchProps {
   onLevel: (level: Level) => void;
 }
 
-/** A frosted pill over the map's top that names the level shown. Hover
- * widens it, and a click or focus searches the areas: ↑↓ move, ↵ opens,
- * esc leaves. */
+/** A frosted pill over the map's top that names the level shown. A click
+ * or focus searches the areas: ↑↓ move, ↵ opens, esc leaves. */
 export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -45,11 +44,11 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const title = areaOf(state, level)?.label ?? "World map";
   const shown = open && found.length > 0;
   return (
-    <div className="absolute top-2 left-1/2 z-10 -translate-x-1/2">
+    <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2">
       <div
         className={cn(
           GLASS,
-          "flex h-8 w-52 items-center gap-2 rounded-full px-3 opacity-85 transition-[width,opacity] duration-300 ease-out focus-within:w-80 focus-within:opacity-100 hover:w-80 hover:opacity-100",
+          "flex h-8 w-[min(20rem,calc(100vw-8rem))] items-center gap-2 rounded-full px-3",
         )}
       >
         <Search className="size-4 shrink-0 text-ink-muted" />
@@ -90,7 +89,7 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
           aria-label="Areas"
           className={cn(
             GLASS,
-            "absolute top-10 left-1/2 flex max-h-72 w-80 -translate-x-1/2 flex-col overflow-auto rounded-lg p-1",
+            "absolute top-10 left-1/2 flex max-h-72 w-full -translate-x-1/2 flex-col overflow-auto rounded-lg p-1",
           )}
         >
           {found.map((a, i) => (

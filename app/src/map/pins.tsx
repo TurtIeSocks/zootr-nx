@@ -2,6 +2,11 @@ import { useState } from "react";
 import type { CheckStatus, Row } from "@/bindings";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { statusOf, tally } from "@/map/levels";
@@ -115,30 +120,34 @@ interface BadgeProps {
 export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
   const counts = tally(rows);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
-    <g
-      role="button"
-      tabIndex={0}
-      aria-label={label}
-      className={onOpen ? "cursor-pointer" : undefined}
-      onClick={onOpen}
-      onKeyDown={(e) => e.key === "Enter" && onOpen?.()}
-    >
-      <title>{label}</title>
-      <circle cx={x} cy={z} r={r} fill="var(--color-surface)" />
-      <Pie counts={counts} x={x} z={z} r={r} />
-      <circle cx={x} cy={z} r={r * 0.62} fill="var(--color-surface)" />
-      <text
-        x={x}
-        y={z}
-        fontSize={r * 0.9}
-        textAnchor="middle"
-        dominantBaseline="central"
-        className="fill-ink font-semibold"
-      >
-        {text}
-      </text>
-    </g>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element */}
+        <g
+          role="button"
+          tabIndex={0}
+          aria-label={label}
+          className={onOpen ? "cursor-pointer" : undefined}
+          onClick={onOpen}
+          onKeyDown={(e) => e.key === "Enter" && onOpen?.()}
+        >
+          <circle cx={x} cy={z} r={r} fill="var(--color-surface)" />
+          <Pie counts={counts} x={x} z={z} r={r} />
+          <circle cx={x} cy={z} r={r * 0.62} fill="var(--color-surface)" />
+          <text
+            x={x}
+            y={z}
+            fontSize={r * 0.9}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-ink font-semibold"
+          >
+            {text}
+          </text>
+        </g>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

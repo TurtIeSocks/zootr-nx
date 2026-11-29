@@ -82,7 +82,7 @@ export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
           </p>
         </Setting>
         <div className="flex items-center justify-between">
-          <Label>Link's arrow</Label>
+          <Label>Link's marker</Label>
           <ArrowColor />
         </div>
       </PopoverContent>

@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 export interface BaseOption {
   id: unknown;
   label: string;
+  /** This one option can't be picked. */
+  disabled?: boolean;
 }
 
 interface Props<T extends BaseOption>
@@ -91,7 +93,7 @@ export function Segmented<T extends BaseOption>({
           key={`${o.id}`}
           type="button"
           aria-pressed={o.id === value}
-          disabled={disabled}
+          disabled={disabled || o.disabled}
           onClick={() => onValueChange(o.id)}
           className={cn(
             "relative z-1 h-6.5 cursor-pointer whitespace-nowrap rounded-sm px-3 font-medium text-[12.5px] text-ink-muted transition-colors duration-(--duration-fast) ease-out enabled:hover:text-ink aria-pressed:text-ink disabled:cursor-not-allowed disabled:opacity-45",

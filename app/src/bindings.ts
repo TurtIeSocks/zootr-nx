@@ -1628,6 +1628,7 @@ export type Unseen = {
 	/**  Areas Link hasn't visited, by name. */
 	unvisited: string[],
 };
+
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
 export type View = {
