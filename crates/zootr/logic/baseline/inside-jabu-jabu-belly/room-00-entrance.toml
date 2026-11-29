@@ -6,7 +6,7 @@ name = "Entrance"
 to = 1
 needs = "flag:#2d748eb5"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
+why = "walk, 4 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
 
 [[flag]]
 hash = 0x2d748eb5

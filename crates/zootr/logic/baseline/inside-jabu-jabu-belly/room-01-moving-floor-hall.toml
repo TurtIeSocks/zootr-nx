@@ -6,7 +6,14 @@ name = "Moving Floor Hall"
 to = 0
 needs = "flag:#2d748eb5"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
+why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 shut until flag #2d748eb5"
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "walk across a gap 2.3 to 2.4 m the navmesh leaves out, with no collision under it to read"
+guess = true
 
 [[link]]
 to = 18

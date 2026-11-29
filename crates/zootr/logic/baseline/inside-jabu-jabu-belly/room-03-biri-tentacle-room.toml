@@ -12,7 +12,7 @@ why = "climb 4841497372516184711"
 to = 6
 needs = "always"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 5 edges"
 
 [[link]]
 to = 6

@@ -37,6 +37,8 @@ pub(super) struct Crossing<'k> {
     pub on: Vec<(u64, &'k Kind)>,
     pub crawl: bool,
     pub puzzle: Option<&'k SpotLink>,
+    /// Over floor the navmesh leaves out (a blind gap): a guess.
+    pub blind: bool,
 }
 
 impl Crossing<'_> {
@@ -154,9 +156,11 @@ impl<'k> TakenBy<'_, '_, 'k> {
             };
         };
         let (mut crawl, mut needs, mut guess, mut puzzles) = (false, vec![], false, vec![]);
+        let mut blind = false;
         for c in way {
             blocking.extend(c.on.iter().filter(|(_, k)| k.uses != ALWAYS).cloned());
             crawl |= c.crawl;
+            blind |= c.blind;
             if let Some(p) = c.puzzle {
                 needs.push(p.needs.clone());
                 guess |= p.guess;
@@ -171,11 +175,14 @@ impl<'k> TakenBy<'_, '_, 'k> {
         if crawl {
             why.push_str("; through a crawl: child");
         }
+        if blind {
+            why.push_str("; across a gap the navmesh leaves out, with no collision to read");
+        }
         for p in puzzles {
             why = format!("{why}; {p}");
         }
         Taken {
-            guess: guess || blocking.iter().any(|(_, k)| k.guess),
+            guess: guess || blind || blocking.iter().any(|(_, k)| k.guess),
             on: blocking,
             child: crawl,
             needs,
@@ -226,6 +233,7 @@ mod tests {
             on: (0..n).map(|i| (i as u64, &web)).collect(),
             crawl: false,
             puzzle: None,
+            blind: false,
         };
         // Main is part 1. Part 3 is behind one web by way of part 2, or two
         // webs straight.

@@ -30,6 +30,8 @@ pub(super) struct Seen<'k> {
     pub fall: f32,
     /// Whether it was seen once with neither end on terrain floor.
     pub firm: bool,
+    /// How many sightings crossed a gap with no collision under it.
+    pub floorless: usize,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
     /// The parts of its room it leaves from.
@@ -88,7 +90,12 @@ pub(super) fn link(
             .collect::<Vec<_>>()
             .join(", ")
     };
+    let blind = s.count > 0 && s.floorless == s.count;
     let mut why = match via {
+        rooms::Via::Walk if blind => format!(
+            "walk across a gap {} the navmesh leaves out, with no collision under it to read",
+            span("m")
+        ),
         rooms::Via::Walk => format!("walk, {} edges", s.count),
         rooms::Via::Drop if s.most > limits().drop() => format!("drop {} into water", span("m")),
         rooms::Via::Drop => format!("drop {}", span("m")),
@@ -107,7 +114,7 @@ pub(super) fn link(
         _ if s.by.is_empty() => via.word().to_owned(),
         _ => format!("{} {}", via.word(), by()),
     };
-    let mut guess = false;
+    let mut guess = blind;
     let mut needs: Vec<String> = vec![];
     if via == rooms::Via::Crawl {
         needs.push("child".to_owned());
@@ -161,6 +168,19 @@ pub(super) fn link(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_walk_seen_only_over_unknown_floor_is_a_guess() {
+        let at = ([0.0; 3], [3.5, 0.0, 0.0]);
+        let mut s = Seen::default();
+        s.add(3.5, None, at, false);
+        s.floorless = 1;
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        assert!(guess && why.contains("no collision"), "{why}");
+        s.add(0.0, None, at, false);
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
+    }
 
     #[test]
     fn a_link_seen_only_on_terrain_is_a_guess() {

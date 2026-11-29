@@ -2,6 +2,13 @@
 room = 9
 name = "Boomerang Room"
 
+[[link]]
+to = 7
+needs = "always"
+via = "walk"
+why = "walk across a gap 4.2 m the navmesh leaves out, with no collision under it to read"
+guess = true
+
 [[check]]
 hash = 5527401621172639818
 name = "Jabu-Jabu's Belly Boomerang Chest"

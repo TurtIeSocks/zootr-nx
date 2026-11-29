@@ -190,6 +190,8 @@ pub struct Graph<'a> {
     pub walls: &'a [Wall],
     /// The walls and floors Link sees, which a jump or a fall hits.
     pub solid: &'a [Wall],
+    /// Where placed pieces stand whose collision the dump lacks.
+    pub unread: &'a [Solid],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -226,6 +228,7 @@ impl<'a> Graph<'a> {
             solids: &[],
             walls: &[],
             solid: &[],
+            unread: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],

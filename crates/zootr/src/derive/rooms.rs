@@ -426,6 +426,7 @@ pub fn derive(
                 on: on(path.0, path.1),
                 crawl: via == rooms::Via::Crawl,
                 puzzle: None,
+                blind: false,
             })
         };
         let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
@@ -532,6 +533,29 @@ pub fn derive(
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
             crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
         }
+        // Gaps over floor the game data leaves out read as walks, each a
+        // guess until a live run walks it.
+        let mut floorless: HashMap<(u32, u32), usize> = HashMap::new();
+        for hop in graph.blind_gaps() {
+            let Hop {
+                from: a,
+                to: b,
+                leave: from,
+                land: to,
+            } = hop;
+            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            note(a, b, rooms::Via::Walk, width, None, (from, to), 0.0);
+            let blind = cross(a, b, (from, to), rooms::Via::Walk);
+            crossings.extend(blind.map(|c| hand::Crossing { blind: true, ..c }));
+            if let (Some(ra), Some(rb)) = (room[a], room[b]) {
+                *floorless.entry((ra, rb)).or_default() += 1;
+            }
+        }
+        for ((ra, rb), n) in floorless {
+            if let Some(s) = traced.seen.get_mut(&(ra, rb, rooms::Via::Walk)) {
+                s.floorless += n;
+            }
+        }
         // The confirmed links, where the arcs they replace were.
         for p in &here.links {
             let ((ra, pa), (rb, pb)) = (p.from, p.to);
@@ -542,6 +566,7 @@ pub fn derive(
                     on: vec![],
                     crawl: false,
                     puzzle: Some(p.link),
+                    blind: false,
                 });
                 continue;
             }

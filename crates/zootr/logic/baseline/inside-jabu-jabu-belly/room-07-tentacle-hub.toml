@@ -3,6 +3,13 @@ room = 7
 name = "Tentacle Hub"
 
 [[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "walk across a gap 2.3 to 4.8 m the navmesh leaves out, with no collision under it to read"
+guess = true
+
+[[link]]
 to = 8
 needs = "always"
 via = "walk"
@@ -13,6 +20,13 @@ to = 8
 needs = "always"
 via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 9
+needs = "always"
+via = "walk"
+why = "walk across a gap 2.5 to 3.3 m the navmesh leaves out, with no collision under it to read"
+guess = true
 
 [[link]]
 to = 10
