@@ -54,6 +54,9 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     ("MoveClimbWall", Sets::Platform, true),
     ("SpiralStaircase", Sets::Platform, true),
     ("WaterPlaneDynamic", Sets::Platform, true),
+    // Last, so a hidden switch keeps its own family. A fake wall or
+    // hole stays out of the floor, even when Link passes it lensless.
+    ("GlassTruth", Sets::Opens, false),
 ];
 
 /// Torches, lit by a stick carried from a burning one or by magic fire,
