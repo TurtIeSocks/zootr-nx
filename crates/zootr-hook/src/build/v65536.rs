@@ -123,6 +123,8 @@ pub const V65536: Build = Build {
         cave_end: 0x17a_fbe0,
         far: 0x17b_03c0,
         far_end: 0x17b_2d1c,
+        far2: 0x17b_3068,
+        far2_end: 0x17b_4124,
         table: 0x47e_8258,
         table_end: 0x47e_9000,
         bss_end: 0x4e2_a070,

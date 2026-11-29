@@ -306,6 +306,11 @@ pub struct Regions {
     /// Mac's game rewrites, which a cheat can't write over.
     pub far: u32,
     pub far_end: u32,
+    /// The second far room (link section `.far2`), what the first has no
+    /// room for, over more of the code only the recorder's dispatcher
+    /// reaches, and where it ends.
+    pub far2: u32,
+    pub far2_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -532,6 +537,8 @@ pub const V131072: Build = Build {
         cave_end: 0x17f_58e0,
         far: 0x17f_60c0,
         far_end: 0x17f_8a1c,
+        far2: 0x17f_8d68,
+        far2_end: 0x17f_9e24,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

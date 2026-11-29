@@ -5,7 +5,7 @@
 //! `Landed` Bool is set here, and the flow's gate gives its item. A seed
 //! without fishsanity writes no fish spots, so none matches.
 
-use super::{at, dev, func, hooked, main};
+use super::{at, dev, func, main, table};
 use crate::OFFSETS;
 
 /// A component's actor.
@@ -23,23 +23,41 @@ type Size = unsafe extern "C" fn(*const usize) -> i32;
 /// Only the game calls this, from the rewritten call site, with `fish`
 /// pointing at the landed fish's component.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
+#[unsafe(link_section = ".far2")]
 pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
     unsafe {
-        if let Some(placed) = placement(*fish) {
-            hooked(|main, table| {
-                let o = table.offsets;
-                let Some(gd) = dev::single(main, o.gamedata) else {
-                    return;
-                };
-                let mut spots = (0..table.spots).map_while(|i| dev::spot(main, o, gd, i));
-                if let Some(spot) = spots.find(|s| s.placed == placed) {
-                    dev::set_bool(main, o, gd, spot.flag, true);
-                }
-            });
-        }
+        land(*fish);
         let size: Size = func(main(), OFFSETS.funcs.fish_size);
         size(fish)
+    }
+}
+
+/// Set the `Landed` Bool of the spot whose placement `component`'s actor
+/// is. Plain loops, not iterator closures: those would land in the cave,
+/// which has no room.
+///
+/// # Safety
+/// `component` is null or a live component.
+#[unsafe(link_section = ".far2")]
+unsafe fn land(component: usize) {
+    unsafe {
+        let (Some(placed), Some((main, table))) = (placement(component), table()) else {
+            return;
+        };
+        let o = table.offsets;
+        let Some(gd) = dev::single(main, o.gamedata) else {
+            return;
+        };
+        let mut i = 0;
+        while i < table.spots {
+            match dev::spot(main, o, gd, i) {
+                Some(spot) if spot.placed == placed => {
+                    return dev::set_bool(main, o, gd, spot.flag, true);
+                }
+                Some(_) => i += 1,
+                None => return,
+            }
+        }
     }
 }
 
@@ -47,6 +65,7 @@ pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
 ///
 /// # Safety
 /// `component` is null or a live component.
+#[unsafe(link_section = ".far2")]
 unsafe fn placement(component: usize) -> Option<u64> {
     unsafe {
         let record = at(at(component, OWNER)?, PLACEMENT)?;

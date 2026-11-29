@@ -151,6 +151,9 @@ pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: usize, i: u32) -> Opti
 }
 
 /// Spot `i` of those the seed wrote to GameData.
+// Far: two hooks read spots, so it's no longer inlined, and neither the
+// cave nor the first far room has room for it.
+#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Spot> {
     let word = |w| unsafe { get_u64(main, o, gd, Spot::key(i, w)) };
     Some(Spot::from_words([word(0)?, word(1)?, word(2)?, word(3)?]))
