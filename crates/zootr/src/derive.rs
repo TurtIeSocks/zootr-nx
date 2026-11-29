@@ -56,6 +56,11 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     ("WaterPlaneDynamic", Sets::Platform, true),
 ];
 
+/// Torches, lit by a stick carried from a burning one or by magic fire,
+/// when their pack names no damage that lights them.
+const TORCHES: &[&str] = &["CandleStick", "CandleStand"];
+const LIGHT: &str = "sticks or fire";
+
 /// Every object kind placed in a dungeon, its boss room included.
 fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let in_dungeon = |node: &str| {
@@ -121,10 +126,14 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         }
         let said = tools.explain(&gyaml)?;
         let family = FAMILIES.iter().find(|(f, ..)| gyaml.contains(f));
-        let (uses, mut why, mut guess) = match said {
+        let (mut uses, mut why, mut guess) = match said {
             Some((rule, why, guess)) => (rule.unwrap_or_else(|| ALWAYS.into()), why, guess),
             None => (ALWAYS.into(), "no obstacle".into(), false),
         };
+        if uses == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
+            uses = LIGHT.into();
+            write!(why, "; a torch: {LIGHT}")?;
+        }
         let sets = match family {
             Some((frag, sets, family_guess)) => {
                 write!(why, "; name `{frag}`: {}", sets.word())?;
