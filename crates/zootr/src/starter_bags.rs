@@ -342,20 +342,31 @@ pub const JUNK: [&Name; 4] = [
 ];
 
 /// Put each of `added` in `pool` in place of the cheapest rupee it holds.
-/// One with no rupee left to take is left out. Returns each one put in,
-/// with the rupee it took.
-pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Vec<(&'a str, &'a str)> {
+/// Returns each one with the rupee it took, or refuses the seed when one
+/// finds no rupee left, naming it: left out, the item would never come.
+/// An empty pool trades nothing: plando placed every check (an
+/// Archipelago seed's world traded before it did).
+pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a str, &'a str)>> {
     let mut traded = Vec::new();
+    let mut left = Vec::new();
     for &item in added {
         let at = JUNK
             .iter()
             .find_map(|j| pool.iter().position(|i| *i == j.get()));
-        if let Some(at) = at {
-            traded.push((item, pool[at]));
-            pool[at] = item;
+        match at {
+            Some(at) => {
+                traded.push((item, pool[at]));
+                pool[at] = item;
+            }
+            None => left.push(crate::names::pretty(item)),
         }
     }
-    traded
+    ensure!(
+        left.is_empty() || pool.is_empty(),
+        "no junk rupee left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
+        left.join(", ")
+    );
+    Ok(traded)
 }
 
 #[cfg(test)]
@@ -487,13 +498,9 @@ mod tests {
         let mut pool = [red, "Item_A", green, green];
         let traded = swap_in(
             &mut pool,
-            &[
-                "Item_FakeBag",
-                "Item_FakeBag2",
-                "Item_FakeBag3",
-                "Item_FakeBag4",
-            ],
-        );
+            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
+        )
+        .unwrap();
         assert_eq!(
             pool,
             ["Item_FakeBag3", "Item_A", "Item_FakeBag", "Item_FakeBag2"]
@@ -506,5 +513,20 @@ mod tests {
                 ("Item_FakeBag3", red)
             ]
         );
+    }
+
+    #[test]
+    fn a_bag_with_no_rupee_left_refuses_the_seed() {
+        needs_names!();
+        let green = actor::T_BOX_RUPEE_GREEN.get();
+        let mut pool = [green, "Item_A"];
+        let err = swap_in(
+            &mut pool,
+            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("for Fake Bag2, Fake Bag3:"), "{err}");
+        assert_eq!(swap_in(&mut [], &["Item_FakeBag"]).unwrap(), []);
     }
 }

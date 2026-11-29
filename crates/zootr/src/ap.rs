@@ -178,11 +178,12 @@ pub fn exposed() -> Vec<String> {
 /// names every setting the app has, so one the app gains waits on a call
 /// here (a test holds it), and the app marks these as not in AP.
 pub const LEFT_OUT: &[(&str, Archipelago)] = &[
-    // Off with no other check kind on, the deal has no junk left for an
-    // added item (the Magic Meter, a mask, a bag) to take, so it drops out
-    // and Link can't reach Spirit, Shadow or Ganon's Castle. Waits on the
-    // deal giving such an item another way.
-    ("chests", Later(CHECK_KINDS)),
+    (
+        "chests",
+        Never(
+            "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
+        ),
+    ),
     ("shuffle-dungeon-entrances", Later(RULES)),
     // The world deals no silver rupees yet: they wait with the keys.
     ("silver-rupees", Later(KEYS)),
@@ -193,7 +194,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 ];
 
 /// The queue's stages, as the app names them.
-const CHECK_KINDS: &str = "check kinds";
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
 
@@ -436,9 +436,9 @@ mod tests {
     #[test]
     fn a_toggle_left_out_but_on_in_every_seed_is_forced() {
         let defs = crate::settings::schema();
-        use super::{CHECK_KINDS, Later, Never, OnUntil};
+        use super::{AlwaysOn, Later, Never};
         let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
-        assert_eq!(ap(crate::settings::CHESTS), OnUntil(CHECK_KINDS));
+        assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
         assert!(matches!(ap("shuffle-dungeon-entrances"), Later(_)));
     }

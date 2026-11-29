@@ -5,7 +5,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -23,7 +23,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -120,7 +120,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -231,7 +231,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -292,7 +292,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -338,7 +338,7 @@
         {
           "place": "kokiri-forest-child",
           "rule": {
-            "ref": 111
+            "ref": 110
           }
         }
       ],
@@ -360,7 +360,7 @@
               {
                 "all": [
                   {
-                    "ref": 180
+                    "ref": 178
                   },
                   {
                     "count": 1,
@@ -410,7 +410,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 190
+            "ref": 188
           }
         }
       ],
@@ -425,7 +425,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -477,16 +477,24 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "ref": 22
+            "all": [
+              {
+                "ref": 149
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Hookshot",
+                  "Longshot"
+                ]
+              }
+            ]
           }
         },
         {
           "place": "graveyard-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -562,7 +570,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -618,7 +626,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -695,13 +703,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 185
+            "ref": 183
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 173
+            "ref": 171
           }
         }
       ],
@@ -746,7 +754,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -799,7 +807,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -907,7 +915,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -975,7 +983,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 173
+            "ref": 171
           }
         }
       ],
@@ -1229,7 +1237,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -1262,7 +1272,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -1298,13 +1308,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -1410,7 +1420,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 185
+            "ref": 183
           }
         }
       ],
@@ -1428,7 +1438,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -1448,7 +1458,7 @@
           "rule": {
             "all": [
               {
-                "ref": 156
+                "ref": 154
               },
               {
                 "ref": 270
@@ -1464,7 +1474,7 @@
                 ]
               },
               {
-                "ref": 188
+                "ref": 186
               }
             ]
           }
@@ -1474,7 +1484,7 @@
           "rule": {
             "all": [
               {
-                "ref": 172
+                "ref": 170
               },
               {
                 "ref": 238
@@ -1483,7 +1493,7 @@
                 "ref": 53
               },
               {
-                "ref": 166
+                "ref": 164
               }
             ]
           }
@@ -1511,7 +1521,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 187
+            "ref": 185
           }
         }
       ],
@@ -1541,7 +1551,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 113
+            "ref": 112
           }
         }
       ],
@@ -1679,7 +1689,7 @@
               {
                 "all": [
                   {
-                    "ref": 172
+                    "ref": 170
                   },
                   {
                     "any": [
@@ -1721,13 +1731,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -1926,7 +1936,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2018,13 +2028,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2074,7 +2084,7 @@
               {
                 "all": [
                   {
-                    "ref": 156
+                    "ref": 154
                   },
                   {
                     "any": [
@@ -2082,7 +2092,7 @@
                         "ref": 61
                       },
                       {
-                        "ref": 128
+                        "ref": 126
                       },
                       {
                         "count": 1,
@@ -2092,7 +2102,7 @@
                         ]
                       },
                       {
-                        "ref": 125
+                        "ref": 123
                       },
                       {
                         "count": 1,
@@ -2120,15 +2130,15 @@
               {
                 "all": [
                   {
-                    "ref": 172
+                    "ref": 170
                   },
                   {
                     "any": [
                       {
-                        "ref": 128
+                        "ref": 126
                       },
                       {
-                        "ref": 125
+                        "ref": 123
                       },
                       {
                         "count": 1,
@@ -2181,13 +2191,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -2229,7 +2239,7 @@
                 ]
               },
               {
-                "ref": 128
+                "ref": 126
               },
               {
                 "count": 1,
@@ -2253,7 +2263,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -2283,7 +2293,7 @@
       "name": "KF Shop Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -2315,7 +2325,7 @@
                 ]
               },
               {
-                "ref": 137
+                "ref": 135
               }
             ]
           }
@@ -2360,7 +2370,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -2468,7 +2478,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -2522,7 +2532,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -2558,13 +2568,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2696,13 +2706,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2720,7 +2730,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2783,7 +2793,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -2863,13 +2873,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -2931,7 +2941,7 @@
           "rule": {
             "all": [
               {
-                "ref": 25
+                "ref": 24
               },
               {
                 "ref": 95
@@ -3187,7 +3197,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -3221,7 +3231,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -3291,7 +3301,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 203
+            "ref": 202
           }
         }
       ],
@@ -3309,11 +3319,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -3331,7 +3337,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 160
+            "ref": 158
           }
         }
       ],
@@ -3373,7 +3379,7 @@
       "name": "KF Shop Item 7",
       "unprovable": true,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -3415,13 +3421,13 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         },
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -3562,7 +3568,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 190
+            "ref": 188
           }
         }
       ],
@@ -3679,7 +3685,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -3869,7 +3875,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -4037,7 +4043,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 212
+            "ref": 211
           }
         }
       ],
@@ -4055,13 +4061,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4079,13 +4085,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -4175,7 +4181,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -4193,7 +4199,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 148
+            "ref": 146
           }
         }
       ],
@@ -4211,7 +4217,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4229,7 +4235,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -4247,13 +4253,13 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 161
+            "ref": 159
           }
         },
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 198
+            "ref": 197
           }
         }
       ],
@@ -4271,7 +4277,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -4289,7 +4295,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4327,7 +4333,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4379,13 +4385,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4474,7 +4480,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -4585,13 +4591,13 @@
         {
           "place": "desert-colossus-adult",
           "rule": {
-            "ref": 200
+            "ref": 199
           }
         },
         {
           "place": "desert-colossus-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -4640,10 +4646,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -4677,7 +4680,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 198
+            "ref": 197
           }
         }
       ],
@@ -4713,7 +4716,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -4769,13 +4772,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -4793,7 +4796,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 111
+            "ref": 110
           }
         }
       ],
@@ -4829,7 +4832,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 162
+            "ref": 160
           }
         }
       ],
@@ -4847,7 +4850,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 139
+            "ref": 137
           }
         }
       ],
@@ -4865,7 +4868,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -4922,7 +4925,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -4956,11 +4959,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -4978,7 +4977,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -5012,7 +5011,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -5108,7 +5107,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -5222,7 +5221,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -5258,7 +5257,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -5276,7 +5275,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -5302,7 +5301,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -5370,7 +5369,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -5627,7 +5626,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -5645,7 +5644,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 125
+            "ref": 123
           }
         }
       ],
@@ -5818,11 +5817,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -5903,7 +5898,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 163
+            "ref": 161
           }
         }
       ],
@@ -5939,7 +5934,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -6007,7 +6002,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -6025,13 +6020,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -6181,7 +6176,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 129
+            "ref": 127
           }
         }
       ],
@@ -6258,13 +6253,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -6274,7 +6269,7 @@
       "name": "GC Shop Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -6324,7 +6319,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -6376,7 +6371,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -6394,19 +6389,19 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         },
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -6476,7 +6471,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -6523,13 +6518,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -6563,7 +6558,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 164
+            "ref": 162
           }
         }
       ],
@@ -6656,7 +6651,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 103
+            "ref": 102
           }
         }
       ],
@@ -6816,7 +6811,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -6849,7 +6844,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -6884,13 +6881,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -6971,7 +6968,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -7000,13 +6997,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -7042,7 +7039,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -7060,7 +7057,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 211
+            "ref": 210
           }
         }
       ],
@@ -7078,7 +7075,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 118
+            "ref": 116
           }
         }
       ],
@@ -7096,7 +7093,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -7221,7 +7218,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -7259,13 +7256,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -7367,10 +7364,10 @@
                 ]
               },
               {
-                "ref": 144
+                "ref": 142
               },
               {
-                "ref": 30
+                "ref": 29
               }
             ]
           }
@@ -7387,7 +7384,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -7430,11 +7427,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -7452,13 +7445,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -7510,7 +7503,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -7528,7 +7521,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -7636,13 +7629,13 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 161
+            "ref": 159
           }
         },
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 198
+            "ref": 197
           }
         }
       ],
@@ -7660,7 +7653,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 31
+            "ref": 30
           }
         }
       ],
@@ -7742,7 +7735,7 @@
                     "ref": 44
                   },
                   {
-                    "ref": 29
+                    "ref": 28
                   }
                 ]
               }
@@ -7811,7 +7804,7 @@
         {
           "place": "water-temple-adult",
           "rule": {
-            "ref": 199
+            "ref": 198
           }
         }
       ],
@@ -7829,13 +7822,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -7887,7 +7880,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -7982,7 +7975,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8013,7 +8006,7 @@
           "rule": {
             "all": [
               {
-                "ref": 141
+                "ref": 139
               },
               {
                 "count": 1,
@@ -8203,13 +8196,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8361,7 +8354,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -8379,7 +8372,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 206
+            "ref": 205
           }
         }
       ],
@@ -8397,13 +8390,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8421,7 +8414,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 147
+            "ref": 145
           }
         }
       ],
@@ -8439,7 +8432,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 169
+            "ref": 167
           }
         }
       ],
@@ -8499,10 +8492,10 @@
                 ]
               },
               {
-                "ref": 127
+                "ref": 125
               },
               {
-                "ref": 35
+                "ref": 34
               }
             ]
           }
@@ -8535,7 +8528,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -8553,7 +8546,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -8571,7 +8564,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8621,7 +8614,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8641,10 +8634,10 @@
           "rule": {
             "all": [
               {
-                "ref": 28
+                "ref": 27
               },
               {
-                "ref": 137
+                "ref": 135
               },
               {
                 "ref": 225
@@ -8657,13 +8650,13 @@
           "rule": {
             "all": [
               {
-                "ref": 28
+                "ref": 27
               },
               {
-                "ref": 128
+                "ref": 126
               },
               {
-                "ref": 158
+                "ref": 156
               }
             ]
           }
@@ -8683,7 +8676,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -8861,7 +8854,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -8878,7 +8871,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -8895,7 +8890,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -8913,13 +8908,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -8937,7 +8932,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -9009,7 +9004,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 211
+            "ref": 210
           }
         }
       ],
@@ -9027,7 +9022,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 134
+            "ref": 132
           }
         }
       ],
@@ -9045,7 +9040,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9063,7 +9058,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9214,7 +9209,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -9232,7 +9227,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9313,13 +9308,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9355,7 +9350,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9409,7 +9404,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 129
+            "ref": 127
           }
         }
       ],
@@ -9427,7 +9422,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 25
+            "ref": 24
           }
         }
       ],
@@ -9442,7 +9437,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -9522,7 +9517,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 111
+            "ref": 110
           }
         }
       ],
@@ -9578,7 +9573,7 @@
         {
           "place": "bottom-of-the-well-child",
           "rule": {
-            "ref": 35
+            "ref": 34
           }
         }
       ],
@@ -9593,7 +9588,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -9611,13 +9606,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -9635,7 +9630,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9652,7 +9647,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -9669,7 +9666,7 @@
         {
           "place": "jabu-jabu-child",
           "rule": {
-            "ref": 149
+            "ref": 147
           }
         }
       ],
@@ -9715,7 +9712,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 197
+            "ref": 196
           }
         }
       ],
@@ -9749,7 +9746,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -9767,7 +9764,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9824,7 +9821,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -9996,13 +9993,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -10020,7 +10017,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -10053,7 +10050,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 25
+            "ref": 24
           }
         }
       ],
@@ -10089,7 +10086,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -10149,7 +10146,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 110
+            "ref": 109
           }
         }
       ],
@@ -10164,7 +10161,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -10182,7 +10179,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -10244,7 +10241,7 @@
       "name": "Market Bazaar Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -10252,7 +10249,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -10321,7 +10318,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -10404,7 +10403,20 @@
       "at": [
         {
           "place": "king-dodongo-room-child",
-          "rule": true
+          "rule": {
+            "all": [
+              {
+                "count": 1,
+                "items": [
+                  "Big Bomb Bag",
+                  "Bomb Bag"
+                ]
+              },
+              {
+                "ref": 61
+              }
+            ]
+          }
         }
       ],
       "forbid": [],
@@ -10524,7 +10536,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -10576,13 +10588,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -10599,7 +10611,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -10723,7 +10737,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 162
+            "ref": 160
           }
         }
       ],
@@ -10821,7 +10835,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -10841,10 +10855,10 @@
           "rule": {
             "all": [
               {
-                "ref": 28
+                "ref": 27
               },
               {
-                "ref": 137
+                "ref": 135
               }
             ]
           }
@@ -10854,10 +10868,10 @@
           "rule": {
             "all": [
               {
-                "ref": 28
+                "ref": 27
               },
               {
-                "ref": 128
+                "ref": 126
               }
             ]
           }
@@ -10895,7 +10909,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -10949,7 +10963,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 212
+            "ref": 211
           }
         }
       ],
@@ -11019,13 +11033,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -11061,7 +11075,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -11097,7 +11111,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -11331,7 +11345,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -11643,7 +11657,7 @@
                 "ref": 60
               },
               {
-                "ref": 118
+                "ref": 116
               }
             ]
           }
@@ -11663,7 +11677,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -11681,13 +11695,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -11731,7 +11745,7 @@
       "name": "Market Potion Shop Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -11770,7 +11784,7 @@
                 ]
               },
               {
-                "ref": 144
+                "ref": 142
               },
               {
                 "ref": 244
@@ -11890,7 +11904,7 @@
           "rule": {
             "all": [
               {
-                "ref": 125
+                "ref": 123
               },
               {
                 "ref": 271
@@ -11931,7 +11945,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -11967,7 +11981,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -12003,7 +12017,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 130
+            "ref": 128
           }
         }
       ],
@@ -12021,7 +12035,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -12055,7 +12069,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -12081,7 +12095,7 @@
                 ]
               },
               {
-                "ref": 206
+                "ref": 205
               }
             ]
           }
@@ -12231,7 +12245,7 @@
                 ]
               },
               {
-                "ref": 163
+                "ref": 161
               }
             ]
           }
@@ -12267,7 +12281,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -12301,10 +12315,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -12408,11 +12419,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -12446,7 +12453,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -12722,7 +12729,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 109
+            "ref": 108
           }
         }
       ],
@@ -12748,7 +12755,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -12788,15 +12795,15 @@
               {
                 "all": [
                   {
-                    "ref": 156
+                    "ref": 154
                   },
                   {
-                    "ref": 188
+                    "ref": 186
                   }
                 ]
               },
               {
-                "ref": 111
+                "ref": 110
               }
             ]
           }
@@ -12806,7 +12813,7 @@
           "rule": {
             "all": [
               {
-                "ref": 172
+                "ref": 170
               },
               {
                 "count": 1,
@@ -12911,7 +12918,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -12929,7 +12936,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -13011,7 +13018,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 107
+            "ref": 106
           }
         }
       ],
@@ -13074,7 +13081,7 @@
                 ]
               },
               {
-                "ref": 35
+                "ref": 34
               }
             ]
           }
@@ -13130,7 +13137,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -13159,7 +13166,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -13195,7 +13202,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -13232,7 +13239,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -13320,7 +13327,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -13359,7 +13366,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -13376,7 +13383,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -13395,7 +13404,7 @@
           "rule": {
             "all": [
               {
-                "ref": 156
+                "ref": 154
               },
               {
                 "ref": 270
@@ -13404,7 +13413,7 @@
                 "ref": 238
               },
               {
-                "ref": 188
+                "ref": 186
               }
             ]
           }
@@ -13414,13 +13423,13 @@
           "rule": {
             "all": [
               {
-                "ref": 172
+                "ref": 170
               },
               {
                 "ref": 238
               },
               {
-                "ref": 166
+                "ref": 164
               }
             ]
           }
@@ -13455,7 +13464,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -13535,7 +13544,7 @@
                 ]
               },
               {
-                "ref": 144
+                "ref": 142
               }
             ]
           }
@@ -13581,7 +13590,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 29
+            "ref": 28
           }
         }
       ],
@@ -13599,7 +13608,7 @@
         {
           "place": "market-adult",
           "rule": {
-            "ref": 112
+            "ref": 111
           }
         }
       ],
@@ -13664,7 +13673,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 110
+            "ref": 109
           }
         }
       ],
@@ -13713,7 +13722,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -13731,7 +13740,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -13767,7 +13776,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -13803,7 +13812,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 115
+            "ref": 114
           }
         }
       ],
@@ -13839,7 +13848,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 163
+            "ref": 161
           }
         }
       ],
@@ -13868,10 +13877,10 @@
                     ]
                   },
                   {
-                    "ref": 30
+                    "ref": 29
                   },
                   {
-                    "ref": 26
+                    "ref": 25
                   }
                 ]
               },
@@ -13900,7 +13909,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 116
+            "ref": 216
           }
         }
       ],
@@ -14023,7 +14032,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -14095,7 +14104,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -14131,13 +14140,13 @@
         {
           "place": "dodongos-cavern-child",
           "rule": {
-            "ref": 156
+            "ref": 154
           }
         },
         {
           "place": "dodongos-cavern-adult",
           "rule": {
-            "ref": 172
+            "ref": 170
           }
         }
       ],
@@ -14216,11 +14225,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -14278,7 +14283,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -14328,7 +14333,7 @@
                 ]
               },
               {
-                "ref": 137
+                "ref": 135
               }
             ]
           }
@@ -14348,7 +14353,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -14410,7 +14415,7 @@
         {
           "place": "dodongos-cavern-adult",
           "rule": {
-            "ref": 172
+            "ref": 170
           }
         }
       ],
@@ -14489,7 +14494,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 201
+            "ref": 200
           }
         }
       ],
@@ -14523,7 +14528,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -14541,7 +14546,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 135
+            "ref": 133
           }
         }
       ],
@@ -14631,7 +14636,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -14649,7 +14654,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -14667,7 +14672,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 115
+            "ref": 114
           }
         }
       ],
@@ -14702,7 +14707,9 @@
       "at": [
         {
           "place": "graveyard-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -14790,13 +14797,13 @@
                         ]
                       },
                       {
-                        "ref": 128
+                        "ref": 126
                       },
                       {
-                        "ref": 127
+                        "ref": 125
                       },
                       {
-                        "ref": 176
+                        "ref": 174
                       },
                       {
                         "count": 1,
@@ -14869,13 +14876,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -14890,7 +14897,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -14910,7 +14917,7 @@
           "rule": {
             "all": [
               {
-                "ref": 136
+                "ref": 134
               },
               {
                 "ref": 85
@@ -14938,7 +14945,7 @@
       "name": "Market Potion Shop Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -15039,7 +15046,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -15057,7 +15064,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -15093,7 +15100,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15202,7 +15209,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15220,11 +15227,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -15260,7 +15263,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15332,7 +15335,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 130
+            "ref": 128
           }
         }
       ],
@@ -15394,7 +15397,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -15462,7 +15465,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15496,13 +15499,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -15520,13 +15523,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15596,13 +15599,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -15620,7 +15623,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 161
+            "ref": 159
           }
         },
         {
@@ -15628,7 +15631,7 @@
           "rule": {
             "all": [
               {
-                "ref": 128
+                "ref": 126
               },
               {
                 "ref": 61
@@ -15648,7 +15651,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -15748,10 +15751,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -15769,7 +15769,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 197
+            "ref": 196
           }
         }
       ],
@@ -15813,7 +15813,7 @@
       "name": "ZD Shop Item 7",
       "unprovable": true,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -15908,7 +15908,7 @@
         {
           "place": "graveyard-child",
           "rule": {
-            "ref": 35
+            "ref": 34
           }
         }
       ],
@@ -15944,7 +15944,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -16113,7 +16113,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -16216,7 +16216,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 106
+            "ref": 105
           }
         }
       ],
@@ -16252,7 +16252,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -16270,7 +16270,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 151
+            "ref": 149
           }
         }
       ],
@@ -16306,7 +16306,7 @@
         {
           "place": "volvagia-room-adult",
           "rule": {
-            "ref": 122
+            "ref": 120
           }
         }
       ],
@@ -16362,10 +16362,10 @@
           "rule": {
             "all": [
               {
-                "ref": 149
+                "ref": 147
               },
               {
-                "ref": 111
+                "ref": 110
               }
             ]
           }
@@ -16439,7 +16439,7 @@
           "rule": {
             "all": [
               {
-                "ref": 102
+                "ref": 195
               },
               {
                 "count": 1,
@@ -16454,10 +16454,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -16475,13 +16472,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -16491,7 +16488,7 @@
       "name": "GC Shop Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -16541,7 +16538,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -16581,7 +16578,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -16679,13 +16676,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -16721,7 +16718,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -16755,7 +16752,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -16807,7 +16804,7 @@
       "name": "ZD Shop Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -16868,7 +16865,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -16984,7 +16981,7 @@
         {
           "place": "place-b13887e8-child",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -17042,13 +17039,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -17063,7 +17060,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -17182,13 +17179,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -17299,7 +17296,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 115
+            "ref": 114
           }
         }
       ],
@@ -17350,13 +17347,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -17374,7 +17371,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -17430,7 +17427,7 @@
         {
           "place": "desert-colossus-adult",
           "rule": {
-            "ref": 177
+            "ref": 175
           }
         }
       ],
@@ -17520,7 +17517,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 214
+            "ref": 213
           }
         }
       ],
@@ -17555,7 +17552,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -17635,7 +17634,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 206
+            "ref": 205
           }
         }
       ],
@@ -17659,7 +17658,7 @@
                   {
                     "all": [
                       {
-                        "ref": 128
+                        "ref": 126
                       },
                       {
                         "count": 1,
@@ -17736,7 +17735,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -17806,7 +17805,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 163
+            "ref": 161
           }
         }
       ],
@@ -17824,7 +17823,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -17905,7 +17904,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -17923,7 +17922,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -17991,7 +17990,7 @@
                     ]
                   },
                   {
-                    "ref": 24
+                    "ref": 23
                   },
                   {
                     "setting": "gerudo-fortress=freed"
@@ -18076,7 +18075,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -18110,13 +18109,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -18322,7 +18321,7 @@
                     ]
                   },
                   {
-                    "ref": 35
+                    "ref": 34
                   }
                 ]
               }
@@ -18380,7 +18379,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -18398,7 +18397,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -18436,7 +18435,7 @@
           "rule": {
             "all": [
               {
-                "ref": 25
+                "ref": 24
               },
               {
                 "count": 1,
@@ -18686,7 +18685,7 @@
       "name": "Kak Bazaar Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -18737,7 +18736,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -18790,7 +18791,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -18908,7 +18909,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 151
+            "ref": 149
           }
         }
       ],
@@ -19008,7 +19009,7 @@
                           {
                             "all": [
                               {
-                                "ref": 30
+                                "ref": 29
                               },
                               {
                                 "count": 1,
@@ -19079,13 +19080,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -19246,13 +19247,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -19304,7 +19305,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -19340,7 +19341,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -19358,7 +19359,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 116
+            "ref": 216
           }
         }
       ],
@@ -19376,7 +19377,7 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -19394,7 +19395,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -19412,7 +19413,22 @@
         {
           "place": "desert-colossus-adult",
           "rule": {
-            "ref": 22
+            "all": [
+              {
+                "count": 1,
+                "items": [
+                  "Hookshot",
+                  "Longshot"
+                ]
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Hookshot",
+                  "Longshot"
+                ]
+              }
+            ]
           }
         }
       ],
@@ -19448,7 +19464,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -19466,7 +19482,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -19583,7 +19599,7 @@
         {
           "place": "jabu-jabu-child",
           "rule": {
-            "ref": 171
+            "ref": 169
           }
         }
       ],
@@ -19617,7 +19633,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -19664,7 +19680,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 28
+            "ref": 27
           }
         }
       ],
@@ -19743,7 +19759,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -19851,13 +19869,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -19993,7 +20011,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -20092,7 +20110,7 @@
         {
           "place": "jabu-jabu-child",
           "rule": {
-            "ref": 171
+            "ref": 169
           }
         }
       ],
@@ -20144,7 +20162,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 168
+            "ref": 166
           }
         }
       ],
@@ -20162,7 +20180,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -20186,7 +20204,7 @@
                   {
                     "all": [
                       {
-                        "ref": 35
+                        "ref": 34
                       },
                       {
                         "count": 1,
@@ -20268,7 +20286,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -20381,13 +20399,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -20444,7 +20462,7 @@
       "name": "Kak Potion Shop Item 2",
       "unprovable": false,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -20468,7 +20486,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -20486,7 +20504,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -20508,7 +20526,7 @@
               {
                 "all": [
                   {
-                    "ref": 35
+                    "ref": 34
                   },
                   {
                     "count": 1,
@@ -20518,7 +20536,7 @@
                     ]
                   },
                   {
-                    "ref": 128
+                    "ref": 126
                   }
                 ]
               },
@@ -20540,7 +20558,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 190
+            "ref": 188
           }
         }
       ],
@@ -20555,7 +20573,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 212
+            "ref": 211
           }
         }
       ],
@@ -20573,7 +20591,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -20593,13 +20611,13 @@
           "rule": {
             "all": [
               {
-                "ref": 195
+                "ref": 193
               },
               {
-                "ref": 35
+                "ref": 34
               },
               {
-                "ref": 127
+                "ref": 125
               }
             ]
           }
@@ -20634,7 +20652,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -20703,7 +20721,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -20721,7 +20739,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -21037,7 +21055,7 @@
                     ]
                   },
                   {
-                    "ref": 128
+                    "ref": 126
                   },
                   {
                     "any": [
@@ -21068,7 +21086,7 @@
                 ]
               },
               {
-                "ref": 121
+                "ref": 119
               }
             ]
           }
@@ -21085,7 +21103,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -21175,7 +21193,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -21232,7 +21250,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -21250,7 +21268,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -21318,7 +21336,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -21336,7 +21354,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -21356,7 +21374,7 @@
           "rule": {
             "all": [
               {
-                "ref": 156
+                "ref": 154
               },
               {
                 "ref": 270
@@ -21372,7 +21390,7 @@
           "rule": {
             "all": [
               {
-                "ref": 172
+                "ref": 170
               },
               {
                 "ref": 238
@@ -21482,7 +21500,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -21590,7 +21608,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -21608,7 +21626,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -21637,7 +21655,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -21673,7 +21691,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -21732,7 +21750,7 @@
       "name": "Market Bombchu Shop Item 2",
       "unprovable": true,
       "when": {
-        "ref": 105
+        "ref": 104
       }
     },
     {
@@ -21776,13 +21794,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -21974,7 +21992,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 201
+            "ref": 200
           }
         }
       ],
@@ -22010,7 +22028,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -22044,13 +22062,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22084,7 +22102,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22102,7 +22120,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -22120,7 +22138,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -22138,7 +22156,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22252,7 +22270,7 @@
               {
                 "all": [
                   {
-                    "ref": 155
+                    "ref": 153
                   },
                   {
                     "count": 1,
@@ -22264,7 +22282,7 @@
                 ]
               },
               {
-                "ref": 120
+                "ref": 118
               }
             ]
           }
@@ -22284,7 +22302,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22337,13 +22355,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22397,7 +22415,7 @@
         {
           "place": "place-0aa7c24a-child",
           "rule": {
-            "ref": 215
+            "ref": 214
           }
         },
         {
@@ -22457,7 +22475,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 113
+            "ref": 112
           }
         }
       ],
@@ -22472,7 +22490,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 206
+            "ref": 205
           }
         }
       ],
@@ -22508,7 +22526,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 109
+            "ref": 108
           }
         }
       ],
@@ -22530,7 +22548,7 @@
               {
                 "all": [
                   {
-                    "ref": 135
+                    "ref": 133
                   },
                   {
                     "count": 1,
@@ -22549,7 +22567,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 134
+            "ref": 132
           }
         }
       ],
@@ -22578,11 +22596,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -22600,7 +22614,7 @@
         {
           "place": "bottom-of-the-well-child",
           "rule": {
-            "ref": 35
+            "ref": 34
           }
         }
       ],
@@ -22615,7 +22629,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -22828,7 +22842,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 212
+            "ref": 211
           }
         }
       ],
@@ -23024,7 +23038,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -23094,7 +23108,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -23250,13 +23264,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -23357,7 +23371,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 141
+            "ref": 139
           }
         }
       ],
@@ -23393,7 +23407,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -23492,7 +23506,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -23548,7 +23562,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -23584,7 +23598,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -23620,10 +23634,10 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               },
               {
-                "ref": 128
+                "ref": 126
               }
             ]
           }
@@ -23647,10 +23661,10 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               },
               {
-                "ref": 128
+                "ref": 126
               },
               {
                 "count": 1,
@@ -23693,7 +23707,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 206
+            "ref": 205
           }
         }
       ],
@@ -23764,7 +23778,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -23802,7 +23816,7 @@
               {
                 "all": [
                   {
-                    "ref": 172
+                    "ref": 170
                   },
                   {
                     "ref": 238
@@ -23811,7 +23825,7 @@
                     "ref": 53
                   },
                   {
-                    "ref": 128
+                    "ref": 126
                   }
                 ]
               },
@@ -23894,7 +23908,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -23992,7 +24006,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -24021,7 +24035,7 @@
                     ]
                   },
                   {
-                    "ref": 128
+                    "ref": 126
                   },
                   {
                     "count": 1,
@@ -24031,7 +24045,7 @@
                     ]
                   },
                   {
-                    "ref": 143
+                    "ref": 141
                   }
                 ]
               },
@@ -24069,7 +24083,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 186
+            "ref": 184
           }
         },
         {
@@ -24093,7 +24107,7 @@
         {
           "place": "jabu-jabu-child",
           "rule": {
-            "ref": 171
+            "ref": 169
           }
         }
       ],
@@ -24162,7 +24176,7 @@
       "name": "Market Bombchu Shop Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -24188,7 +24202,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 147
+            "ref": 145
           }
         }
       ],
@@ -24224,7 +24238,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -24242,7 +24256,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -24517,7 +24531,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -24552,7 +24568,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 162
+            "ref": 160
           }
         }
       ],
@@ -24578,7 +24594,7 @@
       "name": "Market Bazaar Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -24586,7 +24602,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 211
+            "ref": 210
           }
         }
       ],
@@ -24622,7 +24638,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -24701,7 +24717,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -24719,7 +24735,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -24753,7 +24769,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 214
+            "ref": 213
           }
         }
       ],
@@ -24860,7 +24876,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 202
+            "ref": 201
           }
         }
       ],
@@ -24880,7 +24896,7 @@
           "rule": {
             "all": [
               {
-                "ref": 123
+                "ref": 121
               },
               {
                 "count": 1,
@@ -24925,7 +24941,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 106
+            "ref": 105
           }
         }
       ],
@@ -24983,7 +24999,7 @@
           "rule": {
             "all": [
               {
-                "ref": 127
+                "ref": 125
               },
               {
                 "count": 1,
@@ -25037,7 +25053,7 @@
       "name": "Kak Potion Shop Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -25074,13 +25090,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -25179,13 +25195,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -25200,7 +25216,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -25217,7 +25233,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -25234,7 +25252,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 156
+            "ref": 154
           }
         }
       ],
@@ -25318,7 +25336,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -25338,7 +25356,7 @@
           "rule": {
             "all": [
               {
-                "ref": 34
+                "ref": 33
               },
               {
                 "count": 1,
@@ -25411,7 +25429,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -25533,7 +25551,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -25551,7 +25569,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -25603,13 +25621,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -25666,7 +25684,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -25705,7 +25723,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         }
       ],
@@ -25757,10 +25775,10 @@
           "rule": {
             "any": [
               {
-                "ref": 111
+                "ref": 110
               },
               {
-                "ref": 111
+                "ref": 110
               }
             ]
           }
@@ -25780,7 +25798,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -25795,7 +25813,7 @@
         {
           "place": "desert-colossus-adult",
           "rule": {
-            "ref": 31
+            "ref": 30
           }
         }
       ],
@@ -25813,7 +25831,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -25831,7 +25849,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 187
+            "ref": 185
           }
         }
       ],
@@ -25904,7 +25922,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -25968,7 +25986,7 @@
               {
                 "all": [
                   {
-                    "ref": 136
+                    "ref": 134
                   },
                   {
                     "count": 1,
@@ -26034,7 +26052,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -26097,7 +26115,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -26154,7 +26172,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -26190,7 +26208,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -26247,7 +26265,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -26404,13 +26422,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -26448,7 +26466,7 @@
                         ]
                       },
                       {
-                        "ref": 30
+                        "ref": 29
                       }
                     ]
                   },
@@ -26502,7 +26520,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 116
+            "ref": 216
           }
         }
       ],
@@ -26656,7 +26674,7 @@
         {
           "place": "volvagia-room-adult",
           "rule": {
-            "ref": 122
+            "ref": 120
           }
         }
       ],
@@ -26748,7 +26766,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -26845,7 +26863,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -26879,7 +26897,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -26938,7 +26956,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -27068,10 +27086,10 @@
           "rule": {
             "all": [
               {
-                "ref": 195
+                "ref": 193
               },
               {
-                "ref": 111
+                "ref": 110
               }
             ]
           }
@@ -27147,7 +27165,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -27335,13 +27353,13 @@
         {
           "place": "place-0aa7c24a-child",
           "rule": {
-            "ref": 25
+            "ref": 24
           }
         },
         {
           "place": "place-0aa7c24a-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -27417,7 +27435,7 @@
           "rule": {
             "all": [
               {
-                "ref": 199
+                "ref": 198
               },
               {
                 "ref": 70
@@ -27471,7 +27489,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -27507,7 +27525,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -27525,7 +27543,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -27593,7 +27611,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -27611,7 +27629,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -27686,7 +27704,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -28057,7 +28075,7 @@
         {
           "place": "water-temple-adult",
           "rule": {
-            "ref": 193
+            "ref": 191
           }
         }
       ],
@@ -28166,7 +28184,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         }
       ],
@@ -28336,7 +28354,7 @@
       "name": "Kak Bazaar Item 7",
       "unprovable": false,
       "when": {
-        "ref": 23
+        "ref": 22
       }
     },
     {
@@ -28362,7 +28380,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 210
+            "ref": 209
           }
         }
       ],
@@ -28380,7 +28398,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -28429,13 +28447,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -28464,7 +28482,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -28525,7 +28543,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -28568,7 +28586,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 127
+            "ref": 125
           }
         }
       ],
@@ -28617,16 +28635,14 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         },
         {
           "place": "graveyard-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -28649,13 +28665,13 @@
                 ]
               },
               {
-                "ref": 115
+                "ref": 114
               },
               {
-                "ref": 125
+                "ref": 123
               },
               {
-                "ref": 27
+                "ref": 26
               },
               {
                 "count": 1,
@@ -28758,7 +28774,7 @@
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -28776,7 +28792,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 102
+            "ref": 195
           }
         }
       ],
@@ -28794,7 +28810,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         }
       ],
@@ -28812,13 +28828,13 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 194
+            "ref": 192
           }
         },
         {
           "place": "goron-city-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -28836,7 +28852,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 187
+            "ref": 185
           }
         }
       ],
@@ -28867,7 +28883,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -28885,7 +28901,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -28952,7 +28968,7 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 123
+            "ref": 121
           }
         }
       ],
@@ -29127,7 +29143,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -29198,13 +29214,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -29222,11 +29238,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
+            "ref": 149
           }
         }
       ],
@@ -29429,13 +29441,13 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 175
+            "ref": 173
           }
         },
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -29471,7 +29483,7 @@
         {
           "place": "ice-cavern-adult",
           "rule": {
-            "ref": 104
+            "ref": 103
           }
         }
       ],
@@ -29489,13 +29501,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -29545,7 +29557,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -29563,10 +29575,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "count": 1,
-            "items": [
-              "Boomerang"
-            ]
+            "ref": 133
           }
         }
       ],
@@ -29601,7 +29610,9 @@
       "at": [
         {
           "place": "hyrule-castle-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -29618,7 +29629,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 207
+            "ref": 206
           }
         },
         {
@@ -29730,13 +29741,13 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -29782,10 +29793,10 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               },
               {
-                "ref": 128
+                "ref": 126
               }
             ]
           }
@@ -29809,10 +29820,10 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               },
               {
-                "ref": 128
+                "ref": 126
               }
             ]
           }
@@ -29832,7 +29843,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -29850,13 +29861,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 192
+            "ref": 190
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -29898,7 +29909,7 @@
         {
           "place": "dodongos-cavern-adult",
           "rule": {
-            "ref": 172
+            "ref": 170
           }
         }
       ],
@@ -29932,7 +29943,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -29994,7 +30005,7 @@
                 ]
               },
               {
-                "ref": 137
+                "ref": 135
               }
             ]
           }
@@ -30151,7 +30162,7 @@
           "rule": {
             "any": [
               {
-                "ref": 131
+                "ref": 129
               },
               {
                 "all": [
@@ -30164,7 +30175,7 @@
                   {
                     "any": [
                       {
-                        "ref": 127
+                        "ref": 125
                       },
                       {
                         "count": 1,
@@ -30191,7 +30202,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 185
+            "ref": 183
           }
         }
       ],
@@ -30271,7 +30282,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -30421,7 +30432,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -30473,7 +30484,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 213
+            "ref": 212
           }
         }
       ],
@@ -30573,11 +30584,55 @@
       "at": [
         {
           "place": "place-0aab4c4a-child",
-          "rule": true
+          "rule": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "ref": 35
+                  },
+                  {
+                    "count": 1,
+                    "items": [
+                      "Big Bullet Bag",
+                      "Fairy Slingshot"
+                    ]
+                  }
+                ]
+              },
+              {
+                "ref": 61
+              }
+            ]
+          }
         },
         {
           "place": "place-0aab4c4a-adult",
-          "rule": true
+          "rule": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "ref": 35
+                  },
+                  {
+                    "count": 1,
+                    "items": [
+                      "Big Quiver",
+                      "Fairy Bow"
+                    ]
+                  }
+                ]
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Biggoron's Sword",
+                  "Master Sword"
+                ]
+              }
+            ]
+          }
         }
       ],
       "forbid": [],
@@ -30594,7 +30649,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -30644,7 +30699,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         }
       ],
@@ -30677,7 +30732,9 @@
       "at": [
         {
           "place": "zora-fountain-child",
-          "rule": true
+          "rule": {
+            "ref": 126
+          }
         }
       ],
       "forbid": [],
@@ -30694,7 +30751,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 209
+            "ref": 208
           }
         }
       ],
@@ -30730,7 +30787,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -30748,13 +30805,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 137
+            "ref": 135
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -30794,7 +30851,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 212
+            "ref": 211
           }
         }
       ],
@@ -30812,7 +30869,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -30845,7 +30902,7 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               }
             ]
           }
@@ -30869,7 +30926,7 @@
                 ]
               },
               {
-                "ref": 125
+                "ref": 123
               }
             ]
           }
@@ -30988,7 +31045,7 @@
           "rule": {
             "all": [
               {
-                "ref": 194
+                "ref": 192
               },
               {
                 "count": 1,
@@ -31031,7 +31088,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 182
+            "ref": 180
           }
         }
       ],
@@ -31103,7 +31160,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 135
+            "ref": 133
           }
         }
       ],
@@ -31139,7 +31196,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 30
+            "ref": 29
           }
         }
       ],
@@ -31174,7 +31231,7 @@
                     ]
                   },
                   {
-                    "ref": 181
+                    "ref": 179
                   }
                 ]
               },
@@ -31194,7 +31251,7 @@
                     ]
                   },
                   {
-                    "ref": 204
+                    "ref": 203
                   }
                 ]
               },
@@ -31214,7 +31271,7 @@
                     ]
                   },
                   {
-                    "ref": 205
+                    "ref": 204
                   }
                 ]
               }
@@ -31245,7 +31302,7 @@
           "rule": {
             "any": [
               {
-                "ref": 131
+                "ref": 129
               },
               {
                 "count": 1,
@@ -31261,7 +31318,7 @@
                 ]
               },
               {
-                "ref": 30
+                "ref": 29
               }
             ]
           }
@@ -31314,7 +31371,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 154
+            "ref": 152
           }
         }
       ],
@@ -31350,7 +31407,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 109
+            "ref": 108
           }
         }
       ],
@@ -31388,13 +31445,13 @@
           "rule": {
             "all": [
               {
-                "ref": 206
+                "ref": 205
               },
               {
-                "ref": 34
+                "ref": 33
               },
               {
-                "ref": 127
+                "ref": 125
               }
             ]
           }
@@ -31474,7 +31531,7 @@
         {
           "place": "market-adult",
           "rule": {
-            "ref": 112
+            "ref": 111
           }
         }
       ],
@@ -31570,7 +31627,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 107
+            "ref": 106
           }
         }
       ],
@@ -31610,7 +31667,7 @@
                     ]
                   },
                   {
-                    "ref": 181
+                    "ref": 179
                   }
                 ]
               },
@@ -31627,7 +31684,7 @@
                     ]
                   },
                   {
-                    "ref": 204
+                    "ref": 203
                   }
                 ]
               },
@@ -31644,7 +31701,7 @@
                     ]
                   },
                   {
-                    "ref": 205
+                    "ref": 204
                   }
                 ]
               }
@@ -31663,7 +31720,7 @@
               {
                 "any": [
                   {
-                    "ref": 35
+                    "ref": 34
                   },
                   {
                     "count": 1,
@@ -31686,10 +31743,10 @@
                 ]
               },
               {
-                "ref": 206
+                "ref": 205
               },
               {
-                "ref": 137
+                "ref": 135
               }
             ]
           }
@@ -31758,7 +31815,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 163
+            "ref": 161
           }
         }
       ],
@@ -31856,7 +31913,7 @@
                     ]
                   },
                   {
-                    "ref": 181
+                    "ref": 179
                   }
                 ]
               },
@@ -31876,7 +31933,7 @@
                     ]
                   },
                   {
-                    "ref": 204
+                    "ref": 203
                   }
                 ]
               },
@@ -31896,7 +31953,7 @@
                     ]
                   },
                   {
-                    "ref": 205
+                    "ref": 204
                   }
                 ]
               }
@@ -31940,7 +31997,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 128
+            "ref": 126
           }
         }
       ],
@@ -31978,7 +32035,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 163
+            "ref": 161
           }
         }
       ],
@@ -31992,7 +32049,7 @@
         {
           "place": "place-0aa7c74a-child",
           "rule": {
-            "ref": 216
+            "ref": 215
           }
         },
         {
@@ -32009,13 +32066,13 @@
         {
           "place": "place-0aa7c34a-child",
           "rule": {
-            "ref": 25
+            "ref": 24
           }
         },
         {
           "place": "place-0aa7c34a-adult",
           "rule": {
-            "ref": 26
+            "ref": 25
           }
         }
       ],
@@ -32026,7 +32083,7 @@
         {
           "place": "place-0aa7c54a-child",
           "rule": {
-            "ref": 158
+            "ref": 156
           }
         },
         {
@@ -32043,7 +32100,7 @@
         {
           "place": "place-0aa7cf4a-child",
           "rule": {
-            "ref": 216
+            "ref": 215
           }
         },
         {
@@ -32102,7 +32159,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 139
+            "ref": 137
           }
         }
       ],
@@ -32249,7 +32306,7 @@
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 35
+            "ref": 34
           }
         }
       ],
@@ -32381,7 +32438,7 @@
         {
           "place": "graveyard-child",
           "rule": {
-            "ref": 35
+            "ref": 34
           }
         }
       ],
@@ -32568,7 +32625,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 168
+            "ref": 166
           }
         }
       ],
@@ -32688,7 +32745,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 141
+            "ref": 139
           }
         }
       ],
@@ -32739,7 +32796,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 109
+            "ref": 108
           }
         }
       ],
@@ -32764,7 +32821,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 186
+            "ref": 184
           }
         },
         {
@@ -32940,7 +32997,7 @@
         {
           "place": "water-temple-adult",
           "rule": {
-            "ref": 193
+            "ref": 191
           }
         }
       ],
@@ -32996,7 +33053,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 203
+            "ref": 202
           }
         }
       ],
@@ -33024,7 +33081,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 160
+            "ref": 158
           }
         }
       ],
@@ -33038,7 +33095,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 207
+            "ref": 206
           }
         },
         {
@@ -33064,7 +33121,7 @@
         {
           "place": "dodongos-cavern-adult",
           "rule": {
-            "ref": 172
+            "ref": 170
           }
         }
       ],
@@ -33192,7 +33249,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 190
+            "ref": 188
           }
         }
       ],
@@ -33206,7 +33263,7 @@
         {
           "place": "spirit-temple-adult",
           "rule": {
-            "ref": 148
+            "ref": 146
           }
         }
       ],
@@ -33220,7 +33277,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 208
+            "ref": 207
           }
         },
         {
@@ -33251,7 +33308,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 208
+            "ref": 207
           }
         },
         {
@@ -33293,7 +33350,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 109
+            "ref": 108
           }
         }
       ],
@@ -33328,7 +33385,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 169
+            "ref": 167
           }
         }
       ],
@@ -33339,7 +33396,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 129
+            "ref": 127
           }
         }
       ],
@@ -33381,7 +33438,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 164
+            "ref": 162
           }
         }
       ],
@@ -33409,7 +33466,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 103
+            "ref": 102
           }
         }
       ],
@@ -33423,7 +33480,7 @@
         {
           "place": "fire-temple-adult",
           "rule": {
-            "ref": 118
+            "ref": 116
           }
         }
       ],
@@ -33488,7 +33545,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 208
+            "ref": 207
           }
         },
         {
@@ -33517,7 +33574,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 169
+            "ref": 167
           }
         }
       ],
@@ -33531,7 +33588,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 129
+            "ref": 127
           }
         }
       ],
@@ -33580,7 +33637,7 @@
         {
           "place": "spirit-temple-child",
           "rule": {
-            "ref": 25
+            "ref": 24
           }
         }
       ],
@@ -33671,7 +33728,7 @@
         {
           "place": "forest-temple-adult",
           "rule": {
-            "ref": 130
+            "ref": 128
           }
         }
       ],
@@ -33719,13 +33776,13 @@
         {
           "place": "dodongos-cavern-child",
           "rule": {
-            "ref": 156
+            "ref": 154
           }
         },
         {
           "place": "dodongos-cavern-adult",
           "rule": {
-            "ref": 172
+            "ref": 170
           }
         }
       ],
@@ -33894,7 +33951,7 @@
     {
       "from": "anywhere-adult",
       "rule": {
-        "ref": 33
+        "ref": 32
       },
       "to": "death-mountain-crater-adult"
     },
@@ -33936,7 +33993,7 @@
     {
       "from": "anywhere-child",
       "rule": {
-        "ref": 33
+        "ref": 32
       },
       "to": "death-mountain-crater-child"
     },
@@ -34008,7 +34065,7 @@
     {
       "from": "death-mountain-crater-adult",
       "rule": {
-        "ref": 107
+        "ref": 106
       },
       "to": "fire-temple-adult"
     },
@@ -34040,7 +34097,7 @@
     {
       "from": "death-mountain-trail-adult",
       "rule": {
-        "ref": 137
+        "ref": 135
       },
       "to": "death-mountain-crater-adult"
     },
@@ -34049,7 +34106,7 @@
       "rule": {
         "any": [
           {
-            "ref": 128
+            "ref": 126
           },
           {
             "count": 1,
@@ -34095,14 +34152,14 @@
     {
       "from": "death-mountain-trail-child",
       "rule": {
-        "ref": 128
+        "ref": 126
       },
       "to": "death-mountain-crater-child"
     },
     {
       "from": "death-mountain-trail-child",
       "rule": {
-        "ref": 156
+        "ref": 154
       },
       "to": "dodongos-cavern-child"
     },
@@ -34174,7 +34231,7 @@
     {
       "from": "desert-colossus-adult",
       "rule": {
-        "ref": 127
+        "ref": 125
       },
       "to": "haunted-wasteland-adult"
     },
@@ -34321,7 +34378,7 @@
                 ]
               },
               {
-                "ref": 128
+                "ref": 126
               }
             ]
           },
@@ -34341,7 +34398,7 @@
                 ]
               },
               {
-                "ref": 122
+                "ref": 120
               }
             ]
           }
@@ -34384,7 +34441,7 @@
                 ]
               },
               {
-                "ref": 30
+                "ref": 29
               },
               {
                 "count": 1,
@@ -34501,7 +34558,7 @@
     {
       "from": "gerudo-valley-adult",
       "rule": {
-        "ref": 206
+        "ref": 205
       },
       "to": "gerudo-fortress-adult"
     },
@@ -34528,7 +34585,7 @@
     {
       "from": "goron-city-adult",
       "rule": {
-        "ref": 128
+        "ref": 126
       },
       "to": "death-mountain-crater-adult"
     },
@@ -34552,7 +34609,7 @@
     {
       "from": "goron-city-child",
       "rule": {
-        "ref": 35
+        "ref": 34
       },
       "to": "death-mountain-crater-child"
     },
@@ -34634,7 +34691,7 @@
     {
       "from": "haunted-wasteland-adult",
       "rule": {
-        "ref": 127
+        "ref": 125
       },
       "to": "desert-colossus-adult"
     },
@@ -34901,7 +34958,7 @@
     {
       "from": "kakariko-village-child",
       "rule": {
-        "ref": 34
+        "ref": 33
       },
       "to": "bottom-of-the-well-child"
     },
@@ -35200,7 +35257,7 @@
                 ]
               },
               {
-                "ref": 30
+                "ref": 29
               }
             ]
           }
@@ -35272,10 +35329,20 @@
       "rule": {
         "any": [
           {
-            "ref": 158
+            "all": [
+              {
+                "ref": 156
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Inside The Deku Tree Room H Cleared"
+                ]
+              }
+            ]
           },
           {
-            "ref": 125
+            "ref": 123
           }
         ]
       },
@@ -35556,7 +35623,7 @@
     {
       "from": "place-0aa7cf4a-child",
       "rule": {
-        "ref": 125
+        "ref": 123
       },
       "to": "place-0aa7c24a-child"
     },
@@ -35642,7 +35709,7 @@
             ]
           },
           {
-            "ref": 158
+            "ref": 156
           },
           {
             "ref": 61
@@ -35709,7 +35776,7 @@
           {
             "all": [
               {
-                "ref": 127
+                "ref": 125
               },
               {
                 "count": 1,
@@ -35725,10 +35792,10 @@
                 ]
               },
               {
-                "ref": 128
+                "ref": 126
               },
               {
-                "ref": 35
+                "ref": 34
               },
               {
                 "count": 1,
@@ -35821,10 +35888,10 @@
                 ]
               },
               {
-                "ref": 128
+                "ref": 126
               },
               {
-                "ref": 127
+                "ref": 125
               },
               {
                 "count": 1,
@@ -35834,7 +35901,7 @@
                 ]
               },
               {
-                "ref": 35
+                "ref": 34
               },
               {
                 "count": 1,
@@ -35931,7 +35998,7 @@
                 ]
               },
               {
-                "ref": 35
+                "ref": 34
               },
               {
                 "any": [
@@ -36575,24 +36642,6 @@
     {
       "all": [
         {
-          "count": 1,
-          "items": [
-            "Hookshot",
-            "Longshot"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Hookshot",
-            "Longshot"
-          ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
           "setting": "shopsanity"
         },
         {
@@ -36800,6 +36849,20 @@
           "count": 1,
           "items": [
             "Zelda's Lullaby"
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "setting": "shuffle-nut-bag=off"
+        },
+        {
+          "count": 1,
+          "items": [
+            "Deku Nut Bag (20)",
+            "Deku Nut Bag (30)"
           ]
         }
       ]
@@ -37128,7 +37191,7 @@
           "setting": "open-waterfall"
         },
         {
-          "ref": 35
+          "ref": 34
         }
       ]
     },
@@ -37208,7 +37271,7 @@
     {
       "all": [
         {
-          "ref": 30
+          "ref": 29
         },
         {
           "count": 1,
@@ -37319,7 +37382,7 @@
     {
       "all": [
         {
-          "ref": 34
+          "ref": 33
         },
         {
           "count": 1,
@@ -37340,7 +37403,7 @@
           ]
         },
         {
-          "ref": 26
+          "ref": 25
         }
       ]
     },
@@ -37475,7 +37538,7 @@
           ]
         },
         {
-          "ref": 33
+          "ref": 32
         }
       ]
     },
@@ -37520,7 +37583,7 @@
     {
       "any": [
         {
-          "ref": 30
+          "ref": 29
         },
         {
           "ref": 16
@@ -37850,59 +37913,45 @@
     {
       "all": [
         {
-          "ref": 35
+          "ref": 34
+        },
+        {
+          "ref": 28
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        },
+        {
+          "ref": 34
+        },
+        {
+          "count": 1,
+          "items": [
+            "Hookshot",
+            "Longshot"
+          ]
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Hookshot",
+            "Longshot"
+          ]
         },
         {
           "ref": 29
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        },
-        {
-          "ref": 35
-        },
-        {
-          "count": 1,
-          "items": [
-            "Hookshot",
-            "Longshot"
-          ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 57
-        },
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "count": 1,
-          "items": [
-            "Hookshot",
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 30
         },
         {
           "count": 1,
@@ -37931,7 +37980,7 @@
           ]
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -37955,7 +38004,7 @@
           ]
         },
         {
-          "ref": 28
+          "ref": 27
         },
         {
           "count": 1,
@@ -38008,7 +38057,7 @@
     {
       "all": [
         {
-          "ref": 34
+          "ref": 33
         },
         {
           "ref": 61
@@ -38056,7 +38105,7 @@
           ]
         },
         {
-          "ref": 28
+          "ref": 27
         }
       ]
     },
@@ -38106,20 +38155,6 @@
         },
         {
           "ref": 84
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 102
-        },
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
         }
       ]
     },
@@ -38249,14 +38284,14 @@
           "ref": 57
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 108
+          "ref": 107
         },
         {
           "count": 1,
@@ -38270,7 +38305,7 @@
     {
       "all": [
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -38304,7 +38339,7 @@
     {
       "all": [
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -38324,7 +38359,7 @@
           ]
         },
         {
-          "ref": 115
+          "ref": 114
         }
       ]
     },
@@ -38351,7 +38386,7 @@
     {
       "all": [
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -38371,7 +38406,7 @@
     {
       "all": [
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -38391,7 +38426,7 @@
     {
       "any": [
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "count": 1,
@@ -38414,7 +38449,7 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38433,14 +38468,14 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38473,7 +38508,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38487,7 +38522,7 @@
     {
       "any": [
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -38502,7 +38537,7 @@
     {
       "any": [
         {
-          "ref": 115
+          "ref": 114
         },
         {
           "count": 1,
@@ -38531,7 +38566,7 @@
           ]
         },
         {
-          "ref": 115
+          "ref": 114
         },
         {
           "count": 1,
@@ -38552,14 +38587,14 @@
           ]
         },
         {
-          "ref": 132
+          "ref": 130
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38574,7 +38609,7 @@
     {
       "all": [
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "count": 1,
@@ -38595,7 +38630,7 @@
     {
       "all": [
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -38611,7 +38646,7 @@
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -38634,7 +38669,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38654,7 +38689,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38675,7 +38710,7 @@
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -38741,7 +38776,7 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38766,14 +38801,14 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38789,7 +38824,7 @@
     {
       "any": [
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "ref": 45
@@ -38802,7 +38837,7 @@
           "ref": 45
         },
         {
-          "ref": 125
+          "ref": 123
         }
       ]
     },
@@ -38826,10 +38861,10 @@
           ]
         },
         {
-          "ref": 26
+          "ref": 25
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -38842,14 +38877,14 @@
           ]
         },
         {
-          "ref": 140
+          "ref": 138
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -38866,17 +38901,17 @@
           "ref": 57
         },
         {
-          "ref": 117
+          "ref": 115
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 35
+          "ref": 34
         }
       ]
     },
@@ -38886,7 +38921,7 @@
           "ref": 58
         },
         {
-          "ref": 120
+          "ref": 118
         }
       ]
     },
@@ -38900,14 +38935,14 @@
           ]
         },
         {
-          "ref": 140
+          "ref": 138
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -38942,7 +38977,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "count": 1,
@@ -38969,14 +39004,14 @@
           ]
         },
         {
-          "ref": 133
+          "ref": 131
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "ref": 54
@@ -38992,7 +39027,7 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39008,7 +39043,7 @@
     {
       "all": [
         {
-          "ref": 149
+          "ref": 147
         },
         {
           "count": 1,
@@ -39021,7 +39056,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39043,7 +39078,7 @@
     {
       "all": [
         {
-          "ref": 154
+          "ref": 152
         },
         {
           "count": 1,
@@ -39056,7 +39091,7 @@
     {
       "any": [
         {
-          "ref": 155
+          "ref": 153
         },
         {
           "count": 1,
@@ -39069,7 +39104,7 @@
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -39085,7 +39120,7 @@
     {
       "any": [
         {
-          "ref": 165
+          "ref": 163
         },
         {
           "count": 1,
@@ -39114,17 +39149,17 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 27
+          "ref": 26
         },
         {
-          "ref": 115
+          "ref": 114
         },
         {
           "count": 1,
@@ -39146,7 +39181,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39181,17 +39216,17 @@
           ]
         },
         {
-          "ref": 174
+          "ref": 172
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 138
+          "ref": 136
         },
         {
-          "ref": 24
+          "ref": 23
         },
         {
           "setting": "gerudo-fortress=freed"
@@ -39201,7 +39236,7 @@
     {
       "all": [
         {
-          "ref": 175
+          "ref": 173
         },
         {
           "count": 1,
@@ -39214,7 +39249,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39246,14 +39281,14 @@
           ]
         },
         {
-          "ref": 150
+          "ref": 148
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 175
+          "ref": 173
         },
         {
           "count": 1,
@@ -39267,7 +39302,7 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "ref": 96
@@ -39277,10 +39312,10 @@
     {
       "all": [
         {
-          "ref": 108
+          "ref": 107
         },
         {
-          "ref": 120
+          "ref": 118
         }
       ]
     },
@@ -39290,7 +39325,7 @@
           "ref": 61
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39304,7 +39339,7 @@
     {
       "all": [
         {
-          "ref": 35
+          "ref": 34
         },
         {
           "count": 1,
@@ -39314,7 +39349,7 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39329,13 +39364,13 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "ref": 54
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -39358,7 +39393,7 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -39378,7 +39413,7 @@
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -39395,7 +39430,7 @@
     {
       "all": [
         {
-          "ref": 35
+          "ref": 34
         },
         {
           "count": 1,
@@ -39414,14 +39449,14 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -39461,7 +39496,7 @@
           ]
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -39489,10 +39524,10 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 35
+          "ref": 34
         },
         {
           "count": 1,
@@ -39513,27 +39548,44 @@
     {
       "all": [
         {
-          "ref": 124
+          "ref": 135
         },
         {
-          "ref": 120
+          "ref": 57
+        },
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 128
+          "ref": 122
         },
         {
-          "ref": 111
+          "ref": 118
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 189
+          "ref": 126
+        },
+        {
+          "ref": 110
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 187
         },
         {
           "count": 1,
@@ -39570,7 +39622,20 @@
           ]
         },
         {
-          "ref": 144
+          "ref": 142
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 190
+        },
+        {
+          "count": 1,
+          "items": [
+            "Megaton Hammer"
+          ]
         }
       ]
     },
@@ -39590,30 +39655,17 @@
     {
       "all": [
         {
-          "ref": 194
+          "ref": 126
         },
         {
-          "count": 1,
-          "items": [
-            "Megaton Hammer"
-          ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 128
-        },
-        {
-          "ref": 118
+          "ref": 116
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 152
+          "ref": 150
         },
         {
           "ref": 64
@@ -39626,7 +39678,7 @@
     {
       "any": [
         {
-          "ref": 153
+          "ref": 151
         },
         {
           "ref": 64
@@ -39648,17 +39700,17 @@
           ]
         },
         {
-          "ref": 28
+          "ref": 27
         },
         {
-          "ref": 167
+          "ref": 165
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 154
+          "ref": 152
         },
         {
           "ref": 95
@@ -39668,7 +39720,7 @@
     {
       "all": [
         {
-          "ref": 154
+          "ref": 152
         },
         {
           "ref": 96
@@ -39678,7 +39730,7 @@
     {
       "all": [
         {
-          "ref": 194
+          "ref": 192
         },
         {
           "count": 1,
@@ -39692,7 +39744,7 @@
     {
       "all": [
         {
-          "ref": 159
+          "ref": 157
         },
         {
           "ref": 86
@@ -39702,7 +39754,7 @@
     {
       "all": [
         {
-          "ref": 159
+          "ref": 157
         },
         {
           "ref": 88
@@ -39712,7 +39764,7 @@
     {
       "all": [
         {
-          "ref": 159
+          "ref": 157
         },
         {
           "ref": 90
@@ -39722,7 +39774,7 @@
     {
       "all": [
         {
-          "ref": 159
+          "ref": 157
         },
         {
           "ref": 92
@@ -39732,7 +39784,7 @@
     {
       "all": [
         {
-          "ref": 159
+          "ref": 157
         },
         {
           "ref": 94
@@ -39742,10 +39794,10 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 125
+          "ref": 123
         }
       ]
     },
@@ -39765,7 +39817,7 @@
           ]
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -39782,10 +39834,24 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 195
         },
         {
-          "ref": 127
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 126
+        },
+        {
+          "ref": 125
         }
       ]
     },
@@ -39801,10 +39867,10 @@
           ]
         },
         {
-          "ref": 150
+          "ref": 148
         },
         {
-          "ref": 30
+          "ref": 29
         },
         {
           "count": 1,
@@ -39817,27 +39883,27 @@
     {
       "all": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -39850,14 +39916,14 @@
           "ref": 57
         },
         {
-          "ref": 26
+          "ref": 25
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 170
+          "ref": 168
         },
         {
           "ref": 85
@@ -39867,7 +39933,7 @@
     {
       "all": [
         {
-          "ref": 206
+          "ref": 205
         },
         {
           "count": 1,
@@ -39880,7 +39946,7 @@
     {
       "all": [
         {
-          "ref": 206
+          "ref": 205
         },
         {
           "count": 1,
@@ -39894,10 +39960,10 @@
     {
       "any": [
         {
-          "ref": 125
+          "ref": 123
         },
         {
-          "ref": 131
+          "ref": 129
         }
       ]
     },
@@ -39910,17 +39976,17 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 180
+          "ref": 178
         },
         {
           "ref": 71
@@ -39930,7 +39996,7 @@
     {
       "all": [
         {
-          "ref": 177
+          "ref": 175
         },
         {
           "ref": 97
@@ -39940,7 +40006,7 @@
     {
       "all": [
         {
-          "ref": 178
+          "ref": 176
         },
         {
           "ref": 86
@@ -39957,17 +40023,17 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -39982,17 +40048,17 @@
           "ref": 57
         },
         {
-          "ref": 26
+          "ref": 25
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 195
+          "ref": 193
         },
         {
-          "ref": 35
+          "ref": 34
         },
         {
           "count": 1,
@@ -40005,40 +40071,40 @@
     {
       "all": [
         {
-          "ref": 155
+          "ref": 153
         },
         {
-          "ref": 120
+          "ref": 118
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 155
+          "ref": 153
         },
         {
-          "ref": 121
+          "ref": 119
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 145
+          "ref": 143
         },
         {
-          "ref": 126
+          "ref": 124
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 206
+          "ref": 205
         },
         {
-          "ref": 34
+          "ref": 33
         }
       ]
     },
@@ -40059,7 +40125,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -40071,7 +40137,7 @@
           ]
         },
         {
-          "ref": 125
+          "ref": 123
         }
       ]
     },
@@ -40092,40 +40158,40 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 146
+          "ref": 144
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -40154,10 +40220,10 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -40172,17 +40238,17 @@
     {
       "all": [
         {
-          "ref": 154
+          "ref": 152
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 191
+          "ref": 189
         },
         {
           "ref": 98
@@ -40202,7 +40268,7 @@
     {
       "all": [
         {
-          "ref": 196
+          "ref": 194
         },
         {
           "ref": 98
@@ -40240,20 +40306,20 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 143
+          "ref": 141
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -40282,7 +40348,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -40299,7 +40365,7 @@
           ]
         },
         {
-          "ref": 125
+          "ref": 123
         },
         {
           "count": 1,
@@ -40314,7 +40380,7 @@
     {
       "all": [
         {
-          "ref": 200
+          "ref": 199
         },
         {
           "ref": 96
@@ -40324,17 +40390,17 @@
     {
       "all": [
         {
-          "ref": 184
+          "ref": 182
         },
         {
-          "ref": 120
+          "ref": 118
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 141
+          "ref": 139
         },
         {
           "count": 1,
@@ -40351,7 +40417,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         }
       ]
     },
@@ -40368,17 +40434,17 @@
     {
       "all": [
         {
-          "ref": 175
+          "ref": 173
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -40406,10 +40472,10 @@
           "ref": 57
         },
         {
-          "ref": 26
+          "ref": 25
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -40426,10 +40492,10 @@
     {
       "all": [
         {
-          "ref": 195
+          "ref": 193
         },
         {
-          "ref": 127
+          "ref": 125
         }
       ]
     },
@@ -40446,22 +40512,22 @@
     {
       "all": [
         {
-          "ref": 139
-        },
-        {
-          "ref": 35
-        },
-        {
-          "ref": 28
-        },
-        {
-          "ref": 29
+          "ref": 137
         },
         {
           "ref": 34
         },
         {
-          "ref": 30
+          "ref": 27
+        },
+        {
+          "ref": 28
+        },
+        {
+          "ref": 33
+        },
+        {
+          "ref": 29
         },
         {
           "count": 1,
@@ -40500,10 +40566,10 @@
     {
       "all": [
         {
-          "ref": 192
+          "ref": 190
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
@@ -40513,7 +40579,7 @@
           "ref": 218
         },
         {
-          "ref": 121
+          "ref": 119
         }
       ]
     },
@@ -40530,10 +40596,10 @@
     {
       "all": [
         {
-          "ref": 194
+          "ref": 192
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
@@ -40570,27 +40636,27 @@
           ]
         },
         {
-          "ref": 32
+          "ref": 31
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 188
+          "ref": 186
         },
         {
-          "ref": 157
+          "ref": 155
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 215
+          "ref": 214
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
@@ -40600,7 +40666,7 @@
           "ref": 217
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
@@ -40627,7 +40693,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "ref": 225
@@ -40660,7 +40726,7 @@
     {
       "any": [
         {
-          "ref": 128
+          "ref": 126
         },
         {
           "count": 1,
@@ -40685,7 +40751,7 @@
     {
       "all": [
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "count": 1,
@@ -40701,7 +40767,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "ref": 57
@@ -40714,10 +40780,10 @@
           ]
         },
         {
-          "ref": 26
+          "ref": 25
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -40730,13 +40796,33 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 176
+          "ref": 174
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 258
+        },
+        {
+          "ref": 116
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 258
+        },
+        {
+          "ref": 117
         }
       ]
     },
@@ -40763,46 +40849,26 @@
     {
       "all": [
         {
-          "ref": 258
+          "ref": 125
         },
         {
-          "ref": 120
+          "ref": 138
+        },
+        {
+          "ref": 177
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 258
+          "ref": 193
         },
         {
-          "ref": 121
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 140
-        },
-        {
-          "ref": 179
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 195
-        },
-        {
-          "ref": 127
-        },
-        {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
@@ -40812,7 +40878,7 @@
           "ref": 263
         },
         {
-          "ref": 121
+          "ref": 119
         }
       ]
     },
@@ -40822,7 +40888,7 @@
           "ref": 271
         },
         {
-          "ref": 111
+          "ref": 110
         }
       ]
     },
@@ -40832,14 +40898,14 @@
           "ref": 271
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 172
+          "ref": 170
         },
         {
           "ref": 238
@@ -40852,7 +40918,7 @@
     {
       "all": [
         {
-          "ref": 195
+          "ref": 193
         },
         {
           "ref": 240
@@ -40868,13 +40934,13 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 176
+          "ref": 174
         },
         {
           "count": 1,
@@ -40886,7 +40952,7 @@
           ]
         },
         {
-          "ref": 35
+          "ref": 34
         }
       ]
     },
@@ -40917,7 +40983,7 @@
     {
       "all": [
         {
-          "ref": 156
+          "ref": 154
         },
         {
           "ref": 270
@@ -40930,7 +40996,7 @@
           "ref": 251
         },
         {
-          "ref": 183
+          "ref": 181
         },
         {
           "ref": 79
@@ -40943,7 +41009,7 @@
           "ref": 275
         },
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "ref": 57
@@ -40956,7 +41022,7 @@
           "ref": 80
         },
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -41002,7 +41068,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "count": 1,
@@ -41024,7 +41090,7 @@
           ]
         },
         {
-          "ref": 115
+          "ref": 114
         },
         {
           "count": 1,
@@ -41049,16 +41115,16 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 176
+          "ref": 174
         },
         {
-          "ref": 140
+          "ref": 138
         }
       ]
     },
@@ -41075,7 +41141,7 @@
     {
       "all": [
         {
-          "ref": 141
+          "ref": 139
         },
         {
           "count": 1,
@@ -41092,7 +41158,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "ref": 243
@@ -41126,7 +41192,7 @@
     {
       "all": [
         {
-          "ref": 35
+          "ref": 34
         },
         {
           "ref": 237
@@ -41142,7 +41208,7 @@
           "ref": 278
         },
         {
-          "ref": 144
+          "ref": 142
         },
         {
           "count": 1,
@@ -41172,7 +41238,7 @@
           ]
         },
         {
-          "ref": 144
+          "ref": 142
         }
       ]
     },
@@ -41185,13 +41251,13 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "ref": 251
         },
         {
-          "ref": 179
+          "ref": 177
         }
       ]
     },
@@ -41204,13 +41270,13 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 176
+          "ref": 174
         },
         {
           "count": 1,
@@ -41222,17 +41288,17 @@
           ]
         },
         {
-          "ref": 35
+          "ref": 34
         },
         {
-          "ref": 125
+          "ref": 123
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 172
+          "ref": 170
         },
         {
           "ref": 238
@@ -41241,7 +41307,7 @@
           "ref": 53
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
@@ -41294,7 +41360,7 @@
           "ref": 297
         },
         {
-          "ref": 137
+          "ref": 135
         }
       ]
     },
@@ -41314,7 +41380,7 @@
           "ref": 303
         },
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "count": 1,
@@ -41372,13 +41438,13 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
-          "ref": 143
+          "ref": 141
         },
         {
-          "ref": 30
+          "ref": 29
         }
       ]
     },
@@ -41405,7 +41471,7 @@
     {
       "all": [
         {
-          "ref": 156
+          "ref": 154
         },
         {
           "ref": 270
@@ -41438,7 +41504,7 @@
     {
       "all": [
         {
-          "ref": 156
+          "ref": 154
         },
         {
           "ref": 270
@@ -41454,7 +41520,7 @@
           ]
         },
         {
-          "ref": 128
+          "ref": 126
         }
       ]
     },
@@ -41464,7 +41530,7 @@
           "ref": 275
         },
         {
-          "ref": 137
+          "ref": 135
         },
         {
           "ref": 225
@@ -41477,7 +41543,7 @@
           ]
         },
         {
-          "ref": 127
+          "ref": 125
         },
         {
           "ref": 57
@@ -41530,13 +41596,13 @@
           "ref": 303
         },
         {
+          "ref": 140
+        },
+        {
+          "ref": 176
+        },
+        {
           "ref": 142
-        },
-        {
-          "ref": 178
-        },
-        {
-          "ref": 144
         }
       ]
     }
