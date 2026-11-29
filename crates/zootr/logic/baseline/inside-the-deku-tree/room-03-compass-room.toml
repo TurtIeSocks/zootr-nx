@@ -47,6 +47,5 @@ why = "0.7 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 13609975487234437568
 name = "Compass Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "0.8 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "0.8 m from its room's floor, within a blade's reach (2 m)"
