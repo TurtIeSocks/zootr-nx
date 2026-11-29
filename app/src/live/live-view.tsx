@@ -18,11 +18,8 @@ import {
   OpenLogButton,
 } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLogCopy } from "@/components/log-view/use-log-copy";
-import {
-  type Selection,
-  useSelection,
-} from "@/components/log-view/use-selection";
+import { useLogLines } from "@/components/log-view/use-log-copy";
+import type { Selection } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
@@ -303,8 +300,7 @@ function ColumnsBox({ children }: ColumnsBoxProps) {
 /** The watcher's log, live. */
 export function LiveView() {
   const shown = useShown();
-  const selection = useSelection();
-  const copyButton = useLogCopy(shown, selection, textOf);
+  const { selection, copyButton } = useLogLines(shown, textOf);
 
   return (
     <LogPage

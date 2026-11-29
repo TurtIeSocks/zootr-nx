@@ -10,8 +10,7 @@ import {
   OpenLogButton,
 } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLogCopy } from "@/components/log-view/use-log-copy";
-import { useSelection } from "@/components/log-view/use-selection";
+import { useLogLines } from "@/components/log-view/use-log-copy";
 import { CutText, Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { useRequest } from "@/lib/request";
@@ -121,8 +120,7 @@ function LogRow({ line, selected, pointer }: LogRowProps) {
 /** The app's own log, live. */
 export function LogsView() {
   const shown = useShown();
-  const selection = useSelection();
-  const copyButton = useLogCopy(shown, selection, textOf);
+  const { selection, copyButton } = useLogLines(shown, textOf);
 
   return (
     <LogPage

@@ -1,12 +1,24 @@
 import type { ComponentProps } from "react";
 import { useLogKeys } from "@/components/log-view/keys";
 import type { CopyButton } from "@/components/log-view/log-tools";
-import type { Selection } from "@/components/log-view/use-selection";
+import {
+  type Selection,
+  useSelection,
+} from "@/components/log-view/use-selection";
 import { useCopied } from "@/lib/use-copied";
+
+/** A log's line selection, and the props of its {@link CopyButton}. */
+export function useLogLines<L extends { id: number }>(
+  shown: L[],
+  textOf: (lines: L[]) => string,
+) {
+  const selection = useSelection();
+  return { selection, copyButton: useLogCopy(shown, selection, textOf) };
+}
 
 /** The props of a log's {@link CopyButton}, which copies the selected lines
  * or every one shown, with the keys of {@link useLogKeys} wired up. */
-export function useLogCopy<L extends { id: number }>(
+function useLogCopy<L extends { id: number }>(
   shown: L[],
   selection: Selection,
   textOf: (lines: L[]) => string,
