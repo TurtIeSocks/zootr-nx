@@ -3,5 +3,6 @@
 
 pub mod art;
 pub mod fit;
+pub mod pins;
 pub mod plan;
 pub(crate) mod rooms;

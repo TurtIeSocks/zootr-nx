@@ -1,0 +1,232 @@
+//! A seed's checks placed on the map, each dungeon's front door on the map
+//! outside it, and the floor each dungeon check sits on.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use ounce_formats::{BymlDoc, Romfs};
+use serde::Serialize;
+
+use crate::entrances::DUNGEONS;
+use crate::generate::Spot;
+use crate::standins::float;
+
+/// Each dungeon map's floors: the base game's, not the DLC's copy.
+const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
+const DLC: &str = "AoC1/";
+
+/// A check where it sits.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Pin {
+    #[serde(with = "crate::generate::u64_text")]
+    #[cfg_attr(feature = "specta", specta(type = String))]
+    pub hash: u64,
+    /// The map placing it, by Banc param name.
+    pub map: String,
+    /// x, y (up), z in m.
+    pub at: [f32; 3],
+    /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
+    pub floor: Option<String>,
+}
+
+/// A dungeon's front door, where it stands.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Door {
+    /// The dungeon behind it in vanilla, by `--door`'s id.
+    pub id: String,
+    pub label: String,
+    /// That dungeon's map.
+    pub dungeon: String,
+    /// The map it stands in, and where.
+    pub map: String,
+    pub at: [f32; 3],
+}
+
+/// Each spot with a placement, pinned once in each map placing it (a
+/// child and an adult map share a hash). A dungeon check takes its floor
+/// from its name, else from its height.
+pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
+    let floors = floors(romfs, game)?;
+    let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
+    spots
+        .iter()
+        .for_each(|s| by_area.entry(&s.area).or_default().push(s));
+    let mut out = Vec::new();
+    for (area, spots) in by_area {
+        let maps = crate::warp::poses_in(romfs, area)?;
+        for spot in spots {
+            for (map, pose) in
+                (maps.iter()).filter_map(|(m, poses)| Some((m, poses.get(&spot.hash)?)))
+            {
+                let floor = (floors.get(map))
+                    .map(|f| named_floor(&spot.custom).unwrap_or_else(|| f.at(pose.at[1])));
+                out.push(Pin {
+                    hash: spot.hash,
+                    map: map.clone(),
+                    at: pose.at,
+                    floor,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map
+/// Chest".
+fn named_floor(name: &str) -> Option<String> {
+    (name.split_whitespace())
+        .find(|w| super::art::level(w).is_some())
+        .map(str::to_owned)
+}
+
+/// A dungeon map's floors, lowest first, each with its ground height.
+#[derive(Debug, Default)]
+pub struct Floors(Vec<(i32, f32)>);
+
+impl Floors {
+    /// The floor at height `y`: the highest whose ground is at or below it,
+    /// with a little give for a check standing on the floor's edge.
+    pub fn at(&self, y: f32) -> String {
+        const GIVE: f32 = 1.0;
+        let level = (self.0.iter().rev())
+            .find(|(_, ground)| *ground <= y + GIVE)
+            .or(self.0.first())
+            .map_or(1, |f| f.0);
+        super::art::label(level)
+    }
+}
+
+/// Each dungeon map's floors, from `MapParam`: floor `i` is level
+/// `MinFloor + i`, where 0 is 1F and -1 is B1.
+pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
+    let found = crate::game::search(game, MAP_PARAM)?;
+    let (path, data) = (found.iter())
+        .find(|(p, _)| !p.starts_with(DLC))
+        .context("no map params")?;
+    let doc = BymlDoc::parse(&romfs.dicts().decompress(path, data)?)?;
+    let mut out = HashMap::new();
+    for (map, param) in doc.root.as_map()?.iter() {
+        let param = param.as_map()?;
+        let (Some(min), Some(list)) = (param.get("MinFloor"), param.get("Floor")) else {
+            continue;
+        };
+        let min = float(min).context("MinFloor")? as i32;
+        let grounds = (list.as_array()?.iter())
+            .map(|f| f.as_map().ok().and_then(|f| float(f.get("TransY")?)))
+            .collect::<Option<Vec<f32>>>()
+            .context("a floor without TransY")?;
+        let levels = (0..).map(|i| super::art::level_of(min + i));
+        out.insert(map.to_string(), Floors(levels.zip(grounds).collect()));
+    }
+    Ok(out)
+}
+
+/// Each dungeon's front door on the map outside it.
+pub fn doors(romfs: &Romfs) -> Result<Vec<Door>> {
+    let exits = crate::world::exits(romfs)?;
+    let mut out = Vec::new();
+    for d in &DUNGEONS {
+        let dungeon = d.node.get();
+        let Some(exit) =
+            (exits.iter()).find(|e| e.to == dungeon && e.from != dungeon && e.name.is_some())
+        else {
+            continue;
+        };
+        let placed = crate::warp::placements_in(romfs, &exit.from)?;
+        let Some(p) = (placed.iter()).find(|p| p.label == exit.name) else {
+            continue;
+        };
+        out.push(Door {
+            id: d.id.to_owned(),
+            label: d.label.to_owned(),
+            dungeon: dungeon.to_owned(),
+            map: exit.from.clone(),
+            at: p.pose.at,
+        });
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_gives_its_floor_and_height_gives_the_rest() {
+        assert_eq!(
+            named_floor("Fake Cavern 1F Map Chest").as_deref(),
+            Some("1F")
+        );
+        assert_eq!(
+            named_floor("Fake Well B2 Lens Chest").as_deref(),
+            Some("B2")
+        );
+        assert_eq!(named_floor("Fake Fields Big Chest"), None);
+        let floors = Floors(vec![(-1, 0.0), (1, 10.0), (2, 20.0)]);
+        assert_eq!(floors.at(-5.0), "B1");
+        assert_eq!(floors.at(9.5), "1F");
+        assert_eq!(floors.at(25.0), "2F");
+    }
+
+    /// Every dungeon check gets a floor its dungeon has a picture for.
+    #[test]
+    fn every_dungeon_check_lands_on_a_drawn_floor() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let floors = floors(&romfs, game).unwrap();
+        let new_game =
+            crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
+        let spots: Vec<Spot> = (crate::checks::dealt(&romfs, &new_game).unwrap().into_iter())
+            .map(|c| Spot {
+                custom: crate::check_names::of(c.hash)
+                    .unwrap_or_default()
+                    .to_owned(),
+                hash: c.hash,
+                area: c.area,
+                ..Spot::default()
+            })
+            .collect();
+        let pins = pins(&romfs, game, &spots).unwrap();
+        let mut pictures: Vec<String> = Vec::new();
+        crate::game::unpacked_where(
+            &romfs,
+            game,
+            |p| p.contains(super::super::art::FOLDER),
+            |_, data, _| {
+                let all = ounce_formats::textures_named(data, |_| true).unwrap_or_default();
+                pictures.extend(all.into_iter().map(|t| t.name));
+                Ok(())
+            },
+        )
+        .unwrap();
+        let mut stray = Vec::new();
+        for pin in pins.iter().filter(|p| floors.contains_key(&p.map)) {
+            let drawn = super::super::art::floors(&pin.map, pictures.iter().map(String::as_str));
+            let floor = pin.floor.as_deref().unwrap();
+            if !drawn.is_empty() && !drawn.iter().any(|f| f.label == floor) {
+                stray.push(format!("{} {} {floor}", pin.map, pin.hash));
+            }
+        }
+        assert!(pins.len() > 500, "only {} pins", pins.len());
+        assert!(stray.is_empty(), "on an undrawn floor: {stray:?}");
+    }
+
+    #[test]
+    fn every_dungeon_has_its_front_door_on_a_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let doors = doors(&romfs).unwrap();
+        let missing: Vec<&str> = (DUNGEONS.iter())
+            .filter(|d| !doors.iter().any(|door| door.id == d.id))
+            .map(|d| d.id)
+            .collect();
+        assert!(missing.is_empty(), "no door found for {missing:?}");
+    }
+}

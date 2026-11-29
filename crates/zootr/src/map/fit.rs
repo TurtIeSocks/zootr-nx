@@ -4,7 +4,6 @@
 
 use ounce_formats::Texture;
 
-
 /// Picture pixels per mask cell.
 const CELL: usize = 8;
 /// Alpha above which a pixel counts as drawn.
@@ -39,7 +38,8 @@ impl Mask {
 
     fn cell(&self, uv: [f32; 2]) -> Option<usize> {
         let (x, y) = (uv[0] * self.width as f32, uv[1] * self.height as f32);
-        let inside = (0.0..self.width as f32).contains(&x) && (0.0..self.height as f32).contains(&y);
+        let inside =
+            (0.0..self.width as f32).contains(&x) && (0.0..self.height as f32).contains(&y);
         inside.then(|| y as usize * self.width + x as usize)
     }
 
@@ -60,13 +60,17 @@ impl Mask {
             for dy in -REACH..=REACH {
                 for dx in -REACH..=REACH {
                     let (x, y) = (cx + dx, cy + dy);
-                    if (0..self.width as isize).contains(&x) && (0..self.height as isize).contains(&y) {
+                    if (0..self.width as isize).contains(&x)
+                        && (0..self.height as isize).contains(&y)
+                    {
                         near[y as usize * self.width + x as usize] = true;
                     }
                 }
             }
         }
-        let covered = (self.drawn.iter().zip(&near)).filter(|(d, n)| **d && **n).count();
+        let covered = (self.drawn.iter().zip(&near))
+            .filter(|(d, n)| **d && **n)
+            .count();
         (on as f32 / cells.len() as f32) * (covered as f32 / total as f32)
     }
 }

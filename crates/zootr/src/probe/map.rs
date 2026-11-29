@@ -9,11 +9,19 @@ use ounce_formats::Romfs;
 use crate::warp;
 
 pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
-    println!("{}", serde_json::to_string(&crate::map::plan::plan(romfs, game, map)?)?);
+    println!(
+        "{}",
+        serde_json::to_string(&crate::map::plan::plan(romfs, game, map)?)?
+    );
     Ok(())
 }
 
-pub(super) fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&Path>) -> Result<()> {
+pub(super) fn fit(
+    romfs: &Romfs,
+    game: &Path,
+    only: Option<&str>,
+    out: Option<&Path>,
+) -> Result<()> {
     use crate::map::{art, fit};
     for area in art::areas(romfs, game)? {
         if only.is_some_and(|o| o != area.name) {
@@ -36,7 +44,12 @@ pub(super) fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&P
             let uvs: Vec<[f32; 2]> = (placed.iter())
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();
-            println!("{:.3} {} {map} {}", fit::Mask::of(&pic).score(&uvs), area.name, pic.name);
+            println!(
+                "{:.3} {} {map} {}",
+                fit::Mask::of(&pic).score(&uvs),
+                area.name,
+                pic.name
+            );
             if let Some(out) = out.filter(|_| only.is_some()) {
                 let mut pic = pic;
                 for (p, uv) in placed.iter().zip(&uvs) {
@@ -47,7 +60,10 @@ pub(super) fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&P
                     };
                     dot(&mut pic, *uv, colour);
                 }
-                std::fs::write(out.with_extension(format!("{age}.png")), crate::sprites::png(&pic)?)?;
+                std::fs::write(
+                    out.with_extension(format!("{age}.png")),
+                    crate::sprites::png(&pic)?,
+                )?;
             }
         }
     }
@@ -56,11 +72,15 @@ pub(super) fn fit(romfs: &Romfs, game: &Path, only: Option<&str>, out: Option<&P
 
 /// A dot on `pic` at `uv`.
 fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
-    let (cx, cy) = ((uv[0] * pic.width as f32) as isize, (uv[1] * pic.height as f32) as isize);
+    let (cx, cy) = (
+        (uv[0] * pic.width as f32) as isize,
+        (uv[1] * pic.height as f32) as isize,
+    );
     for dy in -9..=9_isize {
         for dx in -9..=9_isize {
             let (x, y) = (cx + dx, cy + dy);
-            let inside = (0..pic.width as isize).contains(&x) && (0..pic.height as isize).contains(&y);
+            let inside =
+                (0..pic.width as isize).contains(&x) && (0..pic.height as isize).contains(&y);
             if dx * dx + dy * dy <= 81 && inside {
                 let i = (y as usize * pic.width + x as usize) * 4;
                 pic.rgba[i..i + 4].copy_from_slice(&colour);

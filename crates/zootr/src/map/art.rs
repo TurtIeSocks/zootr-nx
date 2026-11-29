@@ -151,12 +151,16 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
 
 /// Menu areas the game keeps inside another area's maps, by name prefix:
 /// the lake and the ranch are part of Hyrule Field.
-const INSIDE: [(&str, &str); 2] = [("LakeHylia_", "HyruleField_"), ("LonLonRanch_", "HyruleField_")];
+const INSIDE: [(&str, &str); 2] = [
+    ("LakeHylia_", "HyruleField_"),
+    ("LonLonRanch_", "HyruleField_"),
+];
 
 /// The map a menu banc is drawn from: itself, the map holding it, or
 /// `None` when neither exists.
 fn resolve(banc: &str, real: &std::collections::BTreeSet<String>) -> Option<String> {
-    let host = (INSIDE.iter()).find_map(|(from, to)| banc.strip_prefix(from).map(|rest| format!("{to}{rest}")));
+    let host = (INSIDE.iter())
+        .find_map(|(from, to)| banc.strip_prefix(from).map(|rest| format!("{to}{rest}")));
     let map = host.unwrap_or_else(|| banc.to_owned());
     real.contains(&map).then_some(map)
 }
@@ -218,12 +222,22 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
     let mut by_floor: BTreeMap<i32, BTreeMap<usize, &str>> = BTreeMap::new();
     let prefix = format!("{dungeon}_");
     for name in names {
-        let Some(rest) = name.strip_prefix(&prefix) else { continue };
-        let Some((label, _)) = rest.split_once('_') else { continue };
-        let (Some(level), Some(kind)) = (level(label), KINDS.iter().position(|k| rest.ends_with(k))) else {
+        let Some(rest) = name.strip_prefix(&prefix) else {
             continue;
         };
-        let layer = by_floor.entry(level).or_default().entry(kind).or_insert(name);
+        let Some((label, _)) = rest.split_once('_') else {
+            continue;
+        };
+        let (Some(level), Some(kind)) =
+            (level(label), KINDS.iter().position(|k| rest.ends_with(k)))
+        else {
+            continue;
+        };
+        let layer = by_floor
+            .entry(level)
+            .or_default()
+            .entry(kind)
+            .or_insert(name);
         if name < *layer {
             *layer = name;
         }
@@ -247,7 +261,15 @@ pub fn level(label: &str) -> Option<i32> {
     }
 }
 
-fn label(level: i32) -> String {
+/// A `MapParam` floor number as a level: 0 is 1F, -1 is B1.
+pub fn level_of(floor: i32) -> i32 {
+    match floor < 0 {
+        true => floor,
+        false => floor + 1,
+    }
+}
+
+pub fn label(level: i32) -> String {
     match level < 0 {
         true => format!("B{}", -level),
         false => format!("{level}F"),
@@ -268,12 +290,16 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
             return Ok(());
         }
         let world = path.contains(WORLD_ARCHIVE);
+        // A picture's name becomes a file name, so it must be a plain one.
         let wanted = |n: &str| match world {
             true => n == WORLD,
-            false => !n.starts_with(MINI),
+            false => !n.starts_with(MINI) && nup_format::safe(n),
         };
         for t in ounce_formats::textures_named(data, wanted)? {
-            fs::write(dir.join(format!("{}.png", t.name)), crate::sprites::png(&t)?)?;
+            fs::write(
+                dir.join(format!("{}.png", t.name)),
+                crate::sprites::png(&t)?,
+            )?;
         }
         Ok(())
     })?;
@@ -284,7 +310,13 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
 /// The picture names in a baked folder.
 pub fn names(dir: &Path) -> Result<Vec<String>> {
     let mut out: Vec<String> = (fs::read_dir(dir)?)
-        .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".png").map(str::to_owned))
+        .filter_map(|e| {
+            e.ok()?
+                .file_name()
+                .to_str()?
+                .strip_suffix(".png")
+                .map(str::to_owned)
+        })
         .collect();
     out.sort();
     Ok(out)
@@ -310,13 +342,25 @@ mod tests {
         ];
         let floors = floors("FakeKeep", names);
         let got: Vec<(&str, Vec<&str>)> = (floors.iter())
-            .map(|f| (f.label.as_str(), f.layers.iter().map(String::as_str).collect()))
+            .map(|f| {
+                (
+                    f.label.as_str(),
+                    f.layers.iter().map(String::as_str).collect(),
+                )
+            })
             .collect();
         assert_eq!(
             got,
             [
                 ("B1", vec!["FakeKeep_B1_Main"]),
-                ("1F", vec!["FakeKeep_1F_Back", "FakeKeep_1F_State00_Main", "FakeKeep_1F_Grad"]),
+                (
+                    "1F",
+                    vec![
+                        "FakeKeep_1F_Back",
+                        "FakeKeep_1F_State00_Main",
+                        "FakeKeep_1F_Grad"
+                    ]
+                ),
             ]
         );
     }
@@ -355,7 +399,10 @@ mod tests {
                 assert!(own > 0.04, "{} {map}: {own:.3}", area.name);
                 // An area inside another's map (the ranch in Hyrule Field)
                 // is beaten by its host's camera, which frames the same map.
-                let shared = |j: usize| all.get(j).is_some_and(|a| a.maps.contains(&Some(map.clone())));
+                let shared = |j: usize| {
+                    all.get(j)
+                        .is_some_and(|a| a.maps.contains(&Some(map.clone())))
+                };
                 let best = (cams.iter().enumerate())
                     .filter(|&(j, _)| j != i && !shared(j))
                     .map(|(j, cam)| (cam.map_or(0.0, score), j))
@@ -367,7 +414,13 @@ mod tests {
             }
         }
         assert!(checked > 50, "only {checked} pictures checked");
-        const UNSURE: [&str; 5] = ["LostWood", "Market", "GanonCastle", "ZoraFountain", "DesertColossus"];
+        const UNSURE: [&str; 5] = [
+            "LostWood",
+            "Market",
+            "GanonCastle",
+            "ZoraFountain",
+            "DesertColossus",
+        ];
         beaten.retain(|b| !UNSURE.iter().any(|u| b.starts_with(u)));
         assert!(beaten.is_empty(), "beaten by another camera: {beaten:?}");
     }
@@ -381,12 +434,19 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let mut world = None;
-        crate::game::unpacked_where(&romfs, game, |p| p.contains(WORLD_ARCHIVE), |_, data, _| {
-            if world.is_none() {
-                world = ounce_formats::textures_named(data, |n| n == WORLD).ok().and_then(|mut t| t.pop());
-            }
-            Ok(())
-        })
+        crate::game::unpacked_where(
+            &romfs,
+            game,
+            |p| p.contains(WORLD_ARCHIVE),
+            |_, data, _| {
+                if world.is_none() {
+                    world = ounce_formats::textures_named(data, |n| n == WORLD)
+                        .ok()
+                        .and_then(|mut t| t.pop());
+                }
+                Ok(())
+            },
+        )
         .unwrap();
         let world = world.expect("no world map picture");
         // Land is inked everywhere (trees, dunes, rooftops); the parchment
@@ -398,8 +458,12 @@ mod tests {
         };
         const REACH: usize = 48;
         for (name, [u, v]) in WORLD_SPOTS {
-            let (x, y) = ((u * world.width as f32) as usize, (v * world.height as f32) as usize);
-            let patch = (y - REACH..y + REACH).flat_map(|y| (x - REACH..x + REACH).map(move |x| (x, y)));
+            let (x, y) = (
+                (u * world.width as f32) as usize,
+                (v * world.height as f32) as usize,
+            );
+            let patch =
+                (y - REACH..y + REACH).flat_map(|y| (x - REACH..x + REACH).map(move |x| (x, y)));
             let ink = patch.filter(|&(x, y)| inked(x, y)).count();
             assert!(ink > 40, "{name}'s spot has no ink near it ({ink})");
         }
@@ -407,7 +471,10 @@ mod tests {
 
     #[test]
     fn a_frame_spans_the_long_side_and_centres_on_the_camera() {
-        let cam = Capture { at: [10.0, -20.0], height: 200.0 };
+        let cam = Capture {
+            at: [10.0, -20.0],
+            height: 200.0,
+        };
         assert_eq!(cam.frame(2000, 1000), [-90.0, -70.0, 200.0, 100.0]);
     }
 }
