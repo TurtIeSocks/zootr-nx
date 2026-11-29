@@ -18,7 +18,7 @@ why = "step up 0.6 m"
 to = 4
 needs = "always"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 1.3 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 1612219105489330028

@@ -15,6 +15,12 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 06 15410948085878511211 shut until flag #e0103d5e"
 
 [[link]]
+to = 22
+needs = "always"
+via = "jump"
+why = "level gap 1.8 to 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 27
 needs = "small-key"
 via = "walk"

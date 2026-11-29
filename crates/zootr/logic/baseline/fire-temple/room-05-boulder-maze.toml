@@ -19,14 +19,14 @@ guess = true
 to = 6
 needs = "small-key"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Door Chain Lock A 04 3911543763743438890: small-key; Door Chain Lock A 04 9610047693107658139: small-key"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); Door Chain Lock A 04 3911543763743438890: small-key; Door Chain Lock A 04 9610047693107658139: small-key"
 guess = true
 
 [[link]]
 to = 16
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 6 edges"
 
 [[link]]
 to = 16

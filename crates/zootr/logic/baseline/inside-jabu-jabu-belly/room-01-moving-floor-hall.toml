@@ -16,6 +16,12 @@ why = "walk across a gap 2.3 to 2.4 m the navmesh leaves out, with no collision 
 guess = true
 
 [[link]]
+to = 2
+needs = "always"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 18
 needs = "always"
 via = "drop"

@@ -46,9 +46,10 @@ why = "walk, 4 edges"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "blue-fire"
 via = "jump"
-why = "gap 2.2 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
+why = "gap 0.7 to 2.3 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall); Red Ice A 04 12214319674592646459: blue-fire"
+guess = true
 
 [[link]]
 to = 7

@@ -14,6 +14,18 @@ needs = "lens"
 via = "walk"
 why = "walk, 3 edges; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
 
+[[link]]
+to = 3
+needs = "lens"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+
+[[link]]
+to = 26
+needs = "lens"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 03 1144809748251420620: lens"
+
 [[check]]
 hash = 637997711414805291
 name = "Shadow Temple B1 Whispering Walls Pot 7"

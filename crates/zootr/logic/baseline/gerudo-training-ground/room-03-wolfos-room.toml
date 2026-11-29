@@ -6,7 +6,7 @@ name = "Wolfos Room"
 to = 2
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 2 edges"
 
 [[link]]
 to = 2

@@ -10,15 +10,17 @@ why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer"
 
 [[link]]
 to = 2
-needs = "explosives or hammer"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer"
+why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
 to = 2
-needs = "always"
+needs = "explosives or hammer or goron-bracelet"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
 to = 9
@@ -86,6 +88,12 @@ guess = true
 
 [[link]]
 to = 19
+needs = "flag:#16cb45c3"
+via = "walk"
+why = "confirmed: up the open jaw into the skull, once its mouth is open"
+
+[[link]]
+to = 19
 needs = "hover-boots"
 via = "hover"
 why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
@@ -107,3 +115,9 @@ hash = 8607798771661947511
 name = "Dodongo's Cavern Blue Rupee (5) Chest"
 needs = "explosives or hammer"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: explosives or hammer"
+
+[[flag]]
+hash = 0x16cb45c3
+name = "Dodongo Cavern Opened Dodongo Mouth"
+needs = "explosives"
+why = "confirmed: a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"

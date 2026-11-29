@@ -25,7 +25,7 @@ why = "walk, 1 edges"
 to = 5
 needs = "always"
 via = "walk"
-why = "walk, 16 edges"
+why = "walk, 17 edges"
 
 [[link]]
 to = 5
@@ -37,7 +37,7 @@ why = "climb 5884419986860465233"
 to = 5
 needs = "lens"
 via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Well Glass Truth A 10 14148845468060933654: lens"
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 10 14148845468060933654: lens"
 
 [[link]]
 to = 5

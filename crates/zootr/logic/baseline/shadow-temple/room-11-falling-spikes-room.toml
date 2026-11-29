@@ -6,7 +6,7 @@ name = "Falling Spikes Room"
 to = 9
 needs = "always"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 6 edges"
 
 [[check]]
 hash = 599553213768790720

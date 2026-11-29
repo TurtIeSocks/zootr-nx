@@ -11,6 +11,12 @@ why = "walk, 23 edges"
 [[link]]
 to = 0
 needs = "always"
+via = "jump"
+why = "level gap 0.8 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 0
+needs = "always"
 via = "swim"
 why = "swim 12541865752730803128"
 

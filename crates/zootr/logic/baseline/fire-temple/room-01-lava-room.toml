@@ -6,7 +6,7 @@ name = "Lava Room"
 to = 0
 needs = "always"
 via = "walk"
-why = "walk, 12 edges"
+why = "walk, 14 edges"
 
 [[link]]
 to = 0
@@ -22,9 +22,10 @@ why = "step up 0.7 m"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "small-key"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m)"
+why = "level gap 0.8 to 1.3 m: within a running jump (2.7 m); Door Chain Lock A 04 6366132769367170560: small-key; Door Chain Lock A 04 16749222922798629329: small-key"
+guess = true
 
 [[link]]
 to = 15
@@ -33,10 +34,22 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+to = 15
+needs = "always"
+via = "jump"
+why = "gap 0.7 to 3.0 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall)"
+
+[[link]]
 to = 19
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
+
+[[link]]
+to = 19
+needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 21

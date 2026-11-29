@@ -8,6 +8,13 @@ needs = "flag:#168522b6"
 via = "walk"
 why = "walk, 1 edges; Switch Shutter A 06 3812060363698300263 shut until flag #168522b6; Spirit Temple Switch Shutter A 01 14682441564867530945 shut until flag #168522b6"
 
+[[link]]
+to = 11
+needs = "small-key"
+via = "jump"
+why = "level gap 1.2 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 1089148012550653889: small-key"
+guess = true
+
 [[check]]
 hash = 1405280773320432496
 name = "Spirit Temple 3F Hall After Sun Block Room Pot 1"

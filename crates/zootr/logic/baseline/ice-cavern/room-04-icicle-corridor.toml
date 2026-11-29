@@ -30,4 +30,4 @@ why = "step up 0.5 m"
 to = 6
 needs = "always"
 via = "jump"
-why = "gap 0.8 to 2.0 m, falling up to 1.6 m: within a running jump off the edge (3.4 m for that fall)"
+why = "gap 0.7 to 2.0 m, falling up to 1.6 m: within a running jump off the edge (3.4 m for that fall)"

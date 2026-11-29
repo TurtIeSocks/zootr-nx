@@ -51,6 +51,12 @@ via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
+to = 10
+needs = "always"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 11
 needs = "always"
 via = "walk"
@@ -78,7 +84,7 @@ why = "swim 12541865752730803128"
 to = 20
 needs = "always"
 via = "drop"
-why = "drop 12.8 m into water"
+why = "drop 12.8 to 12.9 m into water"
 
 [[check]]
 hash = 1279554567131519582

@@ -6,7 +6,7 @@ name = "Skulltula Cell"
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 16 edges"
+why = "walk, 17 edges"
 
 [[link]]
 to = 1

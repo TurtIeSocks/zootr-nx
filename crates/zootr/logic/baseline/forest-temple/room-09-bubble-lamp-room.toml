@@ -3,6 +3,13 @@ room = 9
 name = "Bubble Lamp Room"
 
 [[link]]
+to = 6
+needs = "flag:#9fa20f98"
+via = "ride"
+why = "ride moving floor 13316454886115529094 along its rail: a guess until a playtest; moving floor 13316454886115529094 still until flag #9fa20f98"
+guess = true
+
+[[link]]
 to = 10
 needs = "always"
 via = "walk"

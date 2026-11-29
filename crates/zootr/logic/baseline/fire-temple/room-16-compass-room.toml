@@ -6,7 +6,13 @@ name = "Compass Room"
 to = 5
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 6 edges"
+
+[[link]]
+to = 5
+needs = "always"
+via = "jump"
+why = "level gap 0.7 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 6
@@ -18,8 +24,7 @@ why = "walk, 32 edges; Switch Shutter A 02 6545418845981059466 shut until flag #
 to = 6
 needs = "always"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
+why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 10
@@ -31,7 +36,7 @@ why = "walk, 58 edges"
 to = 10
 needs = "always"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
