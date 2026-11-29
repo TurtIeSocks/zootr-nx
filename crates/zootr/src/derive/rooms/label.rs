@@ -159,7 +159,10 @@ pub(super) fn label(
     }
     for (f, r) in room.iter_mut().enumerate() {
         if r.is_none()
-            && let Some([only]) = pools.get(&part[f]).map(|rs| rs.iter().copied().collect::<Vec<_>>()).as_deref()
+            && let Some([only]) = pools
+                .get(&part[f])
+                .map(|rs| rs.iter().copied().collect::<Vec<_>>())
+                .as_deref()
         {
             *r = Some(*only);
         }

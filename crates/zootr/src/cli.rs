@@ -13,13 +13,15 @@ use ounce_formats::Romfs;
 use crate::config::Config;
 use crate::progress::Run;
 use crate::{events, flows, game, generate, spawn, world};
-use logic_args::LogicCommand;
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
+use logic_args::LogicCommand;
 use play::{
     Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, sweep,
     sweep_report,
 };
-use research::{census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set};
+use research::{
+    census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
+};
 use running::{ap_connect, dev, give, live, mem, set};
 use save::save_command;
 use seed::{print_written, shuffle};

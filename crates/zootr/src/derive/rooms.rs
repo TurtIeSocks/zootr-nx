@@ -551,7 +551,15 @@ pub fn derive(
             };
             let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
             let height = rim.at[1] - land.at[1];
-            note(rim.face, land.face, rooms::Via::Fall, height, None, (over, land.at), height);
+            note(
+                rim.face,
+                land.face,
+                rooms::Via::Fall,
+                height,
+                None,
+                (over, land.at),
+                height,
+            );
         }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));

@@ -336,9 +336,15 @@ pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
         types.push(t);
     }
     if tools.is_empty() {
-        return Ok(Some(("never".into(), "its damage table zeroes every hit".into())));
+        return Ok(Some((
+            "never".into(),
+            "its damage table zeroes every hit".into(),
+        )));
     }
-    Ok(Some((tools.join(" or "), format!("hurt by {}", types.join(", ")))))
+    Ok(Some((
+        tools.join(" or "),
+        format!("hurt by {}", types.join(", ")),
+    )))
 }
 
 /// The actors this one holds, by name.
@@ -510,15 +516,24 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let wall: &str = flag::WALL_CRACK;
         assert!(is_object(wall));
-        assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some("explosives or hammer"));
+        assert_eq!(
+            tools.of(&named(wall)).unwrap().as_deref(),
+            Some("explosives or hammer")
+        );
     }
 
     #[test]
     fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
         let Some(romfs) = dev_dump() else { return };
         let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
-        assert_eq!(rule, "melee or explosives or hammer or slingshot or bow or fire");
-        assert!(!why.contains("Boomerang") && !why.contains("Hookshot"), "{why}");
+        assert_eq!(
+            rule,
+            "melee or explosives or hammer or slingshot or bow or fire"
+        );
+        assert!(
+            !why.contains("Boomerang") && !why.contains("Hookshot"),
+            "{why}"
+        );
         let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
         assert!(gold.contains("boomerang or hookshot"), "{gold}");
     }

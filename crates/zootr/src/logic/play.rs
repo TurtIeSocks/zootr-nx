@@ -104,7 +104,12 @@ impl World {
 
     /// [`World::seen`] from the place `from`, never leaving the places
     /// `inside` keeps.
-    pub(crate) fn seen_in(&self, from: usize, inside: &dyn Fn(usize) -> bool, have: &Have) -> Vec<bool> {
+    pub(crate) fn seen_in(
+        &self,
+        from: usize,
+        inside: &dyn Fn(usize) -> bool,
+        have: &Have,
+    ) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
         seen[from] = true;
         self.grow(&mut seen, have, inside);

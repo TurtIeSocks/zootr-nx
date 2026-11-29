@@ -118,10 +118,17 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut rows = Vec::new();
     for gyaml in dungeon_kinds(romfs)? {
         if gyaml.starts_with(ENEMY) {
-            let (uses, why) = hurts(romfs, &gyaml)?
-                .unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
+            let (uses, why) =
+                hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
             let why = format!("{why}; how it fights isn't traced");
-            rows.push((words(&gyaml), murmur3(gyaml.as_bytes()), uses, Sets::Defeat, why, true));
+            rows.push((
+                words(&gyaml),
+                murmur3(gyaml.as_bytes()),
+                uses,
+                Sets::Defeat,
+                why,
+                true,
+            ));
             continue;
         }
         let said = tools.explain(&gyaml)?;

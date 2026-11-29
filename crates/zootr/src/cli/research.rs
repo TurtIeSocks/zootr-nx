@@ -245,7 +245,12 @@ pub(super) fn logic_sample(
         ap.extend(name.ok().and_then(|mut n| n.pop_first()));
     }
     let names: serde_json::Map<String, serde_json::Value> = (rooms.iter())
-        .map(|(h, n)| (h.to_string(), serde_json::json!({"name": n, "ap": ap.get(h)})))
+        .map(|(h, n)| {
+            (
+                h.to_string(),
+                serde_json::json!({"name": n, "ap": ap.get(h)}),
+            )
+        })
         .collect();
     println!("{}", serde_json::Value::Object(names));
     let boss = dungeon.boss.map(|b| b.get());
@@ -256,7 +261,9 @@ pub(super) fn logic_sample(
     let sets: Vec<Vec<String>> = serde_json::from_str(&std::fs::read_to_string(sets)?)?;
     for set in sets {
         let mut have = fill::start(&new_game);
-        keys::SINGLES.iter().for_each(|k| (0..9).for_each(|_| have.add(k)));
+        keys::SINGLES
+            .iter()
+            .for_each(|k| (0..9).for_each(|_| have.add(k)));
         for word in &set {
             let (_, actor) = (rules::vocab::ITEMS.iter())
                 .find(|(w, _)| w == word)
@@ -287,7 +294,9 @@ pub(super) fn logic_sample(
                     .map(|h| {
                         let places: Vec<String> = (world.locations.iter())
                             .filter(|l| l.hash == *h)
-                            .map(|l| format!("{} {}", world.places[l.place].0, world.places[l.place].1))
+                            .map(|l| {
+                                format!("{} {}", world.places[l.place].0, world.places[l.place].1)
+                            })
                             .collect();
                         (h.to_string(), serde_json::json!(places))
                     })
@@ -341,7 +350,9 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             anyhow::ensure!(!audits.is_empty(), "no room files for that dungeon yet");
             audits.iter().for_each(|a| print!("{a}"));
         }
-        LogicCommand::Sample { .. } => unreachable!("`zootr logic` runs `sample` with its settings"),
+        LogicCommand::Sample { .. } => {
+            unreachable!("`zootr logic` runs `sample` with its settings")
+        }
         LogicCommand::QuestGates => {
             let (graph, book) = (
                 crate::flagmap::Graph::build(romfs)?,
