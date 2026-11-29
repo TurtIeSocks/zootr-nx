@@ -3167,9 +3167,10 @@ why = "no obstacle"
 [[kind]]
 hash = 0x2cb9e91f
 name = "Movable Box A 04"
-uses = "always"
-sets = "none"
-why = "no obstacle"
+uses = "silver-gauntlets"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
 
 [[kind]]
 hash = 0x5f0c119d

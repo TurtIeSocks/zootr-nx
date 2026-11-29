@@ -3,12 +3,6 @@ room = 13
 name = "Adult Junction"
 
 [[link]]
-to = 0
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
 to = 14
 needs = "flag:#918ed889"
 via = "walk"

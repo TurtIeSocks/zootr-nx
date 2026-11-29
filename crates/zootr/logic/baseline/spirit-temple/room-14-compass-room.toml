@@ -4,9 +4,10 @@ name = "Compass Room"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Movable Box A 04 14772749472426218783: silver-gauntlets"
+guess = true
 
 [[link]]
 to = 13
