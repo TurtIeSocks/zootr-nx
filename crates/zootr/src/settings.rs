@@ -317,6 +317,7 @@ pub(crate) const ROCKS: &str = "rocks";
 pub(crate) const GRASS: &str = "grass";
 pub(crate) const HIVES: &str = "hives";
 pub(crate) const COWS: &str = "cows";
+pub(crate) const FISHSANITY: &str = "fishsanity";
 pub(crate) const KEYS: &str = "keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";

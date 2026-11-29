@@ -199,6 +199,12 @@ fn check_defs() -> Vec<SettingDef> {
             "Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle",
         ),
         toggle(
+            FISHSANITY,
+            place::CHECKS,
+            "Fishsanity",
+            "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
+        ),
+        toggle(
             MERCHANTS,
             place::CHECKS,
             "Merchants",

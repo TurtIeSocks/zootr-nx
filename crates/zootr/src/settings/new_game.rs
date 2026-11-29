@@ -52,6 +52,8 @@ pub struct NewGame {
     pub hives: bool,
     /// Each cow gives a check for Epona's Song.
     pub cows: bool,
+    /// Each pond fish gives a check the first time Link lands it.
+    pub fishsanity: bool,
     /// Where every dungeon's keys are. Unless vanilla, their chests are
     /// checks.
     pub keys: DungeonKeys,
@@ -253,6 +255,7 @@ impl NewGame {
             grass: on(GRASS),
             hives: on(HIVES),
             cows: on(COWS),
+            fishsanity: on(FISHSANITY),
             keys,
             fortress_keys,
             silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
@@ -544,6 +547,7 @@ mod tests {
                 grass: false,
                 hives: false,
                 cows: false,
+                fishsanity: false,
                 keys: DungeonKeys::Vanilla,
                 fortress_keys: FortressKeys::Vanilla,
                 silver_rupees: SilverRupees::Vanilla,
