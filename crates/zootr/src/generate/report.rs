@@ -49,6 +49,11 @@ pub struct Spot {
     /// The item ids that rule names.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub need_items: Vec<String>,
+    /// That rule as people read it, ability words read back in
+    /// (`Explosives` for every bomb bag and bombchu). `need` stays item by
+    /// item: the Spoiler Log's glow reads it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub need_words: String,
     /// `Some(true)` when only a child can get it by logic, `Some(false)`
     /// only an adult. `None` for both, or when logic can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]

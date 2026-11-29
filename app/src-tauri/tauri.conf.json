@@ -30,6 +30,14 @@
         "resizable": true
       },
       {
+        "label": "map",
+        "title": "zootr-nx map",
+        "create": false,
+        "width": 720,
+        "height": 560,
+        "resizable": true
+      },
+      {
         "label": "dev",
         "title": "zootr-nx dev",
         "create": false,

@@ -19,11 +19,12 @@ name = "Lake laboratory roof heart piece"
 needs = "adult and (magic-beans or scarecrow)"
 setting = "freestanding"
 
-# On the volcano, 16 m over the crater's soil.
+# On the volcano, 16 m over the crater's soil. The soil lies by the
+# Bolero warp, on the crater floor past the gap, in the heat (#622).
 [[check]]
 hash = 744856631664786545
 name = "Volcano heart piece"
-needs = "adult and magic-beans"
+needs = "adult and magic-beans and crater-floor"
 setting = "freestanding"
 
 # On the ledge 8 m over the colossus's soil.

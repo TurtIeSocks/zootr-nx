@@ -166,6 +166,17 @@ export const commands = {
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out, or brings it forward. */
 	itemsPopOut: () => typedError<null, string>(__TAURI_INVOKE("items_pop_out")),
+	/**  The map's pictures, pins and doors for the installed seed. */
+	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
+	/**  Where Link is in the running game, for Follow. Fails with no game. */
+	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
+	/**
+	 *  What the pause map would leave out, for the map's reveal setting.
+	 *  Fails with no game.
+	 */
+	mapUnseen: () => typedError<Unseen, string>(__TAURI_INVOKE("map_unseen")),
+	/**  Opens the map pop out, or brings it forward. */
+	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -296,6 +307,33 @@ export type Archipelago = { ap: "offered" } |
 { ap: "on-until"; why: string } | 
 /**  [`Never`](Self::Never), and on in every Archipelago seed. */
 { ap: "always-on"; why: string };
+
+/**  One entry of the pause map's menu: an area or a dungeon. */
+export type Area = {
+	/**  The menu's name for it, like the Banc folder's. */
+	name: string,
+	/**  Its name in the game's text. */
+	label: string,
+	/**
+	 *  Its child map and its adult map (a dungeon's are the same), `None`
+	 *  for an age the game has no map of it for.
+	 */
+	maps: [(string | null), (string | null)],
+	/**
+	 *  Its picture for each age: an area's `_Child_00`, or for a dungeon
+	 *  its own name, which its floors' pictures start with.
+	 */
+	pictures: [string, string],
+	/**
+	 *  Where its pictures lie, `[left, top, width, depth]` in m. `None`
+	 *  without a camera.
+	 */
+	frame: [(number | null), (number | null), (number | null), (number | null)] | null,
+	/**  Its spot on the world map, 0 to 1 across. */
+	world: [(number | null), (number | null)] | null,
+	/**  Drawn from its navmesh: the game has no map art for it. */
+	plan: boolean,
+};
 
 /**
  *  The pane's draft: each pool's mode (Vanilla when not named), and each
@@ -685,6 +723,28 @@ export type FlagsView = {
 	kinds: string[],
 };
 
+/**
+ *  A dungeon floor's pictures, drawn in order: its back, its rooms, its
+ *  gradient. A floor lacking one kind leaves it out.
+ */
+export type Floor = {
+	/**  The game's label: `B2`, `1F`. */
+	label: string,
+	layers: string[],
+};
+
+/**  A dungeon's front door, where it stands. */
+export type FrontDoor = {
+	/**  The dungeon behind it in vanilla, by `--door`'s id. */
+	id: string,
+	label: string,
+	/**  That dungeon's map. */
+	dungeon: string,
+	/**  The map it stands in, and where. */
+	map: string,
+	at: [(number | null), (number | null), (number | null)],
+};
+
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
 	/**  Every arrival point, `MAP/SPOT`, both ages. */
@@ -730,6 +790,28 @@ export type Held = {
 	 *  starting inventory), when there are any.
 	 */
 	via?: string | null,
+};
+
+/**  Where Link is, as the map shows it. */
+export type Here = {
+	/**  His map, by Banc param name. */
+	map: string,
+	/**
+	 *  x, y (up), z in m: the lake and the ranch share Hyrule Field's
+	 *  map, so the spot picks between their pictures.
+	 */
+	at: [(number | null), (number | null), (number | null)],
+	/**  In a dungeon, the floor its map shows him on. */
+	floor: string | null,
+	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
+	yaw: number | null,
+	/**  Whether he's a child: a dungeon's map is both ages'. */
+	child: boolean,
+	/**
+	 *  The area he stands in, where his map holds several (the field
+	 *  holds the ranch and the lake).
+	 */
+	area: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -840,6 +922,23 @@ export type Line = {
 	text: string,
 };
 
+/**  A way out of a map into another, where it stands. */
+export type Link = {
+	/**  The map it stands in, and the map it leads to. */
+	map: string,
+	to: string,
+	/**  x, y (up), z in m: the middle of its trigger boxes. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its floor's label, in a map with floors. */
+	floor: string | null,
+	/**
+	 *  Where a map holds several areas (the field holds the ranch and the
+	 *  lake): the area it stands in, and the one it leads to.
+	 */
+	area: string | null,
+	to_area: string | null,
+};
+
 /**  Every Live tab event, to whichever page is listening. */
 export type LiveEvent = Numbered;
 
@@ -852,6 +951,19 @@ export type LiveStatus =
 { state: "Waiting"; reason: string | null } | 
 /**  The game is running but live reads aren't ready yet. */
 { state: "Attaching"; reason: string } | { state: "Recording"; session: Session };
+
+/**  What the map draws for the installed seed. */
+export type MapState = {
+	/**  The installed seed's history entry, if one is installed. */
+	id: number | null,
+	areas: Area[],
+	/**  Each dungeon's floors that have pictures, by its picture name. */
+	floors: { [key in string]: Floor[] },
+	doors: FrontDoor[],
+	/**  The ways from each map into another. */
+	links: Link[],
+	pins: Pin[],
+};
 
 /**  A check the player set aside, or a note on it. */
 export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string };
@@ -908,6 +1020,17 @@ export type Pick = Mode | Picked;
 export type Picked = {
 	hex: string,
 	split?: string[],
+};
+
+/**  A check where it sits. */
+export type Pin = {
+	hash: string,
+	/**  The map placing it, by Banc param name. */
+	map: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
+	floor: string | null,
 };
 
 /**  Where a section sits in the grid and how wide it draws. */
@@ -1211,6 +1334,12 @@ export type Spot = {
 	need?: string,
 	/**  The item ids that rule names. */
 	need_items?: string[],
+	/**
+	 *  That rule as people read it, ability words read back in
+	 *  (`Explosives` for every bomb bag and bombchu). `need` stays item by
+	 *  item: the Spoiler Log's glow reads it.
+	 */
+	need_words?: string,
 	/**
 	 *  `Some(true)` when only a child can get it by logic, `Some(false)`
 	 *  only an adult. `None` for both, or when logic can't tell.
@@ -1523,6 +1652,14 @@ export type UiParts = {
 
 /**  The shared part changed, so the pop outs follow the main window. */
 export type UiShared = Value;
+
+/**  What the pause map would leave out in the running game. */
+export type Unseen = {
+	/**  Dungeons whose map Link hasn't found, by map name. */
+	unmapped: string[],
+	/**  Areas Link hasn't visited, by name. */
+	unvisited: string[],
+};
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
