@@ -44,7 +44,7 @@ import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
 import { fold, type Item, isRow, kindsOf, textOf, visible } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
 import { useFresh } from "@/live/use-fresh";
-import { Page } from "@/shell/page-header";
+import { PanelPage } from "@/shell/page-header";
 import { LiveDot } from "@/shell/status-pill";
 import { clear, mark, useLive } from "@/stores/live";
 import { useUi } from "@/stores/ui";
@@ -113,16 +113,12 @@ function MutedCount() {
   );
 }
 
-/** What the log shows with nothing in it. */
+/** What the log says with nothing in it. */
 function Empty() {
   const [state] = useLive.usePath("status.state");
-  return (
-    <p className="px-4 py-12 text-center font-sans text-ink-muted text-sm">
-      {state === "Recording"
-        ? "Waiting for changes"
-        : "Recording starts when the game does"}
-    </p>
-  );
+  return state === "Recording"
+    ? "Waiting for changes"
+    : "Recording starts when the game does";
 }
 
 /** Filters the log by name or change. */
@@ -312,10 +308,10 @@ export function LiveView() {
   const copyButton = useLogCopy(shown, selection, textOf);
 
   return (
-    <Page wide className="min-h-0 flex-1">
-      <RequestProvider>
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-line border-b px-3 py-2">
+    <RequestProvider>
+      <PanelPage
+        bar={
+          <>
             <SourceNote />
             <div className="ml-auto flex items-center gap-2">
               <ViewPicker />
@@ -339,12 +335,13 @@ export function LiveView() {
               <CopyButton {...copyButton} />
               <LiveLogButton />
             </div>
-          </div>
-          <LiveError />
-          <Log shown={shown} selection={selection} />
-        </section>
-      </RequestProvider>
-    </Page>
+          </>
+        }
+      >
+        <LiveError />
+        <Log shown={shown} selection={selection} />
+      </PanelPage>
+    </RequestProvider>
   );
 }
 
@@ -366,6 +363,7 @@ function Log({ shown, selection }: LogProps) {
       next={() => useLive.getPath("next")}
       selection={selection}
       box={box}
+      empty={<Empty />}
     >
       <Room.Provider value={room}>
         <ColumnsBox>
@@ -379,7 +377,6 @@ function Log({ shown, selection }: LogProps) {
               <NoteRow key={i.id} note={i} {...line} />
             );
           })}
-          {shown.length === 0 && <Empty />}
         </ColumnsBox>
       </Room.Provider>
     </Tail>

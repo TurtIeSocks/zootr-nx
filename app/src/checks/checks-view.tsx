@@ -46,7 +46,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { rowId } from "@/shell/find/reveal";
-import { Page } from "@/shell/page-header";
+import { PanelPage } from "@/shell/page-header";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { label } from "@/stores/live";
@@ -363,22 +363,24 @@ function Checks() {
   const [error] = useChecks.usePath("error");
   if (!installed) return <NoSeed />;
   return (
-    <Page wide className="min-h-0 flex-1">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-line border-b px-3 py-2">
+    <PanelPage
+      barClassName="gap-x-4"
+      bar={
+        <>
           <FilterPicker />
           <Done />
           <Query />
           <span className="ml-auto flex">
             <Help topic="checks" />
           </span>
-        </div>
-        <InlineError error={error} className="px-3 pt-2" />
-        <div className="min-h-0 flex-1 overflow-auto">
-          <Areas />
-        </div>
-      </section>
+        </>
+      }
+    >
+      <InlineError error={error} className="px-3 pt-2" />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Areas />
+      </div>
       <EditingText />
-    </Page>
+    </PanelPage>
   );
 }

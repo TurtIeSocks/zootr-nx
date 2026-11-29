@@ -80,6 +80,37 @@ interface PageProps {
   children: ReactNode;
 }
 
+/** Props for {@link PanelPage}. */
+interface PanelPageProps {
+  /** The tools along the panel's top edge, over a rule. */
+  bar?: ReactNode;
+  /** Classes for that bar, such as a wider gap. */
+  barClassName?: string;
+  children: ReactNode;
+}
+
+/** A full-width page filled by one bordered panel, its tools along the
+ * top: Checks, the Spoiler and the logs. */
+export function PanelPage({ bar, barClassName, children }: PanelPageProps) {
+  return (
+    <Page wide className="min-h-0 flex-1">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
+        {bar && (
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-x-3 gap-y-2 border-line border-b px-3 py-2",
+              barClassName,
+            )}
+          >
+            {bar}
+          </div>
+        )}
+        {children}
+      </section>
+    </Page>
+  );
+}
+
 /** The centred page column. `wide` lets tables and logs run full width. */
 export function Page({ wide, className, children }: PageProps) {
   return (

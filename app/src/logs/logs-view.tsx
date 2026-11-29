@@ -17,7 +17,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { type AppLog, LEVELS, textOf, visible } from "@/logs/lines";
-import { Page } from "@/shell/page-header";
+import { PanelPage } from "@/shell/page-header";
 import { useAppLog } from "@/stores/app-log";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
@@ -126,10 +126,10 @@ export function LogsView() {
   const copyButton = useLogCopy(shown, selection, textOf);
 
   return (
-    <Page wide className="min-h-0 flex-1">
-      <RequestProvider>
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-line border-b px-3 py-2">
+    <RequestProvider>
+      <PanelPage
+        bar={
+          <>
             <FileNote />
             <div className="ml-auto flex items-center gap-2">
               <LogsGrep />
@@ -137,24 +137,21 @@ export function LogsView() {
               <CopyButton {...copyButton} />
               <LogsFileButton />
             </div>
-          </div>
-          <LogsError />
-          <Tail
-            shown={shown}
-            next={() => useAppLog.getState().next}
-            selection={selection}
-          >
-            {shown.map((l) => (
-              <LogRow key={l.id} line={l} {...selection.line(l.id, shown)} />
-            ))}
-            {shown.length === 0 && (
-              <p className="px-4 py-12 text-center font-sans text-ink-muted text-sm">
-                Nothing logged yet
-              </p>
-            )}
-          </Tail>
-        </section>
-      </RequestProvider>
-    </Page>
+          </>
+        }
+      >
+        <LogsError />
+        <Tail
+          shown={shown}
+          next={() => useAppLog.getState().next}
+          selection={selection}
+          empty="Nothing logged yet"
+        >
+          {shown.map((l) => (
+            <LogRow key={l.id} line={l} {...selection.line(l.id, shown)} />
+          ))}
+        </Tail>
+      </PanelPage>
+    </RequestProvider>
   );
 }
