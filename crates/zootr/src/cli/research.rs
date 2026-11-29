@@ -220,7 +220,13 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 /// reaches from its entrance, rooms live and every key held, as a JSON
 /// line. The first line names each check: its room file's name and its
 /// Archipelago name.
-pub(super) fn logic_sample(romfs: &Romfs, new_game: &NewGame, id: &str, sets: &Path) -> Result<()> {
+pub(super) fn logic_sample(
+    romfs: &Romfs,
+    new_game: &NewGame,
+    id: &str,
+    sets: &Path,
+    places: bool,
+) -> Result<()> {
     let new_game = new_game.resolve()?;
     let dungeon = dungeon_of(id)?;
     let node = dungeon.node.get();
@@ -260,12 +266,34 @@ pub(super) fn logic_sample(romfs: &Romfs, new_game: &NewGame, id: &str, sets: &P
         let mut line = serde_json::Map::new();
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             let from = world.places.iter().position(|p| p.0 == node && p.1 == era);
-            let reached = from.map_or_else(HashSet::new, |from| {
-                world.play_in(from, &inside, &have, &HashMap::new()).reached
-            });
-            let mut got: Vec<u64> = reached.into_iter().filter(|h| rooms.contains_key(h)).collect();
+            let Some(from) = from else {
+                line.insert(era.to_string(), serde_json::json!([]));
+                continue;
+            };
+            let play = world.play_in(from, &inside, &have, &HashMap::new());
+            let mut got: Vec<u64> = (play.reached.into_iter())
+                .filter(|h| rooms.contains_key(h))
+                .collect();
             got.sort_unstable();
             line.insert(era.to_string(), serde_json::json!(got));
+            if places {
+                let seen = world.seen_in(from, &inside, &play.have);
+                let named: Vec<String> = (world.places.iter().zip(seen))
+                    .filter(|(_, s)| *s)
+                    .map(|(p, _)| p.0.clone())
+                    .collect();
+                line.insert(format!("{era}_places"), serde_json::json!(named));
+                let at: serde_json::Map<String, serde_json::Value> = (got.iter())
+                    .map(|h| {
+                        let places: Vec<String> = (world.locations.iter())
+                            .filter(|l| l.hash == *h)
+                            .map(|l| format!("{} {}", world.places[l.place].0, world.places[l.place].1))
+                            .collect();
+                        (h.to_string(), serde_json::json!(places))
+                    })
+                    .collect();
+                line.insert(format!("{era}_at"), serde_json::Value::Object(at));
+            }
         }
         println!("{}", serde_json::Value::Object(line));
     }

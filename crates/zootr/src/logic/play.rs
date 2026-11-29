@@ -99,9 +99,15 @@ impl World {
 
     /// Which places are reachable with `have`, without collecting anything.
     pub(crate) fn seen(&self, have: &Have) -> Vec<bool> {
+        self.seen_in(self.start(), &|_| true, have)
+    }
+
+    /// [`World::seen`] from the place `from`, never leaving the places
+    /// `inside` keeps.
+    pub(crate) fn seen_in(&self, from: usize, inside: &dyn Fn(usize) -> bool, have: &Have) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
-        seen[self.start()] = true;
-        self.grow(&mut seen, have, &|_| true);
+        seen[from] = true;
+        self.grow(&mut seen, have, inside);
         seen
     }
 

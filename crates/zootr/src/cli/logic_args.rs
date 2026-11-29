@@ -107,6 +107,11 @@ pub(super) enum LogicCommand {
         /// A JSON file: a list of item sets, each a list of `item:` words
         /// (`bomb-bag`), a word repeated for each copy.
         sets: PathBuf,
+        /// Also each era's places reached with each set's final items, as
+        /// `"child_places"` and `"adult_places"`: what to read when a check
+        /// is reached and shouldn't be.
+        #[arg(long)]
+        places: bool,
         #[command(flatten)]
         new_game: Box<super::args::NewGame>,
     },
