@@ -1355,10 +1355,17 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Magic Bean",
-              "Magic Beans"
+            "all": [
+              {
+                "count": 1,
+                "items": [
+                  "Magic Bean",
+                  "Magic Beans"
+                ]
+              },
+              {
+                "ref": 106
+              }
             ]
           }
         }
