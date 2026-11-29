@@ -1,0 +1,13 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 1
+name = "Lobby"
+
+[[link]]
+to = 19
+needs = "trials-cleared"
+via = "ride"
+why = "the lobby's elevated floor (16225864798665712662) carries Link up to the tower, behind the trials' barrier"
+evidence = [
+    "game data: the barrier (Ganon Castle Barrier A 01, 7855099293663223240) stands in room 1 under the elevated floor's rail (both at x 0, z -21 to -25); the barrier-clear flag is set only by the event that removes the last of the six barriers",
+    "both references reach the tower only once the trials are cleared (Archipelago's Ganons Castle Tower, Ship's tower entrance), the same as the trials-cleared word",
+]
