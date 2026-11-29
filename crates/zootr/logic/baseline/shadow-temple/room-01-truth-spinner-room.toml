@@ -9,6 +9,12 @@ via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
 
 [[link]]
+to = 5
+needs = "hover-boots"
+via = "hover"
+why = "confirmed: the Hover Boots float Link from the floor's point to the beamos room's sill"
+
+[[link]]
 to = 30
 needs = "(hookshot) and (lens)"
 via = "hookshot"

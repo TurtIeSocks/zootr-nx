@@ -20,3 +20,10 @@ to = 18
 needs = "always"
 via = "drop"
 why = "drop 17.6 to 18.2 m into water"
+
+[[link]]
+to = 18
+needs = "flag:#f6412c4b"
+via = "ride"
+why = "ride moving floor 13800759749904197688 along its rail: a guess until a playtest; moving floor 13800759749904197688 still until flag #f6412c4b"
+guess = true

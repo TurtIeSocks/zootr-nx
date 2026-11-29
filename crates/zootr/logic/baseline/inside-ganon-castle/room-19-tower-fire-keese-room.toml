@@ -3,6 +3,13 @@ room = 19
 name = "Tower Fire Keese Room"
 
 [[link]]
+to = 1
+needs = "always"
+via = "ride"
+why = "ride moving floor 16225864798665712662 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
 to = 20
 needs = "always"
 via = "walk"

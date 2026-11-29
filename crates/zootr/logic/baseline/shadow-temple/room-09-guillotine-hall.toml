@@ -3,6 +3,13 @@ room = 9
 name = "Guillotine Hall"
 
 [[link]]
+to = 8
+needs = "always"
+via = "ride"
+why = "ride moving floor 13764789644293427132 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
 to = 10
 needs = "always"
 via = "walk"

@@ -3,6 +3,13 @@ room = 18
 name = "Scrub Room"
 
 [[link]]
+to = 1
+needs = "flag:#f6412c4b"
+via = "ride"
+why = "ride moving floor 13800759749904197688 along its rail: a guess until a playtest; moving floor 13800759749904197688 still until flag #f6412c4b"
+guess = true
+
+[[link]]
 to = 14
 needs = "flag:#eddaa0bd"
 via = "walk"
@@ -13,3 +20,10 @@ hash = 9496373148524757782
 name = "Jabu-Jabu's Belly Business Scrub"
 needs = "always"
 why = "in reach from its room"
+
+[[flag]]
+hash = 0xf6412c4b
+name = "Inside Jabu Jabu Belly Room01 Lift Move Down"
+needs = "slingshot or bow or longshot"
+why = "Inside Jabu Jabu Switch Hit A 01 sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; 10.2 m from its room's floor, past a blade: in each one's range"
+guess = true

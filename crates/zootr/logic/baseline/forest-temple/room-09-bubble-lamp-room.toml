@@ -7,3 +7,10 @@ to = 10
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[flag]]
+hash = 0x9fa20f98
+name = "Forest Temple Sage Of Forest Elevator Switch 02"
+needs = "always"
+why = "Step Switch A 01 sets it (1): always"
+guess = true

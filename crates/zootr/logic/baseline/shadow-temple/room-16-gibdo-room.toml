@@ -4,21 +4,30 @@ name = "Gibdo Room"
 
 [[link]]
 to = 14
-needs = "(hookshot) and (lens)"
+needs = "(hookshot) and (lens) and (small-key)"
 via = "hookshot"
-why = "hookshot to target 15862353737934770813 from 9.2 m, within its reach (10 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens"
+why = "hookshot to target 15862353737934770813 from 9.2 m, within its reach (10 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
+guess = true
 
 [[link]]
 to = 14
-needs = "(longshot) and (lens)"
+needs = "(longshot) and (lens) and (small-key)"
 via = "longshot"
-why = "longshot to target 15862353737934770813 from 13.3 m, within its reach (20 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens"
+why = "longshot to target 15862353737934770813 from 13.3 m, within its reach (20 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
+guess = true
+
+[[link]]
+to = 17
+needs = "always"
+via = "ride"
+why = "ride moving floor 17260829956752640064 along its rail: a guess until a playtest"
+guess = true
 
 [[check]]
 hash = 169081039115821925
 name = "Shadow Temple Lower Small Key Chest"
-needs = "(lens) and (explosives or hammer)"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 169081039115821925 in front: lens; Wall Crack 9285626040364164957 in front: explosives or hammer; a logic graph gates it that derive doesn't read"
+needs = "(lens) and (small-key) and (explosives or hammer)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 169081039115821925 in front: lens; Door Chain Lock A 01 7408990602599767861 in front: small-key; Wall Crack 9285626040364164957 in front: explosives or hammer; Door Chain Lock A 01 10978845820759458418 in front: small-key; a logic graph gates it that derive doesn't read"
 guess = true
 
 [[check]]
@@ -30,26 +39,30 @@ why = "in reach from its room"
 [[check]]
 hash = 5186468140174045596
 name = "Shadow Temple B3 After Wind Pot 2"
-needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+needs = "small-key"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
+guess = true
 
 [[check]]
 hash = 5681107746948738726
 name = "Shadow Temple Lower Green Rupee (1) Chest"
-needs = "flag:#56d16068"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #56d16068"
+needs = "(small-key) and (flag:#56d16068)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key; its graph waits on flag #56d16068"
+guess = true
 
 [[check]]
 hash = 9711710493526840537
 name = "Shadow Temple B3 After Wind Pot 1"
-needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+needs = "small-key"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
+guess = true
 
 [[check]]
 hash = 13367491346939660535
 name = "Shadow Temple B3 After Wind Flying Pot 2"
-needs = "always"
-why = "in reach from its room"
+needs = "small-key"
+why = "Door Chain Lock A 01 7408990602599767861 in front: small-key"
+guess = true
 
 [[flag]]
 hash = 0x56d16068

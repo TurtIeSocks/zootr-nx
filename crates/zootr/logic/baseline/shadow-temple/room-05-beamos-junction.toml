@@ -4,18 +4,18 @@ name = "Beamos Junction"
 
 [[link]]
 to = 6
-needs = "(lens) and (explosives or hammer)"
+needs = "lens"
 via = "walk"
-why = "walk, 2 edges; Shadow Temple Glass Truth A 11 11457609139420049750 on the way across the room: lens; Shadow Temple Crack Wall A 03 17091353075401231102 on the way across the room: explosives or hammer"
+why = "walk, 2 edges; Shadow Temple Glass Truth A 11 11457609139420049750 on the way across the room: lens"
 
 [[link]]
 to = 7
 needs = "lens"
 via = "walk"
-why = "walk, 2 edges; Shadow Temple Glass Truth A 11 11457609139420049750 on the way across the room: lens; Shadow Temple Glass Truth A 11 14929963231794302159 on the way across the room: lens"
+why = "walk, 2 edges; Shadow Temple Glass Truth A 11 14929963231794302159 on the way across the room: lens"
 
 [[link]]
 to = 8
-needs = "(lens) and (explosives or hammer)"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges; Shadow Temple Glass Truth A 11 11457609139420049750 on the way across the room: lens; Shadow Temple Crack Wall A 03 17091353075401231102 on the way across the room: explosives or hammer"
+why = "walk, 2 edges; Shadow Temple Crack Wall A 03 17091353075401231102 on the way across the room: explosives or hammer"

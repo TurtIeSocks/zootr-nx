@@ -68,6 +68,13 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[link]]
+to = 19
+needs = "always"
+via = "ride"
+why = "ride moving floor 16225864798665712662 along its rail: a guess until a playtest"
+guess = true
+
 [[check]]
 hash = 3224502012561623799
 name = "Ganons Castle Entrance Pot 4"
