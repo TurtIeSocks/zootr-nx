@@ -14,8 +14,11 @@ evidence = [
 [[check]]
 hash = 17501688996789643983
 name = "Above Gohma Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire or explosives"
-why = "on a wall of room 11, 2.0 m up: out of a sword's reach, in reach of anything thrown, shot or blown up"
+needs = "(explosives or fire) and (slingshot or bow or boomerang or hookshot or dins-fire or explosives)"
+why = "in a nook past Spider Web A 02 (8310019880332275040), on a wall of room 11, 2.0 m up: the web opens to a bomb or fire, then anything thrown, shot or blown up kills it"
 evidence = [
     "playtest 2026-11-24, the maintainer: a sword can't reach it, any explosive kills it",
+    "playtest 2026-11-28 (Mac): Link can't walk past the web to the nook from either side; one bomb set beside it clears it and the walk goes through",
+    "kinds.toml: Spider Web A 02 takes full damage from Bomb and Fire",
+    "Archipelago: the Basement Back Room asks a fire source and can_blast_or_smash",
 ]

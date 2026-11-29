@@ -54,3 +54,13 @@ why = "the crawl hole between the basement and above Gohma fits child Link only"
 evidence = [
     "playtest 2026-11-24, the maintainer: the crawl hole is child only",
 ]
+
+[[check]]
+hash = 18075358844331090388
+name = "Basement Gold Skulltula 2"
+needs = "slingshot or bow or boomerang or hookshot or dins-fire"
+why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb"
+evidence = [
+    "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",
+    "dev go finds no floor within 1.5 m of it",
+]
