@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { PaletteView, Picked } from "@/bindings";
+import { DrawFailed } from "@/colors/loading";
 import { Card } from "@/components/card";
 import { SwitchField } from "@/components/toggle-field";
 import { Segmented } from "@/components/ui/segmented";
@@ -115,9 +116,7 @@ export function PreviewPanel({
               </>
             )}
             {(after.failed || before.failed) && !after.src && (
-              <p className="absolute inset-0 grid place-items-center p-4 text-center text-ink-muted text-sm">
-                This preview couldn't be drawn
-              </p>
+              <DrawFailed what="preview" />
             )}
           </div>
           <input

@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PaletteView, Picked } from "@/bindings";
+import { DrawFailed } from "@/colors/loading";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -183,11 +184,7 @@ export function ModelView({ palette, picked, children }: ModelViewProps) {
             {turning ? <Pause /> : <Play />}
           </Button>
         </Tip>
-        {failed && (
-          <p className="absolute inset-0 grid place-items-center p-4 text-center text-ink-muted text-sm">
-            This model couldn't be drawn
-          </p>
-        )}
+        {failed && <DrawFailed what="model" />}
       </div>
       {palette.views.length > 1 && (
         <Segmented
