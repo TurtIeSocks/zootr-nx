@@ -12,7 +12,7 @@ use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
 use crate::ledger::{WayIn, ways_by_node, ways_in};
 use crate::logic::World;
-use crate::rules::{Have, Need, Term, Words, texts};
+use crate::rules::{Have, Need, Term, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
 use crate::world::Era;
@@ -212,9 +212,12 @@ impl Standing {
             return Details::default();
         };
         let needs = (self.words.needs(hash, &self.have, era)).unwrap_or_default();
-        let unmet: Vec<Need> = (self.world.locations.iter())
+        let unmet: Vec<(Need, Era)> = (self.world.locations.iter())
             .filter(|l| l.hash == hash && seen[l.place])
-            .map(|l| l.need.unmet(&self.have, self.world.places[l.place].1))
+            .map(|l| {
+                let era = self.world.places[l.place].1;
+                (l.need.unmet(&self.have, era), era)
+            })
             .collect();
         if unmet.is_empty() {
             let ways = (self.ways.iter())
@@ -226,7 +229,7 @@ impl Standing {
                 ..Details::default()
             };
         }
-        if unmet.contains(&Need::Always) {
+        if unmet.iter().any(|(n, _)| *n == Need::Always) {
             return Details {
                 needs,
                 ..Details::default()
@@ -235,7 +238,8 @@ impl Standing {
         let missing = (self.words.missing(hash, &self.have, era))
             .filter(|m| !m.is_empty())
             .unwrap_or_else(|| {
-                let (text, items) = texts(&unmet.iter().collect::<Vec<_>>());
+                let unmet: Vec<(&Need, Era)> = unmet.iter().map(|(n, e)| (n, *e)).collect();
+                let (text, items) = self.words.texts(&unmet);
                 vec![Term {
                     text,
                     items,
@@ -271,6 +275,9 @@ mod tests {
     const BOTW_BOMBABLE: u64 = 10905582354954996284;
     /// The Deku Tree's 2F Map Chest: no rule once inside.
     const DEKU_MAP: u64 = 8579518566955184384;
+    /// Bottom of the Well's key lying in the open on B1. No rule names it:
+    /// its need is what its place's obstacles compile to.
+    const BOTW_KEY: u64 = 17649154319341333603;
 
     /// A vanilla seed's standing, its doors as the player knows them.
     fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
@@ -429,6 +436,30 @@ mod tests {
         assert!(
             (chest.missing.iter().chain(&chest.needs)).all(|t| !t.text.contains('_')),
             "in words, not ids: {chest:?}"
+        );
+    }
+
+    #[test]
+    fn a_check_without_a_rule_reads_in_ability_words() {
+        let keys = Settings::from([(crate::settings::KEYS.into(), "singles".into())]);
+        let Some(s) = standing(&keys, &[]) else {
+            return;
+        };
+        let needs: Vec<(&Need, Era)> = (s.world.locations.iter())
+            .filter(|l| l.hash == BOTW_KEY)
+            .map(|l| (&l.need, s.world.places[l.place].1))
+            .collect();
+        let (text, items) = s.words.texts(&needs);
+        assert_eq!(text, "Lenses of Truth and Explosives", "{items:?}");
+        let lens = crate::known::item::GLASS_TRUTH.as_ref();
+        assert!(
+            items.iter().any(|i| i == lens),
+            "its items still link: {items:?}"
+        );
+        let missing = s.details(BOTW_KEY).missing;
+        assert!(
+            (missing.iter()).all(|t| !t.text.contains('_')),
+            "in words, not ids: {missing:?}"
         );
     }
 

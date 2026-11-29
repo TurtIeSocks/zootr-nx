@@ -1322,6 +1322,12 @@ export type Spot = {
 	/**  The item ids that rule names. */
 	need_items?: string[],
 	/**
+	 *  That rule as people read it, ability words read back in
+	 *  (`Explosives` for every bomb bag and bombchu). `need` stays item by
+	 *  item: the Spoiler Log's glow reads it.
+	 */
+	need_words?: string,
+	/**
 	 *  `Some(true)` when only a child can get it by logic, `Some(false)`
 	 *  only an adult. `None` for both, or when logic can't tell.
 	 */
