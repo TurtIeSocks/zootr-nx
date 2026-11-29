@@ -1,9 +1,8 @@
-import { Search } from "lucide-react";
 import { useState } from "react";
 import type { Row } from "@/bindings";
 import { nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/search-input";
 import { cn } from "@/lib/utils";
 import { statusOf } from "@/map/levels";
 
@@ -56,15 +55,14 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
       aria-label="Checks on the map"
       className="flex min-h-0 w-64 flex-col border-line border-l"
     >
-      <div className="relative border-line border-b p-2">
-        <Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-4 size-3.5 text-ink-faint" />
-        <Input
-          aria-label="Filter checks"
+      <div className="border-line border-b p-2">
+        <SearchInput
+          label="Filter checks"
           placeholder={`${here.length} check${here.length === 1 ? "" : "s"} here`}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={setQuery}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-          className="h-8 pl-7 text-[13px]"
+          className="h-8 text-[13px]"
         />
       </div>
       <div className="min-h-0 flex-1 overflow-auto text-[13px]">
