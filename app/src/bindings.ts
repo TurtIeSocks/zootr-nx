@@ -158,6 +158,8 @@ export const commands = {
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
+	/**  What a check of the installed seed lacks, by logic. */
+	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
 	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
@@ -230,6 +232,7 @@ export const events = {
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
 };
 
@@ -241,6 +244,9 @@ export const TRACKER_COLUMNS = 10 as const;
 export const TRACKER_MAX_GAP = 24 as const;
 
 /* Types */
+/**  The one age that can get a check. */
+export type Age = "Child" | "Adult";
+
 /**  A status change or a log line, or the page's log started over. */
 export type ApEvent = {
 	status: ApStatus,
@@ -372,6 +378,13 @@ export type Change = {
 	change: string,
 };
 
+/**  A check's standing. */
+export type CheckStatus = "done" | "in_logic" | "out_of_logic" | 
+/**  Logic has it, but nothing reaches it at either age. */
+"never" | 
+/**  No seed's logic to ask, or logic has no copy of it. */
+"unknown";
+
 /**  A spot checked or unchecked in the installed seed. */
 export type ChecksEvent = {
 	hash: string,
@@ -384,6 +397,8 @@ export type ChecksState = {
 	rows: Row[],
 	/**  Its shuffled doors, none with the setting off. */
 	doors: DoorRow[],
+	/**  What Link starts with, which a check's rule marks. */
+	start: Held[],
 };
 
 export type Choice = {
@@ -459,6 +474,24 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
+};
+
+/**
+ *  What a check lacks: its rule's unmet parts where Link reaches it, or
+ *  the ways in when he reaches none of its places.
+ */
+export type Details = {
+	/**
+	 *  The check's rule in its rule file's words, each `and` part a term.
+	 *  Empty when the book has no rule for it.
+	 */
+	needs: Term[],
+	/**
+	 *  What the rule lacks where Link reaches it. Empty when nothing's
+	 *  lacking or he reaches none of its places.
+	 */
+	missing: Term[],
+	ways_in: WayIn[],
 };
 
 /**  One placement the panel's warp lists. */
@@ -1007,6 +1040,9 @@ export type Row = {
 	/**  The user's label for the flag, which wins over the spot's names. */
 	label: string | null,
 	mark: Mark | null,
+	status: CheckStatus,
+	/**  The one age that can get it, when only one can. */
+	age: Age | null,
 };
 
 /**  What saving changed. */
@@ -1211,6 +1247,11 @@ export type Staged = {
 	count: number,
 };
 
+/**  Checks of the installed seed whose standing in logic changed. */
+export type StandingEvent = {
+	statuses: StatusOf[],
+};
+
 /**  What logic counts Link as having before round 1. */
 export type Start = {
 	/**  Starting items and what presets hand over, by name. */
@@ -1267,6 +1308,11 @@ export type StatusField = {
 
 /**  Where a field sits in the panel. */
 export type StatusGroup = "Meters" | "Gear" | "Age" | "Counters";
+
+export type StatusOf = {
+	hash: string,
+	status: CheckStatus,
+};
 
 /**
  *  The steps of generating and installing a seed, in order, and the one
@@ -1388,6 +1434,17 @@ export type TargetStatus = {
 	foreign?: string | null,
 };
 
+/**  One part of a rule as a player reads it. */
+export type Term = {
+	/**  Its words, labelled. A compiled rule's fallback names item ids. */
+	text: string,
+	met: boolean,
+	/**  The item actors it comes down to. */
+	items: string[],
+	/**  An ability word's own rule, in words. */
+	more: string | null,
+};
+
 /**
  *  Where a new game starts and what it holds, for a playtest: what the CLI's
  *  `--spawn`, `--give` and `--default` do.
@@ -1470,6 +1527,13 @@ export type View = {
 	installed: Summary | null,
 	/**  Newest first. */
 	entries: Summary[],
+};
+
+/**  A hand exit into an area, or (no `from`) what being inside it needs. */
+export type WayIn = {
+	from: string | null,
+	to: string,
+	needs: string,
 };
 
 /* Tauri Specta runtime */

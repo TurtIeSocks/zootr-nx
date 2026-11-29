@@ -1,5 +1,6 @@
 //! The Checks tab: the installed seed's checks and shuffled doors, kept
-//! current by the watcher, and the player's marks and picks.
+//! current by the watcher, where each stands in logic, and the player's
+//! marks and picks.
 
 use std::sync::Mutex;
 
@@ -8,8 +9,11 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::Config;
-use zootr::history::{History, Mark};
+use zootr::generate::{Held, Report};
+use zootr::history::{Entry, History, Mark};
+use zootr::inventory;
 use zootr::savefile::{self, Change};
+use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::{self, DoorRow, Row, Tracker};
 
 use crate::live_tab::Live;
@@ -36,6 +40,22 @@ impl tauri_specta::Event for DoorsEvent {
     const NAME: &'static str = "doors-event";
 }
 
+/// Checks of the installed seed whose standing in logic changed.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct StandingEvent {
+    statuses: Vec<StatusOf>,
+}
+
+#[derive(Clone, Serialize, Type)]
+struct StatusOf {
+    hash: String,
+    status: CheckStatus,
+}
+
+impl tauri_specta::Event for StandingEvent {
+    const NAME: &'static str = "standing-event";
+}
+
 #[derive(Serialize, Type)]
 pub(crate) struct ChecksState {
     /// The installed seed's history entry, if one is installed.
@@ -43,11 +63,83 @@ pub(crate) struct ChecksState {
     rows: Vec<Row>,
     /// Its shuffled doors, none with the setting off.
     doors: Vec<DoorRow>,
+    /// What Link starts with, which a check's rule marks.
+    start: Vec<Held>,
 }
 
-/// The installed seed's tracker, kept current by the watcher's rows.
+/// The installed seed's tracker and logic, kept current by the watcher's
+/// rows.
 #[derive(Default)]
-pub(crate) struct Checks(Mutex<Option<(u32, Tracker)>>);
+pub(crate) struct Checks(Mutex<Option<Seed>>);
+
+pub(crate) struct Seed {
+    id: u32,
+    tracker: Tracker,
+    report: Report,
+    /// None when its logic couldn't be built: every check shows unknown.
+    standing: Option<Standing>,
+}
+
+impl Seed {
+    /// Builds its logic again for the doors as the player knows them now,
+    /// reading what Link holds from `value`.
+    fn stand(&mut self, app: &AppHandle, entry: &Entry, value: impl Fn(u32) -> Option<u32>) {
+        let built = (|| -> anyhow::Result<Standing> {
+            let config = Config::load()?;
+            let doors = self.tracker.door_rows(entry, &self.report);
+            let known: Vec<(&str, &str)> = (doors.iter())
+                .filter_map(|d| {
+                    Some((
+                        d.id.as_str(),
+                        d.found.as_ref().or(d.pick.as_ref())?.as_str(),
+                    ))
+                })
+                .collect();
+            let romfs = romfs(&config)?;
+            let gd = app.state::<Live>().gamedata(&config)?;
+            Standing::known(
+                &romfs,
+                entry.brief.seed,
+                &entry.settings,
+                &entry.extras,
+                &known,
+                &gd,
+            )
+        })();
+        self.standing = match built {
+            Ok(mut s) => {
+                s.load(value);
+                Some(s)
+            }
+            Err(e) => {
+                eprintln!("zootr-app: no logic for seed {}: {e:#}", self.id);
+                None
+            }
+        };
+    }
+
+    /// Asks logic again, and sends what changed.
+    fn update(&mut self, app: &AppHandle) {
+        let Some(s) = &mut self.standing else {
+            return;
+        };
+        let changed = s.update(
+            &self.report.start.items,
+            &self.report.spots,
+            self.tracker.checked(),
+        );
+        if changed.is_empty() {
+            return;
+        }
+        let statuses = (changed.into_iter())
+            .map(|(hash, status)| StatusOf {
+                hash: hash.to_string(),
+                status,
+            })
+            .collect();
+        let _ = StandingEvent { statuses }.emit(app);
+    }
+}
 
 impl Checks {
     /// Builds the tracker for a newly installed seed from the last save,
@@ -60,57 +152,111 @@ impl Checks {
                 id: None,
                 rows: vec![],
                 doors: vec![],
+                start: vec![],
             });
         };
-        let mut report = history.report(id)?;
-        let mut tracker = self.0.lock().unwrap();
-        if tracker.as_ref().is_none_or(|(had, _)| *had != id) {
+        let mut seed = self.0.lock().unwrap();
+        if seed.as_ref().is_none_or(|s| s.id != id) {
             let config = Config::load()?;
+            let mut report = history.report(id)?;
             if report.spots.iter().all(|s| s.place.is_empty()) {
                 history.place(id, &romfs(&config)?)?;
                 history.save()?;
                 report = history.report(id)?;
             }
             let gd = app.state::<Live>().gamedata(&config)?;
-            let mut t = Tracker::new(&gd, &report.spots)?.with_doors(&report.entrances);
+            let mut tracker = Tracker::new(&gd, &report.spots)?.with_doors(&report.entrances);
             // Only a save played since this seed went in: an older one
             // holds another seed's checks.
             let since = history.installed().at;
-            if let Some(save) = savefile::newest_since(&config.save_dir()?, since)? {
-                t.load(tracker::in_save(&savefile::load(&save)?));
+            let save = match savefile::newest_since(&config.save_dir()?, since)? {
+                Some(path) => Some(savefile::load(&path)?),
+                None => None,
+            };
+            if let Some(save) = &save {
+                tracker.load(tracker::in_save(save));
             }
-            *tracker = Some((id, t));
+            let mut s = Seed {
+                id,
+                tracker,
+                report,
+                standing: None,
+            };
+            s.stand(app, history.get(id)?, |h| {
+                save.as_ref().and_then(|save| inventory::in_save(save)(h))
+            });
+            if let Some(standing) = &mut s.standing {
+                standing.update(&s.report.start.items, &s.report.spots, s.tracker.checked());
+            }
+            *seed = Some(s);
         }
-        let (_, t) = tracker.as_ref().expect("just built");
+        let s = seed.as_ref().expect("just built");
         let gd = app.state::<Live>().loaded();
         let entry = history.get(id)?;
         Ok(ChecksState {
             id: Some(id),
-            rows: t.rows(entry, &report, |f| gd.as_ref()?.label(f)),
-            doors: t.door_rows(entry, &report),
+            rows: s.tracker.rows(entry, &s.report, s.standing.as_ref(), |f| {
+                gd.as_ref()?.label(f)
+            }),
+            doors: s.tracker.door_rows(entry, &s.report),
+            start: s.report.start.items.clone(),
         })
     }
 
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
-        let Some((id, t)) = &mut *self.0.lock().unwrap() else {
+        let Some(s) = &mut *self.0.lock().unwrap() else {
             return;
         };
-        let flips = t.change(change);
+        let flips = s.tracker.change(change);
+        let held = s.standing.as_mut().is_some_and(|st| st.change(change));
         if flips.doors
             && let Ok(history) = History::load()
-            && let Ok(entry) = history.get(*id)
-            && let Ok(report) = history.report(*id)
+            && let Ok(entry) = history.get(s.id)
         {
             let _ = DoorsEvent {
-                doors: t.door_rows(entry, &report),
+                doors: s.tracker.door_rows(entry, &s.report),
             }
             .emit(app);
+            s.restand(app, entry);
         }
         let events = flips.checked.iter().map(|h| (h, true));
         for (hash, checked) in events.chain(flips.unchecked.iter().map(|h| (h, false))) {
             let hash = hash.to_string();
             let _ = ChecksEvent { hash, checked }.emit(app);
         }
+        if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+            s.update(app);
+        }
+    }
+
+    /// Builds the installed seed's logic again once a door guess changes.
+    fn picked(&self, app: &AppHandle, id: u32) -> anyhow::Result<()> {
+        let Some(s) = &mut *self.0.lock().unwrap() else {
+            return Ok(());
+        };
+        if s.id != id {
+            return Ok(());
+        }
+        s.restand(app, History::load()?.get(id)?);
+        s.update(app);
+        Ok(())
+    }
+
+    /// What a check of the installed seed lacks.
+    fn details(&self, hash: u64) -> Details {
+        let seed = self.0.lock().unwrap();
+        (seed.as_ref())
+            .and_then(|s| s.standing.as_ref())
+            .map(|st| st.details(hash))
+            .unwrap_or_default()
+    }
+}
+
+impl Seed {
+    /// [`Seed::stand`] again, keeping what Link holds.
+    fn restand(&mut self, app: &AppHandle, entry: &Entry) {
+        let old = self.standing.take();
+        self.stand(app, entry, |h| old.as_ref()?.value(h));
     }
 }
 
@@ -132,6 +278,20 @@ pub(crate) fn checks_mark(id: u32, hash: String, mark: Option<Mark>) -> Res<()> 
 /// Guess the dungeon behind a seed's shuffled door, or clear the guess.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_pick(id: u32, door: String, dungeon: Option<String>) -> Res<()> {
-    edit_history(|h| h.pick(id, &door, dungeon.as_deref()))
+pub(crate) async fn checks_pick(
+    app: AppHandle,
+    id: u32,
+    door: String,
+    dungeon: Option<String>,
+) -> Res<()> {
+    edit_history(|h| h.pick(id, &door, dungeon.as_deref()))?;
+    blocking(move || app.state::<Checks>().picked(&app, id)).await
+}
+
+/// What a check of the installed seed lacks, by logic.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn checks_details(app: AppHandle, hash: String) -> Res<Details> {
+    let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
+    Ok(app.state::<Checks>().details(hash))
 }

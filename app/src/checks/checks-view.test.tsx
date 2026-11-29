@@ -5,14 +5,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type {
   ChecksEvent,
   ChecksState,
+  Details,
   DoorRow,
   DoorsEvent,
   Mark,
+  StandingEvent,
 } from "@/bindings";
 import { ChecksView } from "@/checks/checks-view";
 import { row } from "@/checks/fixture";
@@ -39,6 +42,7 @@ const fresh = (): ChecksState => ({
     row("3", "Kokiri Forest", "Grotto", { flag: null, tracked: false }),
   ],
   doors: [],
+  start: [],
 });
 
 const backend = {
@@ -46,11 +50,20 @@ const backend = {
   doorsListener: undefined as
     | ((e: { payload: DoorsEvent }) => void)
     | undefined,
+  standingListener: undefined as
+    | ((e: { payload: StandingEvent }) => void)
+    | undefined,
   state: fresh(),
+  details: { needs: [], missing: [], ways_in: [] } as Details,
   send(payload: ChecksEvent) {
     act(() => backend.listener?.({ payload }));
   },
+  stand(payload: StandingEvent) {
+    act(() => backend.standingListener?.({ payload }));
+  },
 };
+
+const checksDetails = vi.fn((_hash: string) => ok(backend.details));
 
 const checksState = vi.fn(() => ok(backend.state));
 
@@ -87,6 +100,12 @@ vi.mock("@/bindings", () => ({
         return Promise.resolve(() => {});
       },
     },
+    standingEvent: {
+      listen: (cb: (e: { payload: StandingEvent }) => void) => {
+        backend.standingListener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
   },
   commands: {
     checksState: () => checksState(),
@@ -95,12 +114,24 @@ vi.mock("@/bindings", () => ({
     checksPick: (id: number, door: string, dungeon: string | null) =>
       checksPick(id, door, dungeon),
     liveLabel: (hash: number, label: string) => liveLabel(hash, label),
+    checksDetails: (hash: string) => checksDetails(hash),
   },
 }));
+
+/** A missing song, as standing words it. */
+const song = {
+  text: "Item_FakeSong",
+  met: false,
+  items: ["Item_FakeSong"],
+  more: null,
+};
 
 afterEach(() => {
   cleanup();
   backend.state = fresh();
+  backend.details = { needs: [], missing: [], ways_in: [] };
+  useChecks.setPath("picked", null);
+  useUi.setPath("checks.spoilers", false);
 });
 
 const openMenu = async (name: string) =>
@@ -217,6 +248,7 @@ test("the filter and search are still set after leaving the tab", async () => {
   expect(useUi.getState().checks).toEqual({
     query: "front",
     filter: "remaining",
+    spoilers: false,
   });
 });
 
@@ -343,4 +375,151 @@ test("with no seed installed, it points to Play", async () => {
   expect(screen.getByText("No seed is installed")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Go to Play" }));
   expect(useUi.getState().tab).toBe("Play");
+});
+
+test("each status shows as its own circle and name", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
+    row("2", "Kokiri Forest", "Locked", { status: "out_of_logic" }),
+    row("3", "Kokiri Forest", "Shut", { status: "never" }),
+    row("4", "Kokiri Forest", "Got", { status: "done", checked: true }),
+    row("5", "Kokiri Forest", "Unasked"),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  for (const name of ["In logic", "Out of logic", "Never in logic", "Done"])
+    expect(screen.getByLabelText(name)).toBeTruthy();
+  expect(screen.getByText("1 in logic")).toBeTruthy();
+});
+
+test("logic's changes move a check in and out of the In logic filter", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
+    row("2", "Kokiri Forest", "Locked", { status: "out_of_logic" }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  fireEvent.click(screen.getByRole("button", { name: "In logic" }));
+  expect(screen.getByText("Open")).toBeTruthy();
+  expect(screen.queryByText("Locked")).toBeNull();
+  backend.stand({ statuses: [{ hash: "2", status: "in_logic" }] });
+  expect(screen.getByText("Locked")).toBeTruthy();
+  expect(screen.getByText("2 in logic")).toBeTruthy();
+});
+
+test("a check only one age can get wears its badge", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Crawlspace", { age: "Child" }),
+    row("2", "Kokiri Forest", "Ledge", { age: "Adult" }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  expect(screen.getByText("Child only")).toBeTruthy();
+  expect(screen.getByText("Adult only")).toBeTruthy();
+  expect(screen.getByText("C")).toBeTruthy();
+});
+
+test("the detail says what a check lacks, and spoilers add what it holds", async () => {
+  const locked = row("1", "Kokiri Forest", "Grotto", {
+    status: "out_of_logic",
+  });
+  const giver = row("2", "Kokiri Forest", "Stump", { status: "in_logic" });
+  backend.state.rows = [
+    {
+      ...locked,
+      spot: {
+        ...locked.spot,
+        item_name: "Hover Boots",
+        need: "Item_FakeSong",
+        need_items: ["Item_FakeSong"],
+      },
+    },
+    {
+      ...giver,
+      spot: {
+        ...giver.spot,
+        item: "Item_FakeSong",
+        item_name: "Song of Storms",
+        round: 3,
+      },
+    },
+  ];
+  backend.details = {
+    needs: [],
+    missing: [song],
+    ways_in: [],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() =>
+    expect(detail.textContent).toContain("Missing: Song of Storms"),
+  );
+  expect(detail.textContent).toContain("Needs: Song of Storms");
+  expect(detail.textContent).not.toContain("Holds");
+  expect(detail.textContent).not.toContain("round 3");
+  fireEvent.click(screen.getByLabelText("Spoilers"));
+  expect(detail.textContent).toContain("Holds: Hover Boots");
+  expect(detail.textContent).toContain(
+    "Song of Storms (round 3, Kokiri Forest · Stump)",
+  );
+});
+
+test("a rule in words marks what's met and says where what's missing is", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", {
+      status: "out_of_logic",
+      spot: {
+        ...row("1", "Kokiri Forest", "Grotto").spot,
+        need: "Item_FakeSong",
+      },
+    }),
+    {
+      ...row("2", "Kokiri Forest", "Stump"),
+      spot: {
+        ...row("2", "Kokiri Forest", "Stump").spot,
+        item: "Item_FakeSong",
+        item_name: "Song of Storms",
+        round: 3,
+      },
+    },
+  ];
+  backend.details = {
+    needs: [
+      { ...song, text: "Fake Song", more: "Ocarina and Item_FakeSong" },
+      { text: "Explosives", met: true, items: [], more: null },
+    ],
+    missing: [song],
+    ways_in: [],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() =>
+    expect(detail.textContent).toContain("Needs: Fake SongExplosives"),
+  );
+  expect(within(detail).getAllByLabelText("met")).toHaveLength(1);
+  expect(detail.textContent).toContain("Missing: Song of Storms");
+  expect(detail.textContent).not.toContain("Where");
+  fireEvent.click(screen.getByLabelText("Spoilers"));
+  expect(detail.textContent).toContain(
+    "Where: Song of Storms (round 3, Kokiri Forest · Stump)",
+  );
+});
+
+test("an unreached check names its ways in", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", { status: "out_of_logic" }),
+  ];
+  backend.details = {
+    needs: [],
+    missing: [],
+    ways_in: [{ from: "lost-woods", to: "sacred-meadow", needs: "slingshot" }],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  await waitFor(() =>
+    expect(detail.textContent).toContain("Ways in: from lost-woods: slingshot"),
+  );
 });

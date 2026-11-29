@@ -700,6 +700,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,
+            checks::checks_details,
             items::items_state,
             items::items_options,
             items_icons,
@@ -734,6 +735,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             app_log::AppLogEvent,
             checks::ChecksEvent,
             checks::DoorsEvent,
+            checks::StandingEvent,
             items::ItemsEvent,
             archipelago::ApEvent,
             ui::UiShared

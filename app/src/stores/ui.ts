@@ -89,8 +89,9 @@ export interface Ui {
   };
   /** The Logs page's filter, and the levels it leaves out. */
   logs: { grep: string; hidden: Level[] };
-  /** Checks' search and filter. */
-  checks: { query: string; filter: Filter };
+  /** The Checks tab's search, filter, and whether its detail shows what
+   * each check holds. */
+  checks: { query: string; filter: Filter; spoilers: boolean };
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -188,7 +189,7 @@ const INITIAL: Ui = {
     seen: { log: null, id: 0 },
   },
   logs: { grep: "", hidden: [] },
-  checks: { query: "", filter: "all" },
+  checks: { query: "", filter: "all", spoilers: false },
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },

@@ -127,7 +127,8 @@ pub struct Row {
 }
 
 /// A hand exit into an area, or (no `from`) what being inside it needs.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct WayIn {
     pub from: Option<String>,
     pub to: String,
@@ -373,7 +374,7 @@ fn room_rules(book: &Book) -> BTreeMap<u64, RoomRule> {
 
 /// Exits and inside rules by the node they lead into, as the rule files
 /// spell their places.
-fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
+pub(crate) fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
     let word =
         |node: &str| crate::rules::vocab::place_word(node).map_or(node.to_owned(), str::to_owned);
     let mut ways: BTreeMap<&str, Vec<WayIn>> = BTreeMap::new();
@@ -395,7 +396,7 @@ fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
 }
 
 /// The ways into each node the check `hash` stands at, from [`ways_by_node`].
-fn ways_in(world: &World, ways: &BTreeMap<&str, Vec<WayIn>>, hash: u64) -> Vec<WayIn> {
+pub(crate) fn ways_in(world: &World, ways: &BTreeMap<&str, Vec<WayIn>>, hash: u64) -> Vec<WayIn> {
     let nodes: BTreeSet<&str> = (world.locations.iter())
         .filter(|l| l.hash == hash)
         .map(|l| world.places[l.place].0.as_str())

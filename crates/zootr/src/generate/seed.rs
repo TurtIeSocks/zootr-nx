@@ -308,27 +308,14 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
-/// The rule at a check's locations, eras joined with "or", and the items
-/// it names.
+/// The rule at a check's locations, each settled at its place's age and
+/// joined with "or", and the items it names.
 fn need(world: &World, hash: u64) -> (String, Vec<String>) {
-    let needs: Vec<&Need> = (world.locations.iter())
+    let needs: Vec<Need> = (world.locations.iter())
         .filter(|l| l.hash == hash)
-        .map(|l| &l.need)
+        .map(|l| l.need.in_era(world.places[l.place].1))
         .collect();
-    let mut texts: Vec<String> = Vec::new();
-    for text in needs.iter().map(|n| n.to_string()) {
-        if !texts.contains(&text) {
-            texts.push(text);
-        }
-    }
-    let wrap = |t: &String| match texts.len() > 1 && t.contains(' ') {
-        true => format!("({t})"),
-        false => t.clone(),
-    };
-    let text = texts.iter().map(wrap).collect::<Vec<_>>().join(" or ");
-    let mut items = BTreeSet::new();
-    needs.iter().for_each(|n| n.items(&mut items));
-    (text, items.into_iter().map(str::to_owned).collect())
+    crate::rules::texts(&needs.iter().collect::<Vec<_>>())
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The
@@ -406,6 +393,27 @@ pub fn generate(
     );
     std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
     Ok(report)
+}
+
+/// The logic world seed `seed` was made with, its dungeon doors as the
+/// player knows them (door and dungeon ids): the Checks tab's logic. Each
+/// other door leads nowhere.
+pub(crate) fn known_world(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    known: &[(&str, &str)],
+) -> Result<(World, crate::rules::Words)> {
+    let mut new_game = NewGame {
+        seed,
+        ..new_game(settings, extras, seed)?
+    };
+    new_game.doors = Doors::known(new_game.dungeon_entrances, known);
+    let checks = checks::dealt(romfs, &new_game)?;
+    let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
+    let world = World::build(romfs, &book, &ctx, &checks)?;
+    Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }
 
 /// A seed from the clock, for when none is given.

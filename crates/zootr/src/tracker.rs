@@ -19,6 +19,7 @@ use crate::generate::{Door, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
 use crate::savefile::Change;
+use crate::standing::{Age, CheckStatus, Standing};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
 
 /// Struct whose members are named by a chest's placement hash in decimal
@@ -108,6 +109,9 @@ pub struct Row {
     /// The user's label for the flag, which wins over the spot's names.
     pub label: Option<String>,
     pub mark: Option<Mark>,
+    pub status: CheckStatus,
+    /// The one age that can get it, when only one can.
+    pub age: Option<Age>,
 }
 
 impl Tracker {
@@ -253,6 +257,7 @@ impl Tracker {
         &self,
         entry: &Entry,
         report: &Report,
+        standing: Option<&Standing>,
         label: impl Fn(u32) -> Option<String>,
     ) -> Vec<Row> {
         let row = |spot: &Spot| {
@@ -261,13 +266,20 @@ impl Tracker {
                 Some(Flag::Bool(f)) => Some(*f),
                 _ => None,
             };
+            let checked = self.checked.contains(&spot.hash);
             Row {
                 spot: spot.clone(),
-                checked: self.checked.contains(&spot.hash),
+                checked,
                 tracked: self.tracks(spot.hash),
                 flag,
                 label: flag.and_then(&label),
                 mark: entry.marks.get(&spot.hash).cloned(),
+                status: match standing {
+                    Some(s) => s.status(spot.hash, checked),
+                    None if checked => CheckStatus::Done,
+                    None => CheckStatus::Unknown,
+                },
+                age: standing.and_then(|s| s.age(spot.hash)),
             }
         };
         report.spots.iter().map(row).collect()
@@ -473,7 +485,12 @@ mod tests {
         );
         history.mark(1, 1, Some(Mark::Skipped)).unwrap();
         let label = |f| (f == MIDO[2].1).then(|| "by the bed".to_owned());
-        let rows = t.rows(history.get(1).unwrap(), &history.report(1).unwrap(), label);
+        let rows = t.rows(
+            history.get(1).unwrap(),
+            &history.report(1).unwrap(),
+            None,
+            label,
+        );
         let got: Vec<_> = rows
             .iter()
             .map(|r| {

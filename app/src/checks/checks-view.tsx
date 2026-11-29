@@ -1,6 +1,7 @@
-import { Circle, CircleCheck, Ellipsis } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import type { Row } from "@/bindings";
+import { CheckDetail } from "@/checks/detail";
 import { EntranceRows } from "@/checks/entrance-rows";
 import {
   type Area,
@@ -10,6 +11,7 @@ import {
   isDone,
   nameOf,
 } from "@/checks/rows";
+import { AgeBadge, StatusIcon } from "@/checks/status";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -30,7 +32,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -184,6 +188,7 @@ function Unseen({ row }: RowProps) {
 function CheckRow({ row }: RowProps) {
   const devTools = useDevTools();
   const done = isDone(row);
+  const picked = useChecks((s) => s.picked === row.spot.hash);
   return (
     <RequestProvider>
       <tr
@@ -192,14 +197,11 @@ function CheckRow({ row }: RowProps) {
         className={cn(
           "transition-colors duration-(--duration-fast) hover:bg-surface-hover",
           done && "text-ink-faint",
+          picked && "bg-surface-hover",
         )}
       >
         <td className={cn(cellClass, "w-10 pr-0")}>
-          {row.checked ? (
-            <CircleCheck className="size-4 text-primary" aria-label="checked" />
-          ) : (
-            <Circle className="size-4 text-control-border" aria-hidden />
-          )}
+          <StatusIcon row={row} />
         </td>
         <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
           <td
@@ -208,7 +210,19 @@ function CheckRow({ row }: RowProps) {
               done && "line-through decoration-line-strong",
             )}
           >
-            {nameOf(row)}
+            <span className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                className="cursor-pointer text-left hover:underline"
+                aria-pressed={picked}
+                onClick={() =>
+                  useChecks.setPath("picked", picked ? null : row.spot.hash)
+                }
+              >
+                {nameOf(row)}
+              </button>
+              <AgeBadge age={row.age} />
+            </span>
           </td>
         </Tip>
         <td className={cellClass}>
@@ -250,6 +264,7 @@ function AreaRows({ area }: AreaRowsProps) {
         name={area.name}
         done={area.done}
         total={area.total}
+        inLogic={area.inLogic}
         className="border-line-strong border-t group-first/area:border-t-0"
       />
       {area.rows.map((r) => (
@@ -264,6 +279,23 @@ function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
   return (
     <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
+  );
+}
+
+/** Whether the check detail shows what each check holds. */
+function SpoilersSwitch() {
+  const [spoilers, setSpoilers] = useUi.usePath("checks.spoilers");
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        id="checks-spoilers"
+        checked={spoilers}
+        onCheckedChange={setSpoilers}
+      />
+      <Label htmlFor="checks-spoilers" className="text-xs">
+        Spoilers
+      </Label>
+    </div>
   );
 }
 
@@ -355,6 +387,7 @@ function Checks() {
           <FilterPicker />
           <Done />
           <Query />
+          <SpoilersSwitch />
           <span className="ml-auto flex">
             <Help topic="checks" />
           </span>
@@ -365,6 +398,7 @@ function Checks() {
       <div className="min-h-0 flex-1 overflow-auto">
         <Areas />
       </div>
+      <CheckDetail />
       <EditingText />
     </PanelPage>
   );

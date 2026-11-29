@@ -1,0 +1,185 @@
+import { X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  commands,
+  type Details,
+  type Held,
+  type Row,
+  type Spot,
+  type Term,
+} from "@/bindings";
+import { nameOf, statusLabel } from "@/checks/rows";
+import { AgeBadge } from "@/checks/status";
+import { Terms } from "@/checks/terms";
+import { Button } from "@/components/ui/button";
+import { call } from "@/lib/api";
+import { Needs } from "@/play/spoiler/needs";
+import {
+  itemOf,
+  type Named,
+  type Part,
+  parts,
+  whereOf,
+} from "@/play/spoiler/rows";
+import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
+
+const link =
+  "cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
+
+/** What logic says the picked check needs and lacks, asked again
+ * whenever its standing changes. */
+function useDetails(row: Row | undefined) {
+  const [details, setDetails] = useState<Details | null>(null);
+  const hash = row?.spot.hash;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new status means new details
+  useEffect(() => {
+    if (hash == null) return;
+    let live = true;
+    call(commands.checksDetails(hash)).then(
+      (d) => live && setDetails(d),
+      () => live && setDetails(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [hash, row?.status]);
+  return details;
+}
+
+/** Props for {@link Lacks}. */
+interface LacksProps {
+  row: Row;
+  details: Details | null;
+  spots: Spot[];
+  start: Held[];
+}
+
+/** What Link still needs for an out-of-logic check: what its rule lacks
+ * where he stands, or the ways into a place he can't reach. */
+function Lacks({ row, details, spots, start }: LacksProps) {
+  if (row.status === "never")
+    return (
+      <p className="mt-1 text-ink-muted">No item gets Link to it at this age</p>
+    );
+  if (row.status !== "out_of_logic" || !details) return null;
+  if (details.missing.length > 0)
+    return (
+      <Terms
+        label="Missing"
+        terms={details.missing}
+        spots={spots}
+        start={start}
+      />
+    );
+  if (details.ways_in.length === 0)
+    return <p className="mt-1 text-ink-muted">Link can't reach it yet</p>;
+  return (
+    <div className="mt-1 text-ink-muted">
+      <span className="text-ink-faint">Ways in: </span>
+      <ul className="inline">
+        {details.ways_in.map((w) => (
+          <li
+            key={`${w.from} ${w.to} ${w.needs}`}
+            className="after:content-['·'] after:px-1.5 last:after:content-none"
+          >
+            {w.from ? `from ${w.from}: ` : "inside: "}
+            <span className="font-medium text-ink">{w.needs}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Each item a term names, once, as a link to where it is. */
+function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
+  const ids = [...new Set(terms.flatMap((t) => t.items))];
+  return ids
+    .flatMap((id) => parts(id, [id], spots, start, true))
+    .filter((p) => !("text" in p) && p.giver)
+    .flatMap((p, i) => (i === 0 ? [p] : [{ text: " · " }, p]));
+}
+
+/** The picked check at the tab's foot: its rule in words, what Link still
+ * lacks, and with spoilers on what it holds and where each item it lacks
+ * is. */
+export function CheckDetail() {
+  const row = useChecks((s) => s.rows.find((r) => r.spot.hash === s.picked));
+  const rows = useChecks((s) => s.rows);
+  const [start] = useChecks.usePath("start");
+  const [spoilers] = useUi.usePath("checks.spoilers");
+  const details = useDetails(row);
+  if (!row) return null;
+  const spots = rows.map((r) => r.spot);
+  const { spot } = row;
+  const label = statusLabel(row.checked ? "done" : row.status);
+  const pick = (hash: string) => useChecks.setPath("picked", hash);
+  const giver = (p: Named & { giver: Spot }) => (
+    <button type="button" className={link} onClick={() => pick(p.giver.hash)}>
+      {p.name}
+      {` (${[
+        p.giver.round != null && `round ${p.giver.round}`,
+        whereOf(p.giver),
+      ]
+        .filter(Boolean)
+        .join(", ")})`}
+    </button>
+  );
+  const found =
+    spoilers && row.status === "out_of_logic" && details
+      ? where(details.missing, spots, start)
+      : [];
+  return (
+    <section
+      aria-label="Check detail"
+      className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
+    >
+      <div className="flex items-center gap-2 font-medium">
+        <span>{nameOf(row)}</span>
+        <AgeBadge age={row.age} />
+        {label && <span className="text-ink-muted text-xs">{label}</span>}
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="ml-auto"
+          aria-label="Close check detail"
+          onClick={() => useChecks.setPath("picked", null)}
+        >
+          <X />
+        </Button>
+      </div>
+      {details && details.needs.length > 0 ? (
+        <Terms
+          label="Needs"
+          terms={details.needs}
+          spots={spots}
+          start={start}
+        />
+      ) : (
+        <Needs
+          label="Needs"
+          parts={parts(
+            spot.need ?? "",
+            spot.need_items ?? [],
+            spots,
+            start,
+            spoilers,
+          )}
+          empty="no rule, logic has no location here"
+          giver={giver}
+        />
+      )}
+      <Lacks row={row} details={details} spots={spots} start={start} />
+      {found.length > 0 && (
+        <Needs label="Where" parts={found} empty={null} giver={giver} />
+      )}
+      {spoilers && (
+        <p className="mt-1 text-ink-muted">
+          <span className="text-ink-faint">Holds: </span>
+          <span className="font-medium text-ink">{itemOf(spot)}</span>
+        </p>
+      )}
+    </section>
+  );
+}

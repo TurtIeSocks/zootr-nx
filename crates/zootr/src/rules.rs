@@ -24,12 +24,14 @@ pub mod quest_gates;
 pub mod rooms;
 mod set;
 pub mod vocab;
+mod words;
 
 pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
-pub use lang::{Expr, Have, Need, parse};
+pub use lang::{Expr, Have, Need, parse, texts};
+pub use words::{Term, Words};
 
 /// What a seed's rules resolve against.
 pub struct Ctx {

@@ -388,10 +388,7 @@ impl Inventory {
 
     fn build(gd: &GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-        let key = |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
-            Some(&k) => k,
-            None => murmur3(format!("IsGet.{actor}").as_bytes()),
-        };
+        let key = held_key(gd)?;
         let actors = || GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count));
         let keys = actors().map(|&a| (a, key(a))).collect();
         let owned = actors()
@@ -428,13 +425,8 @@ impl Inventory {
         if !self.hashes().any(|k| k == c.hash) {
             return false;
         }
-        let Some((_, after)) = c.change.rsplit_once("-> ") else {
+        let Some(value) = c.value() else {
             return false;
-        };
-        let value = match after {
-            "true" => 1,
-            "false" => 0,
-            n => n.parse().unwrap_or_default(),
         };
         self.values.insert(c.hash, value) != Some(value)
     }
@@ -509,6 +501,18 @@ impl Inventory {
 /// A save's raw scalars.
 pub fn in_save(save: &Save) -> impl Fn(u32) -> Option<u32> + '_ {
     |h| save.get(h).and_then(|e| save.scalar(e))
+}
+
+/// The value that says Link holds an actor: its pouch's `StockNum`, or
+/// `IsGet` for what the pouch doesn't keep.
+pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
+    let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
+    Ok(
+        move |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
+            Some(&k) => k,
+            None => murmur3(format!("IsGet.{actor}").as_bytes()),
+        },
+    )
 }
 
 /// Each pouch actor's hash and the hash of its `StockNum` Int.
