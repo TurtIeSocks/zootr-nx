@@ -643,6 +643,28 @@ mod tests {
         assert!(met(&[tunic, item::OCARINA_FAIRY, item::MELODY_FIRE_BOLERO]));
     }
 
+    // #622: the bean ride boards at the soil by the Bolero warp, on the
+    // crater floor, so the volcano's heart piece wants the floor too.
+    #[test]
+    fn the_volcano_heart_piece_is_past_the_gap_and_the_heat() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let needs = book
+            .need(&book.check(744856631664786545).unwrap().needs, &c)
+            .unwrap();
+        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let tunic = actor::ARMOR_ADULT_GORON;
+        assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
+        assert!(
+            !met(&[item::MAGIC_BEAN, item::HOOKSHOT]),
+            "no tunic, it burns"
+        );
+        assert!(!met(&[tunic, item::HOOKSHOT]), "no bean, no ride");
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOOKSHOT]));
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOVER_BOOT]));
+    }
+
     #[test]
     fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
         needs_names!();
