@@ -915,7 +915,10 @@ export type PlandoOptions = {
 	 *  more setting would deal.
 	 */
 	checks: PlandoCheck[],
-	/**  The pool's items once each, by name. */
+	/**
+	 *  The pool's items once each, by name. A progressive line is named by
+	 *  every level it gives.
+	 */
 	items: PlandoItem[],
 	/**  Why the deal refuses `fixed`, if it does. */
 	error: string | null,
