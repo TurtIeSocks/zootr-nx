@@ -426,6 +426,63 @@ pub(crate) fn switch(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>))
     running(flow, what).first().copied()
 }
 
+/// A flow's own GameData Bool question and setter, copied to ask and set
+/// other Bools in it.
+pub(crate) struct Bools {
+    is_bool: Model,
+    set_bool: Model,
+}
+
+impl Bools {
+    pub(crate) fn load(flow: &Flowchart) -> Result<Self> {
+        let asks = switch(flow, IS_BOOL).with_context(|| format!("{} asks no Bool", flow.name))?;
+        let sets = *running(flow, SET_BOOL)
+            .first()
+            .with_context(|| format!("{} sets no Bool", flow.name))?;
+        Ok(Self {
+            is_bool: model(flow, IS_BOOL, asks)?,
+            set_bool: model(flow, SET_BOOL, sets)?,
+        })
+    }
+
+    /// Push the question whether Bool `name` is set: `yes` if it is, else
+    /// `no`. Returns the question.
+    pub(crate) fn ask(&self, flow: &mut Flowchart, name: Value, yes: u16, no: u16) -> Result<u16> {
+        let mut params = self.is_bool.params.clone();
+        set(&mut params, GAME_DATA, name)?;
+        let (actor, query) = flow.query(&self.is_bool.actor, self.is_bool.name);
+        // Case 0 is set.
+        Ok(flow.push(EventKind::Switch {
+            actor,
+            query,
+            params,
+            cases: vec![(0, yes), (1, no)],
+        }))
+    }
+
+    /// Push a run of `first` once: if Bool `name` is set, `done`. Else set
+    /// it, then `first`. Returns the question.
+    pub(crate) fn once(
+        &self,
+        flow: &mut Flowchart,
+        name: Value,
+        done: u16,
+        first: u16,
+    ) -> Result<u16> {
+        let mut params = self.set_bool.params.clone();
+        set(&mut params, GAME_DATA, name.clone())?;
+        set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
+        let (actor, action) = flow.action(&self.set_bool.actor, self.set_bool.name);
+        let mark = flow.push(EventKind::Action {
+            next: Some(first),
+            actor,
+            action,
+            params,
+        });
+        self.ask(flow, name, done, mark)
+    }
+}
+
 /// `flow`'s one event running `what`.
 pub(crate) fn only(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Result<u16> {
     let (actor, call) = (what.0.as_ref(), what.1.as_ref());

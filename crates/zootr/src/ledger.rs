@@ -666,6 +666,8 @@ fn kind(c: &ItemCheck) -> &'static str {
         "shop"
     } else if cows::is_cow(c) {
         "cow"
+    } else if crate::fish::is_fish(c) {
+        "fish"
     } else if pickups::is_pickup(c) || c.item.is_empty() {
         "pickup"
     } else if gifts::of(c).is_some() {
@@ -764,7 +766,9 @@ mod tests {
         let rings: Vec<_> = (1..=crate::keys::DUNGEONS.len())
             .map(crate::key_tints::ring)
             .collect();
-        const KINDS: [&str; 7] = ["chest", "pickup", "gift", "scrub", "shop", "cow", "prize"];
+        const KINDS: [&str; 8] = [
+            "chest", "pickup", "gift", "scrub", "shop", "cow", "fish", "prize",
+        ];
         let (mut home, mut kinds) = (BTreeSet::new(), BTreeSet::new());
         // Until every dungeon's key has come home and every kind held one:
         // a dungeon of one key (Ganon's Castle) can miss home 30 seeds running.

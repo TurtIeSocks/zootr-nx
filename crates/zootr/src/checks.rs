@@ -299,6 +299,7 @@ pub fn dealt_of(
         out.push(crate::goron_pot::check());
     }
     out.extend(crate::cows::dealt(romfs, new_game.cows)?);
+    out.extend(crate::fish::dealt(romfs, new_game.fishsanity)?);
     Ok(out)
 }
 

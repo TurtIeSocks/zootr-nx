@@ -49,6 +49,7 @@ mod enemies;
 mod entrances;
 mod events;
 mod fill;
+mod fish;
 mod fishing;
 mod flagmap;
 mod flags;

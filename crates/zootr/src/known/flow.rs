@@ -188,6 +188,7 @@ pub const SAGE_OF_WATER: &Name = &n!(0x336cf77a134d362f);
 pub const SELECT_ITEM_CHECK_AVAILABLE: &Name = &n!(0xbbd1417268be1a58);
 pub const SELLER_MESSAGE_ID: &Name = &n!(0xea63638934cb1e90);
 pub const SELL_MASK: &Name = &n!(0x2ef3fcee879ddd69);
+pub const SET_FISH_SIZE: &Name = &n!(0x28e3576865711f60);
 pub const SIMPLE_SHOP: &Name = &n!(0xb3852f791456d4d3);
 pub const SIMPLE_SHOP_ROOT: &Name = &n!(0xff7a30ea66d19f0f);
 pub const SIMPLE_SHOP_ROOT_3_CHOICES: &Name = &n!(0x11b427b0f8d6c57b);
