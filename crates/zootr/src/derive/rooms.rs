@@ -17,7 +17,7 @@ use crate::known::{Name, actor, field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
-use crate::rules::kinds::Kind;
+use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
@@ -532,6 +532,24 @@ pub fn derive(
             let fall = if leap { from[1] - to[1] } else { 0.0 };
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
             crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
+        }
+        // A hookshot pulls Link to the floor at a target's foot from floor
+        // that sees it: within the hookshot's range, or the longshot's.
+        let range = &limits().range;
+        let hooks = (level.placed.iter()).filter(|p| {
+            (kind_of.get(&murmur3(p.name.as_bytes())))
+                .is_some_and(|k| k.sets == Sets::TargetHookshot)
+        });
+        for p in hooks {
+            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value) {
+                let via = match d <= range.hookshot.value {
+                    true => rooms::Via::Hookshot,
+                    false => rooms::Via::Longshot,
+                };
+                let path = (hop.leave, hop.land);
+                note(hop.from, hop.to, via, d, p.hash, path, 0.0);
+                crossings.extend(cross(hop.from, hop.to, path, via));
+            }
         }
         // Gaps over floor the game data leaves out read as walks, each a
         // guess until a live run walks it.

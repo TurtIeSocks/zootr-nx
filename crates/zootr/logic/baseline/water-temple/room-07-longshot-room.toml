@@ -16,9 +16,9 @@ why = "swim 13982504798975760579"
 
 [[link]]
 to = 21
-needs = "always"
+needs = "longshot"
 via = "drop"
-why = "drop 24.2 to 24.7 m into water"
+why = "drop 24.2 to 24.7 m into water; by longshot across the room: longshot"
 
 [[link]]
 to = 22

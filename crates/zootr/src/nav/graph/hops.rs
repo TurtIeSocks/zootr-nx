@@ -1,7 +1,11 @@
 //! The jumps and falls a graph adds across its mesh's borders: gaps, leaps
-//! and plunges, and the borders they leave from.
+//! and plunges, and the borders they leave from. Hookshot pulls too.
 
-use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP};
+use std::collections::{HashMap, HashSet};
+
+use ounce_formats::closest;
+
+use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, dist};
 use crate::nav::limits::limits;
 
 /// The widest gap in the navmesh read as unknown floor, in m: a doorway's
@@ -13,6 +17,17 @@ const BLIND_SLOPE: f32 = 0.5;
 /// floor or rim. Not further: the room below's ceiling (Jabu-Jabu's Scrub
 /// Room, 17 m under the Moving Floor Hall) says nothing about this floor.
 const BLIND_DEPTH: f32 = 3.0;
+/// How high over his floor Link fires the hookshot from, in m.
+const HAND: f32 = 1.2;
+/// How far from a target the floor Link lands on is looked for, and how
+/// far over the target that floor may stand (a ledge he's pulled onto).
+const PULL_LAND: f32 = 3.0;
+const PULL_UP: f32 = 1.5;
+/// How far short of a target its line is tested: the target stands in
+/// its own wall.
+const PULL_SHORT: f32 = 0.5;
+/// How many spots of one walk part try their line before it gives up.
+const PULL_TRIES: usize = 8;
 
 impl<'a> Graph<'a> {
     /// Each gap across which another face sits within `reach` of a border
@@ -90,6 +105,55 @@ impl<'a> Graph<'a> {
                     break;
                 }
                 d += STEP;
+            }
+        }
+        found
+    }
+
+    /// Each hookshot pull to the target at `at`, with how far it shoots:
+    /// from every walk part with a floor spot whose hand is within
+    /// `reach` of it and sees it past every solid wall, its nearest such
+    /// spot, to the floor at the target's foot.
+    pub fn pulls(&self, at: [f32; 3], reach: f32) -> Vec<(Hop, f32)> {
+        let Some(land) = self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP) else {
+            return vec![];
+        };
+        let part = self.walk_parts();
+        let hand = |p: [f32; 3]| [p[0], p[1] + HAND, p[2]];
+        let sees = |from: [f32; 3]| {
+            let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
+            let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
+            !self.solid.iter().any(|w| w.crosses(from, end))
+        };
+        let mesh = self.mesh;
+        let mut spots: Vec<(f32, usize, [f32; 3])> = (self.faces_near(at[0], at[2], reach))
+            .into_iter()
+            .filter(|&f| part[f] != part[land.face])
+            .flat_map(|f| {
+                (mesh.ring(f).iter())
+                    .map(move |e| (f, closest(mesh.vertices[e.a], mesh.vertices[e.b], at)))
+            })
+            .map(|(f, p)| (dist(hand(p), at), f, p))
+            .filter(|s| s.0 <= reach)
+            .collect();
+        spots.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (mut tried, mut done) = (HashMap::new(), HashSet::new());
+        let mut found = vec![];
+        for (d, f, p) in spots {
+            let tries = tried.entry(part[f]).or_insert(0);
+            if done.contains(&part[f]) || *tries >= PULL_TRIES {
+                continue;
+            }
+            *tries += 1;
+            if sees(hand(p)) {
+                done.insert(part[f]);
+                let hop = Hop {
+                    from: f,
+                    to: land.face,
+                    leave: p,
+                    land: land.at,
+                };
+                found.push((hop, d));
             }
         }
         found
@@ -356,6 +420,27 @@ mod tests {
         assert_eq!(leaps(3.5, Some(floors(3.5))), [(0, 1)]);
         assert!(leaps(3.5, None).is_empty());
         assert!(leaps(8.0, Some(floors(8.0))).is_empty());
+    }
+
+    /// A target 8 m across a pit pulls Link from the near floor to the
+    /// far one; a solid wall between or a shorter reach stops it.
+    #[test]
+    fn a_hookshot_pulls_across_a_pit_to_the_floor_at_its_target() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(8.0, 0.0, 10.0, 2.0, 0.0),
+        ]);
+        let target = [10.3, 1.5, 1.0];
+        let pulls = |walls: &Walls, reach: f32| {
+            let g = Graph::build(&m, &[], step_up()).with_walls(walls);
+            g.pulls(target, reach)
+                .iter()
+                .map(|(h, _)| (h.from, h.to))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(pulls(&Walls::solid_only(vec![]), 10.0), [(0, 1)]);
+        assert!(pulls(&wall_at(5.0, 3.0), 10.0).is_empty());
+        assert!(pulls(&Walls::solid_only(vec![]), 5.0).is_empty());
     }
 
     /// A fall leaves past the real ledge, which the mesh stops short of,

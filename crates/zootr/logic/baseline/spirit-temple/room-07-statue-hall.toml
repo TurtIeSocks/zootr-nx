@@ -61,8 +61,8 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 2203243501006528435
 name = "Upper Small Key 1"
-needs = "flag:#2c0072f2"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room; its graph waits on flag #2c0072f2"
+needs = "(hookshot) and (flag:#2c0072f2)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hookshot: hookshot; its graph waits on flag #2c0072f2"
 guess = true
 
 [[check]]

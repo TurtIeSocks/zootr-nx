@@ -9,6 +9,13 @@ via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens"
 guess = true
 
+[[link]]
+to = 30
+needs = "(longshot) and (lens)"
+via = "longshot"
+why = "longshot to target 12818042837026864280 from 14.4 to 19.8 m, within its reach (20 m); Shadow Temple Glass Truth A 02 482314965075182303: lens"
+guess = true
+
 [[flag]]
 hash = 0xad89f015
 name = "Shadow Temple Level Room 01 Clear A"

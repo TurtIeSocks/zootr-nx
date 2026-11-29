@@ -2,6 +2,20 @@
 room = 16
 name = "Gibdo Room"
 
+[[link]]
+to = 14
+needs = "(hookshot) and (lens)"
+via = "hookshot"
+why = "hookshot to target 15862353737934770813 from 9.2 m, within its reach (10 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens"
+guess = true
+
+[[link]]
+to = 14
+needs = "(longshot) and (lens)"
+via = "longshot"
+why = "longshot to target 15862353737934770813 from 13.3 m, within its reach (20 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens"
+guess = true
+
 [[check]]
 hash = 169081039115821925
 name = "Shadow Temple Lower Small Key Chest"

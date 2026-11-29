@@ -14,6 +14,18 @@ needs = "always"
 via = "drop"
 why = "drop 3.3 to 4.1 m"
 
+[[link]]
+to = 6
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 8694101920403089044, 11337687099022885786 from 1.9 to 9.3 m, within its reach (10 m)"
+
+[[link]]
+to = 6
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 11337687099022885786 from 13.4 to 14.8 m, within its reach (20 m)"
+
 [[check]]
 hash = 3717705376223508790
 name = "Gerudo Training Ground Small Key Chest"

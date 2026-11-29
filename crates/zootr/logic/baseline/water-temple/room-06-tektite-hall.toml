@@ -16,9 +16,9 @@ why = "swim 18305078603527261656"
 
 [[link]]
 to = 5
-needs = "always"
+needs = "longshot"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; by longshot across the room: longshot"
 
 [[link]]
 to = 7

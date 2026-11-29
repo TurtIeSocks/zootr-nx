@@ -112,6 +112,16 @@ pub(super) fn link(
             span("m"),
             limits().level_jump()
         ),
+        rooms::Via::Hookshot | rooms::Via::Longshot => format!(
+            "{} to target {} from {}, within its reach ({:.0} m)",
+            via.word(),
+            by(),
+            span("m"),
+            match via {
+                rooms::Via::Hookshot => limits().range.hookshot.value,
+                _ => limits().range.longshot.value,
+            }
+        ),
         _ if s.by.is_empty() => via.word().to_owned(),
         _ => format!("{} {}", via.word(), by()),
     };
