@@ -14,18 +14,18 @@ use ounce_formats::{Romfs, murmur3};
 use crate::checks::ItemCheck;
 use crate::entrances::Dungeon;
 use crate::known::{Name, actor, field, flag};
-use crate::nav::Level;
 use crate::nav::graph::{Cross, Hop, Via, dist};
 use crate::nav::limits::limits;
-use crate::nav::shape::{Solid, parts_of};
 use crate::rules::Book;
-use crate::rules::kinds::{Kind, Sets};
+use crate::rules::kinds::Kind;
 use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
 mod confirmed;
+mod entries;
 pub mod explain;
+mod floor;
 mod hand;
 mod label;
 mod locks;
@@ -33,8 +33,10 @@ mod reach;
 mod render;
 mod seen;
 
+use entries::{past_shutters, past_shutters_from};
+use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
-use label::{label, path_of};
+use label::path_of;
 use locks::{Lock, locks_in, room_in_name};
 use reach::{REACH_MAX, Reach, loose_reach, skulltula_reach, switch_reach};
 use render::{CheckOut, Traced, room_files};
@@ -87,23 +89,9 @@ const HOLDER_NEAR: f32 = 10.0;
 /// The logic node that drives a shutter's lattice.
 const SHUTTER: &str = "ActorLogicShutter";
 
-/// How far round an obstacle's collision a path still meets it, in m.
-const ON: f32 = 0.5;
 /// How near an obstacle stands to a locked one to share its locks, in m: a
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 const WITH: f32 = 1.0;
-
-/// Whether the straight path from `a` to `b` passes through `solid`.
-fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
-    // Exactly, not by samples: a Deku shutter is 0.11 m thick, and the
-    // collision floors' small triangles make short paths that step over it.
-    let Some((t0, t1)) = solid.over([a[0], a[2]], [b[0], b[2]]) else {
-        return false;
-    };
-    let y = |t: f32| a[1] + (b[1] - a[1]) * t;
-    let (lo, hi) = (y(t0).min(y(t1)), y(t0).max(y(t1)));
-    lo <= solid.high + ON && hi >= solid.low - ON
-}
 
 fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     match via {
@@ -177,62 +165,6 @@ fn all_of(uses: &[&str]) -> String {
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
     book.kinds.iter().map(|k| (k.hash, k)).collect()
-}
-
-/// One map as derive reads it: its level, the rooms its placements
-/// number, and the obstacles placed in it with their collision.
-struct Floor<'k> {
-    pub level: Level,
-    pub rooms_of: HashMap<u64, u32>,
-    pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
-}
-
-impl<'k> Floor<'k> {
-    /// `map` as a child: how deep he wades, his crawls. The spec's adult
-    /// pass comes later, with age in `needs`.
-    pub fn of(
-        romfs: &Romfs,
-        game: &Path,
-        map: &str,
-        kinds: &HashMap<u32, &'k Kind>,
-    ) -> Result<Self> {
-        let mut level = Level::of(romfs, game, map)?;
-        level.child = true;
-        let rooms_of = crate::warp::rooms_in(romfs, map)?;
-        let mut obstacles = vec![];
-        for p in &level.placed {
-            if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))
-                && k.sets == Sets::Opens
-            {
-                obstacles.push((h, *k, parts_of(romfs, p)?));
-            }
-        }
-        // No collision floor under a shutter or a web: a doorway joins its
-        // rooms through the navmesh, where the obstacle stands on the way.
-        let under: Vec<Solid> = obstacles.iter().flat_map(|(_, _, s)| s.clone()).collect();
-        let level = level.with_floors(romfs, &under)?;
-        Ok(Self {
-            level,
-            rooms_of,
-            obstacles,
-        })
-    }
-
-    /// The obstacles standing on the way from `a` to `b`.
-    pub fn on(&self, a: [f32; 3], b: [f32; 3]) -> Vec<(u64, &'k Kind)> {
-        (self.obstacles.iter())
-            .filter(|(_, _, solids)| solids.iter().any(|s| meets(s, a, b)))
-            .map(|(h, k, _)| (*h, *k))
-            .collect()
-    }
-
-    /// Each face's room, labelled over `graph`.
-    pub fn labels(&self, graph: &crate::nav::graph::Graph) -> label::Labels {
-        let first = self.level.floors.unwrap_or(usize::MAX);
-        label(graph, &self.level.placed, &self.rooms_of, first, |a, b| {
-            !self.on(a, b).is_empty()
-        })
-    }
 }
 
 /// A loose pickup's name in words, by what it is.
@@ -882,83 +814,9 @@ pub fn write(romfs: &Romfs, game: &Path, dungeon: &Dungeon, dir: &Path) -> Resul
     Ok(derived)
 }
 
-/// `entries` (room, part) grown across `opens`, each a pair of parts of
-/// one room with only a flag shutter between: the parts Link enters.
-fn past_shutters(
-    mut entries: HashSet<(u32, usize)>,
-    opens: &[(usize, usize)],
-) -> HashSet<(u32, usize)> {
-    loop {
-        // Every room entered at `a`: a part may hold two rooms, and
-        // picking one by the set's order made derive differ run to run.
-        let more: Vec<(u32, usize)> = (opens.iter())
-            .flat_map(|&(a, b)| {
-                (entries.iter())
-                    .filter(move |(_, p)| *p == a)
-                    .map(move |&(r, _)| (r, b))
-            })
-            .filter(|e| !entries.contains(e))
-            .collect();
-        if more.is_empty() {
-            return entries;
-        }
-        entries.extend(more);
-    }
-}
-
-/// `sources` (each entry's rooms it is entered from) grown across `opens`
-/// the way `past_shutters` grows the entries.
-fn past_shutters_from(
-    mut sources: HashMap<(u32, usize), BTreeSet<Option<u32>>>,
-    opens: &[(usize, usize)],
-) -> HashMap<(u32, usize), BTreeSet<Option<u32>>> {
-    loop {
-        let mut grew = false;
-        for &(a, b) in opens {
-            let from: Vec<(u32, BTreeSet<Option<u32>>)> = (sources.iter())
-                .filter(|((_, p), _)| *p == a)
-                .map(|(&(r, _), f)| (r, f.clone()))
-                .collect();
-            for (r, f) in from {
-                let to = sources.entry((r, b)).or_default();
-                let before = to.len();
-                to.extend(f);
-                grew |= to.len() > before;
-            }
-        }
-        if !grew {
-            return sources;
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_room_entered_between_a_shutters_leaves_is_entered_past_them() {
-        // Room 2 entered on the strip (part 7) between its shutter's leaves,
-        // the room itself past the second (part 8); part 9 is behind a web.
-        let entries = HashSet::from([(2, 7)]);
-        let found = past_shutters(entries, &[(7, 8), (3, 9)]);
-        assert_eq!(found, HashSet::from([(2, 7), (2, 8)]));
-    }
-
-    #[test]
-    fn a_path_meets_a_solid_it_passes_through() {
-        let wall = Solid {
-            name: "Obj_FakeShutter".into(),
-            hash: Some(3),
-            ring: vec![[1.9, 0.0], [2.1, 0.0], [2.1, 2.0], [1.9, 2.0]],
-            low: 0.0,
-            high: 3.0,
-        };
-        assert!(meets(&wall, [1.0, 0.0, 1.0], [3.0, 0.0, 1.0]));
-        assert!(!meets(&wall, [3.0, 0.0, 1.0], [5.0, 0.0, 1.0]));
-        // Over its top, past the margin.
-        assert!(!meets(&wall, [1.0, 4.0, 1.0], [3.0, 4.0, 1.0]));
-    }
 
     /// `id`'s committed room files against a fresh derive, which it returns.
     fn fresh(id: &str) -> Option<Derived> {
