@@ -1,13 +1,64 @@
-//! `zootr probe map`, `map-fit`, `map-off` and `map-here`: a map's floor
-//! plan, which capture camera took its pause-map picture, what no picture
-//! shows, and what Follow shows.
+//! `zootr probe map`, `map-fit`, `map-off`, `map-here` and `regions`: a
+//! map's floor plan, which capture camera took its pause-map picture, what
+//! no picture shows, what Follow shows, and where its areas meet.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use clap::Subcommand;
 use ounce_formats::Romfs;
 
 use crate::warp;
+
+#[derive(Subcommand)]
+pub enum Probe {
+    /// A map's floor plan as JSON, for the ledger to draw: its navmesh's
+    /// faces by room, every placement, and each locked door's two rooms.
+    Map {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// Each map holding dealt checks that no pause map picture shows, and
+    /// each dealt check no map places.
+    MapOff,
+    /// What the map's Follow shows for Link at height `y` on `map`: the map
+    /// whose picture draws it, and his floor (`zootr dev here` gives each).
+    MapHere {
+        map: String,
+        #[arg(allow_negative_numbers = true)]
+        y: f32,
+        /// The dungeon room he stands in.
+        #[arg(long)]
+        room: Option<i32>,
+    },
+    /// A map's areas by the game's `LocationArea` volumes, each footprint's
+    /// size, and where one opens into another by its map icons (where Lon
+    /// Lon Ranch meets Hyrule Field on one map).
+    Regions {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// How well each pause-map area's picture fits its map at the game's
+    /// capture camera (1 is perfect), each age.
+    MapFit {
+        /// One menu area, like the Banc folder's name.
+        area: Option<String>,
+        /// With an area: draw its placements (chests red, doors blue) on its
+        /// pictures, as `OUT.0.png` (child) and `OUT.1.png` (adult).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+}
+
+pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+    match probe {
+        Probe::Map { map } => self::map(romfs, game, &map),
+        Probe::MapOff => off(romfs, game),
+        Probe::MapHere { map, y, room } => here(romfs, game, &map, room, y),
+        Probe::Regions { map } => regions(romfs, &map),
+        Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
+    }
+}
 
 pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     println!(
