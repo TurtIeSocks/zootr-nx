@@ -8,6 +8,7 @@ import {
   heroAreas,
   needed,
   rule,
+  ruleInWords,
   ruleText,
   search,
   unlocks,
@@ -69,6 +70,23 @@ test("a rule links each item it names to the soonest check holding it", () => {
   ]);
   expect(ruleText(parts)).toBe(
     "Fairy Slingshot and Megaton Hammer or Bomb Bag",
+  );
+});
+
+test("the Needs line reads a rule in words, the glow item by item", () => {
+  const spots = seed().spots;
+  const spot = {
+    ...at(spots, 0),
+    need: "Item_B|Item_E and Item_C",
+    need_items: ["Item_B", "Item_C", "Item_E"],
+    need_words: "Explosives and Item_C",
+  };
+  expect(ruleText(ruleInWords(spot, spots))).toBe(
+    "Explosives and Fairy Slingshot",
+  );
+  expect(ruleText(rule(spot, spots))).toContain("Bomb Bag");
+  expect(ruleText(ruleInWords({ ...spot, need_words: undefined }, spots))).toBe(
+    ruleText(rule(spot, spots)),
   );
 });
 

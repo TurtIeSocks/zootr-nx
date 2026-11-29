@@ -895,10 +895,14 @@ mod tests {
         let all = Flows::load(&romfs).unwrap();
         let mut wrong = Vec::new();
         for gifts in shared() {
-            // Each gift a flow-mate's item, where that's another item.
+            // Each gift a flow-mate's item, where that's another item. An
+            // item that asks the pouch (Bombchus waiting on the bomb bag)
+            // gets a chain in front of its grant, which a made-up item
+            // never does, so it can't mark where the grant belongs.
             let next = |i: usize| gifts[(i + 1) % gifts.len()].item.to_string();
+            let lines = crate::progressive::Lines::default();
             let held: Vec<(usize, &Gift)> = (gifts.iter().copied().enumerate())
-                .filter(|&(i, g)| next(i) != **g.item)
+                .filter(|&(i, g)| next(i) != **g.item && !levels::asks(&next(i), lines))
                 .collect();
             if held.is_empty() {
                 continue;

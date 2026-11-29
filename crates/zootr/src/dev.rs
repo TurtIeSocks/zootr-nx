@@ -16,7 +16,7 @@ use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, 
 use crate::ammo;
 use crate::checks::{Swap, flat};
 use crate::gamedata::GameData;
-use crate::known::{Name, flag, scene};
+use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
@@ -264,6 +264,29 @@ impl<M: Memory> Dev<M> {
         Ok(i32::from_le_bytes(quarters.try_into()?))
     }
 
+    /// The dungeons with a map whose map Link hasn't found, by their
+    /// `DungeonInfo` member (also their map's name).
+    pub fn maps_unfound(&self) -> Result<Vec<&'static str>> {
+        let mut unfound = vec![];
+        for dungeon in crate::map_copies::DUNGEONS {
+            let flag = crate::keys::dungeon_flag(dungeon, crate::keys::IS_GET_MAP);
+            if !self.flag(&flag)? {
+                unfound.push(dungeon.get());
+            }
+        }
+        Ok(unfound)
+    }
+
+    /// Those of `areas`, by location name, that Link hasn't visited: the
+    /// pause map leaves them out. An area with no visit flag (a boss's
+    /// stage) is left out of the answer.
+    pub fn unvisited<'a>(&self, areas: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+        let visited = |area: &str| self.flag(&format!("{}.{area}", field::IS_VISIT_LOCATION));
+        (areas.into_iter())
+            .filter(|area| matches!(visited(area), Ok(false)))
+            .collect()
+    }
+
     fn flag(&self, name: &str) -> Result<bool> {
         Ok(self.value(name)?[0] & 1 == 1)
     }
@@ -273,12 +296,17 @@ impl<M: Memory> Dev<M> {
         self.flag(TITLE)
     }
 
+    /// Whether Link is a child.
+    pub fn child(&self) -> Result<bool> {
+        self.flag(IS_CHILD)
+    }
+
     pub fn state(&self) -> Result<State> {
         let map = self.value(MAP)?;
         let map = map.split(|&b| b == 0).next().unwrap_or_default();
         Ok(State {
             map: String::from_utf8_lossy(map).into(),
-            child: self.flag(IS_CHILD)?,
+            child: self.child()?,
             loading: self.flag(LOADING)?,
             event: self.event()?,
             switches: self.switches()?,
@@ -446,7 +474,7 @@ impl<M: Memory> Dev<M> {
     /// and an age switch's flag flipped (the hook keeps it), so the flag
     /// goes back and it fails as [`NOT_TAKEN`].
     pub fn go_as(&self, place: &Place, child: Option<bool>) -> Result<&'static str> {
-        let was = self.flag(IS_CHILD)?;
+        let was = self.child()?;
         let request = match child.or(place.child()) {
             Some(child) if child != was => Request::Age(place.clone()),
             _ => Request::Teleport(place.clone()),

@@ -2,7 +2,7 @@ import { Tip } from "@/components/tip";
 import { GivenAtStart, HeroStar } from "@/play/spoiler/icons";
 import { Needs } from "@/play/spoiler/needs";
 import { PickButton } from "@/play/spoiler/pick-button";
-import { itemOf, rule, whereOf } from "@/play/spoiler/rows";
+import { itemOf, ruleInWords, whereOf } from "@/play/spoiler/rows";
 import { useSpoiler } from "@/play/spoiler/spoiler-context";
 
 /** The picked check and its rule, each item it names linked to the round
@@ -11,7 +11,7 @@ export function Detail() {
   const { spoiler, picked } = useSpoiler();
   const spot = spoiler.spots.find((s) => s.hash === picked);
   if (!spot) return null;
-  const parts = rule(spot, spoiler.spots, spoiler.start.items);
+  const parts = ruleInWords(spot, spoiler.spots, spoiler.start.items);
   return (
     <section
       aria-label="Check detail"

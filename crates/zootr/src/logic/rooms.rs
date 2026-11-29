@@ -17,7 +17,7 @@ pub(super) type Part = (u32, crate::rules::rooms::Key);
 /// Each live dungeon's room parts, by its node.
 #[derive(Default)]
 pub(super) struct RoomPlaces {
-    dungeons: HashMap<String, Rooms>,
+    dungeons: BTreeMap<String, Rooms>,
     /// Each live check's dungeon node and part, by hash.
     checks: HashMap<u64, (String, Part)>,
 }

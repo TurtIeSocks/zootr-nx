@@ -36,7 +36,7 @@ export function AreaHeading({
             {done}/{total}
           </Meter>
           {!!inLogic && (
-            <span className="text-info-ink text-xs">{inLogic} in logic</span>
+            <span className="text-info-ink text-xs">{inLogic} available</span>
           )}
         </div>
       </th>

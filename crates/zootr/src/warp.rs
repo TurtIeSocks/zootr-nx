@@ -85,7 +85,7 @@ fn first_where(
     Ok(found)
 }
 
-fn pose_of(actor: &Byml) -> Pose {
+pub(crate) fn pose_of(actor: &Byml) -> Pose {
     Pose {
         at: vec3(actor, "Translate").unwrap_or_default(),
         rotate: vec3(actor, "Rotate").unwrap_or_default(),
@@ -224,7 +224,7 @@ pub fn spots_where(
 }
 
 /// A placement's own name field.
-const LABEL: &str = "Name";
+pub(crate) const LABEL: &str = "Name";
 
 /// Every named placement of `map` with a hash, by actor, then label, then
 /// hash: each one its own warp, since a warp by actor name takes the first
