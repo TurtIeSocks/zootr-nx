@@ -45,3 +45,15 @@ evidence = [
     "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
     "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
 ]
+
+# The cell's chest waits on its Goron's talk, which frees him; the talk
+# is his own, so no placement plays it and derive finds no setter.
+[[flag]]
+hash = 0x5984f34c
+name = "Npc Goron 005 Delete"
+needs = "always"
+at = "-40.4,105.0,24.1"
+why = "talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+evidence = [
+    "game data: Goron 005's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Gimmick StepOn Open 01), setting his cage-open flag",
+]
