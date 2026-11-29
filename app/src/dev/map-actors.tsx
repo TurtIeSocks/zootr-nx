@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { SearchInput } from "@/components/search-input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
@@ -47,6 +47,12 @@ export function ActorText({ actor, tag, note, struck }: ActorTextProps) {
       )}
     </>
   );
+}
+
+/** A faint line in a list, in place of its rows: loading, an error, no
+ * match. */
+export function ListNote({ children }: { children: ReactNode }) {
+  return <li className="px-3 py-1 text-ink-faint text-xs">{children}</li>;
 }
 
 /** Its children, once the game says which map Link is on. */
@@ -117,9 +123,7 @@ function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
   const link = useLinkPos(sort === "near");
   const stars = useStars("actors");
 
-  const note = (text: string) => (
-    <li className="px-3 py-1 text-ink-faint text-xs">{text}</li>
-  );
+  const note = (text: string) => <ListNote>{text}</ListNote>;
   const rows = sortRows(
     (actors.status === "ok" ? actors.rows : []).map(
       (r): Shown => ({

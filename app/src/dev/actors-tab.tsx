@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
-import { ActorText, MapActors, MapGate } from "@/dev/map-actors";
+import { ActorText, ListNote, MapActors, MapGate } from "@/dev/map-actors";
 import { warpBeside } from "@/dev/requests";
 import { sortRows } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
@@ -209,9 +209,9 @@ function LiveList() {
         {live.status === "ok" ? (
           <LiveRows rows={rows} map={live.map} />
         ) : (
-          <li className="px-3 py-1 text-ink-faint text-xs">
+          <ListNote>
             {live.status === "error" ? live.error : "Reading the actors…"}
-          </li>
+          </ListNote>
         )}
       </ul>
     </div>
@@ -219,10 +219,7 @@ function LiveList() {
 }
 
 function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
-  if (rows.length === 0)
-    return (
-      <li className="px-3 py-1 text-ink-faint text-xs">No actors match</li>
-    );
+  if (rows.length === 0) return <ListNote>No actors match</ListNote>;
   return rows.map((row) => (
     <li key={row.near.hash}>
       {row.near.hidden === "game" ? (
