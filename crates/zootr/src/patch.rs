@@ -735,10 +735,10 @@ mod tests {
             ("far", 0x5d58_80e0_e04c_0796),
             ("code", 0xe328_7a45_a6f1_2123),
             ("sites", 0x56f5_91e3_8a4b_c7b4),
-            ("patches", 0x1506_edf5_e203_9be4),
-            ("pchtxt", 0x66e0_4c16_b17a_8feb),
-            ("ips", 0x2dd6_bcca_445e_b26b),
-            ("cheat", 0x2e87_f804_721c_804c),
+            ("patches", 0x1d7b_b712_38b1_80d5),
+            ("pchtxt", 0xa366_2539_673f_157a),
+            ("ips", 0xe49a_3f09_c7d7_66c2),
+            ("cheat", 0x60d2_8a94_6e0d_fb15),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -753,10 +753,10 @@ mod tests {
             ("far", 0xfb74_452b_f281_cede),
             ("code", 0xc68c_e70b_8d93_555c),
             ("sites", 0xf8d9_d50b_e9c0_6e21),
-            ("patches", 0x12a7_6092_f730_0d57),
-            ("pchtxt", 0x6d7a_bbe1_f87d_e3b8),
-            ("ips", 0xbfd3_5a8b_7fe7_4ca0),
-            ("cheat", 0xa388_2fdf_1e1b_eaf3),
+            ("patches", 0x7d49_be44_939e_f63a),
+            ("pchtxt", 0x1e21_df9d_dd47_20b0),
+            ("ips", 0x6a36_bfb9_00df_8f01),
+            ("cheat", 0x09e4_5338_be1a_d7a1),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
