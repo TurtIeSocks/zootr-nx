@@ -82,9 +82,16 @@ test("a check with no pin is listed off the map, and picks its check", async () 
 
 test("Follow starts off in the tab, and takes the map to Link once on", async () => {
   await open();
-  const follow = screen.getByRole("button", { name: "Follow" });
-  expect(follow.getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(follow);
+  expect(
+    within(screen.getByRole("img", { name: "Map of Fake Field" })).queryByText(
+      "Link",
+    ),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("button", { name: "Following" });
   const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
+  fireEvent.doubleClick(map);
+  await screen.findByRole("button", { name: "Follow", pressed: false });
   expect(within(map).getByText("Link")).toBeTruthy();
 });

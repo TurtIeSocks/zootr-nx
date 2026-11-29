@@ -19,7 +19,7 @@ export function MapWindow() {
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("map.filter");
-  const follow = useFollow(state, true);
+  const follow = useFollow(state, "following");
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
 
   useEffect(() => {
@@ -41,6 +41,8 @@ export function MapWindow() {
         picked={picked}
         onPick={(r: Row) => useChecks.setPath("picked", r.spot.hash)}
         link={follow.link}
+        following={follow.following}
+        onMove={follow.moved}
         extra={
           <>
             <Segmented

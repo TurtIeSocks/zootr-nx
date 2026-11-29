@@ -43,7 +43,7 @@ function Loaded() {
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("checks.filter");
-  const follow = useFollow(state, false);
+  const follow = useFollow(state, "off");
   const popOut = useRequestState();
   const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
@@ -86,6 +86,8 @@ function Loaded() {
           picked={picked}
           onPick={pick}
           link={follow.link}
+          following={follow.following}
+          onMove={follow.moved}
         />
         <OffMap rows={offMap(state, rows)} picked={picked} onPick={pick} />
       </div>

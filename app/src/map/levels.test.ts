@@ -49,23 +49,31 @@ test("Link's spot picks between areas sharing a map", () => {
   expect(levelOf(s, { ...here(0), map: "FakeShop" })).toBeNull();
 });
 
-test("a level picked by hand holds until Follow is picked again", () => {
+test("Follow has three modes, as a locate control does", () => {
   const area = { area: "FakeField", age: 0 as const, floor: null };
   const keep = { area: "FakeKeep", age: 0 as const, floor: "B1" };
-  let f = follow(
-    { following: true, level: WORLD },
-    { type: "seen", level: area },
-  );
-  expect(f).toEqual({ following: true, level: area });
-  f = follow(f, { type: "pick", level: WORLD });
+  let f = follow({ mode: "off", level: WORLD }, { type: "seen", level: area });
+  expect(f).toEqual({ mode: "off", level: WORLD });
+  f = follow(f, { type: "button", level: area });
+  expect(f).toEqual({ mode: "following", level: area });
   f = follow(f, { type: "seen", level: keep });
-  expect(f).toEqual({ following: false, level: WORLD });
-  f = follow(f, { type: "follow" });
-  f = follow(f, { type: "seen", level: keep });
-  expect(f).toEqual({ following: true, level: keep });
+  expect(f).toEqual({ mode: "following", level: keep });
   expect(follow(f, { type: "seen", level: null }).level).toEqual(keep);
+  // A pick or a drag leaves it on, but no longer following.
   f = follow(f, { type: "pick", level: WORLD });
-  expect(follow(f, { type: "follow", level: area }).level).toEqual(area);
+  expect(f).toEqual({ mode: "on", level: WORLD });
+  f = follow(f, { type: "seen", level: area });
+  expect(f).toEqual({ mode: "on", level: WORLD });
+  expect(
+    follow({ mode: "following", level: area }, { type: "moved" }).mode,
+  ).toBe("on");
+  // The button from on goes back to Link, and from following turns it off.
+  f = follow(f, { type: "button", level: keep });
+  expect(f).toEqual({ mode: "following", level: keep });
+  expect(follow(f, { type: "button", level: keep }).mode).toBe("off");
+  expect(follow({ mode: "off", level: WORLD }, { type: "moved" }).mode).toBe(
+    "off",
+  );
 });
 
 test("Link is drawn at his spot on his level, and at his area on the world", () => {

@@ -53,27 +53,40 @@ export function linkOn(
   return shown ? [...xz(here)] : null;
 }
 
-/** Follow: the level shown, and whether it follows Link. Picking a level
- * by hand stops following until Follow is picked again. */
+/** Follow's three states, as a locate control has: off (no mark),
+ * following (the map goes with Link), and on but left where it was (the
+ * mark moves, the map doesn't). */
+export type Mode = "off" | "following" | "on";
+
+/** Follow: its mode and the level shown. */
 export interface Follow {
-  following: boolean;
+  mode: Mode;
   level: Level;
 }
 
 export type FollowAction =
+  /** A level picked by hand. */
   | { type: "pick"; level: Level }
-  /** Follow again, going straight to Link's last seen level if known. */
-  | { type: "follow"; level?: Level | null }
+  /** The map dragged or zoomed by hand. */
+  | { type: "moved" }
+  /** The button, with Link's last seen level to go to, if known. */
+  | { type: "button"; level: Level | null }
+  /** Where Link is now. */
   | { type: "seen"; level: Level | null };
 
 export function follow(state: Follow, action: FollowAction): Follow {
+  const held = state.mode === "following" ? "on" : state.mode;
   switch (action.type) {
     case "pick":
-      return { following: false, level: action.level };
-    case "follow":
-      return { following: true, level: action.level ?? state.level };
+      return { mode: held, level: action.level };
+    case "moved":
+      return held === state.mode ? state : { ...state, mode: held };
+    case "button":
+      return state.mode === "following"
+        ? { ...state, mode: "off" }
+        : { mode: "following", level: action.level ?? state.level };
     case "seen":
-      return state.following && action.level
+      return state.mode === "following" && action.level
         ? { ...state, level: action.level }
         : state;
   }

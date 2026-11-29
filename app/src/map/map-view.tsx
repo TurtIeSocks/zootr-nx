@@ -36,6 +36,10 @@ interface MapViewProps {
   extra?: React.ReactNode;
   /** Where to draw Link, when the level shows him. */
   link?: readonly [number, number] | null;
+  /** Follow is following: the map pans to keep Link in view. */
+  following?: boolean;
+  /** The map dragged or zoomed by hand. */
+  onMove?: () => void;
 }
 
 /** The map: the level's pictures with its pins, doors and badges, and the
@@ -67,10 +71,19 @@ function Drawing({
   picked,
   onPick,
   link,
+  following,
+  onMove,
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
-  const { box, svg, handlers } = useZoom(whole);
+  const { box, setBox, svg, handlers } = useZoom(whole, onMove);
+  const [lx, lz] = link ?? [];
+  useEffect(() => {
+    if (!following || lx === undefined || lz === undefined) return;
+    setBox((b) =>
+      near(b, lx, lz) ? b : [lx - b[2] / 2, lz - b[3] / 2, b[2], b[3]],
+    );
+  }, [following, lx, lz, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
   const pictures = picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
@@ -207,9 +220,15 @@ function Drawing({
   );
 }
 
+/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
+function near([left, top, w, d]: Box, x: number, z: number) {
+  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
+}
+
 /** Wheel zoom about the pointer, drag to pan and double-click to reset,
- * over `whole`. A press that doesn't move still clicks what's under it. */
-function useZoom(whole: Box) {
+ * over `whole`, telling `onMove` of each. A press that doesn't move still
+ * clicks what's under it. */
+function useZoom(whole: Box, onMove?: () => void) {
   const [box, setBox] = useState<Box>(whole);
   useEffect(() => setBox(whole), [whole]);
   const svg = useRef<SVGSVGElement>(null);
@@ -227,6 +246,7 @@ function useZoom(whole: Box) {
       e.preventDefault();
       const at = toWorld(e.clientX, e.clientY);
       if (!at) return;
+      onMove?.();
       const k = Math.exp(e.deltaY * 0.0015);
       setBox(([x, z, w, d]) => {
         const nw = Math.min(Math.max(w * k, whole[2] / 40), whole[2] * 2);
@@ -251,6 +271,7 @@ function useZoom(whole: Box) {
         // Captured only once it's a drag, so a press on a pin still clicks it.
         d.moved = true;
         e.currentTarget.setPointerCapture(e.pointerId);
+        onMove?.();
       }
       if (!d.moved) return;
       setBox(([x, z, w, h]) => [x - (b[0] - a[0]), z - (b[1] - a[1]), w, h]);
@@ -259,9 +280,12 @@ function useZoom(whole: Box) {
     onPointerUp: () => {
       drag.current = null;
     },
-    onDoubleClick: () => setBox(whole),
+    onDoubleClick: () => {
+      onMove?.();
+      setBox(whole);
+    },
   };
-  return { box, svg, handlers };
+  return { box, setBox, svg, handlers };
 }
 
 /** Props for {@link OffMap}. */

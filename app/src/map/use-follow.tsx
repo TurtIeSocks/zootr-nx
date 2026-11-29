@@ -1,21 +1,46 @@
+import { Locate, LocateFixed, LocateOff } from "lucide-react";
 import { useEffect, useReducer, useState } from "react";
 import { commands, type Here, type MapState } from "@/bindings";
 import { Button } from "@/components/ui/button";
-import { follow, levelOf, linkOn } from "@/map/follow";
+import { follow, levelOf, linkOn, type Mode } from "@/map/follow";
 import { type Level, WORLD } from "@/map/levels";
 
 /** How often the map asks where Link is, in ms. */
 const POLL = 1000;
 
-/** Follow over `state`: the level shown, where Link's mark goes, and the
- * Follow button. It asks where Link is while not following too, so the
- * mark keeps moving. */
-export function useFollow(state: MapState | null, following: boolean) {
-  const [view, dispatch] = useReducer(follow, { following, level: WORLD });
+/** What the button shows in each mode: its look, icon, words and what a
+ * click does. */
+const LOOKS = {
+  off: {
+    variant: "secondary",
+    Icon: Locate,
+    text: "Follow",
+    title: "Show Link and follow him",
+  },
+  following: {
+    variant: "default",
+    Icon: LocateFixed,
+    text: "Following",
+    title: "Stop following Link",
+  },
+  on: {
+    variant: "selected",
+    Icon: Locate,
+    text: "Follow",
+    title: "Back to Link",
+  },
+} as const;
+
+/** Follow over `state`, starting in `mode`: the level shown, where Link's
+ * mark goes, and the Follow button. It asks where Link is while it's on,
+ * following or not, so the mark keeps moving. */
+export function useFollow(state: MapState | null, mode: Mode) {
+  const [view, dispatch] = useReducer(follow, { mode, level: WORLD });
   /** Where Link is: null with no game, undefined until first asked. */
   const [here, setHere] = useState<Here | null>();
+  const on = view.mode !== "off";
   useEffect(() => {
-    if (!state) return;
+    if (!state || !on) return;
     let live = true;
     const ask = async () => {
       const found = await commands.mapHere();
@@ -29,26 +54,35 @@ export function useFollow(state: MapState | null, following: boolean) {
     return () => {
       live = false;
       clearInterval(timer);
+      setHere(undefined);
     };
-  }, [state]);
+  }, [state, on]);
+  const look = LOOKS[view.mode];
+  const lost = on && here === null;
+  const Icon = lost ? LocateOff : look.Icon;
   return {
     level: view.level,
+    following: view.mode === "following",
     /** A level picked by hand, which stops following. */
     pick: (level: Level) => dispatch({ type: "pick", level }),
-    link: state && here ? linkOn(state, view.level, here) : null,
+    /** The map dragged or zoomed by hand, which stops following. */
+    moved: () => dispatch({ type: "moved" }),
+    link: on && state && here ? linkOn(state, view.level, here) : null,
     button: (
       <Button
         size="sm"
-        variant={view.following ? "secondary" : "ghost"}
-        aria-pressed={view.following}
+        variant={look.variant}
+        aria-pressed={view.mode === "following"}
+        title={look.title}
         onClick={() =>
           dispatch({
-            type: "follow",
+            type: "button",
             level: state && here ? levelOf(state, here) : null,
           })
         }
       >
-        {view.following && here === null ? "No game" : "Follow"}
+        <Icon />
+        {lost ? "No game" : look.text}
       </Button>
     ),
   };
