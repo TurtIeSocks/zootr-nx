@@ -7,6 +7,7 @@ afterEach(cleanup);
 
 /** Components whose `title` prop is their own heading, not a hover hint. */
 const OWN_TITLE = new Set([
+  "BasicDialog",
   "Card",
   "CardHeader",
   "Checklist",
@@ -16,6 +17,7 @@ const OWN_TITLE = new Set([
   "GroupHead",
   "NavGroup",
   "PageHeader",
+  "PickRow",
   "PlaceGroup",
   "Rows",
   "Setting",

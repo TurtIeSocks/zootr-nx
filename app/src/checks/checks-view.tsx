@@ -1,5 +1,5 @@
 import { Circle, CircleCheck, Ellipsis } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import type { Row } from "@/bindings";
 import { EntranceRows } from "@/checks/entrance-rows";
 import {
@@ -12,23 +12,17 @@ import {
 } from "@/checks/rows";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
+import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { RequestError } from "@/components/request-error";
-import { SaveFooter } from "@/components/save-footer";
 import { SearchInput } from "@/components/search-input";
 import { cellClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,18 +74,15 @@ function EditingText() {
 /** One line of text on a check. Saving it blank clears it. */
 function TextDialog({ edit, row }: TextDialogProps) {
   return (
-    <Dialog open onOpenChange={(open) => !open && closeCheckText()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {edit === "Name" ? "Rename" : "Note on"} {nameOf(row)}
-          </DialogTitle>
-        </DialogHeader>
-        <RequestProvider>
-          <TextForm edit={edit} row={row} />
-        </RequestProvider>
-      </DialogContent>
-    </Dialog>
+    <BasicDialog
+      open
+      onClose={closeCheckText}
+      title={`${edit === "Name" ? "Rename" : "Note on"} ${nameOf(row)}`}
+    >
+      <RequestProvider>
+        <TextForm edit={edit} row={row} />
+      </RequestProvider>
+    </BasicDialog>
   );
 }
 
@@ -112,18 +103,13 @@ function TextForm({ edit, row }: TextDialogProps) {
         ? row.mark.text
         : "",
   );
-  const save = useRequest();
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.run(async () => {
-      await saveText(edit, row, text.trim());
-      closeCheckText();
-    });
-  };
-
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <RequestForm
+      onSubmit={async () => {
+        await saveText(edit, row, text.trim());
+        closeCheckText();
+      }}
+    >
       <Input
         clearable={false}
         autoFocus
@@ -132,8 +118,7 @@ function TextForm({ edit, row }: TextDialogProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <SaveFooter />
-    </form>
+    </RequestForm>
   );
 }
 
