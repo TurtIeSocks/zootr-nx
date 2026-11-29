@@ -6,7 +6,8 @@ from collections import Counter
 from itertools import product
 
 from BaseClasses import LocationProgressType
-from .. import dealt, traded, trapped
+from Options import OptionError
+from .. import dealt, rolled, traded, trapped
 from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
@@ -176,13 +177,14 @@ class TestTradeOrder(unittest.TestCase):
         ]
         self.assertEqual(traded(rows), Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
-    def test_none_left_leaves_it_out(self) -> None:
+    def test_none_left_refuses_the_seed(self) -> None:
         rows = [
             {"item": JUNK[1], "count": 1, "junk": True},
             {"item": "Fake Bag", "count": 1, "added": True},
             {"item": "Fake Meter", "count": 1, "added": True},
         ]
-        self.assertEqual(traded(rows), Counter({"Fake Bag": 1}))
+        with self.assertRaisesRegex(OptionError, "for Fake Meter:"):
+            traded(rows)
 
 
 class TestProgressiveItemsOffDealsEachLevel(ZnxTestBase):
@@ -335,3 +337,24 @@ class TestSkipCutscenesTurnsEverySkipOn(ZnxTestBase):
     def test_all_on(self) -> None:
         values = self.multiworld.worlds[self.player].setting_values
         self.assertTrue(all(values[o["id"]] for o in SKIPS["options"]))
+
+
+class TestFortressKeysMixedIsRolled(ZnxTestBase):
+    """The world rolls Mixed to Rings or Keysanity, and the slot's
+    settings carry the roll, never Mixed."""
+
+    options = {"gerudo_fortress": "normal", "fortress_keys": "mixed"}
+
+    def test_rolled(self) -> None:
+        values = self.multiworld.worlds[self.player].setting_values
+        self.assertIn(values["fortress-keys"], ("rings", "singles"))
+
+
+class TestRolledPicksEachOfItsOptions(unittest.TestCase):
+    def test_both_turn_up(self) -> None:
+        import random
+
+        rng = random.Random(7)
+        seen = {rolled({"fortress-keys": "mixed"}, rng)["fortress-keys"] for _ in range(32)}
+        self.assertEqual(seen, {"rings", "singles"})
+        self.assertEqual(rolled({"fortress-keys": "rings"}, rng)["fortress-keys"], "rings")

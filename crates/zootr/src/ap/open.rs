@@ -636,28 +636,40 @@ mod tests {
         assert_eq!(items(&from_ap), items(&shuffled));
     }
 
-    #[test]
-    fn a_seed_from_ap_refuses_shuffled_dungeon_entrances() {
-        let Some(romfs) = dev_dump() else { return };
+    /// Why a seed from AP with `id` set to `value` won't install.
+    fn refusal(romfs: &Romfs, id: &str, value: &str) -> String {
         let ap = two_slots();
         let mut settings = ap.full_settings();
-        let on = serde_json::Value::String("on".into());
-        settings.insert(crate::settings::DUNGEON_ENTRANCES.into(), on);
-        let dir = std::env::temp_dir().join(format!("zootr-ap-doors-{}", std::process::id()));
+        settings.insert(id.into(), value.into());
+        let dir = std::env::temp_dir().join(format!("zootr-ap-{id}-{}", std::process::id()));
         let refused = generate(
-            &romfs,
+            romfs,
             &dir,
             ap.seed,
             &settings,
             &Extras::ap(ap),
             &Run::silent(),
         );
-        let refused = refused.unwrap_err().to_string();
+        let _ = std::fs::remove_dir_all(dir);
+        refused.unwrap_err().to_string()
+    }
+
+    #[test]
+    fn a_seed_from_ap_refuses_shuffled_dungeon_entrances() {
+        let Some(romfs) = dev_dump() else { return };
+        let refused = refusal(&romfs, crate::settings::DUNGEON_ENTRANCES, "on");
         assert!(
             refused.contains("can't shuffle dungeon entrances"),
             "{refused}"
         );
-        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The world rolls Fortress Keys Mixed, so a seed file never holds it.
+    #[test]
+    fn a_seed_from_ap_refuses_an_option_its_world_rolls() {
+        let Some(romfs) = dev_dump() else { return };
+        let refused = refusal(&romfs, crate::settings::FORTRESS_KEYS, "mixed");
+        assert!(refused.contains("never fortress-keys=mixed"), "{refused}");
     }
 
     #[test]

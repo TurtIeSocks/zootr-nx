@@ -101,8 +101,8 @@ pub struct Deal<'a> {
     /// What settings add to the pool (`starter_bags::added`), at the
     /// level the pool holds each.
     pub added: Vec<&'a str>,
-    /// Each of `added` with the rupee it took. One that found none is
-    /// left out.
+    /// Each of `added` with the rupee it took. One that finds none
+    /// refuses the deal.
     pub traded: Vec<(&'a str, &'a str)>,
     /// The checks that hold their own item without a shuffle, by hash: the
     /// ones a setting keeps (`pool`), and in vanilla mode every free one.
@@ -124,7 +124,7 @@ pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &'a Fixed, new_game: &NewGame) -
     let added: Vec<_> = (starter_bags::added(new_game).into_iter())
         .map(|i| d.level(i))
         .collect();
-    let traded = starter_bags::swap_in(&mut pool.items, &added);
+    let traded = starter_bags::swap_in(&mut pool.items, &added)?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
     let (started, items) = d.finish(kept, pool, &mut placed)?;
@@ -587,7 +587,14 @@ mod tests {
     fn progressive_lines_hold_their_first_level() {
         needs_names!();
         let ([(hook, _), (long, _)], none) = (line(0), Fixed::new());
-        let checks = [chest(1, hook), chest(2, long), chest(3, "Item_B")];
+        // A rupee for the Magic Meter progressive items add.
+        let green = starter_bags::JUNK[0].get();
+        let checks = [
+            chest(1, hook),
+            chest(2, long),
+            chest(3, "Item_B"),
+            chest(4, green),
+        ];
         let [(silver, _), (gold, _)] = line(3);
         let fixed = Fixed::from([(3, gold.into())]);
         for vanilla in [false, true] {
@@ -596,9 +603,11 @@ mod tests {
                 ..game(vanilla, &[])
             };
             let p = shuffle(&checks, 7, &none, &new_game).unwrap();
-            let mut all = [1, 2, 3].map(|h| holding(&p, h));
+            let mut all = [1, 2, 3, 4].map(|h| holding(&p, h));
             all.sort();
-            assert_eq!(all, ["Item_B", hook, hook]);
+            let mut want = ["Item_B", hook, hook, crate::magic::meter::NAME];
+            want.sort();
+            assert_eq!(all, want);
             let p = shuffle(&checks, 7, &fixed, &new_game).unwrap();
             assert_eq!(holding(&p, 3), silver);
         }
@@ -612,7 +621,8 @@ mod tests {
         [(a.get(), b.get()), (c.get(), d.get())]
     }
 
-    /// Two plain chests, a line, bombs, and both gifts.
+    /// Two plain chests, a line, bombs, both gifts, and a rupee for the
+    /// Magic Meter progressive items add.
     fn with_gifts() -> Vec<ItemCheck> {
         let [(hook, _), (long, _)] = line(0);
         let mut checks = vec![
@@ -625,6 +635,7 @@ mod tests {
         checks.extend((6..10).map(|n| chest(n, "Item_A")));
         // Room for the gifts that give a bag or a quiver's first level.
         checks.extend((1000..1010).map(|n| chest(n, "Item_A")));
+        checks.push(chest(1010, starter_bags::JUNK[0].get()));
         checks.extend(gifts::checks());
         checks
     }
@@ -870,6 +881,18 @@ mod tests {
             .err()
             .unwrap();
         assert!(err.to_string().contains("room for 1"), "{err}");
+    }
+
+    #[test]
+    fn a_deal_with_no_junk_for_the_magic_meter_is_refused() {
+        needs_names!();
+        let (none, magic) = (Fixed::new(), NewGame::default());
+        let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let err = deal(&bare, &none, &magic).err().unwrap();
+        assert!(err.to_string().contains("for Magic Meter:"), "{err}");
+        let roomy = [chest(1, "Item_A"), chest(2, starter_bags::JUNK[0].get())];
+        let dealt = deal(&roomy, &none, &magic).unwrap();
+        assert_eq!(dealt.traded.len(), 1);
     }
 
     #[test]

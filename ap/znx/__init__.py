@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from BaseClasses import Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
+from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
 from . import rules
@@ -38,8 +39,8 @@ PROGRESSIVE = "progressive-items"
 def dealt(rows) -> tuple[Counter, Counter]:
     """The items `rows` hold, each `added` one in place of the cheapest
     rupee left among the `junk` rows (a chest's, not a pot's), in row
-    order, one with none left left out; and those of them a trap may
-    take."""
+    order; and those of them a trap may take. One with no rupee left
+    refuses the seed, as the app's deal does."""
     counts, takeable, trappable = Counter(), Counter(), Counter()
     trappable_junk = set()
     added = []
@@ -55,14 +56,19 @@ def dealt(rows) -> tuple[Counter, Counter]:
             trappable[item] += count
             if row.get("junk"):
                 trappable_junk.add(item)
+    left = []
     for item in added:
         rupee = next((j for j in JUNK if takeable[j] > 0), None)
-        if rupee is not None:
-            takeable[rupee] -= 1
-            counts[rupee] -= 1
-            counts[item] += 1
-            if rupee in trappable_junk:
-                trappable[rupee] -= 1
+        if rupee is None:
+            left.append(item)
+            continue
+        takeable[rupee] -= 1
+        counts[rupee] -= 1
+        counts[item] += 1
+        if rupee in trappable_junk:
+            trappable[rupee] -= 1
+    if left:
+        raise OptionError(f"no junk rupee left in the pool for {', '.join(left)}: turn on Chests")
     return +counts, +trappable
 
 
@@ -146,6 +152,19 @@ def forced(values: dict) -> dict:
     return out
 
 
+def rolled(values: dict, random) -> dict:
+    """`values` with each option the world rolls (its `rolls`) turned to
+    one of those, picked by `random`, so the slot's settings carry the
+    roll: Fortress Keys Mixed deals Rings or Keysanity, as the app rolls
+    it from the seed."""
+    out = dict(values)
+    for entry in OPTIONS:
+        picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), None)
+        if picked and "rolls" in picked:
+            out[entry["id"]] = random.choice(picked["rolls"])
+    return out
+
+
 def start(values: dict) -> str:
     """Where these options start Link: the first of the world's starts
     that holds, else its own."""
@@ -199,7 +218,7 @@ class ZnxWorld(World):
         values = {}
         for entry in OPTIONS:
             values.update(setting_values(entry, getattr(self.options, attr(entry["id"]))))
-        self.setting_values = forced(values)
+        self.setting_values = forced(rolled(values, self.random))
         self.origin_region_name = start(self.setting_values)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]

@@ -145,7 +145,7 @@
     "name": "Deku Nut"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 138,
     "name": "Deku Nut Bag (30)"
   },
@@ -665,7 +665,7 @@
     "name": "Deku Stick Bag (10)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 119,
     "name": "Deku Nut Bag (20)"
   },
@@ -740,7 +740,7 @@
     "name": "Progressive Bow"
   },
   {
-    "class": "useful",
+    "class": "progression",
     "id": 25,
     "name": "Progressive Deku Nut Bag"
   },
