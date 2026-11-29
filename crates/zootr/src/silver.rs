@@ -202,7 +202,8 @@ pub fn is_copy(item: &str) -> bool {
 /// Rupees left open, each value's ask behind its word ([`Ctx::each_open`]).
 pub fn need(nn: usize, ctx: &Ctx) -> Need {
     let ask = |mode| asks(nn, mode);
-    ctx.each_open(SILVER_RUPEES, ask).unwrap_or_else(|| ask(ctx.silver))
+    ctx.each_open(SILVER_RUPEES, ask)
+        .unwrap_or_else(|| ask(ctx.silver))
 }
 
 /// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
