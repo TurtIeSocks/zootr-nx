@@ -164,6 +164,7 @@ const ITEMS: &[(&Name, &str)] = &[
     (item::SWORD_KOKIRI, "Kokiri Sword"),
     (item::TOKEN_GERUDO, "Gerudo Membership Card"),
     (item::TOKEN_GOLD, "Gold Skulltula Token"),
+    (crate::starter_bags::WALLET, "Kokiri Wallet"),
     (item::WALLET_MEDIUM, "Adult's Wallet"),
     (item::WALLET_LARGE, "Giant's Wallet"),
     (item::WEIRD_EGG, "Weird Egg"),

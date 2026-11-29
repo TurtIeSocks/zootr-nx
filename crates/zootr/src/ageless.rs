@@ -33,19 +33,27 @@ pub(crate) fn name(actor: &BymlMap) -> Option<&str> {
         .map(|s| s.as_str())
 }
 
-/// Each actor row in `root`, the pause menu's table, on every page.
-pub(crate) fn rows(root: &mut Byml) -> Result<Vec<&mut BymlMap>> {
+/// Each slot's actor rows in `root`, the pause menu's table, on every page.
+pub(crate) fn slots(root: &mut Byml) -> Result<Vec<&mut Vec<Byml>>> {
     let pages = (root.as_mut_map()?.values_mut()).filter_map(|slots| match slots {
         Byml::Array(slots) => Some(slots),
         _ => None,
     });
-    let actors = pages.flatten().filter_map(|slot| {
-        match slot.as_mut_map().ok()?.get_mut(field::ACTOR.get()) {
-            Some(Byml::Array(actors)) => Some(actors),
-            _ => None,
-        }
-    });
-    Ok(actors
+    Ok(pages
+        .flatten()
+        .filter_map(
+            |slot| match slot.as_mut_map().ok()?.get_mut(field::ACTOR.get()) {
+                Some(Byml::Array(actors)) => Some(actors),
+                _ => None,
+            },
+        )
+        .collect())
+}
+
+/// Each actor row in `root`, the pause menu's table, on every page.
+pub(crate) fn rows(root: &mut Byml) -> Result<Vec<&mut BymlMap>> {
+    Ok(slots(root)?
+        .into_iter()
         .flatten()
         .filter_map(|a| a.as_mut_map().ok())
         .collect())

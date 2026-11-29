@@ -241,8 +241,9 @@ pub fn granted(actor: &str, num: i32) -> Vec<Grant> {
     out
 }
 
-/// What every new game holds already, so no word: the child's wallet, which
-/// has no pack to grant and no place in the pool.
+/// What a new game holds already, so no word: the Kokiri Wallet, which the
+/// game ships no pack to grant. Shuffled, it's in the pool instead
+/// (`Pouch::new_game_wallet`).
 const ALWAYS: [&Name; 1] = [item::WALLET_SMALL];
 
 /// What a new game starts holding, by word.

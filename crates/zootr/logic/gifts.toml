@@ -484,23 +484,23 @@ place = "gerudo-fortress-adult"
 era = "adult"
 needs = "always"
 
-# Dampe's dig at night, a lottery of 10 rupees a go. The piece's Bool
+# Dampe's dig at night, a lottery of 10 rupees a go (`wallet`). The piece's Bool
 # stops it coming up twice, so enough digs always get it.
 [[check]]
 hash = 17953588650051017776
 name = "Dampe's dig"
 place = "graveyard-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
-# Minigame prizes. The fishing pond is off the lake, which the game counts
-# as Hyrule Field, and rents its rod.
+# Minigame prizes, each played for rupees (`wallet`). The fishing pond is
+# off the lake, which the game counts as Hyrule Field, and rents its rod.
 [[check]]
 hash = 12611601700011014094
 name = "Fishing as a child"
 place = "hyrule-field-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
 # An adult finds the lake drained and the pond out of reach until Morpha
 # fills it again, or a scarecrow or a bean leaf lifts him there.
@@ -509,7 +509,7 @@ hash = 11485802066891699092
 name = "Fishing as an adult"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "beat:morpha or scarecrow or magic-beans"
+needs = "wallet and (beat:morpha or scarecrow or magic-beans)"
 
 # Gerudos let only members ride the course, on Epona.
 [[check]]
@@ -517,7 +517,7 @@ hash = 9443244066451772166
 name = "Horseback archery"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and eponas-song and item:gerudo-card"
+needs = "bow and epona and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The quiver comes with the second win, as the heart does with the first.
@@ -526,7 +526,7 @@ hash = 14512106089570646515
 name = "Horseback archery: quiver"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and eponas-song and item:gerudo-card"
+needs = "bow and epona and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -534,7 +534,7 @@ hash = 7640046613117969341
 name = "Diving game"
 place = "zora-domain-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
 # The third prize comes only after the first two, each a win.
 [[check]]
@@ -542,7 +542,7 @@ hash = 9935389509796719985
 name = "Bombchu bowling: first prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -550,14 +550,14 @@ hash = 8748954161277078873
 name = "Bombchu bowling: second prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 
 [[check]]
 hash = 8052831843135618910
 name = "Bombchu bowling: third prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The Market gallery lends its own slingshot. The Kakariko one needs Link's
@@ -567,14 +567,14 @@ hash = 12555045194845838033
 name = "Market shooting gallery"
 place = "market-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
 [[check]]
 hash = 887949387241974339
 name = "Kakariko shooting gallery"
 place = "kakariko-village-adult"
 era = "adult"
-needs = "bow"
+needs = "bow and wallet"
 
 # The minigame chests, placed actors the shuffle lets in by hash. Where they
 # are comes from their placement. The Treasure Chest Game's heart piece is
@@ -583,7 +583,7 @@ needs = "bow"
 [[check]]
 hash = 16881481538337649070
 name = "Treasure Chest Game"
-needs = "lens"
+needs = "lens and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -604,7 +604,7 @@ hash = 14014730143884270499
 name = "Talon's cuccos"
 place = "hyrule-field-child"
 era = "child"
-needs = "courtyard"
+needs = "courtyard and wallet"
 
 # Biggoron's sword, for the Claim Check, at the summit.
 [[check]]
@@ -703,13 +703,13 @@ needs = "item:eye-drops and (explosives or hammer)"
 
 # People who sell one thing, dealt only with merchants on. Medigoron's wall
 # in Goron City needs a blast. The Giant's Knife costs 200 rupees, which
-# every wallet holds.
+# every wallet holds (`wallet`).
 [[check]]
 hash = 16722769607033707959
 name = "Medigoron"
 place = "goron-city-adult"
 era = "adult"
-needs = "explosives or hammer"
+needs = "wallet and (explosives or hammer)"
 setting = "merchants"
 
 # The carpet merchant's first sale, 90 rupees, which every wallet holds.
@@ -721,7 +721,7 @@ hash = 17038515111946271548
 name = "Carpet merchant"
 place = "haunted-wasteland-adult"
 era = "adult"
-needs = "hover-boots"
+needs = "hover-boots and wallet"
 setting = "merchants"
 
 # The bean seller's first sale, 10 rupees. Beans stay on sale after it.
@@ -731,7 +731,7 @@ hash = 2613616008539497854
 name = "Bean seller"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river"
+needs = "zora-river and wallet"
 setting = "merchants"
 
 # The running man's Purple Rupee, for Link's first win, dealt only with

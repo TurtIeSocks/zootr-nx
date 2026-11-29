@@ -14,6 +14,10 @@ use crate::known::{Name, actor, field, item};
 
 /// Pouch icons, one BNTX each, named by actor.
 pub(crate) const ICONS: &str = "UI/Tex/Icon/";
+/// The Kokiri Wallet's icon, which the shuffled wallet's copy shows
+/// (`starter_bags::wallet`). Spelled out like `silver::look::FILES`: it's
+/// extracted before a dump's names can be read.
+pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.zs";
 /// Holds what `ICONS` lacks: the songbook and file select art.
 pub(crate) const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
 /// Layout textures and the grid icon each one is, matched by eye.

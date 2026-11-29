@@ -48,6 +48,12 @@ sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
 # must be found first, as with sticks.
 nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
 silver-scale = "item:silver-scale"
+# Link holds rupees: the Kokiri Wallet or any wallet above it. A new game
+# holds it while it isn't shuffled, which `item:kokiri-wallet` knows; the
+# setting word keeps that for the Archipelago export, which opens it. Shops, Great Fairies and scrubs ask
+# their price's wallet in code (`Ctx::wallet`); every other price fits the
+# Kokiri Wallet, so a rule asks this.
+wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
 # Past the two boulders at Zora River's mouth: blown up, broken by the
 # hammer, or skipped down the Lost Woods shortcut, which lands upriver.
 zora-river = "explosives or hammer or silver-scale"
@@ -71,7 +77,7 @@ crater-floor = "goron-tunic and (hookshot or hover-boots or (ocarina and item:bo
 # Longshot. He may also come the back way: Requiem to the Colossus, the
 # Wasteland with the Lens, and the Hover Boots over the quicksand into
 # the fortress.
-fortress-side = "adult and (setting:gerudo-fortress=freed or longshot or eponas-song or (ocarina and item:requiem-of-spirit and lens and hover-boots))"
+fortress-side = "adult and (setting:gerudo-fortress=freed or longshot or epona or (ocarina and item:requiem-of-spirit and lens and hover-boots))"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
@@ -89,12 +95,15 @@ song-of-storms = "ocarina and item:song-of-storms"
 song-of-time = "ocarina and item:song-of-time"
 scarecrow = "hookshot and ocarina and item:scarecrows-song"
 magic-beans = "item:magic-bean"
+# Epona, won from Ingo in a race he asks 20 rupees to ride first.
+epona = "eponas-song and wallet"
 
 # The masks the Deku Theater asks for: found in the pool with
 # `shuffle-masks`, else lent by the Happy Mask Shop. The shop opens once the
-# Kakariko guard has seen the letter. The Mask of Truth comes after every
-# mask is sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
-mask-shop = "setting:shuffle-masks=off and item:zeldas-letter"
+# Kakariko guard has seen the letter, and each mask after the first waits
+# on the last one paid for. The Mask of Truth comes after every mask is
+# sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
+mask-shop = "setting:shuffle-masks=off and item:zeldas-letter and wallet"
 skull-mask = "item:skull-mask or mask-shop"
 mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
 

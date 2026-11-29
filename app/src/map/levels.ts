@@ -131,10 +131,29 @@ export function atAge(state: MapState, level: Level, age: 0 | 1): Level {
     : level;
 }
 
-/** The level that opens `area`, keeping `age` where it has a map. */
-export function levelFor(state: MapState, area: Area, age: 0 | 1): Level {
-  if (isDungeon(area))
-    return { area: area.name, age, floor: firstFloor(state, area) };
+/** The floor of dungeon `area` its way out to `from` stands on: where Link
+ * comes in from there. */
+function arrivalFloor(state: MapState, area: Area, from: Area): string | null {
+  const link = state.links.find(
+    (l) =>
+      l.map === area.maps[0] && l.floor !== null && from.maps.includes(l.to),
+  );
+  return link?.floor ?? null;
+}
+
+/** The level that opens `area`, keeping `age` where it has a map. Entered
+ * from another area, a dungeon opens on the floor Link comes in on. */
+export function levelFor(
+  state: MapState,
+  area: Area,
+  age: 0 | 1,
+  from?: Area,
+): Level {
+  if (isDungeon(area)) {
+    const floor =
+      (from && arrivalFloor(state, area, from)) ?? firstFloor(state, area);
+    return { area: area.name, age, floor };
+  }
   const shown = area.maps[age] !== null ? age : age === 0 ? 1 : 0;
   return { area: area.name, age: shown, floor: null };
 }
