@@ -32,7 +32,7 @@ pub struct Words {
 }
 
 impl Words {
-    pub fn new(romfs: &Romfs, book: Book, ctx: Ctx) -> Result<Self> {
+    pub(crate) fn new(romfs: &Romfs, book: Book, ctx: Ctx) -> Result<Self> {
         let mut actors = BTreeSet::new();
         let words = (vocab::ITEMS.iter()).map(|(word, _)| Expr::Word(format!("item:{word}")));
         let abilities = (book.abilities.keys()).map(|word| Expr::Word(word.clone()));
@@ -50,7 +50,7 @@ impl Words {
         Ok(Self { book, ctx, labels })
     }
 
-    pub fn book(&self) -> &Book {
+    pub(crate) fn book(&self) -> &Book {
         &self.book
     }
 

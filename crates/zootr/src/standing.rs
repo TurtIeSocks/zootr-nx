@@ -7,13 +7,16 @@ use anyhow::Result;
 use serde::Serialize;
 
 use crate::gamedata::GameData;
+use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
 use crate::ledger::{WayIn, ways_by_node, ways_in};
 use crate::logic::World;
 use crate::rules::{Have, Need, Term, Words, texts};
 use crate::savefile::Change;
+use crate::settings::Settings;
 use crate::world::Era;
+use ounce_formats::Romfs;
 
 /// A check's standing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -69,7 +72,21 @@ pub struct Standing {
 }
 
 impl Standing {
-    pub fn new(world: World, words: Words, gd: &GameData) -> Result<Self> {
+    /// The standing of seed `seed`'s logic, its dungeon doors as the player
+    /// knows them (`generate::known_world`), Link holding nothing yet.
+    pub fn known(
+        romfs: &Romfs,
+        seed: u64,
+        settings: &Settings,
+        extras: &Extras,
+        known: &[(&str, &str)],
+        gd: &GameData,
+    ) -> Result<Self> {
+        let (world, words) = crate::generate::known_world(romfs, seed, settings, extras, known)?;
+        Self::new(world, words, gd)
+    }
+
+    fn new(world: World, words: Words, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
         let keys = (world.items().into_iter())
             .map(|a| (a.to_owned(), key(a)))
@@ -260,9 +277,8 @@ mod tests {
         let romfs = dev_dump()?;
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let extras = Default::default();
-        let (world, words) =
-            crate::generate::known_world(&romfs, 1, &settings, &extras, known).unwrap();
-        Some(Standing::new(world, words, &GameData::load(&romfs).unwrap()).unwrap())
+        let gd = GameData::load(&romfs).unwrap();
+        Some(Standing::known(&romfs, 1, &settings, &extras, known, &gd).unwrap())
     }
 
     /// Link holds nine of every item the rules name but `except`.

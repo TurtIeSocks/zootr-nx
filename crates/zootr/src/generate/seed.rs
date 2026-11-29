@@ -398,7 +398,7 @@ pub fn generate(
 /// The logic world seed `seed` was made with, its dungeon doors as the
 /// player knows them (door and dungeon ids): the Checks tab's logic. Each
 /// other door leads nowhere.
-pub fn known_world(
+pub(crate) fn known_world(
     romfs: &Romfs,
     seed: u64,
     settings: &Settings,
