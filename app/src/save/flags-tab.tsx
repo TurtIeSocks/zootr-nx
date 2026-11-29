@@ -11,6 +11,7 @@ import { Card } from "@/components/card";
 import { SearchInput } from "@/components/search-input";
 import { divided, fieldClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
+import { TipButton } from "@/components/tip-button";
 import { CheckboxField } from "@/components/toggle-field";
 import { ChangedDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -210,20 +211,18 @@ function Row({ row }: { row: FlagRow }) {
             />
           )}
         </div>
-        <Tip tip={`Back to ${row.default}`}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Reset ${row.name}`}
-            className={cn(!resettable && "invisible")}
-            onClick={() => {
-              const to = row.default;
-              if (to !== null) reset.run(() => edit(0)(to));
-            }}
-          >
-            <RotateCcw />
-          </Button>
-        </Tip>
+        <TipButton
+          label={`Reset ${row.name}`}
+          tip={`Back to ${row.default}`}
+          variant="ghost"
+          className={cn(!resettable && "invisible")}
+          onClick={() => {
+            const to = row.default;
+            if (to !== null) reset.run(() => edit(0)(to));
+          }}
+        >
+          <RotateCcw />
+        </TipButton>
       </div>
       <InlineError error={reset.error} />
       {array && open && (

@@ -20,6 +20,7 @@ import { FolderTabs } from "@/components/folder-tabs";
 import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
+import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Segmented } from "@/components/ui/segmented";
@@ -293,29 +294,27 @@ function PaletteRow({
     >
       <div className="flex items-center gap-1">
         <span className="flex-1 font-medium text-sm">{palette.label}</span>
-        <Tip tip={locked ? "Unlock" : "Lock against Randomize and Reset"}>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-pressed={locked}
-            aria-label={`Lock ${palette.label}`}
-            disabled={busy}
-            onClick={() => store(toggleLock(palette.id))}
-          >
-            {locked ? <Lock /> : <LockOpen className="text-ink-faint" />}
-          </Button>
-        </Tip>
-        <Tip tip="Back to vanilla">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={`Reset ${palette.label}`}
-            disabled={off || mode === "vanilla"}
-            onClick={() => store(setPick(palette.id, "vanilla"))}
-          >
-            <RotateCcw />
-          </Button>
-        </Tip>
+        <TipButton
+          label={`Lock ${palette.label}`}
+          tip={locked ? "Unlock" : "Lock against Randomize and Reset"}
+          size="icon"
+          variant="ghost"
+          pressed={locked}
+          disabled={busy}
+          onClick={() => store(toggleLock(palette.id))}
+        >
+          {locked ? <Lock /> : <LockOpen className="text-ink-faint" />}
+        </TipButton>
+        <TipButton
+          label={`Reset ${palette.label}`}
+          tip="Back to vanilla"
+          size="icon"
+          variant="ghost"
+          disabled={off || mode === "vanilla"}
+          onClick={() => store(setPick(palette.id, "vanilla"))}
+        >
+          <RotateCcw />
+        </TipButton>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Segmented

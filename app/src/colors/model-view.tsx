@@ -4,8 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PaletteView, Picked } from "@/bindings";
 import { DrawFailed } from "@/colors/loading";
-import { Tip } from "@/components/tip";
-import { Button } from "@/components/ui/button";
+import { TipButton } from "@/components/tip-button";
 import { Segmented } from "@/components/ui/segmented";
 import { useUi } from "@/stores/ui";
 import {
@@ -172,18 +171,15 @@ export function ModelView({ palette, picked, children }: ModelViewProps) {
         <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-white text-xs">
           Drag to turn, scroll to zoom
         </span>
-        <Tip tip={turning ? "Stop turning" : "Turn on its own"}>
-          <Button
-            size="icon-sm"
-            variant="secondary"
-            aria-label={turning ? "Stop turning" : "Turn on its own"}
-            aria-pressed={turning}
-            onClick={toggleTurning}
-            className="absolute right-2 bottom-2"
-          >
-            {turning ? <Pause /> : <Play />}
-          </Button>
-        </Tip>
+        <TipButton
+          label={turning ? "Stop turning" : "Turn on its own"}
+          tip={turning ? "Stop turning" : "Turn on its own"}
+          pressed={turning}
+          onClick={toggleTurning}
+          className="absolute right-2 bottom-2"
+        >
+          {turning ? <Pause /> : <Play />}
+        </TipButton>
         {failed && <DrawFailed what="model" />}
       </div>
       {palette.views.length > 1 && (

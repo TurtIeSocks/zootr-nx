@@ -17,6 +17,7 @@ import { FolderTabs } from "@/components/folder-tabs";
 import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
+import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import {
@@ -327,17 +328,16 @@ function TrackRow({ track, catalog, draft, player }: TrackRowProps) {
             </Select>
           )}
         </div>
-        <Tip tip="Back to its pool">
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={`Reset ${track.label}`}
-            disabled={busy || mode === "pool"}
-            onClick={() => store(setTrack(track.id))}
-          >
-            <RotateCcw />
-          </Button>
-        </Tip>
+        <TipButton
+          label={`Reset ${track.label}`}
+          tip="Back to its pool"
+          size="icon"
+          variant="ghost"
+          disabled={busy || mode === "pool"}
+          onClick={() => store(setTrack(track.id))}
+        >
+          <RotateCcw />
+        </TipButton>
       </div>
       {note && <p className="text-ink-muted text-xs">{note}</p>}
     </li>
