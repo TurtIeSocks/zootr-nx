@@ -11,7 +11,6 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use clap::ValueEnum;
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
@@ -20,7 +19,7 @@ use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::rules::{Ctx, Need};
-use crate::settings::{SILVER_RUPEES, SilverRupees, choice_id, value_word};
+use crate::settings::{SILVER_RUPEES, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 use crate::sweep::spot::slug;
@@ -200,21 +199,10 @@ pub fn is_copy(item: &str) -> bool {
 }
 
 /// What puzzle `nn`'s door asks for as `ctx` deals its rupees. With Silver
-/// Rupees left open (only the Archipelago export opens it), each value's
-/// ask behind its word, so the edge is the same whichever.
+/// Rupees left open, each value's ask behind its word ([`Ctx::each_open`]).
 pub fn need(nn: usize, ctx: &Ctx) -> Need {
-    let word = |mode| value_word(SILVER_RUPEES, &choice_id(mode));
-    let open: Vec<SilverRupees> = (SilverRupees::value_variants().iter().copied())
-        .filter(|m| ctx.open.contains(&word(*m)))
-        .collect();
-    if open.is_empty() {
-        return asks(nn, ctx.silver);
-    }
-    let form = |mode| match asks(nn, mode) {
-        Need::Always => Need::Setting(word(mode)),
-        ask => Need::All(vec![Need::Setting(word(mode)), ask]),
-    };
-    Need::Any(open.into_iter().map(form).collect())
+    let ask = |mode| asks(nn, mode);
+    ctx.each_open(SILVER_RUPEES, ask).unwrap_or_else(|| ask(ctx.silver))
 }
 
 /// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
@@ -440,6 +428,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::map;
     use crate::names::pretty;
+    use crate::settings::{choice_id, value_word};
 
     #[test]
     fn each_map_goes_by_its_pretty_name() {
