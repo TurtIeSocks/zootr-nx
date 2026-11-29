@@ -85,7 +85,7 @@ fn first_where(
     Ok(found)
 }
 
-fn pose_of(actor: &Byml) -> Pose {
+pub(crate) fn pose_of(actor: &Byml) -> Pose {
     Pose {
         at: vec3(actor, "Translate").unwrap_or_default(),
         rotate: vec3(actor, "Rotate").unwrap_or_default(),

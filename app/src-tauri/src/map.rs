@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
+use zootr::map::links::Link;
 use zootr::map::pins::{self, Floors, FrontDoor, Pin};
 use zootr::map::sketch;
 
@@ -43,6 +44,8 @@ pub(crate) struct MapState {
     /// Each dungeon's floors that have pictures, by its picture name.
     floors: BTreeMap<String, Vec<Floor>>,
     doors: Vec<FrontDoor>,
+    /// The ways from each map into another.
+    links: Vec<Link>,
     pins: Vec<Pin>,
     /// The checks the map leaves out (`pins::LEFT_OUT`), by hash.
     left_out: Vec<String>,
@@ -53,6 +56,7 @@ struct Dump {
     areas: Vec<Area>,
     floors: BTreeMap<String, Vec<Floor>>,
     doors: Vec<FrontDoor>,
+    links: Vec<Link>,
     /// Each dungeon map's floors by height, for pins and Follow.
     heights: HashMap<String, Floors>,
 }
@@ -91,6 +95,7 @@ impl Maps {
             areas,
             floors,
             doors: pins::doors(&romfs)?,
+            links: zootr::map::links::links(&romfs)?,
             heights: pins::floors(&romfs, &game)?,
         });
         *kept = Some((game, dump.clone()));
@@ -115,6 +120,7 @@ impl Maps {
             areas: dump.areas.clone(),
             floors: dump.floors.clone(),
             doors: dump.doors.clone(),
+            links: dump.links.clone(),
             pins,
             left_out,
         })

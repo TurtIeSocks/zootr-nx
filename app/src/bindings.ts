@@ -915,6 +915,15 @@ export type Line = {
 	text: string,
 };
 
+/**  A way out of a map into another, where it stands. */
+export type Link = {
+	/**  The map it stands in, and the map it leads to. */
+	map: string,
+	to: string,
+	/**  x, y (up), z in m: the middle of its trigger boxes. */
+	at: [(number | null), (number | null), (number | null)],
+};
+
 /**  Every Live tab event, to whichever page is listening. */
 export type LiveEvent = Numbered;
 
@@ -936,6 +945,8 @@ export type MapState = {
 	/**  Each dungeon's floors that have pictures, by its picture name. */
 	floors: { [key in string]: Floor[] },
 	doors: FrontDoor[],
+	/**  The ways from each map into another. */
+	links: Link[],
 	pins: Pin[],
 	/**  The checks the map leaves out (`pins::LEFT_OUT`), by hash. */
 	left_out: string[],
