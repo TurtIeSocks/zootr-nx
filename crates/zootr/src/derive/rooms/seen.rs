@@ -10,8 +10,11 @@ use crate::rules::rooms;
 
 use super::Segment;
 use super::all_of;
-use super::locks::Lock;
+use super::render::Traced;
 use crate::derive::ALWAYS;
+
+/// The ability word a bomb flower stands in for.
+const EXPLOSIVES: &str = "explosives";
 
 /// What a crossing from one room to another was seen as.
 #[derive(Default)]
@@ -73,8 +76,9 @@ pub(super) fn link(
     via: rooms::Via,
     (from, to): (u32, u32),
     s: &Seen,
-    locks: &HashMap<u64, Vec<Lock>>,
+    traced: &Traced,
 ) -> (String, String, bool) {
+    let locks = &traced.locks;
     if let Some(p) = s.puzzle {
         return (p.needs.clone(), format!("confirmed: {}", p.why), p.guess);
     }
@@ -111,6 +115,11 @@ pub(super) fn link(
             "level gap {}: within a running jump ({:.1} m)",
             span("m"),
             limits().level_jump()
+        ),
+        rooms::Via::Hover => format!(
+            "level gap {}: past a running jump, within the Hover Boots' float ({:.1} m)",
+            span("m"),
+            limits().hover()
         ),
         rooms::Via::Hookshot | rooms::Via::Longshot => format!(
             "{} to target {} from {}, within its reach ({:.0} m)",
@@ -215,14 +224,17 @@ mod tests {
         let mut s = Seen::default();
         s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
         s.inside.on.push((7, &kind));
-        let locks = HashMap::from([(7, vec![lock.clone()])]);
-        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &locks);
+        let traced = Traced {
+            locks: HashMap::from([(7, vec![lock.clone()])]),
+            ..Traced::default()
+        };
+        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &traced);
         assert_eq!(needs, format!("flag:#{:08x}", lock.hash()));
         assert!(
             why.contains("on the way across the room shut until flag"),
             "{why}"
         );
-        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &s, &HashMap::new());
+        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert_eq!(needs, "always");
     }
 
@@ -231,10 +243,10 @@ mod tests {
         let at = ([0.0; 3], [1.0, 0.0, 0.0]);
         let mut s = Seen::default();
         s.add(1.0, None, at, true);
-        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(guess && why.contains("terrain"), "{why}");
         s.add(1.2, None, at, false);
-        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(!guess && !why.contains("terrain"), "{why}");
     }
 }

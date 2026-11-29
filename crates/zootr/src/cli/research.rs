@@ -522,8 +522,11 @@ fn derive(
     for j in &d.jumps {
         let (from, to) = (checks::xyz(j.at.0), checks::xyz(j.at.1));
         println!(
-            "jump {} to {}: {:.1} m, {from} to {to}",
-            j.from, j.to, j.width
+            "{} {} to {}: {:.1} m, {from} to {to}",
+            j.via.word(),
+            j.from,
+            j.to,
+            j.width
         );
     }
     Ok(())

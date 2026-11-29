@@ -70,16 +70,17 @@ pub(super) fn room_files(
         };
         let from_here = (room, 0, rooms::Via::Walk)..=(room, u32::MAX, rooms::Via::Event);
         for (&(_, to, via), s) in traced.seen.range(from_here) {
-            if via == rooms::Via::Jump && s.puzzle.is_none() {
+            if matches!(via, rooms::Via::Jump | rooms::Via::Hover) && s.puzzle.is_none() {
                 let (from, width, at) = (room, s.least, s.at);
                 jumps.push(Jump {
+                    via,
                     from,
                     to,
                     width,
                     at,
                 });
             }
-            let (needs, why, guess) = link(via, (room, to), s, &traced.locks);
+            let (needs, why, guess) = link(via, (room, to), s, &traced);
             let fields = [
                 ("to", to.to_string()),
                 ("needs", quote(&needs)),

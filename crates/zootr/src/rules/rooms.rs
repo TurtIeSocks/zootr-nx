@@ -97,6 +97,7 @@ impl Via {
     pub fn tool(self) -> Option<&'static str> {
         match self {
             Via::Crawl => Some("child"),
+            Via::Hover => Some("hover-boots"),
             Via::Hookshot => Some("hookshot"),
             Via::Longshot => Some("longshot"),
             _ => None,

@@ -118,14 +118,15 @@ pub struct Derived {
     pub roomless: Vec<u64>,
     /// Exits in no room, by name in words.
     pub exitless: Vec<String>,
-    /// Each jump link, at its narrowest: where a playtest settles it.
+    /// Each jump and hover link, at its narrowest: where a playtest settles it.
     pub jumps: Vec<Jump>,
     /// What a confirmed entry and the level disagree on, short of an error.
     pub warnings: Vec<String>,
 }
 
-/// A jump link at its narrowest gap.
+/// A jump or hover link at its narrowest gap.
 pub struct Jump {
+    pub via: rooms::Via,
     pub from: u32,
     pub to: u32,
     pub width: f32,
@@ -532,6 +533,19 @@ pub fn derive(
             let fall = if leap { from[1] - to[1] } else { 0.0 };
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
             crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
+        }
+        // The Hover Boots carry Link level across a gap too wide to jump,
+        // either way: the far edge may first meet floor in no room.
+        for hop in graph.gaps(limits().hover()) {
+            let (from, to) = (hop.leave, hop.land);
+            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            if width <= jump {
+                continue;
+            }
+            for (a, b, path) in [(hop.from, hop.to, (from, to)), (hop.to, hop.from, (to, from))] {
+                note(a, b, rooms::Via::Hover, width, None, path, 0.0);
+                crossings.extend(cross(a, b, path, rooms::Via::Hover));
+            }
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: within the hookshot's range, or the longshot's.
