@@ -17,7 +17,6 @@ import {
   type Picked,
 } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
-import { RandomizeButton } from "@/components/randomize-button";
 import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
@@ -39,7 +38,7 @@ import {
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
-import { PaneResetButton } from "@/settings/reset-button";
+import { PaneActions } from "@/settings/reset-button";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
 import { saveConfig, useConfig } from "@/stores/config";
@@ -126,7 +125,7 @@ const paintable = (palettes: PaletteView[]) =>
 
 /** Randomize, and the page's resets. */
 function Actions({ palettes }: { palettes: PaletteView[] }) {
-  const { busy, run } = useRequest();
+  const { run } = useRequest();
   const ids = paintable(palettes);
   // One request: a save nested in `run` would be dropped as already running.
   const randomize = (drawNow: boolean) =>
@@ -139,14 +138,11 @@ function Actions({ palettes }: { palettes: PaletteView[] }) {
       );
     });
   return (
-    <div className="flex flex-wrap gap-2">
-      <RandomizeButton
-        tip="Every unlocked palette Random. Shift-click to draw the colors now, to see and tweak them"
-        disabled={busy}
-        onClick={(e) => randomize(e.shiftKey)}
-      />
-      <PaneResetButton pane="colors" />
-    </div>
+    <PaneActions
+      pane="colors"
+      tip="Every unlocked palette Random. Shift-click to draw the colors now, to see and tweak them"
+      onRandomize={(e) => randomize(e.shiftKey)}
+    />
   );
 }
 

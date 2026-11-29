@@ -14,7 +14,6 @@ import {
 import { useEffect, useState } from "react";
 import type { AudioDraft, Pool, PoolMode, TrackView } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
-import { RandomizeButton } from "@/components/randomize-button";
 import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
@@ -45,7 +44,7 @@ import {
 import { readTracks } from "@/lib/catalogs";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
-import { PaneResetButton } from "@/settings/reset-button";
+import { PaneActions } from "@/settings/reset-button";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
@@ -149,16 +148,12 @@ function useCatalog() {
 /** Randomize, and the page's resets. */
 function Actions() {
   const store = useSaveConfig();
-  const { busy } = useRequest();
   return (
-    <div className="flex flex-wrap gap-2">
-      <RandomizeButton
-        tip="Every pool on Shuffle. Tracks with their own pick keep it"
-        disabled={busy}
-        onClick={() => store(shuffleAll)}
-      />
-      <PaneResetButton pane="audio" />
-    </div>
+    <PaneActions
+      pane="audio"
+      tip="Every pool on Shuffle. Tracks with their own pick keep it"
+      onRandomize={() => store(shuffleAll)}
+    />
   );
 }
 
