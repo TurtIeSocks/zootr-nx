@@ -252,9 +252,6 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        /// Maps with checks and nothing to draw: the boss rush's rest
-        /// room has no navmesh.
-        const UNDRAWN: [&str; 1] = ["BossRushIntervalRoom"];
         let mut areas = super::super::art::areas(&romfs, game).unwrap();
         areas.extend(super::areas(&romfs, game).unwrap());
         let spots = super::super::pins::every_check(&romfs).unwrap();
@@ -262,7 +259,7 @@ mod tests {
             .into_iter()
             .map(|p| p.map)
             .filter(|m| !areas.iter().any(|a| a.maps.contains(&Some(m.clone()))))
-            .filter(|m| !UNDRAWN.contains(&m.as_str()))
+            .filter(|m| !super::super::pins::LEFT_OUT.contains(&m.as_str()))
             .collect();
         undrawn.dedup();
         assert!(undrawn.is_empty(), "no picture or plan: {undrawn:?}");

@@ -428,7 +428,8 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
-    /// Each map holding dealt checks that no pause map picture shows.
+    /// Each map holding dealt checks that no pause map picture shows, and
+    /// each dealt check no map places.
     MapOff,
     /// What the map's Follow shows for Link at height `y` on `map`: the map
     /// whose picture draws it, and his floor (`zootr dev here` gives each).

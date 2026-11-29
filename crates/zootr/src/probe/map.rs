@@ -120,6 +120,20 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     for (map, n) in off {
         println!("{n:4} {map}");
     }
+    // The checks no map places at all: gifts given in a flow, shop sales.
+    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let dealt = crate::checks::dealt(romfs, &new_game)?;
+    let pinned: std::collections::HashSet<u64> =
+        (pins::pins(romfs, game, &pins::every_check(romfs)?)?)
+            .into_iter()
+            .map(|p| p.hash)
+            .collect();
+    let unpinned: Vec<_> = dealt.iter().filter(|c| !pinned.contains(&c.hash)).collect();
+    println!("no pin: {}", unpinned.len());
+    for c in unpinned {
+        let name = crate::check_names::of(c.hash).unwrap_or("?");
+        println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
+    }
     println!("pictures: {}", art::baked(romfs, game)?.display());
     Ok(())
 }

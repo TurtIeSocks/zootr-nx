@@ -937,6 +937,8 @@ export type MapState = {
 	floors: { [key in string]: Floor[] },
 	doors: FrontDoor[],
 	pins: Pin[],
+	/**  The checks the map leaves out (`pins::LEFT_OUT`), by hash. */
+	left_out: string[],
 };
 
 /**  A check the player set aside, or a note on it. */

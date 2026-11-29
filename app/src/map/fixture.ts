@@ -39,6 +39,7 @@ export const pin = (
 /** A map with the field and the keep, and a pin in each. */
 export const state = (patch: Partial<MapState> = {}): MapState => ({
   id: 7,
+  left_out: [],
   areas: [field(), keep()],
   floors: {
     FakeKeep: [

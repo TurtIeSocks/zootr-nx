@@ -44,6 +44,8 @@ pub(crate) struct MapState {
     floors: BTreeMap<String, Vec<Floor>>,
     doors: Vec<FrontDoor>,
     pins: Vec<Pin>,
+    /// The checks the map leaves out (`pins::LEFT_OUT`), by hash.
+    left_out: Vec<String>,
 }
 
 /// What a dump gives the map, read once.
@@ -99,16 +101,22 @@ impl Maps {
         let dump = self.dump(app)?;
         let history = History::load()?;
         let id = history.installed().id;
-        let pins = match id {
+        let mut pins = match id {
             Some(id) => self.pins(id, &history)?.to_vec(),
             None => vec![],
         };
+        let left_out = (pins.iter())
+            .filter(|p| pins::LEFT_OUT.contains(&p.map.as_str()))
+            .map(|p| p.hash.to_string())
+            .collect();
+        pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
         Ok(MapState {
             id,
             areas: dump.areas.clone(),
             floors: dump.floors.clone(),
             doors: dump.doors.clone(),
             pins,
+            left_out,
         })
     }
 

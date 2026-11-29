@@ -16,6 +16,10 @@ use crate::standins::float;
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
+/// Maps whose checks the map leaves out: the Dream World's rest room,
+/// whose repeatable Gold Rupee chests have no map to stand on.
+pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
+
 /// A check where it sits.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -46,10 +50,14 @@ pub struct FrontDoor {
 }
 
 /// Each spot with a placement, pinned once in each map placing it (a
-/// child and an adult map share a hash). A dungeon check takes its floor
-/// from its name, else from its height.
+/// child and an adult map share a hash). A silver rupee's check, a copy
+/// no map file places, stands where its rupee does. A dungeon check takes
+/// its floor from its name, else from its height.
 pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
     let floors = floors(romfs, game)?;
+    let rupee_of: HashMap<u64, u64> = (crate::silver::spots(romfs)?.into_iter())
+        .map(|(_, rupee, copy)| (copy, rupee))
+        .collect();
     let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
     spots
         .iter()
@@ -58,9 +66,13 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
     for (area, spots) in by_area {
         let maps = crate::warp::poses_in(romfs, area)?;
         for spot in spots {
-            for (map, pose) in
-                (maps.iter()).filter_map(|(m, poses)| Some((m, poses.get(&spot.hash)?)))
-            {
+            for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
+                let placed = |h: &u64| poses.get(h);
+                Some((
+                    m,
+                    placed(&spot.hash).or_else(|| placed(rupee_of.get(&spot.hash)?))?,
+                ))
+            }) {
                 let map = super::art::drawn(map);
                 if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
                     continue;
@@ -310,6 +322,31 @@ mod tests {
         }
         assert!(pins.len() > 500, "only {} pins", pins.len());
         assert!(stray.is_empty(), "on an undrawn floor: {stray:?}");
+    }
+
+    #[test]
+    fn every_silver_rupee_check_stands_where_its_rupee_does() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let spots = crate::silver::spots(&romfs).unwrap();
+        let checks: Vec<Spot> = (spots.iter())
+            .map(|&(map, _, copy)| Spot {
+                hash: copy,
+                area: map.to_owned(),
+                ..Spot::default()
+            })
+            .collect();
+        let pinned: std::collections::HashSet<u64> = (pins(&romfs, game, &checks).unwrap())
+            .into_iter()
+            .map(|p| p.hash)
+            .collect();
+        let lost: Vec<u64> = (spots.iter())
+            .map(|s| s.2)
+            .filter(|h| !pinned.contains(h))
+            .collect();
+        assert!(lost.is_empty(), "no pin: {lost:?}");
     }
 
     #[test]
