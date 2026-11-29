@@ -304,6 +304,30 @@
     ]
   },
   {
+    "default": "vanilla",
+    "description": "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+    "id": "silver-rupees",
+    "kind": "choice",
+    "label": "Silver Rupees",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "shuffled",
+        "label": "Shuffled"
+      },
+      {
+        "forces": [],
+        "id": "pouches",
+        "label": "Pouches"
+      }
+    ]
+  },
+  {
     "default": "bomb-bag",
     "description": "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
     "id": "bombchus",
