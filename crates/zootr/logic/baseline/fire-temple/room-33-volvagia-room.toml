@@ -8,6 +8,12 @@ needs = "always"
 via = "walk"
 why = "walk, 17 edges"
 
+[[link]]
+to = 2
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 9478330070473364248
 name = "Heart container"

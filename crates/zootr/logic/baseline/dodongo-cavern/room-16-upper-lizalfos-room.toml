@@ -28,6 +28,13 @@ via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
+[[link]]
+to = 17
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 850464708089653824
 name = "Dodongo's Cavern Upper Business Scrub Seed Chest"

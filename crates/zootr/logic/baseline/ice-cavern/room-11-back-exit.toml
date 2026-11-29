@@ -8,6 +8,12 @@ needs = "always"
 via = "walk"
 why = "walk, 10 edges"
 
+[[link]]
+to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 2926506116712030829
 name = "Ice Cavern Back Exit Pot 2"

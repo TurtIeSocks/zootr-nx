@@ -15,6 +15,13 @@ via = "jump"
 why = "gap 0.8 to 3.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); on terrain floor no live run has walked"
 guess = true
 
+[[link]]
+to = 30
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 to 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 13828480906010430010
 name = "Upper Five Bombs 2"

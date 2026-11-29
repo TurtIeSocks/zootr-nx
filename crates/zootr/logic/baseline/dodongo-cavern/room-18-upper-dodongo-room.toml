@@ -9,6 +9,13 @@ via = "walk"
 why = "walk, 3 edges; Wall Crack 1823997448213534774: explosives or hammer"
 
 [[link]]
+to = 1
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: explosives or hammer; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
 to = 13
 needs = "always"
 via = "walk"

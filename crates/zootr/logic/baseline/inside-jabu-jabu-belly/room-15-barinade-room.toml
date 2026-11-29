@@ -8,6 +8,12 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[link]]
+to = 16
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 4451366174329825617
 name = "Jabu 2F Barinade Pot 4"

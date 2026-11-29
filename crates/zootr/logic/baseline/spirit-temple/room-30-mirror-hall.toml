@@ -14,6 +14,13 @@ needs = "flag:#9b180729"
 via = "walk"
 why = "walk, 18 edges; Spirit Temple Switch Shutter A 01 322920475917812712 shut until flag #9b180729; Switch Shutter A 06 8610852534360824642 shut until flag #9b180729; Switch Shutter A 06 16305076459615501852 shut until flag #9b180729"
 
+[[link]]
+to = 31
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 to 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 936538740926387889
 name = "Spirit Temple 4F Big Mirror Flying Pot 3"

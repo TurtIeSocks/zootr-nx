@@ -10,6 +10,12 @@ why = "walk, 9 edges"
 
 [[link]]
 to = 6
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 6
 needs = "always"
 via = "swim"
 why = "swim 18305078603527261656"

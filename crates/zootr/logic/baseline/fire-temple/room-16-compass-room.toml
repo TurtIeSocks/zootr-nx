@@ -34,6 +34,12 @@ via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
+[[link]]
+to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 876976950103637140
 name = "Recovery Heart"

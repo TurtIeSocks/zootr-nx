@@ -22,6 +22,12 @@ why = "level gap 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 2
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 2
 needs = "always"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"

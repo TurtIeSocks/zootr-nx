@@ -73,7 +73,6 @@ hash = 3224502012561623799
 name = "Ganons Castle Entrance Pot 4"
 needs = "lens"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
-guess = true
 
 [[check]]
 hash = 4656702765770784238
@@ -86,7 +85,6 @@ hash = 8906715134377445150
 name = "Ganons Castle Entrance Pot 1"
 needs = "lens"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
-guess = true
 
 [[check]]
 hash = 9619715366192254862
@@ -111,11 +109,9 @@ hash = 14939864650084270773
 name = "Ganons Castle Entrance Pot 3"
 needs = "lens"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
-guess = true
 
 [[check]]
 hash = 15112722761056963440
 name = "Ganons Castle Entrance Pot 2"
 needs = "lens"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
-guess = true

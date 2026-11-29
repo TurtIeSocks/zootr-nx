@@ -32,6 +32,12 @@ needs = "always"
 via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m)"
 
+[[link]]
+to = 33
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 4888253376140319316
 name = "Fire Temple 1F Near Boss Pot 3"

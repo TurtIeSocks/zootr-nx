@@ -3,6 +3,12 @@ room = 19
 name = "Block Room"
 
 [[link]]
+to = 1
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
 to = 20
 needs = "explosives or hammer"
 via = "walk"

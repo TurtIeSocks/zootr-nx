@@ -38,6 +38,12 @@ needs = "flag:#67b834a5"
 via = "walk"
 why = "walk, 12 edges; Dodongo Cave Switch Shutter A 01 15713307316211495812 shut until flag #67b834a5; Switch Shutter A 06 18414161731649864422 shut until flag #67b834a5"
 
+[[link]]
+to = 8
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[flag]]
 hash = 0xcf5e43e4
 name = "Dodongo Cavern Step Switch 01"

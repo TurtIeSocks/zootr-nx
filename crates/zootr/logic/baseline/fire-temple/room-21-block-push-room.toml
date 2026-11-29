@@ -26,6 +26,13 @@ needs = "always"
 via = "jump"
 why = "level gap 1.5 to 2.5 m: within a running jump (2.7 m)"
 
+[[link]]
+to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.7 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 1614774357493893481
 name = "Fire Temple 1F Elevator Room Pot 1"

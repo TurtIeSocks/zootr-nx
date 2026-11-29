@@ -8,6 +8,12 @@ needs = "explosives or hammer"
 via = "walk"
 why = "walk, 14 edges; Wall Crack 15096846372281126398: explosives or hammer"
 
+[[link]]
+to = 2
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.0 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 15096846372281126398: explosives or hammer"
+
 [[check]]
 hash = 1171854281537584829
 name = "Keese Corridor Gold Skulltula"

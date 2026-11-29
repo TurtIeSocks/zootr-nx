@@ -19,3 +19,9 @@ to = 3
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"

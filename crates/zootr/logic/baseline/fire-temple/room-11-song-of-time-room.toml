@@ -22,6 +22,12 @@ via = "jump"
 why = "level gap 0.8 to 2.2 m: within a running jump (2.7 m); Door Chain Lock A 04 3821680550391843340: small-key; Door Chain Lock A 04 11850579166655186247: small-key"
 guess = true
 
+[[link]]
+to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 10521366928524045067
 name = "Fire Temple Upper Small Key Chest"

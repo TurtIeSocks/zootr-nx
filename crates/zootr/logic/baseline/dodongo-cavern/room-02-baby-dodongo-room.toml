@@ -27,6 +27,12 @@ via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
+to = 3
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.0 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 15096846372281126398: explosives or hammer"
+
+[[link]]
 to = 4
 needs = "flag:#4b640f7e"
 via = "walk"

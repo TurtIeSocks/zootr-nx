@@ -4,9 +4,10 @@ name = "Entrance"
 
 [[link]]
 to = 1
-needs = "explosives or hammer"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[exit]]
 hash = 0x80638666
