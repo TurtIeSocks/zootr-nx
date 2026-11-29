@@ -26,14 +26,7 @@ guess = true
 to = 16
 needs = "always"
 via = "walk"
-why = "walk, 6 edges"
-
-[[link]]
-to = 16
-needs = "always"
-via = "drop"
-why = "drop 3.3 to 3.5 m; on terrain floor no live run has walked"
-guess = true
+why = "walk, 14 edges"
 
 [[link]]
 to = 16

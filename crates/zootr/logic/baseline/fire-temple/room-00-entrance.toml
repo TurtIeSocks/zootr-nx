@@ -6,13 +6,7 @@ name = "Entrance"
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 14 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "drop"
-why = "drop 0.7 m"
+why = "walk, 3 edges"
 
 [[link]]
 to = 1

@@ -30,7 +30,7 @@ why = "drop 4.2 to 4.6 m"
 to = 5
 needs = "always"
 via = "jump"
-why = "level gap 0.7 to 1.5 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 8
@@ -41,20 +41,8 @@ why = "walk, 1 edges"
 [[link]]
 to = 10
 needs = "always"
-via = "walk"
-why = "walk, 6 edges"
-
-[[link]]
-to = 10
-needs = "always"
-via = "drop"
-why = "drop 3.0 m"
-
-[[link]]
-to = 10
-needs = "always"
-via = "step"
-why = "step up 0.7 m"
+via = "jump"
+why = "gap 2.5 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall)"
 
 [[link]]
 to = 12

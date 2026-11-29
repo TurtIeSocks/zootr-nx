@@ -2,6 +2,11 @@
 room = 17
 name = "Boat Room"
 
+[[part]]
+key = "b"
+at = "-132.9,42.11,-52.8"
+why = "confirmed: the far landing, across the river from the dock"
+
 [[link]]
 to = 6
 needs = "always"
@@ -17,35 +22,10 @@ why = "ride moving floor 17260829956752640064 along its rail: a guess until a pl
 guess = true
 
 [[link]]
-to = 18
-needs = "explosives or fire"
-via = "walk"
-why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
-
-[[link]]
-to = 18
-needs = "explosives or fire"
-via = "door"
-why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
-
-[[link]]
-to = 22
-needs = "always"
-via = "walk"
-why = "walk, 15 edges"
-
-[[link]]
-to = 22
-needs = "always"
-via = "jump"
-why = "gap 0.7 m, falling up to 1.2 m: within a running jump off the edge (3.3 m for that fall)"
-
-[[check]]
-hash = 645964684709624210
-name = "Shadow Temple B4 After Boat Upper Pot 2"
-needs = "always"
-why = "0.5 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
+to = "b"
+needs = "zeldas-lullaby"
+via = "ride"
+why = "confirmed: the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock"
 
 [[check]]
 hash = 712957976181550607
@@ -54,56 +34,16 @@ needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
-hash = 1269682677594157588
-name = "Shadow Temple B4 After Boat Lower Pot 3"
-needs = "always"
-why = "1.0 m from its room's floor, within a pot's reach (1.04 m)"
-
-[[check]]
 hash = 1349030569854865098
 name = "Shadow Temple B4 Before Boat Pot 3"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
-hash = 3535930098895909483
-name = "Shadow Temple B4 After Boat Upper Pot 1"
-needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
-
-[[check]]
-hash = 3756369741882798824
-name = "Shadow Temple B4 After Boat Upper Pot 4"
-needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
-
-[[check]]
-hash = 8781054380795091131
-name = "Shadow Temple B4 After Boat Upper Pot 3"
-needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
-
-[[check]]
 hash = 8823884712433934372
 name = "Boat Room Gold Skulltula"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "6.0 m from its room's floor, in each one's range"
-
-[[check]]
-hash = 9528320623415061098
-name = "Shadow Temple B4 After Boat Lower Pot 1"
-needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
-
-[[check]]
-hash = 9913774638860555567
-name = "Shadow Temple B4 After Boat Lower Pot 2"
-needs = "always"
-why = "no floor of its room within a pot's reach (1.04 m)"
-guess = true
 
 [[check]]
 hash = 11721675795691289040
@@ -134,3 +74,85 @@ guess = true
 [[arrival]]
 hash = 0x4f3933d7
 name = "Shadow Temple Start Pos Sage Of Shadow Battle On Ship"
+
+[[link]]
+from = "b"
+to = 18
+needs = "explosives or fire"
+via = "walk"
+why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
+
+[[link]]
+from = "b"
+to = 18
+needs = "explosives or fire"
+via = "door"
+why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
+
+[[link]]
+from = "b"
+to = 22
+needs = "always"
+via = "walk"
+why = "walk, 15 edges"
+
+[[link]]
+from = "b"
+to = 22
+needs = "always"
+via = "jump"
+why = "gap 0.7 m, falling up to 1.2 m: within a running jump off the edge (3.3 m for that fall)"
+
+[[check]]
+hash = 645964684709624210
+name = "Shadow Temple B4 After Boat Upper Pot 2"
+needs = "always"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 1269682677594157588
+name = "Shadow Temple B4 After Boat Lower Pot 3"
+needs = "always"
+why = "1.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
+
+[[check]]
+hash = 3535930098895909483
+name = "Shadow Temple B4 After Boat Upper Pot 1"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 3756369741882798824
+name = "Shadow Temple B4 After Boat Upper Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 8781054380795091131
+name = "Shadow Temple B4 After Boat Upper Pot 3"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 9528320623415061098
+name = "Shadow Temple B4 After Boat Lower Pot 1"
+needs = "always"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
+
+[[check]]
+hash = 9913774638860555567
+name = "Shadow Temple B4 After Boat Lower Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+part = "b"
+guess = true

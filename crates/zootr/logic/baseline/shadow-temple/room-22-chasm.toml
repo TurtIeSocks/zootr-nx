@@ -3,19 +3,19 @@ room = 22
 name = "Chasm"
 
 [[link]]
-to = 17
+to = 23
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+
+[[link]]
+to = "17b"
 needs = "always"
 via = "walk"
 why = "walk, 15 edges"
 
 [[link]]
-to = 17
+to = "17b"
 needs = "always"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m)"
-
-[[link]]
-to = 23
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
