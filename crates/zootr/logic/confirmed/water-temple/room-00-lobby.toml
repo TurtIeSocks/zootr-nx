@@ -1,0 +1,10 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 0
+name = "Lobby"
+
+[[floor]]
+at = "-4.5,118.6,43.6"
+why = "the entrance corridor, where Link lands from Lake Hylia, opens into the Lobby's pool; the navmesh's swim between them doesn't join"
+evidence = [
+    "game data: the corridor's level model is the Water Temple's Room 00 piece, placed at -4.5, 115.0, 31.8",
+]
