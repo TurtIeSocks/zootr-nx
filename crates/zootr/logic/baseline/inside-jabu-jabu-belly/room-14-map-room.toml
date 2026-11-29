@@ -9,10 +9,31 @@ via = "walk"
 why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
 
 [[check]]
+hash = 5103883096284362521
+name = "Jabu B1 Switch Room Pot 3"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 9356640604710933239
+name = "Jabu B1 Switch Room Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 11513774157335944149
 name = "Map Room Gold Skulltula"
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "2.3 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
+guess = true
+
+[[check]]
+hash = 13411964117731733665
+name = "Jabu B1 Switch Room Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]

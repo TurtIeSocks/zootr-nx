@@ -8,6 +8,24 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[check]]
+hash = 2535753234898910734
+name = "Shadow Temple B4 Near Boss Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5547078554456230394
+name = "Shadow Temple B4 Near Boss Pot 3"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 11024655001264732882
+name = "Shadow Temple B4 Near Boss Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[arrival]]
 hash = 0xb5703d06
 name = "Shadow Temple Start Pos Sage Of Shadow Before Boss Room"

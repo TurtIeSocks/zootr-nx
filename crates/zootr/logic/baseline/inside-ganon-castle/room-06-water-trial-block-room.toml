@@ -14,6 +14,12 @@ needs = "flag:#79c94a4f"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
 
+[[check]]
+hash = 9187095075410950305
+name = "Ganons Castle Water Trial Block Room Pot"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[flag]]
 hash = 0x79c94a4f
 name = "Inside Ganon Castle Dungeon Room06 Hmmer Switch"

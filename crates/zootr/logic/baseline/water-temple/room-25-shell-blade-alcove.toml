@@ -9,8 +9,20 @@ via = "walk"
 why = "walk, 2 edges; Water Temple Crack Wall A 01 8260753825821756465: explosives or hammer"
 
 [[check]]
+hash = 3591228656871093720
+name = "Water Temple 2F Behind Cracked Wall Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 4399424945134189769
-name = "Shell Blade Alcove Gold Skulltula"
+name = ""
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.8 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
 guess = true
+
+[[check]]
+hash = 12534845042709325315
+name = "Water Temple 2F Behind Cracked Wall Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

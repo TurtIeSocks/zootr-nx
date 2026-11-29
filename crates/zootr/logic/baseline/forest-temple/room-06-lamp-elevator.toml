@@ -13,3 +13,21 @@ to = 12
 needs = "flag:#aa9dc048"
 via = "walk"
 why = "walk, 1 edges; Forest Temple Switch Shutter A 03 9521508169413026823 shut until flag #aa9dc048; Switch Shutter A 02 12119757978883278710 shut until flag #aa9dc048"
+
+[[check]]
+hash = 3947004986900705772
+name = "Forest Temple 1F Level Island Courtyard Hall Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5080915951880062416
+name = "Forest Temple 1F Level Island Courtyard Hall Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14169869109292081997
+name = "Forest Temple 1F Level Island Courtyard Hall Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

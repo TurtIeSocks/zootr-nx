@@ -25,3 +25,15 @@ to = 5
 needs = "always"
 via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m)"
+
+[[check]]
+hash = 3363281587750304043
+name = "Dodongos Cavern 1F Right Side Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 12085163799643476292
+name = "Dodongos Cavern 1F Right Side Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

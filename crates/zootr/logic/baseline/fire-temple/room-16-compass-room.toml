@@ -47,6 +47,12 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 11945600822575070219
+name = "Fire Temple 3F Moving Fire Room Pot"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 16713240760352215634
 name = "Fire Temple Upper Compass Chest"
 needs = "always"

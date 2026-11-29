@@ -9,6 +9,12 @@ via = "jump"
 why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); Door Chain Lock A 02 8150285017328247978: small-key"
 guess = true
 
+[[check]]
+hash = 14426685265732353862
+name = "Heart container"
+needs = "always"
+why = "in reach from its room"
+
 [[exit]]
 hash = 0x18e0cd0d
 name = "Morpha Stage"

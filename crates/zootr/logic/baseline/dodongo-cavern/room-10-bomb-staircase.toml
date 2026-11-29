@@ -35,10 +35,34 @@ why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Switch Shutter A 0
 guess = true
 
 [[check]]
+hash = 1095569754766380995
+name = "Dodongos Cavern 2F Staircase Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 1786052373103713076
+name = "Dodongos Cavern 2F Staircase Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 8470399761714006011
 name = "Bomb Staircase Gold Skulltula"
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "5.1 m from its room's floor, in each one's range"
+
+[[check]]
+hash = 9597464827066038162
+name = "Dodongos Cavern 2F Staircase Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 12200381569168299500
+name = "Dodongos Cavern 2F Staircase Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12253889300578348965

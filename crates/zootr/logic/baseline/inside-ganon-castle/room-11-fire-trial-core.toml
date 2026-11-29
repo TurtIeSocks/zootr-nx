@@ -13,3 +13,15 @@ to = 10
 needs = "flag:#7a447d5e"
 via = "drop"
 why = "drop 0.7 to 3.1 m; Inside Ganon Castle Switch Shutter A 01 8540530808124215779 shut until flag #7a447d5e"
+
+[[check]]
+hash = 12505442962093959743
+name = "Ganons Castle Fire Trial Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17654863825837636295
+name = "Ganons Castle Fire Trial Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

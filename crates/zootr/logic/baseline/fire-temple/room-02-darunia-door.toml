@@ -33,8 +33,36 @@ via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m)"
 
 [[check]]
+hash = 4888253376140319316
+name = "Fire Temple 1F Near Boss Pot 3"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 5634724236470386190
 name = "Fire Temple Small Key Chest"
 needs = "flag:#5984f34c"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #5984f34c"
+guess = true
+
+[[check]]
+hash = 5818975214008540983
+name = "Fire Temple 1F Near Boss Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 15267562180962122590
+name = "Fire Temple 1F Near Boss Pot 4"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 15304985273997957319
+name = "Fire Temple 1F Near Boss Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true

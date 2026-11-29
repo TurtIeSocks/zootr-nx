@@ -419,6 +419,11 @@ fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
     Ok(out)
 }
 
+/// The checks of every kind, whatever the settings deal.
+pub fn every(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+    Ok(by_kind(romfs)?.iter().flatten().cloned().collect())
+}
+
 /// The checks of every kind `new_game` turns on.
 pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
     let npc_gifts = new_game.on.contains(NPC_GIFTS);

@@ -10,7 +10,7 @@ why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut 
 
 [[check]]
 hash = 18099019250896853049
-name = "Water Temple Small Key Chest"
+name = ""
 needs = "flag:#8b3d9f3c"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #8b3d9f3c"
 guess = true

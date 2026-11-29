@@ -53,6 +53,12 @@ why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m); Door Chain Lock A 
 guess = true
 
 [[check]]
+hash = 778407491583679134
+name = "Spirit Temple 3F Central Chamber Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 2203243501006528435
 name = "Upper Small Key 1"
 needs = "flag:#2c0072f2"
@@ -60,10 +66,34 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but n
 guess = true
 
 [[check]]
+hash = 4299081678185954776
+name = "Spirit Temple 3F Central Chamber Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 4371345945889970610
+name = "Spirit Temple 2F Central Chamber Flying Pot"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 5086449036385341804
 name = "Lobby Token"
 needs = "slingshot or bow or longshot"
 why = "12.0 m from its room's floor, in each one's range"
+
+[[check]]
+hash = 7951190351490769890
+name = "Spirit Temple 2F Central Chamber Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 11376619372284527696
+name = "Spirit Temple 2F Central Chamber Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12959656942046734931

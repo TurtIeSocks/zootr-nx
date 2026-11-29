@@ -35,6 +35,18 @@ via = "climb"
 why = "climb 11417569812811528089, 11765149838097928674, 11945414457677533711, 13770774843890847500; Inside The Deku Tree Spider Web A 01 9217804728253310381: fire"
 
 [[check]]
+hash = 4077483205678899114
+name = "Deku Tree B1 Basement Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 6108036589892819583
+name = "Deku Tree B1 Basement Grass 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 12889104996486369065
 name = "Lower Three Deku Sticks"
 needs = "explosives or fire"

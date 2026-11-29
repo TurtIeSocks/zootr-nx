@@ -21,6 +21,34 @@ via = "walk"
 why = "walk, 2 edges"
 
 [[check]]
+hash = 3425839498342409275
+name = "Shadow Temple B3 Wind Tunnel Pot 4"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 9236688121471794419
+name = "Shadow Temple B3 Wind Tunnel Pot 3"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 9863928399380026377
+name = "Shadow Temple B3 Wind Tunnel Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 15429078377557359609
+name = "Shadow Temple B3 Wind Tunnel Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 15564367841356014861
 name = "Wind Room Gold Skulltula"
 needs = "slingshot or bow or boomerang or hookshot"

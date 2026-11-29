@@ -26,3 +26,9 @@ to = 27
 needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m)"
+
+[[check]]
+hash = 12733538611681391289
+name = "Spirit Temple 3F Beamos Hall Pot"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

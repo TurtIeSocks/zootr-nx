@@ -16,6 +16,12 @@ via = "walk"
 why = "walk, 2 edges"
 
 [[check]]
+hash = 10887294463827394248
+name = "Fire Temple 1F Boss Key Loop Red Boulder"
+needs = "explosives or hammer"
+why = "Broken Rock A 02 10887294463827394248 in front: explosives or hammer"
+
+[[check]]
 hash = 14706322686481615109
 name = "Flying Tile Room Gold Skulltula"
 needs = "(explosives or hammer) and (slingshot or bow or boomerang or hookshot or dins-fire)"

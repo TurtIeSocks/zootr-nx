@@ -235,33 +235,27 @@ const LOOSE_NAMES: [(&Name, &str); 5] = [
     (actor::OBJ_HEART, "Recovery Heart"),
 ];
 
-/// Every check, gold skulltulas and loose rupees and hearts included, and
-/// each one's name in words, but a gold skulltula's, which takes its
+/// Every check, every pickup kind included whatever the settings deal,
+/// and each one's name in words, but a gold skulltula's, which takes its
 /// room's name.
 fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
     let mut checks = crate::checks::all(romfs)?;
-    // Gold skulltulas are pickups, which `all` leaves to their setting.
-    let skulltulas = crate::pickups::SKULLTULAS.checks(romfs)?;
-    let by_room: HashSet<u64> = skulltulas.iter().map(|c| c.hash).collect();
-    checks.extend(skulltulas);
+    checks.extend(crate::pickups::every(romfs)?);
+    let by_room = |c: &ItemCheck| crate::pickups::SKULLTULAS.holds(c);
     // Named one at a time: an item Archipelago has no name for fails only its own.
     // Skulltulas take their room's name below, closer than Archipelago's.
-    let named = (checks.iter())
-        .filter(|c| !by_room.contains(&c.hash))
+    let mut named = (checks.iter())
+        .filter(|c| !by_room(c))
         .filter_map(|c| {
             crate::ap::names::locations(romfs, std::slice::from_ref(c))
                 .ok()?
                 .pop_first()
         })
         .collect::<HashMap<_, _>>();
-    // Loose pickups, which no setting deals yet, still get a room rule.
-    let loose = crate::pickups::LOOSE.checks(romfs)?;
-    let mut named = named;
-    for c in &loose {
+    for c in checks.iter().filter(|c| crate::pickups::LOOSE.holds(c)) {
         let name = LOOSE_NAMES.iter().find(|(a, _)| **a == *c.item);
         named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
     }
-    checks.extend(loose);
     Ok((checks, named))
 }
 

@@ -21,6 +21,96 @@ via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); Door Chain Lock A 02 13270606936311844433: small-key"
 guess = true
 
+[[check]]
+hash = 1055635021226486472
+name = "Ganons Castle Tower Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 1185671408211081309
+name = "Ganons Castle Tower Pot 7"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 1233314011453258338
+name = "Pot A 06 Dream"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 1256062463004045470
+name = "Ganons Castle Tower Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5141569671064688651
+name = "Ganons Castle Tower Pot 12"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 6010734382728304229
+name = "Ganons Castle Tower Pot 8"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7047512893980601783
+name = "Ganons Castle Tower Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7330407673084744120
+name = "Ganons Castle Tower Pot 5"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8069783618440617703
+name = "Ganons Castle Tower Pot 9"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10109473840124398829
+name = "Pot A 06 Dream"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 12010740629239674066
+name = "Ganons Castle Tower Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 16388263394523613039
+name = "Ganons Castle Tower Pot 11"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17027579458987042843
+name = "Ganons Castle Tower Pot 6"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17668076197895283103
+name = "Pot A 06 Dream"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 17841467755509540953
+name = "Ganons Castle Tower Pot 10"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[exit]]
 hash = 0x5d9eb6d8
 name = "Ganondorf Stage"

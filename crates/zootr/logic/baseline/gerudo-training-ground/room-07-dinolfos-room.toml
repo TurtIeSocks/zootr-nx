@@ -15,6 +15,12 @@ via = "walk"
 why = "walk, 15 edges"
 
 [[check]]
+hash = 1226235239914902322
+name = "Gerudo Training Ground Beamos Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 3373427369268924584
 name = "Gerudo Cow Bone Decoration B 01"
 needs = "always"
@@ -25,6 +31,12 @@ hash = 4709724720801091788
 name = "Gerudo Training Ground Small Key Chest"
 needs = "flag:#1c7725f8"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #1c7725f8"
+
+[[check]]
+hash = 16145161792185629501
+name = "Gerudo Training Ground Beamos Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x1c7725f8

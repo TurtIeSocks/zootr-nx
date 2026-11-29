@@ -7,3 +7,15 @@ to = 3
 needs = "flag:#04e5dca5"
 via = "walk"
 why = "walk, 2 edges; Switch Shutter A 02 16084285568842918632 shut until flag #04e5dca5; Inside Ganon Castle Switch Shutter A 01 16547757579712762477 shut until flag #04e5dca5"
+
+[[check]]
+hash = 14131308900302015809
+name = "Ganons Castle Forest Trial Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 16197187735932467308
+name = "Ganons Castle Forest Trial Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
