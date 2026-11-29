@@ -113,7 +113,10 @@ export function CheckDetail() {
   if (!row) return null;
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
-  const label = statusLabel(row.checked ? "done" : row.status);
+  const lacking = row.status === "out_of_logic" ? details?.missing.length : 0;
+  const label = lacking
+    ? `Needs ${lacking} item${lacking === 1 ? "" : "s"}`
+    : statusLabel(row.checked ? "done" : row.status);
   const pick = (hash: string) => useChecks.setPath("picked", hash);
   const giver = (p: Named & { giver: Spot }) => (
     <button type="button" className={link} onClick={() => pick(p.giver.hash)}>

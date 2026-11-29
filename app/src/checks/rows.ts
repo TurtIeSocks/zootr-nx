@@ -33,9 +33,9 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 /** Each status's name, none for unknown. */
 const STATUS_LABELS: Record<CheckStatus, string | undefined> = {
   done: "Done",
-  in_logic: "In logic",
-  out_of_logic: "Out of logic",
-  never: "Never in logic",
+  in_logic: "Available",
+  out_of_logic: "Unavailable",
+  never: "Never available",
   unknown: undefined,
 };
 
@@ -50,7 +50,7 @@ export const isInLogic = (r: Row) => r.status === "in_logic";
 export const FILTERS = [
   { id: "all", label: "All", keep: () => true },
   { id: "remaining", label: "Remaining", keep: (r: Row) => !isDone(r) },
-  { id: "logic", label: "In logic", keep: isInLogic },
+  { id: "logic", label: "Available", keep: isInLogic },
   { id: "marked", label: "Marked", keep: (r: Row) => r.mark !== null },
 ] as const;
 

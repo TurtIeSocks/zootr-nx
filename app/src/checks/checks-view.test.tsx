@@ -387,24 +387,24 @@ test("each status shows as its own circle and name", async () => {
   ];
   await show();
   await screen.findByText("Kokiri Forest");
-  for (const name of ["In logic", "Out of logic", "Never in logic", "Done"])
+  for (const name of ["Available", "Unavailable", "Never available", "Done"])
     expect(screen.getByLabelText(name)).toBeTruthy();
-  expect(screen.getByText("1 in logic")).toBeTruthy();
+  expect(screen.getByText("1 available")).toBeTruthy();
 });
 
-test("logic's changes move a check in and out of the In logic filter", async () => {
+test("logic's changes move a check in and out of the Available filter", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
     row("2", "Kokiri Forest", "Locked", { status: "out_of_logic" }),
   ];
   await show();
   await screen.findByText("Kokiri Forest");
-  fireEvent.click(screen.getByRole("button", { name: "In logic" }));
+  fireEvent.click(screen.getByRole("button", { name: "Available" }));
   expect(screen.getByText("Open")).toBeTruthy();
   expect(screen.queryByText("Locked")).toBeNull();
   backend.stand({ statuses: [{ hash: "2", status: "in_logic" }] });
   expect(screen.getByText("Locked")).toBeTruthy();
-  expect(screen.getByText("2 in logic")).toBeTruthy();
+  expect(screen.getByText("2 available")).toBeTruthy();
 });
 
 test("a check only one age can get wears its badge", async () => {
@@ -456,6 +456,8 @@ test("the detail says what a check lacks, and spoilers add what it holds", async
     expect(detail.textContent).toContain("Missing: Song of Storms"),
   );
   expect(detail.textContent).toContain("Needs: Song of Storms");
+  expect(detail.textContent).toContain("Needs 1 item");
+  expect(detail.textContent).not.toContain("Unavailable");
   expect(detail.textContent).not.toContain("Holds");
   expect(detail.textContent).not.toContain("round 3");
   fireEvent.click(screen.getByLabelText("Spoilers"));

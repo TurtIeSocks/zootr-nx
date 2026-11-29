@@ -57,14 +57,14 @@ test("pins take the Checks tab's status colours", async () => {
   await open();
   const colour = (name: string) =>
     screen.getByRole("button", { name }).getAttribute("class");
-  expect(colour("Near, In logic")).toContain("text-info-ink");
-  expect(colour("Far, Out of logic")).toContain("text-danger");
+  expect(colour("Near, Available")).toContain("text-info-ink");
+  expect(colour("Far, Unavailable")).toContain("text-danger");
 });
 
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
   fireEvent.click(
-    screen.getByRole("button", { name: "In logic", pressed: false }),
+    screen.getByRole("button", { name: "Available", pressed: false }),
   );
   expect(useUi.getState().checks.filter).toBe("logic");
   await waitFor(() =>
