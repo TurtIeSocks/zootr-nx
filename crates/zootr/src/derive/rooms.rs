@@ -431,7 +431,9 @@ pub fn derive(
             let Ok(p) = level.placement(*h) else { continue };
             let at = p.pose.at;
             let rooms = (flowers.iter())
-                .filter(|(_, f)| flat(*f, at) <= FLOWER_CARRY && (f[1] - at[1]).abs() <= FLOWER_RISE)
+                .filter(|(_, f)| {
+                    flat(*f, at) <= FLOWER_CARRY && (f[1] - at[1]).abs() <= FLOWER_RISE
+                })
                 .map(|(r, _)| *r);
             traced.flowers.entry(*h).or_default().extend(rooms);
         }
@@ -566,7 +568,10 @@ pub fn derive(
             if width <= jump {
                 continue;
             }
-            for (a, b, path) in [(hop.from, hop.to, (from, to)), (hop.to, hop.from, (to, from))] {
+            for (a, b, path) in [
+                (hop.from, hop.to, (from, to)),
+                (hop.to, hop.from, (to, from)),
+            ] {
                 note(a, b, rooms::Via::Hover, width, None, path, 0.0);
                 crossings.extend(cross(a, b, path, rooms::Via::Hover));
             }

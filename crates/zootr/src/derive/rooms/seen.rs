@@ -145,7 +145,12 @@ pub(super) fn link(
                 true => format!("({}) or goron-bracelet", k.uses),
                 false => format!("{} or goron-bracelet", k.uses),
             };
-            write!(why, "; {} {h}{across}: {uses}, a bomb flower in reach", k.name).unwrap();
+            write!(
+                why,
+                "; {} {h}{across}: {uses}, a bomb flower in reach",
+                k.name
+            )
+            .unwrap();
             guess = true;
             needs.push(uses);
             return;

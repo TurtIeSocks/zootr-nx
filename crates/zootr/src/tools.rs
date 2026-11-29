@@ -576,8 +576,15 @@ mod tests {
     fn a_fake_wall_glass_truth_takes_the_lens_from_its_pack() {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
-        for wall in [actor::OBJ_WELL_GLASS_TRUTH_A_01, actor::OBJ_SHADOW_TEMPLE_GLASS_TRUTH_A_02] {
-            assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some(LENS), "{wall}");
+        for wall in [
+            actor::OBJ_WELL_GLASS_TRUTH_A_01,
+            actor::OBJ_SHADOW_TEMPLE_GLASS_TRUTH_A_02,
+        ] {
+            assert_eq!(
+                tools.of(&named(wall)).unwrap().as_deref(),
+                Some(LENS),
+                "{wall}"
+            );
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
     }

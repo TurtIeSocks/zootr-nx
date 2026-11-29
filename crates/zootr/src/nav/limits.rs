@@ -180,7 +180,10 @@ impl Limits {
     /// The widest level gap glitchless logic links for the Hover Boots:
     /// `margin` of the adult's hover. 0 unmeasured.
     pub fn hover(&self) -> f32 {
-        self.adult.hover.as_ref().map_or(0.0, |l| l.value * self.margin)
+        self.adult
+            .hover
+            .as_ref()
+            .map_or(0.0, |l| l.value * self.margin)
     }
 
     /// The weapons that hit a target `d` m from Link, within `margin` of
