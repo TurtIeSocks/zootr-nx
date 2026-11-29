@@ -17,9 +17,8 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 4399424945134189769
 name = ""
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.8 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.8 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 12534845042709325315

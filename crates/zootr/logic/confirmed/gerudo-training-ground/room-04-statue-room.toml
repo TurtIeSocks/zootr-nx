@@ -1,0 +1,14 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 4
+name = "Statue Room"
+
+[[flag]]
+hash = 0xa08ebbb9
+name = "Gerudo Training Ground Room04 Spawn Treasure Box"
+needs = "bow"
+at = "-11.0,97.99,-70.0"
+why = "shoot the turning stone statue's eyes"
+evidence = [
+    "game data: event Gerudo Training Ground Gimmick/StoneGimmickClear sets Gerudo Training Ground Room04 Spawn Treasure Box, which the chest (11563468890171962383 at -2.3, 96.3, -77.3) waits on; Gerudo Stone Statue B 01 (5019622271576412987) stands on Rotate Floor A 01 (13622796881094351516) at -2.4, 95.4, -82.4",
+    "both references: Eye Statue Chest on the Bow (Ship: clearing the eye statue takes the Fairy Bow)",
+]

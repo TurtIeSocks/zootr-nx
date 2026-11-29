@@ -3,18 +3,6 @@ room = 27
 name = "Moving Wall Room"
 
 [[link]]
-to = 20
-needs = "always"
-via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 20
-needs = "always"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
-
-[[link]]
 to = 21
 needs = "always"
 via = "walk"

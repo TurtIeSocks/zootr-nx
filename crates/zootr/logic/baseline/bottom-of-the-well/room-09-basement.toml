@@ -4,9 +4,9 @@ name = "Basement"
 
 [[link]]
 to = 10
-needs = "flag:#05fc1b60"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 8389235254298029165 shut until flag #05fc1b60"
+why = "walk, 2 edges"
 
 [[check]]
 hash = 190723038439219808

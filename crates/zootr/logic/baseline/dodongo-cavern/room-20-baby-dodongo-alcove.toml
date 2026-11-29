@@ -11,6 +11,5 @@ why = "walk, 9 edges; Dodongo Cave Crack Wall A 01 5992355133787479731: explosiv
 [[check]]
 hash = 13690401647626643497
 name = "Baby Dodongo Alcove Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.1 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.1 m from its room's floor, within a blade's reach (2 m)"

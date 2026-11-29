@@ -33,6 +33,12 @@ needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m)"
 
+[[link]]
+to = 11
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
 [[check]]
 hash = 6859289214373847284
 name = "Ice Cavern Iron Boots Chest"

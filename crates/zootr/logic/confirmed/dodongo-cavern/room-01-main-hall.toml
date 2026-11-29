@@ -1,0 +1,40 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 1
+name = "Main Hall"
+
+# The giant skull's mouth opens once both its eyes are blasted. Link
+# drops a bomb onto each from the ledge on the skull's head (the far
+# bridge's end).
+[[flag]]
+hash = 0x16cb45c3
+name = "Dodongo Cavern Opened Dodongo Mouth"
+needs = "explosives"
+at = "-1.4,116.12,-35.6"
+why = "a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
+evidence = [
+    "game data: the Dodongo head gimmick graph sets Dodongo Cavern Blasted Left Eye and Blasted Right Eye as each eye's cracked wall (Dodongo Cave Crack Wall A 02, 3.6 m either side of the skull at 109.4 m) is destroyed, and the open mouth reads Dodongo Cavern Opened Dodongo Mouth",
+    "game data: the eyes' cracked wall kind takes full damage from a bomb or the hammer, and stands 9.4 m over the hall's floor, out of the hammer's reach",
+    "both references light the eyes from the far bridge with explosives (Archipelago's has_explosives to Dodongos Cavern Before Boss, Ship's LOGIC_DC_EYES_LIT)",
+]
+
+# The open mouth's jaw is a ramp from the hall's floor into the block room.
+[[link]]
+from = "0.0,99.97,-28.3"
+to = "-0.1,101.9,-42.1"
+needs = "flag:#16cb45c3"
+via = "walk"
+why = "up the open jaw into the skull, once its mouth is open"
+evidence = [
+    "game data: the head gimmick graph deletes the four invisible walls in the mouth (Air Wall Player Generate Nav Mesh) and turns the open skull (Dodongo Cave Huge Bone A 02) on once Dodongo Cavern Opened Dodongo Mouth holds",
+    "both references enter Dodongos Cavern Before Boss through the mouth once the eyes are lit",
+]
+
+[[link]]
+to = 19
+needs = "flag:#16cb45c3 and hover-boots"
+via = "hover"
+why = "the skull's mouth is shut and walled until both eyes are blasted; the Hover Boots float to the jaw only once it is open"
+evidence = [
+    "game data: the head gimmick graph deletes the four invisible walls in the mouth (Air Wall Player Generate Nav Mesh) only once Dodongo Cavern Opened Dodongo Mouth holds (this file's jaw link)",
+    "both references enter Before Boss only with the eyes lit (Archipelago has_explosives from the Far Bridge, Ship LOGIC_DC_EYES_LIT)",
+]

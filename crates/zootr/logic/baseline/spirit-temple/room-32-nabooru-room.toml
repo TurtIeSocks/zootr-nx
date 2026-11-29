@@ -6,7 +6,7 @@ name = "Nabooru Room"
 to = 7
 needs = "always"
 via = "jump"
-why = "level gap 1.7 m: within a running jump (2.7 m)"
+why = "level gap 1.3 to 1.7 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 33

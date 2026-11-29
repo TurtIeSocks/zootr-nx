@@ -16,6 +16,19 @@ via = "walk"
 why = "walk, 3 edges; Dodongo Cave Switch Shutter A 01 955735929808822097 shut until flag #ccf631b5; Switch Shutter A 06 1075778850919982549 shut until flag #ccf631b5; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #ccf631b5; Switch Shutter A 06 13016966668776787607 shut until flag #ccf631b5"
 
 [[link]]
+to = 15
+needs = "flag:#ccf631b5"
+via = "jump"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 1075778850919982549 shut until flag #ccf631b5; Dodongo Cave Switch Shutter A 01 2644993904249439673 shut until flag #ccf631b5; Switch Shutter A 06 11112736574819034481 shut until flag #ccf631b5; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+to = 15
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
 to = 17
 needs = "always"
 via = "walk"
@@ -26,6 +39,13 @@ to = 17
 needs = "always"
 via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+to = 17
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
 [[check]]

@@ -1,0 +1,13 @@
+# Settled by playtest or game data. Overrides baseline/ by key.
+room = 6
+name = "Water Room"
+
+# The jump across the pool's corner lands where the walk already goes.
+[[link]]
+to = 7
+needs = "always"
+via = "jump"
+why = "the room's walk to 7 needs nothing either, so the jump grants no more"
+evidence = [
+    "game data: derive walks room 6 to room 7 over three navmesh edges with no obstacle on the way (the baseline's walk link needs always)",
+]

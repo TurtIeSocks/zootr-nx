@@ -10,15 +10,21 @@ why = "climb 4841497372516184711"
 
 [[link]]
 to = 6
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "walk, 5 edges"
 
 [[link]]
 to = 6
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "jump"
-why = "level gap 1.7 m: within a running jump (2.7 m); Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "level gap 1.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 6
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 13

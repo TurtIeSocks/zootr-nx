@@ -10,7 +10,7 @@ use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, murmur3};
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
-use crate::known::{Name, field, flag};
+use crate::known::{Name, actor, field, flag};
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
@@ -23,6 +23,10 @@ const NAMED: &[&str] = &["WallCrack"];
 pub(crate) fn is_object(gyaml: &str) -> bool {
     PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml)
 }
+
+/// The sensor a fake wall's pack holds where Link passes through it.
+const PASS_THROUGH: &str = "PassThroughArea";
+const LENS: &str = "lens";
 
 /// Obstacle actors by name fragment, first match wins, with the tool each
 /// needs when its pack says nothing. Those tools are guesses. `None` marks
@@ -44,8 +48,12 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("CrackFloor", Some("explosives or hammer")),
         ("WallCrack", Some("explosives or hammer")),
         ("LiftRock", Some("gold-gauntlets")),
+        // The silver block: its grab type is its own, and both references
+        // gate where it stands (Gerudo Training Ground's heavy block room,
+        // the Spirit Temple's adult side) on the silver gauntlets.
+        (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
-        (flag::GLASS_TRUTH, Some("lens")),
+        (flag::GLASS_TRUTH, Some(LENS)),
         (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
         ("ScarecrowMarker", Some("scarecrow")),
         (flag::RED_ICE, Some("blue-fire")),
@@ -201,6 +209,15 @@ impl<'a> Tools<'a> {
     /// [`Self::said`], uncached.
     fn read_pack(&mut self, gyaml: &str) -> Result<Said> {
         let pack = ActorPack::load(self.romfs, gyaml)?;
+        // A Glass Truth with a pass-through area is a fake wall or a
+        // hidden hole. Link passes it unseen, but logic asks for the Lens
+        // to find it, as both references do with their tricks off.
+        if gyaml.contains(flag::GLASS_TRUTH.get())
+            && pack.files().iter().any(|f| f.contains(PASS_THROUGH))
+        {
+            let why = "a pass-through area: unseen without the Lens";
+            return Ok(Said::Rule(LENS.into(), why.into()));
+        }
         let Some(param) = pack.actor_param()? else {
             return Ok(Said::Nothing);
         };
@@ -551,6 +568,39 @@ mod tests {
             assert_eq!(tools.of(&named(rock)).unwrap().as_deref(), rule, "{rock}");
             assert!(!tools.guessed(rock).unwrap(), "{rock}");
         }
+    }
+
+    /// A Glass Truth with a pass-through area is a fake wall: its pack, not
+    /// its name, says it takes the Lens.
+    #[test]
+    fn a_fake_wall_glass_truth_takes_the_lens_from_its_pack() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        for wall in [
+            actor::OBJ_WELL_GLASS_TRUTH_A_01,
+            actor::OBJ_SHADOW_TEMPLE_GLASS_TRUTH_A_02,
+        ] {
+            assert_eq!(
+                tools.of(&named(wall)).unwrap().as_deref(),
+                Some(LENS),
+                "{wall}"
+            );
+            assert!(!tools.guessed(wall).unwrap(), "{wall}");
+        }
+    }
+
+    /// The silver block needs the silver gauntlets; the Forest Temple's
+    /// own A 04, a push block, needs nothing.
+    #[test]
+    fn the_silver_block_needs_the_silver_gauntlets() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let block = tools.of(&named(actor::OBJ_MOVABLE_BOX_A_04)).unwrap();
+        assert_eq!(block.as_deref(), Some("silver-gauntlets"));
+        let forest = tools
+            .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
+            .unwrap();
+        assert_eq!(forest, None);
     }
 
     #[test]

@@ -11,9 +11,9 @@ guess = true
 
 [[link]]
 to = 11
-needs = "flag:#f2a863c4"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 1601825993391194101 shut until flag #f2a863c4; Well Switch Shutter A 01 18026681071134944615 shut until flag #f2a863c4"
+why = "walk, 2 edges"
 
 [[check]]
 hash = 11718708984125260282

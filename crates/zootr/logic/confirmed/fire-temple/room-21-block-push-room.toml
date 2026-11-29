@@ -1,0 +1,38 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 21
+name = "Block Push Room"
+
+[[link]]
+to = 10
+needs = "never"
+via = "walk"
+why = "the flame maze is no part of the geyser room: two of its placements carry room 21's index by mistake"
+evidence = [
+    "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
+    "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
+]
+
+[[link]]
+to = 10
+needs = "never"
+via = "jump"
+why = "as the walk: the stray seeds join the rooms, not the floor"
+evidence = ["game data: as the walk link, DefaultDungeonRoomIndex 21 on two flame maze placements"]
+
+[[link]]
+to = 10
+needs = "never"
+via = "hover"
+why = "as the walk: the stray seeds join the rooms, not the floor"
+evidence = ["game data: as the walk link, DefaultDungeonRoomIndex 21 on two flame maze placements"]
+
+[[link]]
+from = "104.1,107.68,-1.6"
+to = "93.4,127.00,4.1"
+needs = "goron-bracelet"
+via = "ride"
+why = "push the block onto the geyser and ride it up to the floor over this room"
+evidence = [
+    "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
+    "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
+]

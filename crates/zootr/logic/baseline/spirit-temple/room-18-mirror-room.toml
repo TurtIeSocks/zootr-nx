@@ -9,6 +9,12 @@ via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
 
 [[link]]
+to = 7
+needs = "flag:#0f91b475"
+via = "jump"
+why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 1326672788871137700 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+
+[[link]]
 to = 17
 needs = "always"
 via = "climb"

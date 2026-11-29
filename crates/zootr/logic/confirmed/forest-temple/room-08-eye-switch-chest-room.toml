@@ -1,0 +1,17 @@
+# Settled by both references. Overrides baseline/ by key.
+room = 8
+name = "Eye Switch Chest Room"
+
+# The middle block (Movable Box A 05 at 115 m) pushed to the wall is the
+# step up to the block room's top (room 9, the bubble lamp room, at
+# 124.5 m), where the key door leads on.
+[[link]]
+from = "-57.2,115.0,-3.4"
+to = "-56.0,124.5,-9.6"
+needs = "goron-bracelet"
+via = "climb"
+why = "push the middle block to the wall with the Goron Bracelet and climb it to the room's top"
+evidence = [
+    "both references reach the block push room's top only with the Goron Bracelet, as adult (Ship: the middle block push room to the upper one on adult and the Goron Bracelet, then the climb to its top; Archipelago: the block push room to the bow region on the first strength upgrade and adult)",
+    "game data: a pushable block (Movable Box A 05, 2.5 m) stands on the middle floor at 115 m, 9.5 m under the top's floor at 124.5 m, by the chained key door at 124.5 m",
+]

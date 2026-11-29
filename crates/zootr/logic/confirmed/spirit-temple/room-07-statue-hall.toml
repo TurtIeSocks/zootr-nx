@@ -1,0 +1,15 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 7
+name = "Statue Hall"
+
+
+[[flag]]
+hash = 0x2c0072f2
+name = "Spirit Temple Room08 TBox On 03"
+needs = "zeldas-lullaby"
+at = "10.9,124.8,-60.5"
+why = "Zelda's Lullaby on the Triforce Point on the east hand makes the west hand's chest appear"
+evidence = [
+    "game data: Triforce Point A 08 (11990059404511028791 at 10.9, 124.8, -60.5) links to the chest (2203243501006528435 at -10.9, 124.8, -60.6) and its appear point; the room's graph (Room_08_Prefab_3008) sets #2c0072f2",
+    "both references: Statue Room Hand Chest on Zelda's Lullaby",
+]

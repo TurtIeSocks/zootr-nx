@@ -148,6 +148,8 @@ pub struct Level {
     pub climbs: Vec<climb::Climb>,
     /// Its crawl holes, which only a child goes through.
     pub crawls: Vec<crawl::Crawl>,
+    /// What Link pushes through like a door: [`shape::soft`].
+    pub soft: Vec<Placement>,
     /// The waters there, by the flags their presence reads.
     pub waters: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
@@ -190,6 +192,7 @@ impl Level {
             walls: mesh::walls(romfs, game, &placed)?,
             climbs: climb::climbs(romfs, &placed)?,
             crawls: crawl::crawls(&placed),
+            soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
             child: map.ends_with(warp::CHILD),
             floors: None,
@@ -251,6 +254,7 @@ impl Level {
             walls: mesh::Walls::default(),
             climbs: vec![],
             crawls: vec![],
+            soft: vec![],
             waters: vec![],
             child: false,
             floors: None,
@@ -261,7 +265,8 @@ impl Level {
     /// The graph of its mesh, with its doors, climbs, swims, collision
     /// meshes and solids.
     pub fn graph(&self) -> graph::Graph<'_> {
-        let graph = graph::Graph::build(&self.mesh, &self.placed, graph::step_up());
+        let graph =
+            graph::Graph::build(&self.mesh, &self.placed, graph::step_up()).with_doors(&self.soft);
         let graph = match self.floors {
             Some(first) => graph.with_floors(first, &self.walls),
             None => graph,

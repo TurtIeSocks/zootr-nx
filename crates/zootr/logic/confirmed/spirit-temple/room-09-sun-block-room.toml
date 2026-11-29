@@ -1,0 +1,14 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 9
+name = "Sun Block Room"
+
+[[flag]]
+hash = 0x834c77fa
+name = "Spirit Temple Room10 Unlocked"
+needs = "always"
+why = "push the sun blocks into the window's ray: the switches ride on the blocks"
+evidence = [
+    "game data: the chest's graph waits on Solar Switch A 01 lit and Spirit Temple Movable Box A 01 stopped; the switches (16421784089973217475 at -56.5, 131.5, -27.5; 12916958983124309660 at -44.5, 131.5, -26.0) sit on Movable Box A 01s at y 130.0, beside Ray Shaft A 02 (-59.0, 137.2, -27.5) under Window A 01, with Gimmick Answer Pos Anchors marking the stops",
+    "the room has no candlestick, so the references' torch rule is the original's puzzle",
+    "Ship needs only the push here (power bracelet, held unless shuffled)",
+]

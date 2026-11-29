@@ -8,6 +8,13 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[link]]
+to = 17
+needs = "always"
+via = "ride"
+why = "ride moving floor 1531498091461464828 along its rail: a guess until a playtest"
+guess = true
+
 [[check]]
 hash = 1111717451118505545
 name = "Shadow Temple Small Key Chest"

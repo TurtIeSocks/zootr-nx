@@ -110,6 +110,12 @@ pub fn trace_node(romfs: &Romfs, node: &str) -> Result<Vec<Gate>> {
     drives(romfs, node, |_| true, None)
 }
 
+/// Every placement a logic node named `node` drives, read from only the
+/// inputs named: a shutter's `Open`, not its blend or slider.
+pub fn trace_inputs(romfs: &Romfs, node: &str, inputs: &[&str]) -> Result<Vec<Gate>> {
+    drives(romfs, node, |_| true, Some(inputs))
+}
+
 /// A placement a logic node makes appear, through its create input.
 #[derive(Clone)]
 pub struct Creator {

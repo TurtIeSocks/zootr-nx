@@ -4,15 +4,17 @@ name = "Invisible Blade Room"
 
 [[link]]
 to = 9
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 5 edges"
+why = "walk, 5 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
+guess = true
 
 [[link]]
 to = 31
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
+guess = true
 
 [[check]]
 hash = 107698896144035778

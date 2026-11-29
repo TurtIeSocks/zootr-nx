@@ -11,7 +11,11 @@ use crate::rules::rooms;
 use super::Segment;
 use super::all_of;
 use super::locks::Lock;
+use super::render::Traced;
 use crate::derive::ALWAYS;
+
+/// The ability word a bomb flower stands in for.
+const EXPLOSIVES: &str = "explosives";
 
 /// What a crossing from one room to another was seen as.
 #[derive(Default)]
@@ -30,8 +34,25 @@ pub(super) struct Seen<'k> {
     pub fall: f32,
     /// Whether it was seen once with neither end on terrain floor.
     pub firm: bool,
+    /// How many sightings crossed a gap with no collision under it.
+    pub floorless: usize,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
+    /// The parts of its room it leaves from.
+    pub parts: BTreeSet<usize>,
+    /// What stands between where Link enters its room and the part it
+    /// leaves from: obstacles, a crawl or a pull, confirmed links' needs.
+    pub inside: Inside<'k>,
+}
+
+/// The way across a room to the part a link leaves from.
+#[derive(Default)]
+pub(super) struct Inside<'k> {
+    pub on: Vec<(u64, &'k Kind)>,
+    /// The ways on it that take a tool (a crawl, a pull).
+    pub by: Vec<rooms::Via>,
+    pub needs: Vec<String>,
+    pub guess: bool,
 }
 
 impl Seen<'_> {
@@ -56,8 +77,9 @@ pub(super) fn link(
     via: rooms::Via,
     (from, to): (u32, u32),
     s: &Seen,
-    locks: &HashMap<u64, Vec<Lock>>,
+    traced: &Traced,
 ) -> (String, String, bool) {
+    let locks = &traced.locks;
     if let Some(p) = s.puzzle {
         return (p.needs.clone(), format!("confirmed: {}", p.why), p.guess);
     }
@@ -74,7 +96,12 @@ pub(super) fn link(
             .collect::<Vec<_>>()
             .join(", ")
     };
+    let blind = s.count > 0 && s.floorless == s.count;
     let mut why = match via {
+        rooms::Via::Walk if blind => format!(
+            "walk across a gap {} the navmesh leaves out, with no collision under it to read",
+            span("m")
+        ),
         rooms::Via::Walk => format!("walk, {} edges", s.count),
         rooms::Via::Drop if s.most > limits().drop() => format!("drop {} into water", span("m")),
         rooms::Via::Drop => format!("drop {}", span("m")),
@@ -90,34 +117,99 @@ pub(super) fn link(
             span("m"),
             limits().level_jump()
         ),
+        rooms::Via::Hover => format!(
+            "level gap {}: past a running jump, within the Hover Boots' float ({:.1} m)",
+            span("m"),
+            limits().hover()
+        ),
+        rooms::Via::Hookshot | rooms::Via::Longshot => format!(
+            "{} to target {} from {}, within its reach ({:.0} m)",
+            via.word(),
+            by(),
+            span("m"),
+            match via {
+                rooms::Via::Hookshot => limits().range.hookshot.value,
+                _ => limits().range.longshot.value,
+            }
+        ),
+        rooms::Via::Ride => format!(
+            "ride moving floor {} along its rail: a guess until a playtest",
+            by()
+        ),
         _ if s.by.is_empty() => via.word().to_owned(),
         _ => format!("{} {}", via.word(), by()),
     };
-    let mut guess = false;
+    let mut guess = blind || via == rooms::Via::Ride;
     let mut needs: Vec<String> = vec![];
-    if via == rooms::Via::Crawl {
-        needs.push("child".to_owned());
-    }
-    for (h, k) in &s.on {
+    needs.extend(via.tool().map(str::to_owned));
+    // An obstacle's needs: its kind's, or the flags its locks wait on.
+    let mut pay = |h: &u64, k: &Kind, across: &str| {
+        let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
+        if flower && k.uses.split(' ').any(|w| w == EXPLOSIVES) {
+            let uses = match k.uses.contains(" and ") {
+                true => format!("({}) or goron-bracelet", k.uses),
+                false => format!("{} or goron-bracelet", k.uses),
+            };
+            write!(
+                why,
+                "; {} {h}{across}: {uses}, a bomb flower in reach",
+                k.name
+            )
+            .unwrap();
+            guess = true;
+            needs.push(uses);
+            return;
+        }
         if k.uses != ALWAYS {
-            write!(why, "; {} {h}: {}", k.name, k.uses).unwrap();
+            write!(why, "; {} {h}{across}: {}", k.name, k.uses).unwrap();
             guess |= k.guess;
             needs.push(k.uses.clone());
-            continue;
+            return;
         }
-        // A shutter may carry one flag in two locks: name it once.
-        let mut flags: Vec<(u32, bool)> = (locks.get(h).into_iter().flatten())
-            .filter(|l| l.holds(from, to))
-            .map(|l| (l.hash(), l.room.is_none()))
-            .collect();
-        flags.sort_unstable();
-        flags.dedup_by_key(|f| f.0);
-        for (flag, roomless) in flags {
-            write!(why, "; {} {h} shut until flag #{flag:08x}", k.name).unwrap();
-            guess |= roomless;
-            needs.push(format!("flag:#{flag:08x}"));
+        let what = format!("{} {h}{across} shut", k.name);
+        wait_on(
+            locks,
+            *h,
+            &what,
+            (from, to),
+            (&mut why, &mut needs, &mut guess),
+        );
+    };
+    for (h, k) in &s.on {
+        pay(h, k, "");
+    }
+    let inside = &s.inside;
+    for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
+        pay(h, k, " on the way across the room");
+    }
+    // A moving floor waits on what starts it, as a shutter on what opens it.
+    if via == rooms::Via::Ride {
+        for h in &s.by {
+            let what = format!("moving floor {h} still");
+            wait_on(
+                locks,
+                *h,
+                &what,
+                (from, to),
+                (&mut why, &mut needs, &mut guess),
+            );
         }
     }
+    let mut by = inside.by.clone();
+    by.sort_unstable();
+    by.dedup();
+    for v in by.into_iter().filter(|&v| v != via) {
+        let tool = v.tool().unwrap_or_default();
+        write!(
+            why,
+            "; {} across the room: {tool}",
+            super::hand::Crossing::by(v)
+        )
+        .unwrap();
+        needs.push(tool.to_owned());
+    }
+    needs.extend(inside.needs.iter().cloned());
+    guess |= inside.guess;
     // Terrain's heightmap stands in for floor the navmesh leaves out, and
     // one such link (the Deku Tree's scrub room) led out of bounds.
     if !s.firm {
@@ -128,19 +220,134 @@ pub(super) fn link(
     (all_of(&needs), why, guess)
 }
 
+/// The flags placement `h`'s locks wait on, crossing from room `from` to
+/// `to`: each named in `why` after `what`, and added to `needs`.
+fn wait_on(
+    locks: &HashMap<u64, Vec<Lock>>,
+    h: u64,
+    what: &str,
+    (from, to): (u32, u32),
+    (why, needs, guess): (&mut String, &mut Vec<String>, &mut bool),
+) {
+    // A shutter may carry one flag in two locks: name it once.
+    let mut flags: Vec<(u32, bool)> = (locks.get(&h).into_iter().flatten())
+        .filter(|l| l.holds(from, to))
+        .map(|l| (l.hash(), l.room.is_none()))
+        .collect();
+    flags.sort_unstable();
+    flags.dedup_by_key(|f| f.0);
+    for (flag, roomless) in flags {
+        write!(why, "; {what} until flag #{flag:08x}").unwrap();
+        *guess |= roomless;
+        needs.push(format!("flag:#{flag:08x}"));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A cracked wall takes the Goron Bracelet too from a room with a bomb
+    /// flower in reach of it, and only from there.
+    #[test]
+    fn a_bomb_flower_on_the_near_side_blasts_a_crack() {
+        let kind: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Crack\"\nuses = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.on.insert(7, &kind);
+        let traced = Traced {
+            flowers: HashMap::from([(7, BTreeSet::from([1]))]),
+            ..Traced::default()
+        };
+        let (near, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &traced);
+        assert_eq!(near, "explosives or hammer or goron-bracelet");
+        assert!(guess && why.contains("bomb flower"), "{why}");
+        let (far, ..) = link(rooms::Via::Walk, (2, 1), &s, &traced);
+        assert_eq!(far, "explosives or hammer");
+    }
+
+    #[test]
+    fn a_walk_seen_only_over_unknown_floor_is_a_guess() {
+        let at = ([0.0; 3], [3.5, 0.0, 0.0]);
+        let mut s = Seen::default();
+        s.add(3.5, None, at, false);
+        s.floorless = 1;
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
+        assert!(guess && why.contains("no collision"), "{why}");
+        s.add(0.0, None, at, false);
+        let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
+        assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
+    }
+
+    /// A shutter free by kind but locked by a flag, standing on the way
+    /// across the room to where a link leaves, holds that link shut.
+    #[test]
+    fn a_locked_shutter_across_the_room_holds_the_link() {
+        let kind: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Shutter\"\nuses = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let lock = Lock {
+            name: "FakeTemple_Switch".into(),
+            setters: [9].into(),
+            room: Some(1),
+            ..Lock::default()
+        };
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.inside.on.push((7, &kind));
+        let traced = Traced {
+            locks: HashMap::from([(7, vec![lock.clone()])]),
+            ..Traced::default()
+        };
+        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &traced);
+        assert_eq!(needs, format!("flag:#{:08x}", lock.hash()));
+        assert!(
+            why.contains("on the way across the room shut until flag"),
+            "{why}"
+        );
+        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "always");
+    }
+
+    /// A ride waits on the flags that start its moving floor, and stays a
+    /// guess until a playtest.
+    #[test]
+    fn a_ride_waits_on_what_starts_its_moving_floor() {
+        let lock = Lock {
+            name: "FakeTemple_LiftDown".into(),
+            setters: [9].into(),
+            room: Some(1),
+            ..Lock::default()
+        };
+        let mut s = Seen::default();
+        s.add(5.0, Some(7), ([0.0; 3], [0.0, -5.0, 0.0]), false);
+        let traced = Traced {
+            locks: HashMap::from([(7, vec![lock.clone()])]),
+            ..Traced::default()
+        };
+        let (needs, why, guess) = link(rooms::Via::Ride, (1, 2), &s, &traced);
+        assert_eq!(needs, format!("flag:#{:08x}", lock.hash()));
+        assert!(
+            guess && why.contains("moving floor 7 still until flag"),
+            "{why}"
+        );
+        let (free, ..) = link(rooms::Via::Ride, (1, 2), &s, &Traced::default());
+        assert_eq!(free, "always");
+    }
 
     #[test]
     fn a_link_seen_only_on_terrain_is_a_guess() {
         let at = ([0.0; 3], [1.0, 0.0, 0.0]);
         let mut s = Seen::default();
         s.add(1.0, None, at, true);
-        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(guess && why.contains("terrain"), "{why}");
         s.add(1.2, None, at, false);
-        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &HashMap::new());
+        let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(!guess && !why.contains("terrain"), "{why}");
     }
 }

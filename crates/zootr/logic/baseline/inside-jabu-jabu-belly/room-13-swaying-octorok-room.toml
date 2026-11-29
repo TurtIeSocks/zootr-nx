@@ -12,33 +12,33 @@ why = "walk, 2 edges"
 hash = 437556170115291814
 name = "Jabu B1 2 Octoroks Pot 3"
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true
 
 [[check]]
 hash = 3104022011556950435
 name = "Jabu B1 2 Octoroks Pot 4"
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true
 
 [[check]]
 hash = 3609242017501283521
 name = "Jabu-Jabu's Belly Lower Red Rupee (20) Chest"
 needs = "always"
-why = "0.2 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
+why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true
 
 [[check]]
 hash = 11286310503376671564
 name = "Jabu B1 2 Octoroks Pot 1"
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true
 
 [[check]]
 hash = 15686356656840817485
 name = "Jabu B1 2 Octoroks Pot 2"
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true

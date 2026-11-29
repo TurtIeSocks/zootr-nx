@@ -13,25 +13,31 @@ guess = true
 to = 0
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 0
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 2
 needs = "always"
 via = "walk"
-why = "walk, 14 edges"
+why = "walk, 21 edges"
 
 [[link]]
 to = 2
 needs = "always"
 via = "step"
-why = "step up 0.7 m"
+why = "step up 0.5 to 0.7 m"
 
 [[link]]
 to = 2
 needs = "always"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 6330430963809465220

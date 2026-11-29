@@ -29,6 +29,9 @@ pub(super) struct Traced<'k> {
     pub seen: BTreeMap<(u32, u32, rooms::Via), Seen<'k>>,
     /// Each obstacle's flags, by its placement.
     pub locks: HashMap<u64, Vec<Lock>>,
+    /// The rooms with a bomb flower in reach of each blast obstacle, by
+    /// its placement: from there, lifting the flower blasts it.
+    pub flowers: HashMap<u64, BTreeSet<u32>>,
     /// Each flag by its game name, with the kinds of what sets it.
     pub flags: BTreeMap<String, (Lock, Vec<&'k Kind>)>,
     /// Each room's checks.
@@ -70,16 +73,17 @@ pub(super) fn room_files(
         };
         let from_here = (room, 0, rooms::Via::Walk)..=(room, u32::MAX, rooms::Via::Event);
         for (&(_, to, via), s) in traced.seen.range(from_here) {
-            if via == rooms::Via::Jump && s.puzzle.is_none() {
+            if matches!(via, rooms::Via::Jump | rooms::Via::Hover) && s.puzzle.is_none() {
                 let (from, width, at) = (room, s.least, s.at);
                 jumps.push(Jump {
+                    via,
                     from,
                     to,
                     width,
                     at,
                 });
             }
-            let (needs, why, guess) = link(via, (room, to), s, &traced.locks);
+            let (needs, why, guess) = link(via, (room, to), s, &traced);
             let fields = [
                 ("to", to.to_string()),
                 ("needs", quote(&needs)),

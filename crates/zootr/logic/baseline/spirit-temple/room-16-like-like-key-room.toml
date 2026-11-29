@@ -6,7 +6,7 @@ name = "Like Like Key Room"
 to = 15
 needs = "flag:#dc943ffa"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 06 795049466385127801 shut until flag #dc943ffa; Spirit Temple Switch Shutter A 01 6634626997577507117 shut until flag #dc943ffa"
+why = "walk, 2 edges; Spirit Temple Switch Shutter A 01 6634626997577507117 shut until flag #dc943ffa"
 
 [[check]]
 hash = 4277978357934400600

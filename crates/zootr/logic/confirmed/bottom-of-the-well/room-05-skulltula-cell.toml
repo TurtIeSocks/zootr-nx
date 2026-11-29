@@ -1,0 +1,14 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 5
+name = "Skulltula Cell"
+
+[[link]]
+to = 9
+needs = "always"
+via = "drop"
+why = "the hidden hole over the Basement drops Link through without the Lens"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
+    "game data: its pack is a GlassTruthDisappear object with a pass-through area",
+    "Ship bottom_of_the_well.cpp: the fall to the basement ooze needs nothing",
+]

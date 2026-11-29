@@ -16,9 +16,9 @@ why = "swim 18305078603527261656"
 
 [[link]]
 to = 5
-needs = "always"
+needs = "longshot"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; by longshot across the room: longshot"
 
 [[link]]
 to = 7
@@ -43,6 +43,12 @@ to = 22
 needs = "always"
 via = "jump"
 why = "level gap 1.0 to 1.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 22
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 22

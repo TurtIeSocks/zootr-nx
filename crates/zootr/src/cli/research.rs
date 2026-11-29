@@ -233,7 +233,10 @@ pub(super) fn logic_sample(
     let book = rules::Book::load()?.with_live(&rules::rooms::folder(node));
     let mut every = checks::all(romfs)?;
     every.extend(crate::pickups::every(romfs)?);
-    let world = logic::World::build(romfs, &book, &rules::Ctx::new(&new_game), &every)?;
+    let ctx = rules::Ctx::new(&new_game);
+    let world = logic::World::build(romfs, &book, &ctx, &every)?;
+    // Play starts inside, past the door that carries this rule.
+    let enter = book.inside(node, &ctx)?;
     let rooms: HashMap<u64, &str> = (book.rooms.iter())
         .filter(|r| r.node == node)
         .flat_map(|r| r.file.check.iter().map(|c| (c.hash, c.name.as_str())))
@@ -271,6 +274,14 @@ pub(super) fn logic_sample(
             have.add(actor.get());
         }
         let mut line = serde_json::Map::new();
+        let can_enter = |era| enter.met(&have, era);
+        line.insert(
+            "inside".into(),
+            serde_json::json!({
+                "child": can_enter(crate::world::Era::Child),
+                "adult": can_enter(crate::world::Era::Adult),
+            }),
+        );
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             let from = world.places.iter().position(|p| p.0 == node && p.1 == era);
             let Some(from) = from else {
@@ -511,8 +522,11 @@ fn derive(
     for j in &d.jumps {
         let (from, to) = (checks::xyz(j.at.0), checks::xyz(j.at.1));
         println!(
-            "jump {} to {}: {:.1} m, {from} to {to}",
-            j.from, j.to, j.width
+            "{} {} to {}: {:.1} m, {from} to {to}",
+            j.via.word(),
+            j.from,
+            j.to,
+            j.width
         );
     }
     Ok(())

@@ -1,0 +1,48 @@
+# Settled by playtest and game data. Overrides baseline/ by key.
+
+[[kind]]
+hash = 0x559a3c3a
+name = "Inside Jabu Jabu Tentacle A 01"
+uses = "boomerang"
+sets = "opens"
+why = "a tentacle in the way, gone once the red tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
+evidence = [
+    "game data: its level logic deletes it once the red tentacle's defeat event sets its obstacle flag (the Tentacle Green, Blue and Red enemies, one per graph)",
+    "playtest 2026-11-29, a slot: child Link stood under the green tentacle and swung the Kokiri Sword ten times plus a spin attack; it hangs out of reach near the ceiling and never died",
+    "both references kill the tentacles with the Boomerang only (Ship RE_TENTACLE; Archipelago gates the depths on the Boomerang)",
+]
+
+[[kind]]
+hash = 0x42dfc94a
+name = "Inside Jabu Jabu Tentacle A 02"
+uses = "boomerang"
+sets = "opens"
+why = "a tentacle in the way, gone once the blue tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
+evidence = [
+    "game data: its level logic deletes it once the blue tentacle's defeat event sets its obstacle flag (the Tentacle Green, Blue and Red enemies, one per graph)",
+    "playtest 2026-11-29, a slot: child Link stood under the green tentacle and swung the Kokiri Sword ten times plus a spin attack; it hangs out of reach near the ceiling and never died",
+    "both references kill the tentacles with the Boomerang only (Ship RE_TENTACLE; Archipelago gates the depths on the Boomerang)",
+]
+
+[[kind]]
+hash = 0x8970ad05
+name = "Inside Jabu Jabu Tentacle A 03"
+uses = "boomerang"
+sets = "opens"
+why = "a tentacle in the way, gone once the green tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
+evidence = [
+    "game data: its level logic deletes it once the green tentacle's defeat event sets its obstacle flag (the Tentacle Green, Blue and Red enemies, one per graph)",
+    "playtest 2026-11-29, a slot: child Link stood under the green tentacle and swung the Kokiri Sword ten times plus a spin attack; it hangs out of reach near the ceiling and never died",
+    "both references kill the tentacles with the Boomerang only (Ship RE_TENTACLE; Archipelago gates the depths on the Boomerang)",
+]
+
+[[kind]]
+hash = 0x4f666d04
+name = "Dodongo Cave Broken Stair A 01"
+uses = "explosives or goron-bracelet or dins-fire"
+sets = "opens"
+why = "the broken stair between the stair room's floors, lowered by setting off the bomb flowers along it"
+evidence = [
+    "game data: the room's two floors meet only at the broken stair (-49.0, 98.7 to 103.7, -43.5), with sixteen bomb flowers (Bomb Flower A 02) along it at x -52.1 and -45.9, y 103.7",
+    "both references climb the stair room only with explosives, a strength upgrade or Din's Fire (Archipelago: Staircase Room to Climb; Ship: Stairs Lower to Upper)",
+]

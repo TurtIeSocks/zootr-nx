@@ -190,6 +190,8 @@ pub struct Graph<'a> {
     pub walls: &'a [Wall],
     /// The walls and floors Link sees, which a jump or a fall hits.
     pub solid: &'a [Wall],
+    /// Where placed pieces stand whose collision the dump lacks.
+    pub unread: &'a [Solid],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -226,6 +228,7 @@ impl<'a> Graph<'a> {
             solids: &[],
             walls: &[],
             solid: &[],
+            unread: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],
@@ -236,8 +239,15 @@ impl<'a> Graph<'a> {
         };
         graph.edge_arcs();
         graph.border_arcs();
-        graph.door_arcs(placed);
+        graph.door_arcs(placed.iter().filter(|p| kinds::is_door(&p.name)));
         graph
+    }
+
+    /// The graph with a door link through each of `doors` besides the
+    /// placements named doors: the ones Link pushes through.
+    pub fn with_doors(mut self, doors: &[Placement]) -> Self {
+        self.door_arcs(doors.iter());
+        self
     }
 
     /// The graph with a link both ways up each of `climbs` whose foot and
@@ -470,8 +480,8 @@ impl<'a> Graph<'a> {
     /// it, by its facing, within 2.5 m. The mesh around a doorway is not
     /// centered on the door, so the faces are the nearest anywhere on a
     /// side, not the first along a line through its center.
-    fn door_arcs(&mut self, placed: &[Placement]) {
-        for door in placed.iter().filter(|p| kinds::is_door(&p.name)) {
+    fn door_arcs<'p>(&mut self, doors: impl Iterator<Item = &'p Placement>) {
+        for door in doors {
             let [x, y, z] = door.pose.at;
             let [ahead_x, _, ahead_z] = warp::landing_at(&door.pose, Side::Front, 1.0);
             let facing = [ahead_x - x, ahead_z - z];
@@ -570,6 +580,23 @@ mod tests {
         let g = Graph::build(&m, &[], step_up());
         assert_eq!(g.climb_ends(&ladder()), Err(NoClimb::Top));
         assert!(links(&g.with_climbs(&[ladder()]), 0).is_empty());
+    }
+
+    #[test]
+    fn a_soft_placement_links_like_a_door() {
+        needs_names!();
+        // No door by name (a pot stands in for a flesh gate), linked
+        // through all the same once it's among the soft placements.
+        let m = mesh(&[
+            quad(0.0, -3.0, 2.0, 0.5, 0.0),
+            quad(0.0, 3.5, 2.0, 7.0, 0.0),
+        ]);
+        let gate = placed(actor::OBJ_POT_A_01, Some(7), [1.0, 0.0, 2.0]);
+        let bare = Graph::build(&m, std::slice::from_ref(&gate), step_up());
+        assert!(links(&bare, 0).is_empty());
+        let g = bare.with_doors(&[gate]);
+        assert_eq!(links(&g, 0), [(1, Via::Door(Some(7)))]);
+        assert_eq!(links(&g, 1), [(0, Via::Door(Some(7)))]);
     }
 
     #[test]

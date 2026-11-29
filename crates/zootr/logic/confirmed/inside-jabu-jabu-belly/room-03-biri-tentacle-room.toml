@@ -1,0 +1,36 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 3
+name = "Biri Tentacle Room"
+
+[[link]]
+to = 6
+needs = "flag:#f13c8337 and boomerang"
+via = "walk"
+why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
+evidence = [
+    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]
+
+[[link]]
+to = 6
+needs = "flag:#f13c8337 and boomerang"
+via = "jump"
+why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
+evidence = [
+    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]
+
+[[link]]
+to = 6
+needs = "flag:#f13c8337 and boomerang and hover-boots"
+via = "hover"
+why = "the green tentacle's body (2995157809597468563) lies across the room's west side, the way to the Big Octo Room, until the green tentacle dies, past both doorway tentacles"
+evidence = [
+    "game data: graph Room 02 Prefab dc8f deletes it once Delete Obstacle Tentacle Green is set; its 24 m mesh stands from this room's floor up through the hole in the Ruto Hole Room",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]

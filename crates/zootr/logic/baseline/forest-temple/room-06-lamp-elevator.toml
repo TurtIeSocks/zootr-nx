@@ -9,6 +9,19 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+to = 7
+needs = "always"
+via = "climb"
+why = "confirmed: up the wall from the block room's floor to the lower block ledge"
+
+[[link]]
+to = 9
+needs = "flag:#9fa20f98"
+via = "ride"
+why = "ride moving floor 13316454886115529094 along its rail: a guess until a playtest; moving floor 13316454886115529094 still until flag #9fa20f98"
+guess = true
+
+[[link]]
 to = 12
 needs = "flag:#aa9dc048"
 via = "walk"

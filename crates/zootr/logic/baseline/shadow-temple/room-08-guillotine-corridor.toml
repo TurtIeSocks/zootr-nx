@@ -4,6 +4,14 @@ name = "Guillotine Corridor"
 
 [[link]]
 to = 5
-needs = "always"
+needs = "small-key"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Door Chain Lock A 01 8073153342619928636 on the way across the room: small-key; Door Chain Lock A 01 12495615970200269894 on the way across the room: small-key"
+guess = true
+
+[[link]]
+to = 9
+needs = "small-key"
+via = "ride"
+why = "ride moving floor 13764789644293427132 along its rail: a guess until a playtest; Door Chain Lock A 01 8073153342619928636 on the way across the room: small-key; Door Chain Lock A 01 12495615970200269894 on the way across the room: small-key"
+guess = true

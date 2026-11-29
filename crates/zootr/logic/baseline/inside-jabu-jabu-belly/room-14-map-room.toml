@@ -6,7 +6,7 @@ name = "Map Room"
 to = 18
 needs = "flag:#eddaa0bd"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
+why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
 
 [[check]]
 hash = 5103883096284362521
@@ -46,6 +46,6 @@ guess = true
 [[flag]]
 hash = 0xeddaa0bd
 name = "Insidejabujabu Room14 Cleared"
-needs = "always"
-why = "Inside Jabu Jabu Switch Hit A 03 sets it (1): always"
+needs = "slingshot or bow or boomerang or hookshot or dins-fire"
+why = "Inside Jabu Jabu Switch Hit A 03 sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; 5.8 m from its room's floor, past a blade: in each one's range"
 guess = true

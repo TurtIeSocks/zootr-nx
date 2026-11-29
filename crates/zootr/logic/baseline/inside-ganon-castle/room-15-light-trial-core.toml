@@ -4,9 +4,9 @@ name = "Light Trial Core"
 
 [[link]]
 to = 14
-needs = "flag:#1af5aa9e"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 2806105675148724010 shut until flag #1af5aa9e; Inside Ganon Castle Switch Shutter A 01 18370141889105081871 shut until flag #1af5aa9e"
+why = "walk, 1 edges"
 
 [[check]]
 hash = 2803630097105565514
@@ -17,9 +17,8 @@ why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 6305081860636977403
 name = "Ganons Castle Light Trial Pot 1"
-needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
+needs = "lens"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 02 17048354193282638607 in front: lens"
 
 [[check]]
 hash = 12580230096078651207
@@ -30,6 +29,5 @@ why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 16440289444950368085
 name = "Ganons Castle Light Trial Pot 2"
-needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
-guess = true
+needs = "lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 02 17048354193282638607 in front: lens"

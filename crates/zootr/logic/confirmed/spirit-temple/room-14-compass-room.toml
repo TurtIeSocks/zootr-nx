@@ -1,0 +1,24 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 14
+name = "Compass Room"
+
+[[flag]]
+hash = 0x5ecb991c
+name = "Spirit Temple Room15 TBox On"
+needs = "zeldas-lullaby"
+at = "12.9,104.9,-48.2"
+why = "Zelda's Lullaby on the room's Triforce Point"
+evidence = [
+    "game data: event Sage Of Spirit Focus On Gimmick/Spirit Temple Level Room 15 Ocarina sets Spirit Temple Room15 TBox On; Triforce Point A 07 (4316994908457831678) at 12.9, 104.9, -48.2",
+    "both references: Zelda's Lullaby",
+]
+
+[[check]]
+hash = 15633505270333176438
+name = "Compass"
+needs = "hookshot and flag:#5ecb991c"
+why = "the chest's platform, reached by the Hookshot target in front of it"
+evidence = [
+    "game data: Hook Shot Target A 01 (7383882555181293158) at 13.0, 104.3, -61.8, in front of the chest (13.0, 104.8, -63.7)",
+    "both references: Hookshot and Zelda's Lullaby",
+]

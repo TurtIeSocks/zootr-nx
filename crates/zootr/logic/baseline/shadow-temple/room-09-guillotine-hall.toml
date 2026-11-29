@@ -3,6 +3,13 @@ room = 9
 name = "Guillotine Hall"
 
 [[link]]
+to = 8
+needs = "always"
+via = "ride"
+why = "ride moving floor 13764789644293427132 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
 to = 10
 needs = "always"
 via = "walk"
@@ -10,9 +17,9 @@ why = "walk, 5 edges"
 
 [[link]]
 to = 11
-needs = "always"
+needs = "longshot"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 6 edges; by longshot across the room: longshot"
 
 [[link]]
 to = 12
@@ -31,7 +38,7 @@ guess = true
 to = 12
 needs = "always"
 via = "jump"
-why = "gap 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
+why = "gap 0.8 to 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
 
 [[check]]
 hash = 5735857708033803819

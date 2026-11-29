@@ -4,15 +4,17 @@ name = "Water Trial Block Room"
 
 [[link]]
 to = 7
-needs = "flag:#79c94a4f"
+needs = "(flag:#79c94a4f) and (blue-fire)"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
+why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 on the way across the room shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
+guess = true
 
 [[link]]
 to = 7
-needs = "flag:#79c94a4f"
+needs = "(flag:#79c94a4f) and (blue-fire)"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
+why = "level gap 1.2 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
+guess = true
 
 [[check]]
 hash = 9187095075410950305

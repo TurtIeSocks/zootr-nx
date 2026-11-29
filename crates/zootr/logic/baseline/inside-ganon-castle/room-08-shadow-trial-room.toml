@@ -52,8 +52,8 @@ guess = true
 [[check]]
 hash = 18277713685010400796
 name = "Ganon's Castle Arrows (5) Chest"
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
+needs = "(lens) and (hover-boots)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Inside Ganon Castle Glass Truth A 05 1607491629757376564 in front: lens; Inside Ganon Castle Glass Truth A 05 5633391048650327852 in front: lens; Inside Ganon Castle Glass Truth A 05 8442346440805495331 in front: lens; Inside Ganon Castle Glass Truth A 05 15355449499974092630 in front: lens; by hover: hover-boots"
 guess = true
 
 [[flag]]

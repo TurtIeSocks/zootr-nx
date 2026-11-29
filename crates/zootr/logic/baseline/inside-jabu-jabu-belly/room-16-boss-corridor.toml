@@ -4,15 +4,27 @@ name = "Boss Corridor"
 
 [[link]]
 to = 5
-needs = "flag:#695a1137"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 103057164366254444 shut until flag #695a1137"
+why = "walk, 3 edges"
+
+[[link]]
+to = 5
+needs = "always"
+via = "door"
+why = "door 14229319297368664455"
 
 [[link]]
 to = 15
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = 15
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[check]]
 hash = 1886228517829174646

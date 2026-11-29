@@ -20,6 +20,12 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[link]]
+to = 15
+needs = "always"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m)"
+
 [[check]]
 hash = 3425839498342409275
 name = "Shadow Temple B3 Wind Tunnel Pot 4"

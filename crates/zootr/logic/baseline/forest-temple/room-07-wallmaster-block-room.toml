@@ -7,3 +7,9 @@ to = 8
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = 8
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"

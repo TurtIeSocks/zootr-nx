@@ -4,9 +4,9 @@ name = "Spirit Trial Mirror Room"
 
 [[link]]
 to = 16
-needs = "flag:#cf4f16d6"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
+why = "walk, 2 edges"
 
 [[link]]
 to = 18
@@ -37,6 +37,6 @@ guess = true
 [[flag]]
 hash = 0xd02ce38b
 name = "Inside Ganon Castle Dungeon Room17 Hit Switch Bombchu"
-needs = "always"
-why = "Switch Hit A 02 sets it (1): always"
+needs = "slingshot or bow or boomerang or hookshot"
+why = "Switch Hit A 02 sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; 6.2 m from its room's floor, past a blade: in each one's range"
 guess = true

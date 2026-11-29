@@ -7,7 +7,6 @@ to = 2
 needs = "lens"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 03 1144809748251420620: lens"
-guess = true
 
 [[link]]
 to = 4
