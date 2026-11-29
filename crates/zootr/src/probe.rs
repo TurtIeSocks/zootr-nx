@@ -81,6 +81,9 @@ pub enum Probe {
         /// Read the pack a seed wrote into this mod folder instead.
         #[arg(long)]
         mod_dir: Option<PathBuf>,
+        /// Save each matching file's raw bytes into this folder instead.
+        #[arg(long, requires = "file")]
+        out: Option<PathBuf>,
     },
     /// What each kind of hit does to an enemy: its Life, each damage type's
     /// multiplier (0 is immune), and its exceptions, named.
@@ -587,7 +590,14 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             actor,
             file,
             mod_dir,
-        } => pack(romfs, &actor, file.as_deref(), mod_dir.as_deref()),
+            out,
+        } => pack(
+            romfs,
+            &actor,
+            file.as_deref(),
+            mod_dir.as_deref(),
+            out.as_deref(),
+        ),
         Probe::Hash { text } => {
             text.iter().for_each(|t| {
                 let (data, ours) = (murmur3(t.as_bytes()), crate::known::hash(t));
@@ -818,7 +828,13 @@ fn tally<'a, T>(
     Ok(())
 }
 
-fn pack(romfs: &Romfs, actor: &str, file: Option<&str>, mod_dir: Option<&Path>) -> Result<()> {
+fn pack(
+    romfs: &Romfs,
+    actor: &str,
+    file: Option<&str>,
+    mod_dir: Option<&Path>,
+    out: Option<&Path>,
+) -> Result<()> {
     let pack = match mod_dir {
         None => ActorPack::load(romfs, actor)?,
         Some(dir) => {
@@ -831,6 +847,13 @@ fn pack(romfs: &Romfs, actor: &str, file: Option<&str>, mod_dir: Option<&Path>) 
     for name in pack.files() {
         match file {
             None => println!("{name}"),
+            Some(want) if name.contains(want) && out.is_some() => {
+                let dir = out.unwrap_or(Path::new("."));
+                let at = dir.join(name.rsplit('/').next().unwrap_or(&name));
+                std::fs::create_dir_all(dir)?;
+                std::fs::write(&at, pack.raw(&name).unwrap_or_default())?;
+                println!("{}", at.display());
+            }
             Some(want) if name.contains(want) && name.ends_with(".ainb") => {
                 println!("{name}");
                 for s in strings(pack.raw(&name).unwrap_or_default()) {
