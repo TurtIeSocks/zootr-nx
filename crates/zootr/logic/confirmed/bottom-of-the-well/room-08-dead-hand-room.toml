@@ -14,3 +14,26 @@ evidence = [
     "playtest 2026-11-29, a slot: dropped from the balcony, child Link was held between a purple thorn barrier at z -94.76 and the room's far end for about 2 minutes; once Dead Hand fell (its defeat flag #f2a863c4 set by the dev panel, the barrier gone), he walked through Well Glass Truth A 17 16335000776423891905 and climbed Land Well Ladder A 03 6751830144836035876 3.8 m to the corridor at 0.0, 96.3, -83.1",
     "Ship: the Dead Hand room leads back to the near boss rooms only once Dead Hand is killed",
 ]
+
+# The two pots stand north of the thorn barrier, on the corridor's side.
+# The corridor is reached only through this room past the barrier: the
+# walkway has no climb to the platform above it.
+[[check]]
+hash = 3307762411934841364
+name = "BotW B2 Dead Hand Pot 1"
+needs = "flag:#f2a863c4"
+why = "north of the thorn barrier, which holds Link on the balcony's landing until Dead Hand falls; the corridor beyond is reached only this way"
+evidence = [
+    "playtest 2026-11-29, a slot: dropped from the balcony, Link was held south of a thorn barrier at z -94.76; the pot stands at -3.4, 92.4, -91.2, north of it",
+    "playtest 2026-11-29, a slot: the north wing walkway has plain walls on both sides and no climb to the platform at y 105.8 above it, 4.0 m up, so the corridor north of the pots isn't reached from there",
+]
+
+[[check]]
+hash = 6539220255102910600
+name = "BotW B2 Dead Hand Pot 2"
+needs = "flag:#f2a863c4"
+why = "north of the thorn barrier, which holds Link on the balcony's landing until Dead Hand falls; the corridor beyond is reached only this way"
+evidence = [
+    "playtest 2026-11-29, a slot: dropped from the balcony, Link was held south of a thorn barrier at z -94.76; the pot stands at 3.4, 92.4, -88.5, north of it",
+    "playtest 2026-11-29, a slot: the north wing walkway has plain walls on both sides and no climb to the platform at y 105.8 above it, 4.0 m up, so the corridor north of the pots isn't reached from there",
+]
