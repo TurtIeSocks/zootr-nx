@@ -70,6 +70,10 @@ pub struct Spot {
     /// hook (`pickups::taken`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taken: Vec<String>,
+    /// What holds it, for the map's icon. `None` in seeds from before it
+    /// was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<super::kind::CheckKind>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -88,6 +92,7 @@ impl Spot {
             area_name: names.area(area),
             chest_name: chest_name(names.item(&p.check.item), &p.check.holder),
             item_name: names.dealt(p.item),
+            kind: Some(super::kind::of(p.check)),
             ..Default::default()
         }
     }

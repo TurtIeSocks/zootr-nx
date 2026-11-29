@@ -261,7 +261,7 @@ export function MapView({
                 row={row}
                 x={x}
                 z={z}
-                r={r * 0.55}
+                r={r}
                 picked={picked === p.hash}
                 onPick={onPick}
                 onHover={onHover}

@@ -159,7 +159,8 @@ impl Checks {
         if seed.as_ref().is_none_or(|s| s.id != id) {
             let config = Config::load()?;
             let mut report = history.report(id)?;
-            if report.spots.iter().all(|s| s.place.is_empty()) {
+            let unplaced = report.spots.iter().all(|s| s.place.is_empty());
+            if unplaced || report.spots.iter().any(|s| s.kind.is_none()) {
                 history.place(id, &romfs(&config)?)?;
                 history.save()?;
                 report = history.report(id)?;
