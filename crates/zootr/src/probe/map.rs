@@ -99,12 +99,12 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 }
 
 /// Each map holding dealt checks that no pause map picture shows, with how
-/// many: those off every picture's edge, and those with no picture at all.
+/// many and which: those off every picture's edge, and those with no picture at all.
 pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     use crate::map::{art, pins, sketch};
     let mut areas = art::areas(romfs, game)?;
     areas.extend(sketch::areas(romfs, game)?);
-    let mut off: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
     for pin in pins::pins(romfs, game, &pins::every_check(romfs)?)? {
         let shown = areas.iter().any(|a| {
             a.maps.contains(&Some(pin.map.clone()))
@@ -114,11 +114,12 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
                     }))
         });
         if !shown {
-            *off.entry(pin.map).or_default() += 1;
+            let name = crate::check_names::of(pin.hash).unwrap_or("?");
+            off.entry(pin.map).or_default().push(name);
         }
     }
-    for (map, n) in off {
-        println!("{n:4} {map}");
+    for (map, names) in off {
+        println!("{:4} {map}: {}", names.len(), names.join(", "));
     }
     // The checks no map places at all: gifts given in a flow, shop sales.
     let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
