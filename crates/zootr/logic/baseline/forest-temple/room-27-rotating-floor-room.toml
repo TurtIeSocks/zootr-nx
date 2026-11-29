@@ -2,6 +2,12 @@
 room = 27
 name = "Rotating Floor Room"
 
+[[link]]
+to = 29
+needs = "always"
+via = "jump"
+why = "confirmed: from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece"
+
 [[check]]
 hash = 845052341770025044
 name = "Forest Temple B2 Basement Pot 1"

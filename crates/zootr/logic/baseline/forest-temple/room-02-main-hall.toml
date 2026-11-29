@@ -69,6 +69,12 @@ needs = "always"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
 
+[[link]]
+to = 27
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38"
+via = "ride"
+why = "confirmed: ride the main hall's elevator down to the basement once the four poes are beaten"
+
 [[check]]
 hash = 139743615625578751
 name = "Forest Temple 1F Center Room Left Pot 1"
