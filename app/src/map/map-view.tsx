@@ -1,7 +1,7 @@
 import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DoorRow, MapState, Pin, Row } from "@/bindings";
-import { isDone, nameOf } from "@/checks/rows";
+import { isDone } from "@/checks/rows";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -414,43 +414,4 @@ function useZoom(whole: Box, onMove?: () => void) {
   // The buttons zoom about the middle, which keeps Link there while
   // following, so they don't stop it as the wheel does.
   return { box, setBox, svg, handlers, zoom: (k: number) => scale(k) };
-}
-
-/** Props for {@link OffMap}. */
-interface OffMapProps {
-  rows: Row[];
-  picked: string | null;
-  onPick: (row: Row) => void;
-  /** The pointer or focus came onto an entry, or left it. */
-  onHover?: (row: Row | null) => void;
-}
-
-/** The checks no map shows: gifts, shop flows, maps with no picture. */
-export function OffMap({ rows, picked, onPick, onHover }: OffMapProps) {
-  return (
-    <section className="flex min-h-0 w-60 flex-col border-line border-l">
-      <h2 className="border-line border-b px-3 py-2 font-medium text-ink-muted text-xs">
-        Not on the map ({rows.length})
-      </h2>
-      <ul className="min-h-0 flex-1 overflow-auto text-[13px]">
-        {rows.map((r) => (
-          <li key={r.spot.hash}>
-            <button
-              type="button"
-              aria-pressed={picked === r.spot.hash}
-              data-pin={r.spot.hash}
-              onPointerEnter={() => onHover?.(r)}
-              onPointerLeave={() => onHover?.(null)}
-              onFocus={() => onHover?.(r)}
-              onBlur={() => onHover?.(null)}
-              className="w-full truncate px-3 py-1 text-left hover:bg-hover aria-pressed:bg-hover"
-              onClick={() => onPick(r)}
-            >
-              {nameOf(r)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }

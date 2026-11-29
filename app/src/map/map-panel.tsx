@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { type ReactNode, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { commands, type MapState, type Row } from "@/bindings";
 import { type Filter, keeps } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
@@ -13,7 +13,8 @@ import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
 import type { Mode } from "@/map/follow";
-import { forAge } from "@/map/levels";
+import { forAge, offMap, rowsOn } from "@/map/levels";
+import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
 import { useCard } from "@/map/use-card";
@@ -31,9 +32,8 @@ interface MapPanelProps {
   follow: Mode;
   /** Offers to pop the map out: not in the pop out itself. */
   popOut?: boolean;
-  /** Beside the map, given the rows the filter keeps and what a hover
-   * over one of them calls, to show its card. */
-  aside?: (rows: Row[], onHover: (row: Row | null) => void) => ReactNode;
+  /** Lists the checks the map shows beside it. */
+  list?: boolean;
 }
 
 /** The map with every control over it, as the Map tab and the pop out
@@ -45,9 +45,13 @@ export function MapPanel({
   onFilter,
   follow: mode,
   popOut,
-  aside,
+  list,
 }: MapPanelProps) {
-  const [all] = useChecks.usePath("rows");
+  const [checks] = useChecks.usePath("rows");
+  const all = useMemo(() => {
+    const out = new Set(state.left_out);
+    return checks.filter((r) => !out.has(r.spot.hash));
+  }, [checks, state.left_out]);
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const follow = useFollow(state, mode);
@@ -55,6 +59,7 @@ export function MapPanel({
   const popping = useRequestState();
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
+  const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
   const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   // The age picked leaves out the checks only the other age can get.
@@ -73,7 +78,7 @@ export function MapPanel({
           level={follow.level}
           onLevel={follow.pick}
           picked={picked}
-          onPick={(r: Row) => useChecks.setPath("picked", r.spot.hash)}
+          onPick={pick}
           onHover={hover}
           link={follow.link}
           following={follow.following}
@@ -109,7 +114,15 @@ export function MapPanel({
             </>
           }
         />
-        {aside?.(rows, hover)}
+        {list && (
+          <MapList
+            here={rowsOn(state, follow.level, rows, reveal.hidden)}
+            off={offMap(state, rows)}
+            picked={picked}
+            onPick={pick}
+            onHover={hover}
+          />
+        )}
       </div>
       <CheckCard
         row={rowOf(card.picked.hash)}

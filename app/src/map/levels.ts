@@ -76,8 +76,28 @@ export const pinsIn = (state: MapState, area: Area) =>
     ([0, 1] as const).some((age) => shows(state, area, age, p)),
   );
 
-/** The rows no level shows a pin for: gifts, shop flows, and checks in
- * maps with no picture. */
+/** The rows `level` shows: its pins' on an area, and on the world every
+ * area's but those `hidden` (not yet found or visited). */
+export function rowsOn(
+  state: MapState,
+  level: Level,
+  rows: Row[],
+  hidden: Set<string>,
+): Row[] {
+  const area = areaOf(state, level);
+  const pins = area
+    ? hidden.has(area.name)
+      ? []
+      : pinsOn(state, level)
+    : state.areas
+        .filter((a) => !hidden.has(a.name))
+        .flatMap((a) => pinsIn(state, a));
+  const shown = new Set(pins.map((p) => p.hash));
+  return rows.filter((r) => shown.has(r.spot.hash));
+}
+
+/** The rows no level shows a pin for: gifts given in a scene, and checks
+ * in maps with no picture. */
 export function offMap(state: MapState, rows: Row[]): Row[] {
   const shown = new Set(
     state.pins

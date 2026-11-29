@@ -15,7 +15,8 @@ import { useUi } from "@/stores/ui";
 
 vi.mock("@/bindings", () => ({
   commands: {
-    mapState: () => Promise.resolve({ status: "ok", data: state() }),
+    mapState: () =>
+      Promise.resolve({ status: "ok", data: state({ left_out: ["9"] }) }),
     mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
     mapHere: () =>
       Promise.resolve({
@@ -79,10 +80,10 @@ test("the Map tab's filter is the Checks tab's", async () => {
   );
   expect(useUi.getState().checks.filter).toBe("logic");
   await waitFor(() =>
-    expect(screen.queryByRole("button", { name: /^Far/ })).toBeNull(),
+    expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
   );
   useUi.setPath("checks.filter", "all");
-  await screen.findByRole("button", { name: /^Far/ });
+  await screen.findByRole("button", { name: /^Far,/ });
 });
 
 test("a check with no pin is listed off the map, and picks its check", async () => {
@@ -268,10 +269,10 @@ test("the age picked leaves out checks only the other age can get", async () => 
   const ages = within(screen.getByRole("group", { name: "Age" }));
   fireEvent.click(ages.getByRole("button", { name: "Child" }));
   await waitFor(() =>
-    expect(screen.queryByRole("button", { name: /^Deep/ })).toBeNull(),
+    expect(screen.queryByRole("button", { name: /^Deep,/ })).toBeNull(),
   );
   fireEvent.click(ages.getByRole("button", { name: "Adult" }));
-  await screen.findByRole("button", { name: /^Deep/ });
+  await screen.findByRole("button", { name: /^Deep,/ });
 });
 
 test("clicking a hovered pin keeps its card open, first time", async () => {
@@ -293,4 +294,39 @@ test("clicking a hovered pin keeps its card open, first time", async () => {
   expect(
     within(card).getByRole("button", { name: "Close check detail" }),
   ).toBeTruthy();
+});
+
+test("the list beside the map has this map's checks, then those off it", async () => {
+  await open();
+  const list = within(
+    screen.getByRole("region", { name: "Checks on the map" }),
+  );
+  const here = within(list.getByRole("list", { name: "Here" }));
+  expect(here.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Near",
+    "Far",
+  ]);
+  const off = within(list.getByRole("list", { name: "Not on the map" }));
+  expect(off.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Gift",
+  ]);
+  fireEvent.change(list.getByRole("textbox", { name: "Filter checks" }), {
+    target: { value: "fa" },
+  });
+  expect(here.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Far",
+  ]);
+  expect(off.queryAllByRole("button")).toHaveLength(0);
+});
+
+test("the map leaves out the checks it has no place for", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [row("1", "Fake Field", "Near"), row("9", "Fake Rest", "Repeat")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  expect(screen.queryByText("Repeat")).toBeNull();
+  expect(screen.queryByText(/Not on the map/)).toBeNull();
 });

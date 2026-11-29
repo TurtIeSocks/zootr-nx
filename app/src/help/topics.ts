@@ -159,7 +159,7 @@ export const TOPICS = {
     title: "Map",
     at: { tab: "Map" },
     body: [
-      "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's. Hover a check for its details, and click it to keep them open.",
+      "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's. Hover a check for its details, and click it to keep them open. The list beside the map holds the checks it shows, and those no map shows yet, with a search.",
       "A door shows ? until you've been through it. Follow marks where Link stands and takes the map with him. Picking a level, dragging or scrolling to zoom leaves the mark on but stops the map moving: click Follow to go back to him, or Following to turn it off. It starts on in the pop out. Search for an area from the top, pick a floor down the left, and an age bottom left: it leaves out checks only the other age can get. Settings, top right, pick which checks get pins, colour Link's marker, and can hide what the game's own map would: a dungeon until Link finds its map, an area until he's been there.",
     ],
   },

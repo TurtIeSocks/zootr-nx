@@ -2,16 +2,14 @@ import { useEffect } from "react";
 import { InlineError } from "@/components/callout";
 import { LoadGate } from "@/components/load-gate";
 import { NoSeed } from "@/components/no-seed";
-import { offMap } from "@/map/levels";
 import { MapPanel } from "@/map/map-panel";
-import { OffMap } from "@/map/map-view";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { init, useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
 /** The Map tab: the installed seed's checks on the pause map, filtered as
- * the Checks tab is. A pin picks its check, which the detail shows.
+ * the Checks tab is, with a list of the checks it shows beside it.
  * Follow starts off here, on in the pop out. */
 export function MapTab() {
   const [loaded] = useMap.usePath("loaded");
@@ -30,7 +28,6 @@ export function MapTab() {
 function Loaded() {
   const [state] = useMap.usePath("state");
   const [error] = useMap.usePath("error");
-  const [picked] = useChecks.usePath("picked");
   const [filter, setFilter] = useUi.usePath("checks.filter");
   if (!state || state.id === null) return <NoSeed />;
   return (
@@ -42,14 +39,7 @@ function Loaded() {
         onFilter={setFilter}
         follow="off"
         popOut
-        aside={(rows, onHover) => (
-          <OffMap
-            rows={offMap(state, rows)}
-            picked={picked}
-            onPick={(r) => useChecks.setPath("picked", r.spot.hash)}
-            onHover={onHover}
-          />
-        )}
+        list
       />
     </PanelPage>
   );
