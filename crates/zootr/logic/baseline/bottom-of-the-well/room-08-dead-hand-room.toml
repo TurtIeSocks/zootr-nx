@@ -23,8 +23,8 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0xf2a863c4
 name = "Bottom Of The Well Level Room 06 Boss Defeat"
-needs = "always"
-why = "clearing its room sets it (Enemy Dead Hand 10792357661756255471): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or bow or fire"
+why = "Enemy Dead Hand sets it (1): melee or explosives or hammer or bow or fire"
 guess = true
 
 [[arrival]]

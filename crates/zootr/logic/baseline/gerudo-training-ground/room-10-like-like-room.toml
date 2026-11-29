@@ -49,6 +49,6 @@ why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
 [[flag]]
 hash = 0xdb00f008
 name = "Gerudo Training Ground Dungeon Room10 Defeat Enemy"
-needs = "always"
-why = "clearing its room sets it (Enemy Like Like 304378747580028585, Enemy Like Like 12262601019028426350, Enemy Like Like 16135855386590131258): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Like Like sets it (3): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

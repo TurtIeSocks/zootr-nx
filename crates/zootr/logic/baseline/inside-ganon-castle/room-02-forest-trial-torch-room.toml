@@ -23,13 +23,13 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0xc3cee101
 name = "Inside Ganon Castle Dungeon Room02 Defeat Enemy"
-needs = "always"
-why = "clearing its room sets it (Enemy Wolfos 6278898811611692352, Enemy Wolfos 15611279631632872682): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Wolfos sets it (2): melee or explosives or hammer or slingshot or bow or fire"
 guess = true
 
 [[flag]]
 hash = 0xfc09191a
 name = "Inside Ganon Castle Dungeon Room02 Candle Stick"
-needs = "always"
-why = "Candle Stick Time Extinguish A 01 sets it (5): always"
+needs = "sticks or fire"
+why = "Candle Stick Time Extinguish A 01 sets it (5): sticks or fire"
 guess = true

@@ -48,6 +48,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[flag]]
 hash = 0x4b9c4e36
 name = "Water Temple Room17 Cleared"
-needs = "always"
-why = "Candle Stick Time Extinguish A 01 sets it (2): always"
+needs = "sticks or fire"
+why = "Candle Stick Time Extinguish A 01 sets it (2): sticks or fire"
 guess = true

@@ -93,6 +93,14 @@ name = "Spirit Temple 1F Lobby Flying Pot 3"
 needs = "always"
 why = "in reach from its room"
 
+[[exit]]
+hash = 0x7b189a1f
+name = "Desert Colossus Child Desert Colossus From Spirit Temple Entrance"
+
+[[exit]]
+hash = 0xdb3e529b
+name = "Desert Colossus Adult Desert Colossus From Spirit Temple Entrance"
+
 [[arrival]]
 hash = 0xcff3ce08
 name = "Spirit Temple Spirit Temple Entrance"

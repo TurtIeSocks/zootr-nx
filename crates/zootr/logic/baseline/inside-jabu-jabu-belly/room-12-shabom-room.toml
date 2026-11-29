@@ -18,13 +18,13 @@ guess = true
 [[flag]]
 hash = 0x482f8dd4
 name = "Insidejabujabu Gimmick Room12 Treasure"
-needs = "always"
-why = "clearing its room sets it (Enemy Shabom Always Respawn 2449062279097338914, Enemy Shabom Always Respawn 3741912180545138113, Enemy Shabom Always Respawn 3969630419699412707, Enemy Shabom Always Respawn 4599882632894569145, Enemy Shabom Always Respawn 4783732400559831486, Enemy Shabom Always Respawn 7463563704660497159, Enemy Shabom Always Respawn 13020217159377227521, Enemy Shabom Always Respawn 14819813833137859349, Enemy Shabom Always Respawn 17435763864770568051): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
+why = "Enemy Shabom Always Respawn sets it (9): melee or explosives or hammer or bow or boomerang or hookshot or fire"
 guess = true
 
 [[flag]]
 hash = 0x76f26ef4
 name = "Insidejabujabu Room12 Cleared"
-needs = "always"
-why = "clearing its room sets it (Enemy Shabom Always Respawn 2449062279097338914, Enemy Shabom Always Respawn 3741912180545138113, Enemy Shabom Always Respawn 3969630419699412707, Enemy Shabom Always Respawn 4599882632894569145, Enemy Shabom Always Respawn 4783732400559831486, Enemy Shabom Always Respawn 7463563704660497159, Enemy Shabom Always Respawn 13020217159377227521, Enemy Shabom Always Respawn 14819813833137859349, Enemy Shabom Always Respawn 17435763864770568051): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
+why = "Enemy Shabom Always Respawn sets it (9): melee or explosives or hammer or bow or boomerang or hookshot or fire"
 guess = true

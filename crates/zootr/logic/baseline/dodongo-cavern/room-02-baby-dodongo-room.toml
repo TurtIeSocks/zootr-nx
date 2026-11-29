@@ -4,21 +4,21 @@ name = "Baby Dodongo Room"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 11 edges"
+why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: explosives or hammer"
 
 [[link]]
 to = 3
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 30 edges"
+why = "walk, 14 edges; Wall Crack 15096846372281126398: explosives or hammer"
 
 [[link]]
 to = 3
@@ -42,7 +42,7 @@ why = "level gap 2.2 m: within a running jump (2.7 m); Dodongo Cave Switch Shutt
 to = 9
 needs = "always"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 15 edges"
 
 [[link]]
 to = 9

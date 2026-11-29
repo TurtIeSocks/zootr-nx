@@ -29,5 +29,6 @@ why = "Forest Temple Ghost Picture A 01 sets it (3): always"
 [[flag]]
 hash = 0xfa3b4acc
 name = "Forest Temple Room 12 Appear Treasure Chest"
-needs = "always"
-why = "Forest Temple Ghost Picture A 01 sets it (4): always"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Poe Joelle sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Forest Temple Ghost Picture A 01 sets it (4): always"
+guess = true
