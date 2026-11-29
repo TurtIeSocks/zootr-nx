@@ -8,6 +8,7 @@ use ounce_formats::Romfs;
 
 use crate::nav::Level;
 use crate::nav::graph::Graph;
+use crate::nav::shape::Solid;
 use crate::rails::{Rail, Rider};
 use crate::warp::Placement;
 
@@ -27,8 +28,11 @@ const RISE: f32 = 1.5;
 /// lies under the deck, in the shaft it rides.
 const SINK: f32 = 0.3;
 /// How tall a moving floor's collision part may stand and still be its
-/// deck, in m: a taller one is a wall or a shaft round it.
+/// deck, in m: a taller one is a post, a shaft or a mesh round it all.
 const DECK: f32 = 4.0;
+/// How much room Link needs over a deck, in m: an elevator's roof stands
+/// 4.3 m over its floor.
+const HEAD: f32 = 2.0;
 
 /// One ride: from the floor beside one of a rail's points to the floor
 /// beside another, on the moving floor `by`.
@@ -60,13 +64,23 @@ pub(super) fn in_level(
 }
 
 /// How far a moving floor's deck stands over its origin, which rides the
-/// rail: the highest top of its collision parts short enough to be one.
+/// rail: the lowest top of a short collision part with room over it, or
+/// the origin when it has none.
 fn deck(romfs: &Romfs, p: &Placement) -> Result<f32> {
     let parts = crate::nav::shape::parts_of(romfs, p)?;
-    let top = (parts.iter().filter(|s| s.high - s.low <= DECK))
-        .map(|s| s.high)
-        .fold(p.pose.at[1], f32::max);
-    Ok(top - p.pose.at[1])
+    Ok(deck_of(&parts).map_or(0.0, |top| top - p.pose.at[1]))
+}
+
+fn deck_of(parts: &[Solid]) -> Option<f32> {
+    let short: Vec<&Solid> = parts.iter().filter(|s| s.high - s.low <= DECK).collect();
+    let clear = |top: f32| {
+        !short
+            .iter()
+            .any(|o| o.low < top + HEAD && o.high > top + 0.05)
+    };
+    (short.iter().map(|s| s.high))
+        .filter(|&top| clear(top))
+        .min_by(f32::total_cmp)
 }
 
 /// Each ride the `riders` give, between every two of their rails' points
@@ -109,6 +123,37 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
+
+    fn part(side: f32, low: f32, high: f32) -> Solid {
+        let h = side / 2.0;
+        Solid {
+            name: "FakeLift".into(),
+            hash: None,
+            ring: vec![[-h, -h], [h, -h], [h, h], [-h, h]],
+            low,
+            high,
+        }
+    }
+
+    /// A lift's deck: its floor's top, not its posts', a cage's roof or a
+    /// mesh's whole height.
+    #[test]
+    fn a_deck_is_the_lowest_wide_top_with_room_over_it() {
+        let shadow = [
+            part(3.6, -0.95, 0.22),
+            part(3.9, 0.69, 1.02),
+            part(0.3, -0.4, 41.0),
+        ];
+        assert_eq!(deck_of(&shadow), Some(1.02));
+        let cage = [
+            part(3.0, -0.52, 0.6),
+            part(3.0, 4.94, 5.49),
+            part(0.6, -2.2, 2.4),
+        ];
+        assert_eq!(deck_of(&cage), Some(0.6));
+        assert_eq!(deck_of(&[part(0.3, 0.0, 9.0)]), None);
+        assert_eq!(deck_of(&[part(4.9, 0.58, 7.52)]), None);
+    }
 
     /// A lift between a floor at 10 m and a landing at 0.5 m, over a shaft
     /// whose floor (-1.5 m) lies under its deck.
