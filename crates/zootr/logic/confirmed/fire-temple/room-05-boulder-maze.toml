@@ -2,6 +2,43 @@
 room = 5
 name = "Boulder Maze"
 
+# Pierre's ledge, 6.5 m over the maze: the Scarecrow's Song calls him
+# there and the hookshot pulls Link up to him.
+[[part]]
+key = "b"
+at = "41.2,157.01,-10.5"
+why = "Pierre's ledge over the maze, reached by a hookshot pull to Pierre"
+evidence = [
+    "game data: Pierre (Npc Pierre Call Ocarina 16217101088271851816) and the Scarecrow Marker B 00 17503730889789491193 stand at 41.9, 157.0, -10.5, on the ledge's floor; his call area (Area 12737402535391530383) lies on the maze floor 6.5 m below",
+    "both references: Ship's Fire Temple Boulder Maze 4F is its own region, entered from Boulder Maze Upper by ReachScarecrow",
+]
+
+# Nav sees Pierre's feet, not his body, so the ledge's lip hides him
+# from every maze floor spot and derive writes no pull up to him.
+[[link]]
+from = "41.08,150.5,-14.5"
+to = "41.2,157.01,-10.5"
+needs = "scarecrow"
+via = "hookshot"
+why = "play the Scarecrow's Song on the maze floor, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
+evidence = [
+    "game data: Pierre appears at 41.9, 157.0, -10.5 once the Scarecrow's Song sets Appear SCARECROW FIRE TEMPLE 01, and the Scarecrow Marker B 00 17503730889789491193 that the hookshot catches stands at his spot",
+    "both references: Ship enters Boulder Maze 4F from Boulder Maze Upper by ReachScarecrow (hookshot and the Scarecrow's Song); Archipelago gates the scarecrow chest and both scarecrow gold skulltulas on the same",
+]
+
+# From the ledge the hookshot catches the target on the rising floor,
+# which carries Link up into the Skulltula Ledge room.
+[[link]]
+from = "41.2,157.01,-10.5"
+to = "41.4,176.97,-18.1"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot the target on the rising floor (Fire Temple Hook Shot Target A 03 16005178873997678947), which carries Link up to the alcove at 177 m"
+evidence = [
+    "playtest 2026-11-29, round 2 on a slot: from Pierre's ledge Link hookshot the target, flew from 41.9, 157.0, -10.5 to 42.3, 166.2, -20.2, and the rising floor (Fire Temple Rise Floor A 02 230833259470483108) carried him to 42.2, 177.0, -20.2 in room 7",
+    "both references: Ship's Boulder Maze 4F leads on to the GS Climb 4F with no need",
+]
+
 # The cell's chest waits on its Goron's talk, which frees him; the talk
 # is his own, so no placement plays it and derive finds no setter.
 [[flag]]

@@ -3,6 +3,13 @@ room = 5
 name = "Lower Lizalfos Room"
 
 [[link]]
+to = 2
+needs = "(hookshot) and (scarecrow)"
+via = "hookshot"
+why = "hookshot to target 6350453570889535478 from 9.3 m, within its reach (10 m); Scarecrow Marker B 00 6350453570889535478: scarecrow"
+guess = true
+
+[[link]]
 to = 4
 needs = "always"
 via = "walk"

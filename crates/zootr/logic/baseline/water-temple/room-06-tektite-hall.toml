@@ -10,6 +10,13 @@ why = "drop 25.0 to 26.8 m into water"
 
 [[link]]
 to = 0
+needs = "(longshot) and (scarecrow)"
+via = "longshot"
+why = "longshot to target 2496641995633191992 from 12.9 to 19.3 m, within its reach (20 m); Scarecrow Marker B 00 2496641995633191992: scarecrow"
+guess = true
+
+[[link]]
+to = 0
 needs = "always"
 via = "swim"
 why = "swim 18305078603527261656"

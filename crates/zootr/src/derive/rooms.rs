@@ -451,6 +451,16 @@ pub fn derive(
                 (sources.entry((r, labels.part[snap.face])).or_default()).insert(None);
             }
         }
+        // A hookshot target that asks more than the hookshot (Pierre, who
+        // stands there once the Scarecrow's Song calls him) is paid on
+        // each pull to it.
+        let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
+        let paid: HashMap<u64, (u64, &Kind)> = (level.placed.iter())
+            .filter_map(|p| Some((p.hash?, kind_at(p)?)))
+            .filter(|(_, k)| k.sets == Sets::TargetHookshot)
+            .filter(|(_, k)| Some(k.uses.as_str()) != rooms::Via::Hookshot.tool())
+            .map(|(h, k)| (h, (h, k)))
+            .collect();
         let mut note = |a: usize,
                         b: usize,
                         via: rooms::Via,
@@ -469,6 +479,7 @@ pub fn derive(
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
                 s.on.extend(on(path.0, path.1));
+                s.on.extend(by.and_then(|h| paid.get(&h)).copied());
             }
         };
         for (from, arcs) in graph.arcs.iter().enumerate() {
@@ -577,10 +588,8 @@ pub fn derive(
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: within the hookshot's range, or the longshot's.
         let range = &limits().range;
-        let hooks = (level.placed.iter()).filter(|p| {
-            (kind_of.get(&murmur3(p.name.as_bytes())))
-                .is_some_and(|k| k.sets == Sets::TargetHookshot)
-        });
+        let hooks = (level.placed.iter())
+            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
         for p in hooks {
             for (hop, d) in graph.pulls(p.pose.at, range.longshot.value) {
                 let via = match d <= range.hookshot.value {
@@ -589,7 +598,11 @@ pub fn derive(
                 };
                 let path = (hop.leave, hop.land);
                 note(hop.from, hop.to, via, d, p.hash, path, 0.0);
-                crossings.extend(cross(hop.from, hop.to, path, via));
+                let target = p.hash.and_then(|h| paid.get(&h)).copied();
+                crossings.extend(cross(hop.from, hop.to, path, via).map(|mut c| {
+                    c.on.extend(target);
+                    c
+                }));
             }
         }
         // Gaps over floor the game data leaves out read as walks, each a
