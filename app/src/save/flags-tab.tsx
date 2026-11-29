@@ -8,8 +8,9 @@ import { useState } from "react";
 import type { FlagGroup, FlagRow, FlagsView, Info } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
+import { NativeSelect } from "@/components/native-select";
 import { SearchInput } from "@/components/search-input";
-import { divided, fieldClass } from "@/components/styles";
+import { divided } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { CheckboxField } from "@/components/toggle-field";
@@ -72,9 +73,9 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
         value={search}
         onChange={setSearch}
       />
-      <select
+      <NativeSelect
         aria-label="Type"
-        className={cn(fieldClass, "h-8 w-32 px-2")}
+        className="w-32"
         value={word ?? ""}
         onChange={(e) =>
           setPicked(options.find((o) => o.word === e.target.value)?.kinds ?? [])
@@ -86,7 +87,7 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
             {o.word}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       <CheckboxField
         label="Changed"
         checked={changed}
