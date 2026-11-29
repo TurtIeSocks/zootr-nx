@@ -120,3 +120,8 @@ export function tally(rows: Row[]): Partial<Record<CheckStatus, number>> {
   }
   return out;
 }
+
+/** Whether `age` (0 child, 1 adult) can get `row`'s check: true unless
+ * only the other age can. */
+export const forAge = (age: 0 | 1) => (row: Row) =>
+  row.age === null || row.age === (age === 0 ? "Child" : "Adult");

@@ -12,6 +12,7 @@ import {
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import type { Mode } from "@/map/follow";
+import { forAge } from "@/map/levels";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
 import { useFollow } from "@/map/use-follow";
@@ -48,7 +49,10 @@ export function MapPanel({
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
   const popping = useRequestState();
-  const rows = useMemo(() => all.filter(keeps(filter)), [all, filter]);
+  // The age picked leaves out the checks only the other age can get.
+  const age = follow.level.age;
+  const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
+  const rows = useMemo(() => aged.filter(keeps(filter)), [aged, filter]);
   return (
     <>
       <InlineError error={popping.error} className="px-3 pt-2" />
@@ -56,7 +60,7 @@ export function MapPanel({
         <MapView
           state={state}
           rows={rows}
-          all={all}
+          all={aged}
           doors={doors}
           level={follow.level}
           onLevel={follow.pick}

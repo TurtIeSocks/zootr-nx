@@ -31,9 +31,10 @@ export function FloorPicker({ state, level, onLevel }: PickerProps) {
   );
 }
 
-/** Child or adult: an area's map for that age. On the world or in a
- * dungeon, whose map is both ages', the age the next area opens at. An
- * age the area has no map for can't be picked. */
+/** Child or adult: an area's map for that age, and only the checks that
+ * age can get. On the world or in a dungeon, whose map is both ages', it
+ * also picks the age the next area opens at. An age the area has no map
+ * for can't be picked. */
 export function AgePicker({ state, level, onLevel }: PickerProps) {
   const area = areaOf(state, level);
   const has = (age: 0 | 1) =>

@@ -207,3 +207,21 @@ test("a place on the world map names itself in a tooltip", async () => {
   fireEvent.focus(screen.getByRole("button", { name: "Fake Field" }));
   expect((await screen.findByRole("tooltip")).textContent).toBe("Fake Field");
 });
+
+test("the age picked leaves out checks only the other age can get", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [row("4", "Fake Keep", "Deep", { age: "Adult" })],
+  });
+  render(<MapTab />);
+  fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const ages = within(screen.getByRole("group", { name: "Age" }));
+  fireEvent.click(ages.getByRole("button", { name: "Child" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Deep/ })).toBeNull(),
+  );
+  fireEvent.click(ages.getByRole("button", { name: "Adult" }));
+  await screen.findByRole("button", { name: /^Deep/ });
+});
