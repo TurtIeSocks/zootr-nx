@@ -88,6 +88,7 @@ mod logic;
 pub mod look;
 mod magic;
 mod map_copies;
+pub mod map;
 pub mod marks;
 mod masks;
 mod medallions;
