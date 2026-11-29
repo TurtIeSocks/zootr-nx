@@ -4,14 +4,17 @@
 //! same rooms (or parts of a room) by its `via`, or adds one; `needs =
 //! "never"` only removes. A `[[floor]]` gives floor no room had to its
 //! file's room. A flag with `at` replaces the derived flag of its hash.
+//! A `[[part]]` cuts the floor Link walks both ways from its spot out of
+//! its room (room parts spec, parts by hand): derive takes it for a room
+//! of its own, numbered by [`node`], and writes it as that part.
 
 use std::cell::Cell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use anyhow::{Result, bail, ensure};
 
 use crate::nav::graph::{Cross, Graph, Snap};
-use crate::rules::rooms::{Flag, FloorClaim, Point, Room, SpotLink, Via};
+use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via};
 
 use super::Segment;
 use super::label::Labels;
@@ -26,6 +29,23 @@ const ROUNDING: f32 = 0.05;
 fn floor_at(graph: &Graph, p: Point) -> Option<Snap> {
     let [x, y, z] = p.0;
     graph.nearest_floor([x, y + ROUNDING, z], BELOW + ROUNDING, |_| true)
+}
+
+/// Room `room`'s part `key` as derive numbers it: the room's number, with
+/// the key over it. Part `a` is the room's own number.
+pub(super) fn node(room: u32, key: Key) -> u32 {
+    room | u32::from(key.0) << 16
+}
+
+/// A node's room and part key.
+pub(super) fn split(node: u32) -> (u32, Key) {
+    (node & 0xFFFF, Key((node >> 16) as u16))
+}
+
+/// Room `room`, or the part of it `floor` (the node of the floor under a
+/// placement) is in.
+pub(super) fn in_part(room: u32, floor: Option<u32>) -> u32 {
+    floor.filter(|&n| split(n).0 == room).unwrap_or(room)
 }
 
 /// Whether a spot link costs nothing to take.
@@ -83,6 +103,7 @@ pub(super) struct Confirmed<'b> {
     links: Vec<Entry<'b, SpotLink>>,
     flags: Vec<Entry<'b, Flag>>,
     floors: Vec<Entry<'b, FloorClaim>>,
+    parts: Vec<Entry<'b, Part>>,
 }
 
 /// A spot link as one map has it: its two ends' (room, part), and the
@@ -129,6 +150,7 @@ impl<'b> Confirmed<'b> {
             links: vec![],
             flags: vec![],
             floors: vec![],
+            parts: vec![],
         };
         for r in rooms.iter().filter(|r| r.node == node) {
             let room = r.file.room;
@@ -136,6 +158,13 @@ impl<'b> Confirmed<'b> {
                 .extend(r.spots.link.iter().map(|l| Entry::of(room, l)));
             out.floors
                 .extend(r.spots.floor.iter().map(|f| Entry::of(room, f)));
+            for p in &r.spots.part {
+                ensure!(
+                    p.key != MAIN,
+                    "confirmed room {room}: part `a` is the rest of the room: name no part for it"
+                );
+                out.parts.push(Entry::of(room, p));
+            }
             for f in &r.spots.flag {
                 ensure!(
                     in_game(f.hash),
@@ -188,6 +217,39 @@ impl<'b> Confirmed<'b> {
         Ok(())
     }
 
+    /// Cuts each `[[part]]`'s walk floor out of its room: its faces take
+    /// the part's [`node`].
+    pub fn cut(&self, graph: &Graph, labels: &mut Labels) -> Result<()> {
+        let mut keys: HashMap<(u32, usize), Key> = HashMap::new();
+        for e in &self.parts {
+            let Some(snap) = floor_at(graph, e.it.at) else {
+                continue;
+            };
+            let r = labels.room[snap.face];
+            ensure!(
+                r == Some(e.room),
+                "confirmed room {}: part {} at {} is in room {r:?}, not this file's",
+                e.room,
+                e.it.key,
+                e.it.at
+            );
+            e.found.set(true);
+            keys.insert((e.room, labels.walk[snap.face]), e.it.key);
+        }
+        labels.room = cut(&labels.room, &labels.walk, &keys);
+        Ok(())
+    }
+
+    /// Each part's node, with its first entry's spot and why.
+    pub fn parts(&self) -> BTreeMap<u32, (Point, String)> {
+        let mut out = BTreeMap::new();
+        for e in &self.parts {
+            let why = format!("confirmed: {}", e.it.why);
+            out.entry(node(e.room, e.it.key)).or_insert((e.it.at, why));
+        }
+        out
+    }
+
     /// The spot links whose `from` stands on this map's floor, checked.
     pub fn locate<'c>(&'c self, graph: &Graph, labels: &Labels) -> Result<Here<'c, 'b>> {
         let mut here = Here {
@@ -205,11 +267,9 @@ impl<'b> Confirmed<'b> {
                 bail!("{}: `to` has no floor within {BELOW} m under it", e.what());
             };
             let (ra, rb) = (labels.room[from.face], labels.room[to.face]);
-            ensure!(
-                ra == Some(e.room),
-                "{}: `from` is in room {ra:?}, not this file's",
-                e.what()
-            );
+            let Some(na) = ra.filter(|&n| split(n).0 == e.room) else {
+                bail!("{}: `from` is in room {ra:?}, not this file's", e.what());
+            };
             let Some(rb) = rb else {
                 bail!(
                     "{}: `to` is in no room: claim its floor with a [[floor]]",
@@ -217,7 +277,7 @@ impl<'b> Confirmed<'b> {
                 );
             };
             let (pa, pb) = (labels.part[from.face], labels.part[to.face]);
-            let twice = match e.room == rb {
+            let twice = match na == rb {
                 true => {
                     ensure!(
                         pa != pb,
@@ -226,7 +286,7 @@ impl<'b> Confirmed<'b> {
                     );
                     here.parts.insert((pa, pb, l.via), i).is_some()
                 }
-                false => here.rooms.insert((e.room, rb, l.via), i).is_some(),
+                false => here.rooms.insert((na, rb, l.via), i).is_some(),
             };
             ensure!(
                 !twice,
@@ -238,7 +298,7 @@ impl<'b> Confirmed<'b> {
             if !never(l) {
                 here.links.push(Placed {
                     link: l,
-                    from: (e.room, pa),
+                    from: (na, pa),
                     to: (rb, pb),
                     at: (from.at, to.at),
                 });
@@ -254,7 +314,7 @@ impl<'b> Confirmed<'b> {
             let Some(snap) = floor_at(graph, at) else {
                 continue;
             };
-            let r = labels.room[snap.face];
+            let r = labels.room[snap.face].map(|n| split(n).0);
             ensure!(
                 r == Some(e.room),
                 "confirmed room {}: flag {} at {at} is in room {r:?}, not this file's",
@@ -326,6 +386,15 @@ impl<'b> Confirmed<'b> {
                 e.it.word()
             );
         }
+        for e in &self.parts {
+            ensure!(
+                e.found.get(),
+                "confirmed room {}: part {} at {} has no floor within {BELOW} m under it in any map",
+                e.room,
+                e.it.key,
+                e.it.at
+            );
+        }
         for e in &self.floors {
             ensure!(
                 e.found.get(),
@@ -336,6 +405,17 @@ impl<'b> Confirmed<'b> {
         }
         Ok(())
     }
+}
+
+/// Each face's node: a walk floor `keys` names takes its part's.
+fn cut(
+    room: &[Option<u32>],
+    walk: &[usize],
+    keys: &HashMap<(u32, usize), Key>,
+) -> Vec<Option<u32>> {
+    (room.iter().zip(walk))
+        .map(|(&r, w)| r.map(|r| keys.get(&(r, *w)).map_or(r, |&k| node(r, k))))
+        .collect()
 }
 
 #[cfg(test)]
@@ -358,6 +438,7 @@ mod tests {
         let labels = Labels {
             room: vec![Some(1), Some(1), Some(2), Some(2), None],
             part: vec![0, 1, 2, 2, 3],
+            walk: vec![0, 1, 2, 2, 3],
         };
         (m, labels)
     }
@@ -375,6 +456,7 @@ mod tests {
             link: std::mem::take(&mut file.spot_link),
             flag,
             floor: std::mem::take(&mut file.floor),
+            part: std::mem::take(&mut file.part),
         };
         Room {
             node: "FakeTemple".into(),
@@ -382,6 +464,33 @@ mod tests {
             live: false,
             spots,
         }
+    }
+
+    /// Parts by hand: a confirmed part's walk floor leaves its room for
+    /// the part's node, and each spot's part is found.
+    #[test]
+    fn a_confirmed_part_cuts_its_walk_floor_from_the_room() {
+        let keys = HashMap::from([((1, 1), Key(1))]);
+        let cut = cut(&[Some(1), Some(1), Some(2), None], &[0, 1, 2, 3], &keys);
+        assert_eq!(cut, [Some(1), Some(node(1, Key(1))), Some(2), None]);
+        assert_eq!(split(node(17, Key(2))), (17, Key(2)));
+        assert_eq!(in_part(1, cut[1]), node(1, Key(1)));
+        assert_eq!(in_part(2, cut[1]), 2, "another room's part");
+
+        let (m, mut labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let rooms = [room(
+            1,
+            "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n",
+        )];
+        let confirmed = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        confirmed.cut(&g, &mut labels).unwrap();
+        assert_eq!(labels.room[..2], [Some(1), Some(node(1, Key(1)))]);
+        confirmed.finish().unwrap();
+        assert_eq!(
+            confirmed.parts().keys().collect::<Vec<_>>(),
+            [&node(1, Key(1))]
+        );
     }
 
     fn link(from: &str, to: &str, needs: &str, via: &str) -> String {

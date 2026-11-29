@@ -26,7 +26,44 @@ pub use spots::{FloorClaim, Part, Point, SpotLink, Spots};
 
 /// The part of a room a file means when it names none: its largest
 /// (room parts spec).
-pub const MAIN: char = 'a';
+pub const MAIN: Key = Key(0);
+
+/// A part's key, by area, largest first: `a` to `z`, then `aa`, `ab` on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Key(pub u16);
+
+impl std::fmt::Display for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (mut n, mut out) = (usize::from(self.0) + 1, vec![]);
+        while n > 0 {
+            n -= 1;
+            out.push(b'a' + (n % 26) as u8);
+            n /= 26;
+        }
+        out.reverse();
+        f.write_str(std::str::from_utf8(&out).map_err(|_| std::fmt::Error)?)
+    }
+}
+
+impl std::str::FromStr for Key {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        if s.is_empty() || !s.bytes().all(|b| b.is_ascii_lowercase()) {
+            bail!("`{s}` is no part key (a, b, ..., z, aa, ab)");
+        }
+        let n = (s.bytes()).fold(0usize, |n, b| n * 26 + usize::from(b - b'a') + 1);
+        Ok(Key(u16::try_from(n - 1)?))
+    }
+}
+
+impl<'de> Deserialize<'de> for Key {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        String::deserialize(d)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
+}
 
 /// Every room file under `logic/`, by its path there. `build.rs` lists them.
 pub(crate) const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/room_files.rs"));
@@ -57,7 +94,7 @@ pub struct RoomFile {
 
 impl RoomFile {
     /// The keys of its parts: [`MAIN`] alone for a room of one part.
-    pub fn parts(&self) -> BTreeSet<char> {
+    pub fn parts(&self) -> BTreeSet<Key> {
         std::iter::once(MAIN)
             .chain(self.part.iter().map(|p| p.key))
             .collect()
@@ -125,12 +162,12 @@ impl Via {
 }
 
 /// One part of this room to a part of another, or of this one.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Link {
     /// The part of this room it leaves from.
-    pub from: char,
+    pub from: Key,
     pub to: u32,
-    pub to_part: char,
+    pub to_part: Key,
     pub needs: String,
     pub via: Via,
     pub why: String,
@@ -157,7 +194,7 @@ pub struct Check {
     #[serde(rename = "quest-gate-ok")]
     pub quest_gate_ok: Option<String>,
     /// The part of the room it stands in, when not [`MAIN`].
-    pub part: Option<char>,
+    pub part: Option<Key>,
     /// Laid over the baseline from a confirmed file.
     #[serde(skip)]
     pub confirmed: bool,
@@ -181,7 +218,7 @@ pub struct Flag {
     /// checks the spot and writes the flag into the baseline.
     pub at: Option<Point>,
     /// The part of the room it's set in, when not [`MAIN`].
-    pub part: Option<char>,
+    pub part: Option<Key>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
 }
@@ -233,7 +270,7 @@ pub struct Spot {
     #[expect(dead_code, reason = "for people: logic keys a spot by its hash")]
     pub name: String,
     /// The part of the room it's in, when not [`MAIN`].
-    pub part: Option<char>,
+    pub part: Option<Key>,
     #[serde(default)]
     pub evidence: Vec<String>,
 }
@@ -245,12 +282,12 @@ pub fn spot(map: &str, spot: &str) -> u32 {
 }
 
 /// A part named by an entry, or [`MAIN`].
-pub fn part_of(part: Option<char>) -> char {
+pub fn part_of(part: Option<Key>) -> Key {
     part.unwrap_or(MAIN)
 }
 
 /// A room and part as a file writes it: `12`, or `12b` past the main part.
-pub fn room_part(room: u32, part: char) -> String {
+pub fn room_part(room: u32, part: Key) -> String {
     match part {
         MAIN => room.to_string(),
         p => format!("{room}{p}"),
@@ -269,6 +306,14 @@ pub(super) trait Entry {
     /// What it keeps of the baseline entry it replaces: the parts the
     /// confirmed entry left unnamed.
     fn adopt(&mut self, _base: &Self) {}
+    /// A copy, for an entry that replaces each of several baseline
+    /// entries: a confirmed room link over each part's link to that room.
+    fn copy(&self) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
     /// A confirmed entry with no evidence: a guess where it can be one.
     fn unproven(&mut self) -> Result<()> {
         bail!("confirmed {} has no evidence", self.key())
@@ -302,6 +347,9 @@ impl Entry for Link {
     }
     fn adopt(&mut self, base: &Self) {
         (self.from, self.to_part) = (base.from, base.to_part);
+    }
+    fn copy(&self) -> Option<Self> {
+        Some(self.clone())
     }
 }
 

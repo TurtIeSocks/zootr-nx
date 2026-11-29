@@ -12,7 +12,7 @@ use crate::rules::rooms::{MAIN, Room, part_of, spot};
 use crate::world;
 
 /// A room and one of its parts.
-pub(super) type Part = (u32, char);
+pub(super) type Part = (u32, crate::rules::rooms::Key);
 
 /// Each live dungeon's room parts, by its node.
 #[derive(Default)]

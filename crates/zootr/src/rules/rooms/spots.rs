@@ -34,14 +34,17 @@ pub(super) struct RawFile {
     part: Vec<Part>,
 }
 
-/// One part of a room past its main one (room parts spec): floor Link
-/// walks both ways, holding the spot `at`.
+/// One part of a room past its main one (room parts spec, parts by
+/// hand): the floor Link walks both ways from `at`. A confirmed file
+/// names it; derive writes it into the baseline.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
-    pub key: char,
+    pub key: super::Key,
     pub at: Point,
     pub why: String,
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 /// A link's `to` as written: a room, or text parsed after (a spot, a
@@ -58,7 +61,7 @@ enum To {
 enum End {
     Spot(Point),
     /// A room (this one when `None`) and part.
-    Part(Option<u32>, char),
+    Part(Option<u32>, super::Key),
 }
 
 impl std::str::FromStr for End {
@@ -69,11 +72,9 @@ impl std::str::FromStr for End {
             return Ok(End::Spot(s.parse()?));
         }
         let digits = s.trim_end_matches(|c: char| c.is_ascii_lowercase());
-        let part = &s[digits.len()..];
-        let mut letters = part.chars();
-        let (Some(key), None) = (letters.next(), letters.next()) else {
-            bail!("`{s}` is no spot (x,y,z), part (b) or room and part (12b)");
-        };
+        let key = (s[digits.len()..].parse::<super::Key>()).with_context(|| {
+            format!("`{s}` is no spot (x,y,z), part (b) or room and part (12b)")
+        })?;
         let room = match digits {
             "" => None,
             n => Some(
@@ -247,4 +248,6 @@ pub struct Spots {
     /// Flags with `at`.
     pub flag: Vec<Flag>,
     pub floor: Vec<FloorClaim>,
+    /// The parts a confirmed file cuts its room into.
+    pub part: Vec<Part>,
 }

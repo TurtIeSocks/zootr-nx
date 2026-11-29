@@ -2,15 +2,41 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
+use std::sync::LazyLock;
 
 use crate::rules::kinds::Kind;
 use crate::rules::quote;
 use crate::rules::rooms::{self, Flag};
 use crate::sweep::spot::slug;
 
+use super::Jump;
+use super::confirmed::split;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
-use super::{Jump, NAMES};
+
+/// Each dungeon's room names, by its folder and room number.
+static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
+    let text = include_str!("../../../logic/room-names.toml");
+    let raw: BTreeMap<String, BTreeMap<String, String>> =
+        toml::from_str(text).expect("logic/room-names.toml");
+    (raw.into_iter())
+        .map(|(d, rooms)| {
+            let rooms = rooms
+                .into_iter()
+                .map(|(n, name)| (n.parse().expect("a room number"), name));
+            (d, rooms.collect())
+        })
+        .collect()
+});
+
+/// Room `room`'s name in the dungeon whose folder is `folder`.
+pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
+    NAMES.get(folder)?.get(&room).map(String::as_str)
+}
+
+/// The file in `logic/` the names come from, for the built-in files test.
+#[cfg(test)]
+pub(crate) const NAMES_FILE: &str = "room-names.toml";
 
 /// A check as a room file writes it.
 pub(super) struct CheckOut {
@@ -38,6 +64,8 @@ pub(super) struct Traced<'k> {
     pub checks: BTreeMap<u32, Vec<CheckOut>>,
     /// Each room's exits and arrival spots, by key, with their names.
     pub spots: BTreeMap<(u32, &'static str), BTreeMap<u32, String>>,
+    /// Each confirmed part's node, with its spot and why.
+    pub parts: BTreeMap<u32, (rooms::Point, String)>,
 }
 
 /// The room files of `numbered` rooms under `baseline/{folder}/`, by path,
@@ -71,82 +99,109 @@ pub(super) fn room_files(
                 out += "guess = true\n";
             }
         };
-        let from_here = (room, 0, rooms::Via::Walk)..=(room, u32::MAX, rooms::Via::Event);
-        for (&(_, to, via), s) in traced.seen.range(from_here) {
-            if matches!(via, rooms::Via::Jump | rooms::Via::Hover) && s.puzzle.is_none() {
-                let (from, width, at) = (room, s.least, s.at);
-                jumps.push(Jump {
-                    via,
-                    from,
-                    to,
-                    width,
-                    at,
-                });
-            }
-            let (needs, why, guess) = link(via, (room, to), s, &traced);
+        let mut nodes = vec![room];
+        for (&n, (at, why)) in traced.parts.iter().filter(|(n, _)| split(**n).0 == room) {
+            let key = quote(&split(n).1.to_string());
             let fields = [
-                ("to", to.to_string()),
-                ("needs", quote(&needs)),
-                ("via", quote(via.word())),
-                ("why", quote(&why)),
+                ("key", key),
+                ("at", quote(&at.to_string())),
+                ("why", quote(why)),
             ];
-            entry("link", &fields, guess);
+            entry("part", &fields, false);
+            nodes.push(n);
         }
-        let mut here = traced.checks.remove(&room).unwrap_or_default();
-        here.sort_by_key(|c| c.hash);
-        let unnamed = here.iter().filter(|c| c.name.is_none()).count();
-        let mut nth = 0;
-        for c in here {
-            let name = c.name.unwrap_or_else(|| {
-                nth += 1;
-                match unnamed {
-                    1 => format!("{words} Gold Skulltula"),
-                    _ => format!("{words} Gold Skulltula {nth}"),
+        for node in nodes {
+            // Part `a` names no part.
+            let part = |n: u32| Some(split(n).1).filter(|&k| k != rooms::MAIN);
+            let in_part = |fields: &mut Vec<(&str, String)>| {
+                fields.extend(part(node).map(|k| ("part", quote(&k.to_string()))));
+            };
+            let from_here = (node, 0, rooms::Via::Walk)..=(node, u32::MAX, rooms::Via::Event);
+            for (&(_, to, via), s) in traced.seen.range(from_here) {
+                if matches!(via, rooms::Via::Jump | rooms::Via::Hover) && s.puzzle.is_none() {
+                    let (from, to, width, at) = (room, split(to).0, s.least, s.at);
+                    jumps.push(Jump {
+                        via,
+                        from,
+                        to,
+                        width,
+                        at,
+                    });
                 }
-            });
-            let fields = [
-                ("hash", c.hash.to_string()),
-                ("name", quote(&name)),
-                ("needs", quote(&c.needs)),
-                ("why", quote(&c.why)),
-            ];
-            entry("check", &fields, c.guess);
-        }
-        let mut set_here: Vec<&(Lock, Vec<&Kind>)> = (traced.flags.values())
-            .filter(|(l, _)| l.room == Some(room) && !placed.contains_key(&l.hash()))
-            .collect();
-        set_here.sort_by_key(|(l, _)| l.hash());
-        for (lock, kinds) in set_here {
-            let (needs, why, guess) = flag_rule(lock, kinds);
-            let fields = [
-                ("hash", format!("0x{:08x}", lock.hash())),
-                ("name", quote(&crate::derive::words(&lock.name))),
-                ("needs", quote(&needs)),
-                ("why", quote(&why)),
-            ];
-            entry("flag", &fields, guess);
-        }
-        let mut confirmed_here: Vec<&Flag> = (placed.values())
-            .filter(|(r, _)| *r == room)
-            .map(|(_, f)| *f)
-            .collect();
-        confirmed_here.sort_by_key(|f| f.hash);
-        for f in confirmed_here {
-            let fields = [
-                ("hash", format!("0x{:08x}", f.hash)),
-                ("name", quote(&f.name)),
-                ("needs", quote(&f.needs)),
-                ("why", quote(&format!("confirmed: {}", f.why))),
-            ];
-            entry("flag", &fields, f.guess);
-        }
-        for table in ["exit", "arrival"] {
-            for (hash, name) in traced.spots.get(&(room, table)).into_iter().flatten() {
-                entry(
-                    table,
-                    &[("hash", format!("0x{hash:08x}")), ("name", quote(name))],
-                    false,
-                );
+                let (needs, why, guess) = link(via, (node, to), s, &traced);
+                let to_text = match (split(to), part(to)) {
+                    ((r, _), None) => r.to_string(),
+                    ((r, _), Some(k)) if r == room => quote(&k.to_string()),
+                    ((r, _), Some(k)) => quote(&format!("{r}{k}")),
+                };
+                let mut fields: Vec<(&str, String)> = (part(node)
+                    .map(|k| ("from", quote(&k.to_string()))))
+                .into_iter()
+                .collect();
+                fields.extend([
+                    ("to", to_text),
+                    ("needs", quote(&needs)),
+                    ("via", quote(via.word())),
+                    ("why", quote(&why)),
+                ]);
+                entry("link", &fields, guess);
+            }
+            let mut here = traced.checks.remove(&node).unwrap_or_default();
+            here.sort_by_key(|c| c.hash);
+            let unnamed = here.iter().filter(|c| c.name.is_none()).count();
+            let mut nth = 0;
+            for c in here {
+                let name = c.name.unwrap_or_else(|| {
+                    nth += 1;
+                    match unnamed {
+                        1 => format!("{words} Gold Skulltula"),
+                        _ => format!("{words} Gold Skulltula {nth}"),
+                    }
+                });
+                let mut fields = vec![
+                    ("hash", c.hash.to_string()),
+                    ("name", quote(&name)),
+                    ("needs", quote(&c.needs)),
+                    ("why", quote(&c.why)),
+                ];
+                in_part(&mut fields);
+                entry("check", &fields, c.guess);
+            }
+            let mut set_here: Vec<&(Lock, Vec<&Kind>)> = (traced.flags.values())
+                .filter(|(l, _)| l.room == Some(node) && !placed.contains_key(&l.hash()))
+                .collect();
+            set_here.sort_by_key(|(l, _)| l.hash());
+            for (lock, kinds) in set_here {
+                let (needs, why, guess) = flag_rule(lock, kinds);
+                let mut fields = vec![
+                    ("hash", format!("0x{:08x}", lock.hash())),
+                    ("name", quote(&crate::derive::words(&lock.name))),
+                    ("needs", quote(&needs)),
+                    ("why", quote(&why)),
+                ];
+                in_part(&mut fields);
+                entry("flag", &fields, guess);
+            }
+            let mut confirmed_here: Vec<&Flag> = (placed.values())
+                .filter(|(r, _)| *r == node)
+                .map(|(_, f)| *f)
+                .collect();
+            confirmed_here.sort_by_key(|f| f.hash);
+            for f in confirmed_here {
+                let fields = [
+                    ("hash", format!("0x{:08x}", f.hash)),
+                    ("name", quote(&f.name)),
+                    ("needs", quote(&f.needs)),
+                    ("why", quote(&format!("confirmed: {}", f.why))),
+                ];
+                entry("flag", &fields, f.guess);
+            }
+            for table in ["exit", "arrival"] {
+                for (hash, name) in traced.spots.get(&(node, table)).into_iter().flatten() {
+                    let mut fields = vec![("hash", format!("0x{hash:08x}")), ("name", quote(name))];
+                    in_part(&mut fields);
+                    entry(table, &fields, false);
+                }
             }
         }
         files.push((format!("baseline/{folder}/{file}"), out));

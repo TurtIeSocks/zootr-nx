@@ -6,7 +6,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
-use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
@@ -40,34 +39,13 @@ use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{REACH_MAX, Reach, loose_reach, skulltula_reach, switch_reach};
+#[cfg(test)]
+pub(crate) use render::NAMES_FILE;
+pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
-
-/// Each dungeon's room names, by its folder and room number.
-static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
-    let text = include_str!("../../logic/room-names.toml");
-    let raw: BTreeMap<String, BTreeMap<String, String>> =
-        toml::from_str(text).expect("logic/room-names.toml");
-    (raw.into_iter())
-        .map(|(d, rooms)| {
-            let rooms = rooms
-                .into_iter()
-                .map(|(n, name)| (n.parse().expect("a room number"), name));
-            (d, rooms.collect())
-        })
-        .collect()
-});
-
-/// Room `room`'s name in the dungeon whose folder is `folder`.
-pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
-    NAMES.get(folder)?.get(&room).map(String::as_str)
-}
-
-/// The file in `logic/` the names come from, for the built-in files test.
-#[cfg(test)]
-pub(crate) const NAMES_FILE: &str = "room-names.toml";
 
 /// How far from the floor an exit's trigger box may sit and still take
 /// its room, in metres.
@@ -246,15 +224,20 @@ pub fn derive(
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
         let mut labels = floor.labels(&graph);
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
+        confirmed.cut(&graph, &mut labels)?;
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
         faces += room.len();
         unplaced += room.iter().filter(|l| l.is_none()).count();
-        floored.extend(room.iter().flatten().copied());
+        floored.extend(room.iter().flatten().map(|&n| confirmed::split(n).0));
+        // A placement's room, or the confirmed part of it the floor under it is in.
+        let floor_at = |p: &Placement| room[graph.locate(p.pose.at)?.face];
         let room_at = |p: &Placement| {
-            let hash = p.hash?;
-            (rooms_of.get(&hash).copied()).or_else(|| room[graph.locate(p.pose.at)?.face])
+            let floor = floor_at(p);
+            (rooms_of.get(&p.hash?))
+                .map(|&r| confirmed::in_part(r, floor))
+                .or(floor)
         };
         // A placement off the floor (an exit's trigger box) takes the room
         // of the nearest floor within `near` of it.
@@ -736,7 +719,8 @@ pub fn derive(
             // A holder whose placement names no room (the Forest Temple's
             // Boss Key chest) takes the nearest floor's, as a guess.
             let unnamed = check.room.is_none();
-            let Some(mut r) = check.room.or_else(|| room_within(holder, HOLDER_NEAR)) else {
+            let in_game = check.room.map(|r| confirmed::in_part(r, floor_at(holder)));
+            let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {
                 roomless.push(check.hash);
                 continue;
             };
@@ -872,6 +856,7 @@ pub fn derive(
         &mut warnings,
     );
     let placed = confirmed.flags();
+    traced.parts = confirmed.parts();
     let (files, jumps) = room_files(&folder(dungeon.node.get()), &numbered, traced, &placed);
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {

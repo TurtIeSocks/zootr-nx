@@ -46,34 +46,38 @@ pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
 }
 
 /// Each confirmed entry in place of the baseline entry with its key, or
-/// the one baseline entry its key names loosely: a confirmed link that
-/// names no part takes the part its baseline link leaves from.
+/// of every baseline entry its key names loosely: a confirmed room link
+/// that names no part stands for the room's every link to that room by
+/// that way, whatever part each leaves from (room parts spec: confirmed
+/// names parts by spot).
 pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> Result<()> {
     unique(&confirmed)?;
     for mut c in confirmed {
         c.settle()?;
         let key = c.key();
-        let slot = match base.iter().position(|b| b.key() == key) {
-            Some(i) => i,
-            None => {
-                let loose: Vec<usize> = (base.iter().enumerate())
-                    .filter(|(_, b)| {
-                        c.loose().as_ref() == Some(&key) && b.loose() == Some(key.clone())
-                    })
-                    .map(|(i, _)| i)
-                    .collect();
-                match loose[..] {
-                    [i] => i,
-                    [] => bail!("confirmed {key} has no baseline entry"),
-                    _ => bail!(
-                        "confirmed {key} matches {} baseline links: name its spots",
-                        loose.len()
-                    ),
-                }
-            }
+        let slots: Vec<usize> = match c.loose().as_ref() == Some(&key) {
+            true => (base.iter().enumerate())
+                .filter(|(_, b)| b.loose().as_ref() == Some(&key))
+                .map(|(i, _)| i)
+                .collect(),
+            false => base
+                .iter()
+                .position(|b| b.key() == key)
+                .into_iter()
+                .collect(),
         };
-        c.adopt(&base[slot]);
-        base[slot] = c;
+        let Some((&last, rest)) = slots.split_last() else {
+            bail!("confirmed {key} has no baseline entry");
+        };
+        for &i in rest {
+            let mut copy = c
+                .copy()
+                .context("one confirmed entry for two baseline entries")?;
+            copy.adopt(&base[i]);
+            base[i] = copy;
+        }
+        c.adopt(&base[last]);
+        base[last] = c;
     }
     Ok(())
 }
@@ -276,6 +280,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                 spots.flag.push(f);
             }
             spots.floor.append(&mut file.floor);
+            for p in &file.part {
+                ensure!(
+                    !p.evidence.is_empty(),
+                    "confirmed part {} has no evidence",
+                    p.key
+                );
+            }
+            spots.part.append(&mut file.part);
             overlay(&mut base.link, file.link)?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
@@ -305,6 +317,22 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
 
 #[cfg(test)]
 mod tests {
+    /// A part key, as a file writes it.
+    fn k(s: &str) -> super::super::Key {
+        s.parse().unwrap()
+    }
+
+    /// Past `z`, part keys run on as two letters: `aa`, `ab`.
+    #[test]
+    fn a_part_key_runs_past_z() {
+        let keys: Vec<String> = [0, 1, 25, 26, 27, 81, 701, 702]
+            .map(|n| super::super::Key(n).to_string())
+            .into();
+        assert_eq!(keys, ["a", "b", "z", "aa", "ab", "cd", "zz", "aaa"]);
+        assert!(keys.iter().all(|s| k(s).to_string() == *s));
+        assert!("B".parse::<super::super::Key>().is_err());
+    }
+
     use super::*;
     use crate::known::map;
     use crate::rules::rooms::{Point, Via, folder};
@@ -403,12 +431,19 @@ mod tests {
     fn links_and_checks_name_parts() {
         let rooms = load(&[(&at("baseline"), PARTS)]).unwrap();
         let file = &rooms[0].file;
-        assert_eq!(file.parts(), BTreeSet::from([MAIN, 'b']));
+        assert_eq!(file.parts(), BTreeSet::from([MAIN, k("b")]));
         let ends: Vec<_> = (file.link.iter())
             .map(|l| (l.from, l.to, l.to_part))
             .collect();
-        assert_eq!(ends, [('a', 4, 'b'), ('b', 4, 'a'), ('b', 0, 'c')]);
-        assert_eq!(file.check[0].part, Some('b'));
+        assert_eq!(
+            ends,
+            [
+                (k("a"), 4, k("b")),
+                (k("b"), 4, k("a")),
+                (k("b"), 0, k("c"))
+            ]
+        );
+        assert_eq!(file.check[0].part, Some(k("b")));
         assert_eq!(file.link[2].key(), "link from b to 0c by Walk");
     }
 
@@ -441,7 +476,20 @@ mod tests {
         let out = &rooms[0].file.link[2];
         assert_eq!(
             (out.from, out.to_part, out.needs.as_str()),
-            ('b', 'c', "longshot")
+            (k("b"), k("c"), "longshot")
+        );
+        // With a second part's walk to room 0, it stands for both.
+        let two = format!(
+            "{PARTS}\n[[link]]\nto = 0\nneeds = \"always\"\nvia = \"walk\"\nwhy = \"out the main door\"\n"
+        );
+        let rooms = load(&[(&base, &two), (&conf, confirmed)]).unwrap();
+        let outs: Vec<_> = (rooms[0].file.link.iter())
+            .filter(|l| l.to == 0)
+            .map(|l| (l.from, l.to_part, l.needs.as_str()))
+            .collect();
+        assert_eq!(
+            outs,
+            [(k("b"), k("c"), "longshot"), (k("a"), k("a"), "longshot")]
         );
     }
 
