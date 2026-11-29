@@ -389,6 +389,7 @@ pub const MASK_VALUE: &Name = &n!(0x4c1bb4bea6f36a36);
 pub const MATERIAL_COLLECTION: &Name = &n!(0x76da3024da68471c);
 pub const MATERIAL_NAME_LIST: &Name = &n!(0x23290d94726bd46b);
 pub const MATERIAL_PRESET_COLLECTION: &Name = &n!(0x974d969470c6f02f);
+pub const MAX_NUM: &Name = &n!(0xfaef380a05d81ed7);
 pub const MAX_NUM_GAME_DATA: &Name = &n!(0x29a7491c221ebabd);
 pub const MEDAL_BASE_MT_ITEM_MEDAL_FOREST: &Name = &n!(0xf58b7dceb9f2e749);
 pub const MESSAGE_ID: &Name = &n!(0xecbc593771cca929);

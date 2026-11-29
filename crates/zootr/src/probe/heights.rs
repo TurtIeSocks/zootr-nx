@@ -29,7 +29,9 @@ const SAME: f32 = 1e-4;
 
 /// Every holder the build can show, with the actor whose `ActorInfo` box
 /// stands in when its model has no readable vertices.
-fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
+fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
+    // The rows a seed adds for the Kokiri Wallet, which shows like any item.
+    crate::starter_bags::wallet_rows(tables)?;
     let checks = crate::checks::all(romfs)?;
     let slots = crate::shops::slots(romfs)?;
     let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
@@ -80,7 +82,11 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
         let (pack, row) = match (medallions::medallion(item), progressive::worn(item)) {
             (Some(_), _) => (ActorPack::load(romfs, item)?, item.clone()),
             (None, Some(worn)) => (ActorPack::load(romfs, worn)?, worn.to_string()),
-            (None, None) => (ActorPack::load(romfs, item)?, item.clone()),
+            // The seed builds the Kokiri Wallet's pack.
+            (None, None) => match crate::starter_bags::wallet_pack(romfs, item)? {
+                Some(pack) => (pack, item.clone()),
+                None => (ActorPack::load(romfs, item)?, item.clone()),
+            },
         };
         // On each template: as its own archives play (the key an item
         // placed as its own actor shares), and as a stand-in plays the spin
@@ -115,8 +121,8 @@ fn universe(romfs: &Romfs, tables: &Tables) -> Result<BTreeMap<Shown, String>> {
 /// Prints `heights/table.rs`: each shown model's hull and each pose's
 /// frames. What it couldn't read goes to stderr.
 pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
-    let tables = Tables::load(romfs)?;
-    let shown = universe(romfs, &tables)?;
+    let mut tables = Tables::load(romfs)?;
+    let shown = universe(romfs, &mut tables)?;
     // Each model to read, by the file it reads: a song's medallion is the
     // host's mesh.
     let host = {
@@ -534,8 +540,8 @@ mod tests {
     #[test]
     fn every_holder_a_seed_can_show_finds_its_rows() {
         let Some(romfs) = dev_dump() else { return };
-        let tables = Tables::load(&romfs).unwrap();
-        let lacking: Vec<String> = (universe(&romfs, &tables).unwrap().into_iter())
+        let mut tables = Tables::load(&romfs).unwrap();
+        let lacking: Vec<String> = (universe(&romfs, &mut tables).unwrap().into_iter())
             .filter(|(s, _)| !matches!(heights::rows(s), (Some(k), true) if k != Kind::Missing))
             .map(|(s, row)| format!("{row}: {s:?} {:?}", heights::rows(&s)))
             .collect();

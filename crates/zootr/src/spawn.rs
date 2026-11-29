@@ -23,7 +23,7 @@ pub const ADULT_START: (&Name, &Name) = (map::MARKET_ADULT, flag::LIGHT_PRELUDE)
 /// The map a new file boots into.
 const FIRST: &Name = map::KOKIRI_FOREST_CHILD;
 /// The swap's trade of each age's weapon and shield.
-const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
+pub(crate) const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 
 /// `params`' `key` when it's a plain string, not an argument.
 fn text<'a>(params: &'a Params, key: &str) -> Option<&'a str> {
@@ -65,7 +65,7 @@ pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
 }
 
 /// `flow`'s first `action` whose `key` reads `value`, as a copy.
-fn event<'a>(
+pub(crate) fn event<'a>(
     flow: &'a Flowchart,
     action: &Name,
     (key, value): (&Name, &str),

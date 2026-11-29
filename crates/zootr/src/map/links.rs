@@ -1,6 +1,7 @@
 //! The ways from one map into another, where they stand, so an area's
 //! map can offer its neighbours.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
@@ -9,6 +10,8 @@ use serde::Serialize;
 
 use super::art::drawn;
 use super::pins::Floors;
+use super::regions::Regions;
+use crate::warp::Placement;
 
 /// How near two trigger boxes of one way out stand to be one entrance,
 /// in m: a wide entrance is several boxes side by side.
@@ -25,27 +28,56 @@ pub struct Link {
     pub at: [f32; 3],
     /// Its floor's label, in a map with floors.
     pub floor: Option<String>,
+    /// Where a map holds several areas (the field holds the ranch and the
+    /// lake): the area it stands in, and the one it leads to.
+    pub area: Option<String>,
+    pub to_area: Option<String>,
 }
 
-/// Every way out of a map into another, an entrance's boxes once. In a
+/// Every way out of a map into another, an entrance's boxes once, then
+/// where one area opens into another on a map holding several. In a
 /// map with `floors` (a dungeon's), each takes its floor from the height
 /// Link arrives at by the way back in, since a trigger box stands above
-/// the floor, else from its own.
-pub fn links(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Link>> {
-    let mut boxes: BTreeMap<(String, String), Vec<[f32; 3]>> = BTreeMap::new();
+/// the floor, else from its own. Where `regions` splits a map, a way
+/// takes the area it stands in and the area it lands in.
+pub fn links(
+    romfs: &Romfs,
+    floors: &HashMap<String, Floors>,
+    regions: &HashMap<String, Regions>,
+) -> Result<Vec<Link>> {
+    let mut boxes: BTreeMap<(String, String, Option<String>), Vec<[f32; 3]>> = BTreeMap::new();
     // The start position each way in lands on, by (map, the map it's from).
     let mut starts: HashMap<(String, String), String> = HashMap::new();
+    let mut placed: HashMap<String, Vec<Placement>> = HashMap::new();
     for (exit, at) in crate::world::placed_exits(romfs)? {
         let (map, to) = (drawn(&exit.from), drawn(&exit.to));
-        if map != to {
-            boxes.entry((map.into(), to.into())).or_default().push(at);
-            if exit.to_start != crate::world::NO_START_POS {
-                starts.insert((to.into(), map.into()), exit.to_start);
+        if map == to {
+            continue;
+        }
+        let lands = match regions.get(to) {
+            Some(r) => {
+                let here = match placed.entry(to.to_owned()) {
+                    Entry::Occupied(e) => e.into_mut(),
+                    Entry::Vacant(e) => e.insert(crate::warp::placements_in(romfs, to)?),
+                };
+                (here.iter())
+                    .find(|p| p.label.as_deref() == Some(&exit.to_start))
+                    .and_then(|p| r.at(p.pose.at))
+                    .or(r.main())
+                    .map(str::to_owned)
             }
+            None => None,
+        };
+        boxes
+            .entry((map.into(), to.into(), lands))
+            .or_default()
+            .push(at);
+        if exit.to_start != crate::world::NO_START_POS {
+            starts.insert((to.into(), map.into()), exit.to_start);
         }
     }
     let mut out = Vec::new();
-    for ((map, to), at) in boxes {
+    for ((map, to, to_area), at) in boxes {
         let floor = |y: f32| -> Result<Option<String>> {
             let Some(f) = floors.get(&map) else {
                 return Ok(None);
@@ -61,11 +93,23 @@ pub fn links(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Link
         for at in entrances(&at) {
             out.push(Link {
                 floor: floor(at[1])?,
+                area: regions.get(&map).and_then(|r| r.at(at)).map(str::to_owned),
+                to_area: to_area.clone(),
                 map: map.clone(),
                 to: to.clone(),
                 at,
             });
         }
+    }
+    for (map, r) in regions {
+        out.extend(r.crossings.iter().map(|c| Link {
+            map: map.clone(),
+            to: map.clone(),
+            at: c.at,
+            floor: None,
+            area: Some(c.from.clone()),
+            to_area: Some(c.to.clone()),
+        }));
     }
     Ok(out)
 }
@@ -107,6 +151,44 @@ mod tests {
     }
 
     #[test]
+    fn ways_into_the_field_land_in_its_areas_and_its_areas_meet() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let floors = super::super::pins::floors(&romfs, game).unwrap();
+        let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
+        use crate::known::map;
+        let lands = |from: &str, to: &str| -> Vec<&str> {
+            (links.iter())
+                .filter(|l| l.map == from && l.to == to)
+                .filter_map(|l| l.to_area.as_deref())
+                .collect()
+        };
+        let field = &**map::HYRULE_FIELD_CHILD;
+        for from in [
+            map::KOKIRI_FOREST_CHILD,
+            map::KAKARIKO_VILLAGE_CHILD,
+            map::MARKET_CHILD,
+            map::ZORA_RIVER_CHILD,
+        ] {
+            assert_eq!(lands(from, field), ["HyruleField"], "{from}");
+        }
+        assert_eq!(lands(map::ZORA_DOMAIN_CHILD, field), ["LakeHylia"]);
+        let meet = |from: &str, to: &str| {
+            (links.iter()).any(|l| {
+                l.map == field
+                    && l.to == field
+                    && l.area.as_deref() == Some(from)
+                    && l.to_area.as_deref() == Some(to)
+            })
+        };
+        for (a, b) in [("LonLonRanch", "HyruleField"), ("LakeHylia", "HyruleField")] {
+            assert!(meet(a, b) && meet(b, a), "{a} and {b} meet both ways");
+        }
+    }
+
+    #[test]
     fn kokiri_forest_leads_to_the_field_and_the_woods() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -114,7 +196,7 @@ mod tests {
         use crate::known::map;
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let floors = super::super::pins::floors(&romfs, game).unwrap();
-        let links = links(&romfs, &floors).unwrap();
+        let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         let to = |m: &str| {
             let mut v: Vec<&str> = (links.iter())
                 .filter(|l| l.map == m)
@@ -132,5 +214,10 @@ mod tests {
             .find(|l| l.map == **map::INSIDE_THE_DEKU_TREE && l.to == **map::KOKIRI_FOREST_CHILD)
             .unwrap();
         assert_eq!(out.floor.as_deref(), Some("1F"));
+        // The well's way up to Kakariko is on B1, where Link climbs down.
+        let well = (links.iter())
+            .find(|l| l.map == **map::BOTTOM_OF_THE_WELL && l.to == **map::KAKARIKO_VILLAGE_CHILD)
+            .unwrap();
+        assert_eq!(well.floor.as_deref(), Some("B1"));
     }
 }

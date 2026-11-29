@@ -14,6 +14,7 @@ use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
 use zootr::map::pins::{self, Floors, FrontDoor, Pin};
+use zootr::map::regions::Regions;
 use zootr::map::sketch;
 
 use crate::baked::{Bake, Baked};
@@ -57,6 +58,8 @@ struct Dump {
     links: Vec<Link>,
     /// Each dungeon map's floors by height, for pins and Follow.
     heights: HashMap<String, Floors>,
+    /// The areas of each map holding several, for Follow.
+    regions: HashMap<String, Regions>,
 }
 
 #[derive(Default)]
@@ -90,13 +93,15 @@ impl Maps {
             .filter(|(_, f)| !f.is_empty())
             .collect();
         let heights = pins::floors(&romfs, &game)?;
-        let links = zootr::map::links::links(&romfs, &heights)?;
+        let regions = Regions::all(&romfs)?;
+        let links = zootr::map::links::links(&romfs, &heights, &regions)?;
         let dump = Arc::new(Dump {
             areas,
             floors,
             doors: pins::doors(&links),
             links,
             heights,
+            regions,
         });
         *kept = Some((game, dump.clone()));
         Ok(dump)
@@ -157,6 +162,11 @@ pub(crate) struct Here {
     floor: Option<String>,
     /// Which way he faces, in radians: toward `(sin, 0, cos)` of it.
     yaw: f32,
+    /// Whether he's a child: a dungeon's map is both ages'.
+    child: bool,
+    /// The area he stands in, where his map holds several (the field
+    /// holds the ranch and the lake).
+    area: Option<String>,
 }
 
 /// Where Link is in the running game, for Follow. Fails with no game.
@@ -168,13 +178,19 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
         let here = dev.here()?;
         let at = dev.link()?;
         let yaw = dev.yaw()?;
+        let child = dev.child()?;
         let dump = app.state::<Maps>().dump(&app)?;
         let (map, floor) = zootr::map::pins::followed(&dump.heights, &here.map, here.room, at[1]);
+        let area = (dump.regions.get(&map))
+            .and_then(|r| r.at(at))
+            .map(str::to_owned);
         Ok(Here {
             map,
             at,
             floor,
             yaw,
+            child,
+            area,
         })
     })
     .await

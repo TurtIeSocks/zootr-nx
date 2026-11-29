@@ -7,6 +7,7 @@ use anyhow::{Result, bail, ensure};
 use super::{Build, Location, Place, STUN_SCRUB, eras_of, places_of, start_of, switches};
 use crate::checks::ItemCheck;
 use crate::rules::{CheckEntry, Need};
+use crate::settings::ScrubPrice;
 use crate::tools::Tools;
 use crate::world::node_of;
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
@@ -41,13 +42,16 @@ impl Build<'_> {
                 Some(gate) => Need::All(vec![presence, self.book.keeper(&gate.flag, ctx)?]),
                 None => presence,
             };
-            // What Link pays there: a shop's price or a Great Fairy's offering.
+            // What Link pays there: a shop's price, a Great Fairy's offering
+            // or a scrub's. Every scrub price fits the Kokiri Wallet, so the
+            // dearest stands for the seed's.
             let rupees = match shops::is_shop(check) {
                 true => Some(shops::price(ctx.seed, check.hash)),
-                false => shops::offering(check.hash),
+                false => (shops::offering(check.hash))
+                    .or_else(|| scrubs::of(check).map(|_| ScrubPrice::Ninety.rupees())),
             };
             let cost = match rupees {
-                Some(r) => ctx.progressive(|p| Ok(shops::wallet(r, p)))?,
+                Some(r) => ctx.wallet(r)?,
                 None => Need::Always,
             };
             for place in self.places_of_check(check, rule, pocketed)? {

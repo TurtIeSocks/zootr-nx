@@ -123,10 +123,37 @@ export function firstFloor(state: MapState, area: Area): string | null {
   );
 }
 
-/** The level that opens `area`, keeping `age` where it has a map. */
-export function levelFor(state: MapState, area: Area, age: 0 | 1): Level {
-  if (isDungeon(area))
-    return { area: area.name, age, floor: firstFloor(state, area) };
+/** `level` at `age`, where its area has a map for that age. */
+export function atAge(state: MapState, level: Level, age: 0 | 1): Level {
+  const area = areaOf(state, level);
+  return !area || isDungeon(area) || area.maps[age] !== null
+    ? { ...level, age }
+    : level;
+}
+
+/** The floor of dungeon `area` its way out to `from` stands on: where Link
+ * comes in from there. */
+function arrivalFloor(state: MapState, area: Area, from: Area): string | null {
+  const link = state.links.find(
+    (l) =>
+      l.map === area.maps[0] && l.floor !== null && from.maps.includes(l.to),
+  );
+  return link?.floor ?? null;
+}
+
+/** The level that opens `area`, keeping `age` where it has a map. Entered
+ * from another area, a dungeon opens on the floor Link comes in on. */
+export function levelFor(
+  state: MapState,
+  area: Area,
+  age: 0 | 1,
+  from?: Area,
+): Level {
+  if (isDungeon(area)) {
+    const floor =
+      (from && arrivalFloor(state, area, from)) ?? firstFloor(state, area);
+    return { area: area.name, age, floor };
+  }
   const shown = area.maps[age] !== null ? age : age === 0 ? 1 : 0;
   return { area: area.name, age: shown, floor: null };
 }
@@ -167,11 +194,16 @@ export function exitsOn(state: MapState, level: Level): Exit[] {
   const map = area.maps[level.age];
   return state.links.flatMap((link) => {
     const to = state.areas.find(
-      (a) => a !== area && !isDungeon(a) && a.maps[level.age] === link.to,
+      (a) =>
+        a !== area &&
+        !isDungeon(a) &&
+        a.maps[level.age] === link.to &&
+        (link.to_area === null || a.name === link.to_area),
     );
     const here = dungeon
       ? link.floor === level.floor
-      : inside(frame, ...xz(link));
+      : (link.area === null || link.area === area.name) &&
+        inside(frame, ...xz(link));
     return link.map === map && to && here ? [{ link, to }] : [];
   });
 }

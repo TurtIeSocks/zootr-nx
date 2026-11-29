@@ -142,6 +142,10 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
             new_game.age == Era::Adult,
         )?);
     }
+    // Before the grants, so a starting wallet or rupees land in it.
+    if new_game.shuffle_kokiri_wallet {
+        starter_bags::take_wallet(romfs, &mut rewrites)?;
+    }
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     starting::grant(romfs, &mut rewrites, &grants)?;
@@ -564,6 +568,9 @@ impl<'a> Parts<'a> {
             bombchu_bags::game_data(root)?;
         }
         crate::magic::meter::game_data(root)?;
+        if new_game.shuffle_kokiri_wallet {
+            starter_bags::wallet_game_data(root)?;
+        }
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;

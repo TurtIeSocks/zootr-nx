@@ -3,7 +3,15 @@ import type { Link } from "@/bindings";
 import { row } from "@/checks/fixture";
 import { field, keep, pin, state } from "@/map/fixture";
 import { follow, levelOf, linkOn } from "@/map/follow";
-import { exitsOn, levelFor, offMap, pinsOn, rowsOn, WORLD } from "@/map/levels";
+import {
+  atAge,
+  exitsOn,
+  levelFor,
+  offMap,
+  pinsOn,
+  rowsOn,
+  WORLD,
+} from "@/map/levels";
 
 test("an area shows the pins in its frame, a dungeon those on its floor", () => {
   const s = state();
@@ -37,6 +45,27 @@ test("an area opens at the age asked where it has that map", () => {
   });
 });
 
+test("a dungeon entered from an area opens on the floor its way back stands on", () => {
+  const s = state({
+    links: [
+      {
+        map: "FakeKeep",
+        to: "FakeField_Child",
+        at: [5, 0, 5],
+        floor: "B1",
+        area: null,
+        to_area: null,
+      },
+    ],
+  });
+  expect(levelFor(s, keep(), 0, field()).floor).toBe("B1");
+  // From the world map, or an area it has no way to, its first floor.
+  expect(levelFor(s, keep(), 0).floor).toBe("1F");
+  expect(
+    levelFor(s, keep(), 0, field({ maps: ["FakeHill_Child", null] })).floor,
+  ).toBe("1F");
+});
+
 test("Link's spot picks between areas sharing a map", () => {
   const lake = field({ name: "FakeLake", frame: [200, 0, 100, 72] });
   const s = state({ areas: [field(), lake] });
@@ -45,10 +74,35 @@ test("Link's spot picks between areas sharing a map", () => {
     at: [x, 0, 10] as [number, number, number],
     floor: null,
     yaw: 0,
+    child: true,
+    area: null,
   });
   expect(levelOf(s, here(10))?.area).toBe("FakeField");
   expect(levelOf(s, here(250))?.area).toBe("FakeLake");
   expect(levelOf(s, { ...here(0), map: "FakeShop" })).toBeNull();
+});
+
+test("in a dungeon, whose map is both ages', Link's level takes his age", () => {
+  const s = state();
+  const inKeep = (child: boolean) => ({
+    map: "FakeKeep",
+    at: [5, 0, 7] as [number, number, number],
+    floor: "B1",
+    yaw: 0,
+    child,
+    area: null,
+  });
+  expect(levelOf(s, inKeep(false))?.age).toBe(1);
+  expect(levelOf(s, inKeep(true))?.age).toBe(0);
+});
+
+test("a level takes an age only where its area has a map for it", () => {
+  const s = state();
+  const fieldAt = { area: "FakeField", age: 0 as const, floor: null };
+  const keepAt = { area: "FakeKeep", age: 0 as const, floor: "B1" };
+  expect(atAge(s, fieldAt, 1)).toEqual(fieldAt);
+  expect(atAge(s, keepAt, 1)).toEqual({ ...keepAt, age: 1 });
+  expect(atAge(s, WORLD, 1)).toEqual({ ...WORLD, age: 1 });
 });
 
 test("Follow has three modes, as a locate control does", () => {
@@ -85,6 +139,8 @@ test("Link is drawn at his spot on his level, and at his area on the world", () 
     at: [5, 0, 7] as [number, number, number],
     floor: "B1",
     yaw: 0,
+    child: false,
+    area: null,
   };
   const keepAt = (age: 0 | 1, floor: string) => ({
     area: "FakeKeep",
@@ -139,6 +195,8 @@ test("an area's map offers its ways into other overworld areas, at its age", () 
     to,
     at: [x, 0, 10],
     floor: null,
+    area: null,
+    to_area: null,
   });
   const s = state({
     areas: [field(), hill, keep()],
@@ -159,10 +217,65 @@ test("an area's map offers its ways into other overworld areas, at its age", () 
   expect(exitsOn(s, WORLD)).toEqual([]);
 });
 
+test("where areas share a map, a way leads to the area it lands in and shows in its own", () => {
+  // The ranch lies on the field's map, its picture inside the field's.
+  const ranch = field({
+    name: "FakeRanch",
+    label: "Fake Ranch",
+    frame: [20, 0, 40, 30],
+  });
+  const hill = field({
+    name: "FakeHill",
+    label: "Fake Hill",
+    maps: ["FakeHill_Child", null],
+  });
+  const link = (
+    map: string,
+    to: string,
+    area: string | null,
+    to_area: string,
+  ): Link => ({ map, to, at: [30, 0, 10], floor: null, area, to_area });
+  const s = state({
+    areas: [ranch, field(), hill],
+    links: [
+      link("FakeHill_Child", "FakeField_Child", null, "FakeField"),
+      link("FakeField_Child", "FakeField_Child", "FakeRanch", "FakeField"),
+      link("FakeField_Child", "FakeField_Child", "FakeField", "FakeRanch"),
+    ],
+  });
+  const on = (area: string) =>
+    exitsOn(s, { area, age: 0, floor: null }).map((e) => e.to.label);
+  expect(on("FakeHill")).toEqual(["Fake Field"]);
+  expect(on("FakeRanch")).toEqual(["Fake Field"]);
+  expect(on("FakeField")).toEqual(["Fake Ranch"]);
+});
+
+test("Link's level is the area he stands in, where areas share his map", () => {
+  const ranch = field({ name: "FakeRanch", frame: [20, 0, 40, 30] });
+  const s = state({ areas: [ranch, field()] });
+  const here = {
+    map: "FakeField_Child",
+    at: [30, 0, 10] as [number, number, number],
+    floor: null,
+    yaw: 0,
+    child: true,
+    area: "FakeField",
+  };
+  expect(levelOf(s, here)?.area).toBe("FakeField");
+  expect(levelOf(s, { ...here, area: null })?.area).toBe("FakeRanch");
+});
+
 test("a dungeon offers its way out on the floor it stands on", () => {
   const s = state({
     links: [
-      { map: "FakeKeep", to: "FakeField_Child", at: [5, 0, 5], floor: "1F" },
+      {
+        map: "FakeKeep",
+        to: "FakeField_Child",
+        at: [5, 0, 5],
+        floor: "1F",
+        area: null,
+        to_area: null,
+      },
     ],
   });
   const on = (floor: string) =>

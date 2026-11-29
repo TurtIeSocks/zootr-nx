@@ -805,6 +805,13 @@ export type Here = {
 	floor: string | null,
 	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
 	yaw: number | null,
+	/**  Whether he's a child: a dungeon's map is both ages'. */
+	child: boolean,
+	/**
+	 *  The area he stands in, where his map holds several (the field
+	 *  holds the ranch and the lake).
+	 */
+	area: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -924,6 +931,12 @@ export type Link = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its floor's label, in a map with floors. */
 	floor: string | null,
+	/**
+	 *  Where a map holds several areas (the field holds the ranch and the
+	 *  lake): the area it stands in, and the one it leads to.
+	 */
+	area: string | null,
+	to_area: string | null,
 };
 
 /**  Every Live tab event, to whichever page is listening. */
@@ -1321,6 +1334,12 @@ export type Spot = {
 	need?: string,
 	/**  The item ids that rule names. */
 	need_items?: string[],
+	/**
+	 *  That rule as people read it, ability words read back in
+	 *  (`Explosives` for every bomb bag and bombchu). `need` stays item by
+	 *  item: the Spoiler Log's glow reads it.
+	 */
+	need_words?: string,
 	/**
 	 *  `Some(true)` when only a child can get it by logic, `Some(false)`
 	 *  only an adult. `None` for both, or when logic can't tell.

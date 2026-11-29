@@ -296,12 +296,17 @@ impl<M: Memory> Dev<M> {
         self.flag(TITLE)
     }
 
+    /// Whether Link is a child.
+    pub fn child(&self) -> Result<bool> {
+        self.flag(IS_CHILD)
+    }
+
     pub fn state(&self) -> Result<State> {
         let map = self.value(MAP)?;
         let map = map.split(|&b| b == 0).next().unwrap_or_default();
         Ok(State {
             map: String::from_utf8_lossy(map).into(),
-            child: self.flag(IS_CHILD)?,
+            child: self.child()?,
             loading: self.flag(LOADING)?,
             event: self.event()?,
             switches: self.switches()?,
@@ -469,7 +474,7 @@ impl<M: Memory> Dev<M> {
     /// and an age switch's flag flipped (the hook keeps it), so the flag
     /// goes back and it fails as [`NOT_TAKEN`].
     pub fn go_as(&self, place: &Place, child: Option<bool>) -> Result<&'static str> {
-        let was = self.flag(IS_CHILD)?;
+        let was = self.child()?;
         let request = match child.or(place.child()) {
             Some(child) if child != was => Request::Age(place.clone()),
             _ => Request::Teleport(place.clone()),

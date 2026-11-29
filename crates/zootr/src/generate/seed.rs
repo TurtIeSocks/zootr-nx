@@ -161,9 +161,10 @@ pub fn shuffle(
     if let Some((world, filled)) = &filled {
         events = rounds(world, filled, &mut spots);
         let needed = fill::way(world, &have, filled);
+        let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
         for s in &mut spots {
             s.hero = needed.contains(&s.hash);
-            (s.need, s.need_items) = need(world, s.hash);
+            (s.need, s.need_items, s.need_words) = need(world, &words, s.hash);
             s.child = world.only_child(s.hash);
         }
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
@@ -310,12 +311,14 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
 
 /// The rule at a check's locations, each settled at its place's age and
 /// joined with "or", and the items it names.
-fn need(world: &World, hash: u64) -> (String, Vec<String>) {
-    let needs: Vec<Need> = (world.locations.iter())
+fn need(world: &World, words: &crate::rules::Words, hash: u64) -> (String, Vec<String>, String) {
+    let needs: Vec<(&Need, Era)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
-        .map(|l| l.need.in_era(world.places[l.place].1))
+        .map(|l| (&l.need, world.places[l.place].1))
         .collect();
-    crate::rules::texts(&needs.iter().collect::<Vec<_>>())
+    let settled: Vec<Need> = needs.iter().map(|(n, era)| n.in_era(*era)).collect();
+    let (text, items) = crate::rules::texts(&settled.iter().collect::<Vec<_>>());
+    (text, items, words.texts(&needs).0)
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The

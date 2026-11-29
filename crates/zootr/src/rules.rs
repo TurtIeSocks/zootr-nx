@@ -8,16 +8,14 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::entrances::Doors;
-use crate::settings::{
-    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, SilverRupees,
-    value_word,
-};
+use crate::settings::{ADULT_JABU, AdultJabu, value_word};
 use crate::world::Era;
 
 pub mod audit;
+mod ctx;
 mod files;
 mod item;
+pub(crate) use item::item;
 pub mod kinds;
 mod lang;
 pub mod quest_gates;
@@ -29,99 +27,10 @@ mod words;
 pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
+pub use ctx::Ctx;
 pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, parse, texts};
 pub use words::{Term, Words};
-
-/// What a seed's rules resolve against.
-pub struct Ctx {
-    pub progressive: bool,
-    /// The levels the seed's upgrade lines hold.
-    pub lines: crate::progressive::Lines,
-    /// Toggles that are on.
-    pub on: BTreeSet<String>,
-    /// For what's rolled per seed, like shop prices.
-    pub seed: u64,
-    /// How each dungeon's keys are dealt: as copies, logic asks for them.
-    pub keys: crate::keys::KeyModes,
-    /// Toggles left open, each a [`Need::Setting`] instead of always or
-    /// never. Only the Archipelago export opens any.
-    pub open: BTreeSet<String>,
-    /// Where each dungeon door leads, while dungeon entrances shuffle.
-    pub doors: Option<Doors>,
-    /// Link's age on a new file.
-    pub age: Era,
-    /// When Jabu-Jabu waits in the adult fountain, read by the word
-    /// `adult-jabu-jabu`.
-    pub adult_jabu: AdultJabu,
-    /// How the silver rupees are dealt, read by the words `silver:<slug>`.
-    pub silver: SilverRupees,
-}
-
-impl Ctx {
-    /// Toggle `id`: met when on, unmet when off, left to the player when
-    /// open.
-    pub fn setting(&self, id: &str) -> Need {
-        if self.open.contains(id) {
-            Need::Setting(id.into())
-        } else if self.on.contains(id) {
-            Need::Always
-        } else {
-            Need::Never
-        }
-    }
-
-    pub fn new(new_game: &NewGame) -> Self {
-        Self {
-            progressive: new_game.progressive,
-            lines: crate::progressive::Lines::of(new_game),
-            on: new_game.on.clone(),
-            seed: new_game.seed,
-            keys: new_game.key_modes(),
-            open: BTreeSet::new(),
-            doors: (new_game.dungeon_entrances != DungeonEntrances::Off)
-                .then(|| new_game.doors.clone()),
-            age: new_game.age,
-            adult_jabu: new_game.adult_jabu,
-            silver: new_game.silver_rupees,
-        }
-    }
-
-    /// Progressive items and every toggle off: what the load check
-    /// resolves each rule against.
-    pub(crate) fn for_checks() -> Self {
-        Self {
-            progressive: true,
-            lines: Default::default(),
-            on: BTreeSet::new(),
-            seed: 0,
-            keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
-            open: BTreeSet::new(),
-            doors: None,
-            age: Era::Child,
-            adult_jabu: AdultJabu::Off,
-            silver: SilverRupees::Vanilla,
-        }
-    }
-
-    /// What `form` needs with the seed's progressive items, or with the
-    /// setting left open, either form behind its own word: one id names a
-    /// level's items each way (`rules::item`), and the export's world
-    /// has to hold both.
-    pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(PROGRESSIVE) {
-            return form(self.progressive);
-        }
-        let (on, off) = (form(true)?, form(false)?);
-        if on == off {
-            return Ok(on);
-        }
-        Ok(Need::Any(vec![
-            Need::All(vec![self.setting(PROGRESSIVE), on]),
-            Need::All(vec![self.setting(&value_word(PROGRESSIVE, "off")), off]),
-        ]))
-    }
-}
 
 /// What a check needs beyond reaching its place.
 pub struct CheckEntry {
@@ -330,6 +239,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::*;
     use crate::known::{actor, item, map};
+    use crate::settings::{SHUFFLE_KOKIRI_WALLET, SilverRupees};
 
     /// The id of a boss defeat, by its word.
     fn beat(word: &str) -> String {
@@ -643,6 +553,28 @@ mod tests {
         assert!(met(&[tunic, item::OCARINA_FAIRY, item::MELODY_FIRE_BOLERO]));
     }
 
+    // #622: the bean ride boards at the soil by the Bolero warp, on the
+    // crater floor, so the volcano's heart piece wants the floor too.
+    #[test]
+    fn the_volcano_heart_piece_is_past_the_gap_and_the_heat() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let needs = book
+            .need(&book.check(744856631664786545).unwrap().needs, &c)
+            .unwrap();
+        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let tunic = actor::ARMOR_ADULT_GORON;
+        assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
+        assert!(
+            !met(&[item::MAGIC_BEAN, item::HOOKSHOT]),
+            "no tunic, it burns"
+        );
+        assert!(!met(&[tunic, item::HOOKSHOT]), "no bean, no ride");
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOOKSHOT]));
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOVER_BOOT]));
+    }
+
     #[test]
     fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
         needs_names!();
@@ -728,6 +660,38 @@ mod tests {
                     "{giver} without {}",
                     items[gone]
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn with_the_kokiri_wallet_shuffled_every_paid_check_needs_a_wallet() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let gift = |c: &Ctx, giver: &str| {
+            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, c)
+                .unwrap()
+        };
+        let kept = ctx(true, &[]);
+        let shuffled = Ctx {
+            lines: crate::progressive::Lines {
+                kokiri_wallet: true,
+                ..Default::default()
+            },
+            ..ctx(true, &[SHUFFLE_KOKIRI_WALLET])
+        };
+        let none = have(&[]);
+        for giver in ["Market shooting gallery", "Diving game", "Dampe's dig"] {
+            assert!(gift(&kept, giver).met(&none, Era::Child), "{giver}");
+            let needs = gift(&shuffled, giver);
+            assert!(!needs.met(&none, Era::Child), "{giver}");
+            for wallet in [
+                crate::starter_bags::WALLET,
+                item::WALLET_MEDIUM,
+                item::WALLET_LARGE,
+            ] {
+                assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
         }
     }

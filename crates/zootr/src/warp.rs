@@ -224,7 +224,7 @@ pub fn spots_where(
 }
 
 /// A placement's own name field.
-const LABEL: &str = "Name";
+pub(crate) const LABEL: &str = "Name";
 
 /// Every named placement of `map` with a hash, by actor, then label, then
 /// hash: each one its own warp, since a warp by actor name takes the first

@@ -103,6 +103,8 @@ export interface Ui {
   linkArrow: string;
   /** How much of the map shows, as the game's pause map would. */
   mapReveal: Reveal;
+  /** The map shows Link's age in the running game, not one picked. */
+  mapAuto: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -204,6 +206,7 @@ const INITIAL: Ui = {
   map: { filter: "all", age: 0 },
   linkArrow: LINK_RED,
   mapReveal: "all",
+  mapAuto: true,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
@@ -244,6 +247,7 @@ const SHARED = [
   "theme",
   "linkArrow",
   "mapReveal",
+  "mapAuto",
 ] as const satisfies (keyof Ui)[];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
