@@ -44,6 +44,9 @@ hylian-shield = "adult and item:hylian-shield-chest"
 # holds them, and they carry fire from a lit torch. A shuffled stick bag
 # must be found first: unshuffled, the first stick brings it.
 sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
+# Deku Babas drop them too, and both ages throw them. A shuffled nut bag
+# must be found first, as with sticks.
+nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
 silver-scale = "item:silver-scale"
 # Past the two boulders at Zora River's mouth: blown up, broken by the
 # hammer, or skipped down the Lost Woods shortcut, which lands upriver.
