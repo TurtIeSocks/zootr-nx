@@ -29,6 +29,6 @@ why = "in reach from its room"
 [[flag]]
 hash = 0x6da58703
 name = "Shadow Temple Room B3 FB4 FF Defeat Keith"
-needs = "always"
-why = "clearing its room sets it (Enemy Keese 7529349591828161840, Enemy Keese 7640724180709746205, Enemy Keese Fire 15777802234440659692, Enemy Keese Fire 16928509803966571765): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Keese sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Enemy Keese Fire sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

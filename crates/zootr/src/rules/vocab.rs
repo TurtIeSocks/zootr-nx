@@ -80,6 +80,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("mirror-shield", item::SHIELD_MIRROR),
     ("nayrus-love", item::NAYRU_LOVE),
     ("nocturne-of-shadow", item::MELODY_SHADOW_NOCTURNE),
+    ("nut-bag", item::NUT_BAG_SMALL),
     ("ocarina-of-time", item::OCARINA_TIME),
     ("odd-mushroom", item::ODD_MUSHROOM),
     ("odd-powder", item::ODD_POWDER),

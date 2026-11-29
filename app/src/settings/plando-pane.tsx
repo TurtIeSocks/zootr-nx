@@ -1,7 +1,8 @@
 import { Loader2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands, type PlandoCheck, type PlandoOptions } from "@/bindings";
-import { Card } from "@/components/card";
+import { Card, CardNote } from "@/components/card";
+import { DataTable } from "@/components/data-table";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
 import { RequestError } from "@/components/request-error";
@@ -243,13 +244,13 @@ function Placements({ plando, options }: PlacementsProps) {
   return (
     <Card title="Pinned" meta={count(rows.length, "check")}>
       {rows.length === 0 ? (
-        <p className="px-4 pb-4 text-ink-muted text-sm">
-          Nothing pinned yet. Generate shuffles every check.
-        </p>
+        <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
       ) : (
-        <table className="w-full border-separate border-spacing-0 text-[13px]">
-          <thead className="text-left text-ink-faint text-xs">
-            <tr className="[&>th]:border-line [&>th]:border-b [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium [&>th]:first:pl-4">
+        <DataTable
+          inset={4}
+          bodyClassName="[&_tr:last-child_td]:border-b-0"
+          head={
+            <>
               <th>Area</th>
               <th>Check</th>
               <th>Vanilla</th>
@@ -257,44 +258,43 @@ function Placements({ plando, options }: PlacementsProps) {
               <th>
                 <span className="sr-only">Remove</span>
               </th>
-            </tr>
-          </thead>
-          <tbody className="[&_td]:h-8.5 [&_td]:border-line [&_td]:border-b [&_td]:px-3 [&_td]:first:pl-4 [&_tr:last-child_td]:border-b-0">
-            {rows.map(({ hash, check, item }) => {
-              const label = check?.place ?? hash;
-              return (
-                <tr key={hash} className="hover:bg-surface-hover">
-                  <td>{check?.area ?? "—"}</td>
-                  <Tip tip={devTools && hash}>
-                    <td>
-                      {label}
-                      {options && (!check || check.needs) && (
-                        <Badge variant="gold" className="ml-2">
-                          {check?.needs
-                            ? `Needs ${setting(check.needs)}`
-                            : "Not dealt with these settings"}
-                        </Badge>
-                      )}
-                    </td>
-                  </Tip>
-                  <td className="text-ink-muted">{check?.vanilla ?? "—"}</td>
-                  <td className="font-medium">{item}</td>
-                  <td className="w-px">
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Remove ${label}`}
-                      disabled={busy}
-                      onClick={() => store(unplace(hash))}
-                    >
-                      <X />
-                    </Button>
+            </>
+          }
+        >
+          {rows.map(({ hash, check, item }) => {
+            const label = check?.place ?? hash;
+            return (
+              <tr key={hash} className="hover:bg-surface-hover">
+                <td>{check?.area ?? "—"}</td>
+                <Tip tip={devTools && hash}>
+                  <td>
+                    {label}
+                    {options && (!check || check.needs) && (
+                      <Badge variant="gold" className="ml-2">
+                        {check?.needs
+                          ? `Needs ${setting(check.needs)}`
+                          : "Not dealt with these settings"}
+                      </Badge>
+                    )}
                   </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                </Tip>
+                <td className="text-ink-muted">{check?.vanilla ?? "—"}</td>
+                <td className="font-medium">{item}</td>
+                <td className="w-px">
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Remove ${label}`}
+                    disabled={busy}
+                    onClick={() => store(unplace(hash))}
+                  >
+                    <X />
+                  </Button>
+                </td>
+              </tr>
+            );
+          })}
+        </DataTable>
       )}
     </Card>
   );

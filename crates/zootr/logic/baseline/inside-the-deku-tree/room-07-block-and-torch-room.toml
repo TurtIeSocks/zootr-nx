@@ -29,6 +29,6 @@ why = "in reach from its room"
 [[flag]]
 hash = 0xf85ceb3f
 name = "Inside The Deku Tree Room H Cleared"
-needs = "always"
-why = "Candle Stick Time Extinguish A 01 sets it (3): always"
+needs = "sticks or fire"
+why = "Candle Stick Time Extinguish A 01 sets it (3): sticks or fire"
 guess = true

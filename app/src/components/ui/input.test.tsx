@@ -45,3 +45,11 @@ test("a number field, an opted-out field and a disabled one show no ×", () => {
   render(<Field disabled start="Deku" />);
   expect(clearButton()).toBeNull();
 });
+
+test("an icon sits in the field's box, beside the ×, out of the accessible tree", () => {
+  render(<Field icon={<svg data-testid="icon" />} clearable={false} />);
+  const icon = screen.getByTestId("icon");
+  expect(icon.closest("[aria-hidden]")).not.toBeNull();
+  expect(icon.closest("div")).toBe(field().parentElement);
+  expect(clearButton()).toBeNull();
+});

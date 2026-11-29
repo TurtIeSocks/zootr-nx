@@ -1,5 +1,5 @@
 import type { AudioDraft } from "@/bindings";
-import { same } from "@/lib/api";
+import { same, sameEntries } from "@/lib/api";
 import { sizeOf } from "@/lib/audio";
 import type { FullConfig } from "@/lib/config";
 
@@ -26,12 +26,7 @@ export type Draft = Record<string, unknown>;
 
 /** Whether two drafts hold the same entries, whatever order their keys
  * came in. */
-export const sameDraft = (a: Draft, b: Draft) => {
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length && keys.every((k) => same(a[k], b[k]))
-  );
-};
+export const sameDraft = (a: Draft, b: Draft) => sameEntries(a, b, same);
 
 /** Each entry of `rec` but `key`. */
 export const without = <T>(

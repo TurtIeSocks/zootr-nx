@@ -3,6 +3,12 @@ room = 5
 name = "Boulder Maze"
 
 [[link]]
+to = 4
+needs = "explosives or hammer"
+via = "fall"
+why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: explosives or hammer"
+
+[[link]]
 to = 6
 needs = "small-key"
 via = "door"

@@ -1,13 +1,5 @@
 import type { Build } from "@/bindings";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { WhyButton } from "@/components/why-button";
 import { errorParts } from "@/lib/api";
 import { alreadyRunning } from "@/lib/config";
@@ -42,38 +34,36 @@ export function RebuildDialog({
     f();
   };
   return (
-    <Dialog open={name !== undefined} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Rebuild {shown} first?</DialogTitle>
-          <DialogDescription>
-            {build?.text && <>{errorParts(build.text).said}. </>}
-            {build?.command
-              ? "Until it's rebuilt, some of the randomizer's changes may not work."
-              : "Until it's rebuilt by hand, some of the randomizer's changes may not work."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+    <BasicDialog
+      open={name !== undefined}
+      onClose={onClose}
+      title={`Rebuild ${shown} first?`}
+      description={
+        <>
+          {build?.text && <>{errorParts(build.text).said}. </>}
+          {build?.command
+            ? "Until it's rebuilt, some of the randomizer's changes may not work."
+            : "Until it's rebuilt by hand, some of the randomizer's changes may not work."}
+        </>
+      }
+    >
+      <CancelFooter>
+        <WhyButton
+          variant="secondary"
+          why={running && shown !== undefined && alreadyRunning(shown)}
+          onClick={then(onPlay)}
+        >
+          Play Anyway
+        </WhyButton>
+        {build?.command && (
           <WhyButton
-            variant="secondary"
-            why={running && shown !== undefined && alreadyRunning(shown)}
-            onClick={then(onPlay)}
+            why={running && `Close ${shown} first`}
+            onClick={then(onRebuild)}
           >
-            Play Anyway
+            Rebuild and Play
           </WhyButton>
-          {build?.command && (
-            <WhyButton
-              why={running && `Close ${shown} first`}
-              onClick={then(onRebuild)}
-            >
-              Rebuild and Play
-            </WhyButton>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </CancelFooter>
+    </BasicDialog>
   );
 }

@@ -17,13 +17,13 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x2ad60a3f
 name = "Shadow Temple Room B2 FB Cleared"
-needs = "always"
-why = "clearing its room sets it (Enemy Gibdo 4653286102722751489, Enemy Gibdo 11402370322965111895): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+why = "Enemy Gibdo sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
 guess = true
 
 [[flag]]
 hash = 0x8cbb6633
 name = "Shadow Temple Room B2 FB Shutter Open"
-needs = "always"
-why = "clearing its room sets it (Enemy Gibdo 4653286102722751489, Enemy Gibdo 11402370322965111895): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+why = "Enemy Gibdo sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
 guess = true

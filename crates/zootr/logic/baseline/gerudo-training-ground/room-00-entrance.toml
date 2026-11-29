@@ -51,6 +51,10 @@ name = "Gerudo Training Ground Dungeon Room00 Eye Switch"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
 
+[[exit]]
+hash = 0x18ac75b9
+name = "Gerudo Fortress Adult Gerudo Fortress From Gerudo Training Ground"
+
 [[arrival]]
 hash = 0x361ffc5c
 name = "Gerudo Training Ground Gerudo Training Ground From Gerudo Fortress"

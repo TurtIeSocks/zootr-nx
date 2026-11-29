@@ -57,6 +57,10 @@ pub enum Sets {
     /// Carries Link: it moves, rises, sinks or floats.
     #[serde(rename = "platform")]
     Platform,
+    /// An enemy: beating it, with its room's others, sets the flag that
+    /// clearing the room sets.
+    #[serde(rename = "defeat")]
+    Defeat,
     #[serde(rename = "none")]
     None,
 }
@@ -68,6 +72,7 @@ impl Sets {
             Sets::Flag => "flag",
             Sets::TargetHookshot => "target:hookshot",
             Sets::Platform => "platform",
+            Sets::Defeat => "defeat",
             Sets::None => "none",
         }
     }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { commands, type PaletteView, type Picked } from "@/bindings";
 import { Card } from "@/components/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { SwitchField } from "@/components/toggle-field";
 import { call } from "@/lib/api";
 import { previewUrl } from "@/lib/colors";
 import { useLoadedImage } from "./use-loaded-image";
@@ -94,11 +93,16 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
           </div>
         </div>
         <div className="flex flex-wrap gap-4">
-          <Toggle id="hud-low" label="Low health" on={low} onChange={setLow} />
-          <Toggle
+          <SwitchField
+            id="hud-low"
+            label="Low health"
+            checked={low}
+            onChange={setLow}
+          />
+          <SwitchField
             id="hud-magic"
             label="Using magic"
-            on={magic}
+            checked={magic}
             onChange={setMagic}
           />
         </div>
@@ -126,23 +130,6 @@ function Heart({ src, pulse }: { src: string | null; pulse?: string }) {
         />
       )}
     </span>
-  );
-}
-
-/** Props for {@link Toggle}. */
-interface ToggleProps {
-  id: string;
-  label: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-}
-
-function Toggle({ id, label, on, onChange }: ToggleProps) {
-  return (
-    <div className="flex items-center gap-2">
-      <Switch id={id} checked={on} onCheckedChange={onChange} />
-      <Label htmlFor={id}>{label}</Label>
-    </div>
   );
 }
 

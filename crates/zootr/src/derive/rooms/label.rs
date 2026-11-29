@@ -2,7 +2,7 @@
 //! numbers, by walking distance, stopping at obstacles.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use super::Segment;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
@@ -144,10 +144,30 @@ pub(super) fn label(
             *r = None;
         }
     }
-    Labels {
-        room,
-        part: parts(&near),
+    let part = parts(&near);
+    // A pool no placement reaches, that Link plunges into from one room
+    // only, with nothing in the way (the Ice Cavern's back door lies in one
+    // 11 m down), is that room's. One plunged into from two rooms stays in
+    // none: which it belongs to is a confirmed entry's call.
+    let mut pools: HashMap<usize, BTreeSet<u32>> = HashMap::new();
+    for hop in graph.plunges() {
+        if let (Some(r), None) = (room[hop.from], room[hop.to])
+            && !blocked(hop.leave, hop.land)
+        {
+            pools.entry(part[hop.to]).or_default().insert(r);
+        }
     }
+    for (f, r) in room.iter_mut().enumerate() {
+        if r.is_none()
+            && let Some([only]) = pools
+                .get(&part[f])
+                .map(|rs| rs.iter().copied().collect::<Vec<_>>())
+                .as_deref()
+        {
+            *r = Some(*only);
+        }
+    }
+    Labels { room, part }
 }
 
 /// Which faces lead Link back to their room's navmesh (the faces before

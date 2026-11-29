@@ -6,8 +6,8 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { Help } from "@/components/help";
 import { Loading } from "@/components/load-gate";
 import { type EdgeMark, ScrollEdges } from "@/components/scroll-edges";
+import { CheckboxField } from "@/components/toggle-field";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -190,14 +190,12 @@ function TabBar() {
         <Help topic="spoiler" />
       </div>
       {tab === "spheres" && (
-        // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is the control
-        <label className="ml-auto flex cursor-pointer items-center gap-2 text-[13px]">
-          <Checkbox
-            checked={heroOnly}
-            onCheckedChange={(on) => setHeroOnly(on === true)}
-          />
-          Way of the Hero Only
-        </label>
+        <CheckboxField
+          label="Way of the Hero Only"
+          checked={heroOnly}
+          onChange={setHeroOnly}
+          className="ml-auto"
+        />
       )}
     </div>
   );

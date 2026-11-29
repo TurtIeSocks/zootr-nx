@@ -105,3 +105,19 @@ hash = 9614156843162683069
 name = "Water Temple 3F Lobby Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[exit]]
+hash = 0x890a5e70
+name = "Hyrule Field Child Outside Of Water Temple"
+
+[[exit]]
+hash = 0xe543e342
+name = "Hyrule Field Adult Outside Of Water Temple"
+
+[[arrival]]
+hash = 0x2c8af39f
+name = "Water Temple Water Temple From Lake Hylia"
+
+[[arrival]]
+hash = 0x5693d310
+name = "Water Temple Water Temple From Lake Hylia Air"

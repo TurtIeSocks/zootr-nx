@@ -1,18 +1,29 @@
 import { Search } from "lucide-react";
-import type * as React from "react";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Input, type InputProps } from "@/components/ui/input";
 
-/** Props for {@link SearchInput}: an input's, with `className` on the box
- * around it. */
-type SearchInputProps = React.ComponentProps<"input">;
+/** Props for {@link SearchInput}: an input's, but `onChange` hears the
+ * text, and `label` names the field (and fills an unset placeholder). */
+export interface SearchInputProps
+  extends Omit<InputProps, "onChange" | "icon" | "aria-label"> {
+  label: string;
+  onChange: (value: string) => void;
+}
 
-/** A small input with a search icon in it. */
-export function SearchInput({ className, ...props }: SearchInputProps) {
+/** A text field with a search icon in it and a × that empties it. Layout
+ * in its row (`flex-1`, a width) goes in `boxClassName`. */
+export function SearchInput({
+  label,
+  placeholder = label,
+  onChange,
+  ...props
+}: SearchInputProps) {
   return (
-    <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-faint" />
-      <Input className="h-7 pl-8" {...props} />
-    </div>
+    <Input
+      icon={<Search />}
+      aria-label={label}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      {...props}
+    />
   );
 }

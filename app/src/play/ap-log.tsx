@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { InlineError } from "@/components/callout";
-import { CardHeader } from "@/components/card";
+import { CardHeader, CardNote } from "@/components/card";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
@@ -152,11 +152,11 @@ export function ApLog() {
           )}
         </div>
       ) : (
-        <p className="px-4 pb-4 text-[13px] text-ink-muted">
+        <CardNote>
           {lines.length
             ? "Nothing of this kind yet."
             : "Nothing yet. Connect to a room to see what the client sends and gets."}
-        </p>
+        </CardNote>
       )}
     </section>
   );

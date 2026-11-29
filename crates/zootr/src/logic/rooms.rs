@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 
+use crate::entrances::DUNGEONS;
 use crate::rules::rooms::{Room, spot};
 use crate::world;
 
@@ -50,9 +51,17 @@ impl RoomPlaces {
                     out.checks.insert(c.hash, (node.to_owned(), n));
                 }
             }
-            let entrance = (exits.iter())
-                .filter(|e| e.to == node && e.from != node)
-                .find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
+            // The front door's room, not a boss stage's way back: the room
+            // `logic sample` starts in, and what a rule's bare dungeon names.
+            let front = (DUNGEONS.iter())
+                .find(|d| d.node.get() == node)
+                .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
+            let entrance = front
+                .or_else(|| {
+                    (exits.iter())
+                        .filter(|e| e.to == node && e.from != node)
+                        .find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
+                })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
             let every = rooms.iter().map(|r| r.file.room).collect();
             let dungeon = Rooms {
@@ -210,6 +219,10 @@ mod tests {
         // Lower Three Deku Sticks waits in the basement, room 4.
         let sticks = (world.locations.iter()).find(|l| l.hash == 12889104996486369065);
         assert_eq!(name(sticks.unwrap().place), format!("{deku}#04"));
+        // The front door's lobby keeps the dungeon's place, not Gohma's
+        // room though her stage's way back lands there too.
+        let map = (world.locations.iter()).find(|l| l.hash == 8579518566955184384);
+        assert_eq!(name(map.unwrap().place), deku);
     }
 
     #[test]

@@ -18,13 +18,13 @@ guess = true
 [[flag]]
 hash = 0x8b3d9f3c
 name = "Water Temple Room18 Tresure"
-needs = "always"
-why = "clearing its room sets it (Enemy Spike 3380364521432480688, Enemy Spike 7679994500059346547, Enemy Spike 11145754053779882880): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Spike sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true
 
 [[flag]]
 hash = 0xa1194afb
 name = "Water Temple Room18 Cleared"
-needs = "always"
-why = "clearing its room sets it (Enemy Spike 3380364521432480688, Enemy Spike 7679994500059346547, Enemy Spike 11145754053779882880): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Spike sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

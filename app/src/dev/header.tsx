@@ -1,6 +1,7 @@
 import { LoaderCircle, Pin, PinOff, Search } from "lucide-react";
 import { commands } from "@/bindings";
 import { Tip } from "@/components/tip";
+import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -20,16 +21,14 @@ export function Header() {
       <div className="flex items-start gap-2">
         <Where />
         <AgePicker />
-        <Tip tip="⌘K">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Find anything"
-            onClick={openPalette}
-          >
-            <Search />
-          </Button>
-        </Tip>
+        <TipButton
+          label="Find anything"
+          tip="⌘K"
+          variant="ghost"
+          onClick={openPalette}
+        >
+          <Search />
+        </TipButton>
         <PinButton />
       </div>
       <InfinitySwitches />

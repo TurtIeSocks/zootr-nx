@@ -20,6 +20,22 @@ name = "Ice Cavern Back Exit Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
+[[exit]]
+hash = 0xb201c032
+name = "Zora Fountain Child Zora Fountain From Ice Cavern Backdoor"
+
+[[exit]]
+hash = 0xe626c2d0
+name = "Zora Fountain Adult Zora Fountain From Ice Cavern Backdoor"
+
+[[arrival]]
+hash = 0x16ba04c0
+name = "Ice Cavern Entrance Pos2"
+
 [[arrival]]
 hash = 0x27dca38c
 name = "Ice Cavern Ice Cavern From Zora Fountain Backdoor Air"
+
+[[arrival]]
+hash = 0x592ee790
+name = "Ice Cavern Ice Cavern From Zora Fountain Backdoor"

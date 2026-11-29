@@ -29,6 +29,6 @@ why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 [[flag]]
 hash = 0xe0103d5e
 name = "Spirit Temple Room22 Unlocked 01"
-needs = "always"
-why = "clearing its room sets it (Enemy Anubis 3934085018433798238, Enemy Anubis 6926961655943428000, Enemy Anubis 12676063368091859931, Enemy Beamos 15096857207894283138): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Anubis sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Enemy Beamos sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

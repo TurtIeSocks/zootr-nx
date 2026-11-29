@@ -39,7 +39,7 @@ pub struct Dungeon {
     pub door: &'static str,
     pub node: &'static Name,
     /// Where the front door lands inside.
-    inside: &'static Name,
+    pub(crate) inside: &'static Name,
     /// Where the front exit lands outside.
     outside: &'static Name,
     /// Its boss's room, which logic lets either era reach once doors move.

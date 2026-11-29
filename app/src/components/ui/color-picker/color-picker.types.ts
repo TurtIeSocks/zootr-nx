@@ -49,6 +49,49 @@ export interface Oklch {
   a: number;
 }
 
+// Each model's three channels, checked once for its forms with and
+// without an alpha.
+
+type IsRgb<R extends string, G extends string, B extends string> = And<
+  IsRgbChannel<Trim<R>>,
+  And<IsRgbChannel<Trim<G>>, IsRgbChannel<Trim<B>>>
+>;
+
+/** A hue then two percentages: hsl and hwb. */
+type IsHueAndPercents<
+  H extends string,
+  X extends string,
+  Y extends string,
+> = And<
+  IsHue<Trim<H>>,
+  And<IsPercent0To100<Trim<X>>, IsPercent0To100<Trim<Y>>>
+>;
+
+type IsLightness<L extends string> = Or<
+  IsNumber0To1<Trim<L>>,
+  IsPercent0To100<Trim<L>>
+>;
+
+type IsOklch<L extends string, C extends string, H extends string> = And<
+  IsLightness<L>,
+  And<
+    Or<IsNonNegativeNumber<Trim<C>>, IsPercent0To100<Trim<C>>>,
+    IsHue<Trim<H>>
+  >
+>;
+
+type IsOklab<L extends string, A extends string, B extends string> = And<
+  IsLightness<L>,
+  And<IsSignedDecimal<Trim<A>>, IsSignedDecimal<Trim<B>>>
+>;
+
+/** `S` when its channels check and its alpha `A` is in range. */
+type KeepIfAlpha<
+  Channels extends boolean,
+  A extends string,
+  S extends string,
+> = KeepIf<And<Channels, IsAlpha<Trim<A>>>, S>;
+
 // =====================================================================
 // 2. STRICT VALIDATORS — exported, generic. Used by color() helper.
 // =====================================================================
@@ -63,21 +106,9 @@ export type HexLiteral<S extends string> = S extends `#${infer Body}`
 /** rgb(255, 0, 0) | rgb(100%, 0%, 0%) | rgb(255 0 0) */
 export type RGBLiteral<S extends string> =
   S extends `rgb(${infer R},${infer G},${infer B})`
-    ? KeepIf<
-        And<
-          IsRgbChannel<Trim<R>>,
-          And<IsRgbChannel<Trim<G>>, IsRgbChannel<Trim<B>>>
-        >,
-        S
-      >
+    ? KeepIf<IsRgb<R, G, B>, S>
     : S extends `rgb(${infer R} ${infer G} ${infer B})`
-      ? KeepIf<
-          And<
-            IsRgbChannel<Trim<R>>,
-            And<IsRgbChannel<Trim<G>>, IsRgbChannel<Trim<B>>>
-          >,
-          S
-        >
+      ? KeepIf<IsRgb<R, G, B>, S>
       : never;
 
 /**
@@ -86,69 +117,21 @@ export type RGBLiteral<S extends string> =
  */
 export type RGBALiteral<S extends string> =
   S extends `rgba(${infer R},${infer G},${infer B},${infer A})`
-    ? KeepIf<
-        And<
-          IsRgbChannel<Trim<R>>,
-          And<
-            IsRgbChannel<Trim<G>>,
-            And<IsRgbChannel<Trim<B>>, IsAlpha<Trim<A>>>
-          >
-        >,
-        S
-      >
+    ? KeepIfAlpha<IsRgb<R, G, B>, A, S>
     : S extends `rgba(${infer R} ${infer G} ${infer B} / ${infer A})`
-      ? KeepIf<
-          And<
-            IsRgbChannel<Trim<R>>,
-            And<
-              IsRgbChannel<Trim<G>>,
-              And<IsRgbChannel<Trim<B>>, IsAlpha<Trim<A>>>
-            >
-          >,
-          S
-        >
+      ? KeepIfAlpha<IsRgb<R, G, B>, A, S>
       : S extends `rgb(${infer R} ${infer G} ${infer B} / ${infer A})`
-        ? KeepIf<
-            And<
-              IsRgbChannel<Trim<R>>,
-              And<
-                IsRgbChannel<Trim<G>>,
-                And<IsRgbChannel<Trim<B>>, IsAlpha<Trim<A>>>
-              >
-            >,
-            S
-          >
+        ? KeepIfAlpha<IsRgb<R, G, B>, A, S>
         : never;
 
 /** hsl(210, 100%, 50%) | hsl(210 100% 50%) | hsl(210 100% 50% / 0.5) */
 export type HSLLiteral<S extends string> =
   S extends `hsl(${infer H} ${infer Sat} ${infer Light} / ${infer A})`
-    ? KeepIf<
-        And<
-          IsHue<Trim<H>>,
-          And<
-            IsPercent0To100<Trim<Sat>>,
-            And<IsPercent0To100<Trim<Light>>, IsAlpha<Trim<A>>>
-          >
-        >,
-        S
-      >
+    ? KeepIfAlpha<IsHueAndPercents<H, Sat, Light>, A, S>
     : S extends `hsl(${infer H},${infer Sat},${infer Light})`
-      ? KeepIf<
-          And<
-            IsHue<Trim<H>>,
-            And<IsPercent0To100<Trim<Sat>>, IsPercent0To100<Trim<Light>>>
-          >,
-          S
-        >
+      ? KeepIf<IsHueAndPercents<H, Sat, Light>, S>
       : S extends `hsl(${infer H} ${infer Sat} ${infer Light})`
-        ? KeepIf<
-            And<
-              IsHue<Trim<H>>,
-              And<IsPercent0To100<Trim<Sat>>, IsPercent0To100<Trim<Light>>>
-            >,
-            S
-          >
+        ? KeepIf<IsHueAndPercents<H, Sat, Light>, S>
         : never;
 
 /**
@@ -157,27 +140,9 @@ export type HSLLiteral<S extends string> =
  */
 export type OKLCHLiteral<S extends string> =
   S extends `oklch(${infer L} ${infer C} ${infer H} / ${infer A})`
-    ? KeepIf<
-        And<
-          Or<IsNumber0To1<Trim<L>>, IsPercent0To100<Trim<L>>>,
-          And<
-            Or<IsNonNegativeNumber<Trim<C>>, IsPercent0To100<Trim<C>>>,
-            And<IsHue<Trim<H>>, IsAlpha<Trim<A>>>
-          >
-        >,
-        S
-      >
+    ? KeepIfAlpha<IsOklch<L, C, H>, A, S>
     : S extends `oklch(${infer L} ${infer C} ${infer H})`
-      ? KeepIf<
-          And<
-            Or<IsNumber0To1<Trim<L>>, IsPercent0To100<Trim<L>>>,
-            And<
-              Or<IsNonNegativeNumber<Trim<C>>, IsPercent0To100<Trim<C>>>,
-              IsHue<Trim<H>>
-            >
-          >,
-          S
-        >
+      ? KeepIf<IsOklch<L, C, H>, S>
       : never;
 
 /**
@@ -190,24 +155,9 @@ export type OKLCHLiteral<S extends string> =
  */
 export type OklabLiteral<S extends string> =
   S extends `oklab(${infer L} ${infer A} ${infer B} / ${infer Alpha})`
-    ? KeepIf<
-        And<
-          Or<IsNumber0To1<Trim<L>>, IsPercent0To100<Trim<L>>>,
-          And<
-            IsSignedDecimal<Trim<A>>,
-            And<IsSignedDecimal<Trim<B>>, IsAlpha<Trim<Alpha>>>
-          >
-        >,
-        S
-      >
+    ? KeepIfAlpha<IsOklab<L, A, B>, Alpha, S>
     : S extends `oklab(${infer L} ${infer A} ${infer B})`
-      ? KeepIf<
-          And<
-            Or<IsNumber0To1<Trim<L>>, IsPercent0To100<Trim<L>>>,
-            And<IsSignedDecimal<Trim<A>>, IsSignedDecimal<Trim<B>>>
-          >,
-          S
-        >
+      ? KeepIf<IsOklab<L, A, B>, S>
       : never;
 
 /**
@@ -216,24 +166,9 @@ export type OklabLiteral<S extends string> =
  */
 export type HWBLiteral<S extends string> =
   S extends `hwb(${infer H} ${infer W} ${infer B} / ${infer A})`
-    ? KeepIf<
-        And<
-          IsHue<Trim<H>>,
-          And<
-            IsPercent0To100<Trim<W>>,
-            And<IsPercent0To100<Trim<B>>, IsAlpha<Trim<A>>>
-          >
-        >,
-        S
-      >
+    ? KeepIfAlpha<IsHueAndPercents<H, W, B>, A, S>
     : S extends `hwb(${infer H} ${infer W} ${infer B})`
-      ? KeepIf<
-          And<
-            IsHue<Trim<H>>,
-            And<IsPercent0To100<Trim<W>>, IsPercent0To100<Trim<B>>>
-          >,
-          S
-        >
+      ? KeepIf<IsHueAndPercents<H, W, B>, S>
       : never;
 
 export type ColorLiteral<S extends string> =

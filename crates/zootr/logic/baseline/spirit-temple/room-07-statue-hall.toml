@@ -118,8 +118,8 @@ guess = true
 [[flag]]
 hash = 0xe688b6ee
 name = "Spirit Temple Room08 TBox On 01"
-needs = "always"
-why = "Candle Stick A 02 sets it (1): always"
+needs = "sticks or fire"
+why = "Candle Stick A 02 sets it (1): sticks or fire"
 guess = true
 
 [[flag]]

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { PaletteView, Picked } from "@/bindings";
+import { DrawFailed } from "@/colors/loading";
 import { Card } from "@/components/card";
-import { Label } from "@/components/ui/label";
+import { SwitchField } from "@/components/toggle-field";
 import { Segmented } from "@/components/ui/segmented";
-import { Switch } from "@/components/ui/switch";
 import { previewUrl } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { type Ui, useUi } from "@/stores/ui";
@@ -116,9 +116,7 @@ export function PreviewPanel({
               </>
             )}
             {(after.failed || before.failed) && !after.src && (
-              <p className="absolute inset-0 grid place-items-center p-4 text-center text-ink-muted text-sm">
-                This preview couldn't be drawn
-              </p>
+              <DrawFailed what="preview" />
             )}
           </div>
           <input
@@ -130,14 +128,12 @@ export function PreviewPanel({
             onChange={(e) => setWipe(Number(e.target.value))}
             className="w-full accent-primary"
           />
-          <div className="flex items-center gap-2">
-            <Switch
-              id="colors-changes"
-              checked={changes}
-              onCheckedChange={setChanges}
-            />
-            <Label htmlFor="colors-changes">What changes</Label>
-          </div>
+          <SwitchField
+            id="colors-changes"
+            label="What changes"
+            checked={changes}
+            onChange={setChanges}
+          />
           {palette.sheets > 1 && (
             <fieldset className="grid grid-cols-6 gap-1">
               <legend className="sr-only">Texture</legend>
