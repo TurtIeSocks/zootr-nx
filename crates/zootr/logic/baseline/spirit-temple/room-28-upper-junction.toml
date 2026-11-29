@@ -13,7 +13,6 @@ to = 29
 needs = "flag:#06908630"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); Spirit Temple Switch Shutter A 01 4753616843291039997 shut until flag #06908630; Switch Shutter A 06 13116668007432373816 shut until flag #06908630"
-guess = true
 
 [[link]]
 to = 30
@@ -26,3 +25,9 @@ to = 30
 needs = "longshot"
 via = "longshot"
 why = "longshot to target 18267844213464448233 from 16.6 m, within its reach (20 m)"
+
+[[flag]]
+hash = 0x06908630
+name = "Spirit Temple Room29 Unlocked"
+needs = "zeldas-lullaby"
+why = "confirmed: Zelda's Lullaby on the Triforce Point before the boss key room's door"

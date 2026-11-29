@@ -30,5 +30,4 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 hash = 0x0ce90901
 name = "Have Played Event.Sprit Temple Room30 Step Switch"
 needs = "always"
-why = "Step Switch A 01 sets it (1): always"
-guess = true
+why = "confirmed: the step switch stands in its own alcove past the fire ring"

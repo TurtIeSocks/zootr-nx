@@ -1,0 +1,17 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 5
+name = "Crawlspace"
+
+# The floor past the chained door is room 6's 1F (its room area,
+# 767410058326307417, starts at the door); the navmesh has no edge
+# across the door, so derive crossed it only by hover.
+[[link]]
+from = "-33.6,105.95,-52.5"
+to = "-33.4,105.96,-57.7"
+needs = "small-key"
+via = "walk"
+why = "through the chained door into the climb room's 1F"
+evidence = [
+    "game data: Door Chain Lock A 01 (16853843819679863729, 10169003630175364030) and Switch Shutter With Chain Lock (5866554311248263901) at -33.6, 106.0, -55.3, between part 805 (this room) and part 758 (the 1F under Climb Wall A 01 11669494390516371978)",
+    "both references: Child Boxes to Sun On Floor 1F on one small key (Ship); Child Spirit Before Locked Door to Child Spirit Temple Climb on one key (Archipelago)",
+]
