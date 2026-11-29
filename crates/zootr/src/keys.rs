@@ -10,8 +10,8 @@ use crate::checks::ItemCheck;
 use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
 use crate::rng::Rng;
-use crate::rules::Need;
-use crate::settings::{DungeonKeys, FortressKeys};
+use crate::rules::{Ctx, Need};
+use crate::settings::{DungeonKeys, FortressKeys, KEYS, value_word};
 use crate::{key_rooms, key_tints};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
@@ -349,13 +349,15 @@ pub fn swap_in(
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
 fn smalls(n: usize, count: u32, modes: &KeyModes) -> Option<Need> {
-    if count == 0 {
-        return None;
-    }
-    Some(Need::Items {
+    (count > 0).then(|| rings_of(n, modes.mode(n).count(count)))
+}
+
+/// `count` of dungeon `n`'s ring copy.
+fn rings_of(n: usize, count: u32) -> Need {
+    Need::Items {
         actors: vec![key_tints::ring(n)],
-        count: modes.mode(n).count(count),
-    })
+        count,
+    }
 }
 
 /// With keys dealt as copies or left in their chests, what logic adds to
@@ -375,12 +377,19 @@ pub fn dungeon_need(check: &ItemCheck, modes: &KeyModes) -> Option<Need> {
 
 /// With keys dealt as copies or left in their chests, what logic adds to
 /// the way into `room`, a boss room: its dungeon's boss key and small keys.
-pub fn boss_door_need(room: &str, modes: &KeyModes) -> Option<Need> {
-    let i = DUNGEONS
+/// With Key rings left open (only the Archipelago export opens it), one
+/// ring behind its word or every key, so the edge is the same whichever.
+pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
+    let n = 1 + DUNGEONS
         .iter()
         .position(|d| d.boss_room.is_some_and(|r| *r == *room))?;
-    let small = smalls(i + 1, copies_of(i + 1), modes)?;
-    Some(Need::All(vec![holds(key_tints::boss(i + 1)), small]))
+    let mut small = smalls(n, copies_of(n), &ctx.keys)?;
+    let rings = value_word(KEYS, "rings");
+    if ctx.open.contains(&rings) {
+        let ring = Need::All(vec![Need::Setting(rings), rings_of(n, 1)]);
+        small = Need::Any(vec![ring, rings_of(n, copies_of(n))]);
+    }
+    Some(Need::All(vec![holds(key_tints::boss(n)), small]))
 }
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
@@ -673,11 +682,25 @@ mod tests {
         // Keys from the start ask what Singles does: Link starts with them.
         let need = |keys| dungeon_need(&forest, &KeyModes::fixed(keys)).map(|n| n.to_string());
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
-        let door = boss_door_need(map::PHANTOM_GANON_STAGE, &rings)
-            .unwrap()
-            .to_string();
-        assert!(door.contains(&key_tints::boss(n)) && door.contains(&key_tints::ring(n)));
-        assert!(boss_door_need(map::GOHMA_STAGE, &rings).is_none());
+        let ctx = |keys, open: &[&str]| Ctx {
+            keys: KeyModes::fixed(keys),
+            open: open.iter().map(|o| value_word(KEYS, o)).collect(),
+            ..Ctx::for_checks()
+        };
+        let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
+        let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
+        assert!(ring_door.contains(&key_tints::boss(n)) && ring_door.contains(&key_tints::ring(n)));
+        assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
+        // Key rings left open: the same edge whichever the seed deals, one
+        // ring behind its word or every key.
+        let open = [
+            DungeonKeys::Vanilla,
+            DungeonKeys::Rings,
+            DungeonKeys::Singles,
+        ]
+        .map(|keys| door(keys, &["rings", "singles"]));
+        assert!(open.iter().all(|d| *d == open[0]));
+        assert!(open[0].as_ref().unwrap().to_string().contains("keys=rings"));
         // Keysanity asks for every copy the dungeon's chests hold.
         let all = dungeon_need(&forest, &KeyModes::fixed(DungeonKeys::Singles)).unwrap();
         let Need::Items { actors, count } = all else {

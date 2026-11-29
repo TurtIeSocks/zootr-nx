@@ -187,7 +187,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("shuffle-dungeon-entrances", Later(RULES)),
-    // The world deals no silver rupees yet: they wait with the keys.
+    // The world deals no silver rupees yet: they come after the keys.
     ("silver-rupees", Later(KEYS)),
     (
         "start-inventory",
@@ -263,7 +263,7 @@ pub const JOINT: &[&[&str]] = &[
 
 /// Choice options the world leaves out, each as setting id, option and
 /// a sentence of the setting's description that offers it. Dungeon keys
-/// offer Vanilla and Start only, so far.
+/// leave out Mixed only: one setting value can't carry a roll per dungeon.
 const HELD: &[(&str, &str, &str)] = &[
     // AP's own `random` in a YAML rolls the age, before the fill needs it.
     (
@@ -273,28 +273,8 @@ const HELD: &[(&str, &str, &str)] = &[
     ),
     (
         "keys",
-        "rings",
-        " With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors.",
-    ),
-    (
-        "keys",
-        "rings",
-        " With Key rings, one of a dungeon's rupees becomes its ring and another its boss key.",
-    ),
-    (
-        "keys",
-        "singles",
-        " With Keysanity, each small key comes on its own.",
-    ),
-    (
-        "keys",
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
-    ),
-    (
-        "keys",
-        "singles",
-        " Rings, small keys and boss keys turn up in random chests and gifts, never in their own dungeon.",
     ),
 ];
 

@@ -94,6 +94,8 @@ impl Rules<'_> {
                         && let Ok(n) = self.names.item_in(a, self.form)
                     {
                         names.insert(n.to_owned());
+                        // A seed pools a ring copy by one name or the other.
+                        names.extend(super::names::ring_name(a).map(str::to_owned));
                     }
                     names.extend(self.givers.get(a.as_str()).into_iter().flatten().cloned());
                 }
