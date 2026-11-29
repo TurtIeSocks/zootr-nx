@@ -2,6 +2,12 @@
 room = 7
 name = "Skulltula Ledge"
 
+[[link]]
+to = 8
+needs = "hookshot"
+via = "hookshot"
+why = "confirmed: hookshot a target on the chest platform's wall (Fire Temple Hook Shot Target A 01 18343952623511593877) from the entry ledge, across the lava"
+
 [[check]]
 hash = 5556173334779815044
 name = "Skulltula Ledge Gold Skulltula"
