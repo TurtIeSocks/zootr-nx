@@ -100,7 +100,8 @@ pub(super) enum LogicCommand {
     /// Which of a dungeon's checks each age reaches from its entrance with
     /// each item set, its rooms live and every key held, never leaving
     /// the dungeon: one JSON line per set. What a comparison with another
-    /// randomizer's logic reads.
+    /// randomizer's logic reads. Each line's `"inside"` says which ages
+    /// the dungeon's inside rule lets in with that set.
     Sample {
         /// The dungeon, by its id (`deku-tree`).
         dungeon: String,
