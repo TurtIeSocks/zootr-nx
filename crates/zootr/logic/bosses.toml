@@ -7,7 +7,8 @@ hash = 17948245526767051747
 name = "Deku Tree heart container"
 place = "gohma-room"
 era = "child"
-needs = "always"
+# Her room is live: its rule, a stun and a blade or a stick, is this one.
+needs = "(nuts or slingshot or bow) and melee"
 setting = "boss-hearts"
 
 [[check]]
@@ -15,7 +16,8 @@ hash = 5936534468710061389
 name = "Dodongo's Cavern heart container"
 place = "king-dodongo-room"
 era = "child"
-needs = "always"
+# His room is live: its rule, a bomb and a blade or a stick, is this one.
+needs = "bombs and melee"
 setting = "boss-hearts"
 
 [[check]]
