@@ -427,10 +427,11 @@ needs = "adult"
 place = "spirit-temple"
 needs = "always"
 
-# Both eras audited: the crawl holes name child.
+# Only a child fits the well's crawl hole: Kakariko's exits to it need
+# child from both eras.
 [[inside]]
 place = "bottom-of-the-well"
-needs = "always"
+needs = "child"
 
 [[inside]]
 place = "ice-cavern"
