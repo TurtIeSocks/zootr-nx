@@ -5,13 +5,22 @@
 # Era limits follow the original game until a playtest says otherwise.
 
 explosives = "bombs or bombchus"
-bombs = "item:bomb-bag"
+# Pulling out a bomb is a lift, like a pot, a small rock or a cucco.
+bombs = "item:bomb-bag and lift"
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
 # the seed keeps it only where something caps them.
 bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
 
 hammer = "adult and item:megaton-hammer"
+# Link lifts what asks no grade: the Power Bracelet or any bracelet above
+# it, which `item:power-bracelet` knows. Lifting unshuffled, he lifts from
+# the start; the setting word keeps that for the Archipelago export, which
+# opens it.
+lift = "item:power-bracelet or setting:shuffle-lift=off"
+# A small rock: lifted, or broken by a blast or the hammer, the only
+# damage its table takes.
+small-rock = "lift or explosives or hammer"
 goron-bracelet = "item:goron-bracelet"
 silver-gauntlets = "adult and item:silver-gauntlets"
 gold-gauntlets = "adult and item:golden-gauntlets"

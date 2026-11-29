@@ -75,6 +75,9 @@ pub struct Entries {
     pub ocarina_input: u32,
     /// Selects the drops for a request, filling the caller's empty list.
     pub select_drops: u32,
+    /// Link's lift grade getter (`PlayerStatus.LiftGrade` as 0 to 3), a
+    /// virtual slot only. See `docs/research/binary.md`.
+    pub lift_grade: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -299,7 +302,8 @@ pub struct Vtables {
 /// Where our pieces go in `main`, and where the room for each ends. The
 /// code goes over Havok's physics trace recorder, which a patch keeps from
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
-/// a function only the recorder's dispatcher calls, dead with it, the table
+/// a function only the recorder's dispatcher calls, dead with it, more far
+/// code (`.far2`) over a dead stretch past it, the table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -440,6 +444,7 @@ pub const V131072: Build = Build {
         resident_create: 0x94_5610,
         ocarina_input: 0x329_2070,
         select_drops: 0x2ef_45e0,
+        lift_grade: 0x2e8_78d0,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,

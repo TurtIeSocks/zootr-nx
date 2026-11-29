@@ -575,6 +575,7 @@ impl<'a> Parts<'a> {
         if new_game.shuffle_kokiri_wallet {
             starter_bags::wallet_game_data(root)?;
         }
+        crate::power_bracelet::game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
@@ -753,6 +754,7 @@ fn hook_flags(new_game: &NewGame) -> u32 {
         (new_game.bombchus == Bombchus::Bag, zootr_hook::BOMBCHU_BAG),
         (new_game.shuffle_nut_bag, zootr_hook::SHUFFLED_NUT_BAG),
         (new_game.shuffle_stick_bag, zootr_hook::SHUFFLED_STICK_BAG),
+        (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
         (new_game.bunny_hood, zootr_hook::BUNNY_HOOD),
         (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
         (true, zootr_hook::MENU_CYCLE),

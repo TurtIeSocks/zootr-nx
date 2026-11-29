@@ -95,18 +95,23 @@ global_asm!(
     // function called with no stack arguments: it calls the function
     // through the pacibsp and slot, keeps its result, hands the handler
     // that result and the function's first argument, and then returns to
-    // the function's caller.
-    ".macro function_hook_after handler, resume",
+    // the function's caller. With `keep` off, the handler's answer goes
+    // back in the result's place.
+    ".macro function_hook_after handler, resume, keep=1",
     "stp x29, x30, [sp, #-0x30]!",
     "mov x29, sp",
     "str x0, [sp, #0x18]",
     "bl 1f",
+    ".if \\keep",
     "str x0, [sp, #0x10]",
     "str q0, [sp, #0x20]",
+    ".endif",
     "ldr x1, [sp, #0x18]",
     "bl \\handler",
+    ".if \\keep",
     "ldr q0, [sp, #0x20]",
     "ldr x0, [sp, #0x10]",
+    ".endif",
     "ldp x29, x30, [sp], #0x30",
     "ret",
     "1:",
@@ -162,6 +167,7 @@ global_asm!(
     "b shop_select",
     "b fish_size",
     "b zr_first",
+    "b lift_grade_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -194,6 +200,8 @@ global_asm!(
     "ocarina_input_resume:",
     "brk #0",
     "select_drops_resume:",
+    "brk #0",
+    "lift_grade_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -292,6 +300,12 @@ global_asm!(
     "b gear_mark",
     "select_drops_entry:",
     "function_hook skip_baba_drop, select_drops_resume, 1",
+    ".popsection",
+    // Link's lift grade, as the game works it out: `lift_grade` answers in
+    // the getter's place.
+    ".pushsection .far2, \"ax\"",
+    "lift_grade_entry:",
+    "function_hook_after lift_grade, lift_grade_resume, 0",
     ".popsection",
     "map_loaded_entry:",
     "function_hook map_loaded, map_loaded_resume",
@@ -877,6 +891,33 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
             && dev::single(main, table.offsets.gamedata)
                 .and_then(|gd| refill::entry(gd, STRING64, slot))
                 .is_some_and(|bag| *(bag as *const u8) == 0)
+    }
+}
+
+/// The Power Bracelet's pouch name. The strength line's higher levels
+/// raise the game's grade above `None` themselves.
+const POWER_BRACELET: &[u8] = b"Item_Rando_PowerBracelet\0";
+
+/// Called with Link's lift grade as the game works it out (`None` 0 to
+/// `High` 3), and the lifter: the grade he lifts with. In a seed with
+/// [`crate::SHUFFLED_LIFT`], a grade of `None` without the Power Bracelet
+/// is -1, below every liftable, so he lifts nothing: the game plays its
+/// own failed lift. Otherwise the game's own answer.
+///
+/// # Safety
+/// Only the game calls this, from the hooked getter's entry.
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".far2")]
+unsafe extern "C" fn lift_grade(grade: i32, _lifter: usize) -> i32 {
+    let Some((main, table)) = table() else {
+        return grade;
+    };
+    if grade != 0 || table.flags & crate::SHUFFLED_LIFT == 0 {
+        return grade;
+    }
+    match unsafe { owned(main, table.offsets) } {
+        Some(owns) if !owns(POWER_BRACELET) => -1,
+        _ => grade,
     }
 }
 

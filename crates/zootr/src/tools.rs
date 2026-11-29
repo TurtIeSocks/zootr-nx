@@ -90,7 +90,7 @@ const FULL: f32 = 100.0;
 
 /// `LiftGrade`s and who can lift each.
 const GRADES: &[(&str, Option<&str>)] = &[
-    ("None", None),
+    ("None", Some("lift")),
     ("Low", Some("goron-bracelet")),
     ("Middle", Some("silver-gauntlets")),
     ("High", Some("gold-gauntlets")),
@@ -560,7 +560,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         for (rock, rule) in [
-            (actor::OBJ_LIFT_ROCK_A_01, None),
+            (actor::OBJ_LIFT_ROCK_A_01, Some("lift")),
             (actor::OBJ_LIFT_ROCK_B_01, Some("silver-gauntlets")),
             (actor::OBJ_LIFT_ROCK_C_01, Some("gold-gauntlets")),
             (actor::OBJ_BOMB_FLOWER_A_03, Some("goron-bracelet")),

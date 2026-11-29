@@ -21,6 +21,7 @@ pub const V65536: Build = Build {
         resident_create: 0x98_70a0,
         ocarina_input: 0x323_2f70,
         select_drops: 0x2e9_f060,
+        lift_grade: 0x2e3_2ce0,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,

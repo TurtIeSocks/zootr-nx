@@ -141,7 +141,7 @@ const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-const fn hooks(b: &Build) -> [(u32, u32); 16] {
+const fn hooks(b: &Build) -> [(u32, u32); 17] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -160,6 +160,7 @@ const fn hooks(b: &Build) -> [(u32, u32); 16] {
         (e.resident_create, entry::RESIDENT_MADE),
         (e.ocarina_input, entry::OCARINA_INPUT),
         (e.select_drops, entry::SELECT_DROPS),
+        (e.lift_grade, entry::LIFT_GRADE),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
@@ -626,8 +627,9 @@ mod tests {
     #[test]
     fn page_relative_addresses_land_in_the_hook() {
         for h in Hook::all() {
-            let hook =
-                pieces(h).map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64);
+            let hook: Vec<_> = (pieces(h).into_iter())
+                .map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64)
+                .collect();
             for (base, bytes, code) in pieces(h) {
                 page_relative_addresses_land_in(&hook, base, bytes, code);
             }

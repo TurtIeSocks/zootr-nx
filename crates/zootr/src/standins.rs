@@ -397,6 +397,9 @@ pub(crate) fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<O
     if let Some(pack) = crate::beans::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
+    if let Some(pack) = crate::power_bracelet::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
     crate::magic::meter::copy_pack(romfs, item)
 }
 

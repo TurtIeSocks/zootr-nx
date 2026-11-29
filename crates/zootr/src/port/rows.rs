@@ -107,6 +107,7 @@ rows! {
         resident_create: Code,
         ocarina_input: Code,
         select_drops: Code,
+        lift_grade: Code,
     }
     funcs: Funcs {
         setter: Code,

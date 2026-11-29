@@ -220,6 +220,8 @@ pub fn write(
     if new_game.shuffle_kokiri_wallet {
         wallet::write(romfs, builder, tables)?;
     }
+    // Every seed has the Power Bracelet, as the Magic Meter.
+    crate::power_bracelet::write(romfs, builder, tables)?;
     Ok(())
 }
 
@@ -230,7 +232,7 @@ pub fn write(
 /// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
 /// get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
-const GET_TEXT: [GetText; 7] = [
+const GET_TEXT: [GetText; 8] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -256,6 +258,15 @@ const GET_TEXT: [GetText; 7] = [
             None,
             Some("You got the Kokiri Wallet!"),
             Some("Now you can carry rupees! This wallet holds up to 200 of them."),
+        ],
+    ),
+    (
+        crate::power_bracelet::BRACELET,
+        crate::power_bracelet::WORN,
+        [
+            Some("Power Bracelet"),
+            Some("You got the Power Bracelet!"),
+            Some("Now you can lift pots and rocks."),
         ],
     ),
     (
@@ -298,7 +309,7 @@ const GET_TEXT: [GetText; 7] = [
 
 /// The bags whose get text a seed writes.
 #[cfg(test)]
-pub const GET_TEXTS: [&Name; 7] = [
+pub const GET_TEXTS: [&Name; 8] = [
     GET_TEXT[0].0,
     GET_TEXT[1].0,
     GET_TEXT[2].0,
@@ -306,16 +317,17 @@ pub const GET_TEXTS: [&Name; 7] = [
     GET_TEXT[4].0,
     GET_TEXT[5].0,
     GET_TEXT[6].0,
+    GET_TEXT[7].0,
 ];
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
-/// Magic Meter's, which every seed has.
+/// Magic Meter's and Power Bracelet's, which every seed has.
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let added = added(new_game);
-    let meter = crate::magic::meter::NAME;
+    let every = [crate::magic::meter::NAME, crate::power_bracelet::NAME];
     let bags = GET_TEXT
         .iter()
-        .filter(|(bag, ..)| added.contains(&bag.get()) || bag.get() == meter);
+        .filter(|(bag, ..)| added.contains(&bag.get()) || every.contains(&bag.get()));
     let new = bags
         .flat_map(|(bag, like, lines)| {
             let parts = TEXT_PARTS.iter().zip(lines);
@@ -334,6 +346,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 .into_iter()
                 .flatten(),
         )
+        .chain([crate::power_bracelet::text()])
         .collect();
     Copies {
         file: POUCH_TEXT,
@@ -342,7 +355,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags and wallet it shuffles, and the Magic Meter when magic doesn't come with
+/// the bags, wallet and bracelet it shuffles, and the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
@@ -350,6 +363,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .shuffle_stick_bag
         .then(|| item::STICK_BAG_SMALL.get());
     let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
+    let bracelet = (new_game.shuffle_lift).then_some(crate::power_bracelet::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -360,6 +374,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     nut.into_iter()
         .chain(stick)
         .chain(wallet)
+        .chain(bracelet)
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
@@ -504,9 +519,13 @@ mod tests {
             magic_with_first_item: true,
             ..Default::default()
         };
-        let meter = crate::magic::meter::NAME;
+        let every = [crate::power_bracelet::NAME, crate::magic::meter::NAME];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
-        assert_eq!(labels, TEXT_PARTS.map(|p| format!("{meter}{p}")));
+        let mut want: Vec<_> = (every.iter())
+            .flat_map(|n| TEXT_PARTS.map(|p| format!("{n}{p}")))
+            .collect();
+        want.push(format!("{}_Caption", crate::power_bracelet::NAME));
+        assert_eq!(labels, want);
         let nuts = NewGame {
             shuffle_nut_bag: true,
             ..game.clone()
@@ -521,7 +540,7 @@ mod tests {
             bombchus: Bombchus::Bag,
             ..game
         };
-        assert_eq!(captions(&chus).new.len(), 9 + 3);
+        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4);
     }
 
     #[test]

@@ -83,13 +83,14 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 6] = [
+const OURS: [&str; 7] = [
     crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],
     crate::bombchu_bags::BAGS[2],
     crate::magic::meter::NAME,
     crate::starter_bags::WALLET_NAME,
+    crate::power_bracelet::NAME,
 ];
 
 /// Whether `name` is an item of our own, which no dump holds: its pack,

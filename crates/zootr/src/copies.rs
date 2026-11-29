@@ -3,7 +3,7 @@
 //! as it's found. Key colors, map copies, ammo, bags and the rest build on
 //! these.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, murmur3};
 use zootr_hook::Credit;
 
@@ -208,4 +208,29 @@ pub(crate) fn copied_showing(
         info,
         (pouch_at, doc(pouch, &pouch_doc), pouch_like),
     ])
+}
+
+/// The pause menu's table at `bytes` with a row for `name` beside
+/// `beside`'s, after it or before, and like it: a slot shows only the
+/// actors it lists.
+pub(crate) fn with_menu_row(
+    bytes: &[u8],
+    beside: &str,
+    name: &str,
+    after: bool,
+) -> Result<Vec<u8>> {
+    let mut doc = BymlDoc::parse(bytes)?;
+    let is_beside = |a: &Byml| a.as_map().ok().and_then(crate::ageless::name) == Some(beside);
+    let mut added = 0;
+    for actors in crate::ageless::slots(&mut doc.root)? {
+        let Some(at) = actors.iter().position(is_beside) else {
+            continue;
+        };
+        let mut row = actors[at].as_map()?.clone();
+        row.insert(field::ACTOR_SHORT.get().into(), Byml::String(name.into()));
+        actors.insert(at + usize::from(after), Byml::Map(row));
+        added += 1;
+    }
+    ensure!(added == 1, "{added} pause menu slots list {beside}");
+    Ok(doc.to_binary())
 }

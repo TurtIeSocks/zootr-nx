@@ -167,8 +167,11 @@ impl Build<'_> {
         };
         // A room rule measured what hits a gold skulltula, which the
         // kind's blanket word would only narrow. It measures reaching a
-        // boulder, not breaking it, so a boulder's word stands.
-        let measured = rule.is_some_and(|r| r.room) && !pickups::seats::holds(check);
+        // boulder, a pot or a small rock, not breaking or lifting it, so
+        // their words stand.
+        let measured = rule.is_some_and(|r| r.room)
+            && !pickups::seats::holds(check)
+            && !pickups::lifted(check);
         let kind = match scrubs::of(check) {
             Some(_) => Some(STUN_SCRUB),
             None if measured => None,
