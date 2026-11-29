@@ -70,6 +70,15 @@ pub(crate) const NAMES_FILE: &str = "room-names.toml";
 /// its room, in metres.
 const NEAR: f32 = 6.0;
 
+/// Floors that break under Link, by a name fragment: a bomb or the hammer
+/// opens a cracked floor, and he falls through it to the floor below.
+const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
+/// How far a breaking floor's fall runs from above it to below it, in m.
+const FLOOR_DEPTH: f32 = 1.0;
+/// How far down a fall through a breaking floor may land, in m: King
+/// Dodongo's arena lies 18.5 m under the floor that drops Link in.
+const FALL_REACH: f32 = 30.0;
+
 /// How far from the floor a holder whose placement names no room may sit
 /// and still take the nearest floor's room, in metres: the Forest Temple's
 /// Boss Key chest is about 7 m from Wallmaster Hall's.
@@ -522,6 +531,27 @@ pub fn derive(
                 0.0,
             );
             crossings.extend(cross(a, b, (from, to), rooms::Via::Drop));
+        }
+        // A floor that breaks drops Link to the floor under it. The navmesh
+        // stops at its rim, so no arc crosses it: the fall runs from the
+        // rim nearest it to the floor straight under it, through it.
+        for (h, _, _) in obstacles.iter() {
+            let Ok(p) = level.placement(*h) else { continue };
+            if !BREAKING_FLOORS.iter().any(|f| p.name.contains(f)) {
+                continue;
+            }
+            let at = p.pose.at;
+            let placed = |f: usize| room[f].is_some();
+            let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
+                continue;
+            };
+            let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
+            let Some(land) = graph.floor_under(below, FALL_REACH, placed) else {
+                continue;
+            };
+            let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
+            let height = rim.at[1] - land.at[1];
+            note(rim.face, land.face, rooms::Via::Fall, height, None, (over, land.at), height);
         }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));

@@ -339,15 +339,15 @@ impl<'a> Graph<'a> {
             .map(|(face, at)| Snap { face, at })
     }
 
-    /// The floor spot nearest `p` within `reach`, on a face `keep` allows:
-    /// straight under it, or else the nearest edge.
-    pub fn nearest_floor(
+    /// The highest floor straight under `p`, no further than `reach` down,
+    /// on a face `keep` allows.
+    pub fn floor_under(
         &self,
         p: [f32; 3],
         reach: f32,
         keep: impl Fn(usize) -> bool,
     ) -> Option<Snap> {
-        let under = (self.faces_near(p[0], p[2], 0.0).into_iter())
+        (self.faces_near(p[0], p[2], 0.0).into_iter())
             .filter(|&f| keep(f))
             .filter_map(|face| {
                 let height = self.mesh.height_on(face, p[0], p[2])?;
@@ -356,7 +356,18 @@ impl<'a> Graph<'a> {
                     at: [p[0], height, p[2]],
                 })
             })
-            .max_by(|a, b| a.at[1].total_cmp(&b.at[1]));
+            .max_by(|a, b| a.at[1].total_cmp(&b.at[1]))
+    }
+
+    /// The floor spot nearest `p` within `reach`, on a face `keep` allows:
+    /// straight under it, or else the nearest edge.
+    pub fn nearest_floor(
+        &self,
+        p: [f32; 3],
+        reach: f32,
+        keep: impl Fn(usize) -> bool,
+    ) -> Option<Snap> {
+        let under = self.floor_under(p, reach, &keep);
         let edge = self.nearest(p, reach, |f, _| keep(f));
         (under.into_iter().chain(edge)).min_by(|a, b| dist(a.at, p).total_cmp(&dist(b.at, p)))
     }
