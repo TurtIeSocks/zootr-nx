@@ -1,0 +1,38 @@
+import { useEffect, useMemo, useState } from "react";
+import { commands, type MapState, type Unseen } from "@/bindings";
+import { hiddenAreas } from "@/map/reveal";
+import { useUi } from "@/stores/ui";
+
+/** How often the map asks what Link has found and been to, in ms. */
+const POLL = 2000;
+
+const NONE: Unseen = { unmapped: [], unvisited: [] };
+
+/** The areas the reveal setting leaves out of `state` while a game runs,
+ * and whether it can't tell for want of a game, when none are left out. */
+export function useReveal(state: MapState | null) {
+  const [reveal] = useUi.usePath("mapReveal");
+  /** What the game would leave out: null with no game. */
+  const [unseen, setUnseen] = useState<Unseen | null>(NONE);
+  const on = reveal !== "all";
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const ask = async () => {
+      const found = await commands.mapUnseen();
+      if (live) setUnseen(found.status === "ok" ? found.data : null);
+    };
+    void ask();
+    const timer = setInterval(ask, POLL);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      setUnseen(NONE);
+    };
+  }, [on]);
+  const hidden = useMemo(
+    () => hiddenAreas(state?.areas ?? [], reveal, unseen ?? NONE),
+    [state, reveal, unseen],
+  );
+  return { hidden, lost: on && unseen === null };
+}

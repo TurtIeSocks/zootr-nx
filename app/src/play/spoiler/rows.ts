@@ -161,9 +161,26 @@ export function parts(
     );
 }
 
-/** The spot's rule as {@link parts}. */
+/** The spot's rule as {@link parts}, item by item: what the glow reads. */
 export const rule = (spot: Spot, spots: Spot[], start: Held[] = []) =>
   parts(spot.need ?? "", spot.need_items ?? [], spots, start);
+
+/** The spot's rule as people read it, ability words read back in, as
+ * {@link parts}: the Needs line. A seed from before the words reads item by
+ * item. */
+export const ruleInWords = (
+  spot: Spot,
+  spots: Spot[],
+  start: Held[] = [],
+  givers = true,
+) =>
+  parts(
+    spot.need_words || spot.need || "",
+    spot.need_items ?? [],
+    spots,
+    start,
+    givers,
+  );
 
 /** A rule as a tree: a word, or every or any of its parts. */
 type Expr = { word: string } | { op: "and" | "or"; of: Expr[] };

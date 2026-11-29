@@ -434,12 +434,9 @@ pub enum Probe {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
-    /// A map's floor plan as JSON, for the ledger to draw: its navmesh's
-    /// faces by room, every placement, and each locked door's two rooms.
-    Map {
-        /// A map, by its Banc param name.
-        map: String,
-    },
+    /// The map tab's probes: floor plans, picture fits, areas, Follow.
+    #[command(flatten)]
+    Map(map::Probe),
     /// A draft names file for one area (`logic/names/`): each check the
     /// world has a location for, by room and position, its current name on
     /// the line, and its rule's name and comment, room and vanilla item as
@@ -638,7 +635,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             );
             Ok(())
         }
-        Probe::Map { map } => map::map(romfs, game, &map),
+        Probe::Map(p) => map::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),

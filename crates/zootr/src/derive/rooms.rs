@@ -939,11 +939,11 @@ mod tests {
         Some(fresh)
     }
 
-    /// One test a dungeon, so they derive side by side.
+    /// One test a dungeon, side by side. Not LIVE: ignored, run with `--ignored`.
     macro_rules! fresh {
-        ($($test:ident: $id:literal,)*) => {$(
+        ($($(#[$m:meta])* $test:ident: $id:literal,)*) => {$(
             #[test]
-            #[ignore = "derives a whole dungeon from the dump: run with `--ignored` when changing derive, and take this off once its dungeon is LIVE"]
+            $(#[$m])*
             fn $test() {
                 needs_names!();
                 fresh($id);
@@ -952,17 +952,17 @@ mod tests {
     }
 
     fresh! {
-        dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
-        jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
-        forest_temple_rooms_match_a_fresh_derive: "forest-temple",
-        fire_temple_rooms_match_a_fresh_derive: "fire-temple",
-        water_temple_rooms_match_a_fresh_derive: "water-temple",
-        shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
-        spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
-        bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
+        #[ignore = "not LIVE"] dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
+        #[ignore = "not LIVE"] jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
+        #[ignore = "not LIVE"] forest_temple_rooms_match_a_fresh_derive: "forest-temple",
+        #[ignore = "not LIVE"] fire_temple_rooms_match_a_fresh_derive: "fire-temple",
+        #[ignore = "not LIVE"] water_temple_rooms_match_a_fresh_derive: "water-temple",
+        #[ignore = "not LIVE"] shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
+        #[ignore = "not LIVE"] spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
+        #[ignore = "not LIVE"] bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
         ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
-        gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
-        ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
+        #[ignore = "not LIVE"] gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
+        #[ignore = "not LIVE"] ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
     }
 
     /// The committed Deku Tree room files match a fresh derive.

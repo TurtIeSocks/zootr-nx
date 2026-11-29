@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 export interface BaseOption {
   id: unknown;
   label: string;
+  /** This one option can't be picked. */
+  disabled?: boolean;
 }
 
 interface Props<T extends BaseOption>
@@ -15,6 +17,8 @@ interface Props<T extends BaseOption>
   full?: boolean;
   /** Every option can't be picked. */
   disabled?: boolean;
+  /** Stacked top to bottom, as over a map's corner. */
+  vertical?: boolean;
 }
 
 /** Two to four short options, the picked one riding a sliding indicator.
@@ -25,11 +29,13 @@ export function Segmented<T extends BaseOption>({
   onValueChange,
   full,
   disabled,
+  vertical,
   className,
   ...props
 }: Props<T>) {
   const track = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<{ left: number; width: number }>();
+  /** The indicator's offset and size along the row or the stack. */
+  const [at, setAt] = useState<{ from: number; size: number }>();
 
   // Fonts loading or the row reflowing move the segments, so it follows them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: measures again when the pick or the options change
@@ -39,9 +45,11 @@ export function Segmented<T extends BaseOption>({
     const measure = () => {
       const picked = el.querySelector<HTMLElement>("[aria-pressed=true]");
       setAt(
-        picked
-          ? { left: picked.offsetLeft, width: picked.offsetWidth }
-          : undefined,
+        picked === null
+          ? undefined
+          : vertical
+            ? { from: picked.offsetTop, size: picked.offsetHeight }
+            : { from: picked.offsetLeft, size: picked.offsetWidth },
       );
     };
     measure();
@@ -49,7 +57,7 @@ export function Segmented<T extends BaseOption>({
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [value, options]);
+  }, [value, options, vertical]);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, this groups toggle buttons
@@ -59,6 +67,7 @@ export function Segmented<T extends BaseOption>({
       className={cn(
         "relative inline-flex rounded-md bg-surface-sunken p-0.5 shadow-[inset_0_0_0_1px_var(--line)]",
         full && "flex",
+        vertical && "flex-col",
         className,
       )}
       {...props}
@@ -66,8 +75,17 @@ export function Segmented<T extends BaseOption>({
       {at && (
         <span
           aria-hidden
-          className="absolute top-0.5 bottom-0.5 left-0 rounded-sm bg-surface-raised shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] transition-[transform,width] duration-(--duration-base) ease-spring"
-          style={{ transform: `translateX(${at.left}px)`, width: at.width }}
+          className={cn(
+            "absolute rounded-sm bg-surface-raised shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] duration-(--duration-base) ease-spring",
+            vertical
+              ? "top-0 right-0.5 left-0.5 transition-[transform,height]"
+              : "top-0.5 bottom-0.5 left-0 transition-[transform,width]",
+          )}
+          style={
+            vertical
+              ? { transform: `translateY(${at.from}px)`, height: at.size }
+              : { transform: `translateX(${at.from}px)`, width: at.size }
+          }
         />
       )}
       {options.map((o) => (
@@ -75,7 +93,7 @@ export function Segmented<T extends BaseOption>({
           key={`${o.id}`}
           type="button"
           aria-pressed={o.id === value}
-          disabled={disabled}
+          disabled={disabled || o.disabled}
           onClick={() => onValueChange(o.id)}
           className={cn(
             "relative z-1 h-6.5 cursor-pointer whitespace-nowrap rounded-sm px-3 font-medium text-[12.5px] text-ink-muted transition-colors duration-(--duration-fast) ease-out enabled:hover:text-ink aria-pressed:text-ink disabled:cursor-not-allowed disabled:opacity-45",

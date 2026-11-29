@@ -14,7 +14,7 @@ use crate::world;
 /// Each live dungeon's rooms, by its node.
 #[derive(Default)]
 pub(super) struct RoomPlaces {
-    dungeons: HashMap<String, Rooms>,
+    dungeons: BTreeMap<String, Rooms>,
     /// Each live check's dungeon node and room, by hash.
     checks: HashMap<u64, (String, u32)>,
 }
