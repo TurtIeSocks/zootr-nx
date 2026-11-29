@@ -1,0 +1,21 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 7
+name = "Tentacle Hub"
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "back the way Link came in: through the flesh gate and the shutter"
+evidence = [
+    "playtest 2026-11-28, Mac: the corridor between the Ruto Hole Room and the Tentacle Hub is a flat floor with a flesh gate Link walks through and a shutter that opens with A",
+]
+
+[[link]]
+to = 9
+needs = "always"
+via = "walk"
+why = "stand on the floor pad by the door, then the door opens with A"
+evidence = [
+    "playtest 2026-11-29, slot: Link stood on the room's floor pad, which set its flag and kept it after he stepped off; the door then showed an Open prompt, opened with A, and Link walked into the Boomerang Room",
+]
