@@ -1,6 +1,9 @@
-import { History, RotateCcw } from "lucide-react";
+import { History, RotateCcw, Shuffle } from "lucide-react";
+import type { MouseEvent } from "react";
 import type { SettingDef } from "@/bindings";
 import { SplitButton, type SplitOption } from "@/components/split-button";
+import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { changesAnything, NO_PANES, type Pane, resetPane } from "@/lib/drift";
 import { useRequest } from "@/lib/request";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
@@ -150,5 +153,28 @@ export function PaneResetButton({ pane }: PaneResetButtonProps) {
       resets={{ defaults: reset(NO_PANES), seed: reset(base ?? NO_PANES) }}
       words={PANE_WORDS[pane]}
     />
+  );
+}
+
+/** Props for {@link PaneActions}. */
+interface PaneActionsProps extends PaneResetButtonProps {
+  /** What Randomize randomizes. */
+  tip: string;
+  onRandomize: (e: MouseEvent<HTMLButtonElement>) => void;
+}
+
+/** A pane's Randomize, held off while its request runs, then its resets. */
+export function PaneActions({ pane, tip, onRandomize }: PaneActionsProps) {
+  const { busy } = useRequest();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Tip tip={tip}>
+        <Button variant="ghost" disabled={busy} onClick={onRandomize}>
+          <Shuffle />
+          Randomize
+        </Button>
+      </Tip>
+      <PaneResetButton pane={pane} />
+    </div>
   );
 }

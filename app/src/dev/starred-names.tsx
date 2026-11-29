@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StarButton } from "@/dev/star-button";
 import { useStars } from "@/dev/stars";
@@ -41,6 +42,24 @@ export function FieldStar({
   );
 }
 
+/** A field's row of quick picks under it, after its title. */
+export function PickRow({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <span className="flex items-center gap-1 text-ink-faint text-xs">
+        {title}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /** The starred names of `kind`, each filling its field with a click. */
 export function StarredNames({
   kind,
@@ -53,10 +72,13 @@ export function StarredNames({
   if (list.length === 0) return null;
 
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-      <span className="flex items-center gap-1 text-ink-faint text-xs">
-        <Star className="size-3 fill-gold text-gold" /> Starred
-      </span>
+    <PickRow
+      title={
+        <>
+          <Star className="size-3 fill-gold text-gold" /> Starred
+        </>
+      }
+    >
       {list.map((name) => (
         <Button
           key={name}
@@ -68,6 +90,6 @@ export function StarredNames({
           {name}
         </Button>
       ))}
-    </div>
+    </PickRow>
   );
 }

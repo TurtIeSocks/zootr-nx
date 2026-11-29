@@ -1,5 +1,5 @@
 import type { Info } from "@/bindings";
-import { fieldClass } from "@/components/styles";
+import { NativeSelect } from "@/components/native-select";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,9 +60,9 @@ export function ValueInput({
     // A value the definition doesn't list still shows as picked.
     const options = !value || info.choices.includes(value) ? [] : [value];
     return (
-      <select
+      <NativeSelect
         {...named}
-        className={cn(fieldClass, "h-8 px-2", className)}
+        className={className}
         value={value}
         onChange={change}
       >
@@ -71,7 +71,7 @@ export function ValueInput({
             {labels?.[c] ?? c}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     );
   }
   if (info.input === "read") {

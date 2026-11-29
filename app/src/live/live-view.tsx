@@ -11,17 +11,15 @@ import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { HiddenMenu } from "@/components/log-view/hidden-menu";
 import { typing } from "@/components/log-view/keys";
+import { LogPage } from "@/components/log-view/log-page";
 import {
   CopyButton,
   GrepInput,
   OpenLogButton,
 } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLogCopy } from "@/components/log-view/use-log-copy";
-import {
-  type Selection,
-  useSelection,
-} from "@/components/log-view/use-selection";
+import { useLogLines } from "@/components/log-view/use-log-copy";
+import type { Selection } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
@@ -39,12 +37,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useRequest, useRequestState } from "@/lib/request";
-import { RequestProvider } from "@/lib/request-provider";
 import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
 import { fold, type Item, isRow, kindsOf, textOf, visible } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
 import { useFresh } from "@/live/use-fresh";
-import { Page } from "@/shell/page-header";
 import { LiveDot } from "@/shell/status-pill";
 import { clear, mark, useLive } from "@/stores/live";
 import { useUi } from "@/stores/ui";
@@ -113,16 +109,12 @@ function MutedCount() {
   );
 }
 
-/** What the log shows with nothing in it. */
+/** What the log says with nothing in it. */
 function Empty() {
   const [state] = useLive.usePath("status.state");
-  return (
-    <p className="px-4 py-12 text-center font-sans text-ink-muted text-sm">
-      {state === "Recording"
-        ? "Waiting for changes"
-        : "Recording starts when the game does"}
-    </p>
-  );
+  return state === "Recording"
+    ? "Waiting for changes"
+    : "Recording starts when the game does";
 }
 
 /** Filters the log by name or change. */
@@ -308,43 +300,39 @@ function ColumnsBox({ children }: ColumnsBoxProps) {
 /** The watcher's log, live. */
 export function LiveView() {
   const shown = useShown();
-  const selection = useSelection();
-  const copyButton = useLogCopy(shown, selection, textOf);
+  const { selection, copyButton } = useLogLines(shown, textOf);
 
   return (
-    <Page wide className="min-h-0 flex-1">
-      <RequestProvider>
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-line border-b px-3 py-2">
-            <SourceNote />
-            <div className="ml-auto flex items-center gap-2">
-              <ViewPicker />
-              <LiveGrep />
-              <TypesMenu />
-              <FoldButton />
-              <MutedCount />
-              <MarkButton />
-              <Tip tip="Clear every line">
-                <ArmedButton
-                  size="sm"
-                  verb="clear"
-                  onAct={() => {
-                    clear();
-                    selection.clear();
-                  }}
-                >
-                  Clear
-                </ArmedButton>
-              </Tip>
-              <CopyButton {...copyButton} />
-              <LiveLogButton />
-            </div>
-          </div>
-          <LiveError />
-          <Log shown={shown} selection={selection} />
-        </section>
-      </RequestProvider>
-    </Page>
+    <LogPage
+      note={<SourceNote />}
+      tools={
+        <>
+          <ViewPicker />
+          <LiveGrep />
+          <TypesMenu />
+          <FoldButton />
+          <MutedCount />
+          <MarkButton />
+          <Tip tip="Clear every line">
+            <ArmedButton
+              size="sm"
+              verb="clear"
+              onAct={() => {
+                clear();
+                selection.clear();
+              }}
+            >
+              Clear
+            </ArmedButton>
+          </Tip>
+          <CopyButton {...copyButton} />
+          <LiveLogButton />
+        </>
+      }
+    >
+      <LiveError />
+      <Log shown={shown} selection={selection} />
+    </LogPage>
   );
 }
 
@@ -366,6 +354,7 @@ function Log({ shown, selection }: LogProps) {
       next={() => useLive.getPath("next")}
       selection={selection}
       box={box}
+      empty={<Empty />}
     >
       <Room.Provider value={room}>
         <ColumnsBox>
@@ -379,7 +368,6 @@ function Log({ shown, selection }: LogProps) {
               <NoteRow key={i.id} note={i} {...line} />
             );
           })}
-          {shown.length === 0 && <Empty />}
         </ColumnsBox>
       </Room.Provider>
     </Tail>

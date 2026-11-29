@@ -1,18 +1,18 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
+import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
+import { SwitchField } from "@/components/toggle-field";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
-import { Switch } from "@/components/ui/switch";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
-import { MapActors, MapGate, SearchField } from "@/dev/map-actors";
+import { ActorText, ListNote, MapActors, MapGate } from "@/dev/map-actors";
 import { warpBeside } from "@/dev/requests";
 import { sortRows } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
-import { StarButton } from "@/dev/star-button";
+import { StarRow } from "@/dev/star-button";
 import { useStars } from "@/dev/stars";
-import { HOVER_ACTION, LIST, ROW, ROW_BUTTON } from "@/dev/styles";
+import { HOVER_ACTION, LIST, ROW } from "@/dev/styles";
 import {
   type HiddenChip,
   type LiveRow,
@@ -135,18 +135,21 @@ function LiveControls() {
 
   return (
     <div className="flex items-center gap-2">
-      <SearchField
+      <SearchInput
         label="Search live actors"
         placeholder="Search nearby actors"
+        boxClassName="flex-1"
         value={query}
         onChange={setQuery}
-        className="flex-1"
       />
       <SortToggle list="nearby" />
-      <Switch id="live-follow" checked={follow} onCheckedChange={setFollow} />
-      <Label htmlFor="live-follow" className="text-xs">
-        Follow
-      </Label>
+      <SwitchField
+        id="live-follow"
+        label="Follow"
+        labelClassName="text-xs"
+        checked={follow}
+        onChange={setFollow}
+      />
     </div>
   );
 }
@@ -206,9 +209,9 @@ function LiveList() {
         {live.status === "ok" ? (
           <LiveRows rows={rows} map={live.map} />
         ) : (
-          <li className="px-3 py-1 text-ink-faint text-xs">
+          <ListNote>
             {live.status === "error" ? live.error : "Reading the actors…"}
-          </li>
+          </ListNote>
         )}
       </ul>
     </div>
@@ -216,10 +219,7 @@ function LiveList() {
 }
 
 function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
-  if (rows.length === 0)
-    return (
-      <li className="px-3 py-1 text-ink-faint text-xs">No actors match</li>
-    );
+  if (rows.length === 0) return <ListNote>No actors match</ListNote>;
   return rows.map((row) => (
     <li key={row.near.hash}>
       {row.near.hidden === "game" ? (
@@ -231,7 +231,7 @@ function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
   ));
 }
 
-/** A row's name, tag and distance, after its leading mark. */
+/** A live row's name, tag and distance, after its leading mark. */
 function RowText({
   row: { near, tag },
   note,
@@ -242,21 +242,12 @@ function RowText({
   struck?: boolean;
 }) {
   return (
-    <>
-      <span className={cn("truncate", struck && "line-through")}>
-        {near.actor}
-      </span>
-      {tag && (
-        <span
-          className={cn("truncate text-ink-faint", struck && "line-through")}
-        >
-          {tag}
-        </span>
-      )}
-      <span className="ml-auto shrink-0 text-ink-faint tabular-nums">
-        {note ?? `${near.distance?.toFixed(1) ?? "?"} m`}
-      </span>
-    </>
+    <ActorText
+      actor={near.actor}
+      tag={tag}
+      note={note ?? `${near.distance?.toFixed(1) ?? "?"} m`}
+      struck={struck}
+    />
   );
 }
 
@@ -270,38 +261,32 @@ function LiveActor({ row, map }: { row: LiveRow; map: string }) {
   const stars = useStars("actors");
 
   return (
-    <div className={cn(ROW, "group")}>
-      <button
-        type="button"
-        aria-pressed={hidden}
-        disabled={!can}
-        onClick={() =>
-          send("hide", `${hidden ? "show" : "hide"} ${name}`, () =>
-            toggle(row.near, map, row.tag),
-          )
-        }
-        className={cn(ROW_BUTTON, hidden && "text-ink-muted")}
-      >
-        {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-        <RowText row={row} struck={hidden} />
-      </button>
-      <Tip tip="Warp beside">
-        <button
-          type="button"
-          aria-label={`Warp beside ${name}`}
-          disabled={!can}
-          onClick={() => void warpBeside(actor, hash)}
-          className={cn(HOVER_ACTION, "text-ink-muted")}
-        >
-          <Navigation />
-        </button>
-      </Tip>
-      <StarButton
-        name={name}
-        on={stars.has(hash)}
-        onToggle={() => stars.toggle(hash)}
-      />
-    </div>
+    <StarRow
+      star={{ name, on: stars.has(hash), onToggle: () => stars.toggle(hash) }}
+      aria-pressed={hidden}
+      onClick={() =>
+        send("hide", `${hidden ? "show" : "hide"} ${name}`, () =>
+          toggle(row.near, map, row.tag),
+        )
+      }
+      className={cn(hidden && "text-ink-muted")}
+      actions={
+        <Tip tip="Warp beside">
+          <button
+            type="button"
+            aria-label={`Warp beside ${name}`}
+            disabled={!can}
+            onClick={() => void warpBeside(actor, hash)}
+            className={cn(HOVER_ACTION, "text-ink-muted")}
+          >
+            <Navigation />
+          </button>
+        </Tip>
+      }
+    >
+      {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+      <RowText row={row} struck={hidden} />
+    </StarRow>
   );
 }
 

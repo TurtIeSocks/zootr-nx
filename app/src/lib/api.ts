@@ -11,11 +11,15 @@ export const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** Whether two records hold the same entries, whatever order their keys
- * came in. */
-export const sameEntries = <T>(a: Record<string, T>, b: Record<string, T>) => {
+ * came in, each pair of values compared by `eq` (`===` unless given). */
+export const sameEntries = <T>(
+  a: Record<string, T>,
+  b: Record<string, T>,
+  eq: (x: T | undefined, y: T | undefined) => boolean = (x, y) => x === y,
+) => {
   const keys = Object.keys(a);
   return (
-    keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k])
+    keys.length === Object.keys(b).length && keys.every((k) => eq(a[k], b[k]))
   );
 };
 

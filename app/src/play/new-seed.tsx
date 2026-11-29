@@ -2,9 +2,7 @@ import { CircleAlert, CircleOff, Dices } from "lucide-react";
 import { Callout } from "@/components/callout";
 import { CardHeader } from "@/components/card";
 import { FixLink } from "@/components/fix-link";
-import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CLOSE_GAME } from "@/lib/config";
 import { seedOrCode } from "@/lib/format";
@@ -74,22 +72,20 @@ function SeedInput() {
 /** Rolls a random seed into the input. */
 function RollButton() {
   return (
-    <Tip tip="Roll a seed">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Roll a seed"
-        className="-translate-y-1/2 absolute top-1/2 right-1.5"
-        onClick={() =>
-          useUi.setPath(
-            "newSeed.seed",
-            String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)),
-          )
-        }
-      >
-        <Dices />
-      </Button>
-    </Tip>
+    <TipButton
+      label="Roll a seed"
+      tip="Roll a seed"
+      variant="ghost"
+      className="-translate-y-1/2 absolute top-1/2 right-1.5"
+      onClick={() =>
+        useUi.setPath(
+          "newSeed.seed",
+          String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)),
+        )
+      }
+    >
+      <Dices />
+    </TipButton>
   );
 }
 

@@ -19,6 +19,8 @@ interface TailProps {
   selection: Selection;
   /** The scrolling box, for a caller that measures it. */
   box?: RefObject<HTMLDivElement | null>;
+  /** What it says while no line is shown. */
+  empty?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function Tail({
   next,
   selection,
   box: given,
+  empty,
   children,
 }: TailProps) {
   const own = useRef<HTMLDivElement>(null);
@@ -64,6 +67,11 @@ export function Tail({
         className="h-full overflow-auto pb-1 font-mono text-xs leading-[18px]"
       >
         {children}
+        {shown.length === 0 && empty && (
+          <p className="px-4 py-12 text-center font-sans text-ink-muted text-sm">
+            {empty}
+          </p>
+        )}
       </div>
       {waiting > 0 && (
         <Button

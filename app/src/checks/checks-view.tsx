@@ -1,5 +1,5 @@
 import { Circle, CircleCheck, Ellipsis } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import type { Row } from "@/bindings";
 import { EntranceRows } from "@/checks/entrance-rows";
 import {
@@ -12,23 +12,17 @@ import {
 } from "@/checks/rows";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
+import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { RequestError } from "@/components/request-error";
-import { SaveFooter } from "@/components/save-footer";
 import { SearchInput } from "@/components/search-input";
-import { cellClass } from "@/components/styles";
+import { cellClass, tableClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +40,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { rowId } from "@/shell/find/reveal";
-import { Page } from "@/shell/page-header";
+import { PanelPage } from "@/shell/page-header";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { label } from "@/stores/live";
@@ -80,18 +74,15 @@ function EditingText() {
 /** One line of text on a check. Saving it blank clears it. */
 function TextDialog({ edit, row }: TextDialogProps) {
   return (
-    <Dialog open onOpenChange={(open) => !open && closeCheckText()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {edit === "Name" ? "Rename" : "Note on"} {nameOf(row)}
-          </DialogTitle>
-        </DialogHeader>
-        <RequestProvider>
-          <TextForm edit={edit} row={row} />
-        </RequestProvider>
-      </DialogContent>
-    </Dialog>
+    <BasicDialog
+      open
+      onClose={closeCheckText}
+      title={`${edit === "Name" ? "Rename" : "Note on"} ${nameOf(row)}`}
+    >
+      <RequestProvider>
+        <TextForm edit={edit} row={row} />
+      </RequestProvider>
+    </BasicDialog>
   );
 }
 
@@ -112,18 +103,13 @@ function TextForm({ edit, row }: TextDialogProps) {
         ? row.mark.text
         : "",
   );
-  const save = useRequest();
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.run(async () => {
-      await saveText(edit, row, text.trim());
-      closeCheckText();
-    });
-  };
-
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <RequestForm
+      onSubmit={async () => {
+        await saveText(edit, row, text.trim());
+        closeCheckText();
+      }}
+    >
       <Input
         clearable={false}
         autoFocus
@@ -132,8 +118,7 @@ function TextForm({ edit, row }: TextDialogProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <SaveFooter />
-    </form>
+    </RequestForm>
   );
 }
 
@@ -300,11 +285,11 @@ function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
   return (
     <SearchInput
-      className="ml-auto min-w-40 max-w-64 flex-1"
-      aria-label="Filter checks"
-      placeholder="Filter checks"
+      label="Filter checks"
+      boxClassName="ml-auto min-w-40 max-w-64 flex-1"
+      className="h-7"
       value={query}
-      onChange={(e) => setQuery(e.target.value)}
+      onChange={setQuery}
     />
   );
 }
@@ -336,7 +321,7 @@ function Areas() {
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
   return (
-    <table className="w-full border-separate border-spacing-0 text-[13px]">
+    <table className={tableClass}>
       <Columns />
       <EntranceRows />
       {areas(rows, query, filter).map((a) => (
@@ -363,22 +348,24 @@ function Checks() {
   const [error] = useChecks.usePath("error");
   if (!installed) return <NoSeed />;
   return (
-    <Page wide className="min-h-0 flex-1">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-line border-b px-3 py-2">
+    <PanelPage
+      barClassName="gap-x-4"
+      bar={
+        <>
           <FilterPicker />
           <Done />
           <Query />
           <span className="ml-auto flex">
             <Help topic="checks" />
           </span>
-        </div>
-        <InlineError error={error} className="px-3 pt-2" />
-        <div className="min-h-0 flex-1 overflow-auto">
-          <Areas />
-        </div>
-      </section>
+        </>
+      }
+    >
+      <InlineError error={error} className="px-3 pt-2" />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Areas />
+      </div>
       <EditingText />
-    </Page>
+    </PanelPage>
   );
 }

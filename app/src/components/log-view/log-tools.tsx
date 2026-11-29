@@ -16,11 +16,11 @@ interface GrepInputProps {
 export function GrepInput({ value, onChange }: GrepInputProps) {
   return (
     <SearchInput
-      className="w-44"
-      aria-label="Filter lines"
-      placeholder="Filter lines"
+      label="Filter lines"
+      boxClassName="w-44"
+      className="h-7"
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={onChange}
     />
   );
 }

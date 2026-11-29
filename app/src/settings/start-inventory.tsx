@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import {
   commands,
@@ -6,6 +5,7 @@ import {
   type SettingDef,
   type StartInventory as Start,
 } from "@/bindings";
+import { Spinner } from "@/components/load-gate";
 import { DumpError } from "@/components/needs-dump";
 import { call } from "@/lib/api";
 import type { Settings } from "@/lib/config";
@@ -108,7 +108,7 @@ export function StartInventory({ def }: StartInventoryProps) {
   };
   if (view.status === "error") return <DumpError error={view.error} />;
   if (view.status === "loading") {
-    return <Loader2 className="size-4 animate-spin text-ink-muted" />;
+    return <Spinner />;
   }
   return (
     <div className="flex flex-col gap-1">

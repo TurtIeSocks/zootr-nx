@@ -9,8 +9,43 @@ import type {
 // Parsing / formatting
 // ---------------------------------------------------------------------------
 
+/** A written number: with `%`, that share of `percentOf`; without, divided
+ * by `plainOf`. */
+function parseToken(raw: string, percentOf = 1, plainOf = 1): number {
+  return raw.endsWith("%")
+    ? (parseFloat(raw) / 100) * percentOf
+    : parseFloat(raw) / plainOf;
+}
+
+/** An alpha, written 0 to 1 or as a percentage. */
 export function parseAlphaToken(raw: string): number {
-  return raw.endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw);
+  return parseToken(raw);
+}
+
+/** Closes a color function's text, adding its alpha as a percentage (in
+ * the digits `percent` keeps) unless it's opaque. */
+function closeWithAlpha(
+  base: string,
+  a: number,
+  percent: (n: number) => number = Math.round,
+): string {
+  return a >= 1 ? `${base})` : `${base} / ${percent(a * 100)}%)`;
+}
+
+/** Pointer handlers for a drag control: the press captures the pointer and
+ * hands its spot to `handle`, as does every move while a button is down. */
+export function dragHandlers(
+  handle: (event: React.PointerEvent<HTMLDivElement>) => void,
+) {
+  return {
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      handle(event);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.buttons) handle(event);
+    },
+  };
 }
 
 export function trimNumber(n: number): number {
@@ -32,39 +67,15 @@ export function parseHex(
   if (!match) return null;
   const body = match[1];
   const read = (hex: string) => parseInt(hex, 16) / 255;
-  if (body.length === 3) {
-    return {
-      r: read(body.charAt(0).repeat(2)),
-      g: read(body.charAt(1).repeat(2)),
-      b: read(body.charAt(2).repeat(2)),
-      a: 1,
-    };
-  }
-  if (body.length === 4) {
-    return {
-      r: read(body.charAt(0).repeat(2)),
-      g: read(body.charAt(1).repeat(2)),
-      b: read(body.charAt(2).repeat(2)),
-      a: read(body.charAt(3).repeat(2)),
-    };
-  }
-  if (body.length === 6) {
-    return {
-      r: read(body.slice(0, 2)),
-      g: read(body.slice(2, 4)),
-      b: read(body.slice(4, 6)),
-      a: 1,
-    };
-  }
-  if (body.length === 8) {
-    return {
-      r: read(body.slice(0, 2)),
-      g: read(body.slice(2, 4)),
-      b: read(body.slice(4, 6)),
-      a: read(body.slice(6, 8)),
-    };
-  }
-  return null;
+  // #rgb and #rgba double each digit, reading as #rrggbb and #rrggbbaa.
+  const full = body.length <= 4 ? body.replace(/./g, "$&$&") : body;
+  if (full.length !== 6 && full.length !== 8) return null;
+  return {
+    r: read(full.slice(0, 2)),
+    g: read(full.slice(2, 4)),
+    b: read(full.slice(4, 6)),
+    a: full.length === 8 ? read(full.slice(6, 8)) : 1,
+  };
 }
 
 export function parseRgb(
@@ -74,8 +85,7 @@ export function parseRgb(
     /^rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)\s*(?:[,/]\s*([\d.]+%?))?\s*\)$/i,
   ) as Groups | null;
   if (!match) return null;
-  const channel = (raw: string) =>
-    raw.endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw) / 255;
+  const channel = (raw: string) => parseToken(raw, 1, 255);
   const r = channel(match[1]);
   const g = channel(match[2]);
   const b = channel(match[3]);
@@ -105,12 +115,8 @@ const OKLCH_RE =
 export function parseOklch(value: string): Oklch | null {
   const match = value.match(OKLCH_RE) as Groups | null;
   if (!match) return null;
-  const l = match[1].endsWith("%")
-    ? parseFloat(match[1]) / 100
-    : parseFloat(match[1]);
-  const c = match[2].endsWith("%")
-    ? (parseFloat(match[2]) / 100) * 0.4
-    : parseFloat(match[2]);
+  const l = parseToken(match[1]);
+  const c = parseToken(match[2], 0.4);
   const h = parseFloat(match[3].replace(/deg$/i, ""));
   const a = match[4] != null ? parseAlphaToken(match[4]) : 1;
   if ([l, c, h].some((n) => Number.isNaN(n))) return null;
@@ -124,38 +130,39 @@ export function parseOklch(value: string): Oklch | null {
 
 export function formatOklch({ l, c, h, a }: Oklch): string {
   const base = `oklch(${trimNumber(l)} ${trimNumber(c)} ${trimNumber(h)}`;
-  if (a >= 1) return `${base})`;
-  return `${base} / ${trimNumber(a * 100)}%)`;
+  return closeWithAlpha(base, a, trimNumber);
 }
 
+/** The color's sRGB channels, each clamped into 0 to 1. */
+function srgbOf({ l, c, h }: Oklch): [number, number, number] {
+  const [r, g, b] = oklchToSrgb(l, c, h);
+  return [clamp01(r), clamp01(g), clamp01(b)];
+}
+
+/** A 0-to-1 channel as a byte, 0 to 255. */
+const toByte = (n: number) => Math.round(clamp01(n) * 255);
+
 export function formatHex(oklch: Oklch, includeAlpha: boolean): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const channel = (n: number) =>
-    Math.round(clamp01(n) * 255)
-      .toString(16)
-      .padStart(2, "0");
+  const [r, g, b] = srgbOf(oklch);
+  const channel = (n: number) => toByte(n).toString(16).padStart(2, "0");
   const base = `#${channel(r)}${channel(g)}${channel(b)}`;
   if (!includeAlpha) return base;
   return `${base}${channel(oklch.a)}`;
 }
 
 export function formatRgb(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const channel = (n: number) => Math.round(clamp01(n) * 255);
-  const base = `rgb(${channel(r)} ${channel(g)} ${channel(b)}`;
-  if (oklch.a >= 1) return `${base})`;
-  return `${base} / ${Math.round(oklch.a * 100)}%)`;
+  const [r, g, b] = srgbOf(oklch);
+  const base = `rgb(${toByte(r)} ${toByte(g)} ${toByte(b)}`;
+  return closeWithAlpha(base, oklch.a);
 }
 
 export function formatHsl(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const hsl = srgbToHsl(clamp01(r), clamp01(g), clamp01(b));
+  const hsl = srgbToHsl(...srgbOf(oklch));
   const h = Math.round(hsl.h);
   const s = Math.round(hsl.s * 100);
   const l = Math.round(hsl.l * 100);
   const base = `hsl(${h} ${s}% ${l}%`;
-  if (oklch.a >= 1) return `${base})`;
-  return `${base} / ${Math.round(oklch.a * 100)}%)`;
+  return closeWithAlpha(base, oklch.a);
 }
 
 const OKLAB_RE =
@@ -169,16 +176,10 @@ export function parseOklab(value: string): {
 } | null {
   const match = value.match(OKLAB_RE) as Groups | null;
   if (!match) return null;
-  const l = match[1].endsWith("%")
-    ? parseFloat(match[1]) / 100
-    : parseFloat(match[1]);
+  const l = parseToken(match[1]);
   // Per CSS Color 4, oklab a/b percentages are relative to 0.4 (signed).
-  const a = match[2].endsWith("%")
-    ? (parseFloat(match[2]) / 100) * 0.4
-    : parseFloat(match[2]);
-  const b = match[3].endsWith("%")
-    ? (parseFloat(match[3]) / 100) * 0.4
-    : parseFloat(match[3]);
+  const a = parseToken(match[2], 0.4);
+  const b = parseToken(match[3], 0.4);
   const alpha = match[4] != null ? parseAlphaToken(match[4]) : 1;
   if ([l, a, b].some((n) => Number.isNaN(n))) return null;
   return { l, a, b, alpha };
@@ -187,8 +188,7 @@ export function parseOklab(value: string): {
 export function formatOklab(oklch: Oklch): string {
   const { a, b } = oklchToOklab(oklch.l, oklch.c, oklch.h);
   const base = `oklab(${trimNumber(oklch.l)} ${trimNumber(a)} ${trimNumber(b)}`;
-  if (oklch.a >= 1) return `${base})`;
-  return `${base} / ${trimNumber(oklch.a * 100)}%)`;
+  return closeWithAlpha(base, oklch.a, trimNumber);
 }
 
 const HWB_RE =
@@ -211,14 +211,12 @@ export function parseHwb(value: string): {
 }
 
 export function formatHwb(oklch: Oklch): string {
-  const [r, g, b] = oklchToSrgb(oklch.l, oklch.c, oklch.h);
-  const hwb = srgbToHwb(clamp01(r), clamp01(g), clamp01(b));
+  const hwb = srgbToHwb(...srgbOf(oklch));
   const h = Math.round(hwb.h);
   const w = Math.round(hwb.w * 100);
   const bk = Math.round(hwb.b * 100);
   const base = `hwb(${h} ${w}% ${bk}%`;
-  if (oklch.a >= 1) return `${base})`;
-  return `${base} / ${Math.round(oklch.a * 100)}%)`;
+  return closeWithAlpha(base, oklch.a);
 }
 
 // ---------------------------------------------------------------------------

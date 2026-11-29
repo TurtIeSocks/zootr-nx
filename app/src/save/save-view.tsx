@@ -1,4 +1,4 @@
-import { CircleCheck, Loader2, TriangleAlert } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   commands,
@@ -9,6 +9,7 @@ import {
 } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
+import { Spinner } from "@/components/load-gate";
 import { linkClass } from "@/components/styles";
 import { Segmented } from "@/components/ui/segmented";
 import { UnsavedBar } from "@/components/unsaved-bar";
@@ -159,7 +160,7 @@ interface LoadingProps<T> {
 function Loading<T>({ loaded, children }: LoadingProps<T>) {
   if (loaded.status === "ok") return children(loaded.data);
   if (loaded.status === "error") return <InlineError error={loaded.error} />;
-  return <Loader2 className="size-4 animate-spin text-ink-muted" />;
+  return <Spinner />;
 }
 
 /** What the last save changed and where the old file went. */

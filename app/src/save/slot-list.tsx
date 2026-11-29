@@ -1,16 +1,9 @@
 import { useState } from "react";
 import type { Cell, SlotRow, Stat } from "@/bindings";
+import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ItemIcon, Tile } from "@/items/tile";
 import { errorParts } from "@/lib/api";
 import { ago, count } from "@/lib/format";
@@ -73,32 +66,28 @@ export function SlotList({ rows }: SlotListProps) {
           Continue loads slot {continues.slot}, the one written last.
         </p>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Discard {count(asking?.n ?? 0, "change")}?
-            </DialogTitle>
-            <DialogDescription>
-              They're for slot {asking?.from}. Switching to slot{" "}
-              {asking?.to.slot} drops them.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              Keep Editing
-            </Button>
-            <Button
-              onClick={() => {
-                if (asking) pickSlot(asking.to.slot, asking.to.stamp);
-                setOpen(false);
-              }}
-            >
-              Discard and Switch
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <BasicDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Discard ${count(asking?.n ?? 0, "change")}?`}
+        description={
+          <>
+            They're for slot {asking?.from}. Switching to slot {asking?.to.slot}{" "}
+            drops them.
+          </>
+        }
+      >
+        <CancelFooter cancel="Keep Editing">
+          <Button
+            onClick={() => {
+              if (asking) pickSlot(asking.to.slot, asking.to.stamp);
+              setOpen(false);
+            }}
+          >
+            Discard and Switch
+          </Button>
+        </CancelFooter>
+      </BasicDialog>
     </>
   );
 }

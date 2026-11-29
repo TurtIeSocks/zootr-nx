@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DevCard } from "@/dev/dev-card";
 import { give, giveLabel } from "@/dev/requests";
-import { FieldStar, StarredNames } from "@/dev/starred-names";
+import { FieldStar, PickRow, StarredNames } from "@/dev/starred-names";
 import { useStars } from "@/dev/stars";
 import { useDevValue } from "@/dev/use-dev-value";
 import { call } from "@/lib/api";
@@ -138,8 +138,7 @@ function RecentGives() {
   if (gives.length === 0) return null;
 
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-      <span className="text-ink-faint text-xs">Recent</span>
+    <PickRow title="Recent">
       {gives.map((g) => (
         <Button
           key={giveLabel(g)}
@@ -152,7 +151,7 @@ function RecentGives() {
           {giveLabel(g)}
         </Button>
       ))}
-    </div>
+    </PickRow>
   );
 }
 

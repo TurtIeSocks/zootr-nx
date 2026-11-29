@@ -1,7 +1,8 @@
-import { Loader2, Newspaper } from "lucide-react";
+import { Newspaper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
+import { Spinner } from "@/components/load-gate";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,9 +84,7 @@ function Releases() {
         ))}
       </div>
       <div className="flex justify-center py-4">
-        {status === "loading" && (
-          <Loader2 className="size-4 animate-spin text-ink-muted" />
-        )}
+        {status === "loading" && <Spinner />}
         {status === "more" && (
           <Button variant="ghost" size="sm" onClick={() => setPages(pages + 1)}>
             Load Older Releases
