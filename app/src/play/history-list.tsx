@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useDeferredValue, useRef, useState } from "react";
 import type { Summary } from "@/bindings";
-import { CardHeader } from "@/components/card";
+import { CardHeader, CardNote } from "@/components/card";
 import { CopySeed, SeedIcons } from "@/components/seed-icons";
 import { divided } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
@@ -245,9 +245,7 @@ export function HistoryList() {
         />
       )}
       {n === 0 ? (
-        <p className="px-4 pb-4 text-[13px] text-ink-muted">
-          {entries.length ? EMPTY[filter] : "No seeds yet."}
-        </p>
+        <CardNote>{entries.length ? EMPTY[filter] : "No seeds yet."}</CardNote>
       ) : (
         <ul className={cn("px-1 pb-1", divided)}>
           {shown.slice(0, drawnNow).map((e) => (

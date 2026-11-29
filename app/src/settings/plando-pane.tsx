@@ -1,7 +1,7 @@
 import { Loader2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands, type PlandoCheck, type PlandoOptions } from "@/bindings";
-import { Card } from "@/components/card";
+import { Card, CardNote } from "@/components/card";
 import { DataTable } from "@/components/data-table";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
@@ -244,9 +244,7 @@ function Placements({ plando, options }: PlacementsProps) {
   return (
     <Card title="Pinned" meta={count(rows.length, "check")}>
       {rows.length === 0 ? (
-        <p className="px-4 pb-4 text-ink-muted text-sm">
-          Nothing pinned yet. Generate shuffles every check.
-        </p>
+        <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
       ) : (
         <DataTable
           inset={4}

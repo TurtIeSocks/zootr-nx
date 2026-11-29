@@ -38,6 +38,11 @@ export interface CardHeaderProps
   help?: HelpTopic;
 }
 
+/** A short line in a card, under its header: what's missing, or why. */
+export function CardNote({ children }: { children: ReactNode }) {
+  return <p className="px-4 pb-4 text-[13px] text-ink-muted">{children}</p>;
+}
+
 /** A card's title, description, and trailing meta and action. A folder's
  * sections use it too. */
 export function CardHeader({
