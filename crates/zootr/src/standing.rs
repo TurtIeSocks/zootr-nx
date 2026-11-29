@@ -11,8 +11,9 @@ use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
 use crate::ledger::{WayIn, ways_by_node, ways_in};
 use crate::logic::World;
-use crate::rules::{Book, Have, Need, texts};
+use crate::rules::{Have, Need, Term, Words, texts};
 use crate::savefile::Change;
+use crate::world::Era;
 
 /// A check's standing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -41,11 +42,12 @@ pub enum Age {
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Details {
-    /// In a rule's words, like a spot's `need`. Empty when nothing's lacking
-    /// or Link reaches none of its places.
-    pub missing: String,
-    /// The item ids `missing` names.
-    pub missing_items: Vec<String>,
+    /// The check's rule in its rule file's words, each `and` part a term.
+    /// Empty when the book has no rule for it.
+    pub needs: Vec<Term>,
+    /// What the rule lacks where Link reaches it. Empty when nothing's
+    /// lacking or he reaches none of its places.
+    pub missing: Vec<Term>,
     pub ways_in: Vec<WayIn>,
 }
 
@@ -53,6 +55,7 @@ pub struct Details {
 /// last asked.
 pub struct Standing {
     world: World,
+    words: Words,
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
     keys: Vec<(String, u32)>,
@@ -66,17 +69,17 @@ pub struct Standing {
 }
 
 impl Standing {
-    pub fn new(world: World, gd: &GameData) -> Result<Self> {
+    pub fn new(world: World, words: Words, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
         let keys = (world.items().into_iter())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
-        let book = Book::load()?;
-        let ways = (ways_by_node(&book).into_iter())
+        let ways = (ways_by_node(words.book()).into_iter())
             .map(|(node, ways)| (node.to_owned(), ways))
             .collect();
         Ok(Self {
             world,
+            words,
             keys,
             ways,
             values: HashMap::new(),
@@ -183,6 +186,15 @@ impl Standing {
     /// What the check `hash` lacks as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
         let seen = self.world.seen(&self.have);
+        let copies: Vec<(Era, bool)> = (self.world.locations.iter())
+            .filter(|l| l.hash == hash)
+            .map(|l| (self.world.places[l.place].1, seen[l.place]))
+            .collect();
+        let era = (copies.iter().find(|(_, s)| *s).or(copies.first())).map(|(e, _)| *e);
+        let Some(era) = era else {
+            return Details::default();
+        };
+        let needs = (self.words.needs(hash, &self.have, era)).unwrap_or_default();
         let unmet: Vec<Need> = (self.world.locations.iter())
             .filter(|l| l.hash == hash && seen[l.place])
             .map(|l| l.need.unmet(&self.have, self.world.places[l.place].1))
@@ -192,17 +204,30 @@ impl Standing {
                 .map(|(n, w)| (n.as_str(), w.clone()))
                 .collect();
             return Details {
+                needs,
                 ways_in: ways_in(&self.world, &ways, hash),
                 ..Details::default()
             };
         }
         if unmet.contains(&Need::Always) {
-            return Details::default();
+            return Details {
+                needs,
+                ..Details::default()
+            };
         }
-        let (missing, missing_items) = texts(&unmet.iter().collect::<Vec<_>>());
+        let missing = (self.words.missing(hash, &self.have, era))
+            .filter(|m| !m.is_empty())
+            .unwrap_or_else(|| {
+                let (text, items) = texts(&unmet.iter().collect::<Vec<_>>());
+                vec![Term {
+                    text,
+                    items,
+                    ..Term::default()
+                }]
+            });
         Details {
+            needs,
             missing,
-            missing_items,
             ways_in: vec![],
         }
     }
@@ -224,6 +249,9 @@ mod tests {
     const GROTTO: u64 = 1764383515296652106;
     /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
     const SARIA: u64 = 129299066248871900;
+    /// Bottom of the Well's back left chest, behind a wall to blow up and
+    /// fake walls the Lens of Truth shows.
+    const BOTW_BOMBABLE: u64 = 10905582354954996284;
     /// The Deku Tree's 2F Map Chest: no rule once inside.
     const DEKU_MAP: u64 = 8579518566955184384;
 
@@ -232,8 +260,9 @@ mod tests {
         let romfs = dev_dump()?;
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let extras = Default::default();
-        let world = crate::generate::known_world(&romfs, 1, &settings, &extras, known).unwrap();
-        Some(Standing::new(world, &GameData::load(&romfs).unwrap()).unwrap())
+        let (world, words) =
+            crate::generate::known_world(&romfs, 1, &settings, &extras, known).unwrap();
+        Some(Standing::new(world, words, &GameData::load(&romfs).unwrap()).unwrap())
     }
 
     /// Link holds nine of every item the rules name but `except`.
@@ -331,24 +360,59 @@ mod tests {
             return;
         };
         holding_all_but(&mut s, "");
-        assert_eq!(s.details(GROTTO), Details::default(), "nothing lacking");
+        let held = s.details(GROTTO);
+        assert!(
+            held.missing.is_empty() && held.ways_in.is_empty(),
+            "{held:?}"
+        );
+        assert!(held.needs.iter().all(|t| t.met), "{held:?}");
         s.load(|_| None);
         s.update(&[], &[], &BTreeSet::new());
         assert_eq!(s.status(GROTTO, false), CheckStatus::OutOfLogic);
         let lacks = s.details(GROTTO);
         assert!(lacks.ways_in.is_empty(), "Link stands beside it: {lacks:?}");
+        let ocarina = crate::known::item::OCARINA_FAIRY.as_ref();
         assert!(
-            lacks
-                .missing_items
-                .iter()
-                .any(|a| a == crate::known::item::OCARINA_FAIRY.as_ref()),
+            (lacks.missing.iter()).any(|t| t.items.iter().any(|a| a == ocarina)),
             "{lacks:?}"
+        );
+        assert!(
+            lacks.needs.is_empty(),
+            "no hand rule, so the compiled one: {lacks:?}"
         );
         let saria = s.details(SARIA);
         assert!(!saria.missing.is_empty(), "the Deku Tree beaten");
         assert!(
-            !saria.missing.contains("never"),
+            (saria.missing.iter()).all(|t| !t.text.to_lowercase().contains("never")),
             "a copy no item opens drops out: {saria:?}"
+        );
+    }
+
+    #[test]
+    fn a_rule_in_words_drops_the_age_and_opens_abilities_in_missing() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        holding_all_but(&mut s, "GlassTruth");
+        s.update(&[], &[], &BTreeSet::new());
+        let chest = s.details(BOTW_BOMBABLE);
+        let texts: Vec<&str> = chest.needs.iter().map(|t| t.text.as_str()).collect();
+        assert!(
+            !texts.contains(&"Child"),
+            "a child map settles the age: {texts:?}"
+        );
+        assert!(
+            (chest.needs.iter()).any(|t| !t.met) && chest.needs.iter().any(|t| t.met),
+            "{chest:?}"
+        );
+        let lens = crate::known::item::GLASS_TRUTH.as_ref();
+        assert!(
+            (chest.missing.iter()).any(|t| t.items == [lens] && t.more.is_none()),
+            "the lens word opens to its item: {chest:?}"
+        );
+        assert!(
+            (chest.missing.iter().chain(&chest.needs)).all(|t| !t.text.contains('_')),
+            "in words, not ids: {chest:?}"
         );
     }
 

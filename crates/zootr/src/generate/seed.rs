@@ -404,14 +404,16 @@ pub fn known_world(
     settings: &Settings,
     extras: &Extras,
     known: &[(&str, &str)],
-) -> Result<World> {
+) -> Result<(World, crate::rules::Words)> {
     let mut new_game = NewGame {
         seed,
         ..new_game(settings, extras, seed)?
     };
     new_game.doors = Doors::known(new_game.dungeon_entrances, known);
     let checks = checks::dealt(romfs, &new_game)?;
-    World::build(romfs, &Book::load()?, &Ctx::new(&new_game), &checks)
+    let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
+    let world = World::build(romfs, &book, &ctx, &checks)?;
+    Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }
 
 /// A seed from the clock, for when none is given.
