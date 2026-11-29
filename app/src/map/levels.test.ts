@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
+import type { Link } from "@/bindings";
 import { row } from "@/checks/fixture";
 import { field, keep, pin, state } from "@/map/fixture";
 import { follow, levelOf, linkOn } from "@/map/follow";
-import { levelFor, offMap, pinsOn, rowsOn, WORLD } from "@/map/levels";
+import { exitsOn, levelFor, offMap, pinsOn, rowsOn, WORLD } from "@/map/levels";
 
 test("an area shows the pins in its frame, a dungeon those on its floor", () => {
   const s = state();
@@ -125,4 +126,34 @@ test("a level counts each check once, at its age, as its world badge does", () =
   expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4", "5"]);
   expect(hashes(WORLD)).toEqual(["1", "4", "5"]);
   expect(hashes(WORLD, new Set(["FakeKeep"]))).toEqual(["1"]);
+});
+
+test("an area's map offers its ways into other overworld areas, at its age", () => {
+  const hill = field({
+    name: "FakeHill",
+    label: "Fake Hill",
+    maps: ["FakeHill_Child", null],
+  });
+  const link = (map: string, to: string, x: number): Link => ({
+    map,
+    to,
+    at: [x, 0, 10],
+  });
+  const s = state({
+    areas: [field(), hill, keep()],
+    links: [
+      link("FakeField_Child", "FakeHill_Child", 90),
+      // Off the picture, into a dungeon, and out of another map.
+      link("FakeField_Child", "FakeHill_Child", 900),
+      link("FakeField_Child", "FakeKeep", 20),
+      link("FakeHill_Child", "FakeField_Child", 5),
+    ],
+  });
+  const on = (age: 0 | 1) =>
+    exitsOn(s, { area: "FakeField", age, floor: null }).map(
+      (e) => `${e.to.label} ${e.link.at[0]}`,
+    );
+  expect(on(0)).toEqual(["Fake Hill 90"]);
+  expect(on(1)).toEqual([]);
+  expect(exitsOn(s, WORLD)).toEqual([]);
 });

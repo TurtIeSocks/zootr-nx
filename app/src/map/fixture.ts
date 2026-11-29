@@ -48,6 +48,7 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     ],
   },
   doors: [],
+  links: [],
   pins: [
     pin("1", "FakeField_Child", 10, 10),
     pin("2", "FakeField_Child", 50, 50),

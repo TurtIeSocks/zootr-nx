@@ -1,4 +1,4 @@
-import type { Area, CheckStatus, MapState, Pin, Row } from "@/bindings";
+import type { Area, CheckStatus, Link, MapState, Pin, Row } from "@/bindings";
 
 /** What the map shows: the world (no area), an area at one age, or a
  * dungeon's floor. */
@@ -149,3 +149,26 @@ export function tally(rows: Row[]): Partial<Record<CheckStatus, number>> {
  * only the other age can. */
 export const forAge = (age: 0 | 1) => (row: Row) =>
   row.age === null || row.age === (age === 0 ? "Child" : "Adult");
+
+/** A way out of the level's area into another overworld area. */
+export interface Exit {
+  link: Link;
+  to: Area;
+}
+
+/** The ways out an overworld level draws, into another overworld area at
+ * its age. A dungeon's way in is its door's badge. */
+export function exitsOn(state: MapState, level: Level): Exit[] {
+  const area = areaOf(state, level);
+  const frame = area?.frame as Box | null | undefined;
+  if (!area || !frame || isDungeon(area)) return [];
+  const map = area.maps[level.age];
+  return state.links.flatMap((link) => {
+    const to = state.areas.find(
+      (a) => a !== area && !isDungeon(a) && a.maps[level.age] === link.to,
+    );
+    return link.map === map && to && inside(frame, ...xz(link))
+      ? [{ link, to }]
+      : [];
+  });
+}

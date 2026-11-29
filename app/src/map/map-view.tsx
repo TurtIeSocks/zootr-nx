@@ -16,6 +16,7 @@ import { AgePicker, FloorPicker } from "@/map/level-picker";
 import {
   areaOf,
   type Box,
+  exitsOn,
   frameOf,
   inside,
   isDungeon,
@@ -28,7 +29,7 @@ import {
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
-import { Badge, CheckPin, LinkMark } from "@/map/pins";
+import { Badge, CheckPin, ExitMark, LinkMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
 import { useUi } from "@/stores/ui";
 
@@ -227,6 +228,26 @@ export function MapView({
                   />
                 );
               })}
+          {frame &&
+            exitsOn(state, level).map(({ link, to }) => {
+              const [x, z] = xz(link);
+              // Out is away from the picture's middle.
+              const out = Math.atan2(
+                z - (frame[1] + frame[3] / 2),
+                x - (frame[0] + frame[2] / 2),
+              );
+              return (
+                <ExitMark
+                  key={`${link.to}-${x}-${z}`}
+                  x={x}
+                  z={z}
+                  r={r * 0.9}
+                  out={out}
+                  label={to.label}
+                  onOpen={() => onLevel(levelFor(state, to, level.age))}
+                />
+              );
+            })}
           {pinsOn(state, level).map((p) => {
             const row = byHash.get(p.hash);
             if (!row) return null;
