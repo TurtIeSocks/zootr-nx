@@ -101,7 +101,12 @@ mod tests {
     use super::*;
 
     fn map(pairs: &[(&str, Byml)]) -> Byml {
-        Byml::Map(pairs.iter().map(|(k, v)| ((*k).into(), v.clone())).collect())
+        Byml::Map(
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).into(), v.clone()))
+                .collect(),
+        )
     }
 
     #[test]
@@ -158,7 +163,10 @@ mod tests {
         let bass = actor::ANIMAL_FISH_BASS;
         let pack = ounce_formats::ActorPack::load(&romfs, bass).unwrap();
         let param = pack.raw(&param(bass)).unwrap();
-        let missing: Vec<_> = TUNE.iter().filter(|(k, _)| tuned(param, k).is_empty()).collect();
+        let missing: Vec<_> = TUNE
+            .iter()
+            .filter(|(k, _)| tuned(param, k).is_empty())
+            .collect();
         assert!(missing.is_empty(), "the bass lacks {missing:?}");
     }
 

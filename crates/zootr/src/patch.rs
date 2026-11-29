@@ -90,8 +90,10 @@ const fn skips(b: &Build) -> [(u32, u32); 3] {
 /// window's pouch count of the item Link got goes to `pickup_count`, so a
 /// key copy shows its dungeon's key counter, not 0. The shop shelf's
 /// placing of its cursor goes to `shop_select`, so it sits on a stand-in's
-/// middle. The gear sites are [`gear::sites`].
-const fn calls(b: &Build) -> [(u32, u32); 7] {
+/// middle. The catch's size read, which hands over the landed fish, goes
+/// to `fish_size`, so fishsanity knows which fish it was. The gear sites
+/// are [`gear::sites`].
+const fn calls(b: &Build) -> [(u32, u32); 8] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
@@ -100,6 +102,7 @@ const fn calls(b: &Build) -> [(u32, u32); 7] {
         (b.calls.seed_guide, entry::SEED_GUIDE),
         (b.calls.pickup_count, entry::PICKUP_COUNT),
         (b.calls.shop_select, entry::SHOP_SELECT),
+        (b.calls.fish_size, entry::FISH_SIZE),
     ]
 }
 /// The run node's call to the speed setter and the hook entry it goes to,
@@ -810,6 +813,7 @@ mod tests {
             f.childhood,
             f.count,
             f.place_effect,
+            f.fish_size,
             f.run_setter,
         ];
         for ((at, _), to) in calls(b).into_iter().chain([run_call(b)]).zip(callees) {

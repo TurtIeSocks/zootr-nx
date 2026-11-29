@@ -13,6 +13,7 @@ mod bunny;
 mod chests;
 mod cursor;
 mod dev;
+mod fish;
 mod freeze;
 mod look;
 mod menu;
@@ -158,6 +159,7 @@ global_asm!(
     "b select_drops_entry",
     "b pickup_count",
     "b shop_select",
+    "b fish_size",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",

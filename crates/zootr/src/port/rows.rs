@@ -143,6 +143,7 @@ rows! {
         request_pause: Code,
         release_pause: Code,
         place_effect: Code,
+        fish_size: Code,
     }
     calls: Calls {
         content1: Code,
@@ -167,6 +168,7 @@ rows! {
         gear_create5: Code,
         pickup_count: Code,
         shop_select: Code,
+        fish_size: Code,
     }
     branches: Branches {
         gate: Code,

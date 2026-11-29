@@ -150,6 +150,9 @@ pub struct Funcs {
     /// Places a system effect (the handle, &direction, &position, the
     /// scale in `s0`): `shop_select` wraps it.
     pub place_effect: u32,
+    /// The catch's size read (a pointer to the landed fish's component),
+    /// which `SetFishSize` writes to GameData.
+    pub fish_size: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -200,6 +203,9 @@ pub struct Calls {
     /// The shop shelf's placing of its select effect, the cursor, on
     /// the goods just selected.
     pub shop_select: u32,
+    /// The `SetFishSize` action's call to the size read, which hands it the
+    /// landed fish.
+    pub fish_size: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -458,6 +464,7 @@ pub const V131072: Build = Build {
         request_pause: 0xd9_aec0,
         release_pause: 0xda_d2c0,
         place_effect: 0x373_e690,
+        fish_size: 0x2d0_af00,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -482,6 +489,7 @@ pub const V131072: Build = Build {
         gear_create5: 0x2e0_3014,
         pickup_count: 0xa6_8784,
         shop_select: 0x288_ab90,
+        fish_size: 0x2fa_0984,
     },
     branches: Branches {
         gate: 0x17d_59bc,
