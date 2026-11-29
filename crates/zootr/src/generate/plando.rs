@@ -9,6 +9,7 @@ use serde::Serialize;
 use super::Spot;
 use crate::checks::ItemCheck;
 use crate::names::Names;
+use crate::progressive::Lines;
 use crate::settings::{self, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::{checks, keys, places};
@@ -45,7 +46,8 @@ pub struct PlandoOptions {
     /// Each check once, by area then place: the dealt ones, then those one
     /// more setting would deal.
     pub checks: Vec<PlandoCheck>,
-    /// The pool's items once each, by name.
+    /// The pool's items once each, by name. A progressive line is named by
+    /// every level it gives.
     pub items: Vec<PlandoItem>,
     /// Why the deal refuses `fixed`, if it does.
     pub error: Option<String>,
@@ -68,8 +70,13 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .items
         .into_iter()
         .collect();
-    let actors = (listed.iter().map(|c| c.item.as_str())).chain(pool.iter().copied());
-    let names = Names::load(romfs, actors)?;
+    let lines = Lines::of(&new_game);
+    let levels =
+        (pool.iter().filter_map(|a| lines.climbs(a)).flatten()).map(|(drop, _)| drop.get());
+    let actors = (listed.iter().map(|c| c.item.as_str()))
+        .chain(pool.iter().copied())
+        .chain(levels);
+    let names = Names::load(romfs, actors)?.progressive(new_game.progressive);
     let at = |c| Placement {
         check: c,
         item: keys::pooled(c),
@@ -89,7 +96,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let mut items: Vec<PlandoItem> = (pool.into_iter())
         .map(|actor| PlandoItem {
             actor: actor.to_owned(),
-            name: names.item(actor),
+            name: pool_name(&names, lines, actor),
         })
         .collect();
     items.sort_by(|a, b| (&a.name, &a.actor).cmp(&(&b.name, &b.actor)));
@@ -99,6 +106,16 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         items,
         error: error.map(|e| format!("{e:#}")),
     })
+}
+
+/// `actor`'s name in the picker. A line progressive items climb says so
+/// and names each level it gives, so typing any level's name finds it.
+fn pool_name(names: &Names, lines: Lines, actor: &str) -> String {
+    let Some(line) = lines.climbs(actor) else {
+        return names.item(actor);
+    };
+    let levels: Vec<String> = line.iter().map(|(drop, _)| names.item(drop)).collect();
+    format!("Progressive {}: {}", names.dealt(actor), levels.join(", "))
 }
 
 /// The checks `settings` don't deal that one more setting would, by hash,
@@ -164,6 +181,12 @@ mod tests {
                 .all(|c| !c.area.is_empty() && !c.place.is_empty())
         );
         assert!(got.items.iter().any(|i| i.actor == item::SWORD_KOKIRI));
+        let strength = got.items.iter().find(|i| i.actor == item::GAUNTLET_GORON);
+        assert_eq!(
+            strength.unwrap().name,
+            "Progressive Strength: Goron Bracelet, Silver Gauntlets, Golden Gauntlets",
+            "a progressive line names each level it gives"
+        );
         let gift = |c: &&PlandoCheck| c.needs.as_deref() == Some(settings::NPC_GIFTS);
         assert!(
             got.checks
