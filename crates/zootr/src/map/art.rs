@@ -23,10 +23,9 @@ const WORLD_ARCHIVE: &str = "UI/Layout2Archive/Common";
 pub const WORLD: &str = "MapTexWorldAll_00";
 /// The pause map's mark for Link (an arrow pointing up) and its shadow, in
 /// the world map's archive, each with the name the bake writes it as.
-const LINK_MARK: [(&str, &str); 2] = [
-    ("MapIconPlayer_01", "link"),
-    ("MapIconPlayerSh_00", "link_shadow"),
-];
+const LINK_MARK: [(&str, &str); 2] = [("MapIconPlayer_01", "link"), (LINK_SHADOW, "link_shadow")];
+/// The arrow's shadow: a mask, opaque, its darkness in the red channel.
+const LINK_SHADOW: &str = "MapIconPlayerSh_00";
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
 /// A dungeon floor's room mask, which the map doesn't draw (and whose
@@ -34,7 +33,7 @@ const MINI: &str = "Mini_";
 const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written. A new name
 /// each time the bake writes more, so an older folder bakes again.
-const DONE: &str = "done.3";
+const DONE: &str = "done.4";
 
 /// A pause map's top-down camera: what it looks at on the ground and how
 /// much of the world its picture spans top to bottom, in m.
@@ -313,7 +312,10 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
             true => n == WORLD || LINK_MARK.iter().any(|(m, _)| *m == n),
             false => !n.starts_with(MINI) && !n.ends_with(ALPHA) && nup_format::safe(n),
         };
-        for t in ounce_formats::textures_named(data, wanted)? {
+        for mut t in ounce_formats::textures_named(data, wanted)? {
+            if t.name == LINK_SHADOW {
+                shade(&mut t.rgba);
+            }
             let name = (LINK_MARK.iter())
                 .find(|(m, _)| *m == t.name)
                 .map_or(t.name.as_str(), |(_, file)| file);
@@ -324,6 +326,13 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
     super::sketch::bake(romfs, game, &dir)?;
     fs::write(dir.join(DONE), "")?;
     Ok(dir)
+}
+
+/// A mask's red channel as the alpha of black, so it shades what's under.
+fn shade(rgba: &mut [u8]) {
+    for px in rgba.as_chunks_mut::<4>().0 {
+        *px = [0, 0, 0, px[0]];
+    }
 }
 
 /// The map whose picture draws `map`. An area's alternative map (adult
