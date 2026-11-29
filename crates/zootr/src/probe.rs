@@ -378,6 +378,17 @@ pub enum Probe {
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
+    /// What the app's Plando page offers with a favorite's settings and
+    /// each `--setting`: its items (`item`, actor, name), then its checks
+    /// (`check`, hash, area, place, vanilla item, the setting that deals
+    /// it when these don't).
+    Plando {
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+    },
     /// The check ledger as JSON: every check with every shuffle on, dealt
     /// or left out, with what the code knows of it. `--unknown` lists only
     /// the left-out placements nothing explains yet.
@@ -770,6 +781,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             favorite,
             settings,
         } => logic::seeds(romfs, seeds, favorite.unwrap_or_default(), &settings),
+        Probe::Plando { favorite, settings } => {
+            logic::plando(romfs, favorite.unwrap_or_default(), &settings)
+        }
         Probe::Byml { pattern, file } => byml(romfs, game, &pattern, file),
         Probe::Ainb { path, out } => ainb(romfs, &path, out.as_deref()),
         Probe::Ainbs => ainbs(romfs),

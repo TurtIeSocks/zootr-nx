@@ -245,6 +245,26 @@ pub(super) fn doors(
 
 /// Fills seeds 1 to `seeds` and prints how many logic beats within its
 /// tries, and the last failure's reason. `settings` lie over `base`.
+pub(super) fn plando(
+    romfs: &Romfs,
+    mut base: crate::settings::Settings,
+    settings: &[(String, serde_json::Value)],
+) -> Result<()> {
+    base.extend(settings.iter().cloned());
+    let got = crate::generate::plando::options(romfs, &base, &Default::default())?;
+    for i in &got.items {
+        println!("item\t{}\t{}", i.actor, i.name);
+    }
+    for c in &got.checks {
+        let needs = c.needs.as_deref().unwrap_or("");
+        println!(
+            "check\t{}\t{}\t{}\t{}\t{needs}",
+            c.hash, c.area, c.place, c.vanilla
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn seeds(
     romfs: &Romfs,
     seeds: u64,
