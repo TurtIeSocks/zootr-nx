@@ -38,6 +38,16 @@ evidence = [
 ]
 
 [[link]]
+to = 9
+needs = "(sticks or fire) and (adult or flag:#f85ceb3f)"
+via = "climb"
+why = "the vines down to the scrub room start on the upper ledge, past the floor web: the drop's rule"
+evidence = [
+    "playtest 2026-11-24, the maintainer: bombs don't break the web, a lit Deku Stick burns it",
+    "Ship's Deku Tree: the basement's upper ledge is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
+]
+
+[[link]]
 to = 0
 needs = "always"
 via = "climb"
@@ -48,11 +58,12 @@ evidence = [
 
 [[link]]
 to = 8
-needs = "child"
+needs = "child and flag:#f85ceb3f"
 via = "crawl"
-why = "the crawl hole between the basement and above Gohma fits child Link only"
+why = "the crawl hole between the basement and above Gohma fits child Link only. It opens off the upper ledge, which a child reaches only by that crawl back from above Gohma, past the torch room's shutter (its flag), as the web link above says"
 evidence = [
     "playtest 2026-11-24, the maintainer: the crawl hole is child only",
+    "Ship's Deku Tree: the basement's upper ledge (the crawl's end) is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
 ]
 
 [[check]]
