@@ -10,9 +10,9 @@ why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667:
 
 [[link]]
 to = 17
-needs = "always"
+needs = "explosives or fire"
 via = "door"
-why = "door 4903162769868361059, 12401815814089351641"
+why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
 
 [[link]]
 to = 20

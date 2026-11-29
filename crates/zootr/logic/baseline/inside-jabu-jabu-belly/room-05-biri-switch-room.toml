@@ -15,6 +15,12 @@ via = "walk"
 why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 103057164366254444 shut until flag #695a1137"
 
 [[link]]
+to = 16
+needs = "flag:#695a1137"
+via = "door"
+why = "door 14229319297368664455; Inside Jabu Jabu Switch Shutter A 02 1134142355910253442 shut until flag #695a1137"
+
+[[link]]
 to = 17
 needs = "flag:#73b398db"
 via = "jump"

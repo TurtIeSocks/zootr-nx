@@ -198,6 +198,7 @@ pub const EVENT_TRIGGER_SET_HAVE_TALKED: &Name = &n!(0xb227ff38fb7d80d2);
 pub const EXECUTE_DROP_BOUND: &Name = &n!(0x5dc3ca7e81d5cefb);
 pub const EXECUTE_GENERIC_DUMMY_ACTION: &Name = &n!(0xc1add54726edf6a9);
 pub const EXECUTE_SKULLTULA_GOLD_EMIT_TIME: &Name = &n!(0x479f17e5455bf5f1);
+pub const EXTENSION_PATH: &Name = &n!(0x03c5e5f1171696e9);
 pub const EXPANSION_MAX_NUM_ACTOR: &Name = &n!(0x7ecc00d8b78c4b9d);
 pub const EXTERNAL_DAMAGE_PARAMETERS: &Name = &n!(0x1dca37c44ab571af);
 pub const EYEBALL_L: &Name = &n!(0xcbf89785eff44290);
