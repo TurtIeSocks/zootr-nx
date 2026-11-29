@@ -395,10 +395,10 @@ impl Build<'_> {
     fn room_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
-            let from = self.rooms.node(&room.node, room.file.room);
             for link in &room.file.link {
+                let from = self.rooms.node(&room.node, (room.file.room, link.from));
                 let need = self.book.need(&link.expr, self.ctx)?;
-                let to = self.rooms.node(&room.node, link.to);
+                let to = self.rooms.node(&room.node, (link.to, link.to_part));
                 for era in eras_of(&self.scan.places, &room.node) {
                     edges.push(Edge {
                         from: Some(self.at(&from, era)?),
@@ -455,7 +455,8 @@ impl Build<'_> {
         let mut sources = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
             for flag in &room.file.flag {
-                let node = self.rooms.node(&room.node, room.file.room);
+                let part = (room.file.room, crate::rules::rooms::part_of(flag.part));
+                let node = self.rooms.node(&room.node, part);
                 let places = (eras_of(&self.scan.places, &room.node).into_iter())
                     .map(|era| self.at(&node, era))
                     .collect::<Result<_>>()?;

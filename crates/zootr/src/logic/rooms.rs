@@ -1,36 +1,39 @@
-//! A live dungeon's rooms as places of their own. The room Link enters by
-//! keeps the dungeon's place, so every door into the dungeon still lands
-//! there; each other room is a place named after it, joined by the room
-//! files' links.
+//! A live dungeon's room parts as places of their own (room parts spec).
+//! The part Link enters by keeps the dungeon's place, so every door into
+//! the dungeon still lands there; each other part is a place named after
+//! its room and part, joined by the room files' links.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 
 use crate::entrances::DUNGEONS;
-use crate::rules::rooms::{Room, spot};
+use crate::rules::rooms::{MAIN, Room, part_of, spot};
 use crate::world;
 
-/// Each live dungeon's rooms, by its node.
+/// A room and one of its parts.
+pub(super) type Part = (u32, char);
+
+/// Each live dungeon's room parts, by its node.
 #[derive(Default)]
 pub(super) struct RoomPlaces {
     dungeons: HashMap<String, Rooms>,
-    /// Each live check's dungeon node and room, by hash.
-    checks: HashMap<u64, (String, u32)>,
+    /// Each live check's dungeon node and part, by hash.
+    checks: HashMap<u64, (String, Part)>,
 }
 
 struct Rooms {
-    /// The room an exit from outside lands in: the dungeon's own place.
-    entrance: u32,
-    every: BTreeSet<u32>,
-    /// The room each exit leaves from, and each spot is in, by key.
-    exits: HashMap<u32, u32>,
-    arrivals: HashMap<u32, u32>,
+    /// The part an exit from outside lands in: the dungeon's own place.
+    entrance: Part,
+    every: BTreeSet<Part>,
+    /// The part each exit leaves from, and each spot is in, by key.
+    exits: HashMap<u32, Part>,
+    arrivals: HashMap<u32, Part>,
 }
 
 impl RoomPlaces {
     /// The places of the live rooms in `rooms`. `exits` finds each
-    /// dungeon's entrance: the room holding a spot an outside exit lands on.
+    /// dungeon's entrance: the part holding a spot an outside exit lands on.
     pub fn new<'a>(
         rooms: impl IntoIterator<Item = &'a Room>,
         exits: &BTreeSet<world::Exit>,
@@ -45,13 +48,19 @@ impl RoomPlaces {
             let mut arrivals = HashMap::new();
             for r in &rooms {
                 let n = r.file.room;
-                exits_at.extend(r.file.exit.iter().map(|s| (s.hash, n)));
-                arrivals.extend(r.file.arrival.iter().map(|s| (s.hash, n)));
+                exits_at.extend(r.file.exit.iter().map(|s| (s.hash, (n, part_of(s.part)))));
+                arrivals.extend(
+                    r.file
+                        .arrival
+                        .iter()
+                        .map(|s| (s.hash, (n, part_of(s.part)))),
+                );
                 for c in &r.file.check {
-                    out.checks.insert(c.hash, (node.to_owned(), n));
+                    out.checks
+                        .insert(c.hash, (node.to_owned(), (n, part_of(c.part))));
                 }
             }
-            // The front door's room, not a boss stage's way back: the room
+            // The front door's part, not a boss stage's way back: the place
             // `logic sample` starts in, and what a rule's bare dungeon names.
             let front = (DUNGEONS.iter())
                 .find(|d| d.node.get() == node)
@@ -63,7 +72,9 @@ impl RoomPlaces {
                         .find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
                 })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
-            let every = rooms.iter().map(|r| r.file.room).collect();
+            let every = (rooms.iter())
+                .flat_map(|r| r.file.parts().into_iter().map(|p| (r.file.room, p)))
+                .collect();
             let dungeon = Rooms {
                 entrance,
                 every,
@@ -75,20 +86,23 @@ impl RoomPlaces {
         Ok(out)
     }
 
-    /// The place node of `room` in the dungeon at `node`.
-    pub fn node(&self, node: &str, room: u32) -> String {
+    /// The place node of `part` in the dungeon at `node`: `{node}#NN`, and
+    /// the part's key past the main one (`{node}#NNb`).
+    pub fn node(&self, node: &str, (room, part): Part) -> String {
         match self.dungeons.get(node) {
-            Some(d) if d.entrance != room => format!("{node}#{room:02}"),
-            _ => node.to_owned(),
+            Some(d) if d.entrance == (room, part) => node.to_owned(),
+            None => node.to_owned(),
+            Some(_) if part == MAIN => format!("{node}#{room:02}"),
+            Some(_) => format!("{node}#{room:02}{part}"),
         }
     }
 
-    /// The place nodes the rooms add, with the dungeon node each stands in.
+    /// The place nodes the parts add, with the dungeon node each stands in.
     pub fn added(&self) -> impl Iterator<Item = (String, &str)> {
         (self.dungeons.iter()).flat_map(move |(node, d)| {
             (d.every.iter())
-                .filter(|r| **r != d.entrance)
-                .map(move |r| (self.node(node, *r), node.as_str()))
+                .filter(|p| **p != d.entrance)
+                .map(move |p| (self.node(node, *p), node.as_str()))
         })
     }
 
@@ -97,14 +111,18 @@ impl RoomPlaces {
         if !self.dungeons.contains_key(from) {
             return Ok(from.to_owned());
         }
-        let room = self.exit_room(from, to, start);
-        let room = room.with_context(|| format!("the exit from {from} to {to} is in no room"))?;
-        Ok(self.node(from, room))
+        let part = self.exit_part(from, to, start);
+        let part = part.with_context(|| format!("the exit from {from} to {to} is in no room"))?;
+        Ok(self.node(from, part))
     }
 
     /// The room of a live dungeon `from` an exit to `to`'s spot `start`
     /// leaves from, as its room file places it.
     pub fn exit_room(&self, from: &str, to: &str, start: &str) -> Option<u32> {
+        self.exit_part(from, to, start).map(|(room, _)| room)
+    }
+
+    fn exit_part(&self, from: &str, to: &str, start: &str) -> Option<Part> {
         self.dungeons
             .get(from)?
             .exits
@@ -117,15 +135,15 @@ impl RoomPlaces {
         let Some(d) = self.dungeons.get(to) else {
             return Ok(to.to_owned());
         };
-        let room = d.arrivals.get(&spot(to, start));
-        let room = room.with_context(|| format!("{to}'s spot {start} is in no room"))?;
-        Ok(self.node(to, *room))
+        let part = d.arrivals.get(&spot(to, start));
+        let part = part.with_context(|| format!("{to}'s spot {start} is in no room"))?;
+        Ok(self.node(to, *part))
     }
 
-    /// The place node of a live check's room, and its dungeon's node.
+    /// The place node of a live check's part, and its dungeon's node.
     pub fn check(&self, hash: u64) -> Option<(String, &str)> {
-        let (node, room) = self.checks.get(&hash)?;
-        Some((self.node(node, *room), node))
+        let (node, part) = self.checks.get(&hash)?;
+        Some((self.node(node, *part), node))
     }
 }
 
@@ -193,6 +211,29 @@ mod tests {
             "FakeField"
         );
         assert!(places.leave("FakeDungeon", "FakeField", "Back").is_err());
+    }
+
+    #[test]
+    fn each_part_past_the_main_one_is_a_place() {
+        let hall = format!(
+            "room = 3\nname = \"Hall\"\n[[arrival]]\nhash = {}\nname = \"in\"\n\
+             [[part]]\nkey = \"b\"\nat = \"1,2,3\"\nwhy = \"ledge\"\n\
+             [[check]]\nhash = 1\nname = \"Fake Chest\"\npart = \"b\"\nneeds = \"always\"\nwhy = \"\"\n",
+            spot("FakeDungeon", "Front")
+        );
+        let rooms = [room("FakeDungeon", &hall)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeDungeon", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert_eq!(
+            places.arrive("FakeDungeon", "Front").unwrap(),
+            "FakeDungeon"
+        );
+        assert_eq!(
+            places.check(1),
+            Some(("FakeDungeon#03b".into(), "FakeDungeon"))
+        );
+        let added: Vec<_> = places.added().collect();
+        assert_eq!(added, [("FakeDungeon#03b".to_owned(), "FakeDungeon")]);
     }
 
     #[test]
