@@ -194,7 +194,7 @@ mod tests {
     use crate::known::{actor, item};
     use crate::world::presence_of;
 
-    fn exp<'a>(d: &'a Display, hash: u64) -> &'a [Op] {
+    fn exp(d: &Display, hash: u64) -> &[Op] {
         let e = d.exps.iter().find(|(n, _)| *n == gate(hash));
         &e.unwrap_or_else(|| panic!("no BoolExp for {hash}")).1
     }
@@ -215,8 +215,10 @@ mod tests {
             (bass.hash, Drop::from(item::HOOKSHOT.get().to_string())),
             (loach.hash, Drop::from(item::HOOKSHOT.get().to_string())),
         ]);
-        let mut new_game = NewGame::default();
-        new_game.progressive = true;
+        let new_game = NewGame {
+            progressive: true,
+            ..Default::default()
+        };
         let d = Display::new(&romfs, &[bass.clone(), loach.clone()], &drops, &new_game).unwrap();
         let (hookshot, longshot, plain) =
             (bass.hash, copy_hash(bass.hash, 1), copy_hash(bass.hash, 2));

@@ -69,7 +69,7 @@ pub(super) fn looks(romfs: &Romfs, game: &Path) -> Result<()> {
         eprintln!("{gone}: not in the dump");
     }
     let hashes: BTreeSet<u64> = found.iter().map(|f| crate::known::hash(f)).collect();
-    print!("{HEADER}{}] = [\n", hashes.len());
+    println!("{HEADER}{}] = [", hashes.len());
     for h in &hashes {
         println!("    {h:#018x},");
     }
