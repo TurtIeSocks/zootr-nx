@@ -71,6 +71,7 @@ pub const OPTIONS: &[&str] = &[
     "maps-compasses",
     "keys",
     "fortress-keys",
+    "silver-rupees",
     "bombchus",
     "skip-cutscenes",
     "chest-size",
@@ -187,8 +188,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("shuffle-dungeon-entrances", Later(RULES)),
-    // The world deals no silver rupees yet: they come after the keys.
-    ("silver-rupees", Later(KEYS)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),

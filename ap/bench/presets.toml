@@ -52,6 +52,7 @@ dungeon-rewards = true
 maps-compasses = true
 keys = "singles"
 fortress-keys = "singles"
+silver-rupees = "pouches"
 bombchus = "bag"
 skip-cutscenes = true
 chest-size = "vanilla"
