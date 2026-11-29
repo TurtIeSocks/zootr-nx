@@ -202,6 +202,13 @@
   },
   {
     "default": false,
+    "description": "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
+    "id": "fishsanity",
+    "kind": "toggle",
+    "label": "Fishsanity"
+  },
+  {
+    "default": false,
     "description": "Each of the 100 Gold Skulltulas drops a check when killed. A token for each goes in the pool, so the House of Skulltula still counts them. Logic wants the Boomerang or Hookshot for every one",
     "id": "gold-skulltulas",
     "kind": "toggle",
@@ -368,6 +375,13 @@
     "id": "one-tap-songs",
     "kind": "toggle",
     "label": "One-Tap Songs"
+  },
+  {
+    "default": false,
+    "description": "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
+    "id": "fast-fishing",
+    "kind": "toggle",
+    "label": "Fast Fishing"
   },
   {
     "default": false,

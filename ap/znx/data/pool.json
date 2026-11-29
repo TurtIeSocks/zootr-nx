@@ -4676,12 +4676,47 @@
       "junk": true,
       "trappable": true,
       "when": {
+        "any": [
+          {
+            "setting": "fishsanity"
+          },
+          {
+            "all": [
+              {
+                "setting": "met-zelda"
+              },
+              {
+                "setting": "npc-gifts"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "count": 37,
+      "item": "Blue Rupee (5)",
+      "junk": true,
+      "trappable": true,
+      "when": {
+        "setting": "fishsanity"
+      }
+    },
+    {
+      "count": 1,
+      "item": "Blue Rupee (5)",
+      "junk": true,
+      "trappable": true,
+      "when": {
         "all": [
           {
             "setting": "met-zelda"
           },
           {
             "setting": "npc-gifts"
+          },
+          {
+            "setting": "fishsanity"
           }
         ]
       }
