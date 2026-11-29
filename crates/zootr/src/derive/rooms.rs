@@ -94,11 +94,11 @@ const SHUTTER: &str = "ActorLogicShutter";
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 const WITH: f32 = 1.0;
 /// How far from a blast obstacle a bomb flower still blasts it, flat, in
-/// m: Link carries a lifted one a few steps before it goes off. The
-/// Dodongo's Cavern entrance's two stand 9.8 and 11.6 m from its crack,
-/// and both references take the Goron Bracelet there. A guess until a
-/// live run times the fuse.
-const FLOWER_CARRY: f32 = 12.0;
+/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's entrance
+/// crack has flowers 9.8 and 11.6 m off, its Main Hall's east crack one
+/// 14.9 m off, and both references take the Goron Bracelet at both. A
+/// guess until a live run carries one that far.
+const FLOWER_CARRY: f32 = 16.0;
 /// How far above or below the obstacle the flower may stand, in m: one
 /// on another floor isn't carried to it.
 const FLOWER_RISE: f32 = 2.0;
