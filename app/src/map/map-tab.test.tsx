@@ -15,8 +15,7 @@ import { useUi } from "@/stores/ui";
 
 vi.mock("@/bindings", () => ({
   commands: {
-    mapState: () =>
-      Promise.resolve({ status: "ok", data: state({ left_out: ["9"] }) }),
+    mapState: () => Promise.resolve({ status: "ok", data: state() }),
     mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
     mapHere: () =>
       Promise.resolve({
@@ -321,16 +320,4 @@ test("the list beside the map has this map's checks, then those off it", async (
   expect(
     list.getByRole("heading", { name: "Not on the map (0)" }),
   ).toBeTruthy();
-});
-
-test("the map leaves out the checks it has no place for", async () => {
-  useChecks.setState({
-    loaded: true,
-    id: 7,
-    rows: [row("1", "Fake Field", "Near"), row("9", "Fake Rest", "Repeat")],
-  });
-  render(<MapTab />);
-  await screen.findByRole("img", { name: "World map" });
-  expect(screen.queryByText("Repeat")).toBeNull();
-  expect(screen.queryByText(/Not on the map/)).toBeNull();
 });

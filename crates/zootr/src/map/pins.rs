@@ -16,8 +16,8 @@ use crate::standins::float;
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
-/// Maps whose checks the map leaves out: the Dream World's rest room,
-/// whose repeatable Gold Rupee chests have no map to stand on.
+/// Maps with no drawing, whose pins the map drops so their checks list off
+/// it: the Dream World's rest room, its chests all on one spot.
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 
 /// A check where it sits.

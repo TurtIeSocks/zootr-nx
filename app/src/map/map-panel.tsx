@@ -47,11 +47,7 @@ export function MapPanel({
   popOut,
   list,
 }: MapPanelProps) {
-  const [checks] = useChecks.usePath("rows");
-  const all = useMemo(() => {
-    const out = new Set(state.left_out);
-    return checks.filter((r) => !out.has(r.spot.hash));
-  }, [checks, state.left_out]);
+  const [all] = useChecks.usePath("rows");
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
   const follow = useFollow(state, mode);

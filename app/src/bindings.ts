@@ -950,8 +950,6 @@ export type MapState = {
 	/**  The ways from each map into another. */
 	links: Link[],
 	pins: Pin[],
-	/**  The checks the map leaves out (`pins::LEFT_OUT`), by hash. */
-	left_out: string[],
 };
 
 /**  A check the player set aside, or a note on it. */
