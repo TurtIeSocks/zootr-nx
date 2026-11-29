@@ -13,7 +13,16 @@ use crate::items::follow;
 use crate::known::{Name, field, flag};
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
-const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+
+/// Obstacles named without a prefix: the cracked walls bombs break in
+/// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
+const NAMED: &[&str] = &["WallCrack"];
+
+/// Whether an actor is an object, which only can be an obstacle.
+pub(crate) fn is_object(gyaml: &str) -> bool {
+    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml)
+}
 
 /// Obstacle actors by name fragment, first match wins, with the tool each
 /// needs when its pack says nothing. Those tools are guesses. `None` marks
@@ -33,6 +42,7 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("BrokenRubble", Some("explosives or hammer")),
         ("CrackWall", Some("explosives or hammer")),
         ("CrackFloor", Some("explosives or hammer")),
+        ("WallCrack", Some("explosives or hammer")),
         ("LiftRock", Some("gold-gauntlets")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
         (flag::GLASS_TRUTH, Some("lens")),
@@ -209,7 +219,7 @@ impl<'a> Tools<'a> {
 
 /// The guessed tool for an obstacle actor, `None` if it's no obstacle.
 fn guess(gyaml: &str) -> Option<&'static str> {
-    if !PREFIXES.iter().any(|p| gyaml.starts_with(p)) {
+    if !is_object(gyaml) {
         return None;
     }
     OBSTACLES.iter().find(|(frag, _)| gyaml.contains(frag))?.1
@@ -454,6 +464,15 @@ mod tests {
             assert_eq!(rule.as_deref(), Some("explosives or hammer"), "{wall}");
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
+    }
+
+    #[test]
+    fn a_wall_crack_is_an_obstacle_without_a_prefix() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let wall: &str = flag::WALL_CRACK;
+        assert!(is_object(wall));
+        assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some("explosives or hammer"));
     }
 
     #[test]

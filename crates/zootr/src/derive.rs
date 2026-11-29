@@ -12,17 +12,13 @@ use crate::checks::{GYAML, actors, bancs, str_field};
 use crate::entrances::DUNGEONS;
 use crate::rules::kinds::{FILE, Sets};
 use crate::rules::quote;
-use crate::tools::Tools;
+use crate::tools::{PREFIXES, Tools, is_object};
 use crate::world::node_of;
 
 pub mod rooms;
 
 /// The needs that cost nothing, as `rules` parses and prints them.
 pub(crate) const ALWAYS: &str = "always";
-
-/// Only these are objects. The rest of a dungeon's actors are enemies,
-/// people, scenery models and managers.
-const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
 
 /// Name families that say what a kind does when its pack doesn't, first
 /// match wins, and whether that's a guess a live test should settle.
@@ -71,7 +67,9 @@ fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
         }
         for actor in actors(&doc?.root)? {
             let gyaml = str_field(actor, GYAML).unwrap_or_default();
-            if PREFIXES.iter().any(|p| gyaml.starts_with(p)) {
+            // The rest of a dungeon's actors are enemies, people, scenery
+            // models and managers.
+            if is_object(gyaml) {
                 kinds.insert(gyaml.to_owned());
             }
         }
