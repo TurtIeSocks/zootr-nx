@@ -368,6 +368,33 @@ mod tests {
         assert_eq!(&column_major(&m)[12..], &[1.0, 2.0, 3.0, 1.0]);
     }
 
+    /// Each smooth matrix's inverse bind is its bone's bind place undone, as
+    /// the skeleton reads it. Moving one to a bone with only a rigid matrix
+    /// binds it there, and leaves the bone it stood for with none.
+    #[test]
+    fn a_smooth_matrix_moves_to_a_bone_with_only_a_rigid_one() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let data = romfs.read(ADULT).unwrap();
+        let s = ounce_formats::skeleton(&data).unwrap();
+        let unbound = |b: usize| ounce_formats::invert(&s.bones[b]).unwrap();
+        let close = |a: &Affine, b: &Affine| {
+            (a.iter().flatten().zip(b.iter().flatten())).all(|(x, y)| (x - y).abs() < 1e-4)
+        };
+        for (i, bind) in s.inverse_binds.iter().enumerate() {
+            assert!(close(bind, &unbound(s.matrices[i])), "matrix {i}");
+        }
+        let (smooth, rigid) = s.matrices.split_at(s.smooth);
+        let only_rigid = *rigid.iter().find(|b| !smooth.contains(b)).unwrap();
+        let out = ounce_formats::move_smooth_matrix(&data, 0, &s.names[only_rigid]).unwrap();
+        let after = ounce_formats::skeleton(&out).unwrap();
+        assert_eq!(after.matrices[0], only_rigid);
+        assert!(close(&after.inverse_binds[0], &unbound(only_rigid)));
+        assert!(!after.matrices[..after.smooth].contains(&s.matrices[0]));
+        assert_eq!(after.matrices[1..], s.matrices[1..]);
+    }
+
     /// Every shape of Link's, read with its skin and written back, reads
     /// the same: every value a skinned vertex carries, positions to float
     /// precision (a shape on one bone moves them out of its space and back).

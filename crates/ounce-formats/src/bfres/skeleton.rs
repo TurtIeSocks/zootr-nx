@@ -15,11 +15,13 @@ use super::{attribute, attributes, bones};
 use crate::reader::Reader;
 
 /// The skeleton header: its flags (the rotation mode in `ROTATION_MODE`),
-/// its bones and matrix-to-bone list, and its bone, smooth and rigid
-/// matrix counts (u16s).
+/// its bones, matrix-to-bone list and each smooth matrix's inverse bind
+/// (3 rows of 4 floats), and its bone, smooth and rigid matrix counts
+/// (u16s).
 const FLAGS: usize = 0x04;
 const BONES: usize = 0x10;
 const MATRIX_BONES: usize = 0x18;
+const INVERSE_BINDS: usize = 0x20;
 const BONE_COUNT: usize = 0x38;
 const SMOOTH_COUNT: usize = 0x3a;
 const RIGID_COUNT: usize = 0x3c;
@@ -31,6 +33,9 @@ const EULER_XYZ: u32 = 0x1000;
 const BONE_SIZE: usize = 0x58;
 const BONE_NAME: usize = 0x00;
 const BONE_PARENT: usize = 0x22;
+/// Its smooth matrix (u16, none at `NO_MATRIX`).
+const BONE_SMOOTH: usize = 0x24;
+const NO_MATRIX: u16 = 0xffff;
 const BONE_SCALE: usize = 0x30;
 const BONE_ROTATION: usize = 0x3c;
 const BONE_TRANSLATION: usize = 0x4c;
@@ -59,6 +64,9 @@ pub struct Skeleton {
     /// How many of `matrices` are smooth: the ones a vertex weighed by two
     /// or more bones names.
     pub smooth: usize,
+    /// Each smooth matrix's inverse bind: its bone's place in the bind pose,
+    /// undone.
+    pub inverse_binds: Vec<Affine>,
 }
 
 impl Skeleton {
@@ -116,8 +124,26 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
     let list = r.ptr(at + MATRIX_BONES)?;
     let smooth = r.u16(at + SMOOTH_COUNT)? as usize;
     let count = smooth + r.u16(at + RIGID_COUNT)? as usize;
-    let matrices = (0..count)
+    let matrices: Vec<usize> = (0..count)
         .map(|i| Ok(r.u16(list + 2 * i)? as usize))
+        .collect::<Result<_>>()?;
+    for (b, name) in names.iter().enumerate() {
+        let field = r.u16(first + BONE_SIZE * b + BONE_SMOOTH)?;
+        let listed = matrices[..smooth].iter().position(|&m| m == b);
+        ensure!(
+            listed.map_or(field == NO_MATRIX, |m| m == field as usize),
+            "bone {name}: smooth matrix {field}, the list says {listed:?}"
+        );
+    }
+    let binds = r.ptr(at + INVERSE_BINDS)?;
+    let inverse_binds = (0..smooth)
+        .map(|i| {
+            let row = |k: usize| -> Result<[f32; 4]> {
+                let at = binds + 48 * i + 16 * k;
+                Ok([r.f32(at)?, r.f32(at + 4)?, r.f32(at + 8)?, r.f32(at + 12)?])
+            };
+            Ok([row(0)?, row(1)?, row(2)?])
+        })
         .collect::<Result<_>>()?;
     Ok(Skeleton {
         bones,
@@ -125,7 +151,39 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
         parents,
         matrices,
         smooth,
+        inverse_binds,
     })
+}
+
+/// `data` with smooth matrix `slot` standing for the bone named `bone`,
+/// bound where the bone is now, in place of the bone it stood for, which
+/// is left with none: for a bone with only a rigid matrix (an eyeball)
+/// that a shape weighed by two or more bones needs. Nothing drawn may
+/// weigh the bone `slot` stood for.
+pub fn move_smooth_matrix(data: &[u8], slot: usize, bone: &str) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let at = (find_magic(data, b"FSKL", RIGID_COUNT + 2, 8).next()).context("no skeleton")?;
+    let s = skeleton(data)?;
+    ensure!(slot < s.smooth, "no smooth matrix {slot}");
+    let b = s.bone(bone).with_context(|| format!("no bone {bone}"))?;
+    ensure!(
+        !s.matrices[..s.smooth].contains(&b),
+        "{bone} has a smooth matrix"
+    );
+    let first = r.ptr(at + BONES)?;
+    let mut out = data.to_vec();
+    let mut put16 = |at: usize, v: u16| out[at..at + 2].copy_from_slice(&v.to_le_bytes());
+    put16(
+        first + BONE_SIZE * s.matrices[slot] + BONE_SMOOTH,
+        NO_MATRIX,
+    );
+    put16(first + BONE_SIZE * b + BONE_SMOOTH, slot as u16);
+    put16(r.ptr(at + MATRIX_BONES)? + 2 * slot, b as u16);
+    let binds = r.ptr(at + INVERSE_BINDS)? + 48 * slot;
+    for (k, f) in invert(&s.bones[b])?.iter().flatten().enumerate() {
+        out[binds + 4 * k..binds + 4 * k + 4].copy_from_slice(&f.to_le_bytes());
+    }
+    Ok(out)
 }
 
 /// The bits of a `bones` value that hold the first index of the shape

@@ -3,7 +3,7 @@
 //! shader maps it lacks point at flat ones. The output is a folder in
 //! romfs layout.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -75,6 +75,34 @@ fn neutral_name(name: &str) -> Result<String> {
     marked_kind(name, NEUTRAL_MARK).or_else(|_| marked_kind(name, NEUTRAL_SPARE))
 }
 
+/// `data` with a smooth matrix for each bone a mesh on a shape weighed by
+/// two or more bones names that has only a rigid one (an eyeball): each
+/// moved from the lowest smooth matrix no mesh weighs. Every shape left
+/// drawn is a mesh here, so nothing drawn weighs those.
+fn smooth_for_every_skin<'a>(
+    mut data: Vec<u8>,
+    skins: impl Iterator<Item = (u8, &'a SkinnedLod)> + Clone,
+) -> Result<Vec<u8>> {
+    let s = ounce_formats::skeleton(&data)?;
+    let weighed = |many: bool| -> BTreeSet<&str> {
+        (skins.clone().filter(|&(skin, _)| !many || skin > 1))
+            .flat_map(|(_, lod)| lod.vertices.iter().flat_map(|v| &v.skin))
+            .filter(|(_, w)| *w > 0.0)
+            .map(|(bone, _)| bone.as_str())
+            .collect()
+    };
+    let smooth = &s.matrices[..s.smooth];
+    let needed = (weighed(true).into_iter())
+        .filter(|name| s.bone(name).is_some_and(|b| !smooth.contains(&b)));
+    let all = weighed(false);
+    let mut free = (0..s.smooth).filter(|&i| !all.contains(s.names[smooth[i]].as_str()));
+    for bone in needed {
+        let slot = free.next().context("no smooth matrix left to move")?;
+        data = ounce_formats::move_smooth_matrix(&data, slot, bone)?;
+    }
+    Ok(data)
+}
+
 /// The model `base` (see [`path`]) with the meshes of the glTF at `gltf`
 /// in place of its shapes, as the map at `map` says, written to `out` in
 /// romfs layout with the textures it needs. Every shape the map doesn't
@@ -105,6 +133,7 @@ pub fn import(
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
     let shapes = ounce_formats::shapes_of(&data)?;
+    let mut built = Vec::new();
     for m in &map_file.mesh {
         let shape = (shapes.iter().find(|s| s.name == m.shape))
             .with_context(|| format!("no shape {} in {rel}", m.shape))?;
@@ -130,8 +159,12 @@ pub fn import(
                 v.skin = top.map(|(bone, _)| vec![(bone, 1.0)]).unwrap_or_default();
             }
         }
-        let lods = vec![lod; existing.len()];
-        data = ounce_formats::replace_mesh_skinned(&data, &shape.name, &lods)
+        built.push((m, shape, vec![lod; existing.len()]));
+    }
+    let skins = built.iter().map(|(_, shape, lods)| (shape.skin, &lods[0]));
+    data = smooth_for_every_skin(data, skins)?;
+    for (m, shape, lods) in &built {
+        data = ounce_formats::replace_mesh_skinned(&data, &shape.name, lods)
             .with_context(|| format!("glTF mesh {} on shape {}", m.gltf, m.shape))?;
     }
     let mapped: Vec<&str> = map_file.mesh.iter().map(|m| m.shape.as_str()).collect();

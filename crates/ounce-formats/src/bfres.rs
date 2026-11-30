@@ -26,7 +26,9 @@ use names::{shape_at, try_name_at};
 pub use relocate::pointers;
 use relocate::{Pool, grow_blocks, pad, put, relocate};
 pub use shape::{Shape, shapes_of};
-pub use skeleton::{Affine, Skeleton, invert, model_vertices, multiply, skeleton};
+pub use skeleton::{
+    Affine, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, skeleton,
+};
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
 /// Where the header keeps the file's size (u32).
