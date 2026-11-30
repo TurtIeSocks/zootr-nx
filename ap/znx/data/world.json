@@ -2691,6 +2691,24 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult",
+          "rule": {
+            "ref": 66
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1333489285124955016",
+      "id": 1819,
+      "name": "Kakariko Village Granny",
+      "unprovable": false,
+      "when": {
+        "setting": "merchants"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-adult",
           "rule": {
             "ref": 492
@@ -5064,7 +5082,7 @@
       "name": "ZR Magic Bean Salesman",
       "unprovable": false,
       "when": {
-        "setting": "merchants"
+        "setting": "beans=shuffled"
       }
     },
     {
