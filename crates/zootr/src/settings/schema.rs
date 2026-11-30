@@ -385,6 +385,12 @@ fn pool_defs() -> Vec<SettingDef> {
             "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
         ),
         toggle(
+            SHUFFLE_SWIM,
+            place::ITEM_POOL,
+            "Shuffle swimming (Bronze Scale)",
+            "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
+        ),
+        toggle(
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",

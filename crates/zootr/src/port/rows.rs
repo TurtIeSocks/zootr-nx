@@ -153,6 +153,7 @@ rows! {
         guide_count: Code,
         guide_set: Code,
         guide_base: Global,
+        send: Code,
     }
     calls: Calls {
         content1: Code,

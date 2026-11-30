@@ -41,6 +41,9 @@ pub const SHUFFLED_STICK_BAG: u32 = 512;
 /// The seed shuffles lifting: Link lifts nothing until he owns a level
 /// of the strength line, the Power Bracelet first.
 pub const SHUFFLED_LIFT: u32 = 1024;
+/// The seed shuffles swimming: Link voids out of deep water until he owns
+/// a level of the scale line, the Bronze Scale first.
+pub const SHUFFLED_SWIM: u32 = 2048;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.
