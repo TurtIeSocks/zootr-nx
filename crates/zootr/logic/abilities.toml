@@ -144,6 +144,9 @@ melee = "adult-sword or kokiri-sword or sticks"
 # A Business Scrub sells only once stunned: hit with a weapon, or its
 # nut sent back off a shield.
 stun-scrub = "melee or deku-shield or slingshot or boomerang"
+# A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
+# Boomerang.
+far-switch = "explosives or bow or hookshot or slingshot or boomerang"
 # A cracked boulder: its damage table takes a bomb's blast or the hammer.
 break-boulder = "explosives or hammer"
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
