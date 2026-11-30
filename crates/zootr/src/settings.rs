@@ -360,6 +360,11 @@ pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
 pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
+pub(crate) const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
+pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
+pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
+/// Dungeon Entrances' pick that shuffles nothing.
+const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub(crate) const MERCHANTS: &str = "merchants";
 pub(crate) const BEANS: &str = "beans";
@@ -575,7 +580,15 @@ mod tests {
         assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
-        assert_eq!(rows(place::ENTRANCES), [DUNGEON_ENTRANCES]);
+        assert_eq!(
+            rows(place::ENTRANCES),
+            [
+                DUNGEON_ENTRANCES,
+                OVERWORLD_ENTRANCES,
+                MIXED_ENTRANCES,
+                DECOUPLED_ENTRANCES
+            ]
+        );
         assert_eq!(place::ENTRANCES.group, group::LOGIC);
         assert_eq!(place::DUNGEONS.group, group::SHUFFLES);
         assert!(!GROUPS.contains(&"Dungeons"));
@@ -606,9 +619,18 @@ mod tests {
             .collect();
         let freed = choice_id(GerudoFortress::Freed);
         let vanilla = choice_id(Beans::Vanilla);
+        let off = choice_id(DungeonEntrances::Off);
+        let shuffled = [
+            Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+            Requires::on(OVERWORLD_ENTRANCES),
+        ];
         assert_eq!(
             needs,
             [
+                (MIXED_ENTRANCES, shuffled[0]),
+                (MIXED_ENTRANCES, shuffled[1]),
+                (DECOUPLED_ENTRANCES, shuffled[0]),
+                (DECOUPLED_ENTRANCES, shuffled[1]),
                 (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
                 (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
@@ -624,8 +646,12 @@ mod tests {
             ]
         );
         assert_eq!(
-            (freed.as_str(), vanilla.as_str()),
-            (FORTRESS_FREED_PICK, BEANS_VANILLA_PICK)
+            (freed.as_str(), vanilla.as_str(), off.as_str()),
+            (
+                FORTRESS_FREED_PICK,
+                BEANS_VANILLA_PICK,
+                DUNGEON_ENTRANCES_OFF_PICK
+            )
         );
         for (_, r) in needs {
             match (r.not, r.holds, &def(r.id).kind) {

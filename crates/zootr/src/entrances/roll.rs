@@ -24,8 +24,18 @@ impl Shuffle {
     pub fn of(new_game: &NewGame) -> Self {
         Self {
             dungeons: new_game.dungeon_entrances,
-            ..Self::default()
+            overworld: new_game.overworld_entrances,
+            mixed: new_game.mixed_entrances,
+            decoupled: new_game.decoupled_entrances,
         }
+    }
+
+    /// Every exit that trades targets.
+    pub fn shuffled(&self, table: &Table) -> Result<Vec<usize>> {
+        let pools = self.pools(table)?;
+        Ok((pools.into_iter())
+            .flat_map(|p| p.outside.into_iter().chain(p.inside))
+            .collect())
     }
 
     /// Whether anything moves.

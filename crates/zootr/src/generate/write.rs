@@ -23,7 +23,7 @@ use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
 use crate::settings::{Bombchus, Bridge};
-use crate::settings::{DungeonEntrances, NewGame, TRADE_CHAIN};
+use crate::settings::{NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -55,11 +55,12 @@ impl Reads {
         drops: &HashMap<u64, Drop>,
         new_game: &NewGame,
     ) -> Result<Self> {
-        let doors = match new_game.dungeon_entrances {
-            DungeonEntrances::Off => None,
-            mode => {
+        // Any shuffle rewrites doors. Only dungeon doors reveal so far.
+        let doors = match entrances::Shuffle::of(new_game).any() {
+            false => None,
+            true => {
                 let blocks = entrances::Table::read(romfs)?;
-                let arrivals = entrances::reveal::plan(&blocks, mode)?;
+                let arrivals = entrances::reveal::plan(&blocks, new_game.dungeon_entrances)?;
                 Some((blocks, arrivals))
             }
         };

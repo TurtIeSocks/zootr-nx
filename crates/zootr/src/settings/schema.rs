@@ -108,6 +108,36 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             DungeonEntrances::forces,
         ),
+        toggle(
+            OVERWORLD_ENTRANCES,
+            place::ENTRANCES,
+            "Overworld Entrances",
+            "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
+        ),
+        any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                MIXED_ENTRANCES,
+                place::ENTRANCES,
+                "Mixed Entrance Pools",
+                "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+            ),
+        ),
+        any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                DECOUPLED_ENTRANCES,
+                place::ENTRANCES,
+                "Decoupled Entrances",
+                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
+            ),
+        ),
     ]
 }
 

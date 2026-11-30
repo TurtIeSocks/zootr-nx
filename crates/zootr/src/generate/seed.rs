@@ -13,7 +13,7 @@ use crate::names::Names;
 use crate::progress::{Run, Step};
 use crate::rng::Rng;
 use crate::rules::{self, Book, Ctx, Have, Need};
-use crate::settings::{self, DungeonEntrances, NewGame, Settings};
+use crate::settings::{self, NewGame, Settings};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
@@ -370,8 +370,8 @@ pub fn generate(
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }
     ensure!(
-        ap.is_none() || new_game.dungeon_entrances == DungeonEntrances::Off,
-        "an Archipelago seed can't shuffle dungeon entrances yet"
+        ap.is_none() || !Shuffle::of(&new_game).any(),
+        "an Archipelago seed can't shuffle entrances yet"
     );
     ensure!(
         ap.is_none() || new_game.age == Era::Child,
@@ -479,7 +479,7 @@ mod tests {
             ("kakariko-gate".into(), true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        assert_eq!(new_game.dungeon_entrances, DungeonEntrances::On);
+        assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
         for seed in [2, 3] {
             let report = shuffle(
                 &romfs,
