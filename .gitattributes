@@ -7,3 +7,13 @@ app/src/bindings.ts text eol=lf
 
 # Read by a test with include_str! and compared with the probe's header.
 crates/zootr/src/heights/table.rs text eol=lf
+
+# Written whole by `zootr ap export`. A merge keeps the branch's side
+# (`git config merge.generated.driver true`; without it, git merges them
+# as text), then the export runs again. Not ids.json: the export reads it
+# back, so both sides' new ids have to survive a merge.
+ap/znx/data/golden.json merge=generated linguist-generated
+ap/znx/data/items.json merge=generated linguist-generated
+ap/znx/data/options.json merge=generated linguist-generated
+ap/znx/data/pool.json merge=generated linguist-generated
+ap/znx/data/world.json merge=generated linguist-generated

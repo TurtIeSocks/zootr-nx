@@ -27,6 +27,10 @@ pub(super) enum DevCommand {
         /// Which side of the actor to land on.
         #[arg(long, value_enum, default_value_t)]
         side: Side,
+        /// Arrive as this age, whatever the map's age: child into an adult
+        /// map tests a target that age has no map for.
+        #[arg(long = "as", value_enum)]
+        age: Option<crate::world::Era>,
     },
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot

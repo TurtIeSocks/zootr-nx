@@ -148,24 +148,65 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  # Whether a PR touches the AP world or how CI tests it. The AP jobs test
+  # only what's under ap/ (the export writes the Rust side there), so a PR
+  # that touches none of it skips them. Other events run them always.
+  changes:
+    name: Changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      ap: ${{ steps.files.outputs.ap }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -qE '^(ap/|\.github/actions/archipelago/|\.github/workflows/ci\.yml$)' <<<"$files"; then
+            echo "ap=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ap=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # The AP world in ap/znx, against a pinned Archipelago: its own tests and
   # AP's general tests, which check every world it finds. No dump needed.
+  # The nightly run builds every combination of each joint group's values
+  # (ZNX_ALL_COMBOS), where every other run builds the pairs golden holds.
+  #
+  # Two jobs, not a matrix: both names are required checks, and a skipped
+  # matrix job reports under its unexpanded name, which never passes them.
+  # A skipped plain job does.
   archipelago:
-    name: Archipelago world (Python ${{ matrix.python }})
-    if: github.event_name != 'schedule'
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest and newest Python AP's CI runs at the pin.
-        python: ["3.11", "3.13"]
+    name: Archipelago world (Python 3.13)
+    needs: changes
+    # `changes` is skipped off a PR, and an empty output runs the job.
+    if: ${{ !cancelled() && needs.changes.outputs.ap != 'false' }}
     runs-on: ubuntu-24.04
-    steps:
+    env:
+      PYTHON: "3.13"
+      ZNX_ALL_COMBOS: ${{ github.event_name == 'schedule' && '1' || '' }}
+    steps: &archipelago
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/archipelago
         with:
-          python: ${{ matrix.python }}
+          python: ${{ env.PYTHON }}
 
       - name: Test the world
         working-directory: archipelago
         run: pytest -n auto worlds/znx test/general
+
+  # The oldest Python AP's CI runs at the pin. A PR runs the newest only;
+  # main, the release PR's dispatch and the nightly run both.
+  archipelago-oldest:
+    name: Archipelago world (Python 3.11)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      PYTHON: "3.11"
+      ZNX_ALL_COMBOS: ${{ github.event_name == 'schedule' && '1' || '' }}
+    steps: *archipelago

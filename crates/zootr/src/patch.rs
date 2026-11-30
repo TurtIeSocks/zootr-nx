@@ -319,12 +319,25 @@ impl Hook {
         )?;
         let far3 = fit(
             r.far3,
-            self.far3.to_vec(),
+            self.far3_room(),
             r.far3_end,
             self.release,
             "third far room",
         )?;
         Ok(skips.into_iter().chain([code, far, far2, far3]).collect())
+    }
+
+    /// The third far room's bytes: its code, then at `__starts` (the next
+    /// word, see `hook.ld`) Return to Start's fixed starts, as a u16 length
+    /// and their bytes. The same in every seed.
+    fn far3_room(&self) -> Vec<u8> {
+        let starts = zootr_hook::starts::bytes(&crate::return_start::fixed_starts());
+        let len = u16::try_from(starts.len()).expect("the fixed starts fit a u16");
+        let mut room = self.far3.to_vec();
+        room.resize(room.len().next_multiple_of(4), 0);
+        room.extend(len.to_le_bytes());
+        room.extend(starts);
+        room
     }
 
     /// The skips, the hook, its far code and every call site: the same for
@@ -389,7 +402,7 @@ pub(crate) fn needs() -> crate::port::Needs {
         cave: h.hook_code().len() as u32,
         far: h.far.len() as u32,
         far2: h.far2.len() as u32,
-        far3: h.far3.len() as u32,
+        far3: h.far3_room().len() as u32,
         table: table.map(|p| p.bytes.len() as u32).sum(),
     }
 }
@@ -489,7 +502,7 @@ mod tests {
                     &credits,
                     &[SPOT],
                     None,
-                    &[],
+                    &crate::return_start::seed_starts(),
                 );
                 assert!(
                     p.is_ok(),
@@ -649,7 +662,8 @@ mod tests {
     }
 
     /// Each piece of `h`: where it goes, its bytes, and how many of them
-    /// are code. The cave's strings follow its code.
+    /// are code. The cave's strings follow its code, and the third far
+    /// room's fixed starts its.
     fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 4] {
         let code: usize = h.code_end.parse().unwrap();
         let r = &h.build.regions;
@@ -657,7 +671,7 @@ mod tests {
             (r.cave, h.code, code),
             (r.far, h.far, h.far.len()),
             (r.far2, h.far2, h.far2.len()),
-            (r.far3, h.far3, h.far3.len()),
+            (r.far3, h.far3_room().leak(), h.far3.len()),
         ]
     }
 
@@ -774,14 +788,16 @@ mod tests {
             ("far", fingerprint(h.far)),
             ("far2", fingerprint(h.far2)),
             ("far3", fingerprint(h.far3)),
-            ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("sites", fingerprint(&flat(&sites))),
+            // From here on the patch holds game names (the fixed starts'),
+            // which only the dump has.
+            ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("patches", fingerprint(&flat(&seed))),
             ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
         ];
-        let pinned = if crate::game::no_names() { 6 } else { 10 };
+        let pinned = if crate::game::no_names() { 5 } else { 10 };
         (got, pinned)
     }
 
@@ -794,16 +810,16 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x5436_c75f_8b7c_0c27),
-            ("far", 0x8b97_8712_33a4_1794),
-            ("far2", 0xd363_cc11_b1d5_4c39),
-            ("far3", 0x9021_cb38_dcde_2814),
-            ("code", 0x9e2c_fb6c_6840_69f2),
+            ("hook", 0xfa2b_f151_3fe4_8402),
+            ("far", 0xd2d7_a14b_351c_044a),
+            ("far2", 0x1b8b_9959_e574_8585),
+            ("far3", 0x1c7d_5e6f_8779_5e4a),
             ("sites", 0x717a_2121_e140_4cd6),
-            ("patches", 0xe45a_ddcf_50f2_7d79),
-            ("pchtxt", 0x3804_fd68_48b5_198a),
-            ("ips", 0x3e5f_440d_377b_0d4d),
-            ("cheat", 0xd54f_b885_6e49_5f21),
+            ("code", 0x8080_f295_68e2_2ec2),
+            ("patches", 0xbbd0_83e1_212b_6aa9),
+            ("pchtxt", 0x71e8_41e1_9e3e_ea7f),
+            ("ips", 0x4c1d_ad70_ffa8_dac5),
+            ("cheat", 0xc79c_e451_b920_c536),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -814,16 +830,16 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xa6b4_8899_33f6_c40b),
-            ("far", 0x01ad_2775_229c_1650),
-            ("far2", 0x7c22_8559_4d85_cb93),
-            ("far3", 0xedc2_731a_03ae_f62c),
-            ("code", 0xaa6f_c915_e655_fe86),
+            ("hook", 0x62f0_e9bf_bee2_87f7),
+            ("far", 0x1ed9_77f1_d5fd_34ca),
+            ("far2", 0x7b49_13d2_b422_9e21),
+            ("far3", 0xd3a3_1332_8115_1794),
             ("sites", 0x21a4_08ae_3276_6d21),
-            ("patches", 0x3169_45b5_5022_c9e1),
-            ("pchtxt", 0xe80b_492f_cb2b_3284),
-            ("ips", 0x78c9_361d_c50f_6a25),
-            ("cheat", 0x9b91_5ecd_6163_5cf9),
+            ("code", 0x80cc_8856_e4ef_5a17),
+            ("patches", 0xe3b2_0c4d_bd99_0060),
+            ("pchtxt", 0x33cb_b898_7f5c_9bad),
+            ("ips", 0xe804_a712_3032_3520),
+            ("cheat", 0x6f6b_88d4_0f90_812d),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -910,7 +926,7 @@ mod tests {
             "the second far room"
         );
         assert!(
-            r.far3_end - r.far3 >= h.far3.len() as u32,
+            r.far3_end - r.far3 >= h.far3_room().len() as u32,
             "the third far room"
         );
         let table = &main[r.table as usize..r.table_end as usize];

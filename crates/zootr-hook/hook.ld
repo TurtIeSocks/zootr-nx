@@ -4,7 +4,8 @@
    link_section ".far"), what the cave has no room for, the second
    far room (".far2"), what the first has no room for, and the third
    (".far3"), what the second has no room for. No writable data. The build
-   script defines __cave, __far, __far2 and __far3. */
+   script defines __cave, __far, __far2 and __far3. __starts, after the
+   third's code, is where the patch writes Return to Start's fixed starts. */
 ENTRY(entries)
 SECTIONS {
   .text __cave : {
@@ -24,6 +25,8 @@ SECTIONS {
   }
   .far3 __far3 : {
     *(.far3)
+    . = ALIGN(4);
+    __starts = .;
   }
   /DISCARD/ : { *(.comment) *(.eh_frame*) *(.note*) }
 }
