@@ -137,6 +137,10 @@ pub(super) struct TurnArgs {
     /// machine's name (`other`) takes any of its slots (`other-2`).
     #[arg(long, default_value = "")]
     pub on: String,
+    /// `build`'s command, after `--`: run once the machine named with
+    /// `--on` has room, counting as one of its games while it runs.
+    #[arg(last = true)]
+    pub run: Vec<String>,
 }
 
 #[derive(Subcommand)]
@@ -144,7 +148,8 @@ pub(super) enum Command {
     /// Whose turn it is on the game. Naming `claude`, `maintainer` or
     /// `free` hands it over. With a queue in the config's `turn`: `join`
     /// the line, `wait` for a game, `free` it, `reserve` one, `maintainer`
-    /// to play this machine's, or `serve` the queue itself.
+    /// to play this machine's, `build` to run a heavy command as one of a
+    /// machine's games, or `serve` the queue itself.
     #[command(hide = true)]
     Turn(TurnArgs),
     /// Start the game on a kept save or a new file and press A through the
@@ -164,6 +169,9 @@ pub(super) enum Command {
     Extract,
     /// List every placed actor that drops an item.
     Census,
+    /// A model of the game's out to glTF, for editing outside it.
+    #[command(subcommand)]
+    Model(super::ModelCommand),
     /// List every scene exit: from node, era, to node, arrival point.
     Exits,
     /// Every `MAP/SPOT` that `shuffle --spawn` can start a new game at. An
@@ -752,12 +760,14 @@ impl ModDir {
     }
 
     /// `write` into `--mod-dir`, or install a seed for `release` to every
-    /// target that takes it, like the app. Also returns whether it went to
-    /// the targets.
+    /// target that takes it, like the app, stamped with `stamp`
+    /// ([`generate::install_stamped`]). Also returns whether it went to the
+    /// targets.
     pub(super) fn write<T>(
         self,
         release: crate::game::Release,
         run: &Run,
+        stamp: Option<&str>,
         mut write: impl FnMut(&Path) -> Result<T>,
     ) -> Result<(T, bool)> {
         let mut each = |d: &Path| {
@@ -780,7 +790,10 @@ impl ModDir {
         }
         match self.mod_dir {
             Some(d) if owners.is_empty() => Ok((each(&d)?, false)),
-            _ => Ok((generate::install(&owners, release, run, each)?, true)),
+            _ => Ok((
+                generate::install_stamped(&owners, release, run, stamp, each)?,
+                true,
+            )),
         }
     }
 }

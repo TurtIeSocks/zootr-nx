@@ -173,6 +173,16 @@ pub struct Data<'a> {
 }
 
 impl<'a> Data<'a> {
+    /// The ages whose map has the arrival an exit taking target `t`'s
+    /// destination lands at: logic leads every other age nowhere.
+    pub fn arrives(&self, t: usize) -> Vec<Era> {
+        let arrivals = exits::arrivals(&self.exits);
+        let t = self.table.exit(t);
+        (Era::BOTH.into_iter())
+            .filter(|&era| exits::arrival(t, era, &arrivals).is_some())
+            .collect()
+    }
+
     pub fn read(romfs: &'a Romfs, checks: &[ItemCheck]) -> Result<Self> {
         let (shops, cows) = kinds(checks);
         Self::read_kinds(romfs, shops, cows)

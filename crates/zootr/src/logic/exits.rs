@@ -11,6 +11,25 @@ use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
 use crate::{adult_jabu, keys, silver};
 
+/// Every arrival point the data's exits land at, by map.
+pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(&str, &str)> {
+    (exits.iter())
+        .map(|e| (e.to.as_str(), e.to_start.as_str()))
+        .collect()
+}
+
+/// The map an exit taking target `t`'s destination lands in at `era`, or
+/// None when that era's map has no copy, or no such arrival: an adult-only
+/// door still names a child map, the Gerudo Valley gate's Hyrule Field.
+pub(super) fn arrival<'a>(
+    t: &'a crate::entrances::Exit,
+    era: Era,
+    arrivals: &HashSet<(&str, &str)>,
+) -> Option<&'a str> {
+    let to = t.map(era)?;
+    arrivals.contains(&(to, t.start())).then_some(to)
+}
+
 /// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn edges(
@@ -36,10 +55,7 @@ pub(super) fn edges(
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
     let adult_jabu = adult_jabu::door();
-    // Every arrival point the data's exits land at, by map.
-    let arrivals: HashSet<(&str, &str)> = (exits.iter())
-        .map(|e| (e.to.as_str(), e.to_start.as_str()))
-        .collect();
+    let arrivals = arrivals(exits);
     for e in exits.iter().chain([&adult_jabu]) {
         let rule = rule_of(&e.from, &e.to);
         if let Some(rule) = rule {
@@ -81,15 +97,9 @@ pub(super) fn edges(
             let (to_node, to_start, inside, hidden) = match target {
                 Some((t, hidden)) => {
                     let t = table.exit(t);
-                    let Some(to) = t.map(e.era) else {
-                        // The target's map has no copy for this era.
+                    let Some(to) = arrival(t, e.era, &arrivals) else {
                         continue;
                     };
-                    if !arrivals.contains(&(to, t.start())) {
-                        // Nor its arrival: an adult-only door still names a
-                        // child map, the Gerudo Valley gate's Hyrule Field.
-                        continue;
-                    }
                     let inside = match t.dungeon_inside() {
                         Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
                         None => None,

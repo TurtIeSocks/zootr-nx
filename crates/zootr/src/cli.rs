@@ -15,6 +15,7 @@ use crate::progress::Run;
 use crate::{events, flows, game, generate, spawn, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
 use logic_args::LogicCommand;
+use model::{ModelCommand, model_command};
 use play::{
     Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, sweep,
     sweep_report,
@@ -35,6 +36,7 @@ pub(crate) mod args;
 mod dev_args;
 mod flagmap;
 mod logic_args;
+mod model;
 mod new_game;
 mod play;
 mod research;
@@ -109,6 +111,10 @@ pub fn run() -> Result<()> {
         Command::Ap(ApCommand::Room { cmd }) => ap::room_command(&path()?, cmd),
         Command::Ap(ApCommand::Bench(args)) => ap::bench_command(&path()?, args),
         Command::Census => census(&romfs()?),
+        Command::Model(cmd) => {
+            let (romfs, path) = dump()?;
+            model_command(&romfs, &path, cmd)
+        }
         Command::Ap(ApCommand::Connect {
             server,
             slot,
@@ -208,7 +214,7 @@ pub fn run() -> Result<()> {
             let (drops, new_game) = (HashMap::from([(hash, item.into())]), new_game.resolve()?);
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
-            let (written, _) = out.write(release, &run, |d| {
+            let (written, _) = out.write(release, &run, None, |d| {
                 generate::write_mod(&romfs, d, &drops, &new_game, &[], &run)
             })?;
             print_written(&written);

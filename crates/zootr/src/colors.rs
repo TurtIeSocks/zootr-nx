@@ -3,7 +3,7 @@
 //! `superpowers/specs/2026-11-24-colors-design.md`.
 
 mod catalog;
-mod files;
+pub(crate) mod files;
 pub(crate) use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;

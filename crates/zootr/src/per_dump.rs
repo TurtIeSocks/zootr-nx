@@ -3,7 +3,7 @@
 //! makes every seed in one process.
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -32,6 +32,35 @@ impl<T: Clone> PerDump<T> {
         kept.push((root.to_path_buf(), v.clone()));
         Ok(v)
     }
+}
+
+/// What something built from `romfs` by this build of zootr is kept or
+/// stamped under: the romfs folder, which names its dump and release
+/// ([`crate::game::prepare`]), and this build.
+pub(crate) fn key(romfs: &Romfs) -> String {
+    format!("{}\n{}", build(), romfs.root().display())
+}
+
+/// This build of zootr: its executable's path, size and modified time. Any
+/// rebuild changes it, so nothing an older build kept passes for this
+/// one's. Unknown, it's this process alone.
+fn build() -> &'static str {
+    static BUILD: OnceLock<String> = OnceLock::new();
+    BUILD.get_or_init(|| {
+        let exe = std::env::current_exe().and_then(|exe| {
+            let meta = std::fs::metadata(&exe)?;
+            let at = meta.modified()?.duration_since(std::time::UNIX_EPOCH);
+            let at = at.map_err(std::io::Error::other)?.as_nanos();
+            Ok(format!("{} {} {at}", exe.display(), meta.len()))
+        });
+        exe.unwrap_or_else(|_| {
+            format!(
+                "process {} {:?}",
+                std::process::id(),
+                std::time::Instant::now()
+            )
+        })
+    })
 }
 
 #[cfg(test)]

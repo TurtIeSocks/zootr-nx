@@ -23,8 +23,8 @@ why = "level gap 0.7 to 1.3 m: within a running jump (2.7 m)"
 [[check]]
 hash = 1612219105489330028
 name = "Compass Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "3.9 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "3.9 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 13542013937093159888

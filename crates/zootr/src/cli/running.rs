@@ -420,9 +420,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let done = game.ask(&Request::Step(challenge.clone(), step.clone()))?;
             format!("{done} {challenge}={step}")
         }
-        DevCommand::Play { event } => {
-            format!("{} {event}", game.ask(&Request::Play(event.clone()))?)
-        }
+        DevCommand::Play { event } => match game.play(&event)? {
+            true => format!("played {event}"),
+            false => format!(
+                "sent {event}, but no event started: the game may hold it back (a door not \
+                 opened, a quest step not reached)"
+            ),
+        },
         DevCommand::Apply { name } => {
             let setup = saved_test(&name)?;
             let near = warp::near(romfs, &setup, || Ok(game.state()?.map))?;

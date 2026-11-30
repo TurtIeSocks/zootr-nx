@@ -1,0 +1,16 @@
+# Settled by the references until a playtest. Overrides baseline/ by key.
+room = 30
+name = "Mirror Hall"
+
+[[link]]
+from = "-4.2,153.13,-60.5"
+to = "1.3,135.03,-74.4"
+needs = "hookshot and mirror-shield and explosives and goron-bracelet"
+via = "hookshot"
+why = "the mirrors pushed and lit lower the platform out of this hall, and from it the Hookshot reaches the target over the statue's head, the platform before the Nabooru room's door"
+guess = true
+evidence = [
+    "game data: this hall's floor (y 153) stands over the statue hall's platform (room 7 part d, y 135), with Hook Shot Target A 12 6414055861848387666 at 0.0, 139.1, -68.7 over it; derive finds no walk, drop or jump onto the platform from anywhere",
+    "Ship: the Big Mirror Room lowers the platform once the 4F mirrors are pushed (explosives and the Power Bracelet) and lit by the Mirror Shield; from the lowered platform the Hookshot reaches the Statue Head, whose exit is the boss entryway",
+    "Archipelago: the Big Mirror Room to the Boss Door on explosives, the Mirror Shield and the Hookshot",
+]

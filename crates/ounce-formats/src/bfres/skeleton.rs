@@ -52,8 +52,20 @@ pub struct Skeleton {
     pub bones: Vec<Affine>,
     /// Each bone's name, in the same order.
     pub names: Vec<String>,
+    /// Each bone's parent, `None` for a root.
+    pub parents: Vec<Option<usize>>,
     /// The bone each skinning matrix stands for, smooth ones first.
     pub matrices: Vec<usize>,
+    /// How many of `matrices` are smooth: the ones a vertex weighed by two
+    /// or more bones names.
+    pub smooth: usize,
+}
+
+impl Skeleton {
+    /// The bone named `name`.
+    pub fn bone(&self, name: &str) -> Option<usize> {
+        self.names.iter().position(|n| n == name)
+    }
 }
 
 /// The skeleton of the one model in `data`.
@@ -66,6 +78,7 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
     let first = r.ptr(at + BONES)?;
     let mut bones: Vec<Affine> = Vec::new();
     let mut names = Vec::new();
+    let mut parents = Vec::new();
     for i in 0..r.u16(at + BONE_COUNT)? as usize {
         let b = first + BONE_SIZE * i;
         names.push(
@@ -91,6 +104,7 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
             out[3] = t[row];
         }
         let parent = r.u16(b + BONE_PARENT)?;
+        parents.push((parent != NO_PARENT).then_some(parent as usize));
         bones.push(match parent {
             NO_PARENT => local,
             p => {
@@ -100,14 +114,17 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
         });
     }
     let list = r.ptr(at + MATRIX_BONES)?;
-    let count = (r.u16(at + SMOOTH_COUNT)? + r.u16(at + RIGID_COUNT)?) as usize;
+    let smooth = r.u16(at + SMOOTH_COUNT)? as usize;
+    let count = smooth + r.u16(at + RIGID_COUNT)? as usize;
     let matrices = (0..count)
         .map(|i| Ok(r.u16(list + 2 * i)? as usize))
         .collect::<Result<_>>()?;
     Ok(Skeleton {
         bones,
         names,
+        parents,
         matrices,
+        smooth,
     })
 }
 
@@ -171,20 +188,51 @@ pub fn model_vertices(
 }
 
 /// `m` applied to `v`, moved by its translation when `w` is 1.
-fn apply(m: &Affine, v: [f32; 3], w: f32) -> [f32; 3] {
+pub(super) fn apply(m: &Affine, v: [f32; 3], w: f32) -> [f32; 3] {
     std::array::from_fn(|row| {
         m[row][0] * v[0] + m[row][1] * v[1] + m[row][2] * v[2] + m[row][3] * w
     })
 }
 
 /// `a` after `b`.
-fn multiply(a: &Affine, b: &Affine) -> Affine {
+pub fn multiply(a: &Affine, b: &Affine) -> Affine {
     std::array::from_fn(|row| {
         std::array::from_fn(|col| {
             let turn: f32 = (0..3).map(|k| a[row][k] * b[k][col]).sum();
             turn + if col == 3 { a[row][3] } else { 0.0 }
         })
     })
+}
+
+/// The transform undoing `m`, a turn and scale then a move.
+pub fn invert(m: &Affine) -> Result<Affine> {
+    let a = |r: usize, c: usize| m[r][c] as f64;
+    let det = a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1))
+        - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0))
+        + a(0, 2) * (a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0));
+    ensure!(det.abs() > 1e-12, "a bone scaled to nothing");
+    let cof = |r: usize, c: usize| {
+        let (r0, r1) = ([1, 0, 0][r], [2, 2, 1][r]);
+        let (c0, c1) = ([1, 0, 0][c], [2, 2, 1][c]);
+        let minor = a(r0, c0) * a(r1, c1) - a(r0, c1) * a(r1, c0);
+        if (r + c).is_multiple_of(2) {
+            minor
+        } else {
+            -minor
+        }
+    };
+    let mut out = IDENTITY;
+    for (r, row) in out.iter_mut().enumerate() {
+        for (c, value) in row.iter_mut().take(3).enumerate() {
+            *value = (cof(c, r) / det) as f32;
+        }
+    }
+    let t = [m[0][3], m[1][3], m[2][3]];
+    let moved = apply(&out, t, 0.0);
+    for (row, out) in out.iter_mut().enumerate() {
+        out[3] = -moved[row];
+    }
+    Ok(out)
 }
 
 /// The rotation turning about X, then Y, then Z.
@@ -248,6 +296,26 @@ mod tests {
         let e = euler_xyz([0.0, a, 0.0]);
         for row in 0..3 {
             assert!(close(q[row], e[row]));
+        }
+    }
+
+    #[test]
+    fn invert_undoes_a_turn_scale_and_move() {
+        let r = euler_xyz([0.3, -1.1, 0.7]);
+        let mut m = IDENTITY;
+        for row in 0..3 {
+            for col in 0..3 {
+                m[row][col] = r[row][col] * [2.0, 0.5, 1.5][col];
+            }
+            m[row][3] = [1.0, -2.0, 3.0][row];
+        }
+        let back = multiply(&invert(&m).unwrap(), &m);
+        for row in 0..3 {
+            assert!(close(
+                [back[row][0], back[row][1], back[row][2]],
+                IDENTITY[row][..3].try_into().unwrap()
+            ));
+            assert!(back[row][3].abs() < 1e-5);
         }
     }
 

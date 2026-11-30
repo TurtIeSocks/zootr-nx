@@ -243,6 +243,24 @@ pub(crate) fn lettered(name: &str, letter: char) -> Option<String> {
     Some(parts.join("_"))
 }
 
+/// The letter `name` holds in `host`'s class part, when `name` is `host`
+/// [`lettered`]. Allocates nothing, for a check run on every actor.
+pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
+    let (mut names, mut parts) = (name.split('_'), host.split('_'));
+    let mut letter = None;
+    loop {
+        match (names.next(), parts.next()) {
+            (None, None) => return letter,
+            (Some(n), Some("A")) if letter.is_none() => {
+                let mut chars = n.chars();
+                letter = Some(chars.next().filter(|_| chars.next().is_none())?);
+            }
+            (Some(n), Some(p)) if n == p => {}
+            _ => return None,
+        }
+    }
+}
+
 /// The marked copy `actor` stands as while it holds a check, if it's a
 /// breakable that's marked.
 fn marked_actor(actor: &str) -> Option<String> {
@@ -469,6 +487,26 @@ pub fn mark(actor: &mut Byml, look: Look) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn letter_of_reads_back_what_lettered_wrote() {
+        let host = "FakeA_A_01_A";
+        let copy = lettered(host, 'G').unwrap();
+        assert_eq!(copy, "FakeA_G_01_A", "only the first class part");
+        assert_eq!(letter_of(&copy, host), Some('G'));
+        assert_eq!(letter_of(host, host), Some('A'));
+        for other in [
+            "FakeA_GG_01_A",
+            "FakeA_G_02_A",
+            "FakeA_G_01_G",
+            "FakeA_G_01",
+            "FakeA_G_01_A_X",
+            "FakeA__01_A",
+        ] {
+            assert_eq!(letter_of(other, host), None, "{other}");
+        }
+        assert_eq!(letter_of("Fake_B_01", "Fake_C_01"), None, "no class part");
+    }
 
     #[test]
     fn the_files_spelled_out_are_the_ones_the_marks_read() {

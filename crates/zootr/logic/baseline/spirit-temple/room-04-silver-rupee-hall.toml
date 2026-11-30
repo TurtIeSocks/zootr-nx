@@ -35,8 +35,8 @@ why = "0.6 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[check]]
 hash = 10530233152473742636
 name = "Metal Fence Token"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "2.6 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "2.6 m from its room's floor: its token stays there, in each one's range"
 
 [[flag]]
 hash = 0xb18c7e94

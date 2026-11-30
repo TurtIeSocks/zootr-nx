@@ -1,6 +1,7 @@
 //! Installs a seed's mod onto the targets, and takes it off.
 
 use std::collections::HashSet;
+use std::fs;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -8,8 +9,11 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::config::Target;
 use crate::game::Release;
+use crate::generate::Extras;
 use crate::patch;
 use crate::progress::{self, Run, Step, Stopped, TookOff};
+use crate::settings::Settings;
+use ounce_formats::Romfs;
 use ounce_formats::copy_mod;
 
 /// Held while a seed is being installed, so two can't overlap.
@@ -79,6 +83,19 @@ pub fn install<T>(
     run: &Run,
     write: impl FnOnce(&Path) -> Result<T>,
 ) -> Result<T> {
+    install_stamped(targets, release, run, None, write)
+}
+
+/// [`install`], then each folder stamped with `stamp`, the seed's
+/// [`seed_key`], once every folder and settings line is written: see
+/// [`refresh`].
+pub fn install_stamped<T>(
+    targets: &[Target],
+    release: Release,
+    run: &Run,
+    stamp: Option<&str>,
+    write: impl FnOnce(&Path) -> Result<T>,
+) -> Result<T> {
     let targets = &taking(targets, release)?;
     guarded(targets, || {
         let wrote: Result<T> = progress::caught(|| {
@@ -104,11 +121,12 @@ pub fn install<T>(
                     false => patch::remove_cheat(&t.mod_dir)?,
                 }
             }
-            run.step(Step::Installing)?;
-            for t in targets {
-                run.detail(&t.name);
-                if let Some(line) = &t.settings_file {
-                    line.apply(&t.mod_dir, t.control.as_deref())?;
+            settings_lines(targets, run)?;
+            for t in &folders {
+                let at = t.mod_dir.join(STAMP);
+                match stamp {
+                    Some(stamp) => fs::write(&at, stamp)?,
+                    None => gone(fs::remove_file(&at), &at)?,
                 }
             }
             Ok(out)
@@ -130,6 +148,51 @@ pub fn install<T>(
     })
 }
 
+/// Write each target's settings line, as the install's last step.
+fn settings_lines(targets: &[Target], run: &Run) -> Result<()> {
+    run.step(Step::Installing)?;
+    for t in targets {
+        run.detail(&t.name);
+        if let Some(line) = &t.settings_file {
+            line.apply(&t.mod_dir, t.control.as_deref())?;
+        }
+    }
+    Ok(())
+}
+
+/// The file in a mod folder naming the seed an install finished writing.
+const STAMP: &str = ".zootr-seed";
+
+/// What tells one seed's mod from another's: the dump and build that
+/// write it, then its share string.
+pub fn seed_key(romfs: &Romfs, seed: u64, settings: &Settings, extras: &Extras) -> String {
+    let share = crate::share::encode(seed, settings, extras);
+    format!("{}\n{share}", crate::per_dump::key(romfs))
+}
+
+/// Whether every one of `taken`, the targets taking the seed, holds the
+/// stamp `key`: each one's install finished.
+fn current(taken: &[Target], key: &str) -> bool {
+    let stamped = |t: &Target| fs::read_to_string(t.mod_dir.join(STAMP)).is_ok_and(|s| s == key);
+    !taken.is_empty() && taken.iter().all(stamped)
+}
+
+/// When the targets taking `release` already hold the seed `key` stamps
+/// ([`install_stamped`]), write each settings line again and return true,
+/// with nothing rebuilt. Else false, nothing changed. Refuses like
+/// [`install`].
+pub fn refresh(targets: &[Target], release: Release, key: &str, run: &Run) -> Result<bool> {
+    let taken = &taking(targets, release)?;
+    guarded(taken, || {
+        if !current(taken, key) {
+            return Ok(false);
+        }
+        settings_lines(taken, run)?;
+        run.detail("already installed");
+        Ok(true)
+    })
+}
+
 /// Take the mod off every target, its romfs and the settings lines that
 /// point into it, so the game runs vanilla until the next install.
 pub fn uninstall(targets: &[Target]) -> Result<()> {
@@ -148,17 +211,24 @@ fn take_off(targets: &[Target]) -> Result<()> {
 
 fn take_off_one(t: &Target) -> Result<()> {
     let romfs = t.mod_dir.join("romfs");
-    match std::fs::remove_dir_all(&romfs) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            return Err(e).with_context(|| format!("removing {}", romfs.display()));
-        }
-        _ => {}
-    }
+    gone(fs::remove_dir_all(&romfs), &romfs)?;
     patch::remove(&t.mod_dir)?;
+    let stamp = t.mod_dir.join(STAMP);
+    gone(fs::remove_file(&stamp), &stamp)?;
     if let Some(line) = &t.settings_file {
         line.remove(t.control.as_deref())?;
     }
     Ok(())
+}
+
+/// `removed`, the removal of `path`, done when it was already gone.
+fn gone(removed: std::io::Result<()>, path: &Path) -> Result<()> {
+    match removed {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(e).with_context(|| format!("removing {}", path.display()))
+        }
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
@@ -255,6 +325,56 @@ mod tests {
         assert_eq!(copied, "7");
         assert!(dir.join("b.txt").is_file() && dir.join("c.txt").is_file());
         assert!(install(&[], Release::V111, &Run::silent(), |_| Ok(())).is_err());
+    }
+
+    #[test]
+    fn a_stamped_seed_refreshes_until_another_seed_or_uninstall_replaces_it() {
+        let _turn = INSTALLS.lock().unwrap();
+        let dir = Scratch::new("stamp");
+        let target = |name: &str| Target {
+            name: name.into(),
+            app: "/nowhere/zootr-test.app".into(),
+            mod_dir: dir.join(name),
+            settings_file: Some(SettingsFile {
+                file: dir.join(format!("{name}.txt")),
+                lines: vec!["K={romfs}".into()],
+            }),
+            save_dir: None,
+            args: vec![],
+            control: None,
+            bridge: None,
+            env: vec![],
+            harness_env: vec![],
+            rebuild: None,
+            game: None,
+            release: None,
+        };
+        let targets = [target("a"), target("b")];
+        let (run, v111) = (Run::silent(), Release::V111);
+        let write = |d: &Path| -> Result<()> { Ok(fs::create_dir_all(d.join("romfs"))?) };
+        let fresh = |key| refresh(&targets, v111, key, &run).unwrap();
+        assert!(!fresh("seed 1"), "nothing installed yet");
+        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        fs::remove_file(dir.join("b.txt")).unwrap();
+        assert!(
+            fresh("seed 1") && dir.join("b.txt").is_file(),
+            "lines written again"
+        );
+        assert!(!fresh("seed 2"));
+        // A failed install changes nothing: the targets still hold seed 1.
+        let failed = install_stamped(&targets, v111, &run, Some("seed 2"), |_| -> Result<()> {
+            anyhow::bail!("no")
+        });
+        assert!(failed.is_err() && fresh("seed 1") && !fresh("seed 2"));
+        // A folder missing its stamp isn't current.
+        fs::remove_file(dir.join("b").join(STAMP)).unwrap();
+        assert!(!fresh("seed 1"));
+        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        install(&targets, v111, &run, write).unwrap();
+        assert!(!fresh("seed 1"), "an unstamped seed replaced it");
+        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        uninstall(&targets).unwrap();
+        assert!(!fresh("seed 1") && !dir.join("a").join(STAMP).exists());
     }
 
     #[test]
