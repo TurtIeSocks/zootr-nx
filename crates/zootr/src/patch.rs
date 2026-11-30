@@ -94,9 +94,10 @@ const fn skips(b: &Build) -> [(u32, u32); 3] {
 /// key copy shows its dungeon's key counter, not 0. The shop shelf's
 /// placing of its cursor goes to `shop_select`, so it sits on a stand-in's
 /// middle. The catch's size read, which hands over the landed fish, goes
-/// to `fish_size`, so fishsanity knows which fish it was. The gear sites
-/// are [`gear::sites`].
-const fn calls(b: &Build) -> [(u32, u32); 8] {
+/// to `fish_size`, so fishsanity knows which fish it was. The pouch add's
+/// first picks for an empty ZR go to `zr_first`, so it takes an item
+/// Link's age can use. The gear sites are [`gear::sites`].
+const fn calls(b: &Build) -> [(u32, u32); 10] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
@@ -106,6 +107,8 @@ const fn calls(b: &Build) -> [(u32, u32); 8] {
         (b.calls.pickup_count, entry::PICKUP_COUNT),
         (b.calls.shop_select, entry::SHOP_SELECT),
         (b.calls.fish_size, entry::FISH_SIZE),
+        (b.calls.zr_first1, entry::ZR_FIRST),
+        (b.calls.zr_first2, entry::ZR_FIRST),
     ]
 }
 /// The run node's call to the speed setter and the hook entry it goes to,
@@ -751,15 +754,15 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0xeccf_ed4c_48dc_25c0),
-            ("far", 0xd940_b55b_bf75_fdc4),
-            ("far2", 0xed05_2349_fe6b_5b61),
-            ("code", 0xdf47_f071_1ad2_9132),
-            ("sites", 0x98e0_0a41_b06d_06b4),
-            ("patches", 0xa5c5_2f8f_e5f0_55f8),
-            ("pchtxt", 0x4e7d_8cc7_cb2b_60a6),
-            ("ips", 0xe1a9_4fb2_472d_d52a),
-            ("cheat", 0xbf04_03d1_0077_5d3f),
+            ("hook", 0x46bd_1384_afa2_866e),
+            ("far", 0x2505_d606_207d_2a04),
+            ("far2", 0x4e10_216e_8c7a_130f),
+            ("code", 0x7d49_bb92_a9d0_8781),
+            ("sites", 0x6ffa_e151_2cd4_4d66),
+            ("patches", 0xa57a_75ed_02b6_b457),
+            ("pchtxt", 0xa02a_2380_fc17_a928),
+            ("ips", 0x2e4e_0026_a342_b85a),
+            ("cheat", 0xe073_b602_e025_e717),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -770,15 +773,15 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0x682e_1d55_5f48_9b2b),
-            ("far", 0xf7e7_e84f_8f3d_f59c),
-            ("far2", 0x8eef_3fe0_5488_d76b),
-            ("code", 0xe2cb_5ef3_b0ff_1afc),
-            ("sites", 0xa11e_368c_6fb6_216d),
-            ("patches", 0x3720_d7a1_cb57_2286),
-            ("pchtxt", 0x90e8_5e7d_1f43_5b59),
-            ("ips", 0xe5ac_8e25_71ce_cc14),
-            ("cheat", 0xc5dd_8173_6898_a2eb),
+            ("hook", 0x4808_1a5a_503c_97b1),
+            ("far", 0xdc52_334e_5cc9_cc30),
+            ("far2", 0x166e_50c9_a936_f707),
+            ("code", 0x2d0b_265b_a5d9_33a4),
+            ("sites", 0x891e_3ff1_351e_81f6),
+            ("patches", 0x78a6_e076_158d_df6e),
+            ("pchtxt", 0x326e_58b0_ae43_1803),
+            ("ips", 0x93fc_06c5_0cfc_27a3),
+            ("cheat", 0x9dd8_2b44_753c_a42f),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -833,6 +836,8 @@ mod tests {
             f.count,
             f.place_effect,
             f.fish_size,
+            f.zr_set,
+            f.zr_set,
             f.run_setter,
         ];
         for ((at, _), to) in calls(b).into_iter().chain([run_call(b)]).zip(callees) {

@@ -39,6 +39,13 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
          moved, and both its callers' frames round the call",
     ),
     (
+        "calls.zr_first2",
+        0x113_c5c0,
+        "likeness 0.620; the fifth of the ZR setter's 15 calls in both \
+         builds, which agree in order, and 6 of the 11 words up to it agree: \
+         the rest are branch offsets",
+    ),
+    (
         "entries.ui_update",
         0x6b_5900,
         "likeness 0.873; its referrer's two address loads agree; it saves \

@@ -52,13 +52,15 @@ pub const PICKUP_COUNT: u32 = 116;
 pub const SHOP_SELECT: u32 = 120;
 /// The catch's size read, which hands over the landed fish.
 pub const FISH_SIZE: u32 = 124;
+/// The pouch add's first pick for an empty ZR.
+pub const ZR_FIRST: u32 = 128;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 32] = [
+    const ENTRIES: [(&str, u32); 33] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -91,6 +93,7 @@ mod tests {
         ("pickup_count", PICKUP_COUNT),
         ("shop_select", SHOP_SELECT),
         ("fish_size", FISH_SIZE),
+        ("zr_first", ZR_FIRST),
     ];
 
     #[test]

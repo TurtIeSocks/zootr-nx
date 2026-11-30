@@ -153,6 +153,9 @@ pub struct Funcs {
     /// The catch's size read (a pointer to the landed fish's component),
     /// which `SetFishSize` writes to GameData.
     pub fish_size: u32,
+    /// Sets an age's ZR item (the manager, age, kind, reason, flag). Kind
+    /// -1 picks the first item that age can use, or none.
+    pub zr_set: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -206,6 +209,10 @@ pub struct Calls {
     /// The `SetFishSize` action's call to the size read, which hands it the
     /// landed fish.
     pub fish_size: u32,
+    /// The pouch add's two calls to the ZR setter that put a new item on
+    /// Link's empty ZR, one per kind of add.
+    pub zr_first1: u32,
+    pub zr_first2: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -470,6 +477,7 @@ pub const V131072: Build = Build {
         release_pause: 0xda_d2c0,
         place_effect: 0x373_e690,
         fish_size: 0x2d0_af00,
+        zr_set: 0x121_1c00,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -495,6 +503,8 @@ pub const V131072: Build = Build {
         pickup_count: 0xa6_8784,
         shop_select: 0x288_ab90,
         fish_size: 0x2fa_0984,
+        zr_first1: 0x111_0198,
+        zr_first2: 0x111_227c,
     },
     branches: Branches {
         gate: 0x17d_59bc,
