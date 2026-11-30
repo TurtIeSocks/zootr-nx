@@ -349,10 +349,13 @@ impl History {
         Ok(())
     }
 
-    /// Places for a seed saved before they were kept.
+    /// Places and kinds for a seed saved before they were kept.
     pub fn place(&mut self, id: u32, romfs: &Romfs) -> Result<()> {
         let mut report = self.report(id)?;
-        places::fill(romfs, &mut report.spots)?;
+        if report.spots.iter().all(|s| s.place.is_empty()) {
+            places::fill(romfs, &mut report.spots)?;
+        }
+        crate::generate::kind::fill(romfs, &mut report.spots)?;
         self.unsaved.insert(id, report);
         Ok(())
     }

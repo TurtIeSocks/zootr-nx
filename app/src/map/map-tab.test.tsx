@@ -83,6 +83,31 @@ test("pins take the Checks tab's status colours", async () => {
 const settings = () =>
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
 
+test("a pin draws its check's kind, and the settings say what each icon is", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [
+      row("1", "Fake Field", "Near", {
+        spot: { ...row("1", "Fake Field", "Near").spot, kind: "pot" },
+        status: "in_logic",
+      }),
+      row("2", "Fake Field", "Far", { status: "in_logic" }),
+    ],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  const icon = (name: string) =>
+    screen.getByRole("button", { name }).querySelector("svg");
+  expect(icon("Near, Available")).not.toBeNull();
+  // A seed from before kinds were kept: a plain disc.
+  expect(icon("Far, Available")).toBeNull();
+  settings();
+  expect(await screen.findByText("Gold Skulltula")).toBeTruthy();
+});
+
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
   settings();

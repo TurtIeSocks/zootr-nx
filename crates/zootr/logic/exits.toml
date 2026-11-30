@@ -256,7 +256,7 @@ needs = "fortress-side"
 [[exit]]
 from = "gerudo-fortress-adult"
 to = "gerudo-training-ground"
-needs = "item:gerudo-card"
+needs = "item:gerudo-card and wallet"
 
 [[exit]]
 from = "gerudo-fortress-adult"

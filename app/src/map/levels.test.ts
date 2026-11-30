@@ -45,6 +45,27 @@ test("an area opens at the age asked where it has that map", () => {
   });
 });
 
+test("a dungeon entered from an area opens on the floor its way back stands on", () => {
+  const s = state({
+    links: [
+      {
+        map: "FakeKeep",
+        to: "FakeField_Child",
+        at: [5, 0, 5],
+        floor: "B1",
+        area: null,
+        to_area: null,
+      },
+    ],
+  });
+  expect(levelFor(s, keep(), 0, field()).floor).toBe("B1");
+  // From the world map, or an area it has no way to, its first floor.
+  expect(levelFor(s, keep(), 0).floor).toBe("1F");
+  expect(
+    levelFor(s, keep(), 0, field({ maps: ["FakeHill_Child", null] })).floor,
+  ).toBe("1F");
+});
+
 test("Link's spot picks between areas sharing a map", () => {
   const lake = field({ name: "FakeLake", frame: [200, 0, 100, 72] });
   const s = state({ areas: [field(), lake] });

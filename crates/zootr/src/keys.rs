@@ -10,8 +10,8 @@ use crate::checks::ItemCheck;
 use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
 use crate::rng::Rng;
-use crate::rules::Need;
-use crate::settings::{DungeonKeys, FortressKeys};
+use crate::rules::{Ctx, Need};
+use crate::settings::{DungeonKeys, FortressKeys, KEYS};
 use crate::{key_rooms, key_tints};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
@@ -348,14 +348,25 @@ pub fn swap_in(
 /// `count` of dungeon `n`'s small keys as its mode deals them: its ring,
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
-fn smalls(n: usize, count: u32, modes: &KeyModes) -> Option<Need> {
+/// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]).
+fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
-    Some(Need::Items {
+    let ask = |keys| match keys {
+        DungeonKeys::Rings => rings_of(n, 1),
+        _ => rings_of(n, count),
+    };
+    let own = || rings_of(n, ctx.keys.mode(n).count(count));
+    Some(ctx.each_open(KEYS, ask).unwrap_or_else(own))
+}
+
+/// `count` of dungeon `n`'s ring copy.
+fn rings_of(n: usize, count: u32) -> Need {
+    Need::Items {
         actors: vec![key_tints::ring(n)],
-        count: modes.mode(n).count(count),
-    })
+        count,
+    }
 }
 
 /// With keys dealt as copies or left in their chests, what logic adds to
@@ -364,23 +375,23 @@ fn smalls(n: usize, count: u32, modes: &KeyModes) -> Option<Need> {
 /// A chest keeping its vanilla small key there asks for none, or it would
 /// wait on itself: the checks past its doors ask for every key, so for
 /// every key chest's route.
-pub fn dungeon_need(check: &ItemCheck, modes: &KeyModes) -> Option<Need> {
-    if modes.setting() == DungeonKeys::Vanilla && check.item == SMALL && !key_rooms::by_room(check)
-    {
+pub fn dungeon_need(check: &ItemCheck, ctx: &Ctx) -> Option<Need> {
+    let vanilla = ctx.keys.setting() == DungeonKeys::Vanilla;
+    if vanilla && check.item == SMALL && !key_rooms::by_room(check) {
         return None;
     }
     let (n, count) = key_rooms::count(check)?;
-    smalls(n, count, modes)
+    smalls(n, count, ctx)
 }
 
 /// With keys dealt as copies or left in their chests, what logic adds to
 /// the way into `room`, a boss room: its dungeon's boss key and small keys.
-pub fn boss_door_need(room: &str, modes: &KeyModes) -> Option<Need> {
-    let i = DUNGEONS
+pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
+    let n = 1 + DUNGEONS
         .iter()
         .position(|d| d.boss_room.is_some_and(|r| *r == *room))?;
-    let small = smalls(i + 1, copies_of(i + 1), modes)?;
-    Some(Need::All(vec![holds(key_tints::boss(i + 1)), small]))
+    let small = smalls(n, copies_of(n), ctx)?;
+    Some(Need::All(vec![holds(key_tints::boss(n)), small]))
 }
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
@@ -492,6 +503,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::{actor, flag, flow, item, map};
     use crate::presets;
+    use crate::settings::value_word;
 
     #[test]
     fn the_defaults_name_each_dungeon_with_its_count() {
@@ -666,20 +678,44 @@ mod tests {
         };
         let forest = at(format!("Banc/{}/Fake.bcett.byml.zs", flag::FOREST_TEMPLE));
         let n = dungeon_of(&forest.file).unwrap();
-        let rings = KeyModes::fixed(DungeonKeys::Rings);
+        let ctx = |keys, open: &[&str]| Ctx {
+            keys: KeyModes::fixed(keys),
+            open: open.iter().map(|o| value_word(KEYS, o)).collect(),
+            ..Ctx::for_checks()
+        };
+        let rings = ctx(DungeonKeys::Rings, &[]);
         let need = dungeon_need(&forest, &rings).unwrap().to_string();
         assert_eq!(need, key_tints::ring(n));
         assert!(dungeon_need(&at("Banc/FakeField/Fake.bcett.byml.zs".into()), &rings).is_none());
         // Keys from the start ask what Singles does: Link starts with them.
-        let need = |keys| dungeon_need(&forest, &KeyModes::fixed(keys)).map(|n| n.to_string());
+        let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
-        let door = boss_door_need(map::PHANTOM_GANON_STAGE, &rings)
-            .unwrap()
-            .to_string();
-        assert!(door.contains(&key_tints::boss(n)) && door.contains(&key_tints::ring(n)));
-        assert!(boss_door_need(map::GOHMA_STAGE, &rings).is_none());
+        let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
+        let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
+        assert!(ring_door.contains(&key_tints::boss(n)) && ring_door.contains(&key_tints::ring(n)));
+        assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
+        // Key rings left open: the same door and the same check whichever
+        // the seed deals, one ring behind its word or every key.
+        let each = [
+            DungeonKeys::Vanilla,
+            DungeonKeys::Rings,
+            DungeonKeys::Singles,
+        ];
+        let open = each.map(|keys| door(keys, &["rings", "singles"]));
+        assert!(open.iter().all(|d| *d == open[0]));
+        assert!(open[0].as_ref().unwrap().to_string().contains("keys=rings"));
+        let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &["rings", "singles"])));
+        assert!(check.iter().all(|c| *c == check[0]));
+        let ring = Need::All(vec![
+            Need::Setting(value_word(KEYS, "rings")),
+            rings_of(n, 1),
+        ]);
+        let Some(Need::Any(forms)) = &check[0] else {
+            panic!("{:?}", check[0])
+        };
+        assert_eq!(forms[0], ring);
         // Keysanity asks for every copy the dungeon's chests hold.
-        let all = dungeon_need(&forest, &KeyModes::fixed(DungeonKeys::Singles)).unwrap();
+        let all = dungeon_need(&forest, &ctx(DungeonKeys::Singles, &[])).unwrap();
         let Need::Items { actors, count } = all else {
             panic!("{all}")
         };
@@ -760,7 +796,11 @@ mod tests {
         };
         for (i, d) in DUNGEONS.iter().enumerate() {
             let n = i + 1;
-            let Need::Items { actors, count } = dungeon_need(&at(d.name), &modes).unwrap() else {
+            let ctx = Ctx {
+                keys: modes,
+                ..Ctx::for_checks()
+            };
+            let Need::Items { actors, count } = dungeon_need(&at(d.name), &ctx).unwrap() else {
                 panic!("{modes:?}")
             };
             assert_eq!(actors, vec![key_tints::ring(n)], "{}", d.name);

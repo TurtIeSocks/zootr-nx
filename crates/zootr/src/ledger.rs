@@ -436,8 +436,9 @@ pub fn print(romfs: &Romfs, unknown: bool) -> Result<()> {
 /// then logic's where it asks for all a dungeon's keys (keys kept out of
 /// their own dungeon). Counted room by room, a refusal is logic's own.
 fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Refused> {
+    let ctx = crate::rules::Ctx::new(new_game);
     let need = (!crate::key_rooms::by_room(c))
-        .then(|| crate::keys::dungeon_need(c, &new_game.key_modes()))
+        .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
     let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
     (items.iter())

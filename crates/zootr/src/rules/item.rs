@@ -40,12 +40,15 @@ pub(super) fn word(word: &str, progressive: bool, lines: Lines) -> Result<Need> 
 /// An item's name or `name*n`. In an upgrade line, `n` counts levels from
 /// the name: with progressive items any of the line's items count, without
 /// them it names the level itself.
-fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> {
+pub(crate) fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> {
     let (actor, n) = match word.split_once('*') {
         Some((actor, n)) => (actor, n.parse::<u32>().ok().filter(|&n| n > 0)),
         None => (word, Some(1)),
     };
     let n = n.with_context(|| format!("bad count in `{word}`"))?;
+    if n == 1 && lines.held_from_start(actor) {
+        return Ok(Need::Always);
+    }
     let Some((line, at)) = lines.all().find_map(|l| {
         l.iter()
             .position(|&(drop, _)| drop == actor)

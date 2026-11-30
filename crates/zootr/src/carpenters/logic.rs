@@ -30,7 +30,7 @@ use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
 use crate::rules::{Book, Ctx, Need};
-use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FortressKeys, GerudoFortress};
+use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
 
 /// The word every jailed cell open gives: the four carpenters freed.
 const FREED: &str = "event:carpenters-freed";
@@ -114,20 +114,24 @@ fn reach(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
 }
 
 /// The key a jailed cell's door takes under `mode`, as the Fortress keys
-/// are dealt.
+/// are dealt. With Fortress Keys left open, each value's ask behind its
+/// word ([`Ctx::each_open`]).
 fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
     let copies = |count| Need::Items {
         actors: vec![key_tints::fortress()],
         count,
     };
-    match ctx.keys.fortress() {
+    let ask = |keys| match keys {
         FortressKeys::Vanilla | FortressKeys::Start => Need::Always,
         _ if jailed_count(mode) == 0 => Need::Always,
-        _ => match ctx.keys.mode(FORTRESS_N) {
+        FortressKeys::Rings => copies(1),
+        FortressKeys::Singles => copies(jailed_count(mode) as u32),
+        FortressKeys::Mixed => match ctx.keys.mode(FORTRESS_N) {
             KeyMode::Rings => copies(1),
             KeyMode::Singles => copies(jailed_count(mode) as u32),
         },
-    }
+    };
+    (ctx.each_open(FORTRESS_KEYS, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
 }
 
 #[cfg(test)]
@@ -226,6 +230,25 @@ mod tests {
         let rings = ctx("normal", "rings");
         assert!(!card(&rings, &have(&all, 0)) && card(&rings, &have(&all, 1)));
         assert!(card(&ctx("normal", "start"), &have(&all, 0)));
+    }
+
+    #[test]
+    fn fortress_keys_left_open_ask_each_value_s_key_behind_its_word() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let open = |keys| Ctx {
+            open: ["vanilla", "start", "rings", "singles"]
+                .map(|v| crate::settings::value_word(FORTRESS_KEYS, v))
+                .into(),
+            ..ctx("normal", keys)
+        };
+        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot, "").unwrap();
+        // A cell pot exists only with Pots on, so the export never sees it
+        // under each Fortress Keys value: its need has to hold them all.
+        let each = ["vanilla", "rings", "singles"].map(pot);
+        assert!(each.iter().all(|n| *n == each[0]));
+        let need = each[0].as_ref().unwrap().to_string();
+        assert!(need.contains("fortress-keys=rings") && need.contains(&key_tints::fortress()));
     }
 
     #[test]

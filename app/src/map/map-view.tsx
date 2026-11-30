@@ -11,6 +11,7 @@ import {
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
+import { fanOut } from "@/map/fan";
 import { GLASS } from "@/map/glass";
 import { AgePicker, FloorPicker } from "@/map/level-picker";
 import {
@@ -119,6 +120,15 @@ export function MapView({
     () => new Map(rows.map((r) => [r.spot.hash, r])),
     [rows],
   );
+  // Only the pins drawn push each other aside.
+  const shown = pinsOn(state, level).filter((p) => byHash.has(p.hash));
+  const spread = fanOut(
+    shown.map((p) => {
+      const [x, z] = xz(p);
+      return { hash: p.hash, x, z };
+    }),
+    r,
+  );
   const allByHash = useMemo(
     () => new Map(all.map((r) => [r.spot.hash, r])),
     [all],
@@ -222,7 +232,8 @@ export function MapView({
                     }
                     onOpen={
                       target
-                        ? () => onLevel(levelFor(state, target, level.age))
+                        ? () =>
+                            onLevel(levelFor(state, target, level.age, area))
                         : undefined
                     }
                   />
@@ -244,21 +255,23 @@ export function MapView({
                   r={r * 0.9}
                   out={out}
                   label={to.label}
-                  onOpen={() => onLevel(levelFor(state, to, level.age))}
+                  onOpen={() =>
+                    onLevel(levelFor(state, to, level.age, area ?? undefined))
+                  }
                 />
               );
             })}
-          {pinsOn(state, level).map((p) => {
+          {shown.map((p) => {
             const row = byHash.get(p.hash);
             if (!row) return null;
-            const [x, z] = xz(p);
+            const [x, z] = spread.get(p.hash) ?? xz(p);
             return (
               <CheckPin
                 key={`${p.map}-${p.hash}`}
                 row={row}
                 x={x}
                 z={z}
-                r={r * 0.55}
+                r={r}
                 picked={picked === p.hash}
                 onPick={onPick}
                 onHover={onHover}

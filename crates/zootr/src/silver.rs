@@ -18,8 +18,8 @@ use serde::Deserialize;
 use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
-use crate::rules::Need;
-use crate::settings::SilverRupees;
+use crate::rules::{Ctx, Need};
+use crate::settings::{SILVER_RUPEES, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 use crate::sweep::spot::slug;
@@ -198,9 +198,17 @@ pub fn is_copy(item: &str) -> bool {
     copy_of(item).is_some()
 }
 
+/// What puzzle `nn`'s door asks for as `ctx` deals its rupees. With Silver
+/// Rupees left open, each value's ask behind its word ([`Ctx::each_open`]).
+pub fn need(nn: usize, ctx: &Ctx) -> Need {
+    let ask = |mode| asks(nn, mode);
+    ctx.each_open(SILVER_RUPEES, ask)
+        .unwrap_or_else(|| ask(ctx.silver))
+}
+
 /// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
 /// rupees lie in the room before the door, so reaching it reaches them.
-pub fn need(nn: usize, mode: SilverRupees) -> Need {
+fn asks(nn: usize, mode: SilverRupees) -> Need {
     let items = |actor, count| Need::Items {
         actors: vec![actor],
         count,
@@ -213,14 +221,12 @@ pub fn need(nn: usize, mode: SilverRupees) -> Need {
 }
 
 /// What logic adds to something behind every puzzle `behind` picks: each
-/// one's rupees as `mode` deals them. Nothing with vanilla rupees, which
+/// one's rupees as `ctx` deals them. Nothing with vanilla rupees, which
 /// reaching the door reaches.
-pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, mode: SilverRupees) -> Option<Need> {
-    if !mode.moved() {
-        return None;
-    }
+pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, ctx: &Ctx) -> Option<Need> {
     let needs: Vec<Need> = (numbered().filter(|(_, p)| behind(p)))
-        .map(|(nn, _)| need(nn, mode))
+        .map(|(nn, _)| need(nn, ctx))
+        .filter(|n| *n != Need::Always)
         .collect();
     (!needs.is_empty()).then_some(Need::All(needs))
 }
@@ -423,6 +429,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::map;
     use crate::names::pretty;
+    use crate::settings::{choice_id, value_word};
 
     #[test]
     fn each_map_goes_by_its_pretty_name() {
@@ -430,6 +437,27 @@ mod tests {
         for (m, name) in MAPS {
             assert_eq!(slug(&pretty(m.get())), name);
         }
+    }
+
+    #[test]
+    fn an_open_silver_door_asks_each_value_s_form_behind_its_word() {
+        use SilverRupees::{Pouches, Shuffled, Vanilla};
+        let word = |mode| value_word(SILVER_RUPEES, &choice_id(mode));
+        let ctx = |silver, open: &[SilverRupees]| Ctx {
+            silver,
+            open: open.iter().map(|m| word(*m)).collect(),
+            ..Ctx::for_checks()
+        };
+        let all = [Vanilla, Shuffled, Pouches];
+        let open = need(3, &ctx(Vanilla, &all));
+        // The same whichever the seed deals, so the export's edge is too.
+        assert_eq!(open, need(3, &ctx(Pouches, &all)));
+        let form = |mode| Need::All(vec![Need::Setting(word(mode)), asks(3, mode)]);
+        let each = vec![Need::Setting(word(Vanilla)), form(Shuffled), form(Pouches)];
+        assert_eq!(open, Need::Any(each));
+        // Left closed, the seed's own value.
+        assert_eq!(need(3, &ctx(Pouches, &[])), asks(3, Pouches));
+        assert_eq!(need_behind(|_| true, &ctx(Vanilla, &[])), None);
     }
 
     #[test]

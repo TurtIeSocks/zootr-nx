@@ -17,6 +17,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ArrowColor } from "@/map/arrow-color";
+import { KindIcon } from "@/map/check-icons";
+import { KIND_ORDER, KINDS } from "@/map/check-kinds";
 import { REVEAL_NOTES, REVEALS } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
 
@@ -29,7 +31,8 @@ interface MapSettingsProps {
 }
 
 /** The map's settings, a click away over its corner: which checks it
- * pins, how much of it shows, and the colour of Link's arrow. */
+ * pins, how much of it shows, the colour of Link's arrow, and what each
+ * pin's icon means. */
 export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
   return (
@@ -85,6 +88,25 @@ export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
           <Label>Link's marker</Label>
           <ArrowColor />
         </div>
+        <Setting label="Icons">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
+            {KIND_ORDER.map((k) => (
+              <li key={k} className="flex items-center gap-1.5 text-xs">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-5 shrink-0"
+                  aria-hidden
+                >
+                  <circle cx={12} cy={12} r={12} className="fill-ink-muted" />
+                  <g color="var(--color-surface)">
+                    <KindIcon kind={k} x={12} y={12} size={16} />
+                  </g>
+                </svg>
+                {KINDS[k].label}
+              </li>
+            ))}
+          </ul>
+        </Setting>
       </PopoverContent>
     </Popover>
   );

@@ -35,7 +35,13 @@ impl Ids {
     /// are the other way round: a release shipped its plain name under the
     /// first id (`ap::released`).
     pub fn item_as(&mut self, actor: &str, plain: bool) -> u64 {
-        take(&mut self.items, item_key(actor, plain))
+        take(&mut self.items, item_key(actor, plain_form(plain)))
+    }
+
+    /// Ring copy `actor`'s second id, for its name where its keys come as
+    /// a ring (`names::ring_name`).
+    pub fn ring(&mut self, actor: &str) -> u64 {
+        take(&mut self.items, item_key(actor, RING))
     }
 
     pub fn location_id(&self, hash: u64) -> Option<u64> {
@@ -43,20 +49,20 @@ impl Ids {
     }
 
     pub fn item_id(&self, actor: &str) -> Option<u64> {
-        self.id_as(actor, false)
+        self.id_as(actor, "")
     }
 
-    fn id_as(&self, actor: &str, plain: bool) -> Option<u64> {
-        self.items.get(&item_key(actor, plain)).copied()
+    fn id_as(&self, actor: &str, form: &str) -> Option<u64> {
+        self.items.get(&item_key(actor, form)).copied()
     }
 
-    /// Each of `actors` the table has an id for, by that id, both ids of
-    /// one with two.
+    /// Each of `actors` the table has an id for, by that id, every id of
+    /// one with more.
     pub fn actors<'a>(&self, actors: impl IntoIterator<Item = &'a str>) -> HashMap<u64, &'a str> {
         let ids = |a| {
-            [false, true]
+            ["", PLAIN, RING]
                 .into_iter()
-                .filter_map(move |p| self.id_as(a, p))
+                .filter_map(move |f| self.id_as(a, f))
         };
         actors
             .into_iter()
@@ -65,12 +71,17 @@ impl Ids {
     }
 }
 
-fn item_key(actor: &str, plain: bool) -> String {
-    let key = crate::known::hash(actor);
-    match plain {
-        false => format!("{key:016x}"),
-        true => format!("{key:016x}-plain"),
-    }
+/// The key suffixes of an actor's second ids: a line's first level by its
+/// own name, a ring copy by its ring's.
+const PLAIN: &str = "-plain";
+const RING: &str = "-ring";
+
+fn plain_form(plain: bool) -> &'static str {
+    if plain { PLAIN } else { "" }
+}
+
+fn item_key(actor: &str, form: &str) -> String {
+    format!("{:016x}{form}", crate::known::hash(actor))
 }
 
 /// `key`'s id, or the next one after every id the table has given.
@@ -104,6 +115,18 @@ mod tests {
         assert_eq!(
             (actors[&id], actors[&plain]),
             ("Item_FakeLine", "Item_FakeLine")
+        );
+    }
+
+    #[test]
+    fn a_ring_copy_s_ring_id_is_its_own_and_finds_it() {
+        let mut ids = Ids::default();
+        let (id, ring) = (ids.item("Item_FakeRing"), ids.ring("Item_FakeRing"));
+        assert_ne!(id, ring);
+        let actors = ids.actors(["Item_FakeRing"]);
+        assert_eq!(
+            (actors[&id], actors[&ring]),
+            ("Item_FakeRing", "Item_FakeRing")
         );
     }
 

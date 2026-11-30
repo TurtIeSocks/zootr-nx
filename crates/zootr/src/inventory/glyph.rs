@@ -152,6 +152,7 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::SCALE_SILVER, Glyph::Scale),
     (item::SCALE_GOLD, Glyph::Scale),
     (item::WALLET_SMALL, Glyph::Wallet),
+    (crate::starter_bags::WALLET, Glyph::Wallet),
     (item::WALLET_MEDIUM, Glyph::Wallet),
     (item::WALLET_LARGE, Glyph::Wallet),
     (item::BOMB_BAG_SMALL, Glyph::BombBag),
