@@ -91,6 +91,13 @@ fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
     found
 }
 
+/// The pause menu's table at `bytes` with the copy's row after the Silver
+/// Scale's: a slot shows the first actor it lists that Link owns, and the
+/// game lists the scales highest first.
+fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
+    copies::with_menu_row(bytes, LIKE.get(), NAME, true, Some(PREVIEW))
+}
+
 fn icon_path() -> String {
     format!("{}{NAME}.bntx.zs", crate::sprites::ICONS)
 }
@@ -167,7 +174,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
-    let table = copies::with_menu_row(&table, LIKE.get(), NAME, false, Some(PREVIEW))?;
+    let table = menu_row(&table)?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
     let like = actor::POUCH_SCALE_SILVER;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
@@ -260,12 +267,15 @@ mod tests {
     }
 
     #[test]
-    fn the_pause_menu_lists_the_copy_before_the_silver_scale() {
+    /// A slot shows the first actor in its list that Link owns, and the
+    /// game lists the Golden Scale before the Silver Scale: the copy goes
+    /// last, so a higher scale shows once Link has one.
+    fn the_pause_menu_lists_the_copy_after_the_silver_scale() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let table = romfs.read(crate::game::POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, LIKE.get(), NAME, false, Some(PREVIEW)).unwrap();
+        let table = menu_row(&table).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
@@ -273,7 +283,7 @@ mod tests {
             .filter_map(|r| crate::ageless::name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
-        assert_eq!(names[at + 1], LIKE.get());
+        assert_eq!(names[at - 1], LIKE.get());
         // Its menu model is its own, not the Silver Scale's.
         let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());
         assert_eq!(
