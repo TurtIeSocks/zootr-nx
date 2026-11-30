@@ -48,6 +48,13 @@ pub enum Probe {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Checks the map pins within `near` m of each other on one map and
+    /// floor, so their pins cover each other: a crate and the Gold
+    /// Skulltula inside it, a giver's gifts.
+    MapStacks {
+        #[arg(long, default_value_t = 0.5)]
+        near: f32,
+    },
 }
 
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
@@ -57,6 +64,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::MapHere { map, y, room } => here(romfs, game, &map, room, y),
         Probe::Regions { map } => regions(romfs, &map),
         Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
+        Probe::MapStacks { near } => stacks(romfs, game, near),
     }
 }
 
@@ -205,5 +213,36 @@ pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
             c.from, c.to, c.at[0], c.at[1], c.at[2]
         );
     }
+    Ok(())
+}
+
+pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
+    use crate::map::pins;
+    let pins = pins::pins(romfs, game, &pins::every_check(romfs)?)?;
+    let mut seen = vec![false; pins.len()];
+    let (mut groups, mut stacked) = (0, 0);
+    for (i, pin) in pins.iter().enumerate() {
+        if seen[i] {
+            continue;
+        }
+        let close = |q: &pins::Pin| {
+            q.map == pin.map
+                && q.floor == pin.floor
+                && (q.at[0] - pin.at[0]).hypot(q.at[2] - pin.at[2]) <= near
+        };
+        let group: Vec<usize> = (i..pins.len())
+            .filter(|&j| !seen[j] && close(&pins[j]))
+            .collect();
+        group.iter().for_each(|&j| seen[j] = true);
+        if group.len() > 1 {
+            groups += 1;
+            stacked += group.len();
+            let names: Vec<_> = (group.iter())
+                .map(|&j| crate::check_names::of(pins[j].hash).unwrap_or("?"))
+                .collect();
+            println!("{} {}: {}", group.len(), pin.map, names.join(", "));
+        }
+    }
+    println!("{groups} stacks, {stacked} pins of {}", pins.len());
     Ok(())
 }
