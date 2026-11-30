@@ -1,0 +1,39 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 10
+name = "Bomb Staircase"
+
+# The top of the staircase: the navmesh is baked with the broken stair
+# already down, so derive walks up it with nothing.
+[[part]]
+key = "b"
+at = "-55.5,110.55,-57.2"
+why = "the top of the bomb staircase, past the broken stair: the stair drops only when the bomb flowers along it blow"
+evidence = [
+    "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 at -49.0, 105.3, -43.5 links eight Bomb Flower A 02 (-47.2 to -45.9, 103.7, -42.5 to -51.9) and Broken Stair A 01 7755736649088098775 (link Stairs) at -49.0, 103.7, -43.5",
+    "game data: the staircase pots stand at y 110.5 on walk floor 9374 (face 10842 at -55.5, 110.55, -57.2)",
+]
+
+[[link]]
+to = "b"
+needs = "explosives or goron-bracelet or dins-fire"
+via = "walk"
+why = "up the broken stair, which drops only when the bomb flowers along it blow: a bomb, a lifted bomb flower, or Din's Fire sets them off"
+evidence = [
+    "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 links the eight Bomb Flower A 02 along the stair (-45.9, 103.7, -42.5 to -51.9) to Broken Stair A 01 7755736649088098775 (link Stairs)",
+    "both references: Dodongos Cavern Staircase Room to Dodongos Cavern Climb on explosives, the first strength upgrade or Din's Fire (Archipelago), Ship the same",
+]
+
+# The closet at the very top: its floor is room-10 scraps (wf 10467 and
+# the crack's shards), so the baseline puts the chest in main and the
+# hall's side of the room reaches it.
+[[check]]
+hash = 12253889300578348965
+name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+needs = "explosives or hammer"
+part = "b"
+guess = true
+why = "the chest stands in a closet behind Wall Crack 13980282214128670992, at the top of the stair"
+evidence = [
+    "game data: Treasure Box A 01 12253889300578348965 at -49.0, 116.0, -63.9 and Wall Crack 13980282214128670992 at -49.0, 115.8, -64.0; the closet floor (wf 10467, y 115.3 to 116.1, z -61.3 to -59.3) walks to roomless faces 25548 and by climb 1553792366831309427 from (-51.5, 108.9, -55.3) to (-49.6, 114.6, -57.1) to the top's wf 9374",
+    "not walked here: whether that climb is passable with nothing",
+]
