@@ -653,6 +653,19 @@ mod tests {
     }
 
     #[test]
+    fn the_gifts_read_merchant_price_from_a_new_games_words() {
+        let price = |v: &str| {
+            let mut settings = Settings::new();
+            settings.insert(MERCHANT_PRICE.into(), v.into());
+            settings.insert(MERCHANTS.into(), true.into());
+            MerchantPrice::of(&toggles_on(&settings)).rupees()
+        };
+        assert_eq!(price("vanilla"), None);
+        assert_eq!(price("40"), Some(40));
+        assert_eq!(price("90"), Some(90));
+    }
+
+    #[test]
     fn untested_only_ever_leads_a_description() {
         // The app turns a leading "Untested. " into a badge, and only that.
         for d in schema() {

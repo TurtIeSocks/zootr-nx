@@ -7,22 +7,24 @@ use std::sync::LazyLock;
 use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params, Romfs};
 
-use super::{GIFTS, Gift, NAME, item_at, levels};
+use super::{GIFTS, Gift, How, NAME, granny, item_at, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{Name, actor, field, flow, item};
-use crate::progressive;
 use crate::text::Lines;
+use crate::{progressive, scrubs};
 
-/// Each line, as its gift's flow, its message file, its label and the item
-/// whose name it holds.
-static NAMED: LazyLock<[(&Name, String, &Name, &Name); 2]> = LazyLock::new(|| {
+/// Each line, as its gift's flow, its message file, its label, the item
+/// whose name it holds, and whether the gift keeps the line while dealt its
+/// own item.
+static NAMED: LazyLock<[(&Name, String, &Name, &Name, bool); 3]> = LazyLock::new(|| {
     [
         (
             flow::SAGE_OF_FIRE,
             format!("{}/{}", field::EVENT_FLOW_MSG, flow::SAGE_OF_FIRE),
             field::TALK_0028_2,
             actor::OBJ_ARMOR_GORON,
+            true,
         ),
         // The carpet merchant's thanks: "...were Bombchus!"
         (
@@ -30,9 +32,25 @@ static NAMED: LazyLock<[(&Name, String, &Name, &Name); 2]> = LazyLock::new(|| {
             format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_044_ADULT),
             field::TALK_03,
             item::BOMBCHU,
+            true,
+        ),
+        // Granny's offer for her check: a scrub's priced line, its price
+        // the tag her sale sets. None of her own lines names an item.
+        (
+            granny::GRANNY,
+            scrubs::TEXT.clone(),
+            scrubs::PRICED,
+            scrubs::HEART,
+            false,
         ),
     ]
 });
+
+/// The line Granny's offer says, which [`retalk`] points at the copy naming
+/// her check's item.
+pub(super) fn granny_offer() -> String {
+    format!("{}:{}", *scrubs::TEXT, scrubs::PRICED)
+}
 
 const MESSAGE: &Name = field::MESSAGE_ID;
 /// The line a sale says once paid, a param of its call.
@@ -50,17 +68,22 @@ struct Dealt<'a> {
 
 /// Each dealt gift with a line.
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
-    NAMED.iter().filter_map(|&(flow, ref file, line, named)| {
-        let gift = GIFTS.iter().find(|g| g.flow == flow)?;
-        let item = item_at(drops, gift.hash(), gift.item);
-        (item != gift.item).then_some(Dealt {
-            gift,
-            file: file.as_str(),
-            line,
-            named,
-            item,
+    NAMED
+        .iter()
+        .filter_map(|&(flow, ref file, line, named, keeps)| {
+            // Granny's flow holds her trade too: her offer is her shop's.
+            let gift =
+                (GIFTS.iter()).find(|g| g.flow == flow && (keeps || matches!(g.how, How::Shop)))?;
+            let item = item_at(drops, gift.hash(), gift.item);
+            let own = !keeps && drops.contains_key(&gift.hash());
+            (item != gift.item || own).then_some(Dealt {
+                gift,
+                file: file.as_str(),
+                line,
+                named,
+                item,
+            })
         })
-    })
 }
 
 /// The label of `line`'s copy naming `item`.
@@ -77,7 +100,7 @@ fn copy(file: &str, line: &str, item: &str) -> String {
 fn copy_of<'a>(message: &str, item: &str) -> Option<(&'a str, &'a Name)> {
     NAMED
         .iter()
-        .map(|(_, file, line, _)| (file.as_str(), *line))
+        .map(|(_, file, line, ..)| (file.as_str(), *line))
         .find(|(file, line)| message == copy(file, line, item))
 }
 
@@ -261,7 +284,7 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let (flow, file, line, _) = &NAMED[1];
+        let (flow, file, line, ..) = &NAMED[1];
         let (flow, line) = (*flow, *line);
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         let mut rewrites = Rewrites::default();

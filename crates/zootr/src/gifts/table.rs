@@ -103,7 +103,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 87] = [
+pub const GIFTS: [Gift; 88] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -724,6 +724,14 @@ pub const GIFTS: [Gift; 87] = [
             gate: Some(sell_bombchus_after),
             shop: buys_while_unsold,
         },
+        setting: Some(MERCHANTS),
+    },
+    Gift {
+        flow: granny::GRANNY,
+        area: flag::KAKARIKO_VILLAGE,
+        giver: "Granny",
+        item: item::BOTTLE_BLUE_POTION,
+        how: How::Shop,
         setting: Some(MERCHANTS),
     },
     npc(

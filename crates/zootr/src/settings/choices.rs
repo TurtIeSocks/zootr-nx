@@ -296,6 +296,15 @@ impl MerchantPrice {
             None => "Vanilla",
         }
     }
+
+    /// The pick among a new game's words (`id=value`, as `toggles_on` lists
+    /// them), Vanilla when none names one.
+    pub fn of(on: &std::collections::BTreeSet<String>) -> Self {
+        let prefix = format!("{}=", super::MERCHANT_PRICE);
+        (on.iter())
+            .find_map(|w| Self::from_str(w.strip_prefix(&prefix)?, false).ok())
+            .unwrap_or_default()
+    }
 }
 
 /// How much of the seed's junk becomes ice traps.

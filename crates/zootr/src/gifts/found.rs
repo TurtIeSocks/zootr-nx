@@ -13,8 +13,8 @@ impl Gift {
     /// The GameData Bool set once it's given: a cutscene's played flag, an
     /// NPC's own, or one the seed adds. Biggoron sets none.
     pub fn found(&self) -> Option<String> {
-        if let Some((.., own)) = OWN.iter().find(|(flow, ..)| *flow == self.flow) {
-            return Some((*own).into());
+        if let Some(own) = self.own() {
+            return Some(own.into());
         }
         if self.is_pedestal() {
             return Some(pedestal::GOT.into());
@@ -37,16 +37,24 @@ impl Gift {
     /// The Bool the seed adds and sets right after its grant, for a gift
     /// the game marks with nothing of its own.
     fn added(&self) -> Option<String> {
-        let own = OWN.iter().any(|(flow, ..)| *flow == self.flow);
         let none = matches!(self.how, How::Calls { found: None, .. });
-        (none && !own).then(|| format!("Rando_Gift_{:016x}", self.hash()))
+        (none && self.own().is_none()).then(|| format!("Rando_Gift_{:016x}", self.hash()))
+    }
+
+    /// The Bool its edits add, from [`OWN`]: by its flow and setting, since
+    /// Granny's flow holds her trade too.
+    fn own(&self) -> Option<&'static str> {
+        (OWN.iter())
+            .find(|(flow, setting, _)| *flow == self.flow && self.setting == Some(*setting))
+            .map(|(.., own)| *own)
     }
 }
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
 /// gift's flow, its setting, the Bool.
-const OWN: [(&Name, &str, &str); 3] = [
+const OWN: [(&Name, &str, &str); 4] = [
     (MEDIGORON, MERCHANTS, MEDIGORON_SOLD),
+    (granny::GRANNY, MERCHANTS, granny::SOLD),
     (flow::SAGE_OF_WATER, NPC_GIFTS, zora::GIVEN),
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
