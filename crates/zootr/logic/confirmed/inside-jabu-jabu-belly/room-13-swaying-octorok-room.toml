@@ -1,0 +1,55 @@
+# Settled by a playtest and both references. Overrides baseline/ by key.
+room = 13
+name = "Swaying Octorok Room"
+
+# The pots and the chest stand on a platform child Link can't get onto:
+# its top is 1.9 m over the water he swims in, its purple wall takes no
+# climb, and the swaying floor lies 1.6 m under the surface behind
+# invisible walls. Derive had them free ("across a gap the navmesh
+# leaves out").
+
+[[check]]
+hash = 11286310503376671564
+name = "Jabu B1 2 Octoroks Pot 1"
+needs = "boomerang"
+why = "on the platform out of child's reach: broken from below with a thrown Boomerang"
+guess = true
+evidence = [
+    "playtest 2026-11-30 (Jabu round 4): child Link swam at y 80.58 under the platform (top y 82.5); A against its wall didn't climb, dives reached 0.3 to 0.8 m and never the swaying floor 1.6 m down; neither the Boomerang nor the Slingshot threw while swimming, so neither was tried from footing",
+    "both references break these pots from below with the Boomerang (Ship: the B1 Jiggly region on the Boomerang; Archipelago: the Boomerang or the Hover Boots); Ship gets onto the platform only by tricks",
+]
+
+[[check]]
+hash = 15686356656840817485
+name = "Jabu B1 2 Octoroks Pot 2"
+needs = "boomerang"
+why = "as Pot 1"
+guess = true
+evidence = ["as Pot 1: playtest 2026-11-30 (Jabu round 4) and both references"]
+
+[[check]]
+hash = 437556170115291814
+name = "Jabu B1 2 Octoroks Pot 3"
+needs = "boomerang"
+why = "as Pot 1"
+guess = true
+evidence = ["as Pot 1: playtest 2026-11-30 (Jabu round 4) and both references"]
+
+[[check]]
+hash = 3104022011556950435
+name = "Jabu B1 2 Octoroks Pot 4"
+needs = "boomerang"
+why = "as Pot 1"
+guess = true
+evidence = ["as Pot 1: playtest 2026-11-30 (Jabu round 4) and both references"]
+
+[[check]]
+hash = 3609242017501283521
+name = "Jabu-Jabu's Belly Lower Red Rupee (20) Chest"
+needs = "never"
+why = "the remake's chest on the platform: no way up for child Link was found, and no reference has a way up without a trick"
+guess = true
+evidence = [
+    "playtest 2026-11-30 (Jabu round 4): child Link could not climb onto the platform (top 1.9 m over the water, wall takes no climb, swaying floor out of reach under water); only after a warp onto it did the chest open (\"You got a red rupee!\")",
+    "Ship reaches the platform (B1 Jiggly Pots) only by Hover Boots with a trick, a megajump or a bomb recoil hover; Archipelago has no chest here",
+]

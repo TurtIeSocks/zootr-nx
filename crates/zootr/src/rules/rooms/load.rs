@@ -686,6 +686,18 @@ mod tests {
     }
 
     #[test]
+    fn every_live_name_is_a_dungeon_folder() {
+        needs_names!();
+        let folders: Vec<String> = DUNGEONS.iter().map(|d| folder(d.node.get())).collect();
+        for live in LIVE {
+            assert!(
+                folders.iter().any(|f| f == live),
+                "LIVE `{live}` is no dungeon's folder: {folders:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_bad_rule_fails_at_load() {
         needs_names!();
         let bad = BASE.replace(
