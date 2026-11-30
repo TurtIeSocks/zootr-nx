@@ -28,7 +28,7 @@ pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;
-pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
+pub use files::{ExitRule, PlaceRule, RegionRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, parse, texts};
 pub use words::{Term, Words};
 
@@ -38,6 +38,9 @@ pub struct CheckEntry {
     pub needs: Expr,
     /// Set for checks that aren't placed actors.
     pub place: Option<(String, Era)>,
+    /// The region of its map it stands in, when the map has regions and
+    /// it isn't in the map's own.
+    pub region: Option<String>,
     /// Dealt only with a setting on.
     pub optional: bool,
     /// From a live room file, which already measured what reaches it.
@@ -54,6 +57,8 @@ pub struct Book {
     pub alternatives: Vec<PlaceRule>,
     pub insides: Vec<PlaceRule>,
     pub sources: Vec<SourceRule>,
+    /// The overworld maps' regions past their own.
+    pub regions: Vec<RegionRule>,
     /// What each flag a shopkeeper stands on needs, by its hash.
     keepers: BTreeMap<u32, Expr>,
     toggles: BTreeSet<String>,

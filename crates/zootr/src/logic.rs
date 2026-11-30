@@ -19,6 +19,7 @@ mod exits;
 mod goal;
 mod locations;
 mod play;
+mod regions;
 mod rooms;
 
 pub type Place = (String, Era);
@@ -267,9 +268,13 @@ impl World {
             cows,
         } = data;
         let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+        let regions = regions::RegionPlaces::new(book, &scan.places)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
+        }
+        for (region, node) in regions.added(&scan.places) {
+            places.extend(places_of(&scan.places, node, &region));
         }
         let b = Build {
             book,
@@ -284,6 +289,7 @@ impl World {
             shop_slots,
             cows,
             rooms,
+            regions,
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
@@ -295,9 +301,11 @@ impl World {
             exits,
             table,
             &b.rooms,
+            &b.regions,
             &at,
         )?);
         edges.extend(b.room_edges()?);
+        edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
@@ -353,6 +361,7 @@ struct Build<'a> {
     ctx: &'a Ctx,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
+    regions: regions::RegionPlaces<'a>,
     /// Each place's index in the world's places.
     index: HashMap<Place, usize>,
     /// The boss rooms that count for either era ([`boss_rooms`]).
@@ -388,7 +397,8 @@ impl Build<'_> {
         for (node, song, era) in &self.scan.warps {
             edges.push(Edge {
                 from: None,
-                to: self.at(node, *era)?,
+                // Each pad's start position is named after its song.
+                to: self.at(&self.regions.arrive(node, song), *era)?,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()

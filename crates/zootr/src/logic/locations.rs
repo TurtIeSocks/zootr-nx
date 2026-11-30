@@ -90,6 +90,13 @@ impl Build<'_> {
     ) -> Result<Vec<Place>> {
         let places = &self.scan.places;
         let mut where_: Vec<Place> = Vec::new();
+        // A check its rule puts in a region of its map stands there.
+        let region = |where_: Vec<Place>| match rule.and_then(|r| r.region.as_deref()) {
+            Some(region) if !pocketed => (where_.into_iter())
+                .map(|(node, era)| Ok((self.regions.check(&node, region)?, era)))
+                .collect::<Result<Vec<Place>>>(),
+            _ => Ok(where_),
+        };
         if pocketed {
             where_.push(start_of(self.ctx.age));
         } else if let Some((room, node)) = self.rooms.check(check.hash) {
@@ -130,7 +137,7 @@ impl Build<'_> {
         if where_.is_empty() {
             bail!("check {} ({}) has no place", check.hash, check.holder);
         }
-        Ok(where_)
+        region(where_)
     }
 
     /// What `check` needs at `place` beyond its presence and cost: its

@@ -21,6 +21,7 @@ pub(super) fn edges(
     exits: &BTreeSet<world::Exit>,
     table: &Table,
     rooms: &super::rooms::RoomPlaces,
+    regions: &super::regions::RegionPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<Vec<Edge>> {
     let mut edges = Vec::new();
@@ -52,7 +53,7 @@ pub(super) fn edges(
             (None, Some(x)) if std::ptr::eq(e, &adult_jabu) => Some((x, false)),
             _ => None,
         };
-        let (to_node, inside, hidden) = match target {
+        let (to_node, to_start, inside, hidden) = match target {
             Some((t, hidden)) => {
                 let t = table.exit(t);
                 let Some(to) = t.map(e.era) else {
@@ -63,9 +64,9 @@ pub(super) fn edges(
                     Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
                     None => None,
                 };
-                (to, inside, hidden)
+                (to, t.start(), inside, hidden)
             }
-            None => (e.to.as_str(), None, false),
+            None => (e.to.as_str(), e.to_start.as_str(), None, false),
         };
         let mut need = match &e.presence {
             Some(p) if !p.negated => Need::Flag(p.flag.clone()),
@@ -91,12 +92,15 @@ pub(super) fn edges(
             need = Need::All(vec![need, rupees]);
         }
         // A live dungeon is left from the exit's room and entered in its
-        // spot's, unless a moved door leads in at the front.
+        // spot's, unless a moved door leads in at the front. An overworld
+        // map is left from the exit's region and entered in its spot's.
         let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
+        let leaves = regions.leave(&leaves, e.name.as_deref());
         let lands = match to_node == e.to {
             true => rooms.arrive(&e.to, &e.to_start)?,
             false => to_node.to_owned(),
         };
+        let lands = regions.arrive(&lands, to_start);
         let (Ok(from), Ok(to)) = (at(&leaves, e.era), at(&lands, e.era)) else {
             // A dungeon's copy for an era its exit's map doesn't have, like
             // child Link leaving Ganon's Castle for the adult Market.
@@ -104,9 +108,10 @@ pub(super) fn edges(
         };
         // Once its rule holds the game loads the _Alternative map instead.
         if alternatives.contains_key(to_node) {
+            let alternative = regions.arrive(&format!("{to_node}_Alternative"), to_start);
             edges.push(Edge {
                 from: Some(from),
-                to: at(&format!("{to_node}_Alternative"), e.era)?,
+                to: at(&alternative, e.era)?,
                 need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
             });
         }

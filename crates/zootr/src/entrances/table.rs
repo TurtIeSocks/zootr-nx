@@ -115,7 +115,7 @@ pub fn folder(node: &str) -> &str {
 }
 
 /// `KokiriForest` as `kokiri-forest`.
-fn kebab(name: &str) -> String {
+pub fn kebab(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
         if c.is_ascii_uppercase() && i > 0 {

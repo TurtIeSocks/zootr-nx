@@ -110,6 +110,8 @@ struct RuleFile {
     inside: Vec<PlaceRule>,
     #[serde(default)]
     keeper: Vec<KeeperRule>,
+    #[serde(default)]
+    region: Vec<RegionRule>,
 }
 
 /// What a shopkeeper there only by a flag needs: logic can't read the
@@ -134,6 +136,8 @@ struct CheckRule {
     /// placement isn't where Link gets it.
     place: Option<String>,
     era: Option<Era>,
+    /// The region of its map it stands in, past the map's own.
+    region: Option<String>,
     /// The setting that deals the check, so it may not be dealt.
     setting: Option<String>,
     /// Why a quest step gate the rule names no word for is always met
@@ -167,6 +171,34 @@ pub struct ExitRule {
 #[serde(deny_unknown_fields)]
 pub struct PlaceRule {
     pub place: String,
+    pub needs: String,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+}
+
+/// A part of an overworld map an obstacle cuts off from another of its
+/// arrival points (total entrance shuffle spec, "Overworld regions"). The
+/// rest of the map is its own region, named after the map.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionRule {
+    pub name: String,
+    /// The map's folder, like `gerudo-valley`: the region is in each era's
+    /// copy of it.
+    pub map: String,
+    /// The start positions that land here. An exit placed beside one leaves
+    /// from here too: the data names each arrival after the exit beside it.
+    #[serde(default)]
+    pub arrivals: Vec<String>,
+    #[serde(default)]
+    pub link: Vec<RegionLink>,
+}
+
+/// A way from a region to another of its map's, or to the map's own.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionLink {
+    pub to: String,
     pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
@@ -216,7 +248,7 @@ impl Book {
         Self::from_parts(&pairs(&rules), &pairs(&rooms))
     }
 
-    pub(super) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
+    pub(crate) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
         Self::from_parts(files, &[])
     }
 
@@ -230,6 +262,7 @@ impl Book {
             alternatives: Vec::new(),
             insides: Vec::new(),
             sources: Vec::new(),
+            regions: Vec::new(),
             keepers: BTreeMap::new(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
@@ -256,6 +289,7 @@ impl Book {
                 name: check.name.clone(),
                 needs: check.expr.clone(),
                 place: None,
+                region: None,
                 // A setting may leave it undealt, like a gold skulltula. Its
                 // hash is a placement's: the fresh derive test keeps it so.
                 optional: true,
@@ -308,6 +342,7 @@ impl Book {
                 name: rule.name,
                 needs,
                 place,
+                region: rule.region,
                 optional: rule.setting.is_some(),
                 room: false,
                 quest_gate_ok: rule.quest_gate_ok,
@@ -347,6 +382,13 @@ impl Book {
             source.expr = parse(&source.needs)?;
             vocab::words(&mut source.expr)?;
             self.sources.push(source);
+        }
+        for mut region in file.region {
+            for link in &mut region.link {
+                link.expr = parse(&link.needs)?;
+                vocab::words(&mut link.expr)?;
+            }
+            self.regions.push(region);
         }
         for keeper in file.keeper {
             let hash = (keeper.flag.strip_prefix('#'))
@@ -403,6 +445,51 @@ impl Book {
         for (hash, expr) in &self.keepers {
             self.need(expr, &ctx)
                 .with_context(|| format!("keeper flag #{hash:08x}"))?;
+        }
+        self.validate_regions(&ctx)
+    }
+
+    /// Each region once, in a map, linking only within it, and each
+    /// check's region one of its map's.
+    fn validate_regions(&self, ctx: &Ctx) -> Result<()> {
+        let mut names = BTreeSet::new();
+        for region in &self.regions {
+            ensure!(
+                region.name != region.map,
+                "region {} takes its map's name, which the map's own region has",
+                region.name
+            );
+            ensure!(
+                names.insert(&region.name),
+                "two regions named {}",
+                region.name
+            );
+        }
+        let map_of = |name: &str| {
+            let region = self.regions.iter().find(|r| r.name == name);
+            region.map(|r| r.map.as_str())
+        };
+        for region in &self.regions {
+            for link in &region.link {
+                let to = map_of(&link.to).unwrap_or(&link.to);
+                ensure!(
+                    to == region.map && link.to != region.name,
+                    "region {} links to {}, not another region of {}",
+                    region.name,
+                    link.to,
+                    region.map
+                );
+                self.need(&link.expr, ctx)
+                    .with_context(|| format!("region {} to {}", region.name, link.to))?;
+            }
+        }
+        for (hash, entry) in &self.checks {
+            if let Some(region) = &entry.region {
+                ensure!(
+                    map_of(region).is_some(),
+                    "check {hash}'s region {region} has no [[region]]"
+                );
+            }
         }
         Ok(())
     }
