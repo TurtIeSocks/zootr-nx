@@ -210,13 +210,15 @@ pub(super) fn doors(
     romfs: &Romfs,
     rolls: u32,
     settings: &[(String, serde_json::Value)],
+    why: bool,
 ) -> Result<()> {
     use crate::settings::{DungeonEntrances, NewGame, Settings};
     let mut settings: Settings = settings.iter().cloned().collect();
     (settings.entry("shuffle-dungeon-entrances".into())).or_insert("on".into());
     let new_game = NewGame::from_settings(&settings, &[])?;
+    // Doors off rolls the vanilla layout: what `--why` reads as a baseline.
     anyhow::ensure!(
-        new_game.dungeon_entrances != DungeonEntrances::Off,
+        why || new_game.dungeon_entrances != DungeonEntrances::Off,
         "doors don't shuffle"
     );
     let checks = crate::checks::dealt(romfs, &new_game)?;
@@ -226,6 +228,7 @@ pub(super) fn doors(
     let fixed = crate::shuffle::Fixed::new();
     let mut rng = crate::rng::Rng::new(1);
     let mut beaten = 0;
+    let mut explained = false;
     let table = crate::entrances::Table::read(romfs)?;
     let shuffle = crate::entrances::Shuffle::of(&new_game);
     for _ in 0..rolls {
@@ -238,7 +241,13 @@ pub(super) fn doors(
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        beaten += u32::from(crate::fill::beatable(&world, &checks, &deal, &start));
+        let won = crate::fill::beatable(&world, &checks, &deal, &start);
+        beaten += u32::from(won);
+        if why && !won && !explained {
+            explained = true;
+            println!("{:?}", new_game.entrances);
+            unreached(&world, &checks, &deal, &start);
+        }
     }
     let odds = f64::from(beaten) / f64::from(rolls);
     let tries = crate::generate::DOOR_TRIES;
@@ -451,5 +460,34 @@ pub(super) fn settings() {
                     .for_each(|o| println!("    {}: {}", o.id, o.label));
             }
         }
+    }
+}
+
+/// Each item logic asks for at a check logic never reaches holding every
+/// item: what keeps a layout from being beaten.
+fn unreached(
+    world: &crate::logic::World,
+    checks: &[crate::checks::ItemCheck],
+    deal: &crate::shuffle::Deal,
+    start: &crate::rules::Have,
+) {
+    let all = crate::fill::everything(start, deal.items.iter().copied());
+    let at = crate::fill::fixed(checks, deal);
+    let play = world.play(&all, &at);
+    let asked = world.items();
+    let mut out: Vec<_> = (at.iter())
+        .filter(|(h, item)| !play.reached.contains(h) && asked.contains(*item))
+        .collect();
+    out.sort();
+    println!(
+        "first unbeaten layout: {} items logic asks for out of reach",
+        out.len()
+    );
+    for (h, item) in out {
+        let area = checks
+            .iter()
+            .find(|c| c.hash == *h)
+            .map_or("", |c| c.area.as_str());
+        println!("  {item} at {h} ({area})");
     }
 }
