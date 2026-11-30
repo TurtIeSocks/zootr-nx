@@ -32,7 +32,7 @@ why = "confirmed: across Glass Truth A 13 (107.9, 61.4, 96.8): Link falls from t
 
 [[link]]
 to = "d"
-needs = "hover-boots and lens"
+needs = "hover-boots"
 via = "walk"
 why = "confirmed: down from the hall's end to the pit floor over the moving floors: a run-up hovers Link onto the first, a hover west lands on the second, and from the second he hangs on the pit floor's east lip and pulls up"
 
