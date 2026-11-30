@@ -15,24 +15,26 @@ class TestGolden(ZnxTestBase):
     def test_golden(self) -> None:
         whole = 0
         for n, case in enumerate(golden()):
-            with self.subTest(case=n, settings=case["settings"], items=len(case["items"])):
-                self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
-                self.world_setup()
-                state = CollectionState(self.multiworld)
-                for name in case["items"]:
-                    state.collect(self.world.create_item(name), True)
-                state.sweep_for_advancements()
-                reached = {
-                    location.address
-                    for location in self.multiworld.get_reachable_locations(state, self.player)
-                    # Our fill gives an excluded check filler: no way in.
-                    if location.address is not None and location.progress_type != LocationProgressType.EXCLUDED
-                }
-                self.assertEqual(sorted(reached), case["reachable"])
-                self.assertEqual(state.has(VICTORY, self.player), case["goal"])
-                # The whole pool in hand: what a rule too loose to see
-                # shows only here.
-                whole += case["goal"] and len(case["items"]) == self.world.dealt.total()
+            # A case's rows share its settings, so they share its world.
+            self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
+            self.world_setup()
+            for row in case["rows"]:
+                with self.subTest(case=n, settings=case["settings"], items=len(row["items"])):
+                    state = CollectionState(self.multiworld)
+                    for name in row["items"]:
+                        state.collect(self.world.create_item(name), True)
+                    state.sweep_for_advancements()
+                    reached = {
+                        location.address
+                        for location in self.multiworld.get_reachable_locations(state, self.player)
+                        # Our fill gives an excluded check filler: no way in.
+                        if location.address is not None and location.progress_type != LocationProgressType.EXCLUDED
+                    }
+                    self.assertEqual(sorted(reached), row["reachable"])
+                    self.assertEqual(state.has(VICTORY, self.player), row["goal"])
+                    # The whole pool in hand: what a rule too loose to see
+                    # shows only here.
+                    whole += row["goal"] and len(row["items"]) == self.world.dealt.total()
         self.assertGreater(whole, 0)
 
 
@@ -41,7 +43,7 @@ class TestGoldenCoversWhatItChecks(unittest.TestCase):
     goal both met and not, and every option beside Progressive Items on."""
 
     def test_the_goal_is_met_and_not(self) -> None:
-        goals = {case["goal"] for case in golden()}
+        goals = {row["goal"] for case in golden() for row in case["rows"]}
         self.assertEqual(goals, {True, False})
 
     def test_progressive_items_on_beside_each_option(self) -> None:

@@ -51,17 +51,17 @@ HASHES = {check["name"]: check["hash"] for check in WORLD["checks"]}
 
 
 def golden() -> list:
-    """golden.json's rows, each with its settings and items whole: the
-    export writes one case a line, its settings as they differ from each
-    option's default, and each row's items as ids, a repeated one as
-    `[id, count]`."""
+    """golden.json's cases, each with its settings and its rows' items
+    whole: the export writes one case a line, its settings as they differ
+    from each option's default, and each row's items as ids, a repeated
+    one as `[id, count]`."""
     defaults = {entry["id"]: entry["default"] for entry in OPTIONS}
     names = {item["id"]: item["name"] for item in ITEMS}
-    rows = []
+    cases = []
     for case in load("golden"):
-        settings = {**defaults, **case["settings"]}
+        rows = []
         for row in case["rows"]:
             counts = (entry if isinstance(entry, list) else [entry, 1] for entry in row["items"])
-            items = [names[i] for i, n in counts for _ in range(n)]
-            rows.append({**row, "settings": settings, "items": items})
-    return rows
+            rows.append({**row, "items": [names[i] for i, n in counts for _ in range(n)]})
+        cases.append({"settings": {**defaults, **case["settings"]}, "rows": rows})
+    return cases
