@@ -164,6 +164,9 @@ pub(super) enum Command {
     Extract,
     /// List every placed actor that drops an item.
     Census,
+    /// A model of the game's out to glTF, for editing outside it.
+    #[command(subcommand)]
+    Model(super::ModelCommand),
     /// List every scene exit: from node, era, to node, arrival point.
     Exits,
     /// Every `MAP/SPOT` that `shuffle --spawn` can start a new game at. An

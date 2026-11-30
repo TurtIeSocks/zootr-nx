@@ -96,6 +96,7 @@ pub mod marks;
 mod masks;
 mod medallions;
 mod menu_slots;
+pub mod model;
 mod names;
 mod narrowing;
 pub mod nav;
