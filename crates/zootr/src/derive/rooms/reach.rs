@@ -120,6 +120,10 @@ pub(super) fn switch_reach(
 /// which derive doesn't trace, so its rule is a guess.
 const LOOSE_GRAB: f32 = 1.5;
 
+/// What takes a loose pickup lying in deep water: Link swims down to it,
+/// or walks the bottom in the Iron Boots.
+pub(super) const UNDER_WATER: &str = "swim or iron-boots";
+
 /// Why the loose pickup at `at` is a guess, when it lies past
 /// [`LOOSE_GRAB`] from the nearest floor `stands` keeps.
 pub(super) fn loose_reach(
