@@ -1,4 +1,4 @@
-import type { Area, MapState, Pin } from "@/bindings";
+import type { Area, MapState, Pin, StonePin } from "@/bindings";
 
 /** An area for tests: a child-only field 100 m by 72 m from the origin. */
 export const field = (patch: Partial<Area> = {}): Area => ({
@@ -36,6 +36,15 @@ export const pin = (
   floor,
 });
 
+/** A gossip stone for tests, in Fake Field's child map. */
+export const stonePin = (name: string, x: number, z: number): StonePin => ({
+  name,
+  map: "FakeField_Child",
+  area: "FakeField",
+  at: [x, 0, z],
+  floor: null,
+});
+
 /** A map with the field and the keep, and a pin in each. */
 export const state = (patch: Partial<MapState> = {}): MapState => ({
   id: 7,
@@ -54,5 +63,6 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     pin("3", "FakeField_Child", 500, 10),
     pin("4", "FakeKeep", 5, 5, "B1"),
   ],
+  stones: [],
   ...patch,
 });

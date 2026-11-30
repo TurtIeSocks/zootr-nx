@@ -680,6 +680,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,
+            checks::checks_read_stone,
             checks::checks_details,
             items::items_state,
             items::items_options,

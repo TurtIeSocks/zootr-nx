@@ -158,6 +158,8 @@ export const commands = {
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
+	/**  Mark a seed's gossip stone read, or unread: its hint once read. */
+	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
 	/**  What a check of the installed seed lacks, by logic. */
 	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
 	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
@@ -464,6 +466,10 @@ export type ChecksState = {
 	doors: DoorRow[],
 	/**  What Link starts with, which a check's rule marks. */
 	start: Held[],
+	/**  Its gossip stones, none without stone hints. */
+	stones: Stone[],
+	/**  The room's hints at its items in other worlds. */
+	elsewhere: Elsewhere[],
 };
 
 export type Choice = {
@@ -670,6 +676,17 @@ export type Edit = {
 	/**  The element: 0 for anything that isn't an array. */
 	index?: number,
 	value: string,
+};
+
+/**  A room hint at one of our items in another player's world. */
+export type Elsewhere = {
+	/**  As our game names it. */
+	item: string,
+	/**  The finding player's alias. */
+	player: string,
+	/**  As the finding player's game names it. */
+	location: string,
+	found: boolean,
 };
 
 /**  How a run ended. */
@@ -990,6 +1007,8 @@ export type MapState = {
 	/**  The ways from each map into another. */
 	links: Link[],
 	pins: Pin[],
+	/**  Each gossip stone, in a seed with stone hints. */
+	stones: StonePin[],
 };
 
 /**  A check the player set aside, got by hand, or a note on it. */
@@ -1186,9 +1205,13 @@ export type RoomHint = {
 	player: string,
 };
 
-/**  The Archipelago room's hints at the installed seed's checks, all of them. */
+/**
+ *  The Archipelago room's hints at the installed seed's checks, and at
+ *  its items in other worlds, all of them.
+ */
 export type RoomHintsEvent = {
 	hints: RoomHint[],
+	elsewhere: Elsewhere[],
 };
 
 /**  An item Link gets outside the shuffle, in the round that collects it. */
@@ -1520,6 +1543,42 @@ export type StepEvent = { kind: "began"; step: Step } |
 { kind: "detail"; text: string } | 
 /**  A step ended, with its last detail. */
 { kind: "ended"; step: Step; detail: string; secs: number | null } | { kind: "end"; end: End; secs: number | null };
+
+/**  One gossip stone of the installed seed. */
+export type Stone = {
+	name: string,
+	/**  Where it stands, by its maps' area names. */
+	map: string,
+	read: boolean,
+	/**
+	 *  What it reads, once read. None until then, so an unread hint never
+	 *  reaches the page.
+	 */
+	hint: StoneRead | null,
+};
+
+/**  A gossip stone where it stands. */
+export type StonePin = {
+	/**  Its instance name, which picks its line. */
+	name: string,
+	/**  The map placing it, by Banc param name, and the Banc folder it's in. */
+	map: string,
+	area: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its dungeon floor's label, in a map with floors. */
+	floor: string | null,
+};
+
+/**  What a read stone says. */
+export type StoneRead = {
+	/**  The hinted area, by name. */
+	area: string,
+	/**  The item there, by name. */
+	item: string,
+	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
+	hash: string | null,
+};
 
 /**  An entry without its spots, for lists. */
 export type Summary = {

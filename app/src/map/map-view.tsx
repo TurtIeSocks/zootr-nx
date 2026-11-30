@@ -1,7 +1,8 @@
 import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Area, DoorRow, MapState, Pin, Row } from "@/bindings";
+import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
 import { isDone } from "@/checks/rows";
+import { stoneKey } from "@/checks/stones";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -26,11 +27,12 @@ import {
   picturesOf,
   pinsAt,
   pinsOn,
+  stonesOn,
   WORLD,
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
-import { Badge, CheckPin, ExitMark, LinkMark } from "@/map/pins";
+import { Badge, CheckPin, ExitMark, LinkMark, StoneMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
 import { useUi } from "@/stores/ui";
 
@@ -55,6 +57,10 @@ interface MapViewProps {
   onPick: (row: Row) => void;
   /** The pointer or focus came onto a pin, or left it. */
   onHover?: (row: Row | null) => void;
+  /** The seed's gossip stones, pinned where they stand. */
+  stones?: Stone[];
+  onPickStone?: (stone: Stone) => void;
+  onHoverStone?: (stone: Stone | null) => void;
   /** Stacked over the map's top right corner. */
   corner?: React.ReactNode;
   /** Over the bottom right corner, above the zoom buttons. */
@@ -89,6 +95,9 @@ export function MapView({
   corner,
   follow,
   onHover,
+  stones = [],
+  onPickStone,
+  onHoverStone,
 }: MapViewProps) {
   const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
@@ -261,6 +270,23 @@ export function MapView({
                 />
               );
             })}
+          {stonesOn(state, level).map((p) => {
+            const stone = stones.find((s) => s.name === p.name);
+            if (!stone) return null;
+            const [x, z] = xz(p);
+            return (
+              <StoneMark
+                key={`${p.map}-${p.name}`}
+                stone={stone}
+                x={x}
+                z={z}
+                r={r * 0.8}
+                picked={picked === stoneKey(stone.name)}
+                onPick={(s) => onPickStone?.(s)}
+                onHover={onHoverStone}
+              />
+            );
+          })}
           {shown.map((p) => {
             const row = byHash.get(p.hash);
             if (!row) return null;

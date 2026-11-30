@@ -18,8 +18,8 @@ use super::death::{Death, Deaths, Done};
 pub use super::game::{Game, Installed, Live, installed};
 use super::ids::Ids;
 use super::notice::Notices;
-pub use super::room_state::RoomHint;
 use super::room_state::Watch;
+pub use super::room_state::{Elsewhere, RoomHint, RoomHints};
 use super::seed::Dealt;
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
@@ -119,8 +119,9 @@ pub enum Note {
     /// then the new ones. A `!collect` or `!release` changes no flag in the
     /// game, so only the room knows.
     RoomChecked(Vec<u64>),
-    /// The room's hints at our checks, the whole list each time.
-    RoomHints(Vec<RoomHint>),
+    /// The room's hints at our checks and at our items elsewhere, the
+    /// whole lists each time.
+    RoomHints(RoomHints),
 }
 
 impl std::fmt::Display for Note {
@@ -144,7 +145,12 @@ impl std::fmt::Display for Note {
             Self::Unreachable(why) => write!(f, "can't reach the game: {why}"),
             Self::Reachable => write!(f, "the game answers again"),
             Self::RoomChecked(spots) => write!(f, "the room checked {} of ours", spots.len()),
-            Self::RoomHints(hints) => write!(f, "the room hints {} of ours", hints.len()),
+            Self::RoomHints(hints) => write!(
+                f,
+                "the room hints {} of ours, {} elsewhere",
+                hints.ours.len(),
+                hints.elsewhere.len()
+            ),
         }
     }
 }

@@ -1,15 +1,17 @@
 //! A seed's checks placed on the map, each dungeon's front door on the map
 //! outside it, and the floor each dungeon check sits on.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Romfs};
 use serde::Serialize;
 
+use crate::checks::banc_area;
 use crate::entrances::DUNGEONS;
 use crate::generate::Spot;
+use crate::known::actor;
 use crate::standins::float;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
@@ -32,6 +34,21 @@ pub struct Pin {
     /// x, y (up), z in m.
     pub at: [f32; 3],
     /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
+    pub floor: Option<String>,
+}
+
+/// A gossip stone where it stands.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct StonePin {
+    /// Its instance name, which picks its line.
+    pub name: String,
+    /// The map placing it, by Banc param name, and the Banc folder it's in.
+    pub map: String,
+    pub area: String,
+    /// x, y (up), z in m.
+    pub at: [f32; 3],
+    /// Its dungeon floor's label, in a map with floors.
     pub floor: Option<String>,
 }
 
@@ -87,6 +104,37 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
                     map: map.to_owned(),
                     at: pose.at,
                     floor,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Every named gossip stone, once in each map placing it: most stand in a
+/// child and an adult map. A stone with no name reads no line of its own,
+/// so it's left out.
+pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<StonePin>> {
+    let files = crate::checks::banc_files(romfs)?;
+    let areas: BTreeSet<&str> = files.iter().filter_map(|r| banc_area(r)).collect();
+    let mut out: Vec<StonePin> = Vec::new();
+    for area in areas {
+        let placed = crate::warp::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
+        for (map, placements) in placed {
+            let map = super::art::drawn(&map);
+            let named = (placements.iter())
+                .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
+                .filter_map(|p| Some((p.label.as_ref()?, p.pose.at)));
+            for (name, at) in named {
+                if (out.iter()).any(|s| s.name == *name && s.map == map) {
+                    continue;
+                }
+                out.push(StonePin {
+                    name: name.clone(),
+                    map: map.to_owned(),
+                    area: area.to_owned(),
+                    at,
+                    floor: floors.get(map).map(|f| f.at(at[1])),
                 });
             }
         }
@@ -317,6 +365,40 @@ mod tests {
         }
         assert!(pins.len() > 500, "only {} pins", pins.len());
         assert!(stray.is_empty(), "on an undrawn floor: {stray:?}");
+    }
+
+    #[test]
+    fn stones_pin_by_name_in_each_age_s_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let stones = stones(&romfs, &floors(&romfs, game).unwrap()).unwrap();
+        let names: BTreeSet<&str> = stones.iter().map(|s| s.name.as_str()).collect();
+        let hinted: Vec<String> = crate::hints::names(&romfs).unwrap();
+        assert_eq!(names, hinted.iter().map(String::as_str).collect());
+        // Every placement is named: the unnamed pair is another actor.
+        let unnamed = crate::warp::placed_by_map(&romfs, |_| true).unwrap();
+        let unnamed = (unnamed.values().flatten())
+            .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
+            .filter(|p| p.label.is_none())
+            .count();
+        assert_eq!(unnamed, 0);
+        use crate::known::map;
+        let in_map = |m: &str| -> BTreeSet<&str> {
+            (stones.iter())
+                .filter(|s| s.map == m)
+                .map(|s| s.name.as_str())
+                .collect()
+        };
+        let child = in_map(map::KOKIRI_FOREST_CHILD);
+        assert!(!child.is_empty());
+        assert_eq!(child, in_map(map::KOKIRI_FOREST_ADULT));
+        let once: BTreeSet<(&str, &str)> = (stones.iter())
+            .map(|s| (s.name.as_str(), s.map.as_str()))
+            .collect();
+        assert_eq!(once.len(), stones.len(), "a stone pins once a map");
+        assert!(stones.iter().all(|s| !s.map.ends_with("_Alternative")));
     }
 
     #[test]

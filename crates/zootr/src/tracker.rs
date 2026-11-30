@@ -23,6 +23,8 @@ use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
 
+pub mod stones;
+
 /// Struct whose members are named by a chest's placement hash in decimal
 /// and hold its opened flag.
 pub(crate) const CHESTS: u32 = 0xce0c4dfe;
