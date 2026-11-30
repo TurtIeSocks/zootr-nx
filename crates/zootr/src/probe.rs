@@ -149,7 +149,16 @@ pub enum Probe {
     /// Each skeletal animation in the animation archives whose path
     /// contains this, and the scale, rotation (radians) and translation it
     /// gives each bone at its first frame.
-    Poses { path: String },
+    Poses {
+        path: String,
+        /// Every frame's rotation and translation instead, for the bones
+        /// whose name contains this, in the animations named by `--anim`.
+        #[arg(long)]
+        frames: Option<String>,
+        /// Only the animations whose name contains this.
+        #[arg(long)]
+        anim: Option<String>,
+    },
     /// The hull of every model a holder can show and the root's frames in
     /// every pose it can play: the source of `heights/table.rs`. Rows it
     /// fills from a box or the origin, and models posed by the root alone,
@@ -720,7 +729,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Unpack { pattern, out } => unpack(romfs, game, &pattern, &out),
         Probe::Grep { needle, path } => grep(romfs, game, &needle, &path),
         Probe::Strings { path } => names(romfs, game, &path),
-        Probe::Poses { path } => poses::poses(romfs, game, &path),
+        Probe::Poses { path, frames, anim } => {
+            poses::poses(romfs, game, &path, frames.as_deref(), anim.as_deref())
+        }
         Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs, game),
         Probe::Looks => looks::looks(romfs, game),
