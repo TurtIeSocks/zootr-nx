@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  apworldUrl,
   fetchLatest,
   fetchReleases,
   newer,
@@ -20,8 +21,21 @@ describe("newer", () => {
     ["1.2.3", "1.2.3", false],
     ["0.2.0", "0.1.9", false],
     ["0.1.0", "v0.1.1", true],
-    ["0.1.0", "v0.2.0-beta", false],
+    ["0.1.0", "v0.2.0-beta", true],
     ["0.1.0", "latest", false],
+    ["0.1.0", "0.1.0-", false],
+    // Nightlies: by date, then time, and a release outranks its own.
+    ["0.21.0-nightly.20261130.800", "0.21.0-nightly.20261201.800", true],
+    ["0.21.0-nightly.20261130.800", "0.21.0-nightly.20261130.1435", true],
+    ["0.21.0-nightly.20261201.800", "0.21.0-nightly.20261130.800", false],
+    ["0.21.0-nightly.20261130.800", "0.21.0", true],
+    ["0.21.0", "0.21.0-nightly.20261201.800", false],
+    ["0.21.0-nightly.20261130.800", "0.21.1-nightly.20261201.800", true],
+    // Semver's other rules: a prefix ranks first, numbers before words.
+    ["0.1.0-nightly", "0.1.0-nightly.1", true],
+    ["0.1.0-nightly.1", "0.1.0-nightly", false],
+    ["0.1.0-1", "0.1.0-beta", true],
+    ["0.1.0-alpha", "0.1.0-beta", true],
   ])("%s then %s: %s", (current, next, is) => {
     expect(newer(current, next)).toBe(is);
   });
@@ -92,6 +106,24 @@ describe("fetchLatest", () => {
     );
   });
 
+  it("reads a nightly's version from its name, asking for the nightly release", async () => {
+    answer({
+      ok: true,
+      json: async () => ({
+        tag_name: "nightly",
+        name: "zootr-nx v0.21.0-nightly.20261130.800",
+        html_url: "https://github.com/o/r/releases/tag/nightly",
+      }),
+    });
+    expect((await fetchLatest("o/r", true))?.version).toBe(
+      "0.21.0-nightly.20261130.800",
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.github.com/repos/o/r/releases/tags/nightly",
+      expect.anything(),
+    );
+  });
+
   it("gives null for a 404", async () => {
     quiet();
     answer({ ok: false, status: 404, json: async () => ({}) });
@@ -147,5 +179,16 @@ describe("fetchReleases", () => {
         .mockResolvedValue({ ok: false, status: 403, json: async () => ({}) }),
     );
     await expect(fetchReleases("o/r", 1)).rejects.toThrow("403");
+  });
+});
+
+describe("apworldUrl", () => {
+  const at = "https://github.com/TurtIeSocks/zootr-nx/releases";
+  it("points at this version's release, the nightly's, or the latest", () => {
+    expect(apworldUrl("0.20.0")).toBe(`${at}/download/v0.20.0/znx.apworld`);
+    expect(apworldUrl("0.21.0-nightly.20261130.800", true)).toBe(
+      `${at}/download/nightly/znx.apworld`,
+    );
+    expect(apworldUrl(null)).toBe(`${at}/latest/download/znx.apworld`);
   });
 });

@@ -137,6 +137,7 @@ function Slot({ slot }: { slot: string | null }) {
  * matches the app. A build without one links the release's. */
 function useApworld() {
   const [version] = useUpdate.usePath("current");
+  const [nightly] = useUpdate.usePath("nightly");
   const [bundled, setBundled] = useState(false);
   useEffect(() => {
     commands
@@ -151,7 +152,7 @@ function useApworld() {
 
   const get = async () => {
     if (!bundled) {
-      void openUrl(apworldUrl(version));
+      void openUrl(apworldUrl(version, nightly));
       return;
     }
     const path = await pickSave({

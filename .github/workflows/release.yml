@@ -12,6 +12,9 @@ name: Release
 # They keep a release build cache on main: a tag can only read caches from
 # its own ref and the default branch, so without one every tag built cold.
 # Unused caches go after 7 days, hence weekly.
+#
+# nightly.yml calls this with `version` too: a nightly's version, built in
+# place of Cargo.toml's into the draft prerelease nightly.yml made.
 
 on:
   push:
@@ -25,6 +28,11 @@ on:
         description: The vX.Y.Z tag to release
         required: true
         type: string
+      version:
+        description: A nightly's version (X.Y.Z-nightly.YYYYMMDD.HHMM), built in place of Cargo.toml's
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -161,6 +169,15 @@ jobs:
           # the cache warm for the next tag even if the weekly run's was evicted.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # After the cache, so its key stays main's. Never committed: a nightly
+      # build alone carries this version.
+      - name: Set the nightly version
+        if: inputs.version != ''
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: .github/scripts/set-version.sh "$VERSION"
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: app/package.json
@@ -220,7 +237,9 @@ jobs:
       # build.runner, set for macOS only in tauri.macos.conf.json, is a
       # shell script that signs debug builds for `tauri dev`. A release
       # build has nothing for it to do, so `--runner cargo` skips it.
-      # Without a release id (a warm-up run) it only builds.
+      # Without a release id (a warm-up run) it only builds. A nightly
+      # builds no MSI on Windows: WiX refuses a version whose prerelease
+      # isn't a number, so its latest.json points Windows at NSIS.
       - name: Build the app and attach it
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
@@ -235,7 +254,10 @@ jobs:
           # Updater files need the updater's signing key, which only a
           # tagged build gets. Others build without them. TAURI_CONFIG
           # doesn't turn them off: the CLI still asks for the key.
-          args: --runner cargo ${{ env.TAGGED != 'true' && '--config src-tauri/no-updater.conf.json' || '' }}
+          args: >-
+            --runner cargo
+            ${{ env.TAGGED != 'true' && '--config src-tauri/no-updater.conf.json' || '' }}
+            ${{ inputs.version != '' && runner.os == 'Windows' && '--bundles nsis' || '' }}
           releaseId: ${{ needs.draft.outputs.id }}
           # Names without the version, so the README can link each OS's
           # file under releases/latest/download. The matrix name, not

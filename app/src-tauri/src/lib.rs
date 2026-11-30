@@ -41,6 +41,7 @@ mod map;
 mod save_editor;
 mod targets;
 mod ui;
+mod update;
 
 /// Where the bindings are written, from this crate's folder.
 const BINDINGS: &str = "../src/bindings.ts";
@@ -121,26 +122,6 @@ async fn status() -> Res<Status> {
         })
     })
     .await
-}
-
-/// What the sidebar says this build is.
-#[derive(Serialize, Type)]
-struct BuildInfo {
-    version: String,
-    /// The short commit it was built from, `*` when dirty. Empty without git.
-    commit: String,
-    /// A tagged build from the release workflow. Any other is a source build.
-    release: bool,
-}
-
-#[tauri::command]
-#[specta::specta]
-fn build_info(app: tauri::AppHandle) -> BuildInfo {
-    BuildInfo {
-        version: app.package_info().version.to_string(),
-        commit: env!("ZNX_COMMIT").into(),
-        release: option_env!("ZNX_RELEASE").is_some(),
-    }
 }
 
 #[tauri::command]
@@ -647,7 +628,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::new()
         .commands(collect_commands![
             status,
-            build_info,
+            update::build_info,
             schema,
             built_in_favorites,
             config,
@@ -836,26 +817,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })
-        .run(context())
-}
-
-/// The app's context. A debug build takes the updater's feed and key from
-/// `ZOOTR_UPDATER_ENDPOINT` and `ZOOTR_UPDATER_PUBKEY` when set, to try an
-/// install against a local `latest.json`. A release build never reads them,
-/// so nothing outside the app can point a player at another feed.
-fn context() -> tauri::Context<tauri::Wry> {
-    #[allow(unused_mut)]
-    let mut context = tauri::generate_context!();
-    #[cfg(debug_assertions)]
-    if let Some(updater) = context.config_mut().plugins.0.get_mut("updater") {
-        if let Ok(url) = std::env::var("ZOOTR_UPDATER_ENDPOINT") {
-            updater["endpoints"] = serde_json::json!([url]);
-        }
-        if let Ok(key) = std::env::var("ZOOTR_UPDATER_PUBKEY") {
-            updater["pubkey"] = key.into();
-        }
-    }
-    context
+        .run(update::context())
 }
 
 #[cfg(test)]

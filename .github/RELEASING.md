@@ -52,7 +52,8 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
 
 Publishing is what tells running copies of the app. Each one asks GitHub
 for the latest release at launch and every 6 hours, and shows its notes
-in the sidebar. A draft or a release marked as a prerelease never shows.
+in the sidebar. A draft or a release marked as a prerelease never shows
+to a stable copy (nightlies, below, are prereleases).
 
 Its popover also offers "Install & restart" once the release's
 `latest.json` lists the player's platform. The app downloads the update,
@@ -92,6 +93,33 @@ git cliff --unreleased --tag "$(git cliff --bumped-version)"
   `git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md`, commit as
   `chore(release): vX.Y.Z`, then tag and push the tag by hand. A pushed tag
   runs `release.yml` on its own.
+
+## Nightly builds
+
+`.github/workflows/nightly.yml` publishes `main` every night at 08:00 UTC
+as one rolling prerelease, tagged `nightly`. Nothing to do by hand.
+
+- A scheduled run skips a night when `nightly` already sits on main's
+  HEAD. A run by hand from the Actions tab always builds (on `main` only).
+- The version is the next release's plus `-nightly.YYYYMMDD.HHMM`, e.g.
+  `0.21.0-nightly.20261130.800`. It's set in the build alone, never
+  committed. The AP world keeps the last release's `world_version`.
+- It builds through `release.yml` (its `version` input) into a draft
+  tagged `nightly-next`. Only when every build passed and `latest.json`
+  lists all three platforms does it delete last night's release and
+  publish the draft as `nightly`. A failed night leaves last night's live
+  and the draft waiting: rerun the failed job, or let the next night
+  replace it.
+- Windows nightlies are NSIS only. WiX refuses a version whose
+  prerelease isn't a number.
+- A nightly copy knows it's one from its version (`nightly` in
+  `app/src-tauri/src/lib.rs`). It reads
+  `releases/download/nightly/latest.json` for installs and the `nightly`
+  release for its notice, so it never offers a stable release, and a
+  stable copy never offers a nightly.
+- Changing channels means installing the other channel's build by hand.
+  Both share the app identifier, so one replaces the other. On Windows,
+  uninstall a stable MSI install before installing a nightly.
 
 ## App identifier
 
@@ -177,4 +205,5 @@ Windows code signing when it's wanted.
 A tag can only restore caches saved on its own ref or on `main`, so the
 Release workflow also runs on `main` every Monday, and by hand from the
 Actions tab. Those runs build everything, release nothing, and save the
-cache the next tag starts from. Tag runs don't save one.
+cache the next tag starts from. Tag runs don't save one. Nightly runs are
+on `main` too, so they save it as well.
