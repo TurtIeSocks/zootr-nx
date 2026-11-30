@@ -380,6 +380,10 @@ pub enum Probe {
         /// A setting by id, as `shuffle` takes it. Repeatable.
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
+        /// For the first layout logic can't beat: each item logic asks
+        /// for that sits at a check it never reaches, holding every item.
+        #[arg(long)]
+        why: bool,
     },
     /// Each check's sphere at each era: the round a playthrough from a new
     /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
@@ -814,7 +818,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             settings,
             never,
         } => checks(romfs, area.as_deref(), &settings, never),
-        Probe::Doors { rolls, settings } => doors(romfs, rolls, &settings),
+        Probe::Doors {
+            rolls,
+            settings,
+            why,
+        } => doors(romfs, rolls, &settings, why),
         Probe::Spheres {
             seeds,
             favorite,
