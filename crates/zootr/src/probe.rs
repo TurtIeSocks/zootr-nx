@@ -386,7 +386,8 @@ pub enum Probe {
         /// for that sits at a check it never reaches, holding every item.
         #[arg(long)]
         why: bool,
-        /// List each exit's id, kind, where it leads and its arrival
+        /// List each exit's id, kind, which ages arrive where it leads
+        /// (both, child, adult or none), where it leads and its arrival
         /// events (next, then first time), then stop.
         #[arg(long)]
         ids: bool,
