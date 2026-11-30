@@ -303,10 +303,10 @@ impl Ctx<'_> {
             .map(|i| self.names.place(*i))
             .collect();
         places.extend([Namer::hub(Era::Child), Namer::hub(Era::Adult)]);
-        ensure!(
-            places.iter().collect::<BTreeSet<_>>().len() == places.len(),
-            "two places share a name"
-        );
+        let mut seen = BTreeSet::new();
+        if let Some(twice) = places.iter().find(|p| !seen.insert(*p)) {
+            bail!("two places share the name {twice}");
+        }
         Ok(places)
     }
 
@@ -605,11 +605,24 @@ pub(super) struct Namer {
 impl Namer {
     fn new(romfs: &Romfs, seeds: &[&Seed]) -> Result<Self> {
         let seed = seeds[0];
+        // A node's name: its place word, with the era where the word lacks
+        // one at its end, `kakariko-village-adult-alternative-adult`.
+        let named = |node: &str, era: Era| match vocab::place_word(node) {
+            Some(w) if w.ends_with("-child") || w.ends_with("-adult") => w.to_owned(),
+            Some(w) => format!("{w}-{era}"),
+            None => format!("place-{:08x}-{era}", crate::known::hash(node) >> 32),
+        };
         let places = (seed.world.places.iter())
-            .map(|(node, era)| match vocab::place_word(node) {
-                Some(w) if w.ends_with("-child") || w.ends_with("-adult") => w.to_owned(),
-                Some(w) => format!("{w}-{era}"),
-                None => format!("place-{:08x}-{era}", crate::known::hash(node) >> 32),
+            .map(|(node, era)| match crate::logic::regions::split(node) {
+                // An overworld region, `{node}#{region}`: the region, then
+                // its copy's era and kind, `gerudo-valley-fortress-side-adult`.
+                Some((node, region)) => {
+                    let name = named(node, *era);
+                    let copy = (name.find("-adult").or_else(|| name.find("-child")))
+                        .map_or(name.as_str(), |at| &name[at..]);
+                    format!("{region}{copy}")
+                }
+                None => named(node, *era),
             })
             .collect();
         Ok(Self {

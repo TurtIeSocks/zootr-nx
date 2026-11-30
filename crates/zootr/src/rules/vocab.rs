@@ -351,7 +351,9 @@ mod tests {
             .into_iter()
             .flat_map(|(kind, table)| table.iter().map(move |(w, _)| (kind, *w)))
             .filter(|&(kind, word)| match kind {
-                "place" => !used.contains(word),
+                // A place word also names its node for the ledger, the AP
+                // export and the probes, so it stays without a rule.
+                "place" => false,
                 _ => !used.contains(&format!("{kind}:{word}")),
             })
             .collect();

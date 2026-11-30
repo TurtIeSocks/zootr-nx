@@ -19,7 +19,7 @@ mod exits;
 mod goal;
 mod locations;
 mod play;
-mod regions;
+pub(crate) mod regions;
 mod rooms;
 
 pub type Place = (String, Era);

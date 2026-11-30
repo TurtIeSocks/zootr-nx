@@ -14,9 +14,33 @@ use crate::rules::{Book, Ctx, RegionRule};
 use crate::world::Era;
 
 /// A start position as rule files spell it, game ids kept out of them:
-/// `FakeVale_FromFakeHill` as `fake-vale-from-fake-hill`.
+/// `FakeVale_FromFakeHill` as `fake-vale-from-fake-hill`, and
+/// `FakeVale_FakeHillSide_before` as `fake-vale-fake-hill-side-before`.
 pub(crate) fn spelled(start: &str) -> String {
-    kebab(&start.replace('_', ""))
+    start.split('_').map(kebab).collect::<Vec<_>>().join("-")
+}
+
+/// The word rule files name `node`'s map by: its place word without the
+/// era, `gerudo-valley` for either copy of Gerudo Valley. A made-up node
+/// with no place word goes by its folder in kebab case.
+fn map_word(node: &str) -> String {
+    match crate::rules::vocab::place_word(node) {
+        Some(word) => (word.strip_suffix("-adult"))
+            .or_else(|| word.strip_suffix("-child"))
+            .unwrap_or(word)
+            .to_owned(),
+        None => kebab(folder(node)),
+    }
+}
+
+/// A region's place split into its map node and its region, or `None`
+/// for any other place. A dungeon room's place, `{node}#{room:02}`, starts
+/// its part with a digit, and a region's with a letter.
+pub(crate) fn split(place: &str) -> Option<(&str, &str)> {
+    let (node, region) = place.split_once('#')?;
+    region
+        .starts_with(|c: char| c.is_ascii_lowercase())
+        .then_some((node, region))
 }
 
 /// Each regioned map's regions, by its folder.
@@ -34,14 +58,15 @@ impl<'a> RegionPlaces<'a> {
         places: &BTreeSet<Place>,
         starts: impl IntoIterator<Item = (&'s str, &'s str)>,
     ) -> Result<Self> {
-        let folders: BTreeSet<&str> = places.iter().map(|(n, _)| folder(n)).collect();
+        let words: BTreeMap<String, &str> = places
+            .iter()
+            .map(|(n, _)| (map_word(n), folder(n)))
+            .collect();
         let mut out = Self::default();
         for region in &book.regions {
-            let map = (folders.iter())
-                .find(|f| kebab(f) == region.map)
-                .with_context(|| {
-                    format!("region {}'s map {} has no place", region.name, region.map)
-                })?;
+            let map = (words.get(region.map.as_str())).with_context(|| {
+                format!("region {}'s map {} has no place", region.name, region.map)
+            })?;
             out.maps.entry((*map).to_owned()).or_default().push(region);
         }
         let mut known: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
@@ -238,6 +263,13 @@ needs = "child"
                 .check("FakeField_Child", "fake-vale-far-side")
                 .is_err()
         );
+        assert_eq!(split(far), Some(("FakeVale_Adult", "fake-vale-far-side")));
+        assert_eq!(
+            spelled("FakeVale_FakeHillSide_before"),
+            "fake-vale-fake-hill-side-before"
+        );
+        assert_eq!(split("FakeTemple#03"), None, "a room isn't a region");
+        assert_eq!(split("FakeVale_Adult"), None);
     }
 
     #[test]

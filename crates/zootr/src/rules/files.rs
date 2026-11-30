@@ -189,8 +189,8 @@ pub struct PlaceRule {
 #[serde(deny_unknown_fields)]
 pub struct RegionRule {
     pub name: String,
-    /// The map's folder, like `gerudo-valley`: the region is in each era's
-    /// copy of it.
+    /// The map's place word without its era, like `gerudo-valley`: the
+    /// region is in each era's copy of it.
     pub map: String,
     /// The start positions that land here, spelled in kebab case like
     /// `gerudo-valley-from-gerudo-fortress`. An exit placed beside one
