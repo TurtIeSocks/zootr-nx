@@ -299,9 +299,14 @@ gets written over it last. Set it in App › Settings › Custom Files, or pass
 `shuffle --overlay DIR`. Leave it empty for none.
 
 - A file at a path the game has replaces the game's file.
-- A file at a new path is added, sized from a file of its type in the same
-  folder.
-- A file the seed itself changed is still replaced, with a warning in the log.
+- A file at a new path is added, sized from a file like it in the same
+  folder of the game.
+- An archive the seed also changed (a pack, a language's text) merges file
+  by file, and text line by line: your changes go in, but where the seed
+  changed the same file or line, the seed's stays, with a warning in the log.
+- Any other file the seed changed is still replaced, with a warning.
+- A size table (`ResourceSizeTable`) is skipped: the seed writes its own,
+  sized for your files too.
 - Links, paths outside the folder and files outside any of the game's
   folders are refused.
 

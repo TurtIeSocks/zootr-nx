@@ -265,8 +265,20 @@ impl<'a> ModBuilder<'a> {
     /// size is unknown: its RESTBL entry is raised to what a new file of
     /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
     pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let rel = self.romfs.resolve(rel).into_owned();
         let like_size = self.read(like)?.len();
+        self.write_unread_sized(rel, contents, like, like_size)
+    }
+
+    /// [`Self::write_unread`] for a `like` that is `like_size` bytes,
+    /// which may be outside the cache.
+    pub fn write_unread_sized(
+        &mut self,
+        rel: &str,
+        contents: &[u8],
+        like: &str,
+        like_size: usize,
+    ) -> Result<()> {
+        let rel = self.romfs.resolve(rel).into_owned();
         let size = self.restbl.like(like, like_size, contents.len())?;
         self.restbl.raise(&rel, size)?;
         self.put(&rel, contents)?;
@@ -278,7 +290,27 @@ impl<'a> ModBuilder<'a> {
     /// `like`, a file of the same type the game ships or this mod adds.
     pub fn add(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
         let like_size = self.read(like)?.len();
+        self.add_sized(rel, contents, like, like_size)
+    }
+
+    /// [`Self::add`] for a `like` that is `like_size` bytes, which may be
+    /// outside the cache.
+    pub fn add_sized(
+        &mut self,
+        rel: &str,
+        contents: &[u8],
+        like: &str,
+        like_size: usize,
+    ) -> Result<()> {
         self.add_entry(rel, like, like_size, contents.len())?;
+        self.put(rel, contents)?;
+        self.written.push(rel.to_owned());
+        Ok(())
+    }
+
+    /// Write a file of a type the RESTBL doesn't list (streamed audio), so
+    /// with no entry.
+    pub fn add_unlisted(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         self.put(rel, contents)?;
         self.written.push(rel.to_owned());
         Ok(())
