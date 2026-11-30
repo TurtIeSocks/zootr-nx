@@ -11,13 +11,7 @@ why = "confirmed: the ledge past the eye switch bridge, holding the bomb bag che
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 25 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "drop"
-why = "drop 0.6 to 1.1 m"
+why = "walk, 2 edges"
 
 [[link]]
 to = 14
@@ -25,6 +19,18 @@ needs = "explosives or hammer or goron-bracelet"
 via = "walk"
 why = "walk, 2 edges; Wall Crack 4510904998256755578: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
+
+[[link]]
+to = "1b"
+needs = "always"
+via = "walk"
+why = "walk, 23 edges"
+
+[[link]]
+to = "1b"
+needs = "always"
+via = "drop"
+why = "drop 0.6 to 1.1 m"
 
 [[link]]
 to = "b"
@@ -70,21 +76,6 @@ hash = 13297656785343605627
 name = "Dodongos Cavern 2F Blade Room Pot 3"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = 1
-needs = "always"
-via = "walk"
-why = "walk, 10 edges"
-
-[[link]]
-from = "b"
-to = 1
-needs = "always"
-via = "jump"
-why = "gap 0.8 to 1.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -144,6 +135,21 @@ to = 18
 needs = "always"
 via = "jump"
 why = "gap 1.0 to 1.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "always"
+via = "jump"
+why = "gap 0.8 to 1.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[check]]
