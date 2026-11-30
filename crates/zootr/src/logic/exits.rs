@@ -36,6 +36,10 @@ pub(super) fn edges(
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
     let adult_jabu = adult_jabu::door();
+    // Every arrival point the data's exits land at, by map.
+    let arrivals: HashSet<(&str, &str)> = (exits.iter())
+        .map(|e| (e.to.as_str(), e.to_start.as_str()))
+        .collect();
     for e in exits.iter().chain([&adult_jabu]) {
         // A moved exit leads where the exit it stands in for did, keeping
         // its own rule. While anything shuffles, an exit into a dungeon adds
@@ -60,6 +64,11 @@ pub(super) fn edges(
                     // The target's map has no copy for this era.
                     continue;
                 };
+                if !arrivals.contains(&(to, t.start())) {
+                    // Nor its arrival: an adult-only door still names a
+                    // child map, the Gerudo Valley gate's Hyrule Field.
+                    continue;
+                }
                 let inside = match t.dungeon_inside() {
                     Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
                     None => None,
@@ -385,5 +394,44 @@ pub(super) mod tests {
         have.add(&crate::rules::vocab::id("item:longshot").unwrap());
         let seen = world.seen_in(side, &|_| true, &have);
         assert!(seen[valley] && seen[field], "the Longshot crosses");
+    }
+
+    /// An exit led to an adult-only door's arrival leads adult there and
+    /// child nowhere: the Gerudo Valley gate's block names a child map, the
+    /// field, which has no such arrival.
+    #[test]
+    fn an_arrival_only_one_era_has_takes_only_that_era() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let exits = table.exits();
+        let gate = (exits.iter())
+            .find(|e| {
+                let pair = e.pair.map(|p| exits[p].from.as_str());
+                e.from == "GerudoValley" && pair == Some("GerudoFortress")
+            })
+            .unwrap();
+        let way = (exits.iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = [(way.id.as_str(), gate.id.as_str())];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let kakariko = |era| match era {
+            Era::Child => map::KAKARIKO_VILLAGE_CHILD,
+            Era::Adult => map::KAKARIKO_VILLAGE_ADULT,
+        };
+        let adult = needs(
+            &world,
+            (kakariko(Era::Adult), Era::Adult),
+            (map::GERUDO_FORTRESS_ADULT, Era::Adult),
+        );
+        assert!(!adult.is_empty(), "adult reaches the fortress");
+        let child = needs(
+            &world,
+            (kakariko(Era::Child), Era::Child),
+            (map::HYRULE_FIELD_CHILD, Era::Child),
+        );
+        assert!(child.is_empty(), "child goes nowhere: {child:?}");
     }
 }
