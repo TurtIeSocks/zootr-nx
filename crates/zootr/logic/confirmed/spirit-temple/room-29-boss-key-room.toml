@@ -5,10 +5,12 @@ name = "Boss Key Room"
 [[flag]]
 hash = 0x0ce90901
 name = "Have Played Event.Sprit Temple Room30 Step Switch"
-needs = "always"
+needs = "bow and hookshot"
 at = "19.8,151.0,-82.2"
+guess = true
 why = "the step switch stands in its own alcove past the fire ring"
 evidence = [
     "game data: Step Switch A 01 (12605117269378206885) at 19.8, 151.0, -82.2 on navmesh part 281, apart from the room's main floor (part 228); Hook Shot Target A 01 (7256894666953913096) at 19.8, 159.0, -72.1 and Eye Switch A 03 (2892647948901405262) at 14.4, 152.7, -76.7 stand between",
-    "both references: Bow and Hookshot",
+    "both references: Bow and Hookshot (Archipelago Boss Key Chest: Lullaby, Bow and Hookshot; Ship FAKE_DOORS_ROOM: hit the eye target and the Hookshot)",
+    "the spot alone left it free: the scorer's Upper Boss Key row read lax 157, strict 0, with no bow or hookshot in ours",
 ]
