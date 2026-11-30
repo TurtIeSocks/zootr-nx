@@ -424,6 +424,7 @@ pub const LIVE: &[&str] = &[
     "inside-jabu-jabu-belly",
     "inside-ganon-castle",
     "gerudo-training-ground",
+    "shadow-temple",
 ];
 
 /// One room, its confirmed entries laid over its baseline.

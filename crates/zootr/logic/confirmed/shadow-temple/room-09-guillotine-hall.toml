@@ -103,15 +103,5 @@ guess = true
 evidence = [
     "playtest 2026-11-30 (Shadow round 4, a slot): without the Lens, and with it on (eye overlay seen in the frame, no floor shown), Link fell at z about 66 to y 32.5; with Hover Boots and the Lens on he crossed z 68.9 to 55.9 and stood on the door ledge at y 52.5",
     "Ship: Lower Huge Pit to its Door Ledge on the Lens",
-]
-
-[[link]]
-from = "56.9,52.47,48.6"
-to = "56.3,56.39,68.9"
-needs = "never"
-via = "walk"
-why = "the pit's north rim stands 4 m above the door ledge and 20 m off: no floor, seen or hidden, spans the gap, and the Hover Boots can't climb"
-evidence = [
-    "playtest 2026-11-30 (Shadow round 6, a slot): no floor lies past the ledge's chain rail; Link left it at z about 54.6, fell 20.8 m and voided out back onto the ledge, and on Hover Boots he stayed level 3.17 s and 12.25 m, then fell the same way",
-    "Ship: the Door Ledge back to the Lower Huge Pit on the Lens, which the playtest refutes",
+    "playtest 2026-11-30 (Shadow round 6, a slot): the way is one way. From the ledge no floor, seen or hidden, spans back to the rim 4 m higher: Link walked off at z about 54.6 and voided out back onto the ledge, and the Hover Boots floated him 12.25 m before the same fall. Derive has no arc back, so no link says so",
 ]
