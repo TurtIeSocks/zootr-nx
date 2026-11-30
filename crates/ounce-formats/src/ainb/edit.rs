@@ -118,6 +118,11 @@ pub fn check(data: &[u8]) -> Result<usize> {
                     && rec[8..plug.len.min(12)].iter().all(|&b| b == 0)
             };
             let records = &f.nodes[plug.holder].plugs[plug.kind];
+            // 56 of the game's 8,103 int selector links hang no plug at all.
+            // `link` writes the other 8,047's.
+            if plug.kind == INT_SELECTOR_INPUT && records.is_empty() {
+                continue;
+            }
             ensure!(
                 records.iter().any(|r| same(&r)),
                 "node {r}'s {} lacks {plug:?}",
