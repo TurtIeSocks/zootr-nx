@@ -285,8 +285,8 @@ mod tests {
     /// The Water Temple's fourth small key chest, under water: the Iron
     /// Boots, adult only.
     const WATER: u64 = 3693930347660122883;
-    /// The Sacred Forest Meadow grotto chest past a song: child Link
-    /// reaches its grotto with nothing.
+    /// The Sacred Forest Meadow grotto chest past a bomb and a song: child
+    /// Link reaches its grotto with nothing.
     const GROTTO: u64 = 1764383515296652106;
     /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
     const SARIA: u64 = 129299066248871900;
@@ -430,8 +430,8 @@ mod tests {
             "{lacks:?}"
         );
         assert!(
-            lacks.needs.is_empty(),
-            "no hand rule, so the compiled one: {lacks:?}"
+            (lacks.needs.iter()).any(|t| !t.met),
+            "its hand rule, unmet: {lacks:?}"
         );
         let saria = s.details(SARIA);
         assert!(!saria.missing.is_empty(), "the Deku Tree beaten");

@@ -20,6 +20,8 @@ const RELEASED: &str = include_str!("testdata/released.json");
 const RENAMED: &[(u64, &str)] = &[
     // Named for a sun floor room it isn't in (2026-11-28).
     (375, "Spirit Temple 2F GS Statue Room"),
+    // A bomb opens it, not the Song of Storms (#702, 2026-11-30).
+    (135, "SFM Near FT Grotto Chest"),
 ];
 const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");
