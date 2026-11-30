@@ -148,6 +148,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     linkArrow: LINK_RED,
     mapReveal: "all",
     mapAuto: true,
+    mapFound: true,
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");

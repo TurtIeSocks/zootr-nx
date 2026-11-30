@@ -279,6 +279,28 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
         .map(|icon| icon.get())
 }
 
+/// The grid's art for what `actor` gives: the icon and glyph of the cell
+/// it fills, a dungeon's copy taking its kind's. None for what the grid
+/// doesn't draw.
+pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
+    let dungeon = match actor {
+        a if keys::is_small(a) => Some(keys::SMALL),
+        a if keys::is_boss(a) => Some(keys::BOSS),
+        a => {
+            (crate::map_copies::template(a)).or_else(|| KEPT.iter().map(|k| k.1).find(|&k| k == a))
+        }
+    };
+    let cell = || {
+        GRID.iter().find_map(|s| {
+            let tier = s.tiers.iter().find(|&&t| t == actor)?;
+            Some(s.icon.unwrap_or(tier))
+        })
+    };
+    let bottle = || crate::bottles::is_bottle(actor).then_some(item::BOTTLE);
+    let icon = dungeon.or_else(cell).or_else(bottle)?;
+    Some((icon.get(), Glyph::of(icon)))
+}
+
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
 /// are held or not.
@@ -934,5 +956,19 @@ pub(super) mod tests {
         for (_, item, _) in KEPT.iter() {
             assert!(icons.contains(&item.get()), "{item}");
         }
+    }
+
+    #[test]
+    fn art_is_the_cell_an_actor_fills() {
+        let art_of = |icon: &Name| Some((icon.get(), Glyph::of(icon)));
+        assert_eq!(art(item::HOOKSHOT), art_of(item::HOOKSHOT));
+        assert_eq!(art(item::BOTTLE_MILK), art_of(item::BOTTLE));
+        assert_eq!(art(&crate::key_tints::ring(1)), art_of(keys::SMALL));
+        assert_eq!(art(&crate::key_tints::boss(4)), art_of(keys::BOSS));
+        let copy = crate::map_copies::copies().next().unwrap();
+        assert_eq!(art(&copy), art_of(item::DUNGEON_MAP));
+        assert_eq!(art(actor::OBJ_HEART_PIECE), art_of(actor::OBJ_HEART_PIECE));
+        assert_eq!(art(actor::OBJ_RUPEE_GREEN), None);
+        assert_eq!(art(item::DEKU_STICK), None);
     }
 }

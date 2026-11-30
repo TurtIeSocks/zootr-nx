@@ -843,6 +843,15 @@ export type Goal = {
 	error: string | null,
 };
 
+/**  What Link got at a spot, as the map draws it once it's checked. */
+export type Got = 
+/**  An item the Items grid draws, with its cell's art. */
+{ kind: "item"; icon: string; glyph: Glyph } | 
+/**  An ice trap. */
+{ kind: "trap" } | 
+/**  Another player's item. */
+{ kind: "elsewhere" };
+
 export type Group = "link" | "gear" | "effects" | "hud";
 
 /**  An item Link starts with. */
@@ -1271,6 +1280,7 @@ export type Row = {
 	ticked: number | null,
 	/**  The room's hint at it, until it's checked. */
 	hint: RoomHint | null,
+	got: Got | null,
 };
 
 /**  What saving changed. */
