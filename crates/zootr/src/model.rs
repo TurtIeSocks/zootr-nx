@@ -43,8 +43,8 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
     let tex = |name: &str| format!("Tex/{name}.bntx.zs");
     let albedos: Vec<String> = (ounce_formats::materials(&data)?.iter())
         .filter_map(|m| m.textures.iter().find(|t| is_albedo(t)))
-        .map(|t| tex(t))
-        .collect();
+        .map(|t| plain(t).map(|t| tex(t)))
+        .collect::<Result<_>>()?;
     let found = read_all(romfs, dump, &albedos)?;
     let dir = out.parent().unwrap_or(Path::new("."));
     let bin_name = out.with_extension("bin");
@@ -72,6 +72,15 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
         images: images.len(),
         missing,
     })
+}
+
+/// `name`, refused unless it's one plain file name: each albedo's PNG is
+/// written beside the glTF under its texture's name, which comes from the
+/// model.
+fn plain(name: &str) -> Result<&str> {
+    let bad = name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\']);
+    anyhow::ensure!(!bad, "a texture named {name:?}: not a plain file name");
+    Ok(name)
 }
 
 /// Each of `rels` the dump has, decompressed: from the extracted cache
@@ -336,6 +345,14 @@ mod tests {
     fn a_name_alone_is_a_model_of_that_name() {
         assert_eq!(path("Fake_Model"), "Model/Fake_Model.Fake_Model.bfres.zs");
         assert_eq!(path("Model/Fake.bfres.zs"), "Model/Fake.bfres.zs");
+    }
+
+    #[test]
+    fn a_texture_name_stays_a_plain_file_name() {
+        assert!(plain("Fake_Tile_Alb").is_ok());
+        for bad in ["", ".", "..", "../Fake_Alb", "/tmp/Fake_Alb", "Fake\\Alb"] {
+            assert!(plain(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]
