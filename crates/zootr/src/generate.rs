@@ -19,7 +19,7 @@ pub(crate) mod tests;
 pub use extras::{Drafts, Extras};
 #[cfg(test)]
 pub(crate) use install::INSTALLS;
-pub use install::{install, running, throwaway, uninstall};
+pub use install::{install, install_stamped, refresh, running, seed_key, throwaway, uninstall};
 pub(crate) use report::u64_text;
 pub use report::{Door, DoorKind, Held, Report, RoundEvent, SPOILER, Spot, Start, Written};
 pub(crate) use seed::known_world;
