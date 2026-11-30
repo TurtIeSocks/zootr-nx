@@ -227,6 +227,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             Tier::Baseline => {
                 let spotted = !file.spot_link.is_empty()
                     || !file.floor.is_empty()
+                    || !file.wall.is_empty()
                     || file.flag.iter().any(|f| f.at.is_some());
                 ensure!(
                     !spotted,
@@ -288,6 +289,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                 );
             }
             spots.part.append(&mut file.part);
+            for w in &file.wall {
+                ensure!(
+                    !w.evidence.is_empty(),
+                    "confirmed wall from {} has no evidence",
+                    w.from
+                );
+            }
+            spots.wall.append(&mut file.wall);
             overlay(&mut base.link, file.link)?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;

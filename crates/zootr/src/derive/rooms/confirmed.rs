@@ -13,8 +13,8 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use anyhow::{Result, bail, ensure};
 
-use crate::nav::graph::{Cross, Graph, Snap};
-use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via};
+use crate::nav::graph::{Cross, Graph, Snap, Via as NavVia};
+use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via, Wall};
 
 use super::Segment;
 use super::label::Labels;
@@ -104,6 +104,7 @@ pub(super) struct Confirmed<'b> {
     flags: Vec<Entry<'b, Flag>>,
     floors: Vec<Entry<'b, FloorClaim>>,
     parts: Vec<Entry<'b, Part>>,
+    walls: Vec<Entry<'b, Wall>>,
 }
 
 /// A spot link as one map has it: its two ends' (room, part), and the
@@ -151,6 +152,7 @@ impl<'b> Confirmed<'b> {
             flags: vec![],
             floors: vec![],
             parts: vec![],
+            walls: vec![],
         };
         for r in rooms.iter().filter(|r| r.node == node) {
             let room = r.file.room;
@@ -158,6 +160,8 @@ impl<'b> Confirmed<'b> {
                 .extend(r.spots.link.iter().map(|l| Entry::of(room, l)));
             out.floors
                 .extend(r.spots.floor.iter().map(|f| Entry::of(room, f)));
+            out.walls
+                .extend(r.spots.wall.iter().map(|w| Entry::of(room, w)));
             for p in &r.spots.part {
                 ensure!(
                     p.key != MAIN,
@@ -215,6 +219,41 @@ impl<'b> Confirmed<'b> {
             }
         }
         Ok(())
+    }
+
+    /// Cuts every walk and step whose way crosses a `[[wall]]`, so the
+    /// floors on its two sides count as two walk floors. A face is one
+    /// node, so the way runs through each end face's centre, as an edge's
+    /// does: one wide triangle under the wall can't carry Link across it.
+    pub fn wall(&self, graph: &mut Graph) {
+        for e in &self.walls {
+            let (p, q, tall) = (e.it.from.0, e.it.to.0, e.it.tall);
+            for f in 0..graph.arcs.len() {
+                let start = graph.centers[f];
+                let centers = &graph.centers;
+                let before = graph.arcs[f].len();
+                graph.arcs[f].retain(|arc| {
+                    let (a, b) = match arc.cross {
+                        Cross::Edge(_) => (start, centers[arc.to]),
+                        Cross::Link {
+                            via: NavVia::Walk | NavVia::Step,
+                            from,
+                            to,
+                        } => (from, to),
+                        Cross::Link { .. } => return true,
+                    };
+                    !walls_off_way(&[start, a, b, centers[arc.to]], p, q, tall)
+                });
+                if graph.arcs[f].len() < before {
+                    e.found.set(true);
+                }
+            }
+        }
+    }
+
+    /// Whether the way through `way`'s points crosses any `[[wall]]`.
+    pub fn cuts(&self, way: &[[f32; 3]]) -> bool {
+        (self.walls.iter()).any(|e| walls_off_way(way, e.it.from.0, e.it.to.0, e.it.tall))
     }
 
     /// Cuts each `[[part]]`'s walk floor out of its room: its faces take
@@ -403,8 +442,41 @@ impl<'b> Confirmed<'b> {
                 e.it.at
             );
         }
+        for e in &self.walls {
+            ensure!(
+                e.found.get(),
+                "confirmed room {}: [[wall]] from {} to {} ({}) cuts no walk in any map",
+                e.room,
+                e.it.from,
+                e.it.to,
+                e.it.why
+            );
+        }
         Ok(())
     }
+}
+
+/// Whether the way from `a` to `b` crosses the wall from `p` to `q`,
+/// seen from above, at a height the wall stands at: from a step under
+/// its foot to `tall` over it.
+fn walls_off(a: [f32; 3], b: [f32; 3], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
+    let cross = |o: [f32; 3], u: [f32; 3], v: [f32; 3]| {
+        (u[0] - o[0]) * (v[2] - o[2]) - (u[2] - o[2]) * (v[0] - o[0])
+    };
+    let (d1, d2) = (cross(p, q, a), cross(p, q, b));
+    let (d3, d4) = (cross(a, b, p), cross(a, b, q));
+    if d1 * d2 >= 0.0 || d3 * d4 >= 0.0 {
+        return false;
+    }
+    let t = d1 / (d1 - d2);
+    let y = a[1] + t * (b[1] - a[1]);
+    let base = p[1].min(q[1]);
+    (base - crate::nav::graph::step_up()..base + tall).contains(&y)
+}
+
+/// [`walls_off`] along each leg of `way`.
+fn walls_off_way(way: &[[f32; 3]], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
+    way.windows(2).any(|w| walls_off(w[0], w[1], p, q, tall))
 }
 
 /// Each face's node: a walk floor `keys` names takes its part's.
@@ -457,6 +529,7 @@ mod tests {
             flag,
             floor: std::mem::take(&mut file.floor),
             part: std::mem::take(&mut file.part),
+            wall: std::mem::take(&mut file.wall),
         };
         Room {
             node: "FakeTemple".into(),
@@ -577,6 +650,35 @@ mod tests {
         let taken = [room(2, &claim.replace("9,0,1", "1,0,1"))];
         let c = Confirmed::of(&taken, "FakeTemple", |_| true).unwrap();
         assert!(err(c.claim(&g, &mut labels, |_, _| false)).contains("room 1's already"));
+    }
+
+    #[test]
+    fn a_wall_cuts_the_walks_across_it_and_must_cut_one() {
+        let (m, _) = row();
+        let mut g = Graph::build(&m, &[], graph::step_up());
+        let crosses = |g: &Graph| {
+            (0..g.arcs.len())
+                .flat_map(|f| g.arcs[f].iter().map(move |a| (f, a.to)))
+                .any(|(f, to)| (f < 3) != (to < 3))
+        };
+        assert!(crosses(&g));
+        let wall =
+            "[[wall]]\nfrom = \"6,0,-1\"\nto = \"6,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
+        let rooms = [room(2, wall)];
+        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(!crosses(&g), "a walk across the wall stays");
+        assert!(g.arcs[0].iter().any(|a| a.to == 1), "a walk beside it goes");
+        c.finish().unwrap();
+        let away = [room(2, &wall.replace("6,0,", "20,0,"))];
+        let c = Confirmed::of(&away, "FakeTemple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(err(c.finish()).contains("cuts no walk"));
+        let high = [room(2, &wall.replace("6,0,", "6,5,"))];
+        let mut g = Graph::build(&m, &[], graph::step_up());
+        let c = Confirmed::of(&high, "FakeTemple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(crosses(&g), "a wall well above the floor stops nothing");
     }
 
     #[test]

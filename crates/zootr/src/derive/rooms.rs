@@ -177,7 +177,9 @@ pub fn derive(
     for map in maps(romfs, dungeon)? {
         let floor = Floor::of(romfs, game, &map, &kind_of)?;
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
-        let graph = level.graph();
+        let mut graph = level.graph();
+        confirmed.wall(&mut graph);
+        let graph = graph;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
         let mut labels = floor.labels(&graph);
@@ -429,9 +431,19 @@ pub fn derive(
             let (Some(ra), Some(rb)) = (room[a], room[b]) else {
                 return;
             };
+            // A jump, drop or float through a confirmed wall: walks are
+            // already cut from the graph.
+            if confirmed.cuts(&[graph.centers[a], path.0, path.1, graph.centers[b]]) {
+                return;
+            }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
-                entries.insert((rb, labels.part[b]));
-                (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
+                // A pull from one of the room's own parts lands inside it:
+                // not a way Link enters the room.
+                let pull = matches!(via, rooms::Via::Hookshot | rooms::Via::Longshot);
+                if !(pull && confirmed::split(ra).0 == rb) {
+                    entries.insert((rb, labels.part[b]));
+                    (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
+                }
                 let s = traced.seen.entry((ra, rb, via)).or_default();
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
