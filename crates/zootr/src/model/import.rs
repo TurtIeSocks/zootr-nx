@@ -65,8 +65,15 @@ pub struct Imported {
     pub files: Vec<String>,
 }
 
-/// The mark a flat map's name takes, so it reads as made here.
+/// The mark a flat map's name takes, so it reads as made here, and the
+/// one it takes where its letter is already an `n`.
 const NEUTRAL_MARK: u8 = b'N';
+const NEUTRAL_SPARE: u8 = b'M';
+
+/// A flat map's name: `name` marked, apart from it in any case.
+fn neutral_name(name: &str) -> Result<String> {
+    marked_kind(name, NEUTRAL_MARK).or_else(|_| marked_kind(name, NEUTRAL_SPARE))
+}
 
 /// The model `base` (see [`path`]) with the meshes of the glTF at `gltf`
 /// in place of its shapes, as the map at `map` says, written to `out` in
@@ -183,7 +190,7 @@ pub fn import(
         let top = ounce_formats::top_level(file)?;
         let flat = flat(name, &top.rgba).repeat(top.width * top.height);
         let drawn = ounce_formats::redraw(file, &flat, |_, _| false)?;
-        let to = marked_kind(name, NEUTRAL_MARK)?;
+        let to = neutral_name(name)?;
         files.insert(tex(&to), ounce_formats::rename(&drawn, name, &to)?);
         data = ounce_formats::rename(&data, name, &to)?;
     }
@@ -723,6 +730,12 @@ mod tests {
         assert_eq!(map.texture[0].to, "Fake_Tile_Blb");
         assert_eq!(map.neutral.maps, ["Rgh", "AO"]);
         assert!(toml::from_str::<Map>("[[mesh]]\ngltf = \"a\"\nshape = \"b\"\nextra = 1").is_err());
+    }
+
+    #[test]
+    fn a_flat_map_is_marked_apart_from_its_name_in_any_case() {
+        assert_eq!(neutral_name("Fake_Adult_Rgh").unwrap(), "Fake_AdulN_Rgh");
+        assert_eq!(neutral_name("Fake_Goron_Rgh").unwrap(), "Fake_GoroM_Rgh");
     }
 
     #[test]
