@@ -192,13 +192,18 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             format!("{} as {age}{busy}", s.map)
         }
         DevCommand::Here { json } => said(&game.here()?, json)?,
-        DevCommand::Teleport { place, near, side } => {
+        DevCommand::Teleport {
+            place,
+            near,
+            side,
+            age,
+        } => {
             let place = Place::parse(&place)?;
             dev::known(&place, &dev::places(romfs)?)?;
             let at = (near.as_deref())
                 .map(|actor| warp::spot(romfs, &place.map, actor, side))
                 .transpose()?;
-            let went = game.go(&place)?;
+            let went = game.go_as(&place, age.map(|a| a == crate::world::Era::Child))?;
             match near.zip(at) {
                 Some((actor, at)) => {
                     game.land(&place.map)?;
