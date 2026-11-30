@@ -417,9 +417,43 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
     Ok(traded)
 }
 
+/// `added` less what Link starts with, and `owned` less those: each of
+/// `owned` that `added` holds, as itself or its `level`, leaves both. An
+/// added item Link owns never joins the pool, so it takes no junk rupee.
+pub fn less_owned<'a>(
+    mut added: Vec<&'a str>,
+    owned: Vec<&'static str>,
+    level: impl Fn(&'a str) -> &'a str,
+) -> (Vec<&'a str>, Vec<&'static str>) {
+    let slots = crate::starting::swap_out(&mut added, &owned, level);
+    let added = (added.into_iter().enumerate())
+        .filter(|(at, _)| !slots.contains(&Some(*at)))
+        .map(|(_, i)| i)
+        .collect();
+    let owned = (owned.into_iter().zip(slots))
+        .filter(|(_, at)| at.is_none())
+        .map(|(i, _)| i)
+        .collect();
+    (added, owned)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_added_item_link_starts_with_leaves_both_lists() {
+        needs_names!();
+        let meter = crate::magic::meter::NAME;
+        let added = vec![bombchu_bags::BAGS[0], bombchu_bags::BAGS[2], meter];
+        // Progressive items hold Double Magic at the meter's level.
+        let double = item::FAIRY_BLESS_MP_DOUBLE.get();
+        let owned = vec![bombchu_bags::BAGS[0], double, item::SWORD_KOKIRI.get()];
+        let level = |i| if i == double { meter } else { i };
+        let (added, owned) = less_owned(added, owned, level);
+        assert_eq!(added, [bombchu_bags::BAGS[2]]);
+        assert_eq!(owned, [item::SWORD_KOKIRI.get()]);
+    }
 
     #[test]
     fn each_setting_adds_its_items() {
