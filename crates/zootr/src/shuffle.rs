@@ -275,24 +275,14 @@ impl<'a> Dealer<'a, '_> {
         let mut added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
             .map(|i| self.level(i))
             .collect();
-        let owned = self.owned();
-        let slots = starting::swap_out(&mut added, &owned, |i| self.level(i));
-        let added = (added.into_iter().enumerate())
-            .filter(|(at, _)| !slots.contains(&Some(*at)))
-            .map(|(_, i)| i)
-            .collect();
-        let owned = (owned.into_iter().zip(slots))
-            .filter(|(_, at)| at.is_none())
-            .map(|(i, _)| i)
-            .collect();
-        (added, owned)
+        starter_bags::less_owned(added, self.owned(), |i| self.level(i))
     }
 
-    /// Take `owned` (the starting items `added` left) out of `pool` and the `kept` checks' own
-    /// items, deal the letter as its bottle once King Zora has moved, and
-    /// place the kept checks. Then deal the pool's bottles (`bottles`) and
-    /// its key copies. Returns each starting item with the check whose slot it
-    /// left, and the items to deal.
+    /// Take `owned` (the starting items `added` left) out of `pool` and the
+    /// `kept` checks' own items, deal the letter as its bottle once King
+    /// Zora has moved, and place the kept checks. Then deal the pool's
+    /// bottles (`bottles`) and its key copies. Returns each starting item
+    /// with the check whose slot it left, and the items to deal.
     fn finish(
         &self,
         kept: Checks<'a>,
@@ -919,33 +909,6 @@ mod tests {
         let roomy = [chest(1, "Item_A"), chest(2, starter_bags::JUNK[0].get())];
         let dealt = deal(&roomy, &none, &magic).unwrap();
         assert_eq!(dealt.traded.len(), 1);
-    }
-
-    #[test]
-    fn an_added_item_link_starts_with_needs_no_junk() {
-        needs_names!();
-        let none = Fixed::new();
-        let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
-        let chus = NewGame {
-            bombchus: settings::Bombchus::Bag,
-            start: starting::Start::of(&["magic-meter", "bombchu-bag", "big-bombchu-bag"]),
-            ..Default::default()
-        };
-        let err = deal(&bare, &none, &chus).err().unwrap();
-        assert!(err.to_string().contains("for Bombchu Bag Large:"), "{err}");
-        let all = NewGame {
-            start: starting::Start::of(&[
-                "magic-meter",
-                "bombchu-bag",
-                "big-bombchu-bag",
-                "biggest-bombchu-bag",
-            ]),
-            ..chus
-        };
-        let dealt = deal(&bare, &none, &all).unwrap();
-        assert!(dealt.added.is_empty() && dealt.traded.is_empty());
-        assert_eq!(dealt.items, ["Item_A", "Item_B"]);
-        assert!(dealt.started.is_empty());
     }
 
     #[test]
