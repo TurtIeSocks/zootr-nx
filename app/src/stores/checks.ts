@@ -10,7 +10,7 @@ import {
   type Row,
   type StandingEvent,
 } from "@/bindings";
-import { isDone, restand, update } from "@/checks/rows";
+import { flip, isDone, rehint, restand, update } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
 import { useSeeds } from "@/stores/seeds";
@@ -60,8 +60,8 @@ useChecks.subscribePath("rows", (rows) => {
 });
 
 /** Ticks or unticks the check an event names. */
-const apply = ({ hash, checked }: ChecksEvent) =>
-  useChecks.setPath("rows", (rows) => update(rows, hash, { checked }));
+const apply = (event: ChecksEvent) =>
+  useChecks.setPath("rows", (rows) => flip(rows, event));
 
 /** Takes the statuses logic changed. */
 const stand = ({ statuses }: StandingEvent) =>
@@ -113,6 +113,11 @@ const started = once(async () => {
   const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
     take(() => stand(payload)),
   );
+  const unlistenHints = await events.roomHintsEvent.listen(({ payload }) =>
+    take(() =>
+      useChecks.setPath("rows", (rows) => rehint(rows, payload.hints)),
+    ),
+  );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
     if (early) earlyDoors = payload.doors;
     else useChecks.setPath("doors", payload.doors);
@@ -124,6 +129,7 @@ const started = once(async () => {
   return () => {
     unlisten();
     unlistenStanding();
+    unlistenHints();
     unlistenDoors();
     unsubscribe();
     early = undefined;

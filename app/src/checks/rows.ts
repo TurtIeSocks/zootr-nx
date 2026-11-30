@@ -1,4 +1,10 @@
-import type { CheckStatus, Row, StatusOf } from "@/bindings";
+import type {
+  CheckStatus,
+  ChecksEvent,
+  RoomHint,
+  Row,
+  StatusOf,
+} from "@/bindings";
 
 /** An area's shown rows and its whole count. */
 export interface Area {
@@ -102,3 +108,26 @@ export function restand(rows: Row[], statuses: StatusOf[]) {
     return status === undefined ? r : { ...r, status };
   });
 }
+
+/** `rows` with the check an event names ticked or unticked. A checked row
+ * drops its hint, and one the room checked says so. */
+export const flip = (rows: Row[], { hash, checked, room }: ChecksEvent) =>
+  update(rows, hash, {
+    checked,
+    ...(checked && { hint: null }),
+    ...(room && { room }),
+  });
+
+/** `rows` with the room's hints, the whole list: each row not done takes
+ * its hint, or drops one it had. */
+export function rehint(rows: Row[], hints: RoomHint[]) {
+  const by = new Map(hints.map((h) => [h.hash, h]));
+  return rows.map((r) => {
+    const hint = r.checked ? null : (by.get(r.spot.hash) ?? null);
+    return hint === r.hint ? r : { ...r, hint };
+  });
+}
+
+/** What a room hint says: the item and who it's for. */
+export const hintText = ({ item, player }: RoomHint) =>
+  `Hinted: ${item} for ${player}`;

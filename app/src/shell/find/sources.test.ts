@@ -53,6 +53,8 @@ const row = (hash: string, label: string | null = null): Row => ({
   mark: null,
   status: "unknown",
   age: null,
+  room: false,
+  hint: null,
 });
 
 const STATE: ActionState = {

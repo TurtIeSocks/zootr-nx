@@ -25,6 +25,7 @@ mod presets;
 #[cfg(test)]
 mod released;
 pub mod room;
+mod room_state;
 mod rule;
 mod seed;
 pub mod there;

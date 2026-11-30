@@ -243,6 +243,7 @@ export const events = {
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
 };
@@ -442,6 +443,8 @@ export type CheckStatus = "done" | "in_logic" | "out_of_logic" |
 export type ChecksEvent = {
 	hash: string,
 	checked: boolean,
+	/**  Checked by the Archipelago room, not in Link's game. */
+	room: boolean,
 };
 
 export type ChecksState = {
@@ -1158,6 +1161,20 @@ export type Requires = {
 	not: string | null,
 };
 
+/**  A room hint at one of our checks: who the item there is for. */
+export type RoomHint = {
+	hash: string,
+	/**  As the receiving player's game names it. */
+	item: string,
+	/**  The receiving player's alias, or "you". */
+	player: string,
+};
+
+/**  The Archipelago room's hints at the installed seed's checks, all of them. */
+export type RoomHintsEvent = {
+	hints: RoomHint[],
+};
+
 /**  An item Link gets outside the shuffle, in the round that collects it. */
 export type RoundEvent = {
 	round: number,
@@ -1184,6 +1201,10 @@ export type Row = {
 	status: CheckStatus,
 	/**  The one age that can get it, when only one can. */
 	age: Age | null,
+	/**  Checked by an Archipelago room, not in Link's game. */
+	room: boolean,
+	/**  The room's hint at it, until it's checked. */
+	hint: RoomHint | null,
 };
 
 /**  What saving changed. */

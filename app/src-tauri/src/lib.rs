@@ -715,6 +715,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             app_log::AppLogEvent,
             checks::ChecksEvent,
             checks::DoorsEvent,
+            checks::RoomHintsEvent,
             checks::StandingEvent,
             items::ItemsEvent,
             archipelago::ApEvent,

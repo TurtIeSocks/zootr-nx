@@ -13,6 +13,7 @@ use anyhow::Result;
 use ounce_formats::{BOOL, Save, murmur3};
 use serde::Serialize;
 
+use crate::ap::client::RoomHint;
 use crate::entrances::{DUNGEONS, reveal};
 use crate::gamedata::GameData;
 use crate::generate::{Door, Report, Spot};
@@ -66,6 +67,11 @@ pub struct Tracker {
     doors: Vec<(String, u32)>,
     /// Doors Link has been through.
     revealed: BTreeSet<String>,
+    /// Spots an Archipelago room marked checked, which no flag in the game
+    /// shows (another player's `!collect`, our `!release`).
+    room: BTreeSet<u64>,
+    /// The room's hints at our spots.
+    hints: HashMap<u64, RoomHint>,
 }
 
 /// Spots that changed since the last look.
@@ -112,6 +118,10 @@ pub struct Row {
     pub status: CheckStatus,
     /// The one age that can get it, when only one can.
     pub age: Option<Age>,
+    /// Checked by an Archipelago room, not in Link's game.
+    pub room: bool,
+    /// The room's hint at it, until it's checked.
+    pub hint: Option<RoomHint>,
 }
 
 impl Tracker {
@@ -214,11 +224,12 @@ impl Tracker {
     }
 
     fn flips(&mut self) -> Flips {
-        let now: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
+        let mut now: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
             .chain(self.taken.iter().copied())
             .filter(|(_, f)| self.on.contains(f))
             .map(|(s, _)| s)
             .collect();
+        now.extend(&self.room);
         let revealed: BTreeSet<String> = (self.doors.iter())
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(d, _)| d.clone())
@@ -280,6 +291,10 @@ impl Tracker {
                     None => CheckStatus::Unknown,
                 },
                 age: standing.and_then(|s| s.age(spot.hash)),
+                room: self.room.contains(&spot.hash) && !self.in_game(spot.hash),
+                hint: (!checked)
+                    .then(|| self.hints.get(&spot.hash).cloned())
+                    .flatten(),
             }
         };
         report.spots.iter().map(row).collect()
@@ -287,6 +302,25 @@ impl Tracker {
 
     pub fn checked(&self) -> &BTreeSet<u64> {
         &self.checked
+    }
+
+    /// Takes spots an Archipelago room marked checked. They stay checked
+    /// whatever save loads.
+    pub fn room(&mut self, spots: impl IntoIterator<Item = u64>) -> Flips {
+        self.room.extend(spots);
+        self.flips()
+    }
+
+    /// Takes the room's hints, the whole list.
+    pub fn hints(&mut self, hints: impl IntoIterator<Item = RoomHint>) {
+        self.hints = hints.into_iter().map(|h| (h.hash, h)).collect();
+    }
+
+    /// Whether a flag in the game has `spot` checked.
+    fn in_game(&self, spot: u64) -> bool {
+        let on = |f: &Flag| self.on.contains(f);
+        self.flags.get(&spot).is_some_and(on)
+            || (self.taken.iter()).any(|(s, f)| *s == spot && on(f))
     }
 }
 
@@ -333,6 +367,19 @@ mod tests {
             hash,
             ..Default::default()
         }
+    }
+
+    /// A history holding one seed with `spots`, and its report.
+    fn one_entry(spots: Vec<Spot>) -> (crate::history::History, Report) {
+        let mut history = crate::history::History::default();
+        let report = Report {
+            spots,
+            ..crate::history::tests::report(0)
+        };
+        let none = (Default::default(), Default::default(), Default::default());
+        history.add(none.0, none.1, none.2, report);
+        let report = history.report(1).unwrap();
+        (history, report)
     }
 
     fn mido() -> Tracker {
@@ -458,31 +505,7 @@ mod tests {
         // A spot ticked by its key is tracked, with no Bool to label.
         t.flags.insert(9, Flag::Key(9));
         t.change(&bool_(MIDO[2].1, "false -> true"));
-        let mut history = crate::history::History::default();
-        let report = crate::generate::Report {
-            seed: 0,
-            events: vec![],
-            way: vec![],
-            playthrough: vec![],
-            unprovable: vec![],
-            start: Default::default(),
-            entrances: vec![],
-            key_rings: vec![],
-            spots: vec![spot(MIDO[2].0), spot(1), spot(9)],
-            written: crate::generate::Written {
-                defaults: vec![],
-                actors: 0,
-                files: 0,
-                stand_ins: vec![],
-                release: Default::default(),
-            },
-        };
-        history.add(
-            Default::default(),
-            Default::default(),
-            Default::default(),
-            report,
-        );
+        let (mut history, _) = one_entry(vec![spot(MIDO[2].0), spot(1), spot(9)]);
         history.mark(1, 1, Some(Mark::Skipped)).unwrap();
         let label = |f| (f == MIDO[2].1).then(|| "by the bed".to_owned());
         let rows = t.rows(
@@ -509,6 +532,43 @@ mod tests {
                 (true, true, Some(MIDO[2].1), Some("by the bed"), None),
                 (false, false, None, None, Some(Mark::Skipped)),
                 (false, true, None, None, None)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_room_check_counts_once_and_says_so_unless_the_game_has_it() {
+        let mut t = mido();
+        t.change(&bool_(MIDO[2].1, "false -> true"));
+        assert_eq!(t.room([MIDO[2].0, 1]).checked, [1]);
+        assert!(t.room([1]).checked.is_empty());
+        // A save without it keeps the room's checks.
+        let flips = t.load(|_| false);
+        assert!(flips.unchecked.is_empty());
+        t.change(&bool_(MIDO[2].1, "false -> true"));
+        t.hints([
+            RoomHint {
+                hash: 1,
+                item: "Hookshot".into(),
+                player: "FakeZelda".into(),
+            },
+            RoomHint {
+                hash: 9,
+                item: "Bow".into(),
+                player: "you".into(),
+            },
+        ]);
+        let (history, report) = one_entry(vec![spot(MIDO[2].0), spot(1), spot(9)]);
+        let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
+        let got: Vec<_> = (rows.iter())
+            .map(|r| (r.checked, r.room, r.hint.as_ref().map(|h| h.item.as_str())))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (true, false, None),
+                (true, true, None),
+                (false, false, Some("Bow"))
             ]
         );
     }
