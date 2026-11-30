@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn starting_beans_planted_plant_zora_river_too() {
         let river = format!("{}=true", flag::GIMMICK_MAGIC_BEAN_SOIL_ZORA_RIVER);
-        assert_eq!(defaults(Beans::Shuffled, true, &start(1)), [river.clone()]);
+        assert_eq!(defaults(Beans::Shuffled, true, &start(1)), std::slice::from_ref(&river));
         assert!(defaults(Beans::Vanilla, true, &start(2)).contains(&river));
         assert!(defaults(Beans::Shuffled, true, &start(0)).is_empty());
     }
@@ -147,7 +147,7 @@ mod tests {
             panic!("one line");
         };
         assert!(line.label.ends_with(TEXT_PARTS[1]), "{}", line.label);
-        assert_eq!(line.sources, [line.label.clone()]);
+        assert_eq!(line.sources, std::slice::from_ref(&line.label));
     }
 
     #[test]

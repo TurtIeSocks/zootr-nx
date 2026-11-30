@@ -518,6 +518,7 @@ enum Placement {
 
 /// Rewrite `gift` to give `item`, leaving alone the events of its flow
 /// another gift has `taken`. Returns the events of its flow that give it.
+#[allow(clippy::too_many_arguments)]
 fn give(
     romfs: &Romfs,
     flows: &Flows,

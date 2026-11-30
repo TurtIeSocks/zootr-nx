@@ -14,10 +14,12 @@ use crate::known::{Name, actor, field, flow, item};
 use crate::text::Lines;
 use crate::{progressive, scrubs};
 
+type Named = (&'static Name, String, &'static Name, &'static Name, bool);
+
 /// Each line, as its gift's flow, its message file, its label, the item
 /// whose name it holds, and whether the gift keeps the line while dealt its
 /// own item.
-static NAMED: LazyLock<[(&Name, String, &Name, &Name, bool); 3]> = LazyLock::new(|| {
+static NAMED: LazyLock<[Named; 3]> = LazyLock::new(|| {
     [
         (
             flow::SAGE_OF_FIRE,

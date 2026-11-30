@@ -418,11 +418,11 @@ mod tests {
             for line in sells {
                 assert!(!asking(line, "Price", 20).is_empty(), "{line}");
                 if line.contains(&**MINUS) {
-                    assert!(!asking(line, &MINUS, -20).is_empty(), "{line}");
+                    assert!(!asking(line, MINUS, -20).is_empty(), "{line}");
                 }
             }
             let shown = |p| {
-                let shown = asking(&after, &field::VALUE, p);
+                let shown = asking(&after, field::VALUE, p);
                 shown.iter().any(|l| l.contains(&**flag::SIMPLE_SHOP_PRICE))
             };
             match gift.giver {
