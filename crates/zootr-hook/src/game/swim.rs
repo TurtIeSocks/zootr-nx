@@ -5,7 +5,7 @@
 
 use super::chests::owned;
 use super::{at, dev, func, shared};
-use crate::ground::Restart;
+use crate::ground::{Frame, Restart};
 use crate::traps::COMPONENTS;
 use crate::{OFFSETS, SHUFFLED_SWIM, Table};
 
@@ -18,6 +18,9 @@ const GOLD: u32 = 0xccc1_909a;
 /// swims, dashes or dives.
 const VERB: usize = 0x36e8;
 const SWIM: u32 = 84;
+/// The verbs he stands on ground with: Wait and Walk. A fall, a jump and
+/// a void's fade are others.
+const STANDING: [u32; 2] = [40, 1];
 /// Link's restart point among his components, its two slots' positions
 /// and yaws, each pair 16 and 4 bytes apart.
 const RESTART: usize = 0x358;
@@ -51,7 +54,7 @@ struct To {
 type Send = unsafe extern "C" fn(usize, usize, *const To, *const Payload) -> i32;
 
 /// Each frame of Link's: in a seed with [`SHUFFLED_SWIM`], keeps his
-/// restart point while he stands clear of water. In the water without a
+/// restart point while he stands on it clear of water. In the water without a
 /// scale it puts the kept one back, since the game moves it onto him
 /// while he swims, and once he swims voids him out by sending him the
 /// message a void area sends. With none kept on this map (he arrived in
@@ -80,18 +83,24 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
         if in_water && scaled(main, o) {
             return;
         }
-        let now = Restart {
-            at: *((restart + RESTART_AT) as *const [f32; 3]),
-            yaw: *((restart + RESTART_YAW) as *const f32),
+        let verb = *((owner + VERB) as *const u32);
+        let now = Frame {
+            in_water,
+            standing: STANDING.contains(&verb),
+            at: *((actor + dev::POSITION) as *const [f32; 3]),
+            restart: Restart {
+                at: *((restart + RESTART_AT) as *const [f32; 3]),
+                yaw: *((restart + RESTART_YAW) as *const f32),
+            },
         };
-        let Some(back) = shared(main).with(|l| l.ground().frame(in_water, now)) else {
+        let Some(back) = shared(main).with(|l| l.ground().frame(now)) else {
             return;
         };
         for slot in 0..2 {
             *((restart + RESTART_AT + 16 * slot) as *mut [f32; 3]) = back.at;
             *((restart + RESTART_YAW + 4 * slot) as *mut f32) = back.yaw;
         }
-        if *((owner + VERB) as *const u32) != SWIM || dev::playing(main, o) != Some(false) {
+        if verb != SWIM || dev::playing(main, o) != Some(false) {
             return;
         }
         let to = To {

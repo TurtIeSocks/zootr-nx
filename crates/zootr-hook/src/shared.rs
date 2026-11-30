@@ -348,17 +348,19 @@ mod tests {
 
     #[test]
     fn a_map_load_forgets_the_safe_ground() {
-        use crate::ground::Restart;
-        let restart = |x| Restart {
-            at: [x, 0.0, 0.0],
-            yaw: 0.0,
+        use crate::ground::{Frame, Restart};
+        let frame = |in_water| Frame {
+            in_water,
+            standing: true,
+            at: [0.0; 3],
+            restart: Restart::default(),
         };
         list().with(|l| {
-            l.ground().frame(false, restart(1.0));
-            l.ground().frame(false, restart(2.0));
-            assert_eq!(l.ground().frame(true, restart(3.0)), Some(restart(2.0)));
+            l.ground().frame(frame(false));
+            l.ground().frame(frame(false));
+            assert!(l.ground().frame(frame(true)).is_some());
             l.clear();
-            assert_eq!(l.ground().frame(true, restart(3.0)), None);
+            assert_eq!(l.ground().frame(frame(true)), None);
         });
     }
 

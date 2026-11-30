@@ -33,6 +33,8 @@ const VALID: u64 = 0x1d0;
 const SURFACE: u64 = 0xec;
 const DEPTH: u64 = 0x120;
 const POS: u64 = 0x31c;
+/// How long the controller has been falling.
+const FALLING: u64 = 0x1dc;
 
 /// Link's swim state as the game holds it.
 pub struct Swim {
@@ -47,6 +49,9 @@ pub struct Swim {
     /// The water at his controller: its address, in-water byte, valid
     /// bits, surface and depth. None with no water object.
     pub water: Option<(u64, u8, u16, f32, f32)>,
+    /// The controller, and how long it has been falling.
+    pub controller: u64,
+    pub falling: f32,
 }
 
 fn f32s<const N: usize>(mem: &impl Memory, at: u64) -> Result<[f32; N]> {
@@ -92,6 +97,8 @@ pub fn swim(mem: &impl Memory, main: u64) -> Result<Swim> {
         slots: [slot(0)?, slot(1)?],
         second: mem.read(restart + RESTART_SECOND, 1)?[0] & 0x10 != 0,
         water,
+        controller,
+        falling: f32s::<1>(mem, controller + FALLING)?[0],
     })
 }
 
@@ -105,6 +112,8 @@ impl fmt::Display for Swim {
             p(self.pos),
             self.verb
         )?;
+        let (c, fall) = (self.controller, self.falling);
+        writeln!(f, "controller {c:#x}: falling {fall:.3}")?;
         let in_use = usize::from(self.second);
         for (i, (at, yaw)) in self.slots.iter().enumerate() {
             let mark = if i == in_use { " (in use)" } else { "" };

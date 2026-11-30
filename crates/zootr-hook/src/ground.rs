@@ -12,34 +12,49 @@ pub struct Restart {
     pub yaw: f32,
 }
 
-/// The last restart point kept clear of water on the loaded map, and the
-/// one seen last frame. Zeroed memory, and a map load, keep and have seen
-/// none.
+/// How far Link may stand from the restart point and still be on it, in
+/// metres: the game moves it to him on ground each frame.
+pub const ON: f32 = 0.5;
+
+/// What the hook reads on a frame of Link's: whether he's in the water,
+/// whether his verb is a standing one (Wait or Walk), where he is, and
+/// the game's restart point.
+#[derive(Clone, Copy, Debug)]
+pub struct Frame {
+    pub in_water: bool,
+    pub standing: bool,
+    pub at: [f32; 3],
+    pub restart: Restart,
+}
+
+/// The last restart point kept clear of water on the loaded map, and
+/// whether a frame of Link's on it has gone by. Zeroed memory, and a map
+/// load, keep none.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Ground {
     kept: bool,
     seen: bool,
     restart: Restart,
-    last: Restart,
 }
 
 impl Ground {
-    /// A frame of Link's without a scale, `in_water` or not, with the
-    /// game's `restart` point. Only ground moves it clear of water: in the
-    /// air (an arrival over a river, a jump) it stays where it was, so
-    /// it's kept only once it moves while he's clear. In the water, the
-    /// kept one to put back as the restart point before a void. None kept
-    /// (a wet arrival) means no void until he has swum to shore.
-    pub fn frame(&mut self, in_water: bool, restart: Restart) -> Option<Restart> {
-        if !in_water && self.seen && restart != self.last {
+    /// A frame of Link's without a scale. Standing clear of water, on the
+    /// restart point, it's safe ground: keep it. Not on a map's first
+    /// frame, which may still hold the last map's point, nor in the air
+    /// (an arrival over a river), where the point stays behind him. In
+    /// the water, the kept one to put back as the restart point before a
+    /// void. None kept (a wet arrival) means no void until he has swum to
+    /// shore.
+    pub fn frame(&mut self, now: Frame) -> Option<Restart> {
+        let d = |i: usize| now.at[i] - now.restart.at[i];
+        let on = d(0) * d(0) + d(1) * d(1) + d(2) * d(2) <= ON * ON;
+        if !now.in_water && now.standing && on && self.seen {
             self.kept = true;
-            self.restart = restart;
+            self.restart = now.restart;
         }
-        let back = (in_water && self.kept).then_some(self.restart);
         self.seen = true;
-        self.last = back.unwrap_or(restart);
-        back
+        (now.in_water && self.kept).then_some(self.restart)
     }
 }
 
@@ -54,49 +69,85 @@ mod tests {
         }
     }
 
+    /// Standing on the restart point, clear of water.
+    fn stand(x: f32) -> Frame {
+        Frame {
+            in_water: false,
+            standing: true,
+            at: at(x).at,
+            restart: at(x),
+        }
+    }
+
+    /// In the water, the game's restart point on him.
+    fn wet(x: f32) -> Frame {
+        Frame {
+            in_water: true,
+            ..stand(x)
+        }
+    }
+
     #[test]
     fn a_wet_arrival_voids_only_once_link_has_stood_clear_of_water() {
         let mut ground = Ground::default();
-        // Arrived swimming: the restart point is the water itself.
-        assert_eq!(ground.frame(true, at(1.0)), None);
-        // He swims to shore and stands on it.
-        assert_eq!(ground.frame(false, at(2.0)), None);
-        // Back in, the void brings him to that shore.
-        assert_eq!(ground.frame(true, at(3.0)), Some(at(2.0)));
+        assert_eq!(ground.frame(wet(1.0)), None);
+        assert_eq!(ground.frame(stand(2.0)), None);
+        assert_eq!(ground.frame(wet(3.0)), Some(at(2.0)));
     }
 
     #[test]
     fn walking_in_keeps_the_last_dry_step_not_the_wet_slope() {
         let mut ground = Ground::default();
-        ground.frame(false, at(1.0));
-        ground.frame(false, at(2.0));
-        // Wading on the slope: the game's restart point follows him in.
-        assert_eq!(ground.frame(true, at(3.0)), Some(at(2.0)));
-        assert_eq!(ground.frame(true, at(4.0)), Some(at(2.0)));
+        ground.frame(stand(1.0));
+        ground.frame(stand(2.0));
+        assert_eq!(ground.frame(wet(3.0)), Some(at(2.0)));
+        assert_eq!(ground.frame(wet(4.0)), Some(at(2.0)));
     }
 
     #[test]
-    fn the_fade_reads_clear_and_keeps_what_was_put_back() {
+    fn the_void_s_fade_keeps_nothing() {
         let mut ground = Ground::default();
-        ground.frame(false, at(1.0));
-        ground.frame(false, at(2.0));
-        let back = ground.frame(true, at(5.0)).unwrap();
-        // The water byte drops during the void's fade, while the restart
-        // point holds what the hook wrote.
-        assert_eq!(ground.frame(false, back), None);
-        assert_eq!(ground.frame(true, at(6.0)), Some(at(2.0)));
+        ground.frame(stand(1.0));
+        ground.frame(stand(2.0));
+        ground.frame(wet(5.0));
+        // The water byte drops during the fade, with Link's verb 0.
+        let fade = Frame {
+            standing: false,
+            ..stand(5.0)
+        };
+        assert_eq!(ground.frame(fade), None);
+        assert_eq!(ground.frame(wet(6.0)), Some(at(2.0)));
     }
 
     #[test]
     fn an_arrival_in_the_air_over_water_is_not_ground() {
         let mut ground = Ground::default();
-        // Arrived above a river (Lake Hylia from the Gerudo Valley): the
-        // restart point is the arrival, and stays there as he falls clear
-        // of the water. Only ground he lands on moves it.
-        assert_eq!(ground.frame(false, at(9.0)), None);
-        assert_eq!(ground.frame(false, at(9.0)), None);
-        assert_eq!(ground.frame(true, at(1.0)), None);
-        assert_eq!(ground.frame(false, at(2.0)), None);
-        assert_eq!(ground.frame(true, at(3.0)), Some(at(2.0)));
+        // Lake Hylia from the Gerudo Valley river: he arrives at the
+        // restart point in the air and falls clear of the water (Fall,
+        // not a standing verb), then into the river.
+        let falling = |y| Frame {
+            in_water: false,
+            standing: false,
+            at: [9.0, y, 0.0],
+            restart: at(9.0),
+        };
+        ground.frame(falling(0.0));
+        ground.frame(falling(-3.0));
+        assert_eq!(ground.frame(wet(1.0)), None);
+    }
+
+    #[test]
+    fn a_stale_restart_point_or_the_first_frame_is_not_kept() {
+        let mut ground = Ground::default();
+        // The map's first frame, even standing on it.
+        ground.frame(stand(1.0));
+        assert_eq!(ground.frame(wet(1.0)), None);
+        // A point he doesn't stand on (the last map's, say).
+        let away = Frame {
+            restart: at(7.0),
+            ..stand(1.0)
+        };
+        ground.frame(away);
+        assert_eq!(ground.frame(wet(2.0)), None);
     }
 }
