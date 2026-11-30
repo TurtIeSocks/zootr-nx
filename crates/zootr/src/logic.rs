@@ -21,6 +21,7 @@ mod locations;
 mod play;
 pub(crate) mod regions;
 mod rooms;
+mod start;
 
 pub type Place = (String, Era);
 
@@ -275,11 +276,15 @@ impl World {
         );
         let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
+        // Each added place's map, for Return to Start.
+        let mut maps = HashMap::new();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
+            maps.insert(room, node.to_owned());
         }
         for (region, node) in regions.added(&scan.places) {
             places.extend(places_of(&scan.places, node, &region));
+            maps.insert(region, node.to_owned());
         }
         let b = Build {
             book,
@@ -310,6 +315,7 @@ impl World {
             &at,
         )?);
         edges.extend(b.room_edges()?);
+        edges.extend(b.start_edges(&maps)?);
         edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
