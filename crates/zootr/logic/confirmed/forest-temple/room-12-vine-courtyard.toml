@@ -46,6 +46,7 @@ hash = 0xeb6e7c9e
 name = "Forest Temple Room 12 Sewer Drained"
 needs = "always"
 at = "-31.9,113.93,-48.0"
+part = "c"
 why = "stepping on the ledge's switch plays the water-level drop and removes the sewer's water plane 4365440801167259198 (the plane's presence is the negated state the switch sets)"
 guess = true
 evidence = [
