@@ -147,7 +147,9 @@ unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option
         unsafe { go(main, o, actor, EVENT, &texts, false) }
     } else if stage == Stage::Start as u32 {
         match unsafe { here(main, table) } {
-            Some((texts, warp)) => unsafe { go(main, o, actor, EVENT, &texts, warp) },
+            // The flow's own map change, never the warp song's landing,
+            // which hangs from a stuck arrival (live, 2026-11-30).
+            Some((texts, _)) => unsafe { go(main, o, actor, EVENT, &texts, false) },
             None => Outcome::NoAge,
         }
     } else if stage == Stage::Tell as u32 {
