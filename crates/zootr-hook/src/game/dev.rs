@@ -463,12 +463,7 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
     if let Err(busy) = unsafe { idle(main, o) } {
         return busy;
     }
-    let mut controller = unsafe { at(actor, COMPONENTS) };
-    for off in CONTROLLER {
-        controller = controller.and_then(|p| unsafe { at(p, off) });
-    }
-    let vtable = main + o.controller_vtable as usize;
-    let Some(controller) = controller.filter(|&c| unsafe { *(c as *const usize) } == vtable) else {
+    let Some(controller) = (unsafe { controller(main, o, actor) }) else {
         return Outcome::NoController;
     };
     // Read as a 16 byte vector.
@@ -479,6 +474,18 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
         move_to(controller, point.as_ptr());
     }
     Outcome::Done
+}
+
+/// Link's character controller, checked by its vtable. Far: the warp and
+/// the swim hook both read it.
+#[unsafe(link_section = ".far2")]
+pub(super) unsafe fn controller(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
+    let mut controller = unsafe { at(actor, COMPONENTS) };
+    for off in CONTROLLER {
+        controller = controller.and_then(|p| unsafe { at(p, off) });
+    }
+    let vtable = main + o.controller_vtable as usize;
+    controller.filter(|&c| unsafe { *(c as *const usize) } == vtable)
 }
 
 /// Where Link stands, for the host to check a warp held.

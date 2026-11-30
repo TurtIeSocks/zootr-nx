@@ -1,9 +1,12 @@
 //! The Bronze Scale: with swimming shuffled ([`crate::SHUFFLED_SWIM`]),
 //! Link voids out of deep water until he owns a scale, as he would
-//! falling into a pit.
+//! falling into a pit, and comes back on the last ground he stood on
+//! clear of water ([`crate::ground`]).
 
 use super::chests::owned;
-use super::{dev, func};
+use super::{at, dev, func, shared};
+use crate::ground::Restart;
+use crate::traps::COMPONENTS;
 use crate::{OFFSETS, SHUFFLED_SWIM, Table};
 
 /// Any scale lets him swim: the Bronze Scale's pouch name, and the Silver
@@ -15,6 +18,14 @@ const GOLD: u32 = 0xccc1_909a;
 /// swims, dashes or dives.
 const VERB: usize = 0x36e8;
 const SWIM: u32 = 84;
+/// Link's restart point among his components, its two slots' positions
+/// and yaws, each pair 16 and 4 bytes apart.
+const RESTART: usize = 0x358;
+const RESTART_AT: usize = 0x18a4;
+const RESTART_YAW: usize = 0x18c4;
+/// The water at his character controller, and its in-water byte.
+const WATER: usize = 0x38;
+const IN_WATER: usize = 0x190;
 /// An actor's messenger, and its id.
 const MESSENGER: usize = 0x40;
 const ACTOR_ID: usize = 0x3e8;
@@ -39,9 +50,13 @@ struct To {
 
 type Send = unsafe extern "C" fn(usize, usize, *const To, *const Payload) -> i32;
 
-/// Each frame of Link's: in a seed with [`SHUFFLED_SWIM`], voids him out
-/// once he swims without a scale, by sending him the message a void area
-/// sends.
+/// Each frame of Link's: in a seed with [`SHUFFLED_SWIM`], keeps his
+/// restart point while he stands clear of water. In the water without a
+/// scale it puts the kept one back, since the game moves it onto him
+/// while he swims, and once he swims voids him out by sending him the
+/// message a void area sends. With none kept on this map (he arrived in
+/// the water), he swims to shore first. The put back runs through the
+/// void's event too: the restart point must hold it until he's back.
 ///
 /// # Safety
 /// `actor` is the actor whose update the hook is in; the offsets are
@@ -57,14 +72,26 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
         let Some(owner) = dev::player(main, o, actor) else {
             return;
         };
-        if *((owner + VERB) as *const u32) != SWIM || dev::playing(main, o) != Some(false) {
-            return;
-        }
-        let Some(gd) = dev::single(main, o.gamedata) else {
+        let Some(restart) = at(actor, COMPONENTS).and_then(|c| at(c, RESTART)) else {
             return;
         };
-        let got = |hash| dev::get_bool(main, o, gd, hash) != Some(false);
-        if got(SILVER) || got(GOLD) || owned(main, o).is_none_or(|owns| owns(BRONZE)) {
+        let water = dev::controller(main, o, actor).and_then(|c| at(c, WATER));
+        let in_water = water.is_some_and(|w| *((w + IN_WATER) as *const u8) == 1);
+        if in_water && scaled(main, o) {
+            return;
+        }
+        let now = Restart {
+            at: *((restart + RESTART_AT) as *const [f32; 3]),
+            yaw: *((restart + RESTART_YAW) as *const f32),
+        };
+        let Some(back) = shared(main).with(|l| l.ground().frame(in_water, now)) else {
+            return;
+        };
+        for slot in 0..2 {
+            *((restart + RESTART_AT + 16 * slot) as *mut [f32; 3]) = back.at;
+            *((restart + RESTART_YAW + 4 * slot) as *mut f32) = back.yaw;
+        }
+        if *((owner + VERB) as *const u32) != SWIM || dev::playing(main, o) != Some(false) {
             return;
         }
         let to = To {
@@ -79,5 +106,17 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
         };
         let send: Send = func(main, OFFSETS.funcs.send);
         send(actor + MESSENGER, 0, &to, &payload);
+    }
+}
+
+/// Whether Link owns a scale, or the game isn't up to say.
+#[unsafe(link_section = ".far2")]
+unsafe fn scaled(main: usize, o: &crate::Offsets) -> bool {
+    unsafe {
+        let Some(gd) = dev::single(main, o.gamedata) else {
+            return true;
+        };
+        let got = |hash| dev::get_bool(main, o, gd, hash) != Some(false);
+        got(SILVER) || got(GOLD) || owned(main, o).is_none_or(|owns| owns(BRONZE))
     }
 }
