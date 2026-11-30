@@ -160,6 +160,7 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
     starting::replay(romfs, &mut rewrites, &new_game.progress)?;
     steps::hold(romfs, &mut rewrites, all, &new_game.progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
+    crate::return_start::branch(romfs, &mut rewrites)?;
     if let Some(spawn) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(romfs, all, &mut rewrites, &spawn, &owned)?);
@@ -317,6 +318,7 @@ pub fn write_mod(
         credits: &credits(new_game),
         spots: &spots,
         look: look.as_ref(),
+        starts: &crate::return_start::starts(),
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {
@@ -388,6 +390,7 @@ fn write_text(
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
+    copies.extend(crate::return_start::captions());
     text::write(romfs, builder, &lines, &copies, hints)
 }
 
@@ -611,6 +614,7 @@ impl<'a> Parts<'a> {
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
+        crate::return_start::event(&mut events)?;
         if new_game.scrubs {
             fields.extend(scrubs::fields(drops));
             scrubs::events(drops, &mut events)?;

@@ -219,6 +219,10 @@ pub struct Report {
     /// at a time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_rings: Vec<String>,
+    /// Where Return to Start lands each age, as `(age, place)`. Empty for
+    /// seeds from before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub return_to: Vec<(String, String)>,
 }
 
 /// What kind of way a shuffled [`Door`] is.
@@ -334,6 +338,12 @@ impl Report {
                 out += &format!("  {:<width$}  -> {}\n", door.name(), door.dungeon_name);
             }
         }
+        if !self.return_to.is_empty() {
+            out += "\nReturn to Start\n";
+            for (age, place) in &self.return_to {
+                out += &format!("  {age}  -> {place}\n");
+            }
+        }
         if !self.key_rings.is_empty() {
             out += "\nKey rings\n";
             out += &self
@@ -445,6 +455,7 @@ mod tests {
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],
+            return_to: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),

@@ -167,6 +167,7 @@ pub const MELODY_GET_WATER: &Name = &n!(0x10f37cde0d3254fd);
 pub const MELODY_GET_WATER_AFTER: &Name = &n!(0xdd9844e658eaac71);
 pub const MELODY_GET_ZELDA: &Name = &n!(0x83a3c37a4c2b096a);
 pub const MELODY_GET_ZELDA_AFTER_NPC_HYLIA_IMPA_CHILD_TALK: &Name = &n!(0x7166c9d40ae0275b);
+pub const OCARINA_WARP_ARRIVE: &Name = &n!(0x5b6a50cdeb9e8c56);
 pub const SACRED_FOREST_0000: &Name = &n!(0xd14a845eb95d8523);
 pub const SAGE_ROOM_0005: &Name = &n!(0x8a11e9998c82d7fe);
 pub const SAGE_ROOM_0010: &Name = &n!(0x8a0ee8998c80a074);
