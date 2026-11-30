@@ -11,3 +11,65 @@ evidence = [
     "playtest round 2: with the Hover Boots alone (no Lens) Link floated off the entry floor, landed at 12.7 to 13.0, 103.9, -63.3 and opened the chest; with nothing, or the Lens alone, he fell into the pit (Abyss A 01 at 38.8, 92.2, -88.1), and the Glass Truth A 05 floors between never held him",
     "Archipelago: Shadow Trial Front Chest on the Hover Boots, the Hookshot or the Song of Time; Ship: its platform on the same three or Fire Arrows. The Hookshot, Song of Time and Fire Arrows routes are not tested here",
 ]
+
+[[check]]
+hash = 3176226373531822041
+name = "Ganons Castle Shadow Trial Like Like Pot 1"
+needs = "longshot or (magic and bow and item:fire-arrows)"
+why = "the pots stand on an island across the pit from the entry floor: the Longshot or a Fire Arrow at the torch gets Link there"
+evidence = [
+    "game data: Pot A 07 3176226373531822041 at 33.0, 103.9, -86.6 on navmesh part 150 (room 8, x 30.7 to 42.4, z -94.1 to -80.3), which has no edge to any other part; Abyss A 01 11032131570057075091 at 38.8, 92.2, -88.1 under it; Candle Stick A 01 8566340284252008371 (40.0, 103.8, -80.8) and 11229965434851082757 (31.0, 103.9, -86.0) stand on the island; a Time Extinguish candle 16327024096686467244 at 35.1, 105.6, -67.3 lies between it and the entry",
+    "both references: Archipelago's Shadow Trial First Gap on the Longshot or Fire Arrows; Ship's pots platform on Fire Arrows, or the Longshot through the torch",
+]
+
+[[check]]
+hash = 11807736569286227819
+name = "Ganons Castle Shadow Trial Like Like Pot 2"
+needs = "longshot or (magic and bow and item:fire-arrows)"
+why = "same island as Like Like Pot 1"
+evidence = [
+    "game data: Pot A 07 11807736569286227819 at 35.2, 103.9, -90.5 on navmesh part 150, the island with no edge to the entry floor (see Like Like Pot 1)",
+    "both references: First Gap on the Longshot or Fire Arrows",
+]
+
+[[check]]
+hash = 1281722240804523266
+name = "Ganons Castle Shadow Trial Like Like Pot 3"
+needs = "longshot or (magic and bow and item:fire-arrows)"
+why = "same island as Like Like Pot 1"
+evidence = [
+    "game data: Pot A 07 1281722240804523266 at 39.5, 103.9, -82.8 on navmesh part 150, the island with no edge to the entry floor (see Like Like Pot 1)",
+    "both references: First Gap on the Longshot or Fire Arrows",
+]
+
+[[check]]
+hash = 15694138656577583423
+name = "Ganons Castle Shadow Trial Like Like Pot 4"
+needs = "longshot or (magic and bow and item:fire-arrows)"
+why = "same island as Like Like Pot 1"
+evidence = [
+    "game data: Pot A 07 15694138656577583423 at 41.7, 103.9, -86.7 on navmesh part 150, the island with no edge to the entry floor (see Like Like Pot 1)",
+    "both references: First Gap on the Longshot or Fire Arrows",
+]
+
+[[flag]]
+hash = 0x7126a506
+name = "Inside Ganon Castle Dungeon Room08 Step Switch"
+needs = "(magic and bow and item:fire-arrows) or (longshot and (lens or hover-boots))"
+why = "the step switch that makes the gauntlets chest appear is on a lower ledge past the chest platform, which the references reach by Fire Arrows or the Longshot, then the Lens or Hover Boots"
+guess = true
+evidence = [
+    "game data: Step Switch A 01 11416148787841069828 at 63.6, 102.9, -110.3 on navmesh parts 78 and 1932 (y 103.1 and 102.9), joined to the chest platform (part 96) only through Glass Truth A 04 14610213252588439493 at 55.5, 103.9, -96.5; the gauntlets chest 17657623307936361670 waits on this flag, written by Room_08 Prefab 2137",
+    "Ship: the chest needs LATE_CHEST, from the lower switch on Fire Arrows, the Lens or Hover Boots, reached from the chest platform by Fire Arrows or the Longshot; the same as the hand rule in ganons-castle.toml. Archipelago has the chest at its Second Gap on Hover Boots or a fire source, after First Gap, with no switch",
+]
+
+[[flag]]
+hash = 0x2bd3636f
+name = "Inside Ganon Castle Dungeon Room08 Hummer Switch"
+needs = "hammer and (lens or (longshot and hover-boots)) and ((magic and bow and item:fire-arrows) or longshot)"
+why = "the rusted switch that opens the core's shutter takes the Megaton Hammer, on the far side of the chest platform"
+guess = true
+evidence = [
+    "game data: the flag's own name is the hammer switch (the typo 'Hummer', as room 6's confirmed 'Hmmer'); written only by Room_08 Prefab 4fac and read by Prefab e191 and Prefab 37ce; the core's shutter (Obj InsideGanonCastle SwitchShutter A 01 15970872372384393881 at 62.3, 105.4, -129.8) waits on it",
+    "both references: Archipelago's Shadow Trial Ending on the Hammer and (Lens or Longshot with Hover Boots); Ship: rusted switch on the Hammer after the Lens or Hover Boots, the end on the Lens or the Longshot. The chest-platform leg is Ship's (Fire Arrows or Longshot); Archipelago also wants Hover Boots or a fire source with a bare Longshot",
+]
