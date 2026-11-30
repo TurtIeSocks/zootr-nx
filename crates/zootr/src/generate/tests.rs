@@ -86,7 +86,16 @@ fn grants_land_on_top_of_the_intro_skip() {
     new_game.start = starting::Start::of(&["kokiri-sword", "boomerang"]);
     let both = parse(&flows(&new_game).unwrap().0);
     let save = crate::flows::only(&both, starting::AUTOSAVE).unwrap();
-    let callers = skipped.links_to(save);
+    // Every opening moves the Sage of Fire quest last, just before the save
+    // (`goron_door`): the grants land before that.
+    let last = |f: &Flowchart| {
+        let [Link::Next(step)] = f.links_to(save)[..] else {
+            panic!("one event before the autosave")
+        };
+        step
+    };
+    let step = last(&skipped);
+    let callers = skipped.links_to(step);
     // The grid's order: the Boomerang's cell comes before the sword's.
     let [sword, boomerang] = crate::flows::running(&both, crate::flows::GRANT)[..] else {
         panic!("two grants")
@@ -100,13 +109,13 @@ fn grants_land_on_top_of_the_intro_skip() {
         both.links_to(wait)
     };
     assert_eq!(after_wait(sword), [Link::Next(boomerang)]);
-    assert_eq!(after_wait(save), [Link::Next(sword)]);
+    assert_eq!(after_wait(last(&both)), [Link::Next(sword)]);
     assert_eq!(both.entry_points, skipped.entry_points);
     for (i, e) in (0u16..).zip(&skipped.events) {
-        let runs_save = callers
+        let runs_step = callers
             .iter()
             .any(|l| matches!(l, Link::Next(e) | Link::Branch(e, _) | Link::Join(e) if *e == i));
-        if !runs_save {
+        if !runs_step && i != step {
             assert_eq!(
                 both.events[i as usize], *e,
                 "the skip left {} alone",
@@ -401,6 +410,23 @@ fn pickups_are_checks_with_their_options_on() {
     assert!(of(&off, &pickups::FREESTANDING).is_empty());
     assert!(of(&off, &pickups::SKULLTULAS).is_empty());
     assert!(of(&off, &pickups::POTS).is_empty());
+}
+
+#[test]
+fn goron_citys_trail_door_is_plain_in_a_built_seed() {
+    use crate::goron_door::tests::{is_plain, trail_maps};
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = scratch::dir("goron-door");
+    let new_game = NewGame::default();
+    shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+    let maps = trail_maps(&romfs);
+    assert_eq!(maps.len(), 2);
+    for rel in maps {
+        let built = crate::game::read_built(&romfs, &dir, &rel);
+        assert!(is_plain(&BymlDoc::parse(&built).unwrap().root), "{rel}");
+    }
 }
 
 #[test]
