@@ -413,7 +413,12 @@ impl Entry for Knowledge {
 /// freshness tests are ignored until then (each derives a whole dungeon,
 /// minutes of CI for files no seed reads): a dungeon that joins takes the
 /// ignore off its own.
-pub const LIVE: &[&str] = &["inside-the-deku-tree", "fire-temple", "ice-cavern"];
+pub const LIVE: &[&str] = &[
+    "inside-the-deku-tree",
+    "fire-temple",
+    "ice-cavern",
+    "bottom-of-the-well",
+];
 
 /// One room, its confirmed entries laid over its baseline.
 #[derive(Debug)]
