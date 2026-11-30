@@ -26,18 +26,16 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "hover-boots and lens"
+needs = "hover-boots"
 via = "walk"
-why = "confirmed: across Glass Truth A 13 (107.9, 61.4, 96.8): Link falls from the lip without Hover Boots, Lens or not"
-guess = true
+why = "confirmed: across Glass Truth A 13 (107.9, 61.4, 96.8): Link falls from the lip without Hover Boots, Lens or not, and crosses on them with the Lens off"
 
 [[link]]
 from = "b"
 to = 9
-needs = "hover-boots and lens"
+needs = "hover-boots"
 via = "walk"
 why = "confirmed: back across Glass Truth A 13, as the way over"
-guess = true
 
 [[link]]
 from = "b"
