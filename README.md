@@ -131,6 +131,10 @@ a flag does.
    - Linux: [zootr-nx-linux-x86_64.AppImage](https://github.com/TurtIeSocks/zootr-nx/releases/latest/download/zootr-nx-linux-x86_64.AppImage),
      or the `.deb` or `.rpm` from the
      [Releases page](https://github.com/TurtIeSocks/zootr-nx/releases/latest)
+   - For what's on `main`, the
+     [nightly](https://github.com/TurtIeSocks/zootr-nx/releases/tag/nightly)
+     is built from it every night. It updates only to newer nightlies, and
+     may break.
 2. Point it at your own dump of the game with the 1.0.0 or 1.1.1 update.
 3. Add a target: the app that runs the game and the mod folder it loads.
 4. Generate a seed and press Play.
