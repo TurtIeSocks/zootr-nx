@@ -186,9 +186,12 @@ pub(super) mod tests {
     }
 
     /// Each need on an edge from `from` to `to`, written out.
-    fn needs(world: &World, from: (&Name, Era), to: (&Name, Era)) -> Vec<String> {
-        let place = |(node, era): (&Name, Era)| (node.to_string(), era);
-        let (from, to) = (place(from), place(to));
+    fn needs(
+        world: &World,
+        (from, from_era): (impl ToString, Era),
+        (to, to_era): (impl ToString, Era),
+    ) -> Vec<String> {
+        let (from, to) = ((from.to_string(), from_era), (to.to_string(), to_era));
         (world.edges.iter())
             .filter(|e| e.from.is_some_and(|f| world.places[f] == from))
             .filter(|e| world.places[e.to] == to)
@@ -223,10 +226,14 @@ pub(super) mod tests {
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
         assert!(!needs(&moved, fire, kokiri).is_empty());
-        let crater = (map::DEATH_MOUNTAIN_CRATER_ADULT, Era::Adult);
+        // The temple's door stands on the crater floor, a region of its own.
+        let floor = format!(
+            "{}#death-mountain-crater-floor",
+            map::DEATH_MOUNTAIN_CRATER_ADULT
+        );
         let adult_deku = (map::INSIDE_THE_DEKU_TREE, Era::Adult);
-        assert!(!needs(&moved, crater, adult_deku).is_empty());
-        assert!(!needs(&moved, adult_deku, crater).is_empty());
+        assert!(!needs(&moved, (&floor, Era::Adult), adult_deku).is_empty());
+        assert!(!needs(&moved, adult_deku, (&floor, Era::Adult)).is_empty());
     }
 
     /// Whether logic beats the seed `new_game` with every item the checks

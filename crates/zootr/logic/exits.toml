@@ -176,7 +176,7 @@ needs = "adult"
 [[exit]]
 from = "death-mountain-crater-adult"
 to = "fire-temple"
-needs = "crater-floor"
+needs = "goron-tunic"
 
 # Zora's River and Domain
 

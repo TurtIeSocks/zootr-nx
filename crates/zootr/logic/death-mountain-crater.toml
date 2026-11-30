@@ -1,0 +1,22 @@
+# Death Mountain Crater. Both the trail's side and Goron City's end at a gap
+# over the lava, and past it lies the crater floor: Sheik, the Fire Temple
+# door and the Bolero pad. The floor is a region of its own, which the
+# temple's exit and the warp land in. Everything on it is in the heat, so
+# each rule there asks for the Goron Tunic.
+
+[[region]]
+name = "death-mountain-crater-floor"
+map = "death-mountain-crater"
+arrivals = ["outside-of-fire-temple", "fire-bolero"]
+
+[[region.link]]
+to = "death-mountain-crater"
+needs = "crater-gap"
+
+[[region]]
+name = "death-mountain-crater"
+map = "death-mountain-crater"
+
+[[region.link]]
+to = "death-mountain-crater-floor"
+needs = "crater-gap"

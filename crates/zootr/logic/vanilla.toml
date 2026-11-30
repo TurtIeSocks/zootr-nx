@@ -214,8 +214,9 @@ needs = "always"
 name = "Bolero of Fire"
 place = "death-mountain-crater-adult"
 era = "adult"
+region = "death-mountain-crater-floor"
 item = "item:bolero-of-fire"
-needs = "crater-floor"
+needs = "goron-tunic"
 
 # Sheik at the end of the cavern, past the red ice and the Block Puzzle's
 # silver rupee gate.

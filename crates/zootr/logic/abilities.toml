@@ -65,10 +65,9 @@ hover-boots = "adult and item:hover-boots"
 # Shops sell the pouch item, the givers hand over the pickup actor.
 zora-tunic = "adult and (item:zora-tunic or item:zora-tunic-pickup)"
 goron-tunic = "adult and (item:goron-tunic or item:goron-tunic-pickup)"
-# The crater floor past the broken bridge: Sheik and the Fire Temple door.
-# Either side of the crater ends at a gap only these cross, and Bolero of
-# Fire lands past it.
-crater-floor = "goron-tunic and (hookshot or hover-boots or (ocarina and item:bolero-of-fire))"
+# The gap between Death Mountain Crater's sides and its floor (Sheik and
+# the Fire Temple door), past the broken bridge, in the heat.
+crater-gap = "goron-tunic and (hookshot or hover-boots)"
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A
 # guard at the bridge's end turns child Link back, and both maps' navmeshes

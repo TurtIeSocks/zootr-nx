@@ -546,20 +546,31 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let needs = book
-            .need(&book.check(7517995748820283814).unwrap().needs, &c)
-            .unwrap();
-        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let floor = "death-mountain-crater-floor";
+        let sheik = book.check(7517995748820283814).unwrap();
+        assert_eq!(sheik.region.as_deref(), Some(floor));
+        let needs = book.need(&sheik.needs, &c).unwrap();
         let tunic = actor::ARMOR_ADULT_GORON;
+        assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
+        assert!(needs.met(&have(&[tunic]), Era::Adult));
+        // The gap is the floor's link from the rest of the crater, and the
+        // Bolero pad lands past it.
+        let region = book.regions.iter().find(|r| r.name == floor).unwrap();
+        assert!(region.arrivals.iter().any(|a| a == "fire-bolero"));
+        let main = (book.regions.iter())
+            .find(|r| r.name == region.map)
+            .unwrap();
+        let gap = book.need(&main.link[0].expr, &c).unwrap();
+        let met = |items: &[&str]| gap.met(&have(items), Era::Adult);
         assert!(!met(&[tunic]), "the tunic alone doesn't cross the gap");
         assert!(!met(&[item::HOOKSHOT]), "the hookshot alone burns");
         assert!(met(&[tunic, item::HOOKSHOT]));
         assert!(met(&[tunic, item::HOVER_BOOT]));
-        assert!(met(&[tunic, item::OCARINA_FAIRY, item::MELODY_FIRE_BOLERO]));
     }
 
     // #622: the bean ride boards at the soil by the Bolero warp, on the
-    // crater floor, so the volcano's heart piece wants the floor too.
+    // crater floor, so the volcano's heart piece stands in the floor's
+    // region and wants its heat.
     #[test]
     fn the_volcano_heart_piece_is_past_the_gap_and_the_heat() {
         needs_names!();
