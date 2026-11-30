@@ -3,12 +3,6 @@ room = 17
 name = "Eye Switch Bridge"
 
 [[link]]
-to = 13
-needs = "always"
-via = "walk"
-why = "walk, 10 edges"
-
-[[link]]
 to = 15
 needs = "always"
 via = "walk"
@@ -46,6 +40,12 @@ needs = "hover-boots"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
+
+[[link]]
+to = "13b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
 
 [[check]]
 hash = 3215221221211819661

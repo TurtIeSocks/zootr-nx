@@ -1,0 +1,56 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 13
+name = "Blade Trap Room"
+
+# The Far Bridge's ledge: the bomb bag chest, the end of room 17's bridge,
+# and the low strip toward the main hall's east platform.
+[[part]]
+key = "b"
+at = "39.1,115.7,-23.4"
+why = "the ledge past the eye switch bridge, holding the bomb bag chest: the blade hall below and the side bridge reach it only through the gates both references name"
+evidence = [
+    "game data: Treasure Box A 02 12161709650443144121 (39.0, 115.7, -23.0) stands on this floor (x 25.5 to 65.0, y 113.3 to 118.8, z -39.4 to -15.8), which also holds room 17's bridge end (x 60, y 118)",
+    "game data: the fire walls 11616435303955532578 and 6959277715060848362 at 71.4, 116.0, -23.0 and 75.9, 116.0, -23.0 bar the bridge from room 17",
+    "Archipelago: Dodongos Cavern Far Bridge (Bomb Bag Chest) is entered from Upper Lizalfos, or from the Climb by the adult with the Hover Boots or the Longshot",
+    "Ship: Bomb Room Upper (Bomb Bag Chest, Blade Pots 1 and 2) from Second Slingshot Room on CanHitEyeTargets, or from Bomb Room Lower and Entrance Side Bridge on the gear in the next line",
+    "Ship's gear for those: the Hover Boots or the Longshot",
+]
+
+# The cracked wall's pocket joins the blade hall's part to the ledge, but
+# the pocket is reached from the walkway past its break.
+[[link]]
+to = "b"
+needs = "(explosives or hammer) and (longshot or hover-boots)"
+via = "walk"
+why = "the pocket behind Wall Crack 13202633467597206724 opens onto the Far Bridge's ledge from the upper walkway, past its break"
+guess = true
+evidence = [
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 walls the ledge's west pocket off from the east platform, on the upper level 4.5 m above the blade hall",
+    "Ship: Bomb Room Lower to Bomb Room Upper needs the Hover Boots or the Longshot (or a trick)",
+    "Archipelago reaches the Far Bridge only from the Climb on that gear, or from Upper Lizalfos",
+    "not walked here: which side of the crack the blade hall's part reaches is read from derive's floors, not a playtest",
+]
+
+[[link]]
+to = "b"
+needs = "(explosives or hammer) and (longshot or hover-boots)"
+via = "jump"
+why = "the same cracked wall's pocket, by a running jump over its 1.5 m level gap"
+guess = true
+evidence = [
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0, on the upper level 4.5 m above the blade hall",
+    "Ship and Archipelago gate that ledge from below on the gear in the next line (see the walk link)",
+    "the gear: the Hover Boots or the Longshot",
+]
+
+[[check]]
+hash = 11582649900854566065
+name = "Dodongo's Cavern Upper Deku Shield Chest"
+needs = "(explosives or hammer) and (slingshot or bow or longshot or hover-boots)"
+why = "the end of the Far Bridge, on the upper level past the walkway's break: only the Far Bridge's ways reach it, and both references want a blast or the hammer there"
+guess = true
+evidence = [
+    "game data: the chest (room 13) stands at 43.0, 113.2, -8.7, on the upper level 7 m south of the Far Bridge's ledge, with Bomb Flower A 03 2675786713662170296 at 49.2, 113.9, -11.8 beside it; derive reads no floor within its reach",
+    "both references: End of Bridge Chest in Dodongos Cavern Far Bridge on can_blast_or_smash (Archipelago), Ship the same; the Far Bridge from Upper Lizalfos past the eye switch (Slingshot or Bow), or from the climb on the Hover Boots or the Longshot",
+    "not walked here: what the blast opens beside the chest is not read from game data",
+]
