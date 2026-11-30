@@ -62,17 +62,41 @@ pub fn skinned_lods(data: &[u8], shape: &str) -> Result<Vec<SkinnedLod>> {
 
 /// `data` with the shape named `shape` drawing `lods` instead, one for
 /// each of its levels of detail. Attributes a [`SkinnedVertex`] doesn't
-/// carry (colours, a second UV set) are the shape's first vertex's.
+/// carry (colours, a second UV set) are those of the shape's own vertex
+/// nearest it, its UVs and then its normal breaking a tie.
 pub fn replace_mesh_skinned(data: &[u8], shape: &str, lods: &[SkinnedLod]) -> Result<Vec<u8>> {
     let s = Skinned::find(data, shape)?;
-    let template = data[s.start..][..s.stride].to_vec();
+    let own = &skinned_lods(data, shape)?[0].vertices;
+    let first = Mesh::all(data, shape_at(data, shape)?)?
+        .first()
+        .map_or(0, |m| m.first);
+    let template = |v: &SkinnedVertex| {
+        let gap = |o: &SkinnedVertex| {
+            let d =
+                |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
+            let n = |w: &SkinnedVertex| super::unpack(w.normal);
+            (
+                d(&o.position, &v.position),
+                d(&o.uv, &v.uv),
+                d(&n(o), &n(v)),
+            )
+        };
+        let i = (0..own.len())
+            .min_by(|&a, &b| {
+                gap(&own[a])
+                    .partial_cmp(&gap(&own[b]))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map_or(0, |i| first + i);
+        &data[s.start + s.stride * i..][..s.stride]
+    };
     let raw = (lods.iter().enumerate())
         .map(|(i, lod)| {
             let mut positions = Vec::with_capacity(lod.vertices.len());
             let vertices = (lod.vertices.iter().enumerate())
                 .map(|(j, v)| {
                     let (raw, stored) = s
-                        .write(&template, v)
+                        .write(template(v), v)
                         .with_context(|| format!("{shape}: level {i}, vertex {j}"))?;
                     positions.push(stored);
                     Ok(raw)

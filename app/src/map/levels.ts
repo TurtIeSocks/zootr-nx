@@ -1,4 +1,12 @@
-import type { Area, CheckStatus, Link, MapState, Pin, Row } from "@/bindings";
+import type {
+  Area,
+  CheckStatus,
+  Link,
+  MapState,
+  Pin,
+  Row,
+  StonePin,
+} from "@/bindings";
 
 /** What the map shows: the world (no area), an area at one age, or a
  * dungeon's floor. */
@@ -49,7 +57,7 @@ export function picturesOf(state: MapState, level: Level): string[] {
 
 /** Whether `pin` shows on `area` at `age`: in its map, and in its frame or
  * on one of its drawn floors. */
-function shows(state: MapState, area: Area, age: 0 | 1, pin: Pin) {
+function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   if (area.maps[age] !== pin.map) return false;
   if (isDungeon(area))
     return (state.floors[area.pictures[0]] ?? []).some(
@@ -57,6 +65,20 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Pin) {
     );
   const frame = area.frame as Box | null;
   return frame !== null && inside(frame, ...xz(pin));
+}
+
+/** Anything placed on a map: a check's pin or a stone's. */
+type Placed = Pick<Pin, "map" | "at" | "floor">;
+
+/** The stones `level` draws. */
+export function stonesOn(state: MapState, level: Level): StonePin[] {
+  const area = areaOf(state, level);
+  if (!area) return [];
+  return state.stones.filter(
+    (p) =>
+      shows(state, area, level.age, p) &&
+      (!isDungeon(area) || p.floor === level.floor),
+  );
 }
 
 /** The pins `level` draws. */

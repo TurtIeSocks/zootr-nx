@@ -26,6 +26,8 @@ yaxpeax-arch = { version = "0.3", default-features = false }
 yaxpeax-arm = { version = "0.5", default-features = false, features = ["std", "fmt"] }
 texture2ddecoder = "0.1.2"
 png = "0.18"
+# glTF reading for `zootr model import`; `import` (and its image decoders) left off.
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
 nup-format = { path = "crates/nup-format" }
 ounce-formats = { path = "crates/ounce-formats" }
 zbic = { path = "crates/zbic" }

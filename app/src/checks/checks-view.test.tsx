@@ -46,6 +46,8 @@ const fresh = (): ChecksState => ({
   ],
   doors: [],
   start: [],
+  stones: [],
+  elsewhere: [],
 });
 
 const backend = {
@@ -287,7 +289,13 @@ test("a new seed loads its checks, keeping the old ones until they come", async 
   await act(async () =>
     send({
       status: "ok",
-      data: { id: 8, rows: [row("9", "Lost Woods", "Skull kid")], doors: [] },
+      data: {
+        id: 8,
+        rows: [row("9", "Lost Woods", "Skull kid")],
+        doors: [],
+        stones: [],
+        elsewhere: [],
+      },
     }),
   );
   expect(screen.getByText("Skull kid")).toBeTruthy();
@@ -699,6 +707,7 @@ test("the room's checks and hints show on their rows", async () => {
   await screen.findByText("Kokiri Forest");
   backend.hint({
     hints: [{ hash: "1", item: "Hookshot", player: "Zelda" }],
+    elsewhere: [],
   });
   expect(screen.getByText("AP hint")).toBeTruthy();
   expect(screen.getByText("Hinted: Hookshot for Zelda")).toBeTruthy();

@@ -10,6 +10,8 @@ interface AreaHeadingProps {
   inLogic?: number;
   /** The heading's borders. */
   className?: string;
+  /** Shown after the counts. */
+  children?: React.ReactNode;
 }
 
 /** A group's sticky heading row, with its count. It pins at `top-8`,
@@ -20,6 +22,7 @@ export function AreaHeading({
   total,
   inLogic,
   className,
+  children,
 }: AreaHeadingProps) {
   return (
     <tr>
@@ -38,6 +41,7 @@ export function AreaHeading({
           {!!inLogic && (
             <span className="text-info-ink text-xs">{inLogic} available</span>
           )}
+          {children}
         </div>
       </th>
     </tr>

@@ -9,6 +9,7 @@ pub mod cycle;
 pub mod input;
 pub mod slots;
 pub mod songs;
+pub mod start;
 pub mod store;
 
 pub use cycle::{Cycle, Frame, Out, Sound};

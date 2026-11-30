@@ -1,8 +1,8 @@
 //! The Checks tab: the installed seed's checks and shuffled doors, kept
-//! current by the watcher, where each stands in logic, and the player's
-//! marks and picks.
+//! current by the watcher, where each stands in logic, the player's
+//! marks and picks, and the seed's gossip stones.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -10,13 +10,14 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
-use zootr::ap::client::{Note, RoomHint};
+use zootr::ap::client::{Elsewhere, Note, RoomHint};
 use zootr::config::Config;
 use zootr::generate::{Held, Report};
 use zootr::history::{Entry, History, Mark};
 use zootr::inventory;
 use zootr::savefile::{self, Change};
 use zootr::standing::{CheckStatus, Details, Standing};
+use zootr::tracker::stones::{self, Stone, StoneRead};
 use zootr::tracker::{self, By, DoorRow, Flips, Row, Tracker};
 
 use crate::live_tab::Live;
@@ -33,10 +34,12 @@ pub(crate) struct ChecksEvent {
     ticked: Option<u32>,
 }
 
-/// The Archipelago room's hints at the installed seed's checks, all of them.
+/// The Archipelago room's hints at the installed seed's checks, and at
+/// its items in other worlds, all of them.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct RoomHintsEvent {
     hints: Vec<RoomHint>,
+    elsewhere: Vec<Elsewhere>,
 }
 
 impl tauri_specta::Event for RoomHintsEvent {
@@ -82,6 +85,10 @@ pub(crate) struct ChecksState {
     doors: Vec<DoorRow>,
     /// What Link starts with, which a check's rule marks.
     start: Vec<Held>,
+    /// Its gossip stones, none without stone hints.
+    stones: Vec<Stone>,
+    /// The room's hints at its items in other worlds.
+    elsewhere: Vec<Elsewhere>,
 }
 
 /// The installed seed's tracker and logic, kept current by the watcher's
@@ -95,12 +102,15 @@ pub(crate) struct Checks(Mutex<Option<Seed>>, Mutex<Room>);
 struct Room {
     checked: BTreeSet<u64>,
     hints: Vec<RoomHint>,
+    elsewhere: Vec<Elsewhere>,
 }
 
 pub(crate) struct Seed {
     id: u32,
     tracker: Tracker,
     report: Report,
+    /// Where each gossip stone stands, by name.
+    stands: BTreeMap<String, String>,
     /// None when its logic couldn't be built: every check shows unknown.
     standing: Option<Standing>,
 }
@@ -171,6 +181,7 @@ impl Checks {
     /// first finding places for a seed saved before they were kept.
     pub(crate) fn state(&self, app: &AppHandle) -> anyhow::Result<ChecksState> {
         let mut history = History::load()?;
+        let elsewhere = self.1.lock().unwrap().elsewhere.clone();
         let Some(id) = history.installed().id else {
             *self.0.lock().unwrap() = None;
             return Ok(ChecksState {
@@ -178,6 +189,8 @@ impl Checks {
                 rows: vec![],
                 doors: vec![],
                 start: vec![],
+                stones: vec![],
+                elsewhere,
             });
         };
         let mut seed = self.0.lock().unwrap();
@@ -210,10 +223,18 @@ impl Checks {
             let marks = &history.get(id)?.marks;
             let got = marks.iter().filter(|(_, m)| **m == Mark::Got);
             tracker.hand(got.map(|(h, _)| *h), true);
+            let stands = match report.stones.is_empty() {
+                true => BTreeMap::new(),
+                false => {
+                    let pins = zootr::map::pins::stones(&romfs(&config)?, &HashMap::new())?;
+                    stones::stands(&pins, &report.spots)
+                }
+            };
             let mut s = Seed {
                 id,
                 tracker,
                 report,
+                stands,
                 standing: None,
             };
             s.stand(app, history.get(id)?, |h| {
@@ -234,6 +255,8 @@ impl Checks {
             }),
             doors: s.tracker.door_rows(entry, &s.report),
             start: s.report.start.items.clone(),
+            stones: stones::stones(&s.report, &entry.read, &s.stands),
+            elsewhere,
         })
     }
 
@@ -267,7 +290,10 @@ impl Checks {
             let mut room = self.1.lock().unwrap();
             match note {
                 Note::RoomChecked(spots) => room.checked.extend(spots),
-                Note::RoomHints(hints) => room.hints.clone_from(hints),
+                Note::RoomHints(hints) => {
+                    room.hints.clone_from(&hints.ours);
+                    room.elsewhere.clone_from(&hints.elsewhere);
+                }
                 _ => return,
             }
         }
@@ -284,9 +310,12 @@ impl Checks {
                 }
             }
             Note::RoomHints(hints) => {
-                s.tracker.hints(hints.iter().cloned());
-                let hints = hints.clone();
-                let _ = RoomHintsEvent { hints }.emit(app);
+                s.tracker.hints(hints.ours.iter().cloned());
+                let _ = RoomHintsEvent {
+                    hints: hints.ours.clone(),
+                    elsewhere: hints.elsewhere.clone(),
+                }
+                .emit(app);
             }
             _ => {}
         }
@@ -420,6 +449,18 @@ pub(crate) async fn checks_pick(
 ) -> Res<()> {
     edit_history(|h| h.pick(id, &door, dungeon.as_deref()))?;
     blocking(move || app.state::<Checks>().picked(&app, id)).await
+}
+
+/// Mark a seed's gossip stone read, or unread: its hint once read.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn checks_read_stone(id: u32, name: String, read: bool) -> Res<Option<StoneRead>> {
+    edit_history(|h| {
+        h.read_stone(id, &name, read)?;
+        let stones = h.report(id)?.stones;
+        let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
+        Ok(hint.map(StoneRead::from))
+    })
 }
 
 /// What a check of the installed seed lacks, by logic.

@@ -19,6 +19,12 @@ export const APP_FIELDS = {
     description:
       "The .nup of your own copy of the game, with the 1.1.1 update. Save extracts the files zootr reads into a cache, which takes a few seconds the first time. A folder of already extracted romfs works too: paste its path.",
   },
+  overlay: {
+    id: "overlay",
+    label: "Custom Files",
+    description:
+      "A folder of files laid out like the game's romfs, written over every seed last: each replaces the game's file at its path, or adds a new one. Empty, seeds get none. GUIDE.md's Custom files section says how to make one, a swapped model included.",
+  },
   gameAssets: {
     id: "game-assets",
     label: "Icons from the Game Dump",

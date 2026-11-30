@@ -4,11 +4,13 @@ import {
   type ChecksEvent,
   commands,
   type DoorRow,
+  type Elsewhere,
   events,
   type Held,
   type Mark,
   type Row,
   type StandingEvent,
+  type Stone,
 } from "@/bindings";
 import { flip, isDone, rehint, restand, update } from "@/checks/rows";
 import { call, message } from "@/lib/api";
@@ -28,6 +30,10 @@ interface Checks {
   doors: DoorRow[];
   /** What Link starts with in the installed seed. */
   start: Held[];
+  /** Its gossip stones, each hint withheld until read. */
+  stones: Stone[];
+  /** The room's hints at its items in other worlds. */
+  elsewhere: Elsewhere[];
   /** The check whose detail shows, by hash. */
   picked: string | null;
   /** How many rows are done, kept in step with `rows`. */
@@ -47,6 +53,8 @@ export const useChecks = create<Checks>()(
       rows: [],
       doors: [],
       start: [],
+      stones: [],
+      elsewhere: [],
       picked: null,
       done: 0,
       total: 0,
@@ -81,7 +89,9 @@ export async function load() {
   const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, doors, start } = await call(commands.checksState());
+    const { id, rows, doors, start, stones, elsewhere } = await call(
+      commands.checksState(),
+    );
     if (early !== held) return;
     useChecks.setState((s) => ({
       ...s,
@@ -89,6 +99,8 @@ export async function load() {
       id,
       rows,
       start,
+      stones,
+      elsewhere,
       picked: s.id === id ? s.picked : null,
       doors: earlyDoors ?? doors,
     }));
@@ -114,9 +126,10 @@ const started = once(async () => {
     take(() => stand(payload)),
   );
   const unlistenHints = await events.roomHintsEvent.listen(({ payload }) =>
-    take(() =>
-      useChecks.setPath("rows", (rows) => rehint(rows, payload.hints)),
-    ),
+    take(() => {
+      useChecks.setPath("rows", (rows) => rehint(rows, payload.hints));
+      useChecks.setPath("elsewhere", payload.elsewhere);
+    }),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
     if (early) earlyDoors = payload.doors;
@@ -156,6 +169,17 @@ export async function pick(door: string, dungeon: string | null) {
   await call(commands.checksPick(id, door, dungeon));
   useChecks.setPath("doors", (doors) =>
     doors.map((d) => (d.id === door ? { ...d, pick: dungeon } : d)),
+  );
+}
+
+/** Marks a gossip stone read, showing its hint, or unread again. Throws
+ * what saving failed with. */
+export async function readStone(name: string, read: boolean) {
+  const { id } = useChecks.getState();
+  if (id === null) return;
+  const hint = await call(commands.checksReadStone(id, name, read));
+  useChecks.setPath("stones", (stones) =>
+    stones.map((s) => (s.name === name ? { ...s, read, hint } : s)),
   );
 }
 

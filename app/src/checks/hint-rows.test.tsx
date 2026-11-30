@@ -1,0 +1,183 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type {
+  ChecksEvent,
+  ChecksState,
+  Elsewhere,
+  RoomHintsEvent,
+  Stone,
+} from "@/bindings";
+import { ChecksView } from "@/checks/checks-view";
+import { row } from "@/checks/fixture";
+import { init, load } from "@/stores/checks";
+
+/** A stone for tests, unread unless `hint` says what it reads. */
+const stone = (
+  name: string,
+  map: string,
+  hint: Stone["hint"] = null,
+): Stone => ({ name, map, read: hint !== null, hint });
+
+const hookshot = { area: "Kokiri Forest", item: "Hookshot", hash: "1" };
+
+const fresh = (): ChecksState => ({
+  id: 7,
+  rows: [
+    row("1", "Kokiri Forest", "Front left"),
+    row("2", "Kokiri Forest", "Back left"),
+  ],
+  doors: [],
+  start: [],
+  stones: [
+    stone("FakeStone_02", "Lost Woods", hookshot),
+    stone("FakeStone_01", "Fake Hill"),
+  ],
+  elsewhere: [],
+});
+
+const backend = vi.hoisted(() => ({
+  state: undefined as unknown as ChecksState,
+  listener: undefined as ((e: { payload: ChecksEvent }) => void) | undefined,
+  hints: undefined as ((e: { payload: RoomHintsEvent }) => void) | undefined,
+}));
+backend.state = fresh();
+
+const checksReadStone = vi.hoisted(() =>
+  vi.fn((_id: number, _name: string, read: boolean) =>
+    Promise.resolve({
+      status: "ok",
+      data: read ? { area: "Fake Hill", item: "Bow", hash: null } : null,
+    }),
+  ),
+);
+
+vi.mock("@/bindings", () => ({
+  events: {
+    checksEvent: {
+      listen: (cb: (e: { payload: ChecksEvent }) => void) => {
+        backend.listener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+    doorsEvent: { listen: () => Promise.resolve(() => {}) },
+    standingEvent: { listen: () => Promise.resolve(() => {}) },
+    roomHintsEvent: {
+      listen: (cb: (e: { payload: RoomHintsEvent }) => void) => {
+        backend.hints = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+  },
+  commands: {
+    checksState: () => Promise.resolve({ status: "ok", data: backend.state }),
+    checksReadStone: (id: number, name: string, read: boolean) =>
+      checksReadStone(id, name, read),
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  backend.state = fresh();
+  checksReadStone.mockClear();
+});
+
+async function show() {
+  await act(async () => {
+    await init();
+    await load();
+  });
+  render(<ChecksView />);
+  await screen.findAllByText("Kokiri Forest");
+}
+
+test("the stones fold under their count, and reading one shows its hint", async () => {
+  await show();
+  const heading = screen.getByRole("button", {
+    name: "Gossip stones (1 of 2 read)",
+  });
+  expect(heading.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByText("Fake Hill")).toBeNull();
+  fireEvent.click(heading);
+  // By where each stands.
+  const rows = screen
+    .getAllByRole("row")
+    .map((r) => r.textContent ?? "")
+    .filter((t) => t.includes("Fake Hill") || t.includes("Lost Woods"));
+  expect(rows[0]).toContain("Read it");
+  expect(rows[1]).toContain("Kokiri Forest hides Hookshot");
+  fireEvent.click(screen.getByRole("button", { name: "Read it" }));
+  await waitFor(() =>
+    expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", true),
+  );
+  expect(await screen.findByText("Fake Hill hides Bow")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Gossip stones (2 of 2 read)" }),
+  ).toBeTruthy();
+  // Fake Hill's row comes first.
+  const [first] = screen.getAllByRole("button", { name: "Mark unread" });
+  fireEvent.click(first as HTMLElement);
+  await waitFor(() =>
+    expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", false),
+  );
+  expect(await screen.findByRole("button", { name: "Read it" })).toBeTruthy();
+});
+
+test("a read hint marks its area, struck through once its spot is checked", async () => {
+  await show();
+  const pill = screen.getByText("Hinted: Hookshot");
+  expect(pill.className).not.toContain("line-through");
+  // An unread stone's hint is never on the page.
+  expect(screen.queryByText(/Bow/)).toBeNull();
+  act(() =>
+    backend.listener?.({
+      payload: { hash: "1", checked: true, by: null, ticked: 9 },
+    }),
+  );
+  expect(screen.getByText("Hinted: Hookshot").className).toContain(
+    "line-through",
+  );
+});
+
+test("a seed without stone hints shows no stones", async () => {
+  backend.state = { ...fresh(), stones: [] };
+  await show();
+  expect(screen.queryByText(/Gossip stones/)).toBeNull();
+});
+
+const elsewhere = (location: string, found: boolean): Elsewhere => ({
+  item: `Item at ${location}`,
+  player: "Zelda",
+  location,
+  found,
+});
+
+test("items elsewhere show once hinted, unfound first, found struck through", async () => {
+  await show();
+  expect(screen.queryByText(/Your items elsewhere/)).toBeNull();
+  act(() =>
+    backend.hints?.({
+      payload: {
+        hints: [],
+        elsewhere: [elsewhere("Pot 1", true), elsewhere("Pot 3", false)],
+      },
+    }),
+  );
+  expect(screen.getByText("Your items elsewhere (1 of 2 found)")).toBeTruthy();
+  const places = screen.getAllByText(/^Zelda's world: /);
+  expect(places.map((p) => p.textContent)).toEqual([
+    "Zelda's world: Pot 3",
+    "Zelda's world: Pot 1",
+  ]);
+  const found = within(places[1]?.closest("tr") as HTMLElement).getByText(
+    "Item at Pot 1",
+  );
+  expect(found.className).toContain("line-through");
+});

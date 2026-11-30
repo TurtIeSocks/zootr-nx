@@ -4,6 +4,7 @@
 //! memory starts. The choice lives here, so it lasts until the game closes.
 
 use super::songs::{self, OneTap};
+use super::start::Return;
 use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Page};
 
 /// What the UI thread saw of the menu on its last frame.
@@ -116,6 +117,9 @@ pub struct Store {
     songs: OneTap,
     /// The songbook, as the ocarina's input last saw it.
     pub book: songs::Seen,
+    /// Return to Start's press, and when the System page's update last ran.
+    pub start: Return,
+    pub system_ms: u64,
 }
 
 /// What the hook does to the controller this read.
@@ -128,14 +132,16 @@ pub struct Pads {
 }
 
 impl Store {
-    /// Takes the controller's buttons `now`, moves each slot's cycle and
-    /// the one-tap songs on (`ms` is the clock, `None` with that setting
-    /// off), and says what to keep from the game and press for it.
+    /// Takes the controller's buttons `now`, moves each slot's cycle, the
+    /// one-tap songs (`ms` is the clock, `None` with that setting off) and
+    /// Return to Start's press (at `clock`) on, and says what to keep from
+    /// the game and press for it.
     pub fn read(
         &mut self,
         now: Buttons,
         slots: &[Option<MultiSlot>; MAX_SLOTS],
         ms: Option<u64>,
+        clock: u64,
     ) -> Pads {
         self.input.step(now);
         let pressed = self.input.pressed();
@@ -147,9 +153,10 @@ impl Store {
             ms,
         });
         let song = self.songs.step(pressed, book);
+        let start = self.start.step(pressed, self.system_ms, clock);
         Pads {
-            hide: self.input.hide(cycles | song.swallow),
-            press: song.press,
+            hide: self.input.hide(cycles | song.swallow | start.swallow),
+            press: song.press | start.press,
         }
     }
 
@@ -170,7 +177,7 @@ mod tests {
     impl Store {
         /// A read with the one-tap songs off: what's kept from the game.
         fn cycle(&mut self, now: Buttons, slots: &[Option<MultiSlot>; MAX_SLOTS]) -> Buttons {
-            self.read(now, slots, None).hide
+            self.read(now, slots, None, 0).hide
         }
     }
 
@@ -289,16 +296,21 @@ mod tests {
             book: Book::Open(Song::ZeldasLullaby.notes()),
             ms: 0,
         };
-        store.read(Buttons::ZL, &none, Some(0));
-        let tap = store.read(Buttons::ZL | Buttons::A, &none, Some(1));
+        store.read(Buttons::ZL, &none, Some(0), 0);
+        let tap = store.read(Buttons::ZL | Buttons::A, &none, Some(1), 1);
         assert_eq!(tap.hide, Buttons::ZL | Buttons::A);
         // The ocarina's input sees the book shut.
         store.book = Seen {
             book: Book::Shut,
             ms: 2,
         };
-        store.read(Buttons::ZL, &none, Some(2));
-        let first = store.read(Buttons::ZL | Buttons::B, &none, Some(2 + SETTLE_MS));
+        store.read(Buttons::ZL, &none, Some(2), 2);
+        let first = store.read(
+            Buttons::ZL | Buttons::B,
+            &none,
+            Some(2 + SETTLE_MS),
+            2 + SETTLE_MS,
+        );
         assert_eq!(
             first,
             Pads {
@@ -307,13 +319,15 @@ mod tests {
             }
         );
         let after = 2 + SETTLE_MS + 6 * (HOLD_MS + GAP_MS);
-        let done = store.read(Buttons::ZL, &none, Some(after));
+        let done = store.read(Buttons::ZL, &none, Some(after), after);
         assert_eq!(done.hide, Buttons::ZL, "held through the song");
         assert_eq!(
-            store.read(Buttons::NONE, &none, Some(after + 1)).hide,
+            store
+                .read(Buttons::NONE, &none, Some(after + 1), after + 1)
+                .hide,
             Buttons::NONE
         );
-        let fresh_zl = store.read(Buttons::ZL, &none, Some(after + 2));
+        let fresh_zl = store.read(Buttons::ZL, &none, Some(after + 2), after + 2);
         assert_eq!(fresh_zl.hide, Buttons::NONE, "a new ZL is the game's");
     }
 
@@ -327,7 +341,7 @@ mod tests {
             book: Book::Open(Song::ZeldasLullaby.notes()),
             ms: 0,
         };
-        let tap = store.read(Buttons::A, &none, Some(FRESH_MS + 1));
+        let tap = store.read(Buttons::A, &none, Some(FRESH_MS + 1), FRESH_MS + 1);
         assert_eq!(tap, Pads::default(), "A is the game's");
     }
 }

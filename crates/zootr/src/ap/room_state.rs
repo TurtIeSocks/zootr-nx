@@ -1,6 +1,6 @@
 //! What the room knows that Link's game doesn't: checks done there (another
 //! player's `!collect`, our own `!release`), which change no flag in the
-//! game, and the room's hints at our checks.
+//! game, and the room's hints at our checks and at our items elsewhere.
 
 use archipelago_rs as ap;
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,27 @@ pub struct RoomHint {
     pub player: String,
 }
 
+/// A room hint at one of our items in another player's world.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Elsewhere {
+    /// As our game names it.
+    pub item: String,
+    /// The finding player's alias.
+    pub player: String,
+    /// As the finding player's game names it.
+    pub location: String,
+    pub found: bool,
+}
+
+/// The room's hints that matter to us: at our checks, and at our items
+/// in other worlds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoomHints {
+    pub ours: Vec<RoomHint>,
+    pub elsewhere: Vec<Elsewhere>,
+}
+
 /// One entry of the room's `_read_hints_` list, the fields we read.
 #[derive(Deserialize)]
 struct Raw {
@@ -37,17 +58,33 @@ struct Raw {
 /// A hint's status once its item is found.
 const FOUND: u32 = 40;
 
-/// The hints in `list` at our checks: found by slot `me`, not found yet, at
-/// a location `spot` knows. `name` gives a hint's item and its receiver.
+/// The hints in `list` that matter to slot `me`. Ours: found by `me`, not
+/// found yet, at a location `spot` knows. Elsewhere: our items another slot
+/// finds, found or not. `name` gives a hint's item and its receiver,
+/// `place` its finder and location.
 pub fn room_hints(
     list: &Value,
     me: u32,
     spot: impl Fn(i64) -> Option<u64>,
     name: impl Fn(u32, i64) -> (String, String),
-) -> Vec<RoomHint> {
+    place: impl Fn(u32, i64) -> (String, String),
+) -> RoomHints {
     let raw: Vec<Raw> = serde_json::from_value(list.clone()).unwrap_or_default();
-    (raw.into_iter())
-        .filter(|h| h.finding_player == me && !h.found && h.status != FOUND)
+    let found = |h: &Raw| h.found || h.status == FOUND;
+    let elsewhere = (raw.iter())
+        .filter(|h| h.receiving_player == me && h.finding_player != me)
+        .map(|h| {
+            let (player, location) = place(h.finding_player, h.location);
+            Elsewhere {
+                item: name(me, h.item).0,
+                player,
+                location,
+                found: found(h),
+            }
+        })
+        .collect();
+    let ours = (raw.iter())
+        .filter(|h| h.finding_player == me && !found(h))
         .filter_map(|h| {
             let hash = spot(h.location)?;
             let (item, player) = name(h.receiving_player, h.item);
@@ -58,7 +95,8 @@ pub fn room_hints(
             };
             Some(RoomHint { hash, item, player })
         })
-        .collect()
+        .collect();
+    RoomHints { ours, elsewhere }
 }
 
 /// The room's checks and hints for one connection.
@@ -134,7 +172,15 @@ impl Watch {
             let player = to.map_or_else(|| format!("player {player}"), |p| p.alias().to_owned());
             (item, player)
         };
-        let hints = room_hints(list, me.slot(), |id| book.spot(id), name);
+        let place = |player: u32, location: i64| {
+            let from = client.teammate(player);
+            let location = (from.and_then(|p| client.game(p.game())))
+                .and_then(|g| g.location(location))
+                .map_or_else(|| format!("location {location}"), |l| l.name().to_string());
+            let player = from.map_or_else(|| format!("player {player}"), |p| p.alias().to_owned());
+            (player, location)
+        };
+        let hints = room_hints(list, me.slot(), |id| book.spot(id), name, place);
         note(Note::RoomHints(hints));
     }
 }
@@ -164,7 +210,8 @@ mod tests {
         ]);
         let spot = |id: i64| (id < 200).then(|| id as u64 * 10);
         let name = |p: u32, i: i64| (format!("item {i}"), format!("p{p}"));
-        let hints = room_hints(&list, 1, spot, name);
+        let place = |p: u32, l: i64| (format!("p{p}"), format!("pot {l}"));
+        let hints = room_hints(&list, 1, spot, name, place).ours;
         let got: Vec<_> = (hints.iter())
             .map(|h| (h.hash, h.player.as_str(), h.item.as_str()))
             .collect();
@@ -172,8 +219,40 @@ mod tests {
     }
 
     #[test]
+    fn elsewhere_keeps_our_items_another_slot_finds() {
+        let list = json!([
+            hint(2, 1, 100, false), // ours, in Zelda's world
+            hint(3, 1, 101, true),  // ours, found in Saria's
+            hint(1, 1, 102, false), // ours, at our check
+            hint(1, 2, 103, false), // Zelda's, at our check
+            hint(2, 3, 104, false), // neither finds nor gets ours
+        ]);
+        let spot = |id: i64| Some(id as u64);
+        let name = |p: u32, i: i64| (format!("item {i} of p{p}"), format!("p{p}"));
+        let place = |p: u32, l: i64| (format!("p{p}"), format!("pot {l} of p{p}"));
+        let hints = room_hints(&list, 1, spot, name, place);
+        let item = "item 7 of p1".to_string();
+        let elsewhere = |player: &str, location: &str, found| Elsewhere {
+            item: item.clone(),
+            player: player.into(),
+            location: location.into(),
+            found,
+        };
+        assert_eq!(
+            hints.elsewhere,
+            [
+                elsewhere("p2", "pot 100 of p2", false),
+                elsewhere("p3", "pot 101 of p3", true),
+            ]
+        );
+        let ours: Vec<_> = hints.ours.iter().map(|h| h.hash).collect();
+        assert_eq!(ours, [102, 103], "ours stays as before");
+    }
+
+    #[test]
     fn a_list_that_isnt_one_reads_as_no_hints() {
-        let none = room_hints(&Value::Null, 1, |_| Some(1), |_, _| Default::default());
-        assert!(none.is_empty());
+        let nothing = |_, _| Default::default();
+        let none = room_hints(&Value::Null, 1, |_| Some(1), nothing, nothing);
+        assert_eq!(none, RoomHints::default());
     }
 }

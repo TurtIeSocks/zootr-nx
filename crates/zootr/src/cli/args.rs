@@ -548,6 +548,10 @@ pub(super) struct Shuffle {
     /// every check keeps its own item.
     #[arg(long)]
     vanilla: bool,
+    /// A folder of custom files in romfs layout (`model import` writes
+    /// one), written over the seed last.
+    #[arg(long, value_name = "DIR")]
+    overlay: Option<PathBuf>,
     /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
     /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
     /// plus `@start` where two share their maps) or a dungeon's id for its
@@ -852,6 +856,7 @@ impl Shuffle {
             doors: self.door.clone(),
             release: self.release,
             vanilla: self.vanilla,
+            overlay: self.overlay.clone(),
             ..Default::default()
         }
     }
