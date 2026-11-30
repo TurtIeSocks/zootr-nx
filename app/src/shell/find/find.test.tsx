@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { TOPICS } from "@/help/topics";
 import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
 import { Topbar } from "@/shell/page-header";
@@ -77,7 +78,7 @@ test("with nothing typed it lists the recent picks still there", () => {
   find("");
   const recent = within(screen.getByRole("list", { name: "Recent" }));
   expect(recent.getAllByRole("button").map((b) => b.textContent)).toEqual([
-    "Save EditorClose the game first: it writes over its saves as it plays. On Items, click raises, right-click or Backspace lowers. Presets wait for Save.",
+    TOPICS["save-editor"].title + TOPICS["save-editor"].body.join(" "),
   ]);
 });
 
