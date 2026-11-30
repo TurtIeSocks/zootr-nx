@@ -57,8 +57,8 @@ why = "walk, 1 edges"
 [[check]]
 hash = 10970805784153267902
 name = "Vine Courtyard Gold Skulltula"
-needs = "slingshot or bow or longshot"
-why = "11.9 m from its room's floor, in each one's range"
+needs = "longshot"
+why = "11.9 m from its room's floor: its token stays there, in each one's range"
 
 [[flag]]
 hash = 0xaa9dc048
