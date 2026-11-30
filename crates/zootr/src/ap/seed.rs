@@ -19,8 +19,7 @@ use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
     SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SettingDef, Settings,
-    schema,
-    value_word,
+    schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
