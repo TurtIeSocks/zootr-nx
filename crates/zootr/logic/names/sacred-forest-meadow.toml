@@ -37,7 +37,7 @@
 6943274243219023180 = "SFM Near Fairy Grotto Child Grass 2"
 1288408765345426328 = "SFM Near Fairy Grotto Adult Grass 2"
 
-# The grotto by Saria's stump, below the Forest Temple stairs. OoTR's
-# held two scrubs; the remake's holds a Gossip Stone and this chest, with
-# a Business Scrub seed.
-1764383515296652106 = "SFM Storms Grotto Chest" # a released name: the grotto opens to a bomb, not the Song of Storms (#702)
+# The grotto below the Forest Temple stairs, under a cover a bomb breaks.
+# OoTR's held two scrubs; the remake's holds a Gossip Stone and this
+# chest, behind Song of Time blocks.
+1764383515296652106 = "SFM Near FT Grotto Chest"
