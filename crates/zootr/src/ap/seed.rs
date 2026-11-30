@@ -18,8 +18,8 @@ use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
-    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SettingDef, Settings,
-    schema, value_word,
+    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM,
+    SettingDef, Settings, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -176,6 +176,7 @@ fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
     lines.stick_bag |= open.contains(SHUFFLE_STICK_BAG);
     lines.kokiri_wallet |= open.contains(SHUFFLE_KOKIRI_WALLET);
     lines.power_bracelet |= open.contains(SHUFFLE_LIFT);
+    lines.bronze_scale |= open.contains(SHUFFLE_SWIM);
     if open.contains(&value_word(BOMBCHUS, "bag")) {
         lines.bombchus = crate::settings::Bombchus::Bag;
     }

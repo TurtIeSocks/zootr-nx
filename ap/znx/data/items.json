@@ -945,6 +945,11 @@
     "name": "Magic Meter"
   },
   {
+    "class": "filler",
+    "id": 219,
+    "name": "Bronze Scale"
+  },
+  {
     "class": "progression",
     "id": 218,
     "name": "Power Bracelet"
