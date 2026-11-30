@@ -41,6 +41,11 @@ pub(super) fn edges(
         .map(|e| (e.to.as_str(), e.to_start.as_str()))
         .collect();
     for e in exits.iter().chain([&adult_jabu]) {
+        let rule = rule_of(&e.from, &e.to);
+        if let Some(rule) = rule {
+            // Its rule is the data's, even where the exit leads nowhere.
+            ruled.insert((rule.from.as_str(), rule.to.as_str()));
+        }
         // A moved exit leads where the exit it stands in for did, keeping
         // its own rule. While anything shuffles, an exit into a dungeon adds
         // what that dungeon needs inside, which its own door's rule had
@@ -83,8 +88,7 @@ pub(super) fn edges(
             // ever get set, so such an exit is open from the start.
             _ => Need::Always,
         };
-        if let Some(rule) = rule_of(&e.from, &e.to) {
-            ruled.insert((rule.from.as_str(), rule.to.as_str()));
+        if let Some(rule) = rule {
             need = Need::All(vec![need, book.need(&rule.expr, ctx)?]);
         }
         if let Some(inside) = inside {
@@ -433,5 +437,28 @@ pub(super) mod tests {
             (map::HYRULE_FIELD_CHILD, Era::Child),
         );
         assert!(child.is_empty(), "child goes nowhere: {child:?}");
+    }
+
+    /// Rolled overworld layouts build a world in every mix: a rule whose
+    /// exit leads nowhere for an era is still the data's own.
+    #[test]
+    fn rolled_overworld_layouts_build() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let mut rng = crate::rng::Rng::new(1);
+        for (mixed, decoupled) in [(false, false), (true, false), (false, true), (true, true)] {
+            let shuffle = crate::entrances::Shuffle {
+                dungeons: DungeonEntrances::On,
+                overworld: true,
+                mixed,
+                decoupled,
+            };
+            for _ in 0..3 {
+                let rolled = Entrances::roll(&table, shuffle, &[], &mut rng).unwrap();
+                shuffled(&romfs, rolled, &[]);
+            }
+        }
     }
 }
