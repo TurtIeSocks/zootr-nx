@@ -96,6 +96,11 @@ impl Exit {
         Era::BOTH.into_iter().filter_map(|era| self.map(era))
     }
 
+    /// The Banc folder it leads into.
+    pub fn leads_to(&self) -> Option<&str> {
+        self.maps().next().map(super::folder)
+    }
+
     /// The dungeon its front door leads into, if it is one.
     pub fn dungeon_inside(&self) -> Option<usize> {
         match self.kind {

@@ -456,6 +456,7 @@ mod tests {
             vanilla: vanilla.into(),
             dungeon: dungeon.into(),
             dungeon_name: name.into(),
+            ..Default::default()
         };
         vec![
             door("deku-tree", "Deku Tree", "fire-temple", "Fire Temple"),

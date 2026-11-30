@@ -131,6 +131,7 @@ mod tests {
             vanilla: "Deku Tree".into(),
             dungeon: "deku-tree".into(),
             dungeon_name: "Deku Tree".into(),
+            ..Default::default()
         };
         let report = Report {
             entrances: vec![door],

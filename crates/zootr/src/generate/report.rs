@@ -221,8 +221,19 @@ pub struct Report {
     pub key_rings: Vec<String>,
 }
 
-/// A dungeon door and the dungeon behind it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// What kind of way a shuffled [`Door`] is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "kebab-case")]
+pub enum DoorKind {
+    #[default]
+    Dungeon,
+    Overworld,
+}
+
+/// A shuffled door and what's behind it: a dungeon door and its dungeon,
+/// or any other way and the arrival it takes.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Door {
     /// The door, by `--door`'s id: the dungeon behind it in vanilla.
@@ -231,9 +242,14 @@ pub struct Door {
     pub area: String,
     /// The dungeon behind it in vanilla, by name.
     pub vanilla: String,
-    /// The dungeon behind it in this seed: its id, then its name.
+    /// The dungeon behind it in this seed: its id, then its name. For a
+    /// way that isn't a dungeon door, the exit whose arrival it takes, by
+    /// id, and that arrival by name.
     pub dungeon: String,
     pub dungeon_name: String,
+    /// Dungeon for a report from before other kinds shuffled.
+    #[serde(default)]
+    pub kind: DoorKind,
 }
 
 impl Door {
@@ -494,6 +510,7 @@ mod tests {
             vanilla: vanilla.into(),
             dungeon: String::new(),
             dungeon_name: dungeon.into(),
+            ..Default::default()
         };
         let report = Report {
             seed: 7,

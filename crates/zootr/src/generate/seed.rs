@@ -3,11 +3,11 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
 
-use super::{Door, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::{Entrances, Shuffle, Table};
+use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
+use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table};
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -190,7 +190,7 @@ pub fn shuffle(
         playthrough: vec![],
         unprovable,
         start: start(&have, new_game, &names, &started),
-        entrances: entrances(&table, new_game)?,
+        entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
     })
 }
@@ -206,12 +206,14 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
         .collect()
 }
 
-/// Each door the seed shuffles, with the dungeon behind it.
-fn entrances(table: &Table, new_game: &NewGame) -> Result<Vec<Door>> {
+/// Each door the seed shuffles, with what's behind it: each dungeon door
+/// leading into a dungeon, then every other shuffled way. A dungeon's way
+/// out is listed only when it doesn't just lead back to its door.
+fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Door>> {
     let doors = new_game
         .entrances
         .doors(table, new_game.dungeon_entrances)?;
-    Ok(doors
+    let mut out: Vec<Door> = doors
         .into_iter()
         .map(|(door, dungeon)| Door {
             id: door.id.into(),
@@ -219,8 +221,51 @@ fn entrances(table: &Table, new_game: &NewGame) -> Result<Vec<Door>> {
             vanilla: door.label.into(),
             dungeon: dungeon.id.into(),
             dungeon_name: dungeon.label.into(),
+            kind: DoorKind::Dungeon,
         })
-        .collect())
+        .collect();
+    let shuffle = Shuffle::of(new_game);
+    let lone = shuffle.mixed || shuffle.decoupled;
+    // Where an exit lands: the map of its pair, which stands beside its
+    // arrival, and that arrival when the two maps have other ways too.
+    let leads = |e: &Exit| match e.pair.map(|p| table.exit(p)) {
+        Some(pair) if e.id.contains('@') => format!(
+            "{} ({})",
+            names.area(&pair.from),
+            crate::logic::regions::spelled(&pair.name)
+        ),
+        Some(pair) => names.area(&pair.from),
+        None => names.area(e.leads_to().unwrap_or_default()),
+    };
+    for i in shuffle.shuffled(table)? {
+        let exit = table.exit(i);
+        let listed = out.iter().any(|d| match exit.dungeon_inside() {
+            Some(d_in) => d.id == DUNGEONS[d_in].id,
+            None => false,
+        });
+        let kind = match exit.kind {
+            Kind::Overworld => DoorKind::Overworld,
+            Kind::Dungeon(Role::OutOf(_)) if !lone => continue,
+            _ => DoorKind::Dungeon,
+        };
+        if listed {
+            continue;
+        }
+        let target = table.exit(
+            table
+                .index(new_game.entrances.target(&exit.id))
+                .context("a target not in the table")?,
+        );
+        out.push(Door {
+            id: exit.id.clone(),
+            area: names.area(&exit.from),
+            vanilla: leads(exit),
+            dungeon: target.id.clone(),
+            dungeon_name: format!("{} from {}", leads(target), names.area(&target.from)),
+            kind,
+        });
+    }
+    Ok(out)
 }
 
 /// What logic starts Link with, named: `have`'s items, each with where
@@ -491,5 +536,31 @@ mod tests {
             );
             assert_eq!(report.unwrap().entrances.len(), 11, "seed {seed}");
         }
+    }
+
+    /// Overworld entrances shuffle, and the spoiler lists every one: the
+    /// overworld pool's exits, each taking a different arrival.
+    #[test]
+    fn the_spoiler_lists_each_shuffled_overworld_way() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = Scratch::new("overworld");
+        let settings = crate::settings::Settings::from([
+            (settings::OVERWORLD_ENTRANCES.into(), true.into()),
+            ("open-forest".into(), true.into()),
+            ("kakariko-gate".into(), true.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let fixed = crate::shuffle::Fixed::new();
+        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
+        let table = Table::read(&romfs).unwrap();
+        let pool = table.of_kind(Kind::Overworld).count();
+        let ways = &report.entrances;
+        assert_eq!(ways.len(), pool);
+        assert!(ways.iter().all(|d| d.kind == DoorKind::Overworld));
+        let targets: std::collections::BTreeSet<_> = ways.iter().map(|d| &d.dungeon).collect();
+        assert_eq!(targets.len(), pool, "each arrival taken once");
+        assert!(ways.iter().any(|d| d.id != d.dungeon), "something moved");
     }
 }
