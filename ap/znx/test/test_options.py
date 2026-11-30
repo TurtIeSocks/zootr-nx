@@ -1,6 +1,8 @@
 """AP's default tests (every location reachable with everything, the
 goal set, a fill that completes) for each option's other values."""
 
+import json
+import os
 import unittest
 from collections import Counter
 from itertools import product
@@ -8,7 +10,7 @@ from itertools import product
 from BaseClasses import LocationProgressType
 from Options import OptionError
 from .. import dealt, rolled, traded, trapped
-from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD
+from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
 
@@ -25,18 +27,28 @@ for entry in OPTIONS:
         globals()[name] = type(name, (ZnxTestBase,), {"options": {attr(entry["id"]): value}})
 
 # The options that change the checks or the pool together (`ap::JOINT`,
-# which the export writes as each option's `joint` group), every
-# combination of every value: Met Zelda keeps Zelda's Letter ✅ out with NPC
-# Gifts, Freed the membership card's, Cows lose their milk to the bottle
-# cap, and Progressive Items names a line's levels by what the starter bag
-# and Magic Meter options keep.
+# which the export writes as each option's `joint` group): Met Zelda keeps
+# Zelda's Letter ✅ out with NPC Gifts, Freed the membership card's, Cows
+# lose their milk to the bottle cap, and Progressive Items names a line's
+# levels by what the starter bag and Magic Meter options keep.
 JOINT = {}
 for entry in OPTIONS:
     if "joint" in entry:
         JOINT.setdefault(entry["joint"], []).append(entry)
+
+
+def combos(entries: list) -> list:
+    """The combinations of `entries`' values to build a world with: the
+    ones golden's cases hold, which the export cuts to every pair of
+    values, or with ZNX_ALL_COMBOS set (the nightly run) every one."""
+    if os.environ.get("ZNX_ALL_COMBOS"):
+        return list(product(*([ap_value(e["id"], e["default"]), *other_values(e)] for e in entries)))
+    held = {tuple(json.dumps(case["settings"][e["id"]]) for e in entries) for case in golden()}
+    return [tuple(ap_value(e["id"], json.loads(v)) for e, v in zip(entries, c)) for c in sorted(held)]
+
+
 for group, entries in sorted(JOINT.items()):
-    values = [[ap_value(e["id"], e["default"]), *other_values(e)] for e in entries]
-    for combo in product(*values):
+    for combo in combos(entries):
         options = {attr(e["id"]): value for e, value in zip(entries, combo)}
         name = f"Test_joint_{group}_" + "_".join(str(value) for value in combo)
         globals()[name] = type(name, (ZnxTestBase,), {"options": options})

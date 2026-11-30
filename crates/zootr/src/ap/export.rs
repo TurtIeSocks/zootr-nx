@@ -12,7 +12,7 @@ use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, all, any};
-use super::seed::{Dump, Everything, Seed, base, domains, open, values, variants};
+use super::seed::{Dump, Everything, Seed, base, domains, open, paired, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, OPTIONS, SETS, described, ids::Ids, names, offers, rolls};
 use crate::checks::ItemCheck;
@@ -140,22 +140,34 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .collect();
     shrink::merge(&mut world, &lined);
     shrink::share(&mut world);
-    // The golden pairs Progressive Items on with each other case's options
-    // too: the base holds it off, and so would every case but the joint
+    // The golden takes each option alone and each joint group's pairs
+    // (`paired`), not every combination the world was read from.
+    let paired = paired()?;
+    let joint =
+        |v: &Variant| (JOINT.iter()).any(|g| v.overlay.keys().all(|k| g.contains(&k.as_str())));
+    let checked: Vec<Settings> = std::iter::once(base.clone())
+        .chain(
+            (variants.iter())
+                .filter(|v| !joint(v) || paired.contains(&v.overlay))
+                .map(Variant::settings),
+        )
+        .collect();
+    // It pairs Progressive Items on with each other case's options too:
+    // the base holds it off, and so would every case but the joint
     // group's.
     let on = |s: &Settings| {
         let mut on = s.clone();
         on.insert(PROGRESSIVE.into(), true.into());
         on
     };
-    let twins: Vec<Settings> = settings
+    let twins: Vec<Settings> = checked
         .iter()
         .map(&on)
-        .filter(|t| !settings.contains(t))
+        .filter(|t| !checked.contains(t))
         .collect();
     // Each case's rows as its seed is built, so no more than a core's worth
     // of seeds is ever held.
-    let cases: Vec<(usize, &Settings)> = settings.iter().chain(&twins).enumerate().collect();
+    let cases: Vec<(usize, &Settings)> = checked.iter().chain(&twins).enumerate().collect();
     let item_ids = (items.iter())
         .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
         .collect();
