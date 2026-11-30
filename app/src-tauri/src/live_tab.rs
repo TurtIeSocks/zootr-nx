@@ -47,7 +47,10 @@ impl Live {
                     }
                     let _ = LiveEvent(n.clone()).emit(&app);
                 },
-                move |base| attached.state::<Checks>().attached(&attached, base),
+                move |base| {
+                    attached.state::<Checks>().attached(&attached, base);
+                    attached.state::<Items>().attached(&attached, base);
+                },
             ),
             watch: Mutex::default(),
         }

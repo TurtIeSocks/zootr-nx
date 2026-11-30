@@ -1,7 +1,7 @@
 //! The Items tab and its pop out: what Link has, from the last save and the
 //! watcher's rows.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use serde::Serialize;
 use specta::Type;
@@ -11,8 +11,9 @@ use zootr::config::Config;
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
 use zootr::inventory::{self, Cell, Inventory, TrackerOptions};
+use zootr::live::Baseline;
 use zootr::savefile::{self, Change};
-use zootr::tracker;
+use zootr::tracker::{self, Flag};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, game_art, romfs};
@@ -54,21 +55,31 @@ impl Installed {
         let since = history.installed().at;
         let gd = app.state::<Live>().gamedata(config)?;
         let romfs = romfs(config)?;
-        let mut inv = Inventory::new(&gd, &romfs)?;
+        let inv = Inventory::new(&gd, &romfs)?;
         let report = (history.installed().id)
             .map(|id| history.report(id))
             .transpose()?;
         let (spots, start) = report
             .as_ref()
             .map_or((&[][..], &[][..]), |r| (&r.spots[..], &r.start.items[..]));
-        let mut hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
-        if let Some(save) = savefile::newest_since(&config.save_dir()?, since)? {
-            let save = savefile::load(&save)?;
-            inv.load(inventory::in_save(&save));
-            hearts.load(tracker::in_save(&save), inventory::in_save(&save));
+        let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
+        let mut built = Self { since, inv, hearts };
+        match savefile::newest_since(&config.save_dir()?, since)? {
+            Some(save) => {
+                let save = savefile::load(&save)?;
+                built.fill(tracker::in_save(&save), inventory::in_save(&save));
+            }
+            None => _ = built.inv.set_counts(built.hearts.counts()),
         }
-        inv.set_counts(hearts.counts());
-        Ok(Self { since, inv, hearts })
+        Ok(built)
+    }
+
+    /// Takes what Link has from a save or a running game: its flags and
+    /// its one-word values.
+    fn fill(&mut self, flag: impl Fn(Flag) -> bool, value: impl Fn(u32) -> Option<u32>) {
+        self.inv.load(&value);
+        self.hearts.load(flag, &value);
+        self.inv.set_counts(self.hearts.counts());
     }
 
     /// Takes one change the watcher saw. True when the grid changed.
@@ -80,14 +91,24 @@ impl Installed {
 }
 
 impl Items {
-    pub(crate) fn state(&self, app: &AppHandle) -> anyhow::Result<ItemsState> {
-        let config = Config::load()?;
+    /// The grid, built for the installed seed if it isn't yet.
+    fn grid(
+        &self,
+        app: &AppHandle,
+        config: &Config,
+    ) -> anyhow::Result<MutexGuard<'_, Option<Installed>>> {
         let history = History::load()?;
         let since = history.installed().at;
         let mut items = self.0.lock().unwrap();
         if items.as_ref().is_none_or(|held| held.since != since) {
-            *items = Some(Installed::build(app, &config, &history)?);
+            *items = Some(Installed::build(app, config, &history)?);
         }
+        Ok(items)
+    }
+
+    pub(crate) fn state(&self, app: &AppHandle) -> anyhow::Result<ItemsState> {
+        let config = Config::load()?;
+        let items = self.grid(app, &config)?;
         Ok(ItemsState {
             cells: items.as_ref().expect("just built").inv.cells(),
             game_art: game_art(&config),
@@ -98,6 +119,24 @@ impl Items {
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
         let changed = (self.0.lock().unwrap().as_mut()).is_some_and(|held| held.change(change));
         if changed {
+            self.emit(app);
+        }
+    }
+
+    /// Takes what the game holds as a live session attached to it, which
+    /// no change reports: what Link got or spent while nothing watched and
+    /// no autosave since. At the title screen the game holds defaults, so
+    /// the save's grid stays.
+    pub(crate) fn attached(&self, app: &AppHandle, base: &Baseline) {
+        if !base.in_play {
+            return;
+        }
+        let Ok(config) = Config::load() else {
+            return;
+        };
+        if let Ok(mut items) = self.grid(app, &config) {
+            (items.as_mut().expect("just built")).fill(tracker::in_live(base), |h| base.scalar(h));
+            drop(items);
             self.emit(app);
         }
     }
