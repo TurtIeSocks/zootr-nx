@@ -1153,12 +1153,14 @@ export type Rebuild = {
 export type Release = "1.0.0" | "1.1.1";
 
 /**
- *  What a setting needs of another to do anything: toggle `id` on, or with
- *  `not`, choice `id` at any pick but that one.
+ *  What a setting needs of another to do anything: toggle `id` on; with
+ *  `not`, choice `id` at any pick but that one; with `holds`, the starting
+ *  inventory `id` holding that word.
  */
 export type Requires = {
 	id: string,
 	not: string | null,
+	holds: string | null,
 };
 
 /**  A room hint at one of our checks: who the item there is for. */
@@ -1243,10 +1245,11 @@ export type SettingDef = {
 	/**  When the parent is on, this one is too, whatever its own value. */
 	parent: string | null,
 	/**
-	 *  What another setting must be for this one to do anything. While
-	 *  it isn't, the app greys this one out.
+	 *  What other settings must be for this one to do anything, any one
+	 *  of them met, or nothing when empty. While none is, the app greys
+	 *  this one out.
 	 */
-	requires: Requires | null,
+	requires: Requires[],
 	/**  The section of its panel it sits in. */
 	section: string,
 	/**  The line under that section's title: see [`Place::about`]. */

@@ -144,10 +144,10 @@ test("a setting is left out while the toggle it needs is off", () => {
   const reward = def("s1", {
     label: "S1",
     kind: { type: "toggle", default: true },
-    requires: { id: gifts.id, not: null },
+    requires: [{ id: gifts.id, not: null, holds: null }],
   });
   const schema = [gifts, reward];
-  expect(unmet(reward, {}, schema)?.id).toBe(gifts.id);
+  expect(unmet(reward, {}, schema)?.[0]?.id).toBe(gifts.id);
   expect(summary(schema, {})).toBe("Nothing extra");
   expect(unmet(reward, { s0: true }, schema)).toBeUndefined();
   expect(summary(schema, { s0: true })).toBe("S0, S1");
@@ -164,11 +164,41 @@ test("a setting is left out while the choice it needs sits at its pick", () => {
   const keys = def("keys", {
     label: "Keys",
     kind: { type: "toggle", default: true },
-    requires: { id: mode.id, not: "freed" },
+    requires: [{ id: mode.id, not: "freed", holds: null }],
   });
   const schema = [mode, keys];
   expect(unmet(keys, {}, schema)).toBeUndefined();
-  expect(unmet(keys, { mode: "freed" }, schema)?.id).toBe(mode.id);
+  expect(unmet(keys, { mode: "freed" }, schema)?.[0]?.id).toBe(mode.id);
+});
+
+test("a setting with several needs waits only while none is met", () => {
+  const sold = def("sold", { label: "Sold" });
+  const beans = choice(
+    "beans",
+    [opt("vanilla", "Vanilla"), opt("shuffled", "Shuffled")],
+    {
+      label: "Beans",
+    },
+  );
+  const start = def("start", {
+    label: "Start",
+    kind: { type: "inventory", default: {} },
+  });
+  const plant = def("plant", {
+    label: "Plant",
+    kind: { type: "toggle", default: true },
+    requires: [
+      { id: sold.id, not: null, holds: null },
+      { id: beans.id, not: "vanilla", holds: null },
+      { id: start.id, not: null, holds: "magic-beans" },
+    ],
+  });
+  const schema = [sold, beans, start, plant];
+  expect(unmet(plant, {}, schema)).toHaveLength(3);
+  expect(unmet(plant, { sold: true }, schema)).toBeUndefined();
+  expect(unmet(plant, { beans: "shuffled" }, schema)).toBeUndefined();
+  expect(unmet(plant, { start: { "magic-beans": 3 } }, schema)).toBeUndefined();
+  expect(unmet(plant, { start: { "magic-beans": 0 } }, schema)).toHaveLength(3);
 });
 
 test("a choice is summed up only off its default", () => {

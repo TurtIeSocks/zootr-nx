@@ -69,7 +69,7 @@ export const lockedBy = (
 export const useLockedBy = (def: SettingDef) =>
   useConfig((s) => lockedBy(def, s.schema, s.config.settings));
 
-/** The toggle `def` needs on, while it's off, kept up to date. */
+/** What `def` needs, while none of it is so, kept up to date. */
 export const useUnmet = (def: SettingDef) =>
   useConfig((s) => unmet(def, s.config.settings, s.schema));
 
