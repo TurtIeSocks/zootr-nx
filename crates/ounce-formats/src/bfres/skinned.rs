@@ -377,14 +377,10 @@ impl Skinned {
     }
 
     /// A vertex of a shape weighed by two or more bones: its slots in
-    /// order, the rest bone 0's at weight 0.
+    /// order, the rest bone 0's at weight 0. More bones than the shape
+    /// holds keep only the heaviest (see [`heaviest`]).
     fn write_skin(&self, raw: &mut [u8], skin: &[(String, f32)]) -> Result<()> {
-        let slots = self.slots()?;
-        ensure!(
-            skin.len() <= slots,
-            "{} bones weigh it, the shape holds {slots}",
-            skin.len()
-        );
+        let skin = heaviest(skin, self.slots()?);
         let mut ids = skin
             .iter()
             .map(|(b, _)| self.matrix_of(self.bone_named(b)?))
@@ -408,6 +404,24 @@ impl Skinned {
         }
         Ok(())
     }
+}
+
+/// The `slots` heaviest of `skin`, scaled to weigh what all of it did.
+fn heaviest(skin: &[(String, f32)], slots: usize) -> Vec<(String, f32)> {
+    if skin.len() <= slots {
+        return skin.to_vec();
+    }
+    let mut kept = skin.to_vec();
+    kept.sort_by(|a, b| b.1.total_cmp(&a.1));
+    kept.truncate(slots);
+    let (all, left): (f32, f32) = (
+        skin.iter().map(|s| s.1).sum(),
+        kept.iter().map(|s| s.1).sum(),
+    );
+    if left > 0.0 {
+        kept.iter_mut().for_each(|s| s.1 *= all / left);
+    }
+    kept
 }
 
 /// `weights` (0 to 1) as integers out of `max`, each rounded, then the
@@ -437,6 +451,18 @@ mod tests {
         // Stored weights come back as they were.
         let stored = [200.0 / 255.0, 40.0 / 255.0, 15.0 / 255.0];
         assert_eq!(quantize(&stored, 255), vec![200, 40, 15]);
+    }
+
+    #[test]
+    fn a_skin_past_the_slots_keeps_its_heaviest() {
+        let skin: Vec<(String, f32)> = [("a", 0.1), ("b", 0.4), ("c", 0.2), ("d", 0.3)]
+            .map(|(n, w)| (n.to_owned(), w))
+            .to_vec();
+        assert_eq!(heaviest(&skin, 4), skin);
+        let kept = heaviest(&skin, 2);
+        let names: Vec<&str> = kept.iter().map(|s| s.0.as_str()).collect();
+        assert_eq!(names, ["b", "d"]);
+        assert!((kept[0].1 - 0.4 / 0.7).abs() < 1e-6 && (kept[1].1 - 0.3 / 0.7).abs() < 1e-6);
     }
 
     #[test]
