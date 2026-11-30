@@ -151,6 +151,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // After the twins, so each step is a copy of a holder standing until
         // picked, and before the fields, which give each step its stand-in.
         let stepped = parts.steps.place(root)?;
+        let fished = parts.fish.place_in(root)?;
         let grouped = pickups::groups::copy(root, &self.ran)?
             | self
                 .wiring
@@ -199,6 +200,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || paired
             || seated
             || stepped
+            || fished
             || grouped
             || shelved
             || resized
@@ -249,6 +251,7 @@ impl<'p, 'a> Banc<'p, 'a> {
                 || scrubs::SCRUBS.iter().any(|s| s.hash() == *h)
                 || parts.reads.pieces.iter().any(|p| p.hash == *h)
                 || parts.reads.cows.iter().any(|c| c.hash() == *h)
+                || parts.reads.fish.iter().any(|f| f.hash == *h)
                 || *h == goron_pot::HASH
         };
         let found = &self.found;

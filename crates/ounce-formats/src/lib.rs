@@ -46,9 +46,10 @@ mod xlink;
 mod zs;
 
 pub use bfres::{
-    Affine, Attribute, Lod, Shape, Skeleton, Vertex, attribute, attributes, bones, edit_vertices,
-    hide_shape, lods, model_vertices, pack, pointers, positions, replace_mesh, replace_mesh_like,
-    shape_names, shapes_of, skeleton, triangles, unpack, vertices,
+    Affine, AnimParam, Attribute, Lod, Shape, Skeleton, Vertex, attribute, attributes,
+    bone_visibility, bones, edit_vertices, hide_shape, lods, material_anim, model_vertices, pack,
+    pointers, positions, replace_mesh, replace_mesh_like, shape_names, shapes_of, skeleton,
+    triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,
@@ -59,7 +60,7 @@ pub use crc32::crc32;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
 pub use fska::{Base, bases, names as animation_names};
 pub use material::{
-    ModelMaterial, material_param, materials, param, set_material_param, set_param,
+    BASE_COLOR, ModelMaterial, material_param, materials, param, set_material_param, set_param,
 };
 pub use msbt::{Msbt, Part, messages};
 pub use murmur3::murmur3;

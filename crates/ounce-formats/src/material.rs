@@ -20,19 +20,33 @@ const KIND: usize = 0x12;
 /// The type of four floats.
 const FLOAT4: u8 = 0x0f;
 
+/// The first color parameter, by its name's hash: what most shaders draw
+/// as the material's own color (a gem's red, a spirit's glow).
+pub const BASE_COLOR: u64 = 0x68e1_31e7_2bcd_91ad;
+
 /// Where a material points at its name, its textures' names, and the
 /// texture count.
 const NAME: usize = 0x08;
 const TEXTURES: usize = 0x20;
 const TEXTURE_COUNT: usize = 0xa2;
 
-/// One material of a model: its name, the textures it samples, and its
-/// four-float parameters by their names' hashes.
+/// Where a material points at its render settings' values, in its
+/// shader's order. The first of them that is a blend mode says how it's
+/// drawn: `custom` and `translucent` blend it over what's behind it.
+const RENDER: usize = 0x40;
+const RENDER_SCAN: usize = 16;
+const MODES: [&str; 4] = ["opaque", "mask", "custom", "translucent"];
+const BLENDED: [&str; 2] = ["custom", "translucent"];
+
+/// One material of a model: its name, the textures it samples, its
+/// four-float parameters by their names' hashes, and whether it's drawn
+/// blended over what's behind it (a glass, a glow) rather than solid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelMaterial {
     pub name: String,
     pub textures: Vec<String>,
     pub params: Vec<(u64, [f32; 4])>,
+    pub see_through: bool,
 }
 
 /// Every material in a model, in file order.
@@ -61,10 +75,15 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
         .filter(|e| e.kind == FLOAT4)
         .map(|e| Ok((e.hash, floats(data, e.value)?)))
         .collect::<Result<_>>()?;
+    let render = r.ptr(material + RENDER)?;
+    let mode = (0..RENDER_SCAN)
+        .filter_map(|k| name_at(data, render + 8 * k))
+        .find(|v| MODES.iter().any(|m| m.as_bytes() == *v));
     Ok(ModelMaterial {
         name: text(material + NAME)?,
         textures,
         params,
+        see_through: mode.is_some_and(|m| BLENDED.iter().any(|b| b.as_bytes() == m)),
     })
 }
 

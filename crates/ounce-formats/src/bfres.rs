@@ -9,12 +9,14 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::reader::Reader;
 
+mod anim;
 mod codec;
 mod names;
 mod relocate;
 mod shape;
 mod skeleton;
 
+pub use anim::{AnimParam, bone_visibility, material_anim};
 use codec::{half_at, snorm_at, to_half, unorm_at};
 pub use codec::{pack, unpack};
 pub use names::shape_names;
@@ -266,12 +268,27 @@ pub fn attributes(data: &[u8], shape: &str) -> Result<Vec<Attribute>> {
 /// Each vertex's bone, its `_i0` bytes read little-endian, in its
 /// buffer's order: a rigid shape's parts each follow one.
 pub fn bones(data: &[u8], shape: &str) -> Result<Vec<u32>> {
+    Ok(raw_of(data, shape, "_i0")?
+        .into_iter()
+        .map(u32::from_le_bytes)
+        .collect())
+}
+
+/// Each vertex's skin weights, its `_w0` bytes, in its buffer's order: the
+/// share of each bone `_i0` names, out of 255.
+pub fn weights(data: &[u8], shape: &str) -> Result<Vec<[u8; 4]>> {
+    raw_of(data, shape, "_w0")
+}
+
+/// Each vertex's first four bytes of attribute `name`, fewer where the
+/// next attribute starts sooner, the rest 0.
+fn raw_of(data: &[u8], shape: &str, name: &str) -> Result<Vec<[u8; 4]>> {
     let buffer = Buffer::find(data, shape)?;
     let found = attributes(data, shape)?;
     let at = found
         .iter()
-        .position(|a| a.name == "_i0")
-        .with_context(|| format!("{shape}: no _i0"))?;
+        .position(|a| a.name == name)
+        .with_context(|| format!("{shape}: no {name}"))?;
     let start = found[at].offset;
     let end = found
         .get(at + 1)
@@ -279,8 +296,10 @@ pub fn bones(data: &[u8], shape: &str) -> Result<Vec<u32>> {
         .min(start + 4);
     Ok((0..buffer.count)
         .map(|i| {
-            let raw = &data[buffer.start + buffer.stride * i + start..][..end - start];
-            raw.iter().rev().fold(0, |n, &b| n << 8 | u32::from(b))
+            let mut out = [0; 4];
+            let from = buffer.start + buffer.stride * i + start;
+            out[..end - start].copy_from_slice(&data[from..from + end - start]);
+            out
         })
         .collect())
 }

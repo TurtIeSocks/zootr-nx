@@ -170,6 +170,7 @@ Each page under Randomizer in the app's sidebar, with what every setting does. E
 | Progressive items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size. Business scrubs, cows and the three merchants give the level too, and a scrub's offer names it. Minigame prize chests give the level too, as any chest does, and a Red Rupee in place of arrows, seeds, bombs or Bombchus until Link has what fires them. A shop shelf shows the level Link would get, moves up once he buys one elsewhere, and keeps the level it sold. The spoiler calls each strength level Strength |
 | Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40. Until Link has what caps them, a check holding Bombchus gives a Red Rupee, as bombs do before the bag |
 | Quiet Navi | Navi never stops Link to talk on her own. Hints you ask her for still work |
+| Fast fishing | At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in |
 | Gossip stone hints | Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk |
 
 ### Enhancements
@@ -211,6 +212,7 @@ The Save Editor's item grid and two of its Status fields, on a new game. Click a
 | Shopsanity | 1 to 8 slots in each of the eight shops sell a check once, at a random price. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
 | Freestanding heart pieces | The fourteen heart pieces lying out in the world are checks |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. A cow dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them |
+| Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: 18 bass and the loach, child and adult. Landing a fish gives its item once, whether Link keeps it or lets it go, and the pond's size prizes pay out as before. Needs the rod rented, and as adult the lake refilled |
 | Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and the bean seller's first bean are checks. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
 | Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check, and a token for each goes in the pool |
 | Pots | Each pot placed with a drop is a check. A broken pot may come back when the area reloads, and its item with it |

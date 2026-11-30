@@ -22,8 +22,9 @@ the result as a mod.
 
 ## Shuffle more than chests
 
-Songs, NPC gifts, Business Scrubs, shops, cows, Gold Skulltulas, dungeon
-rewards, boss hearts, even pots, crates, rocks and beehives. The rupees and
+Songs, NPC gifts, Business Scrubs, shops, cows, the fishing pond's fish,
+Gold Skulltulas, dungeon rewards, boss hearts, even pots, crates, rocks and
+beehives. The rupees and
 Recovery Hearts lying around, the boulders and silver rocks, and the chests
 that hold ice traps can be checks too. Each dungeon's small keys can come as
 one key ring, shuffled with the boss keys.

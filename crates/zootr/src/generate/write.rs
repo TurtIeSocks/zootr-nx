@@ -28,7 +28,7 @@ use crate::starter_bags;
 use crate::world::Era;
 use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
-    cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, foreign, gamedata,
+    cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, fish, foreign, gamedata,
     gifts, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys, map_copies,
     medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs, sheik_crater, shops,
     spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests, twins,
@@ -39,6 +39,8 @@ use crate::{
 pub(super) struct Reads {
     /// The cows, when they give what's dealt.
     cows: Vec<cows::Cow>,
+    /// The pond's fish, when they give what's dealt.
+    fish: Vec<fish::Fish>,
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
@@ -65,6 +67,10 @@ impl Reads {
         Ok(Self {
             cows: match new_game.cows {
                 true => cows::find(romfs)?,
+                false => Vec::new(),
+            },
+            fish: match new_game.fishsanity {
+                true => fish::find(romfs)?,
                 false => Vec::new(),
             },
             pieces: pickups::dealt(romfs, new_game)?,
@@ -198,6 +204,7 @@ fn deals(
     if new_game.cows {
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;
     }
+    fish::give(romfs, rewrites, &reads.fish, drops, level)?;
     if new_game.fortress_keys.moved() {
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
@@ -269,7 +276,8 @@ pub fn write_mod(
         run.check()?;
         maps.edit(&mut builder, rel, doc?)?;
     }
-    let (actors, spots) = maps.finish(&mut builder)?;
+    let (actors, mut spots) = maps.finish(&mut builder)?;
+    spots.extend(parts.fish.spots.iter().copied());
     // Last, once every holder's spot is known.
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
@@ -278,6 +286,9 @@ pub fn write_mod(
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
+    if new_game.fast_fishing {
+        crate::fishing::write_fast(&mut builder)?;
+    }
     crate::menu_slots::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After ageless items, which add to the same sound users.
@@ -380,6 +391,8 @@ struct Parts<'a> {
     reads: Reads,
     picked: Vec<picked::Holder>,
     steps: pickups::steps::Steps,
+    /// What each fish shows, a step at a time.
+    fish: fish::Display,
     /// Each holder whose step copies stand by their module's own gate, with
     /// the program each waits on (`pickups::nodes::gates`).
     gates: HashMap<u64, Vec<Op>>,
@@ -439,6 +452,7 @@ impl<'a> Parts<'a> {
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
+        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
@@ -456,6 +470,7 @@ impl<'a> Parts<'a> {
             reads,
             picked,
             steps,
+            fish,
             gates,
             seats,
             copies,
@@ -471,6 +486,7 @@ impl<'a> Parts<'a> {
     fn bools(&self, slots: &[shops::Slot], shelves: &shops::Shelves) -> Vec<String> {
         let new_game = self.new_game;
         let mut bools = cows::flags(&self.reads.cows);
+        bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
         if new_game.shop_slots > 0 {
             bools.extend(shops::sold::flags(slots, new_game.shop_slots));
@@ -500,6 +516,7 @@ impl<'a> Parts<'a> {
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
+        exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
         exps.extend(crate::silver::escape::exps(gd)?);
@@ -630,6 +647,8 @@ impl<'a> Parts<'a> {
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
         crate::silver::escape::write(romfs, builder, tables)?;
+        // Last, so a look reads every model the seed makes.
+        self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;
         Ok((fields, look, cursors))
     }

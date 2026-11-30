@@ -314,10 +314,69 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         .map(String::as_str)
         .filter(|sub| !out.join(sub).exists())
         .collect();
-    if missing.is_empty() {
+    let marker = out.join(hashed_marker());
+    if missing.is_empty() && marker.exists() {
         run.detail("cached");
         return Ok(out);
     }
+    if !missing.is_empty() {
+        extract_missing(&nup, romfs, release, &out, &missing, run)?;
+    }
+    if !marker.exists() {
+        run.detail("extracting the files listed by hash");
+        extract_hashed(&nup, romfs, &out)?;
+        fs::write(&marker, [])?;
+    }
+    Ok(out)
+}
+
+/// The folders holding the files [`hashed`] finds.
+const HASHED_UNDER: [&str; 2] = ["Model", "Tex"];
+
+/// The files zootr reads that are listed by their path's
+/// [`crate::known::hash`], not by name: lists too long to keep as known
+/// consts, which would write game names as text.
+fn hashed() -> std::collections::HashSet<u64> {
+    crate::fish::FILES.into_iter().collect()
+}
+
+/// The file marking a cache that holds every file [`hashed`] lists, named
+/// by the list, so a cache from before it changed extracts again.
+fn hashed_marker() -> String {
+    let mut list: Vec<u64> = hashed().into_iter().collect();
+    list.sort_unstable();
+    let text: String = list.iter().map(|h| format!("{h:x},")).collect();
+    format!(".hashed-{:016x}", crate::known::hash(&text))
+}
+
+/// Write each file [`hashed`] lists into `out`, under the name the package
+/// gives it, in one walk of [`HASHED_UNDER`]. A walk cut short leaves no
+/// marker, so the next one writes every file again.
+fn extract_hashed(nup: &Nup, romfs: nup_format::Dir, out: &Path) -> Result<()> {
+    let want = hashed();
+    for under in HASHED_UNDER {
+        let Some(Node::Dir(dir)) = nup.find(romfs, under) else {
+            bail!("the romfs has no {under}");
+        };
+        let keep = |p: &str| want.contains(&crate::known::hash(p));
+        walk(nup, dir, &format!("{under}/"), &keep, &mut |rel, data| {
+            let dest = out.join(&rel);
+            fs::create_dir_all(dest.parent().context("no parent")?)?;
+            Ok(fs::write(&dest, data)?)
+        })?;
+    }
+    Ok(())
+}
+
+/// Extract each of `missing` into `out`, through `<out>.part`.
+fn extract_missing(
+    nup: &Nup,
+    romfs: nup_format::Dir,
+    release: Release,
+    out: &Path,
+    missing: &[&str],
+    run: &Run,
+) -> Result<()> {
     let part = out.with_extension("part");
     if part.exists() {
         fs::remove_dir_all(&part)?;
@@ -344,7 +403,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         fs::rename(part.join(sub), dest)?;
     }
     fs::remove_dir_all(&part)?;
-    Ok(out)
+    Ok(())
 }
 
 /// A cache folder for what's built from the dump at `path`, named so a

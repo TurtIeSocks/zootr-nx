@@ -121,17 +121,17 @@
   },
   {
     "class": "progression",
-    "id": 184,
+    "id": 162,
     "name": "Bottom of the Well Silver Rupee (Basement)"
   },
   {
     "class": "progression",
-    "id": 185,
+    "id": 163,
     "name": "Bottom of the Well Silver Rupee Pouch (Basement)"
   },
   {
     "class": "progression",
-    "id": 162,
+    "id": 164,
     "name": "Bottom of the Well Small Key"
   },
   {
@@ -291,7 +291,7 @@
   },
   {
     "class": "progression",
-    "id": 163,
+    "id": 165,
     "name": "Fire Temple Boss Key"
   },
   {
@@ -301,7 +301,7 @@
   },
   {
     "class": "progression",
-    "id": 164,
+    "id": 166,
     "name": "Fire Temple Key Ring"
   },
   {
@@ -311,7 +311,7 @@
   },
   {
     "class": "progression",
-    "id": 165,
+    "id": 167,
     "name": "Fire Temple Small Key"
   },
   {
@@ -321,7 +321,7 @@
   },
   {
     "class": "progression",
-    "id": 166,
+    "id": 168,
     "name": "Forest Temple Boss Key"
   },
   {
@@ -331,7 +331,7 @@
   },
   {
     "class": "progression",
-    "id": 167,
+    "id": 169,
     "name": "Forest Temple Key Ring"
   },
   {
@@ -341,62 +341,62 @@
   },
   {
     "class": "progression",
-    "id": 168,
+    "id": 170,
     "name": "Forest Temple Small Key"
   },
   {
     "class": "progression",
-    "id": 169,
+    "id": 171,
     "name": "Ganon's Castle Boss Key"
   },
   {
     "class": "progression",
-    "id": 170,
+    "id": 172,
     "name": "Ganon's Castle Key Ring"
   },
   {
     "class": "progression",
-    "id": 186,
+    "id": 173,
     "name": "Ganon's Castle Silver Rupee (Fire Trial Room)"
   },
   {
     "class": "progression",
-    "id": 187,
+    "id": 174,
     "name": "Ganon's Castle Silver Rupee (Forest Trial Fan Room)"
   },
   {
     "class": "progression",
-    "id": 188,
+    "id": 175,
     "name": "Ganon's Castle Silver Rupee (Light Trial Boulder Room)"
   },
   {
     "class": "progression",
-    "id": 189,
+    "id": 176,
     "name": "Ganon's Castle Silver Rupee (Spirit Trial Armos Room)"
   },
   {
     "class": "progression",
-    "id": 190,
+    "id": 177,
     "name": "Ganon's Castle Silver Rupee Pouch (Fire Trial Room)"
   },
   {
     "class": "progression",
-    "id": 191,
+    "id": 178,
     "name": "Ganon's Castle Silver Rupee Pouch (Forest Trial Fan Room)"
   },
   {
     "class": "progression",
-    "id": 192,
+    "id": 179,
     "name": "Ganon's Castle Silver Rupee Pouch (Light Trial Boulder Room)"
   },
   {
     "class": "progression",
-    "id": 193,
+    "id": 180,
     "name": "Ganon's Castle Silver Rupee Pouch (Spirit Trial Armos Room)"
   },
   {
     "class": "progression",
-    "id": 171,
+    "id": 181,
     "name": "Ganon's Castle Small Key"
   },
   {
@@ -406,57 +406,57 @@
   },
   {
     "class": "progression",
-    "id": 172,
+    "id": 182,
     "name": "Gerudo Training Ground Key Ring"
   },
   {
     "class": "filler",
-    "id": 194,
+    "id": 183,
     "name": "Gerudo Training Ground Silver Rupee (Boulder Room Stalfos Door)"
   },
   {
     "class": "filler",
-    "id": 195,
+    "id": 184,
     "name": "Gerudo Training Ground Silver Rupee (Boulder Room Wolfos Door)"
   },
   {
     "class": "progression",
-    "id": 196,
+    "id": 185,
     "name": "Gerudo Training Ground Silver Rupee (Lava Room)"
   },
   {
     "class": "progression",
-    "id": 197,
+    "id": 186,
     "name": "Gerudo Training Ground Silver Rupee (Underwater Room)"
   },
   {
     "class": "filler",
-    "id": 198,
+    "id": 187,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Stalfos Door)"
   },
   {
     "class": "filler",
-    "id": 199,
+    "id": 188,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Wolfos Door)"
   },
   {
     "class": "progression",
-    "id": 200,
+    "id": 189,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Lava Room)"
   },
   {
     "class": "progression",
-    "id": 201,
+    "id": 190,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Underwater Room)"
   },
   {
     "class": "progression",
-    "id": 173,
+    "id": 191,
     "name": "Gerudo Training Ground Small Key"
   },
   {
     "class": "progression",
-    "id": 174,
+    "id": 192,
     "name": "Gerudo's Fortress Key Ring"
   },
   {
@@ -551,22 +551,22 @@
   },
   {
     "class": "progression",
-    "id": 202,
+    "id": 193,
     "name": "Ice Cavern Silver Rupee (Block Puzzle)"
   },
   {
     "class": "progression",
-    "id": 203,
+    "id": 194,
     "name": "Ice Cavern Silver Rupee (Spinning Blade Room)"
   },
   {
     "class": "progression",
-    "id": 204,
+    "id": 195,
     "name": "Ice Cavern Silver Rupee Pouch (Block Puzzle)"
   },
   {
     "class": "progression",
-    "id": 205,
+    "id": 196,
     "name": "Ice Cavern Silver Rupee Pouch (Spinning Blade Room)"
   },
   {
@@ -741,7 +741,7 @@
   },
   {
     "class": "progression",
-    "id": 175,
+    "id": 197,
     "name": "Shadow Temple Boss Key"
   },
   {
@@ -751,7 +751,7 @@
   },
   {
     "class": "progression",
-    "id": 176,
+    "id": 198,
     "name": "Shadow Temple Key Ring"
   },
   {
@@ -761,37 +761,37 @@
   },
   {
     "class": "progression",
-    "id": 206,
+    "id": 199,
     "name": "Shadow Temple Silver Rupee (Falling Spikes Room)"
   },
   {
     "class": "progression",
-    "id": 207,
+    "id": 200,
     "name": "Shadow Temple Silver Rupee (Invisible Spikes)"
   },
   {
     "class": "progression",
-    "id": 208,
+    "id": 201,
     "name": "Shadow Temple Silver Rupee (Spinning Blade Room)"
   },
   {
     "class": "progression",
-    "id": 209,
+    "id": 202,
     "name": "Shadow Temple Silver Rupee Pouch (Falling Spikes Room)"
   },
   {
     "class": "progression",
-    "id": 210,
+    "id": 203,
     "name": "Shadow Temple Silver Rupee Pouch (Invisible Spikes)"
   },
   {
     "class": "progression",
-    "id": 211,
+    "id": 204,
     "name": "Shadow Temple Silver Rupee Pouch (Spinning Blade Room)"
   },
   {
     "class": "progression",
-    "id": 177,
+    "id": 205,
     "name": "Shadow Temple Small Key"
   },
   {
@@ -826,7 +826,7 @@
   },
   {
     "class": "progression",
-    "id": 178,
+    "id": 206,
     "name": "Spirit Temple Boss Key"
   },
   {
@@ -836,7 +836,7 @@
   },
   {
     "class": "progression",
-    "id": 179,
+    "id": 207,
     "name": "Spirit Temple Key Ring"
   },
   {
@@ -846,37 +846,37 @@
   },
   {
     "class": "progression",
-    "id": 212,
+    "id": 208,
     "name": "Spirit Temple Silver Rupee (Boulder Room)"
   },
   {
     "class": "filler",
-    "id": 213,
+    "id": 209,
     "name": "Spirit Temple Silver Rupee (Silver Rupee Hall)"
   },
   {
     "class": "progression",
-    "id": 214,
+    "id": 210,
     "name": "Spirit Temple Silver Rupee (Sun Block Room)"
   },
   {
     "class": "progression",
-    "id": 215,
+    "id": 211,
     "name": "Spirit Temple Silver Rupee Pouch (Boulder Room)"
   },
   {
     "class": "filler",
-    "id": 216,
+    "id": 212,
     "name": "Spirit Temple Silver Rupee Pouch (Silver Rupee Hall)"
   },
   {
     "class": "progression",
-    "id": 217,
+    "id": 213,
     "name": "Spirit Temple Silver Rupee Pouch (Sun Block Room)"
   },
   {
     "class": "progression",
-    "id": 180,
+    "id": 214,
     "name": "Spirit Temple Small Key"
   },
   {
@@ -896,7 +896,7 @@
   },
   {
     "class": "progression",
-    "id": 181,
+    "id": 215,
     "name": "Water Temple Boss Key"
   },
   {
@@ -906,7 +906,7 @@
   },
   {
     "class": "progression",
-    "id": 182,
+    "id": 216,
     "name": "Water Temple Key Ring"
   },
   {
@@ -916,7 +916,7 @@
   },
   {
     "class": "progression",
-    "id": 183,
+    "id": 217,
     "name": "Water Temple Small Key"
   },
   {

@@ -22,6 +22,7 @@ mod gamedata;
 mod heights;
 mod hurts;
 mod logic;
+mod looks;
 mod map;
 mod names;
 mod navmesh;
@@ -154,6 +155,10 @@ pub enum Probe {
     /// fills from a box or the origin, and models posed by the root alone,
     /// go to stderr.
     Heights,
+    /// Every file a fish's look reads (fishsanity): each pool item's
+    /// model, the archives its variations play from and the maps it
+    /// samples. The source of `fish/files.rs`.
+    Looks,
     /// Each shop slot as a seed stocks it, from the heights table: where
     /// its goods reach down to and the gap up to the shelf above. `--try`
     /// adds what an item would do there: the pose it plays, its rise and
@@ -688,6 +693,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Poses { path } => poses::poses(romfs, game, &path),
         Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs, game),
+        Probe::Looks => looks::looks(romfs, game),
         Probe::Shelves { try_items, shop } => {
             heights::shelves(romfs, game, &try_items, shop.as_deref())
         }

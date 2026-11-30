@@ -1,0 +1,277 @@
+//! What each fish shows (fishsanity spec, Display 1b): a fish clone per
+//! item, drawing it ([`super::look`]), placed where the fish swims.
+//!
+//! A fish dealt a line's level or ammo shows what Link would get, as a pot
+//! does ([`crate::pickups::steps`]): a placement per step, each standing
+//! while its step is the one. Every one stands only until the fish gives
+//! its item, and a plain fish, one more copy, stands from then on. The
+//! gates are lazy, so a fish already swimming swaps once Link levels up.
+//! Every placement is a spot of the fish's, so the hook names the fish
+//! whichever is landed.
+
+use std::collections::HashMap;
+
+use anyhow::{Context, Result};
+use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs};
+use zootr_hook::Spot;
+
+use super::look::{self, Host, Shown};
+use super::{Fish, VANILLA};
+use crate::checks::{Drop, GYAML, actors_mut, hash_of};
+use crate::gamedata::Op;
+use crate::gifts;
+use crate::progressive::Lines;
+use crate::settings::NewGame;
+use crate::shows::{self, and, by_name, copy_hash, not};
+use crate::standins::{Tables, write_clone};
+
+/// One fish clone: the fish it's like, its look's model, and what it draws.
+struct Clone {
+    host: &'static Host,
+    actor: String,
+    model: String,
+    shown: Shown,
+}
+
+/// Every fish's placements: each copy, what each is drawn as, and the
+/// BoolExp each stands by.
+#[derive(Default)]
+pub struct Display {
+    /// Each placement past a fish's own, by the placement it copies.
+    copies: Vec<(u64, u64)>,
+    /// The actor each placement is drawn as, by its hash: a clone, or the
+    /// plain fish.
+    gyamls: HashMap<u64, String>,
+    /// Each placement's BoolExp, by its hash.
+    gates: HashMap<u64, String>,
+    /// Each placement's BoolExp and its program.
+    pub exps: Vec<(String, Vec<Op>)>,
+    pub spots: Vec<Spot>,
+    clones: Vec<Clone>,
+}
+
+/// The BoolExp a fish's placement stands by.
+pub(crate) fn gate(placement: u64) -> String {
+    format!("Rando_Fish_Shows_{placement}")
+}
+
+impl Display {
+    /// Each of `fish` placed a step at a time, as `drops` deals them.
+    pub fn new(
+        romfs: &Romfs,
+        fish: &[Fish],
+        drops: &HashMap<u64, Drop>,
+        new_game: &NewGame,
+    ) -> Result<Self> {
+        let mut display = Self::default();
+        for f in fish {
+            let host = host_of(f);
+            let item = gifts::item_at(drops, f.hash, VANILLA);
+            let got = by_name(&f.got(), Op::Bool);
+            let steps =
+                shows::steps(item, Lines::of(new_game)).unwrap_or_else(|| vec![(item, Vec::new())]);
+            let plain = steps.len();
+            for (k, (shows, program)) in steps.into_iter().enumerate() {
+                let program = match program.is_empty() {
+                    true => not(got.clone()),
+                    false => and(program, not(got.clone())),
+                };
+                let shown = Shown::of_item(romfs, shows, new_game)?;
+                let actor = display.clone_of(host, shown)?;
+                display.place(f, k, actor, program);
+            }
+            display.place(f, plain, host.actor.get().to_owned(), got);
+        }
+        Ok(display)
+    }
+
+    /// The clone of `host` drawing `shown`, made the first time it's asked.
+    fn clone_of(&mut self, host: &'static Host, shown: Shown) -> Result<String> {
+        if let Some(c) =
+            (self.clones.iter()).find(|c| std::ptr::eq(c.host, host) && c.shown == shown)
+        {
+            return Ok(c.actor.clone());
+        }
+        let n = self
+            .clones
+            .iter()
+            .filter(|c| std::ptr::eq(c.host, host))
+            .count()
+            + 1;
+        let actor = format!("{}_Rando{n:03}", host.actor.get());
+        let model = host.look_name(n)?;
+        self.clones.push(Clone {
+            host,
+            actor: actor.clone(),
+            model,
+            shown,
+        });
+        Ok(actor)
+    }
+
+    /// Fish `f`'s placement `k`, drawn as `actor`, standing by `program`.
+    fn place(&mut self, f: &Fish, k: usize, actor: String, program: Vec<Op>) {
+        let hash = copy_hash(f.hash, k);
+        if k > 0 {
+            self.copies.push((f.hash, hash));
+        }
+        self.gyamls.insert(hash, actor);
+        self.gates.insert(hash, gate(hash));
+        self.exps.push((gate(hash), program));
+        self.spots.push(Spot {
+            placed: hash,
+            ..f.spot()
+        });
+    }
+
+    /// Copy in each fish's placements past its own, draw each as its
+    /// actor, and gate each on its BoolExp. Whether `root`, a map's doc,
+    /// changed.
+    pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
+        let copied = shows::copy_in(root, &self.copies)?;
+        let mut drawn = false;
+        for actor in actors_mut(root)? {
+            if let Some(gyaml) = hash_of(actor).and_then(|h| self.gyamls.get(&h)) {
+                actor
+                    .as_mut_map()?
+                    .insert(GYAML.into(), Byml::String(gyaml.as_str().into()));
+                drawn = true;
+            }
+        }
+        Ok(shows::gate(root, &self.gates)? || copied || drawn)
+    }
+
+    /// Each clone's files: its look, read as the mod has it so far (a key
+    /// copy's model is the seed's), and the fish's pack pointed at it, in
+    /// the fish's own model project.
+    /// Run once every model a look may draw is written.
+    pub fn write(
+        &self,
+        romfs: &Romfs,
+        builder: &mut ModBuilder,
+        tables: &mut Tables,
+    ) -> Result<()> {
+        for c in &self.clones {
+            let host = c.host.actor.get();
+            let files = {
+                let read = |p: &str| builder.read(p);
+                c.host.build(&read, &c.shown, &c.model)
+            };
+            let files = files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
+            for (path, bytes, like) in files {
+                builder.add(&path, &bytes, &like)?;
+            }
+            let template = ActorPack::load(romfs, host)?;
+            let files = crate::copies::pointed_at(&template, &c.actor, host, &c.model)?;
+            write_clone(builder, &template, &c.actor, files)?;
+            tables.copy(&c.actor, host)?;
+            tables.point_at(&c.actor, host, &c.model)?;
+        }
+        Ok(())
+    }
+}
+
+fn host_of(f: &Fish) -> &'static Host {
+    match f.actor == **super::LOACH {
+        true => &look::LOACH,
+        false => &look::BASS,
+    }
+}
+
+/// The Bool the hook sets as fish `f` is landed, whichever of its
+/// placements was.
+#[cfg(test)]
+fn landed_flag(f: &Fish) -> u32 {
+    ounce_formats::murmur3(f.landed().as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use ounce_formats::murmur3;
+
+    use super::*;
+    use crate::checks::{self, load_banc};
+    use crate::game::dev_dump;
+    use crate::known::{actor, item};
+    use crate::world::presence_of;
+
+    fn exp(d: &Display, hash: u64) -> &[Op] {
+        let e = d.exps.iter().find(|(n, _)| *n == gate(hash));
+        &e.unwrap_or_else(|| panic!("no BoolExp for {hash}")).1
+    }
+
+    #[test]
+    fn a_fish_dealt_the_hookshot_swims_a_step_at_a_time_then_plain() {
+        let Some(romfs) = dev_dump() else { return };
+        let fish = super::super::find(&romfs).unwrap();
+        let bass = fish
+            .iter()
+            .find(|f| f.actor == **actor::ANIMAL_FISH_BASS)
+            .unwrap();
+        let loach = fish
+            .iter()
+            .find(|f| f.actor == **actor::ANIMAL_FISH_LOACH)
+            .unwrap();
+        let drops = HashMap::from([
+            (bass.hash, Drop::from(item::HOOKSHOT.get().to_string())),
+            (loach.hash, Drop::from(item::HOOKSHOT.get().to_string())),
+        ]);
+        let new_game = NewGame {
+            progressive: true,
+            ..Default::default()
+        };
+        let d = Display::new(&romfs, &[bass.clone(), loach.clone()], &drops, &new_game).unwrap();
+        let (hookshot, longshot, plain) =
+            (bass.hash, copy_hash(bass.hash, 1), copy_hash(bass.hash, 2));
+        // Two looks a host: the Hookshot, the Longshot.
+        assert_eq!(d.clones.len(), 4);
+        let drawn = |h: u64| d.gyamls[&h].clone();
+        assert!(drawn(hookshot).starts_with(&format!("{}_Rando", actor::ANIMAL_FISH_BASS.get())));
+        assert_ne!(drawn(hookshot), drawn(longshot));
+        assert_eq!(drawn(plain), actor::ANIMAL_FISH_BASS.get());
+        assert_eq!(
+            drawn(copy_hash(loach.hash, 2)),
+            actor::ANIMAL_FISH_LOACH.get()
+        );
+        // Each step stands while it's the one and the fish hasn't given;
+        // the plain fish once it has.
+        let got = Op::Bool(murmur3(bass.got().as_bytes()));
+        let steps = shows::steps(item::HOOKSHOT, Lines::of(&new_game)).unwrap();
+        for (k, h) in [hookshot, longshot].into_iter().enumerate() {
+            let want = and(steps[k].1.clone(), not(vec![got]));
+            assert_eq!(exp(&d, h), want.as_slice(), "step {k}");
+        }
+        assert_eq!(exp(&d, plain), [got]);
+        // The hook names the fish whichever placement is landed.
+        let spots: Vec<&Spot> = d
+            .spots
+            .iter()
+            .filter(|s| s.flag == landed_flag(bass))
+            .collect();
+        let placed: Vec<u64> = spots.iter().map(|s| s.placed).collect();
+        assert_eq!(placed, [hookshot, longshot, plain]);
+        // Placed in the pond's file.
+        let mut doc = load_banc(&romfs, &bass.file).unwrap();
+        assert!(d.place_in(&mut doc.root).unwrap());
+        let actors = checks::actors(&doc.root).unwrap();
+        for h in [hookshot, longshot, plain] {
+            let a = actors.iter().find(|a| hash_of(a) == Some(h)).unwrap();
+            assert_eq!(checks::str_field(a, GYAML), Some(drawn(h).as_str()));
+            assert_eq!(presence_of(a).unwrap().flag, gate(h));
+        }
+    }
+
+    #[test]
+    fn a_fish_dealt_a_rupee_draws_it_until_it_gives() {
+        let Some(romfs) = dev_dump() else { return };
+        let fish = super::super::find(&romfs).unwrap();
+        let d = Display::new(&romfs, &fish, &HashMap::new(), &NewGame::default()).unwrap();
+        // Every bass shares one clone, as does the loach: the Blue Rupee.
+        assert_eq!(d.clones.len(), 2);
+        assert_eq!(d.spots.len(), 2 * fish.len());
+        assert_eq!(d.copies.len(), fish.len());
+        let f = &fish[0];
+        let got = Op::Bool(murmur3(f.got().as_bytes()));
+        assert_eq!(exp(&d, f.hash), [got, Op::Not]);
+    }
+}

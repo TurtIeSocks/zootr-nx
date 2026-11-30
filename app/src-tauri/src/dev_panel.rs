@@ -163,19 +163,22 @@ pub(crate) struct DevNear {
 pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
     blocking(move || {
         let dev = dev_game()?;
-        let near = dev.nearby()?.0;
+        let near = dev.nearby(false)?.0;
         let placed = warp::actors_in(&romfs(&Config::load()?)?, &dev.state()?.map)?;
         let labels: BTreeMap<u64, String> = (placed.into_iter())
             .filter_map(|p| Some((p.hash?, p.label?)))
             .collect();
         Ok(near
             .into_iter()
-            .map(|n| DevNear {
-                hash: n.hash.to_string(),
-                label: labels.get(&n.hash).cloned(),
-                actor: n.name,
-                distance: n.distance,
-                hidden: n.hidden,
+            .filter_map(|n| {
+                let hash = n.hash?;
+                Some(DevNear {
+                    hash: hash.to_string(),
+                    label: labels.get(&hash).cloned(),
+                    actor: n.name,
+                    distance: n.distance,
+                    hidden: n.hidden,
+                })
             })
             .collect())
     })

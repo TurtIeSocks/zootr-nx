@@ -4,6 +4,8 @@ use super::Name;
 
 pub const ANIMAL_COW: &Name = &n!(0xc3b206063bdfa9e5);
 pub const ANIMAL_COW_GIVE_MILK: &Name = &n!(0x5ffda599998b4658);
+pub const ANIMAL_FISH_BASS: &Name = &n!(0x85aad5522915f582);
+pub const ANIMAL_FISH_LOACH: &Name = &n!(0xe711f6c53f678a04);
 pub const AREA: &Name = &n!(0x06fd2f8b555158a4);
 pub const ARMOR_ADULT_GAUNTLET_GOLD: &Name = &n!(0xb5ed853633ab5995);
 pub const ARMOR_ADULT_GAUNTLET_SILVER: &Name = &n!(0xcd0d8ebfdf7e865e);
@@ -326,6 +328,7 @@ pub const T_BOX_RUPEE_RED: &Name = &n!(0x9d47bc8ef1722b46);
 pub const T_BOX_SHIELD_DEKU: &Name = &n!(0xe646c5f2b8e40cce);
 pub const T_BOX_SHIELD_HYLIAN: &Name = &n!(0x7ff664e9a6674cd6);
 pub const WEAPON_DEKU_STICK: &Name = &n!(0x749a344aba405e07);
+pub const WEAPON_LURE: &Name = &n!(0x1f8f366b075f00a0);
 pub const WEAPON_RANGE_BOW: &Name = &n!(0xd9a22d17e30068fc);
 pub const WEAPON_RANGE_HOOKSHOT: &Name = &n!(0x6042582236acf847);
 pub const WEAPON_RANGE_LONGSHOT: &Name = &n!(0xc6a9c5a3408dd54e);

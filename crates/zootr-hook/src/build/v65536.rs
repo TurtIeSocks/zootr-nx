@@ -57,6 +57,7 @@ pub const V65536: Build = Build {
         request_pause: 0xd4_f700,
         release_pause: 0xd5_d480,
         place_effect: 0x36d_bfd0,
+        fish_size: 0x2cb_72d0,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -81,6 +82,7 @@ pub const V65536: Build = Build {
         gear_create5: 0x2da_e8d4,
         pickup_count: 0x2f_125c,
         shop_select: 0x283_8400,
+        fish_size: 0x2f4_be64,
     },
     branches: Branches {
         gate: 0x178_fcbc,
@@ -121,6 +123,8 @@ pub const V65536: Build = Build {
         cave_end: 0x17a_fbe0,
         far: 0x17b_03c0,
         far_end: 0x17b_2d1c,
+        far2: 0x17b_3068,
+        far2_end: 0x17b_4124,
         table: 0x47e_8258,
         table_end: 0x47e_9000,
         bss_end: 0x4e2_a070,

@@ -16,9 +16,7 @@ use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, Params, Romfs, Val
 
 use super::{Cow, FLOW, PLAIN, event_of, item};
 use crate::checks::Drop;
-use crate::flows::{
-    self, ACTOR, GAME_DATA, IS_BOOL, Model, Rewrites, SET_BOOL, running, set, string, switch,
-};
+use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
 use crate::known::{Name, field, flag, flow};
@@ -40,25 +38,6 @@ pub(super) const MILK: [&Name; 2] = [flag::COW_GIVE_MILK, flow::COW_GIVE_MILK_GE
 const COW: &str = "Cow";
 const FLOW_FILE: &Name = field::FLOWCHART_FILE_NAME;
 const ENTRY: &Name = field::ENTRY_POINT_NAME;
-
-/// The GameData events the gate copies from the cow flow.
-struct Models {
-    is_bool: Model,
-    set_bool: Model,
-}
-
-impl Models {
-    fn load(flow: &Flowchart) -> Result<Self> {
-        let asks = switch(flow, IS_BOOL).with_context(|| format!("{FLOW} asks no Bool"))?;
-        let sets = *running(flow, SET_BOOL)
-            .first()
-            .with_context(|| format!("{FLOW} sets no Bool"))?;
-        Ok(Self {
-            is_bool: flows::model(flow, IS_BOOL, asks)?,
-            set_bool: flows::model(flow, SET_BOOL, sets)?,
-        })
-    }
-}
 
 /// The flow and the entry an `EventSetting` row runs.
 pub(super) fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
@@ -140,10 +119,9 @@ pub fn give(
 /// After each right melody, ask the Bool the caller passed: set, the milk
 /// as before. Else set it, then grant the item the caller passed.
 fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
-    let models = Models::load(flow)?;
+    let bools = flows::Bools::load(flow)?;
     let asks = melodies(flow);
     ensure!(!asks.is_empty(), "{FLOW} never asks the melody");
-    let flag = || Value::Argument(ARG_FLAG.into());
     for at in asks {
         let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
             unreachable!("melodies finds switches");
@@ -151,26 +129,7 @@ fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
         let right = cases.iter().find(|&&(case, _)| case == 0);
         let (_, right) = *right.with_context(|| format!("{FLOW} event {at} has no right side"))?;
         let grant = inline.push(flow, Value::Argument(ARG_ITEM.into()), None)?;
-        let mut params = models.set_bool.params.clone();
-        set(&mut params, GAME_DATA, flag())?;
-        set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-        let (actor, action) = flow.action(&models.set_bool.actor, models.set_bool.name);
-        let mark = flow.push(EventKind::Action {
-            next: Some(grant),
-            actor,
-            action,
-            params,
-        });
-        let mut params = models.is_bool.params.clone();
-        set(&mut params, GAME_DATA, flag())?;
-        let (actor, query) = flow.query(&models.is_bool.actor, models.is_bool.name);
-        // Case 0 is true.
-        let head = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, right), (1, mark)],
-        });
+        let head = bools.once(flow, Value::Argument(ARG_FLAG.into()), right, grant)?;
         let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
             unreachable!("melodies finds switches");
         };

@@ -128,6 +128,7 @@ impl Tracker {
                 return s.sold(&spot.item).map(named);
             }
             let name = (cows::flag_at(spot.hash))
+                .or_else(|| crate::fish::flag_at(&spot.holder, spot.hash))
                 .or_else(|| goron_pot::flag_at(spot.hash))
                 .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &spot.item))
                 .or_else(|| picked::flag_at(spot))

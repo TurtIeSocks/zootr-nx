@@ -143,6 +143,7 @@ rows! {
         request_pause: Code,
         release_pause: Code,
         place_effect: Code,
+        fish_size: Code,
     }
     calls: Calls {
         content1: Code,
@@ -167,6 +168,7 @@ rows! {
         gear_create5: Code,
         pickup_count: Code,
         shop_select: Code,
+        fish_size: Code,
     }
     branches: Branches {
         gate: Code,
@@ -207,6 +209,8 @@ rows! {
         cave_end: End,
         far: Code,
         far_end: Code,
+        far2: Code,
+        far2_end: Code,
         table: Header(Rule::RodataEnd),
         table_end: Header(Rule::DataStart),
         bss_end: Header(Rule::BssEnd),

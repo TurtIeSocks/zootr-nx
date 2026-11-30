@@ -50,13 +50,15 @@ pub const SELECT_DROPS: u32 = 112;
 pub const PICKUP_COUNT: u32 = 116;
 /// The shop shelf's placing of its cursor on the goods just selected.
 pub const SHOP_SELECT: u32 = 120;
+/// The catch's size read, which hands over the landed fish.
+pub const FISH_SIZE: u32 = 124;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 31] = [
+    const ENTRIES: [(&str, u32); 32] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -88,6 +90,7 @@ mod tests {
         ("select_drops_entry", SELECT_DROPS),
         ("pickup_count", PICKUP_COUNT),
         ("shop_select", SHOP_SELECT),
+        ("fish_size", FISH_SIZE),
     ];
 
     #[test]

@@ -191,6 +191,19 @@ pub(super) enum DevCommand {
         #[arg(allow_hyphen_values = true)]
         target: String,
     },
+    /// Land a pond fish by its placement hash (fishsanity): cast from the
+    /// shore nearest it, let it bite, strike and reel, renting the rod
+    /// first if Link has none. Says `landed` and which fish (whichever
+    /// bit), or gives up: `no fish`, `no bite`, `escaped`, `event`.
+    Fish {
+        hash: u64,
+        /// How long to keep casting, in seconds.
+        #[arg(long, default_value_t = 600)]
+        budget: u64,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Walk to where a placed actor of the current map is used from, face
     /// it, then press A, or for a door walk through. Says `event`,
     /// `entered` or `nothing`, and where a frame of the game was saved.
@@ -238,6 +251,10 @@ pub(super) enum DevCommand {
         /// How many to list.
         #[arg(long, default_value_t = 30)]
         limit: usize,
+        /// Also the actors no placement made (a lure, an effect), with no
+        /// hash.
+        #[arg(long)]
+        unplaced: bool,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,

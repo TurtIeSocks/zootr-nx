@@ -103,7 +103,7 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
 }
 
 /// Whether `item` asks on `check`, which a gift can't answer unless it
-/// asks the pouch first. Nothing asks of an NPC gift, a scrub or a cow:
+/// asks the pouch first. Nothing asks of an NPC gift, a scrub, a cow or a fish:
 /// each puts the pouch questions in front of its grant (`gifts::levels`).
 /// A prize chest is a chest to the hook, which gives a line's level there
 /// and swaps a Red Rupee copy for ammo (`ammo::line`). A shop slot shows
@@ -115,6 +115,7 @@ pub(crate) fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool 
     let picks = gifts::of(check).is_some()
         || scrubs::of(check).is_some()
         || cows::is_cow(check)
+        || crate::fish::is_fish(check)
         || shops::is_shop(check)
         || gifts::is_prize(check)
         || pickups::is_pickup(check)

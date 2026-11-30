@@ -5,6 +5,7 @@
 mod catalog;
 mod files;
 pub(crate) use files::LAYOUT_ARCHIVES;
+pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;
 pub mod paint;

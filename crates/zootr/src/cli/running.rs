@@ -316,6 +316,23 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let word = if faced { "facing" } else { "not facing" };
             format!("{word} {target}, {off:.1} m off")
         }
+        DevCommand::Fish { hash, budget, json } => {
+            let budget = std::time::Duration::from_secs(budget);
+            // A run can outlast the queue's lease: renew it, and stop once a
+            // renewal is refused.
+            let stop = crate::turn::kept(crate::turn::session(), RENEW);
+            let lost = || crate::turn::lost(&stop);
+            let fished = crate::nav::fish::fish(
+                &game,
+                &mut input()?,
+                romfs,
+                game_path,
+                hash,
+                budget,
+                &lost,
+            )?;
+            said(&fished, json)?
+        }
         DevCommand::Use { hash, json } => said(
             &act::used(&game, &mut input()?, romfs, game_path, hash)?,
             json,
@@ -366,8 +383,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             Some(t) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
             None => said(&game.foes(within)?, json)?,
         },
-        DevCommand::Nearby { grep, limit, json } => {
-            let mut near = game.nearby()?;
+        DevCommand::Nearby {
+            grep,
+            limit,
+            unplaced,
+            json,
+        } => {
+            let mut near = game.nearby(unplaced)?;
             if let Some(text) = grep {
                 near.0.retain(|n| n.name.contains(&text));
             }

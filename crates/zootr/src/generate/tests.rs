@@ -273,6 +273,58 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
 }
 
 #[test]
+fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = Scratch::new("fish-gen");
+    let flow = crate::flows::rel(flow::MINI_GAME_FISHING);
+    let fish = |r: &Report| {
+        (r.spots.iter())
+            .filter(|s| crate::fish::is_holder(&s.holder))
+            .count()
+    };
+    let count = |dir: &Path, kind: &str| {
+        let data = crate::game::read_built(&romfs, dir, gamedata::PATH);
+        let doc = BymlDoc::parse(&data).unwrap();
+        let root = doc.root.as_map().unwrap();
+        root["Data"].as_map().unwrap()[kind]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    let seed = |name: &str, fishsanity: bool| {
+        let new_game = NewGame {
+            fishsanity,
+            ..Default::default()
+        };
+        let out = dir.join(name);
+        let report = shuffle(&romfs, &out, 7, &Fixed::new(), &new_game, &Run::silent());
+        (out, report.unwrap())
+    };
+    let (on, on_report) = seed("on", true);
+    assert_eq!(fish(&on_report), 38);
+    assert!(on.join("romfs").join(&flow).is_file());
+    let (off, report) = seed("off", false);
+    assert_eq!(fish(&report), 0);
+    assert!(!off.join("romfs").join(&flow).is_file());
+    // Two Bools a fish, and a spot of four words for each of its
+    // placements: one a step it shows (`fish::Display`), then the plain
+    // fish.
+    assert_eq!(count(&on, "Bool"), count(&off, "Bool") + 76);
+    let lines = crate::progressive::Lines::of(&NewGame::default());
+    let placements: usize = (on_report.spots.iter())
+        .filter(|s| crate::fish::is_holder(&s.holder))
+        .map(|s| crate::shows::steps(&s.item, lines).map_or(1, |steps| steps.len()) + 1)
+        .sum();
+    let words = zootr_hook::Spot::WORDS as usize;
+    assert_eq!(
+        count(&on, "UInt64"),
+        count(&off, "UInt64") + placements * words
+    );
+}
+
+#[test]
 fn shop_slots_are_checks_with_shopsanity_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;

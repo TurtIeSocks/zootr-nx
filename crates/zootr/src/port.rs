@@ -190,6 +190,7 @@ pub fn base_source(b: &Build) -> String {
 pub struct Needs {
     pub cave: u32,
     pub far: u32,
+    pub far2: u32,
     pub table: u32,
 }
 
@@ -409,6 +410,7 @@ fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
     let rooms = [
         ("cave", "cave_end", needs.cave, true),
         ("far", "far_end", needs.far, true),
+        ("far2", "far2_end", needs.far2, true),
         ("table", "table_end", needs.table, false),
     ];
     (rooms.into_iter())
