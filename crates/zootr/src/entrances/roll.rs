@@ -3,6 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod place;
+
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{DUNGEONS, Dungeon, Kind, Table, pool};
@@ -96,17 +98,63 @@ struct Pool {
 
 /// Where each exit leads: the exit whose vanilla destination it takes, by
 /// id. An exit not listed leads where it does in vanilla. The tracker hides
-/// each exit Link hasn't been through: logic leads it nowhere.
+/// each exit Link hasn't been through: logic leads it nowhere. While
+/// exits are placed one at a time, each one still open might lead to any
+/// of the targets left.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entrances {
     targets: BTreeMap<String, String>,
     hidden: BTreeSet<String>,
+    open: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// Exits still to land, after the pins. Each of `from` lands beside one of
+/// `to`, the way back too when `TwoWay`. `Pairs` lands its exits beside
+/// each other two by two.
+#[derive(Clone)]
+enum Lane {
+    OneWay { from: Vec<usize>, to: Vec<usize> },
+    TwoWay { from: Vec<usize>, to: Vec<usize> },
+    Pairs(Vec<usize>),
 }
 
 impl Entrances {
     /// `shuffle`'s exits rolled, with each of `pins` (`EXIT=TARGET`: exit
     /// leads where target does in vanilla) holding and the rest rolled.
     pub fn roll(table: &Table, shuffle: Shuffle, pins: &[String], rng: &mut Rng) -> Result<Self> {
+        let (mut out, lanes) = Self::pinned(table, shuffle, pins)?;
+        for lane in lanes {
+            match lane {
+                Lane::OneWay { from, mut to } => {
+                    rng.shuffle(&mut to);
+                    for (exit, beside) in from.into_iter().zip(to) {
+                        out.land(table, exit, beside);
+                    }
+                }
+                Lane::TwoWay { from, mut to } => {
+                    rng.shuffle(&mut to);
+                    for (a, b) in from.into_iter().zip(to) {
+                        out.land(table, a, b);
+                        out.land(table, b, a);
+                    }
+                }
+                Lane::Pairs(mut exits) => {
+                    rng.shuffle(&mut exits);
+                    for pair in exits.chunks(2) {
+                        let [a, b] = pair else {
+                            bail!("an odd number of two-way exits");
+                        };
+                        out.land(table, *a, *b);
+                        out.land(table, *b, *a);
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// `pins` landed, and the lanes left to land in `shuffle`'s pools.
+    fn pinned(table: &Table, shuffle: Shuffle, pins: &[String]) -> Result<(Self, Vec<Lane>)> {
         let pins: Vec<(usize, usize)> = (pins.iter())
             .map(|pin| {
                 let (exit, target) = pin
@@ -119,8 +167,9 @@ impl Entrances {
             .collect::<Result<_>>()?;
         let mut out = Self::default();
         let mut used = vec![false; pins.len()];
+        let mut lanes = Vec::new();
         for pool in shuffle.pools(table)? {
-            out.deal(table, pool, shuffle.decoupled, &pins, &mut used, rng)?;
+            lanes.extend(out.pin(table, pool, shuffle.decoupled, &pins, &mut used)?);
         }
         if let Some(i) = used.iter().position(|u| !u) {
             bail!(
@@ -128,20 +177,19 @@ impl Entrances {
                 pins_of(table, pins[i])
             );
         }
-        Ok(out)
+        Ok((out, lanes))
     }
 
-    /// Deals `pool`'s targets, with `pins` (exit, the exit it lands beside)
-    /// holding.
-    fn deal(
+    /// Lands `pins` (exit, the exit it lands beside) that fall in `pool`,
+    /// and gives back the lanes its other exits land in.
+    fn pin(
         &mut self,
         table: &Table,
         pool: Pool,
         decoupled: bool,
         pins: &[(usize, usize)],
         used: &mut [bool],
-        rng: &mut Rng,
-    ) -> Result<()> {
+    ) -> Result<Vec<Lane>> {
         let Pool {
             mut outside,
             mut inside,
@@ -188,34 +236,25 @@ impl Entrances {
                 self.land(table, beside, exit);
             }
         }
-        match decoupled {
-            true => {
-                for (from, mut to) in lanes {
-                    rng.shuffle(&mut to);
-                    for (exit, beside) in from.into_iter().zip(to) {
-                        self.land(table, exit, beside);
-                    }
-                }
-            }
-            false if directed => {
-                rng.shuffle(&mut inside);
-                for (a, b) in outside.into_iter().zip(inside) {
-                    self.land(table, a, b);
-                    self.land(table, b, a);
-                }
-            }
-            false => {
-                rng.shuffle(&mut outside);
-                for pair in outside.chunks(2) {
-                    let [a, b] = pair else {
-                        bail!("an odd number of two-way exits");
-                    };
-                    self.land(table, *a, *b);
-                    self.land(table, *b, *a);
-                }
-            }
+        Ok(match (decoupled, directed) {
+            (true, _) => (lanes.into_iter())
+                .map(|(from, to)| Lane::OneWay { from, to })
+                .collect(),
+            (false, true) => vec![Lane::TwoWay {
+                from: outside,
+                to: inside,
+            }],
+            (false, false) => vec![Lane::Pairs(outside)],
+        })
+    }
+
+    /// The ids of the exits whose vanilla destinations exit `id` might
+    /// take: its target, or every one left while it's open.
+    pub fn targets<'a>(&'a self, id: &'a str) -> Vec<&'a str> {
+        match self.open.get(id) {
+            Some(open) => open.iter().map(String::as_str).collect(),
+            None => vec![self.target(id)],
         }
-        Ok(())
     }
 
     /// `exit` leads to the arrival beside `beside`: the destination of
@@ -379,7 +418,7 @@ pub(super) mod tests {
     }
 
     /// Every dungeon behind a made-up door, as the data pairs them.
-    fn dungeon_table() -> Table {
+    pub(super) fn dungeon_table() -> Table {
         let mut exits = Vec::new();
         for (i, d) in DUNGEONS.iter().enumerate() {
             let door = format!("FakeDoor{i}");
@@ -403,7 +442,7 @@ pub(super) mod tests {
         Table::new(exits).unwrap()
     }
 
-    fn dungeons(mode: DungeonEntrances) -> Shuffle {
+    pub(super) fn dungeons(mode: DungeonEntrances) -> Shuffle {
         Shuffle {
             dungeons: mode,
             ..Shuffle::default()
@@ -411,7 +450,7 @@ pub(super) mod tests {
     }
 
     /// The dungeon behind each door, by index.
-    fn behind(table: &Table, e: &Entrances) -> Vec<usize> {
+    pub(super) fn behind(table: &Table, e: &Entrances) -> Vec<usize> {
         (0..DUNGEONS.len())
             .map(|d| e.behind(table, d).unwrap().unwrap())
             .collect()
@@ -542,7 +581,7 @@ pub(super) mod tests {
     }
 
     /// Every exit's way back leads back out beside it.
-    fn assert_coupled(table: &Table, e: &Entrances) {
+    pub(super) fn assert_coupled(table: &Table, e: &Entrances) {
         for (i, exit) in table.exits().iter().enumerate() {
             let there = beside(table, e, i);
             assert_eq!(beside(table, e, there), i, "{} doesn't lead back", exit.id);
