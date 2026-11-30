@@ -32,19 +32,23 @@ pub(crate) struct Live {
 
 impl Live {
     pub(crate) fn new(app: AppHandle) -> Self {
+        let attached = app.clone();
         Self {
             gd: Mutex::default(),
-            hub: Hub::new(move |n| {
-                match &n.event {
-                    Event::Row { change, .. } => {
-                        app.state::<Checks>().change(&app, change);
-                        app.state::<Items>().change(&app, change);
+            hub: Hub::new(
+                move |n| {
+                    match &n.event {
+                        Event::Row { change, .. } => {
+                            app.state::<Checks>().change(&app, change);
+                            app.state::<Items>().change(&app, change);
+                        }
+                        Event::Status { status } => log_status(status),
+                        _ => {}
                     }
-                    Event::Status { status } => log_status(status),
-                    _ => {}
-                }
-                let _ = LiveEvent(n.clone()).emit(&app);
-            }),
+                    let _ = LiveEvent(n.clone()).emit(&app);
+                },
+                move |base| attached.state::<Checks>().attached(&attached, base),
+            ),
             watch: Mutex::default(),
         }
     }

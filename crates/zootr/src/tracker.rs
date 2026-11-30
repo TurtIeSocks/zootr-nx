@@ -19,6 +19,7 @@ use crate::gamedata::GameData;
 use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
+use crate::live::Baseline;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
@@ -245,6 +246,15 @@ impl Tracker {
         self.flips()
     }
 
+    /// Takes every flag `set` has on and keeps those already on: what a
+    /// live session finds as it attaches, which may be a title screen's
+    /// defaults rather than the save.
+    pub fn add(&mut self, set: impl Fn(Flag) -> bool) -> Flips {
+        let on: Vec<Flag> = self.flags().filter(|&f| set(f)).collect();
+        self.on.extend(on);
+        self.flips()
+    }
+
     /// Takes one change the watcher saw.
     pub fn change(&mut self, c: &Change) -> Flips {
         let flag = match c.key() {
@@ -413,11 +423,22 @@ impl Tracker {
 /// Flags set in a save.
 pub fn in_save(save: &Save) -> impl Fn(Flag) -> bool + '_ {
     let keys = save.keys();
+    set_in(
+        |h| save.get(h).and_then(|e| save.scalar(e)),
+        move |k| keys.contains(&k),
+    )
+}
+
+/// Flags set in the game as a live session attached to it.
+pub fn in_live(base: &Baseline) -> impl Fn(Flag) -> bool + '_ {
+    set_in(|h| base.scalar(h), |k| base.keys.contains(&k))
+}
+
+/// Flags set among one-word values `value` and placement flags `key`.
+fn set_in(value: impl Fn(u32) -> Option<u32>, key: impl Fn(u64) -> bool) -> impl Fn(Flag) -> bool {
     move |f| match f {
-        Flag::Bool(h) => (save.get(h))
-            .and_then(|e| save.scalar(e))
-            .is_some_and(|v| v != 0),
-        Flag::Key(k) => keys.contains(&k),
+        Flag::Bool(h) => value(h).is_some_and(|v| v != 0),
+        Flag::Key(k) => key(k),
     }
 }
 

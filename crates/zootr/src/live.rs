@@ -407,7 +407,7 @@ pub mod snap;
 pub use bridge::{Bridge, CLOSED, GONE, PATIENCE, Refused};
 pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 pub use lookup::{Places, bools, hash, locate, read, set, value, value_with};
-pub use poll::{Noise, Poll};
+pub use poll::{Baseline, Noise, Poll};
 
 #[cfg(test)]
 pub(crate) mod tests {

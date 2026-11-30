@@ -116,7 +116,7 @@ mod tests {
     use super::*;
     use crate::gamedata::GameData;
     use crate::savefile::Change;
-    use crate::tracker::in_save;
+    use crate::tracker::{Flag, in_save};
     use ounce_formats::{BOOL, Save};
 
     /// The hash of the Bool stone `name`'s read sets.
@@ -145,6 +145,18 @@ mod tests {
             t.read_in_game(),
             &BTreeSet::from(["FakeStone_02".to_string()])
         );
+    }
+
+    #[test]
+    fn a_live_attach_adds_stones_and_never_takes_one_back() {
+        let save = Save::parse(Save::fixture(&[(0, 0), (read_bool("FakeStone_01"), 1)])).unwrap();
+        let mut t = watching();
+        t.load(in_save(&save));
+        // A title screen: nothing set yet.
+        assert!(t.add(|_| false).stones.is_empty());
+        let second = Flag::Bool(read_bool("FakeStone_02"));
+        assert_eq!(t.add(|f| f == second).stones, ["FakeStone_02"]);
+        assert_eq!(t.read_in_game().len(), 2);
     }
 
     #[test]
