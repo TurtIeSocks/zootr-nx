@@ -250,6 +250,60 @@ pub(super) fn doors(
     Ok(())
 }
 
+/// Prints each dealt check's sphere at each era for seeds 0 to `seeds`
+/// ([`super::Probe::Spheres`]): `seed hash era round`, sorted. Seed 0
+/// is vanilla. Seed `s` holds `s / (seeds + 1)` of the pool from the
+/// start, picked at random, and shuffles the rest over the free checks.
+pub(super) fn spheres(
+    romfs: &Romfs,
+    seeds: u64,
+    mut base: crate::settings::Settings,
+    settings: &[(String, serde_json::Value)],
+) -> Result<()> {
+    use std::collections::BTreeMap;
+    base.extend(settings.iter().cloned());
+    let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
+    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let book = crate::rules::Book::load()?;
+    let ctx = crate::rules::Ctx::new(&new_game);
+    let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let fixed = crate::shuffle::Fixed::new();
+    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+    let start = crate::fill::start(&new_game);
+    for seed in 0..=seeds {
+        let mut items = deal.items.clone();
+        let mut held = start.clone();
+        if seed > 0 {
+            // A growing share of the pool held from the start, the rest
+            // shuffled over the free checks.
+            crate::rng::Rng::new(seed).shuffle(&mut items);
+            let n = items.len() * seed as usize / (seeds as usize + 1);
+            items.drain(..n).for_each(|i| held.add(i));
+        }
+        let mut at = crate::fill::fixed(&checks, &deal);
+        match seed {
+            0 => at.extend(deal.free.iter().map(|c| (c.hash, crate::keys::held(c)))),
+            _ => at.extend(deal.free.iter().map(|c| c.hash).zip(items)),
+        }
+        let play = world.play(&held, &at);
+        // A check's copies in one era (a dungeon's rooms) take the earliest.
+        let mut by: BTreeMap<(u64, String), Option<usize>> = BTreeMap::new();
+        for (l, round) in world.locations.iter().zip(&play.first) {
+            let era = world.places[l.place].1;
+            let slot = by.entry((l.hash, format!("{era:?}"))).or_insert(*round);
+            *slot = match (*slot, *round) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+        }
+        for ((hash, era), round) in by {
+            let round = round.map_or("-".into(), |r| r.to_string());
+            println!("{seed} {hash} {era} {round}");
+        }
+    }
+    Ok(())
+}
+
 /// Fills seeds 1 to `seeds` and prints how many logic beats within its
 /// tries, and the last failure's reason. `settings` lie over `base`.
 pub(super) fn plando(

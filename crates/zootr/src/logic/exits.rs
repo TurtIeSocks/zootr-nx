@@ -21,6 +21,7 @@ pub(super) fn edges(
     exits: &BTreeSet<world::Exit>,
     table: &Table,
     rooms: &super::rooms::RoomPlaces,
+    regions: &super::regions::RegionPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<Vec<Edge>> {
     let mut edges = Vec::new();
@@ -52,7 +53,7 @@ pub(super) fn edges(
             (None, Some(x)) if std::ptr::eq(e, &adult_jabu) => Some((x, false)),
             _ => None,
         };
-        let (to_node, inside, hidden) = match target {
+        let (to_node, to_start, inside, hidden) = match target {
             Some((t, hidden)) => {
                 let t = table.exit(t);
                 let Some(to) = t.map(e.era) else {
@@ -63,9 +64,9 @@ pub(super) fn edges(
                     Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
                     None => None,
                 };
-                (to, inside, hidden)
+                (to, t.start(), inside, hidden)
             }
-            None => (e.to.as_str(), None, false),
+            None => (e.to.as_str(), e.to_start.as_str(), None, false),
         };
         let mut need = match &e.presence {
             Some(p) if !p.negated => Need::Flag(p.flag.clone()),
@@ -91,12 +92,15 @@ pub(super) fn edges(
             need = Need::All(vec![need, rupees]);
         }
         // A live dungeon is left from the exit's room and entered in its
-        // spot's, unless a moved door leads in at the front.
+        // spot's, unless a moved door leads in at the front. An overworld
+        // map is left from the exit's region and entered in its spot's.
         let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
+        let leaves = regions.leave(&leaves, e.name.as_deref());
         let lands = match to_node == e.to {
             true => rooms.arrive(&e.to, &e.to_start)?,
             false => to_node.to_owned(),
         };
+        let lands = regions.arrive(&lands, to_start);
         let (Ok(from), Ok(to)) = (at(&leaves, e.era), at(&lands, e.era)) else {
             // A dungeon's copy for an era its exit's map doesn't have, like
             // child Link leaving Ganon's Castle for the adult Market.
@@ -104,9 +108,10 @@ pub(super) fn edges(
         };
         // Once its rule holds the game loads the _Alternative map instead.
         if alternatives.contains_key(to_node) {
+            let alternative = regions.arrive(&format!("{to_node}_Alternative"), to_start);
             edges.push(Edge {
                 from: Some(from),
-                to: at(&format!("{to_node}_Alternative"), e.era)?,
+                to: at(&alternative, e.era)?,
                 need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
             });
         }
@@ -181,9 +186,12 @@ pub(super) mod tests {
     }
 
     /// Each need on an edge from `from` to `to`, written out.
-    fn needs(world: &World, from: (&Name, Era), to: (&Name, Era)) -> Vec<String> {
-        let place = |(node, era): (&Name, Era)| (node.to_string(), era);
-        let (from, to) = (place(from), place(to));
+    fn needs(
+        world: &World,
+        (from, from_era): (impl ToString, Era),
+        (to, to_era): (impl ToString, Era),
+    ) -> Vec<String> {
+        let (from, to) = ((from.to_string(), from_era), (to.to_string(), to_era));
         (world.edges.iter())
             .filter(|e| e.from.is_some_and(|f| world.places[f] == from))
             .filter(|e| world.places[e.to] == to)
@@ -218,10 +226,14 @@ pub(super) mod tests {
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
         assert!(!needs(&moved, fire, kokiri).is_empty());
-        let crater = (map::DEATH_MOUNTAIN_CRATER_ADULT, Era::Adult);
+        // The temple's door stands on the crater floor, a region of its own.
+        let floor = format!(
+            "{}#death-mountain-crater-floor",
+            map::DEATH_MOUNTAIN_CRATER_ADULT
+        );
         let adult_deku = (map::INSIDE_THE_DEKU_TREE, Era::Adult);
-        assert!(!needs(&moved, crater, adult_deku).is_empty());
-        assert!(!needs(&moved, adult_deku, crater).is_empty());
+        assert!(!needs(&moved, (&floor, Era::Adult), adult_deku).is_empty());
+        assert!(!needs(&moved, adult_deku, (&floor, Era::Adult)).is_empty());
     }
 
     /// Whether logic beats the seed `new_game` with every item the checks
@@ -325,5 +337,53 @@ pub(super) mod tests {
         have.add(&crate::rules::vocab::id("item:iron-boots").unwrap());
         assert!(open(&have, Era::Adult));
         assert!(!open(&have, Era::Child), "a child wears neither");
+    }
+
+    /// A shuffled exit into a region lands in it and takes the region's
+    /// links: Hyrule Field's way into Gerudo Valley, led where the
+    /// fortress's way out goes, lands on the valley's fortress side, which
+    /// reaches the fortress but not the field side without the crossing.
+    #[test]
+    fn a_shuffled_exit_into_a_region_takes_its_links() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        // Any of the field's ways into the valley.
+        let way_in = (table.exits().iter())
+            .find(|e| e.id.starts_with("hyrule-field>gerudo-valley"))
+            .unwrap();
+        let led = [(way_in.id.as_str(), "gerudo-fortress>gerudo-valley")];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let place = |node: &str| {
+            let at = world
+                .places
+                .iter()
+                .position(|p| p.0 == node && p.1 == Era::Adult);
+            at.unwrap_or_else(|| panic!("no place {node}"))
+        };
+        let side = place(&format!(
+            "{}#gerudo-valley-fortress-side",
+            map::GERUDO_VALLEY_ADULT
+        ));
+        let field = place(map::HYRULE_FIELD_ADULT.get());
+        let valley = place(map::GERUDO_VALLEY_ADULT.get());
+        let fortress = place(map::GERUDO_FORTRESS_ADULT.get());
+        assert!(
+            !needs(
+                &world,
+                (map::HYRULE_FIELD_ADULT, Era::Adult),
+                (&world.places[side].0, Era::Adult)
+            )
+            .is_empty(),
+            "the field's way in lands on the fortress side"
+        );
+        let mut have = Have::default();
+        let seen = world.seen_in(side, &|_| true, &have);
+        assert!(seen[fortress], "the fortress's door stands on its side");
+        assert!(!seen[valley] && !seen[field], "the bridge stands between");
+        have.add(&crate::rules::vocab::id("item:longshot").unwrap());
+        let seen = world.seen_in(side, &|_| true, &have);
+        assert!(seen[valley] && seen[field], "the Longshot crosses");
     }
 }

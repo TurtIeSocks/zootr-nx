@@ -1,6 +1,7 @@
 //! The world graph, pool and options as the `znx` world loads them, with
 //! abilities inlined, eras resolved per place and start flags folded in.
 
+mod namer;
 mod pool;
 mod shrink;
 
@@ -18,9 +19,10 @@ use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::World;
 use crate::narrowing::allowed;
-use crate::rules::{Need, vocab};
+use crate::rules::Need;
 use crate::settings::{Kind, NewGame, PROGRESSIVE, SettingDef, Settings, schema};
 use crate::world::Era;
+pub(super) use namer::Namer;
 
 /// Items that aren't progression but are worth more than filler.
 const USEFUL: &[&str] = &[
@@ -303,10 +305,10 @@ impl Ctx<'_> {
             .map(|i| self.names.place(*i))
             .collect();
         places.extend([Namer::hub(Era::Child), Namer::hub(Era::Adult)]);
-        ensure!(
-            places.iter().collect::<BTreeSet<_>>().len() == places.len(),
-            "two places share a name"
-        );
+        let mut seen = BTreeSet::new();
+        if let Some(twice) = places.iter().find(|p| !seen.insert(*p)) {
+            bail!("two places share the name {twice}");
+        }
         Ok(places)
     }
 
@@ -593,60 +595,6 @@ fn options() -> Value {
         row
     });
     Value::Array(rows.chain(sets).collect())
-}
-
-/// Names for the export: places, items and locations, all ours.
-pub(super) struct Namer {
-    places: Vec<String>,
-    progressive: bool,
-    locations: BTreeMap<u64, String>,
-}
-
-impl Namer {
-    fn new(romfs: &Romfs, seeds: &[&Seed]) -> Result<Self> {
-        let seed = seeds[0];
-        let places = (seed.world.places.iter())
-            .map(|(node, era)| match vocab::place_word(node) {
-                Some(w) if w.ends_with("-child") || w.ends_with("-adult") => w.to_owned(),
-                Some(w) => format!("{w}-{era}"),
-                None => format!("place-{:08x}-{era}", crate::known::hash(node) >> 32),
-            })
-            .collect();
-        Ok(Self {
-            places,
-            progressive: seed.dealt.new_game.progressive,
-            locations: names::locations(romfs, &unique_free(seeds))?,
-        })
-    }
-
-    pub fn place(&self, i: usize) -> String {
-        self.places[i].clone()
-    }
-
-    /// Where a warp song leaves from: anywhere Link has been at that age.
-    fn hub(era: Era) -> String {
-        format!("anywhere-{era}")
-    }
-
-    pub fn item(&self, actor: &str) -> Result<&'static str> {
-        self.item_in(actor, None)
-    }
-
-    /// Whether the base has progressive items on.
-    pub fn progressive(&self) -> bool {
-        self.progressive
-    }
-
-    /// `actor`'s name in `form` (progressive items on or off), the base's
-    /// without one.
-    pub fn item_in(&self, actor: &str, form: Option<bool>) -> Result<&'static str> {
-        names::item(actor, form.unwrap_or(self.progressive))
-    }
-
-    pub fn location(&self, hash: u64) -> Result<&str> {
-        let name = self.locations.get(&hash).map(String::as_str);
-        name.with_context(|| format!("no name for check {hash}"))
-    }
 }
 
 #[cfg(test)]

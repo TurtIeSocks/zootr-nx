@@ -272,6 +272,18 @@ impl Entrances {
         Self::cycled(table, &[a, b])
     }
 
+    /// Each of `led`, `(exit, target)`, leading where its target does in
+    /// vanilla, and nothing else.
+    #[cfg(test)]
+    pub(crate) fn led(table: &Table, led: &[(&str, &str)]) -> Self {
+        let mut out = Self::default();
+        for (exit, target) in led {
+            let id = |name: &str| table.exit(table.resolve(name).unwrap()).id.clone();
+            out.targets.insert(id(exit), id(target));
+        }
+        out
+    }
+
     /// Each of `dungeons`' doors leading into the next one's dungeon, the
     /// last into the first's, and nothing else.
     #[cfg(test)]

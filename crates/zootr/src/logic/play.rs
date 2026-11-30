@@ -57,15 +57,18 @@ impl World {
         let mut seen = vec![false; self.places.len()];
         seen[from] = true;
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
+        let mut first = vec![None; self.locations.len()];
         let mut rounds = Vec::new();
         loop {
             self.grow(&mut seen, &have, inside);
             let mut round = Vec::new();
-            for l in &self.locations {
+            for (i, l) in self.locations.iter().enumerate() {
                 let era = self.places[l.place].1;
-                if seen[l.place] && !reached.contains(&l.hash) && l.need.met(&have, era) {
-                    reached.insert(l.hash);
-                    round.push(Got::Check(l.hash));
+                if first[i].is_none() && seen[l.place] && l.need.met(&have, era) {
+                    first[i] = Some(rounds.len());
+                    if reached.insert(l.hash) {
+                        round.push(Got::Check(l.hash));
+                    }
                 }
             }
             for (i, s) in self.sources.iter().enumerate() {
@@ -96,6 +99,7 @@ impl World {
             have,
             rounds,
             reached,
+            first,
         }
     }
 

@@ -1,6 +1,18 @@
 # Graveyard. Without a rule here a check takes every obstacle on its map,
 # and one on the adult map needs the Hookshot.
 
+# The ledge with the Nocturne pad and the Shadow Temple's door: the warp
+# and the temple's way out land on it, and Link drops from it into the
+# graveyard. Nothing climbs back up.
+[[region]]
+name = "graveyard-warp-pad"
+map = "graveyard"
+arrivals = ["shadow-nocturne", "grave-yard-shadow-temple-side"]
+
+[[region.link]]
+to = "graveyard"
+needs = "always"
+
 # Under a grave Link pulls, at either age. The maintainer checked it on
 # vanilla (2026-11-18): nothing else is needed.
 [[check]]

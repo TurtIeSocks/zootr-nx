@@ -54,9 +54,6 @@ silver-scale = "item:silver-scale"
 # their price's wallet in code (`Ctx::wallet`); every other price fits the
 # Kokiri Wallet, so a rule asks this.
 wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
-# Past the two boulders at Zora River's mouth: blown up, broken by the
-# hammer, or skipped down the Lost Woods shortcut, which lands upriver.
-zora-river = "explosives or hammer or silver-scale"
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
 # Cavern's eye targets open to him, the rest lie in adult places.
@@ -65,19 +62,21 @@ hover-boots = "adult and item:hover-boots"
 # Shops sell the pouch item, the givers hand over the pickup actor.
 zora-tunic = "adult and (item:zora-tunic or item:zora-tunic-pickup)"
 goron-tunic = "adult and (item:goron-tunic or item:goron-tunic-pickup)"
-# The crater floor past the broken bridge: Sheik and the Fire Temple door.
-# Either side of the crater ends at a gap only these cross, and Bolero of
-# Fire lands past it.
-crater-floor = "goron-tunic and (hookshot or hover-boots or (ocarina and item:bolero-of-fire))"
-# Gerudo Valley's fortress side, past the big bridge: the tent, its
-# grotto, the chest and the fortress gate. A guard at the bridge's end
-# turns child Link back, and both maps' navmeshes split there. Once the
-# carpenters are freed the span is mended and adult Link walks over.
-# Otherwise he jumps the gap on Epona or pulls himself across with the
-# Longshot. He may also come the back way: Requiem to the Colossus, the
-# Wasteland with the Lens, and the Hover Boots over the quicksand into
-# the fortress.
-fortress-side = "adult and (setting:gerudo-fortress=freed or longshot or epona or (ocarina and item:requiem-of-spirit and lens and hover-boots))"
+# The gap between Death Mountain Crater's sides and its floor (Sheik and
+# the Fire Temple door), past the broken bridge, in the heat.
+crater-gap = "goron-tunic and (hookshot or hover-boots)"
+# Gerudo Valley's big bridge, between the Hyrule Field side and the
+# fortress side (the tent, its grotto, the chest and the fortress gate). A
+# guard at the bridge's end turns child Link back, and both maps' navmeshes
+# split there. Once the carpenters are freed the span is mended and adult
+# Link walks over. Otherwise he jumps the gap on Epona or pulls himself
+# across with the Longshot.
+valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+# Getting to the fortress side, for a source that needs a trip there: over
+# the bridge, or the back way, Requiem to the Colossus, the Wasteland with
+# the Lens, and the Hover Boots over the quicksand into the fortress. A
+# check there stands in the valley's fortress side region instead.
+fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spirit and lens and hover-boots)"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.

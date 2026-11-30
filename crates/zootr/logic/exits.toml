@@ -24,27 +24,8 @@ from = "kokiri-forest-adult"
 to = "deku-tree"
 needs = "setting:adult-deku-tree"
 
-# Lost Woods
-
-[[exit]]
-from = "lost-woods-child"
-to = "goron-city-child"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "lost-woods-adult"
-to = "goron-city-adult"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "goron-city-child"
-to = "lost-woods-child"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "goron-city-adult"
-to = "lost-woods-adult"
-needs = "explosives or hammer"
+# Lost Woods. The rock in the tunnel to Goron City is a link between the
+# city's regions (goron-city.toml).
 
 [[exit]]
 from = "lost-woods-child"
@@ -123,7 +104,7 @@ from = "kakariko-village-adult-alternative"
 to = "bottom-of-the-well"
 needs = "child"
 
-# The door is up by the Nocturne pad, behind torches.
+# The door is up by the Nocturne pad (graveyard.toml), behind torches.
 [[exit]]
 from = "graveyard-child"
 to = "shadow-temple"
@@ -132,7 +113,7 @@ needs = "adult"
 [[exit]]
 from = "graveyard-adult"
 to = "shadow-temple"
-needs = "fire and ocarina and item:nocturne-of-shadow"
+needs = "fire"
 
 # Death Mountain
 
@@ -146,27 +127,9 @@ from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
 needs = "explosives or goron-bracelet or hammer"
 
-[[exit]]
-from = "death-mountain-trail-child"
-to = "death-mountain-crater-child"
-needs = "explosives or hammer"
+# The boulder below the summit is a link (death-mountain-trail.toml).
 
-[[exit]]
-from = "death-mountain-trail-adult"
-to = "death-mountain-crater-adult"
-needs = "explosives or hammer"
-
-# Darunia's door.
-[[exit]]
-from = "goron-city-child"
-to = "death-mountain-crater-child"
-needs = "zeldas-lullaby"
-
-# Stopping the rolling Goron opens it.
-[[exit]]
-from = "goron-city-adult"
-to = "death-mountain-crater-adult"
-needs = "explosives"
+# Darunia's door is a link into his chamber (goron-city.toml).
 
 [[exit]]
 from = "death-mountain-crater-child"
@@ -176,7 +139,7 @@ needs = "adult"
 [[exit]]
 from = "death-mountain-crater-adult"
 to = "fire-temple"
-needs = "crater-floor"
+needs = "goron-tunic"
 
 # Zora's River and Domain
 
@@ -216,12 +179,7 @@ from = "zora-domain-adult-alternative"
 to = "hyrule-field-adult"
 needs = "silver-scale"
 
-# King Zora moves for Ruto's letter. Only the child map walls him off: the
-# adult map has nothing at his spot, so adult walks by with or without it.
-[[exit]]
-from = "zora-domain-child"
-to = "zora-fountain-child"
-needs = "setting:king-zora-moved or item:rutos-letter"
+# King Zora is a link to the region behind him (zora-domain.toml).
 
 # Jabu-Jabu opens for a fish.
 [[exit]]
@@ -249,46 +207,13 @@ needs = "iron-boots and zora-tunic and hookshot"
 # Gerudo Valley and the desert
 
 [[exit]]
-from = "gerudo-valley-adult"
-to = "gerudo-fortress-adult"
-needs = "fortress-side"
-
-[[exit]]
 from = "gerudo-fortress-adult"
 to = "gerudo-training-ground"
 needs = "item:gerudo-card and wallet"
 
-[[exit]]
-from = "gerudo-fortress-adult"
-to = "haunted-wasteland-adult"
-needs = "item:gerudo-card and (longshot or hover-boots)"
-
-[[exit]]
-from = "haunted-wasteland-adult"
-to = "gerudo-fortress-adult"
-needs = "longshot or hover-boots"
-
-[[exit]]
-from = "haunted-wasteland-child"
-to = "desert-colossus-child"
-needs = "lens"
-
-[[exit]]
-from = "haunted-wasteland-adult"
-to = "desert-colossus-adult"
-needs = "lens"
-
-[[exit]]
-from = "desert-colossus-adult"
-to = "haunted-wasteland-adult"
-needs = "lens"
-
-# Requiem brings child Link to the Colossus, but walking the Wasteland
-# back from there is too hard to ask of him (maintainer, 2026-11-28).
-[[exit]]
-from = "desert-colossus-child"
-to = "haunted-wasteland-child"
-needs = "never"
+# The fortress's gate to the Wasteland is a link (gerudo-fortress.toml).
+# The Wasteland's sand river and its Lens of Truth stretch are its
+# regions' links (haunted-wasteland.toml).
 
 # Boss doors. Boss keys are `always`, like small keys. Each rule is the
 # stricter of Ship's route through the dungeon and the maintainer's notes

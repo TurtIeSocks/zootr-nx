@@ -52,7 +52,7 @@ pub fn everything<'a>(have: &Have, pool: impl IntoIterator<Item = &'a str>) -> H
 }
 
 /// What each check holds before the deal: its vanilla item, or plando's.
-fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a str> {
+pub fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a str> {
     let free: HashSet<u64> = deal.free.iter().map(|c| c.hash).collect();
     let mut at: HashMap<u64, &str> = checks
         .iter()
