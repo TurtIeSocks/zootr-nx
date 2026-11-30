@@ -291,13 +291,11 @@ mod tests {
     /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
     const SARIA: u64 = 129299066248871900;
     /// Bottom of the Well's back left chest, behind a wall to blow up and
-    /// fake walls the Lens of Truth shows.
+    /// fake walls the Lens of Truth shows. No rule names it: its need is
+    /// what its room's obstacles compile to.
     const BOTW_BOMBABLE: u64 = 10905582354954996284;
     /// The Deku Tree's 2F Map Chest: no rule once inside.
     const DEKU_MAP: u64 = 8579518566955184384;
-    /// Bottom of the Well's key lying in the open on B1. No rule names it:
-    /// its need is what its place's obstacles compile to.
-    const BOTW_KEY: u64 = 17649154319341333603;
 
     /// A vanilla seed's standing, its doors as the player knows them.
     fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
@@ -456,10 +454,7 @@ mod tests {
             !texts.contains(&"Child"),
             "a child map settles the age: {texts:?}"
         );
-        assert!(
-            (chest.needs.iter()).any(|t| !t.met) && chest.needs.iter().any(|t| t.met),
-            "{chest:?}"
-        );
+        assert!((chest.needs.iter()).any(|t| !t.met), "{chest:?}");
         let lens = crate::known::item::GLASS_TRUTH.as_ref();
         assert!(
             (chest.missing.iter()).any(|t| t.items == [lens] && t.more.is_none()),
@@ -469,6 +464,10 @@ mod tests {
             (chest.missing.iter().chain(&chest.needs)).all(|t| !t.text.contains('_')),
             "in words, not ids: {chest:?}"
         );
+        holding_all_but(&mut s, "");
+        s.update(&[], &[], &BTreeSet::new());
+        let chest = s.details(BOTW_BOMBABLE);
+        assert!((chest.needs.iter()).all(|t| t.met), "{chest:?}");
     }
 
     #[test]
@@ -478,17 +477,17 @@ mod tests {
             return;
         };
         let needs: Vec<(&Need, Era)> = (s.world.locations.iter())
-            .filter(|l| l.hash == BOTW_KEY)
+            .filter(|l| l.hash == BOTW_BOMBABLE)
             .map(|l| (&l.need, s.world.places[l.place].1))
             .collect();
         let (text, items) = s.words.texts(&needs);
-        assert_eq!(text, "Lenses of Truth and Explosives", "{items:?}");
+        assert_eq!(text, "Lenses of Truth", "{items:?}");
         let lens = crate::known::item::GLASS_TRUTH.as_ref();
         assert!(
             items.iter().any(|i| i == lens),
             "its items still link: {items:?}"
         );
-        let missing = s.details(BOTW_KEY).missing;
+        let missing = s.details(BOTW_BOMBABLE).missing;
         assert!(
             (missing.iter()).all(|t| !t.text.contains('_')),
             "in words, not ids: {missing:?}"
