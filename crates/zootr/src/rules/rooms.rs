@@ -422,6 +422,7 @@ pub const LIVE: &[&str] = &[
     "bottom-of-the-well",
     "dodongo-cavern",
     "inside-jabu-jabu-belly",
+    "inside-ganon-castle",
 ];
 
 /// One room, its confirmed entries laid over its baseline.
