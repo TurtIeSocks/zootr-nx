@@ -220,7 +220,9 @@ pub(super) fn entrances(
     if ids {
         for e in table.exits() {
             let leads = e.leads_to().unwrap_or("-");
-            println!("{:<64} {:<12} {leads}", e.id, format!("{:?}", e.kind));
+            let [next, init] = e.events();
+            let kind = format!("{:?}", e.kind);
+            println!("{:<64} {kind:<12} {leads:<24} {next} {init}", e.id);
         }
         return Ok(());
     }
@@ -239,6 +241,18 @@ pub(super) fn entrances(
     let start = crate::fill::start(&new_game);
     let mut data = crate::logic::Data::read(romfs, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
+    // A seed rerolls only while vanilla doors are beatable. `--why` is
+    // how to find out why they aren't, so it goes on.
+    let vanilla = {
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+        let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+        crate::fill::beatable(&world, &checks, &deal, &start)
+    };
+    anyhow::ensure!(
+        why || vanilla,
+        "these settings aren't beatable with vanilla entrances: --why says what's missing"
+    );
     let mut rng = crate::rng::Rng::new(1);
     let mut beaten = 0;
     let mut explained = false;

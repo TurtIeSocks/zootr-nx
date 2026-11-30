@@ -70,6 +70,13 @@ impl Exit {
         &self.blocks[era as usize]
     }
 
+    /// The arrival events its block names: `NextEventName`, then
+    /// `InitEventName` (the first time), `-` for none.
+    pub fn events(&self) -> [&str; 2] {
+        [field::NEXT_EVENT_NAME, field::INIT_EVENT_NAME]
+            .map(|k| self.field(k).filter(|s| !s.is_empty()).unwrap_or("-"))
+    }
+
     fn field(&self, key: &Name) -> Option<&str> {
         let at = BLOCK.iter().position(|k| *k == key)?;
         self.blocks[0][at]
