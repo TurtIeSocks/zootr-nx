@@ -518,7 +518,7 @@ impl<'a, I: Input> Pass<'a, I> {
                 tried.insert(name.clone());
                 let target = crate::dev::Target::Name(name.clone());
                 match self.dev.slay(self.romfs, &target, CLEAR) {
-                    Ok(slain) if slain.0.iter().any(|s| s.fate == crate::dev::Fate::Died) => {
+                    Ok(slain) if slain.0.iter().any(|s| s.fate.beaten()) => {
                         self.asleep.remove(&(map.clone(), name));
                     }
                     Ok(_) => {
