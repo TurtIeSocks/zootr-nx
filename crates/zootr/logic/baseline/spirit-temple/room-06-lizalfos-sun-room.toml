@@ -3,16 +3,16 @@ room = 6
 name = "Lizalfos Sun Room"
 
 [[link]]
-to = 5
-needs = "always"
-via = "climb"
-why = "climb 11669494390516371978"
-
-[[link]]
 to = 7
 needs = "flag:#eaa23cd1"
 via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 17569862636469890641 shut until flag #eaa23cd1"
+
+[[link]]
+to = "5b"
+needs = "always"
+via = "climb"
+why = "climb 11669494390516371978"
 
 [[check]]
 hash = 1501288453962537671
