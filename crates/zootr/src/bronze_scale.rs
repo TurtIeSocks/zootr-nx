@@ -36,6 +36,7 @@ static LOOK: Look = Look {
     others: &[],
     copy: "Item_Rando_Brz_",
     matte: false,
+    glows: true,
 };
 
 /// Bronze: the albedo's brightness in a warm brown.
@@ -294,6 +295,34 @@ mod tests {
             assert!(shipped.contains(&file), "{texture}");
         }
         assert!(named.iter().any(|t| t.contains(LIKE.get())));
+    }
+
+    /// The Silver Scale's sheen is its glow maps, not its albedo: the
+    /// copy's glow is bronze too, or it shows silver in play.
+    #[test]
+    fn the_copy_glows_bronze() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("zootr-bronze-{}", std::process::id()));
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        write(&romfs, &mut builder, &mut tables).unwrap();
+        builder.finish().unwrap();
+        let warm = |data: &[u8]| {
+            let rgba = top_level(data).unwrap().rgba;
+            let sum = |c: usize| rgba.chunks(4).map(|px| px[c] as u64).sum::<u64>();
+            sum(0) > sum(2)
+        };
+        for host in [FILES[3], FILES[6]] {
+            let copy = host.replace(LIKE.get(), &model());
+            assert!(!warm(&romfs.read(host).unwrap()), "{host}");
+            assert!(
+                warm(&crate::game::read_built(&romfs, &dir, &copy)),
+                "{copy}"
+            );
+        }
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

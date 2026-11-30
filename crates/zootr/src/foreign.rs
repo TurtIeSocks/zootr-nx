@@ -63,6 +63,7 @@ pub(crate) const CLASS_LOOK: Look = Look {
     others: &["{}_Body_Gn0"],
     copy: "Obj_RandoAp_",
     matte: false,
+    glows: false,
 };
 /// The spirit's glow colors, by their names' hashes: the flame's own, and
 /// the lighter one round it. The flame's is purple until a Poe's color

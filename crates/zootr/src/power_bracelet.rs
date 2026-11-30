@@ -42,6 +42,7 @@ static LOOK: Look = Look {
     others: &[],
     copy: "Item_Rando_Brace_",
     matte: false,
+    glows: false,
 };
 
 /// Steel: the albedo's brightness in a cool grey. The metal map stays, so

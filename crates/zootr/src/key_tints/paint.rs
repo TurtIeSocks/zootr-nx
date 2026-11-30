@@ -29,6 +29,10 @@ pub(crate) struct Look {
     /// own color. A metal reflects the room around it, which drowns a
     /// painted color (the Magic Meter's sigil stayed gold, live).
     pub(crate) matte: bool,
+    /// The copy's glow maps (`Emc`) painted as its albedo, where the
+    /// host's glow carries its color (the Silver Scale's sheen showed
+    /// silver over a bronze albedo, live).
+    pub(crate) glows: bool,
 }
 
 impl Look {
@@ -148,7 +152,16 @@ impl Host {
         let copies = look.textures(name).into_iter().map(|(_, path)| path);
         for ((kind, like, data, top), path) in self.textures.iter().zip(copies) {
             let matte = look.matte && *kind == METAL;
-            let data = texture(&rename(data, host, name)?, top, kind, albedo, ring, matte)?;
+            let painted = *kind == ALBEDO || (look.glows && kind.ends_with(GLOW));
+            let data = texture(
+                &rename(data, host, name)?,
+                top,
+                kind,
+                painted,
+                albedo,
+                ring,
+                matte,
+            )?;
             builder.add(&path, &data, like)?;
         }
         Ok(())
@@ -158,28 +171,35 @@ impl Host {
 /// Paints an albedo's first level, its texels RGBA.
 pub(crate) type Albedo<'a> = &'a dyn Fn(&mut [u8]);
 
+/// The albedo's kind.
+const ALBEDO: &str = "Alb";
+
+/// A glow map's kind, after any prefix (`2_Emc`).
+const GLOW: &str = "Emc";
+
 /// The metal map's kind. Its red channel is how metal each texel is.
 const METAL: &str = "Mtl";
 
-/// A texture of `kind`, `top` its first level decoded: an albedo's first
-/// level painted by `albedo`, the other maps kept, so the metal maps keep
-/// the shine. With `ring`, any kind with the ring's iron and gold corner.
+/// A texture of `kind`, `top` its first level decoded: with `painted` (an
+/// albedo), its first level painted by `albedo`, the other maps kept, so
+/// the metal maps keep the shine. With `ring`, any kind with the ring's iron and gold corner.
 /// `matte`, a metal map with no metal left.
 fn texture(
     data: &[u8],
     top: &Texture,
     kind: &str,
+    painted: bool,
     albedo_paint: Albedo,
     ring: bool,
     matte: bool,
 ) -> Result<Vec<u8>> {
-    // Every texel redrawn: the albedo, or a metal map made matte.
-    let whole = kind == "Alb" || matte;
+    // Every texel redrawn: a painted map, or a metal map made matte.
+    let whole = painted || matte;
     if !whole && !ring {
         return Ok(data.to_vec());
     }
     let mut t = top.clone();
-    if kind == "Alb" {
+    if painted {
         albedo_paint(&mut t.rgba);
     }
     if matte {
