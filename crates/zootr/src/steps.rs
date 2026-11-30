@@ -37,7 +37,7 @@ pub(crate) const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// game starts when a request names none.
 pub(crate) const BANC: &Name = scene::SY_BANC_CHANGE_GO;
 const ENTRY: &Name = flag::ENTRY_POINT0;
-const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
+pub(crate) const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
 /// The challenge's saved step, an Enum whose values are its steps.
 pub const SAVED: &str = "Step_";
 
@@ -180,7 +180,13 @@ pub fn dev_event(events: &mut rsdb::Events) -> Result<()> {
 }
 
 /// A switch on the bool argument `name`, to `yes` when it holds, else `no`.
-fn when(flow: &mut Flowchart, asks: &Model, name: &[u8], yes: u16, no: u16) -> Result<u16> {
+pub(crate) fn when(
+    flow: &mut Flowchart,
+    asks: &Model,
+    name: &[u8],
+    yes: u16,
+    no: u16,
+) -> Result<u16> {
     let (actor, query) = flow.query(&asks.actor, asks.name);
     let mut params = asks.params.clone();
     set(&mut params, field::BOOL_VALUE, Value::Argument(arg(name)))?;

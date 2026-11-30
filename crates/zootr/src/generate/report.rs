@@ -223,6 +223,10 @@ pub struct Report {
     /// with hints off, and for seeds from before they were kept.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stones: Vec<StoneHint>,
+    /// Where Return to Start lands each age, as `(age, place)`. Empty for
+    /// seeds from before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub return_to: Vec<(String, String)>,
 }
 
 /// A gossip stone and the hint it reads.
@@ -356,6 +360,12 @@ impl Report {
                 out += &format!("  {:<width$}  -> {}\n", door.name(), door.dungeon_name);
             }
         }
+        if !self.return_to.is_empty() {
+            out += "\nReturn to Start\n";
+            for (age, place) in &self.return_to {
+                out += &format!("  {age}  -> {place}\n");
+            }
+        }
         if !self.key_rings.is_empty() {
             out += "\nKey rings\n";
             out += &self
@@ -486,6 +496,7 @@ mod tests {
             entrances: vec![],
             key_rings: vec![],
             stones: vec![],
+            return_to: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),
