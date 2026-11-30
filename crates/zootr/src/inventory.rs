@@ -146,7 +146,7 @@ const GRID: &[Slot] = &[
     slot(Equipment, "Zora Tunic", &[actor::ARMOR_ADULT_ZORA]),
     slot(Equipment, "Iron Boots", &[actor::ARMOR_ADULT_HEAVY_BOOT]),
     slot(Equipment, "Hover Boots", &[actor::ARMOR_ADULT_HOVER_BOOT]),
-    slot(Upgrades, "Strength", &[actor::ARMOR_CHILD_GAUNTLET_GORON, actor::ARMOR_ADULT_GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_GOLD]),
+    slot(Upgrades, "Strength", &[crate::power_bracelet::BRACELET, actor::ARMOR_CHILD_GAUNTLET_GORON, actor::ARMOR_ADULT_GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_GOLD]),
     slot(Upgrades, "Scale", &[item::SCALE_SILVER, item::SCALE_GOLD]),
     slot(Upgrades, "Wallet", &[item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE]),
     slot(Upgrades, "Bomb Bag", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE]),

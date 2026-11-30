@@ -17,8 +17,8 @@ why = "walk, 2 edges; Switch Shutter A 06 795049466385127801 shut until flag #dc
 [[check]]
 hash = 8120267919866495114
 name = "Boulder Room Token"
-needs = "(song-of-time) and (slingshot or bow or boomerang or hookshot or dins-fire)"
-why = "Song Of Time Block A 01 12526051389673761730 in front: song-of-time; 3.3 m from its room's floor, in each one's range"
+needs = "(song-of-time) and (boomerang or hookshot)"
+why = "Song Of Time Block A 01 12526051389673761730 in front: song-of-time; 3.3 m from its room's floor: its token stays there, in each one's range"
 guess = true
 
 [[flag]]

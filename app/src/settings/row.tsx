@@ -18,6 +18,18 @@ export function UntestedBadge() {
   );
 }
 
+/** Marks an unfinished setting, shown only with developer tools on. */
+export function ExperimentalBadge() {
+  return (
+    <Tip
+      focusable
+      tip="Unfinished and shown only with developer tools on: a seed may soft-lock"
+    >
+      <Badge variant="gold">Experimental</Badge>
+    </Tip>
+  );
+}
+
 /** Props for {@link ApBadge}. */
 export interface ApBadgeProps {
   /** How the Archipelago world leaves it out, or nothing while it offers
@@ -45,6 +57,8 @@ export interface RowProps {
   help?: HelpTopic;
   /** Its "Untested." prefix becomes a badge. */
   description: string;
+  /** Marks it Experimental. */
+  experimental?: boolean;
   /** Marks the row with the gold dot. */
   changed?: boolean;
   /** Mutes the label. */
@@ -63,6 +77,7 @@ export function Row({
   label,
   help,
   description,
+  experimental,
   changed,
   locked,
   archipelago,
@@ -94,6 +109,7 @@ export function Row({
           </Label>
           {help && <Help topic={help} />}
           {isUntested && <UntestedBadge />}
+          {experimental && <ExperimentalBadge />}
           {archipelago && <ApBadge mark={apMark(archipelago)} />}
         </div>
         {text && (

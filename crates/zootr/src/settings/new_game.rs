@@ -75,6 +75,12 @@ pub struct NewGame {
     pub ice_traps: IceTraps,
     /// Which dungeon doors swap.
     pub dungeon_entrances: DungeonEntrances,
+    /// The ways between overworld areas swap.
+    pub overworld_entrances: bool,
+    /// Every shuffled kind of entrance in one pool.
+    pub mixed_entrances: bool,
+    /// Each shuffled entrance rolls on its own, not with its way back.
+    pub decoupled_entrances: bool,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
     /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
@@ -96,6 +102,8 @@ pub struct NewGame {
     pub shuffle_stick_bag: bool,
     /// The Kokiri Wallet is in the pool, and rupees need a wallet.
     pub shuffle_kokiri_wallet: bool,
+    /// The Power Bracelet is in the pool, and lifting needs a bracelet.
+    pub shuffle_lift: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
     pub magic_with_first_item: bool,
@@ -280,6 +288,9 @@ impl NewGame {
             silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
             gerudo_fortress,
             dungeon_entrances,
+            overworld_entrances: on(OVERWORLD_ENTRANCES),
+            mixed_entrances: on(MIXED_ENTRANCES),
+            decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             entrances: Entrances::default(),
@@ -298,6 +309,7 @@ impl NewGame {
             shuffle_nut_bag: on(SHUFFLE_NUT_BAG),
             shuffle_stick_bag: on(SHUFFLE_STICK_BAG),
             shuffle_kokiri_wallet: on(SHUFFLE_KOKIRI_WALLET),
+            shuffle_lift: on(SHUFFLE_LIFT),
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
             quiet_enemies: on(QUIET_ENEMIES),
@@ -578,6 +590,9 @@ mod tests {
                 gerudo_fortress: GerudoFortress::Normal,
                 ice_traps: IceTraps::Off,
                 dungeon_entrances: DungeonEntrances::Off,
+                overworld_entrances: false,
+                mixed_entrances: false,
+                decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
                 entrances: Entrances::default(),
@@ -588,6 +603,7 @@ mod tests {
                 shuffle_nut_bag: false,
                 shuffle_stick_bag: false,
                 shuffle_kokiri_wallet: false,
+                shuffle_lift: false,
                 magic_with_first_item: false,
                 quiet_navi: false,
                 quiet_enemies: false,

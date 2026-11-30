@@ -227,6 +227,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             Tier::Baseline => {
                 let spotted = !file.spot_link.is_empty()
                     || !file.floor.is_empty()
+                    || !file.wall.is_empty()
                     || file.flag.iter().any(|f| f.at.is_some());
                 ensure!(
                     !spotted,
@@ -288,6 +289,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                 );
             }
             spots.part.append(&mut file.part);
+            for w in &file.wall {
+                ensure!(
+                    !w.evidence.is_empty(),
+                    "confirmed wall from {} has no evidence",
+                    w.from
+                );
+            }
+            spots.wall.append(&mut file.wall);
             overlay(&mut base.link, file.link)?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
@@ -674,6 +683,18 @@ mod tests {
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
             hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
         );
+    }
+
+    #[test]
+    fn every_live_name_is_a_dungeon_folder() {
+        needs_names!();
+        let folders: Vec<String> = DUNGEONS.iter().map(|d| folder(d.node.get())).collect();
+        for live in LIVE {
+            assert!(
+                folders.iter().any(|f| f == live),
+                "LIVE `{live}` is no dungeon's folder: {folders:?}"
+            );
+        }
     }
 
     #[test]

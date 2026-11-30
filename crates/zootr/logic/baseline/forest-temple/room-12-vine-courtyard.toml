@@ -58,8 +58,8 @@ why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
 [[check]]
 hash = 10970805784153267902
 name = "Vine Courtyard Gold Skulltula"
-needs = "slingshot or bow or longshot"
-why = "9.5 m from its room's floor, in each one's range"
+needs = "longshot"
+why = "9.5 m from its room's floor: its token stays there, in each one's range"
 
 [[flag]]
 hash = 0xaa9dc048

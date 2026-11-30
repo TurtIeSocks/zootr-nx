@@ -9,6 +9,7 @@ use crate::{
 };
 
 mod arrows;
+mod bracelet;
 mod bunny;
 mod chests;
 mod cursor;
@@ -95,18 +96,23 @@ global_asm!(
     // function called with no stack arguments: it calls the function
     // through the pacibsp and slot, keeps its result, hands the handler
     // that result and the function's first argument, and then returns to
-    // the function's caller.
-    ".macro function_hook_after handler, resume",
+    // the function's caller. With `keep` off, the handler's answer goes
+    // back in the result's place.
+    ".macro function_hook_after handler, resume, keep=1",
     "stp x29, x30, [sp, #-0x30]!",
     "mov x29, sp",
     "str x0, [sp, #0x18]",
     "bl 1f",
+    ".if \\keep",
     "str x0, [sp, #0x10]",
     "str q0, [sp, #0x20]",
+    ".endif",
     "ldr x1, [sp, #0x18]",
     "bl \\handler",
+    ".if \\keep",
     "ldr q0, [sp, #0x20]",
     "ldr x0, [sp, #0x10]",
+    ".endif",
     "ldp x29, x30, [sp], #0x30",
     "ret",
     "1:",
@@ -162,6 +168,9 @@ global_asm!(
     "b shop_select",
     "b fish_size",
     "b zr_first",
+    "b lift_grade_entry",
+    "b lift_target",
+    "b bracelet_worn",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -194,6 +203,8 @@ global_asm!(
     "ocarina_input_resume:",
     "brk #0",
     "select_drops_resume:",
+    "brk #0",
+    "lift_grade_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -292,6 +303,12 @@ global_asm!(
     "b gear_mark",
     "select_drops_entry:",
     "function_hook skip_baba_drop, select_drops_resume, 1",
+    ".popsection",
+    // Link's lift grade, as the game works it out: `lift_grade` answers in
+    // the getter's place.
+    ".pushsection .far2, \"ax\"",
+    "lift_grade_entry:",
+    "function_hook_after lift_grade, lift_grade_resume, 0",
     ".popsection",
     "map_loaded_entry:",
     "function_hook map_loaded, map_loaded_resume",
@@ -609,6 +626,9 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> C
         let main = main();
         let create = main + OFFSETS.funcs.make_actor as usize;
         let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
+        if let Some(name) = bracelet::worn(main, worn) {
+            return Created { name, create };
+        }
         let renamed = table().and_then(|(_, table)| {
             let at = crate::child_armor(worn, table.flags)?;
             let link = *((params + PARAMS_OWNER) as *const usize);
@@ -836,7 +856,8 @@ unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
     Some(unsafe { slice::from_raw_parts_mut(at as *mut u8, count * keys::KEY_STRIDE) })
 }
 
-/// The pickup a pouch content belongs to.
+/// A component's actor: the pickup a pouch content belongs to, the
+/// liftable a liftable component belongs to.
 const OWNER: usize = 0x18;
 /// An actor's name.
 const ACTOR_NAME: usize = 0x260;

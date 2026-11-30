@@ -191,6 +191,12 @@ pub struct Shared {
     /// the creator reads it through. Set before each use: the hook holds
     /// no pointers, having no relocations.
     pub child_armor: [AtomicUsize; 3],
+    /// A pointer to the Power Bracelet's name, which a child's bracelet is
+    /// made under in the Goron Bracelet's place, set the same way.
+    pub bracelet: AtomicUsize,
+    /// 1 from the equip request's `IsGet` read answering true for the Power
+    /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
+    pub bracelet_forced: AtomicU32,
 }
 
 // SAFETY: the mailbox's plain fields are only read after `asked` is.

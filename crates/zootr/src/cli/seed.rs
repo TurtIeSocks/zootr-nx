@@ -166,9 +166,10 @@ fn install(
     let built = (|| {
         let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
         let generate = |d: &Path| generate::generate(&romfs, d, seed, &settings, &extras, &run);
+        let stamp = generate::seed_key(&romfs, seed, &settings, &extras);
         match unplaced {
             true => Ok((generate::throwaway(generate)?, false)),
-            false => args.out.write(release, &run, generate),
+            false => args.out.write(release, &run, Some(&stamp), generate),
         }
     })();
     run.end(&built);

@@ -26,7 +26,7 @@ pub(super) fn turn(args: TurnArgs) -> Result<()> {
         !both,
         "`--both` needs a queue: set `turn.url` in the config"
     );
-    if let Some(step @ ("join" | "wait" | "reserve" | "serve")) = to.as_deref() {
+    if let Some(step @ ("join" | "wait" | "reserve" | "build" | "serve")) = to.as_deref() {
         bail!("`{step}` needs a queue: set `turn.url` in the config");
     }
     let mut now = Turn::load()?;
@@ -50,6 +50,7 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
         urgent,
         both,
         on,
+        run,
         ..
     } = args;
     let claude = turn::from_claude();
@@ -60,6 +61,11 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
     match to.as_deref() {
         None => {}
         Some("serve") => return turn::serve::serve(config),
+        Some("build") => {
+            ensure!(!on.is_empty(), "name the machine with --on");
+            let code = turn::build::run(config, &session, &on, &note, &run)?;
+            std::process::exit(code);
+        }
         Some("join") => {
             let place = config.ask(Ask::Join {
                 session,
@@ -96,7 +102,7 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
             config.ask(Ask::Reserve { game: on, session })?;
         }
         Some("claude") => bail!("with a queue, `join` the line and `wait` for a game"),
-        Some(other) => bail!("{other} isn't join, wait, free, reserve, maintainer or serve"),
+        Some(other) => bail!("{other} isn't join, wait, free, reserve, maintainer, build or serve"),
     }
     let status = config.ask(Ask::Status)?;
     print!("{}", status.queue.unwrap_or_default());

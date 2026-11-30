@@ -49,3 +49,59 @@ needs = "always"
 via = "walk"
 why = "past the third guillotine"
 evidence = ["game data: Guillotine A 01 7740071734728256456 at 94.4, 61.4, 84.7 splits parts 434 and 343", "both references, as above"]
+
+# The Huge Pit, past the hall's end. Its two door ledges sit across gaps
+# that the references cross on the Lens (Glass Truth A 13 and A 22). A
+# playtest fell from both lips with the Lens on, before reaching the
+# glass, and crossed both only on Hover Boots.
+
+[[part]]
+key = "b"
+at = "118.6,61.41,93.2"
+why = "the door platform to the invisible blade room, east across the pit from the hall's end"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): Link stood here at 114.9, 61.41, 98.3 only after crossing on Hover Boots; from the hall's end he fell"]
+
+[[part]]
+key = "c"
+at = "56.9,52.47,48.6"
+why = "the door ledge to the invisible spikes room, north across the pit floor"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): Link reached this ledge (58.2, 52.5, 54.8) only on Hover Boots; from the pit's north rim he fell at z about 66"]
+
+[[part]]
+key = "d"
+at = "48.0,56.44,77.5"
+why = "the pit floor, which holds the door to the falling spikes room"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): walking off the hall's end drops 29.6 m into the abyss; Link rode the first two moving platforms but never stood on this floor"]
+
+[[link]]
+from = "99.6,61.41,94.9"
+to = "115.7,61.41,93.5"
+needs = "hover-boots"
+via = "walk"
+why = "across Glass Truth A 13 (107.9, 61.4, 96.8): Link falls from the lip without Hover Boots, Lens or not, and crosses on them with the Lens off"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 5, a slot): with the Lens on (overlay in frame, magic draining) and no boots Link fell 2.2 m out on both lines z 96.2 and z 95.0; with the Lens off (magic steady) and Hover Boots on he crossed both, flat at y 61.4, four times",
+    "playtest 2026-11-30 (Shadow round 4, a slot): without the Lens, and again with it on, Link walked off at x about 101.7 and fell to the abyss (y 31.7), voided back to 100.4, 61.4, 96.4; with Hover Boots and the Lens on, he crossed x 99.0 to 114.9 at a flat y 61.4",
+    "Ship asks the Lens for the Upper Huge Pit door ledge; the playtest shows the Hover Boots carry Link with the Lens off, so the Lens is left out",
+]
+
+[[link]]
+from = "115.7,61.41,93.5"
+to = "99.6,61.41,94.9"
+needs = "hover-boots"
+via = "walk"
+why = "back across Glass Truth A 13, as the way over"
+evidence = ["Ship: the Door Ledge back to the Upper Huge Pit on the Lens; the playtest crossed only on Hover Boots"]
+
+[[link]]
+from = "56.3,56.39,68.9"
+to = "56.9,52.47,48.6"
+needs = "hover-boots and lens"
+via = "walk"
+why = "across Glass Truth A 22 (56.9, 56.4, 64.0): Link falls from the pit's north rim without Hover Boots, Lens or not"
+guess = true
+evidence = [
+    "playtest 2026-11-30 (Shadow round 4, a slot): without the Lens, and with it on (eye overlay seen in the frame, no floor shown), Link fell at z about 66 to y 32.5; with Hover Boots and the Lens on he crossed z 68.9 to 55.9 and stood on the door ledge at y 52.5",
+    "Ship: Lower Huge Pit to its Door Ledge on the Lens",
+    "playtest 2026-11-30 (Shadow round 6, a slot): the way is one way. From the ledge no floor, seen or hidden, spans back to the rim 4 m higher: Link walked off at z about 54.6 and voided out back onto the ledge, and the Hover Boots floated him 12.25 m before the same fall. Derive has no arc back, so no link says so",
+]

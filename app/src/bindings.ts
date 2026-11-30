@@ -624,7 +624,10 @@ export type DevValue = {
 	expr: string | null,
 };
 
-/**  A dungeon door and the dungeon behind it. */
+/**
+ *  A shuffled door and what's behind it: a dungeon door and its dungeon,
+ *  or any other way and the arrival it takes.
+ */
 export type Door = {
 	/**  The door, by `--door`'s id: the dungeon behind it in vanilla. */
 	id: string,
@@ -632,21 +635,38 @@ export type Door = {
 	area: string,
 	/**  The dungeon behind it in vanilla, by name. */
 	vanilla: string,
-	/**  The dungeon behind it in this seed: its id, then its name. */
+	/**
+	 *  The dungeon behind it in this seed: its id, then its name. For a
+	 *  way that isn't a dungeon door, the exit whose arrival it takes, by
+	 *  id, and that arrival by name.
+	 */
 	dungeon: string,
 	dungeon_name: string,
+	/**  Dungeon for a report from before other kinds shuffled. */
+	kind?: DoorKind,
+	/**
+	 *  The Bool its target sets as Link arrives, which reveals it. Empty in
+	 *  a report from before every target revealed: its dungeon's Bool.
+	 */
+	flag?: string,
 };
+
+/**  What kind of way a shuffled [`Door`] is. */
+export type DoorKind = "dungeon" | "overworld";
 
 /**  One shuffled door on the Checks tab. */
 export type DoorRow = {
 	/**
-	 *  The door, by `--door`'s id: the dungeon behind it in vanilla. The
-	 *  doors' ids are also every dungeon a door can lead to.
+	 *  The exit, by `--door`'s id: a dungeon door by the dungeon behind it
+	 *  in vanilla. The rows' ids are also every target an exit can take.
 	 */
 	id: string,
 	name: string,
-	/**  The dungeon behind it in vanilla, by name, labelling `id`. */
+	/**  Where it leads in vanilla, by name. */
 	vanilla: string,
+	/**  `id` as a target, by name: the dungeon, or the arrival and its map. */
+	label: string,
+	kind: DoorKind,
 	/**  The dungeon behind it by id, once Link has been through. */
 	found: string | null,
 	/**  The player's guess, by id, until the door is revealed. */
@@ -1284,6 +1304,11 @@ export type SettingDef = {
 	gives: ([string, string[]])[],
 	/**  Whether the Archipelago world offers it: the app marks the rest. */
 	archipelago: Archipelago,
+	/**
+	 *  Unfinished: the app shows it only with developer tools on, marked
+	 *  Experimental. The command line takes it either way.
+	 */
+	experimental: boolean,
 };
 
 export type SettingsFile = {

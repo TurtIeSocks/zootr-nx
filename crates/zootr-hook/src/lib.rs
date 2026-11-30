@@ -52,8 +52,8 @@ pub use build::{
 };
 pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, child_armor, every_kokiri_worn,
-    gear_through, hud_child, kokiri_worn,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, child_armor,
+    every_kokiri_worn, gear_through, hud_child, kokiri_worn,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
@@ -68,8 +68,8 @@ pub use table::SlotSpec;
 pub use table::encode;
 pub use table::{
     BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, FREE_BOMBCHUS, Found, HEADER, Header, ICE_TRAPS, Level,
-    Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, Slot, Table,
-    after_grant, fnv, pick, pick_with,
+    Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
+    Slot, Table, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,
@@ -110,7 +110,7 @@ pub const fn list(b: &Build) -> u32 {
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
 /// the game's `GetNpadStates` stub for that style.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::ZR_FIRST + 4;
+pub const SLOTS: u32 = entry::BRACELET_WORN + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

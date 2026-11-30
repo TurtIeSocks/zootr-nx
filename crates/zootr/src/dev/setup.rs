@@ -8,7 +8,7 @@ use super::{Dev, Place, Request};
 use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{inventory, starting, steps};
+use crate::{inventory, keys, starting, steps};
 
 impl<M: Memory> Dev<M> {
     /// Apply a saved test setup: its values, its items, its quest steps
@@ -105,6 +105,31 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
         jobs.push(Grant::Stock(stock, count));
     }
     Ok(jobs)
+}
+
+/// The save's record of a dungeon key: a boss key's Bool or the small key
+/// counter, by its GameData name.
+#[derive(Debug, PartialEq)]
+pub(super) enum KeyCounter {
+    Boss(String),
+    Small(String),
+}
+
+/// What a given `actor` should add to in `map`: a dungeon key, given in
+/// the dungeon it opens. The dev branch's grant puts the key in the pouch
+/// but credits no dungeon, so Ganon's Castle's boss door stayed shut after
+/// a `give` (2026-11-30). A key given outside a dungeon has nothing to add
+/// to, like one from a chest there.
+pub(super) fn key_counter(map: &str, actor: &str) -> Option<KeyCounter> {
+    let n = keys::dungeon_in(map)?;
+    let name = keys::dungeon(n).name;
+    if actor == keys::BOSS.get() && keys::has_boss(n) {
+        Some(KeyCounter::Boss(keys::boss_flag(name)))
+    } else if actor == keys::SMALL.get() {
+        Some(KeyCounter::Small(keys::small_flag(name)))
+    } else {
+        None
+    }
 }
 
 /// The game's grants of `actor` and of what comes with it.
@@ -270,6 +295,28 @@ mod tests {
         );
         let bad = Goal::check("Nope", shows("true"));
         assert!(!bad.met && bad.error.unwrap().contains("NAME=VALUE"));
+    }
+
+    #[test]
+    fn a_key_given_in_its_dungeon_is_counted_there() {
+        needs_names!();
+        let (boss, small) = (keys::BOSS.get(), keys::SMALL.get());
+        let ganon = flag::INSIDE_GANON_CASTLE.get();
+        assert_eq!(
+            key_counter(ganon, boss),
+            Some(KeyCounter::Boss(keys::boss_flag(flag::INSIDE_GANON_CASTLE)))
+        );
+        assert_eq!(
+            key_counter(ganon, small),
+            Some(KeyCounter::Small(keys::small_flag(
+                flag::INSIDE_GANON_CASTLE
+            )))
+        );
+        // Bottom of the Well has no boss door, the field no counter, and
+        // anything else isn't a key.
+        assert_eq!(key_counter(flow::BOTTOM_OF_THE_WELL.get(), boss), None);
+        assert_eq!(key_counter("FakeField_Adult", small), None);
+        assert_eq!(key_counter(ganon, item::HOOKSHOT.get()), None);
     }
 
     fn gd() -> Option<GameData> {

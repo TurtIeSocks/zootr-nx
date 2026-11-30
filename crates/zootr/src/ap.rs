@@ -99,6 +99,7 @@ pub const OPTIONS: &[&str] = &[
     "shuffle-nut-bag",
     "shuffle-stick-bag",
     "shuffle-kokiri-wallet",
+    "shuffle-lift",
     "magic-with-first-item",
     "logic",
     "starting-age",
@@ -194,6 +195,9 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("shuffle-dungeon-entrances", Later(RULES)),
+    ("shuffle-overworld-entrances", Later(RULES)),
+    ("mixed-entrance-pools", Later(RULES)),
+    ("decoupled-entrances", Later(RULES)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -264,6 +268,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-nut-bag",
         "shuffle-stick-bag",
         "shuffle-kokiri-wallet",
+        "shuffle-lift",
         "magic-with-first-item",
     ],
 ];

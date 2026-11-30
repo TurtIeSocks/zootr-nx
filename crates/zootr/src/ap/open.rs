@@ -637,7 +637,7 @@ mod tests {
     }
 
     /// Why a seed from AP with `id` set to `value` won't install.
-    fn refusal(romfs: &Romfs, id: &str, value: &str) -> String {
+    fn refusal(romfs: &Romfs, id: &str, value: impl Into<serde_json::Value>) -> String {
         let ap = two_slots();
         let mut settings = ap.full_settings();
         settings.insert(id.into(), value.into());
@@ -655,13 +655,21 @@ mod tests {
     }
 
     #[test]
-    fn a_seed_from_ap_refuses_shuffled_dungeon_entrances() {
+    fn a_seed_from_ap_refuses_shuffled_entrances() {
         let Some(romfs) = dev_dump() else { return };
-        let refused = refusal(&romfs, crate::settings::DUNGEON_ENTRANCES, "on");
-        assert!(
-            refused.contains("can't shuffle dungeon entrances"),
-            "{refused}"
-        );
+        for (setting, value) in [
+            (
+                crate::settings::DUNGEON_ENTRANCES,
+                serde_json::Value::from("on"),
+            ),
+            (
+                crate::settings::OVERWORLD_ENTRANCES,
+                serde_json::Value::from(true),
+            ),
+        ] {
+            let refused = refusal(&romfs, setting, value);
+            assert!(refused.contains("can't shuffle entrances"), "{refused}");
+        }
     }
 
     /// The world rolls Fortress Keys Mixed, so a seed file never holds it.

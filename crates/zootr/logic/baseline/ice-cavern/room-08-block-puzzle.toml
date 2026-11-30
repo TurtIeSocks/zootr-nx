@@ -36,5 +36,5 @@ guess = true
 [[check]]
 hash = 14822647495538506998
 name = "Block Puzzle Gold Skulltula"
-needs = "slingshot or bow or longshot"
-why = "9.7 m from its room's floor, in each one's range"
+needs = "longshot"
+why = "9.7 m from its room's floor: its token stays there, in each one's range"

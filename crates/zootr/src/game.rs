@@ -42,6 +42,7 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::bombchu_bags::FILES)
         .chain(crate::magic::meter::FILES)
         .chain([crate::sprites::KOKIRI_WALLET_ICON])
+        .chain(crate::power_bracelet::FILES)
         .chain(crate::silver::items::FILES)
         .chain(crate::foreign::FILES)
         .chain([POUCH_TABLE])

@@ -108,6 +108,36 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             DungeonEntrances::forces,
         ),
+        experimental(toggle(
+            OVERWORLD_ENTRANCES,
+            place::ENTRANCES,
+            "Overworld Entrances",
+            "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
+        )),
+        experimental(any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                MIXED_ENTRANCES,
+                place::ENTRANCES,
+                "Mixed Entrance Pools",
+                "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+            ),
+        )),
+        experimental(any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                DECOUPLED_ENTRANCES,
+                place::ENTRANCES,
+                "Decoupled Entrances",
+                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
+            ),
+        )),
     ]
 }
 
@@ -347,6 +377,12 @@ fn pool_defs() -> Vec<SettingDef> {
             place::ITEM_POOL,
             "Shuffle the Kokiri Wallet",
             "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+        ),
+        toggle(
+            SHUFFLE_LIFT,
+            place::ITEM_POOL,
+            "Shuffle lifting (Power Bracelet)",
+            "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
         ),
         toggle(
             SHUFFLE_MASKS,

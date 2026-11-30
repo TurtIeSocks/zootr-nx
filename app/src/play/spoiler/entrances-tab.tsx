@@ -1,7 +1,7 @@
 import { doorName } from "@/play/spoiler/rows";
 import { useSpoiler } from "@/play/spoiler/spoiler-context";
 
-/** Each shuffled dungeon door and the dungeon behind it. */
+/** Each shuffled way and where it leads in this seed. */
 export function EntrancesTab() {
   const { spoiler } = useSpoiler();
   return (

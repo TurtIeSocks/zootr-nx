@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, anyhow, bail};
 use baked::Icons;
-use generating::Generating;
+use generating::{Generating, Place};
 use live_tab::Live;
 use ounce_formats::Romfs;
 use serde::Serialize;
@@ -359,9 +359,16 @@ fn record(
     extras: generate::Extras,
     install: bool,
 ) -> anyhow::Result<Summary> {
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, install);
-    let summary =
-        built.and_then(|r| History::record(settings, extras, Label::default(), r, install));
+    let place = if install {
+        Place::Install
+    } else {
+        Place::Nowhere
+    };
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
+    let summary = built.and_then(|r| {
+        let r = r.context("a new seed is always built")?;
+        History::record(settings, extras, Label::default(), r, install)
+    });
     // A stopped install that took the mod off changed it too.
     if install {
         app.state::<archipelago::Ap>().reset(app);
@@ -410,7 +417,14 @@ fn reinstall(
     if restyle {
         extras = extras.styled(Config::load()?.drafts(), seed)?;
     }
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, true);
+    // A restyle changes the extras, so only a plain reinstall can find the
+    // seed in place already.
+    let place = if restyle {
+        Place::Install
+    } else {
+        Place::Reinstall
+    };
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         let mut history = History::load()?;

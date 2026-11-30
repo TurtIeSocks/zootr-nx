@@ -112,6 +112,7 @@ pub mod plain;
 pub mod platform;
 pub mod play;
 mod port;
+mod power_bracelet;
 pub mod presets;
 mod probe;
 pub mod progress;

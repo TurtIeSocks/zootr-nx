@@ -233,6 +233,19 @@ test("an untested description becomes a badge", () => {
   expect(screen.queryByText(/Untested\./)).toBeNull();
 });
 
+test("an experimental setting shows only with developer tools, marked", () => {
+  const defs = [
+    ...schema,
+    toggle("fake-doors", "Fake doors", { experimental: true }),
+  ];
+  show({ defs });
+  expect(screen.queryByText("Fake doors")).toBeNull();
+  cleanup();
+  show({ defs, devTools: true });
+  expect(screen.getByText("Fake doors")).toBeTruthy();
+  expect(screen.getByText("Experimental")).toBeTruthy();
+});
+
 test("a setting the AP world leaves out is marked, saying why on focus", async () => {
   show({
     defs: [

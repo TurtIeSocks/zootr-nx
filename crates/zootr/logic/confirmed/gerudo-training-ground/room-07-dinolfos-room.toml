@@ -1,0 +1,26 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 7
+name = "Dinolfos Room"
+
+[[link]]
+to = 6
+needs = "flag:#1c7725f8"
+via = "walk"
+why = "both of room 7's doors lock from inside until the Beamos and the Dinolfos are beaten, the lava room's as well as the lobby's"
+evidence = [
+    "game data: room 7's graph (Room_07_Prefab_13f4) locks both switch shutters with lock set (#5 and #6) on their minus Z side until Room07 Defeat Enemy (#1c7725f8) or the treasure event; the lava door's minus Z shutter (Switch Shutter A 02 16695454554854948248, 44.4, 98.0, -17.6) faces room 7, beside Gerudo Switch Shutter A 04 9340986794564645500 (44.4, 98.0, -18.0)",
+    "derive gave the lobby door the flag but walked the lava door free: that shutter's room index is 6",
+    "both references: the lava room past the Beamos and the Dinolfos (Ship CanKillEnemy(RE_BEAMOS) and CanKillEnemy(RE_DINOLFOS); Archipelago here(has_explosives and ...))",
+]
+
+[[flag]]
+hash = 0x1c7725f8
+name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
+needs = "explosives or mirror-shield"
+why = "only bombs and its own laser off the Mirror Shield hurt the Beamos, and the flag waits on it with the Dinolfos"
+evidence = [
+    "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt; both Dinolfos died to arrows and the sword with the flag still 0; the third thrown bomb killed the Beamos, the flag went to 1 and the chest rose",
+    "both references: the Beamos Chest on explosives (Archipelago has_explosives; Ship CanKillEnemy(RE_BEAMOS))",
+    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it, the one way besides explosives",
+    "game data disagrees on paper: Enemy Beamos has Life 2 and damage rate 1 for every kind (probe hurts); the playtest settles it",
+]

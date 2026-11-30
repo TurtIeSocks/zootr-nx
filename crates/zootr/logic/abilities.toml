@@ -5,6 +5,8 @@
 # Era limits follow the original game until a playtest says otherwise.
 
 explosives = "bombs or bombchus"
+# A bag bomb lifts without the Power Bracelet, as Ship has it (the hook's
+# `lift_target`): only bomb flowers ask a grip, the Goron Bracelet's.
 bombs = "item:bomb-bag"
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
@@ -12,6 +14,20 @@ bombs = "item:bomb-bag"
 bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
 
 hammer = "adult and item:megaton-hammer"
+# Link lifts what asks no grade: the Power Bracelet or any bracelet above
+# it, which `item:power-bracelet` knows. Lifting unshuffled, he lifts from
+# the start; the setting word keeps that for the Archipelago export, which
+# opens it.
+lift = "item:power-bracelet or setting:shuffle-lift=off"
+# A block, grave or statue Link pushes or pulls: the same grip, as Ship
+# has it.
+push = "lift"
+# A small rock: lifted, or broken by a blast or the hammer, the only
+# damage its table takes.
+small-rock = "lift or explosives or hammer"
+# A pot: lifted, or broken by a blow (a slash broke one without the
+# bracelet, live), a blast or the hammer.
+pot = "lift or melee or explosives or hammer"
 goron-bracelet = "item:goron-bracelet"
 silver-gauntlets = "adult and item:silver-gauntlets"
 gold-gauntlets = "adult and item:golden-gauntlets"
@@ -34,7 +50,10 @@ fire = "dins-fire or (magic and bow and item:fire-arrows)"
 # the letter.
 bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
 blue-fire = "adult and bottle"
-light = "mirror-shield or (magic and bow and item:light-arrows)"
+# A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
+# only makes its emblem glow (playtest 2026-11-30, eight hits on two
+# switches, neither flag set), as in both references.
+light = "mirror-shield"
 lens = "magic and item:lens-of-truth"
 
 kokiri-sword = "child and item:kokiri-sword"
@@ -128,6 +147,9 @@ melee = "adult-sword or kokiri-sword or sticks"
 # A Business Scrub sells only once stunned: hit with a weapon, or its
 # nut sent back off a shield.
 stun-scrub = "melee or deku-shield or slingshot or boomerang"
+# A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
+# Boomerang.
+far-switch = "explosives or bow or hookshot or slingshot or boomerang"
 # A cracked boulder: its damage table takes a bomb's blast or the hammer.
 break-boulder = "explosives or hammer"
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table

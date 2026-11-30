@@ -82,9 +82,18 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
     let graph = Graph::parse(&bytes)?;
     let file = ounce_formats::ainb::File::parse(&bytes)?;
     for (i, node) in graph.nodes.iter().enumerate() {
-        let children: Vec<_> = (file.children(i)?.into_iter())
-            .map(|(plug, to)| format!("{plug}:#{to}"))
-            .chain((file.links(i)?.into_iter()).map(|(kind, to)| format!("~k{kind}:#{to}")))
+        let extras = file.child_extras(i)?;
+        let children: Vec<_> = (file.children(i)?.into_iter().zip(extras))
+            .map(|((plug, to), extra)| match extra.is_empty() {
+                true => format!("{plug}:#{to}"),
+                false => format!("{plug}{extra:x?}:#{to}"),
+            })
+            .chain((file.links(i)?.into_iter().zip(file.link_extras(i)?)).map(
+                |((kind, to), extra)| match extra.is_empty() {
+                    true => format!("~k{kind}:#{to}"),
+                    false => format!("~k{kind}{extra:x?}:#{to}"),
+                },
+            ))
             .collect();
         let children = match children.is_empty() {
             true => String::new(),

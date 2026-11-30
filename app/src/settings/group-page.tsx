@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
 import { AllNone, Checklist } from "@/settings/checklist";
 import { Fold } from "@/settings/fold";
 import { ResetButton } from "@/settings/reset-button";
-import { ApBadge, UntestedBadge } from "@/settings/row";
+import { ApBadge, ExperimentalBadge, UntestedBadge } from "@/settings/row";
 import { apMark, controlId, lockedBy, untested } from "@/settings/setting";
 import { LockedBy, SettingRow } from "@/settings/setting-row";
 import { StartInventory } from "@/settings/start-inventory";
 import { PageHeader } from "@/shell/page-header";
-import { changeSettings, useConfig } from "@/stores/config";
+import { changeSettings, useConfig, useDevTools } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
 /** Props for {@link GroupPage}. */
@@ -30,7 +30,10 @@ export interface GroupPageProps {
  * reset runs in. */
 export function GroupPage({ group }: GroupPageProps) {
   const [schema] = useConfig.usePath("schema");
-  const defs = schema.filter((d) => d.group === group);
+  const devTools = useDevTools();
+  const defs = schema.filter(
+    (d) => d.group === group && (devTools || !d.experimental),
+  );
   const grids = defs.filter((d) => d.kind.type === "inventory");
   const rest = defs.filter((d) => d.kind.type !== "inventory");
   const sections = [...new Set(rest.map((d) => d.section))];
@@ -157,6 +160,7 @@ function SubgroupList({ id, title, defs }: SectionProps) {
           tags: (
             <>
               {isUntested && <UntestedBadge />}
+              {d.experimental && <ExperimentalBadge />}
               <ApBadge mark={apMark(d.archipelago)} />
             </>
           ),

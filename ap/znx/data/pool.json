@@ -185,6 +185,14 @@
     "Progressive Strength Upgrade": [
       {
         "names": [
+          "Power Bracelet"
+        ],
+        "when": {
+          "setting": "shuffle-lift"
+        }
+      },
+      {
+        "names": [
           "Goron's Bracelet",
           "Goron Bracelet"
         ]
@@ -82919,6 +82927,14 @@
             "setting": "progressive-items"
           }
         ]
+      }
+    },
+    {
+      "added": true,
+      "count": 1,
+      "item": "Power Bracelet",
+      "when": {
+        "setting": "shuffle-lift"
       }
     },
     {

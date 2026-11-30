@@ -22,21 +22,34 @@ pub(crate) struct Generating {
     log: Mutex<Option<PathBuf>>,
 }
 
+/// Where [`Generating::build`] puts a seed.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Place {
+    /// Nowhere: built for the history alone.
+    Nowhere,
+    /// On every target.
+    Install,
+    /// On every target, unless they hold this very seed already.
+    Reinstall,
+}
+
 impl Generating {
-    /// Build a seed, each step sent to `steps`, and write it to every
-    /// target when `install`. A stop that took the mod off leaves History
-    /// with nothing installed.
+    /// Build a seed, each step sent to `steps`, and write it where `place`
+    /// says. A stop that took the mod off leaves History with nothing
+    /// installed. `None` when a reinstall found the targets holding the
+    /// seed already, nothing built.
     pub(crate) fn build(
         &self,
         steps: Channel<StepEvent>,
         seed: u64,
         settings: &Settings,
         extras: &Extras,
-        install: bool,
-    ) -> anyhow::Result<Report> {
+        place: Place,
+    ) -> anyhow::Result<Option<Report>> {
         *self.log.lock().unwrap() = None;
         let config = Config::load()?;
         let game = config.game.as_ref().context("Set the game dump first")?;
+        let install = place != Place::Nowhere;
         let run = Self::run(steps).logged(&About {
             seed,
             settings,
@@ -52,18 +65,27 @@ impl Generating {
         let report = self.stoppable(&run, || {
             progress::caught(|| {
                 let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
+                let key = generate::seed_key(&romfs, seed, settings, extras);
+                let targets = &config.targets;
+                if place == Place::Reinstall && generate::refresh(targets, release, &key, &run)? {
+                    return Ok(None);
+                }
                 let write = |d: &std::path::Path| {
                     generate::generate(&romfs, d, seed, settings, extras, &run)
                 };
-                if install {
-                    generate::install(&config.targets, release, &run, write)
-                } else {
-                    generate::throwaway(write)
+                match install {
+                    true => generate::install_stamped(targets, release, &run, Some(&key), write),
+                    false => generate::throwaway(write),
                 }
+                .map(Some)
             })
         });
-        if report.is_ok() {
-            let what = if install { "installed" } else { "generated" };
+        if let Ok(built) = &report {
+            let what = match (install, built) {
+                (true, None) => "already installed",
+                (true, Some(_)) => "installed",
+                (false, _) => "generated",
+            };
             let share = zootr::share::encode(seed, settings, extras);
             let log = (run.log()).map_or_else(String::new, |l| format!(", log {}", l.display()));
             log::info!("Seed {seed} {what} (share {share}){log}");

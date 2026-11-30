@@ -3,17 +3,17 @@ room = 10
 name = "Invisible Blade Room"
 
 [[link]]
-to = 9
-needs = "lens"
-via = "walk"
-why = "walk, 5 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
-guess = true
-
-[[link]]
 to = 31
 needs = "lens"
 via = "walk"
 why = "walk, 1 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
+guess = true
+
+[[link]]
+to = "9b"
+needs = "lens"
+via = "walk"
+why = "walk, 5 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
 guess = true
 
 [[check]]
