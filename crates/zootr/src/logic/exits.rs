@@ -338,4 +338,52 @@ pub(super) mod tests {
         assert!(open(&have, Era::Adult));
         assert!(!open(&have, Era::Child), "a child wears neither");
     }
+
+    /// A shuffled exit into a region lands in it and takes the region's
+    /// links: Hyrule Field's way into Gerudo Valley, led where the
+    /// fortress's way out goes, lands on the valley's fortress side, which
+    /// reaches the fortress but not the field side without the crossing.
+    #[test]
+    fn a_shuffled_exit_into_a_region_takes_its_links() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        // Any of the field's ways into the valley.
+        let way_in = (table.exits().iter())
+            .find(|e| e.id.starts_with("hyrule-field>gerudo-valley"))
+            .unwrap();
+        let led = [(way_in.id.as_str(), "gerudo-fortress>gerudo-valley")];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let place = |node: &str| {
+            let at = world
+                .places
+                .iter()
+                .position(|p| p.0 == node && p.1 == Era::Adult);
+            at.unwrap_or_else(|| panic!("no place {node}"))
+        };
+        let side = place(&format!(
+            "{}#gerudo-valley-fortress-side",
+            map::GERUDO_VALLEY_ADULT
+        ));
+        let field = place(map::HYRULE_FIELD_ADULT.get());
+        let valley = place(map::GERUDO_VALLEY_ADULT.get());
+        let fortress = place(map::GERUDO_FORTRESS_ADULT.get());
+        assert!(
+            !needs(
+                &world,
+                (map::HYRULE_FIELD_ADULT, Era::Adult),
+                (&world.places[side].0, Era::Adult)
+            )
+            .is_empty(),
+            "the field's way in lands on the fortress side"
+        );
+        let mut have = Have::default();
+        let seen = world.seen_in(side, &|_| true, &have);
+        assert!(seen[fortress], "the fortress's door stands on its side");
+        assert!(!seen[valley] && !seen[field], "the bridge stands between");
+        have.add(&crate::rules::vocab::id("item:longshot").unwrap());
+        let seen = world.seen_in(side, &|_| true, &have);
+        assert!(seen[valley] && seen[field], "the Longshot crosses");
+    }
 }
