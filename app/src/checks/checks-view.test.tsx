@@ -1,3 +1,4 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   act,
   cleanup,
@@ -20,6 +21,7 @@ import type {
 } from "@/bindings";
 import { ChecksView } from "@/checks/checks-view";
 import { row } from "@/checks/fixture";
+import { tickedAt } from "@/lib/format";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { useSeeds } from "@/stores/seeds";
@@ -92,6 +94,11 @@ const checksPick = vi.fn(
 const liveLabel = vi.fn((_hash: number, _label: string) =>
   Promise.resolve({ status: "ok", data: null }),
 );
+
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
+vi.mock("@tauri-apps/api/app", () => ({
+  getVersion: () => Promise.resolve("1.2.3"),
+}));
 
 vi.mock("@/bindings", () => ({
   events: {
@@ -174,7 +181,7 @@ test("items stay hidden until checked, and a flip shows them", async () => {
   expect(screen.getByText("1/3")).toBeTruthy();
   expect(screen.getByText("Item in Back left")).toBeTruthy();
   expect(screen.queryByText("Item in Front left")).toBeNull();
-  backend.send({ hash: "1", checked: true, room: false });
+  backend.send({ hash: "1", checked: true, by: null, ticked: 9 });
   expect(screen.getByText("Item in Front left")).toBeTruthy();
   expect(screen.getByText("2/3")).toBeTruthy();
 });
@@ -314,7 +321,7 @@ test("a note being typed stays open when its check ticks out of the filter", asy
   fireEvent.change(await screen.findByLabelText("Note"), {
     target: { value: "under the sign" },
   });
-  backend.send({ hash: "1", checked: true, room: false });
+  backend.send({ hash: "1", checked: true, by: null, ticked: 9 });
   expect(screen.queryByText("Front left")).toBeNull();
   expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe(
     "under the sign",
@@ -430,6 +437,99 @@ test("a check only one age can get wears its badge", async () => {
   expect(screen.getByText("Child only")).toBeTruthy();
   expect(screen.getByText("Adult only")).toBeTruthy();
   expect(screen.getByText("C")).toBeTruthy();
+});
+
+test("a check that needs the other age first says which, in place of its age", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Ledge", { age: "Adult", first: "Child" }),
+    row("2", "Kokiri Forest", "Crawlspace", { age: "Child", first: "Adult" }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  expect(screen.getByText("C→A")).toBeTruthy();
+  expect(screen.getByText("Child first, then adult")).toBeTruthy();
+  expect(screen.getByText("A→C")).toBeTruthy();
+  expect(screen.queryByText("Adult only")).toBeNull();
+  expect(screen.queryByText("A")).toBeNull();
+});
+
+test("Got it in the menu marks a check got by hand", async () => {
+  await show();
+  await openMenu("Front left");
+  fireEvent.click(await screen.findByText("Got it"));
+  await waitFor(() =>
+    expect(checksMark).toHaveBeenCalledWith(7, "1", { kind: "Got" }),
+  );
+});
+
+test("the status icon toggles got by hand while the game hasn't ticked it", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Front left"),
+    row("2", "Kokiri Forest", "Back left", { checked: true }),
+    row("3", "Kokiri Forest", "Grotto", {
+      checked: true,
+      by: "Hand",
+      mark: { kind: "Got" },
+    }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  expect(screen.queryByRole("button", { name: "Got Back left" })).toBeNull();
+  const got = screen.getByRole("button", { name: "Got Grotto" });
+  expect(got.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("By hand")).toBeTruthy();
+  fireEvent.click(got);
+  await waitFor(() => expect(checksMark).toHaveBeenCalledWith(7, "3", null));
+  const front = screen.getByRole("button", { name: "Got Front left" });
+  expect(front.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(front);
+  await waitFor(() =>
+    expect(checksMark).toHaveBeenCalledWith(7, "1", { kind: "Got" }),
+  );
+});
+
+test("a check got by hand says so once it ticks, and not once unticked", async () => {
+  await show();
+  await screen.findByText("Kokiri Forest");
+  backend.send({ hash: "1", checked: true, by: "Hand", ticked: 9 });
+  expect(screen.getByText("By hand")).toBeTruthy();
+  backend.send({ hash: "1", checked: false, by: null, ticked: null });
+  expect(screen.queryByText("By hand")).toBeNull();
+});
+
+test("the detail says when a check ticked", async () => {
+  const at = Date.now() / 1000;
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Front left", { checked: true, ticked: at }),
+  ];
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
+  const detail = await screen.findByLabelText("Check detail");
+  expect(detail.textContent).toContain(`Ticked ${tickedAt(at)}`);
+});
+
+test("Report a bug opens a filled-in issue naming the check", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Front left", { status: "out_of_logic" }),
+  ];
+  backend.details = { needs: [song], missing: [song], ways_in: [] };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
+  await waitFor(() => expect(openUrl).toHaveBeenCalled());
+  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
+  expect(url.origin + url.pathname).toBe(
+    "https://github.com/TurtIeSocks/zootr-nx/issues/new",
+  );
+  expect(url.searchParams.get("title")).toBe("Check: Front left");
+  const body = url.searchParams.get("body") ?? "";
+  expect(body).toContain("Check: Front left");
+  expect(body).toContain("Area: Kokiri Forest");
+  expect(body).toContain("Hash: 1");
+  expect(body).toContain("Lacks: Item_FakeSong");
+  expect(body).toContain("App version: 1.2.3");
+  expect(body).toContain("What happened:");
+  expect(body).not.toMatch(/\/Users|\\|Item_B/);
 });
 
 test("the detail says what a check lacks, and spoilers add what it holds", async () => {
@@ -571,7 +671,7 @@ test("the room's checks and hints show on their rows", async () => {
   });
   expect(screen.getByText("AP hint")).toBeTruthy();
   expect(screen.getByText("Hinted: Hookshot for Zelda")).toBeTruthy();
-  backend.send({ hash: "1", checked: true, room: true });
+  backend.send({ hash: "1", checked: true, by: "Room", ticked: 9 });
   expect(screen.getByText("Room")).toBeTruthy();
   expect(screen.queryByText("AP hint")).toBeNull();
   expect(screen.queryByText("Hinted: Hookshot for Zelda")).toBeNull();

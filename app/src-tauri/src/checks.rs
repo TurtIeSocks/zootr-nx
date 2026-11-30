@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use specta::Type;
@@ -16,7 +17,7 @@ use zootr::history::{Entry, History, Mark};
 use zootr::inventory;
 use zootr::savefile::{self, Change};
 use zootr::standing::{CheckStatus, Details, Standing};
-use zootr::tracker::{self, DoorRow, Flips, Row, Tracker};
+use zootr::tracker::{self, By, DoorRow, Flips, Row, Tracker};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, edit_history, romfs};
@@ -26,8 +27,10 @@ use crate::{Res, blocking, edit_history, romfs};
 pub(crate) struct ChecksEvent {
     hash: String,
     checked: bool,
-    /// Checked by the Archipelago room, not in Link's game.
-    room: bool,
+    /// Who checked it, when Link's game didn't.
+    by: Option<By>,
+    /// When it ticked, in Unix seconds. None once unchecked.
+    ticked: Option<u32>,
 }
 
 /// The Archipelago room's hints at the installed seed's checks, all of them.
@@ -204,6 +207,9 @@ impl Checks {
                 tracker.room(room.checked.iter().copied());
                 tracker.hints(room.hints.iter().cloned());
             }
+            let marks = &history.get(id)?.marks;
+            let got = marks.iter().filter(|(_, m)| **m == Mark::Got);
+            tracker.hand(got.map(|(h, _)| *h), true);
             let mut s = Seed {
                 id,
                 tracker,
@@ -247,7 +253,8 @@ impl Checks {
             .emit(app);
             s.restand(app, entry);
         }
-        send(app, &flips, false);
+        let at = s.tick(&flips);
+        send(app, &flips, None, at);
         if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
             s.update(app);
         }
@@ -270,7 +277,8 @@ impl Checks {
         match note {
             Note::RoomChecked(spots) => {
                 let flips = s.tracker.room(spots.iter().copied());
-                send(app, &flips, true);
+                let at = s.tick(&flips);
+                send(app, &flips, Some(By::Room), at);
                 if !flips.checked.is_empty() {
                     s.update(app);
                 }
@@ -281,6 +289,22 @@ impl Checks {
                 let _ = RoomHintsEvent { hints }.emit(app);
             }
             _ => {}
+        }
+    }
+
+    /// Takes a check of seed `id` marked got by hand, or no longer.
+    fn hand(&self, app: &AppHandle, id: u32, spot: u64, got: bool) {
+        let Some(s) = &mut *self.0.lock().unwrap() else {
+            return;
+        };
+        if s.id != id {
+            return;
+        }
+        let flips = s.tracker.hand([spot], got);
+        let at = s.tick(&flips);
+        send(app, &flips, Some(By::Hand), at);
+        if !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+            s.update(app);
         }
     }
 
@@ -313,6 +337,20 @@ impl Checks {
 }
 
 impl Seed {
+    /// Keeps when `flips` checked its spots, now, and forgets the times of
+    /// those it unchecked. The time, when it checked any.
+    fn tick(&self, flips: &Flips) -> Option<u32> {
+        if flips.checked.is_empty() && flips.unchecked.is_empty() {
+            return None;
+        }
+        let at = (SystemTime::now().duration_since(UNIX_EPOCH)).map_or(0, |d| d.as_secs() as u32);
+        let kept = edit_history(|h| h.tick(self.id, &flips.checked, &flips.unchecked, at));
+        if let Err(e) = kept {
+            eprintln!("zootr-app: no tick times for seed {}: {e}", self.id);
+        }
+        (!flips.checked.is_empty()).then_some(at)
+    }
+
     /// [`Seed::stand`] again, keeping what Link holds.
     fn restand(&mut self, app: &AppHandle, entry: &Entry) {
         let old = self.standing.take();
@@ -320,15 +358,16 @@ impl Seed {
     }
 }
 
-/// Sends each spot `flips` checked or unchecked, `room` when the room did.
-fn send(app: &AppHandle, flips: &Flips, room: bool) {
+/// Sends each spot `flips` checked or unchecked, those checked `by` whoever
+/// checked them when not the game, ticked `at`.
+fn send(app: &AppHandle, flips: &Flips, by: Option<By>, at: Option<u32>) {
     let events = flips.checked.iter().map(|h| (h, true));
     for (hash, checked) in events.chain(flips.unchecked.iter().map(|h| (h, false))) {
-        let hash = hash.to_string();
         let _ = ChecksEvent {
-            hash,
+            hash: hash.to_string(),
             checked,
-            room,
+            by: by.filter(|_| checked),
+            ticked: at.filter(|_| checked),
         }
         .emit(app);
     }
@@ -341,12 +380,23 @@ pub(crate) async fn checks_state(app: AppHandle) -> Res<ChecksState> {
     blocking(move || app.state::<Checks>().state(&app)).await
 }
 
-/// Mark a check in a seed, or clear its mark.
+/// Mark a check in a seed, or clear its mark. Got checks it, for logic too.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_mark(id: u32, hash: String, mark: Option<Mark>) -> Res<()> {
+pub(crate) async fn checks_mark(
+    app: AppHandle,
+    id: u32,
+    hash: String,
+    mark: Option<Mark>,
+) -> Res<()> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
-    edit_history(|h| h.mark(id, hash, mark))
+    let got = mark == Some(Mark::Got);
+    edit_history(|h| h.mark(id, hash, mark))?;
+    blocking(move || {
+        app.state::<Checks>().hand(&app, id, hash, got);
+        Ok(())
+    })
+    .await
 }
 
 /// Guess the dungeon behind a seed's shuffled door, or clear the guess.

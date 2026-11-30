@@ -65,10 +65,18 @@ const hint = (hash: string) => ({ hash, item: "Hookshot", player: "Zelda" });
 
 test("a room check ticks its row, says so, and drops its hint", () => {
   const hinted = update(rows, "4", { hint: hint("4") });
-  const got = flip(hinted, { hash: "4", checked: true, room: true });
-  expect(got[3]).toMatchObject({ checked: true, room: true, hint: null });
-  const game = flip(rows, { hash: "2", checked: true, room: false });
-  expect(game[1]).toMatchObject({ checked: true, room: false });
+  const room = { hash: "4", checked: true, by: "Room", ticked: 9 } as const;
+  const got = flip(hinted, room);
+  expect(got[3]).toMatchObject({ checked: true, by: "Room", hint: null });
+  const game = flip(rows, { hash: "2", checked: true, by: null, ticked: 9 });
+  expect(game[1]).toMatchObject({ checked: true, by: null, ticked: 9 });
+});
+
+test("a check got by hand says so, and unticking drops who and when", () => {
+  const got = flip(rows, { hash: "1", checked: true, by: "Hand", ticked: 9 });
+  expect(got[0]).toMatchObject({ checked: true, by: "Hand", ticked: 9 });
+  const back = flip(got, { hash: "1", checked: false, by: null, ticked: null });
+  expect(back[0]).toMatchObject({ checked: false, by: null, ticked: null });
 });
 
 test("hints take the whole list, never on a done row", () => {

@@ -56,6 +56,14 @@ export function when(seconds: number): string {
   });
 }
 
+/** When a check ticked, in seconds since the epoch: the time alone today,
+ * else the date and time. */
+export function tickedAt(seconds: number, now = new Date()): string {
+  const at = new Date(seconds * 1000);
+  if (at.toDateString() !== now.toDateString()) return when(seconds);
+  return at.toLocaleTimeString(undefined, { timeStyle: "short" });
+}
+
 /** How long before `now` a time in milliseconds was: "just now", "3m ago",
  * "2h ago", "4d ago". */
 export function ago(ms: number, now = Date.now()): string {

@@ -40,6 +40,15 @@ pub enum Age {
     Adult,
 }
 
+impl Age {
+    fn of(era: Era) -> Self {
+        match era {
+            Era::Child => Self::Child,
+            Era::Adult => Self::Adult,
+        }
+    }
+}
+
 /// What a check lacks: its rule's unmet parts where Link reaches it, or
 /// the ways in when he reaches none of its places.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -68,6 +77,8 @@ pub struct Standing {
     /// What Link holds, with every event and flag he reaches by it.
     have: Have,
     reached: HashSet<u64>,
+    /// The age each one-age check reached needs something done as first.
+    first: HashMap<u64, Age>,
     statuses: HashMap<u64, CheckStatus>,
 }
 
@@ -102,6 +113,7 @@ impl Standing {
             values: HashMap::new(),
             have: Have::default(),
             reached: HashSet::new(),
+            first: HashMap::new(),
             statuses: HashMap::new(),
         })
     }
@@ -142,9 +154,11 @@ impl Standing {
         checked: &BTreeSet<u64>,
     ) -> Vec<(u64, CheckStatus)> {
         // Play's own have adds every event and flag reached on the way.
-        let play = self
-            .world
-            .play(&self.have(start, spots, checked), &HashMap::new());
+        let have = self.have(start, spots, checked);
+        let play = self.world.play(&have, &HashMap::new());
+        self.first = (self.world.firsts(&have, &play.reached).into_iter())
+            .map(|(h, era)| (h, Age::of(era)))
+            .collect();
         (self.have, self.reached) = (play.have, play.reached);
         let mut changed = vec![];
         for spot in spots {
@@ -198,6 +212,12 @@ impl Standing {
         self.world
             .only_child(hash)
             .map(|child| if child { Age::Child } else { Age::Adult })
+    }
+
+    /// The age Link must do something as before he can get the check
+    /// `hash` at its one age, as of the last [`Standing::update`].
+    pub fn first(&self, hash: u64) -> Option<Age> {
+        self.first.get(&hash).copied()
     }
 
     /// What the check `hash` lacks as of the last [`Standing::update`].
@@ -323,6 +343,18 @@ mod tests {
             &BTreeSet::from([1, 2]),
         );
         assert_eq!(have.items.get(&ring), Some(&2));
+    }
+
+    #[test]
+    fn a_got_spots_item_counts_once_beside_the_saves() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let (actor, key) = s.keys[0].clone();
+        // Got by hand, and the save holds it too: one, not two.
+        s.load(|k| (k == key).then_some(1));
+        let have = s.have(&[], &[spot(1, &actor)], &BTreeSet::from([1]));
+        assert_eq!(have.items.get(&actor), Some(&1));
     }
 
     #[test]

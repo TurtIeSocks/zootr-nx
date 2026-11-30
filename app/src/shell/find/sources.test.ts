@@ -53,7 +53,9 @@ const row = (hash: string, label: string | null = null): Row => ({
   mark: null,
   status: "unknown",
   age: null,
-  room: false,
+  first: null,
+  by: null,
+  ticked: null,
   hint: null,
 });
 

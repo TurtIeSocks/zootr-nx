@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { ago, count, seedOrCode, shuffled, splitLines } from "@/lib/format";
+import {
+  ago,
+  count,
+  seedOrCode,
+  shuffled,
+  splitLines,
+  tickedAt,
+  when,
+} from "@/lib/format";
 
 test("a seed is its digits, a share code is kept whole", () => {
   expect(seedOrCode(" 48-29 13 ")).toBe("482913");
@@ -37,4 +45,14 @@ test("a time reads as how long ago it was", () => {
   expect(ago(now - 3 * 60_000, now)).toBe("3m ago");
   expect(ago(now - 2 * 3_600_000, now)).toBe("2h ago");
   expect(ago(now - 4 * 86_400_000, now)).toBe("4d ago");
+});
+
+test("a tick today shows its time alone, an older one its date too", () => {
+  const at = new Date(2026, 10, 29, 21, 35).getTime() / 1000;
+  const time = new Date(at * 1000).toLocaleTimeString(undefined, {
+    timeStyle: "short",
+  });
+  expect(tickedAt(at, new Date(2026, 10, 29, 23, 0))).toBe(time);
+  expect(tickedAt(at, new Date(2026, 10, 30, 8, 0))).toBe(when(at));
+  expect(when(at)).toContain(time);
 });

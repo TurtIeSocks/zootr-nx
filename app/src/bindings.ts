@@ -154,7 +154,7 @@ export const commands = {
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
 	/**  The Checks tab's rows for the installed seed. */
 	checksState: () => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state")),
-	/**  Mark a check in a seed, or clear its mark. */
+	/**  Mark a check in a seed, or clear its mark. Got checks it, for logic too. */
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
@@ -387,6 +387,13 @@ export type BuiltIn = {
 	settings: { [key in string]: Value },
 };
 
+/**  Who checked a spot the game hasn't. */
+export type By = 
+/**  An Archipelago room. */
+"Room" | 
+/**  The player, marking it got. */
+"Hand";
+
 /**  One drawn cell. */
 export type Cell = {
 	section: Section,
@@ -443,8 +450,10 @@ export type CheckStatus = "done" | "in_logic" | "out_of_logic" |
 export type ChecksEvent = {
 	hash: string,
 	checked: boolean,
-	/**  Checked by the Archipelago room, not in Link's game. */
-	room: boolean,
+	/**  Who checked it, when Link's game didn't. */
+	by: By | null,
+	/**  When it ticked, in Unix seconds. None once unchecked. */
+	ticked: number | null,
 };
 
 export type ChecksState = {
@@ -983,8 +992,13 @@ export type MapState = {
 	pins: Pin[],
 };
 
-/**  A check the player set aside, or a note on it. */
-export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string };
+/**  A check the player set aside, got by hand, or a note on it. */
+export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } | 
+/**
+ *  Got by hand: checked, for logic too, though no flag in the game
+ *  shows it.
+ */
+{ kind: "Got" };
 
 /**  A palette left alone or drawn when the seed is built. */
 export type Mode = "vanilla" | "random";
@@ -1201,8 +1215,12 @@ export type Row = {
 	status: CheckStatus,
 	/**  The one age that can get it, when only one can. */
 	age: Age | null,
-	/**  Checked by an Archipelago room, not in Link's game. */
-	room: boolean,
+	/**  The other age, when Link must do something as that age first. */
+	first: Age | null,
+	/**  Who checked it, when Link's game hasn't. */
+	by: By | null,
+	/**  When the app first saw it checked, in Unix seconds. */
+	ticked: number | null,
 	/**  The room's hint at it, until it's checked. */
 	hint: RoomHint | null,
 };
