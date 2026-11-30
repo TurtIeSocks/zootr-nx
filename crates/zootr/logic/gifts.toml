@@ -666,7 +666,8 @@ hash = 7003280842759835681
 name = "Carpenter boss: Poacher's Saw"
 place = "gerudo-valley-adult"
 era = "adult"
-needs = "item:poachers-saw and fortress-side"
+needs = "item:poachers-saw"
+region = "gerudo-valley-fortress-side"
 
 # Biggoron at the summit, shown the Broken Sword.
 [[check]]

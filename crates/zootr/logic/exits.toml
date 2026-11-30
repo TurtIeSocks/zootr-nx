@@ -249,11 +249,6 @@ needs = "iron-boots and zora-tunic and hookshot"
 # Gerudo Valley and the desert
 
 [[exit]]
-from = "gerudo-valley-adult"
-to = "gerudo-fortress-adult"
-needs = "fortress-side"
-
-[[exit]]
 from = "gerudo-fortress-adult"
 to = "gerudo-training-ground"
 needs = "item:gerudo-card and wallet"

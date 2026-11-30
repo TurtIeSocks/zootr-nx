@@ -69,15 +69,18 @@ goron-tunic = "adult and (item:goron-tunic or item:goron-tunic-pickup)"
 # Either side of the crater ends at a gap only these cross, and Bolero of
 # Fire lands past it.
 crater-floor = "goron-tunic and (hookshot or hover-boots or (ocarina and item:bolero-of-fire))"
-# Gerudo Valley's fortress side, past the big bridge: the tent, its
-# grotto, the chest and the fortress gate. A guard at the bridge's end
-# turns child Link back, and both maps' navmeshes split there. Once the
-# carpenters are freed the span is mended and adult Link walks over.
-# Otherwise he jumps the gap on Epona or pulls himself across with the
-# Longshot. He may also come the back way: Requiem to the Colossus, the
-# Wasteland with the Lens, and the Hover Boots over the quicksand into
-# the fortress.
-fortress-side = "adult and (setting:gerudo-fortress=freed or longshot or epona or (ocarina and item:requiem-of-spirit and lens and hover-boots))"
+# Gerudo Valley's big bridge, between the Hyrule Field side and the
+# fortress side (the tent, its grotto, the chest and the fortress gate). A
+# guard at the bridge's end turns child Link back, and both maps' navmeshes
+# split there. Once the carpenters are freed the span is mended and adult
+# Link walks over. Otherwise he jumps the gap on Epona or pulls himself
+# across with the Longshot.
+valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+# Getting to the fortress side, for a source that needs a trip there: over
+# the bridge, or the back way, Requiem to the Colossus, the Wasteland with
+# the Lens, and the Hover Boots over the quicksand into the fortress. A
+# check there stands in the valley's fortress side region instead.
+fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spirit and lens and hover-boots)"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
