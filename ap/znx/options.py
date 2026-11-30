@@ -23,11 +23,17 @@ def attr(setting: str) -> str:
 def choice_values(entry: dict) -> list[int]:
     """A choice's AP value for each option. Numbered options take their own
     number, so YAML's `shop_slots: 4` means 4 and not the fifth option:
-    AP reads an int that's a value as that value."""
+    AP reads an int that's a value as that value. A word beside numbers
+    (`merchant-price`'s `vanilla`) takes its place among the words, below
+    every number."""
     ids = [option["id"] for option in entry["options"]]
-    if all(id_.isdigit() for id_ in ids):
-        return [int(id_) for id_ in ids]
-    return list(range(len(ids)))
+    numbers = [int(id_) for id_ in ids if id_.isdigit()]
+    if not numbers:
+        return list(range(len(ids)))
+    words = iter(range(len(ids) - len(numbers)))
+    values = [int(id_) if id_.isdigit() else next(words) for id_ in ids]
+    assert len(set(values)) == len(values), f"{entry['id']}: a word takes a number's value"
+    return values
 
 
 def option_class(entry: dict) -> type:

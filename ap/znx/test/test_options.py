@@ -54,15 +54,17 @@ class TestTheExportNamesItsJointGroups(unittest.TestCase):
 
 
 class TestANumberedChoiceTakesItsNumber(unittest.TestCase):
-    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value."""
+    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value.
+    `merchant_price: vanilla` stays a word."""
 
     def test_the_number_is_the_option(self) -> None:
         for entry in OPTIONS:
-            if entry["id"] not in ("shop-slots", "scrub-price"):
+            if entry["id"] not in ("shop-slots", "scrub-price", "merchant-price"):
                 continue
             option = ZnxOptions.type_hints[attr(entry["id"])]
             for o in entry["options"]:
-                picked = option.from_any(int(o["id"]))
+                given = int(o["id"]) if o["id"].isdigit() else o["id"]
+                picked = option.from_any(given)
                 self.assertEqual(setting_values(entry, picked), {entry["id"]: o["id"]})
 
 
