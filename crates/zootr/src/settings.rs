@@ -105,6 +105,9 @@ pub struct SettingDef {
     pub gives: Vec<(String, Vec<&'static str>)>,
     /// Whether the Archipelago world offers it: the app marks the rest.
     pub archipelago: Archipelago,
+    /// Unfinished: the app shows it only with developer tools on, marked
+    /// Experimental. The command line takes it either way.
+    pub experimental: bool,
 }
 
 impl SettingDef {
@@ -431,6 +434,16 @@ fn toggle(
         list: place.list,
         gives: Vec::new(),
         archipelago: Archipelago::Offered,
+        experimental: false,
+    }
+}
+
+/// `def`, shown only with developer tools on: see
+/// [`SettingDef::experimental`].
+fn experimental(def: SettingDef) -> SettingDef {
+    SettingDef {
+        experimental: true,
+        ..def
     }
 }
 

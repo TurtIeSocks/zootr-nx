@@ -176,17 +176,19 @@ const topicText = (id: keyof typeof TOPICS | undefined) =>
 export function settings(schema: SettingDef[], devTools: boolean): Hit[] {
   const icon = (section: Section) => appPane(section)?.[2] ?? ListChecks;
   return [
-    ...schema.map((d) =>
-      hit({
-        group: "settings",
-        key: d.id,
-        trail: ["Randomizer", d.group],
-        title: d.label,
-        icon: groupIcon(d.group),
-        body: untested(d.description)[1],
-        run: () => revealSetting(d),
-      }),
-    ),
+    ...schema
+      .filter((d) => devTools || !d.experimental)
+      .map((d) =>
+        hit({
+          group: "settings",
+          key: d.id,
+          trail: ["Randomizer", d.group],
+          title: d.label,
+          icon: groupIcon(d.group),
+          body: untested(d.description)[1],
+          run: () => revealSetting(d),
+        }),
+      ),
     ...Object.values(APP_FIELDS).map((f) =>
       hit({
         group: "settings",

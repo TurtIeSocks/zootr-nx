@@ -1302,6 +1302,11 @@ export type SettingDef = {
 	gives: ([string, string[]])[],
 	/**  Whether the Archipelago world offers it: the app marks the rest. */
 	archipelago: Archipelago,
+	/**
+	 *  Unfinished: the app shows it only with developer tools on, marked
+	 *  Experimental. The command line takes it either way.
+	 */
+	experimental: boolean,
 };
 
 export type SettingsFile = {
