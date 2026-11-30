@@ -334,7 +334,7 @@ pub fn write_mod(
         credits: &credits(new_game),
         spots: &spots,
         look: look.as_ref(),
-        starts: &crate::return_start::starts(),
+        starts: &crate::return_start::seed_starts(),
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {

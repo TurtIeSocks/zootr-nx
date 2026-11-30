@@ -97,6 +97,25 @@ pub fn starts() -> Vec<StartSpec<'static>> {
         .collect()
 }
 
+/// The starts each seed writes in its table: each age's, which a shuffled
+/// start would change.
+pub fn seed_starts() -> Vec<StartSpec<'static>> {
+    let (_, seed): (Vec<_>, _) = starts().into_iter().partition(by_map);
+    seed
+}
+
+/// The starts the patch writes once, after the third far room's code: each
+/// dungeon's way back and the maps that refuse, the same in every seed.
+/// The table's room has none to spare for them.
+pub fn fixed_starts() -> Vec<StartSpec<'static>> {
+    let (fixed, _): (_, Vec<_>) = starts().into_iter().partition(by_map);
+    fixed
+}
+
+fn by_map(start: &StartSpec) -> bool {
+    matches!(start.from, From::Map(_))
+}
+
 /// Where each age's Return to Start lands, for the spoiler.
 pub fn spoiler() -> Vec<(String, String)> {
     NAMED.map(|(age, start)| (age.into(), start.into())).into()
@@ -310,14 +329,26 @@ mod tests {
         }
     }
 
+    /// Where Return to Start sends Link from `map` at an age, as the game
+    /// reads it: the patch's fixed starts, then the seed's.
+    fn lookup(map: &[u8], child: bool) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
+        let leak = |s: Vec<StartSpec>| &*Box::leak(bytes(&s).into_boxed_slice());
+        find(leak(fixed_starts()), leak(seed_starts()), map, child)
+    }
+
+    #[test]
+    fn the_seed_writes_only_the_ages_starts() {
+        assert_eq!(seed_starts().len(), 2);
+        assert_eq!(seed_starts().len() + fixed_starts().len(), starts().len());
+    }
+
     #[test]
     fn each_age_warps_to_its_vanilla_start() {
-        let bytes = bytes(&starts());
-        let (_, child) = find(&bytes, map::HYRULE_FIELD_CHILD.get().as_bytes(), true).unwrap();
+        let (_, child) = lookup(map::HYRULE_FIELD_CHILD.get().as_bytes(), true).unwrap();
         assert_eq!(child.map, map::KOKIRI_FOREST_CHILD.get().as_bytes());
         assert_eq!(child.spot, field::RETURN_FROM_DREAM_WORLD.get().as_bytes());
         assert!(child.warp);
-        let (_, adult) = find(&bytes, map::HYRULE_FIELD_ADULT.get().as_bytes(), false).unwrap();
+        let (_, adult) = lookup(map::HYRULE_FIELD_ADULT.get().as_bytes(), false).unwrap();
         assert_eq!(adult.map, ADULT_START.0.get().as_bytes());
         assert_eq!(adult.spot, ADULT_START.1.get().as_bytes());
         assert_eq!(adult.boot, WARP_ARRIVE.get().as_bytes());
@@ -325,11 +356,10 @@ mod tests {
 
     #[test]
     fn every_dungeon_goes_to_its_own_entrance_at_either_age() {
-        let bytes = bytes(&starts());
         for d in &DUNGEONS {
             let map = d.node.get().as_bytes();
             for child in [true, false] {
-                let (_, to) = find(&bytes, map, child).unwrap();
+                let (_, to) = lookup(map, child).unwrap();
                 assert_eq!(
                     (to.map, to.spot),
                     (map, d.inside.get().as_bytes()),
@@ -344,9 +374,8 @@ mod tests {
 
     #[test]
     fn each_prompt_names_where_it_goes_and_fits_a_request() {
-        let bytes = bytes(&starts());
         let says = |map: &Name, child| {
-            let (asks, to) = find(&bytes, map.get().as_bytes(), child).unwrap();
+            let (asks, to) = lookup(map.get().as_bytes(), child).unwrap();
             let ask = [asks, to.ask].concat();
             let p = PROMPTS.iter().find(|p| p.1.as_bytes() == ask).unwrap();
             p.2.as_str()
@@ -369,9 +398,8 @@ mod tests {
 
     #[test]
     fn the_collapse_and_the_final_battle_refuse() {
-        let bytes = bytes(&starts());
         for m in REFUSED {
-            assert_eq!(find(&bytes, m.get().as_bytes(), false), None, "{m}");
+            assert_eq!(lookup(m.get().as_bytes(), false), None, "{m}");
         }
     }
 }
