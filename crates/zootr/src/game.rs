@@ -78,6 +78,10 @@ const ENV: &str = "ZOOTR_CACHE";
 
 /// Held while extracting, so a second caller waits and reuses the result.
 static EXTRACTING: Mutex<()> = Mutex::new(());
+/// Each extracted romfs's dump and build, by the folder it went to: how a
+/// later step reaches a file the cache left out ([`listing`], [`read_any`]).
+static SOURCES: Mutex<std::collections::BTreeMap<PathBuf, (PathBuf, Release)>> =
+    Mutex::new(std::collections::BTreeMap::new());
 
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
@@ -307,6 +311,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
     };
+    (SOURCES.lock().unwrap_or_else(|e| e.into_inner())).insert(out.clone(), (path.into(), release));
     let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
     let wanted: Vec<String> = (SUBTREES.into_iter().chain(files()))
         .map(|sub| stamped_in(&nup, romfs, sub))
@@ -419,6 +424,51 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
             .collect(),
     };
     Ok(cache()?.join(what).join(id))
+}
+
+/// The dump `romfs` was extracted from, opened, with its romfs folder.
+/// `None` for a folder dump, which holds every file itself.
+fn source(romfs: &Romfs) -> Result<Option<(Nup, nup_format::Dir)>> {
+    let sources = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((path, release)) = sources.get(romfs.root()).cloned() else {
+        return Ok(None);
+    };
+    drop(sources);
+    let nup = open(&path)?;
+    let (dir, _) = self::romfs(&nup, Some(release))?;
+    Ok(Some((nup, dir)))
+}
+
+/// The names of the files in the game's `folder`, cached or not.
+pub fn listing(romfs: &Romfs, folder: &str) -> Result<Vec<String>> {
+    let no_folder = || anyhow!("the game has no folder {folder}");
+    let Some((nup, dir)) = source(romfs)? else {
+        let names = fs::read_dir(romfs.root().join(folder)).map_err(|_| no_folder())?;
+        return Ok(names
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .collect());
+    };
+    let Some(Node::Dir(d)) = nup.find(dir, folder) else {
+        return Err(no_folder());
+    };
+    Ok((nup.children(d))
+        .filter(|n| matches!(n, Node::File(_)))
+        .map(|n| nup.name(n).to_string())
+        .collect())
+}
+
+/// The game's `rel`, decompressed: from the cache, else from the dump.
+pub fn read_any(romfs: &Romfs, rel: &str) -> Result<Vec<u8>> {
+    if romfs.root().join(romfs.resolve(rel).as_ref()).exists() {
+        return romfs.read(rel);
+    }
+    let Some((nup, dir)) = source(romfs)? else {
+        return romfs.read(rel);
+    };
+    let Some(Node::File(file)) = nup.find(dir, rel) else {
+        bail!("the game has no {rel}");
+    };
+    romfs.dicts().decompress(rel, &nup.read(file)?)
 }
 
 /// Every file in the dump's romfs whose path contains `pattern`, read
