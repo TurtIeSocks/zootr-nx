@@ -7,3 +7,10 @@ to = 18
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
+
+[[link]]
+to = 20
+needs = "always"
+via = "walk"
+why = "confirmed: into the east twisted corridor, on to the Twist Switch Room's chained door"
+guess = true
