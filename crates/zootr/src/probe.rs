@@ -42,7 +42,7 @@ use formats::{
     ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
     unpack, unpacked,
 };
-use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, tools};
+use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
 
 #[derive(Subcommand)]
@@ -377,6 +377,21 @@ pub enum Probe {
     Doors {
         #[arg(long, default_value_t = 200, value_parser = clap::value_parser!(u32).range(1..))]
         rolls: u32,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+    },
+    /// Each check's sphere at each era: the round a playthrough from a new
+    /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
+    /// check. Each later seed holds a growing random share of the pool from
+    /// the start and shuffles the rest with no logic, so a logic change's
+    /// before and after compare line by line.
+    Spheres {
+        #[arg(long, default_value_t = 8)]
+        seeds: u64,
+        /// Start from a favorite's settings, as `shuffle` does.
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
@@ -800,6 +815,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             never,
         } => checks(romfs, area.as_deref(), &settings, never),
         Probe::Doors { rolls, settings } => doors(romfs, rolls, &settings),
+        Probe::Spheres {
+            seeds,
+            favorite,
+            settings,
+        } => spheres(romfs, seeds, favorite.unwrap_or_default(), &settings),
         Probe::Seeds {
             seeds,
             favorite,

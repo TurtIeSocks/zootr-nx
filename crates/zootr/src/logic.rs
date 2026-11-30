@@ -106,6 +106,9 @@ pub struct Play {
     pub rounds: Vec<Vec<Got>>,
     /// Every check reached.
     pub reached: HashSet<u64>,
+    /// The round each of the world's locations was reached in, by index:
+    /// a check's sphere at each of its eras.
+    pub first: Vec<Option<usize>>,
 }
 
 /// Reads the Banc files once: places, obstacles, warp pads, and which nodes
