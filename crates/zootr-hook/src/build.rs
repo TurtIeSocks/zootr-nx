@@ -78,6 +78,12 @@ pub struct Entries {
     /// Link's lift grade getter (`PlayerStatus.LiftGrade` as 0 to 3), a
     /// virtual slot only. See `docs/research/binary.md`.
     pub lift_grade: u32,
+    /// The pause overlay's guide strip, set for its state (`overlay`):
+    /// `guides_set` adds Return to Start's on the System page. See
+    /// `docs/research/return-to-start.md`.
+    pub guides_set: u32,
+    /// The System page's update, each frame it's up (vtable slot 4).
+    pub system_update: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -165,6 +171,14 @@ pub struct Funcs {
     /// Reads a struct's Bool member (the GameData manager, where the answer
     /// goes, the struct, the member's hash).
     pub member_bool: u32,
+    /// The guide strip's slot count and one slot's fill: `(overlay, count)`
+    /// and `(overlay, slot, button, guide)`.
+    pub guide_count: u32,
+    pub guide_set: u32,
+    /// Rodata: the guide names, which the guide name table (beside them)
+    /// points into. Nothing in code loads the table or `CannotWarp`, so
+    /// they're found from here (`patch::warp_guide`).
+    pub guide_base: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -432,6 +446,8 @@ offsets! {
     cancel_sleep = funcs.cancel_sleep,
     request_pause = funcs.request_pause,
     release_pause = funcs.release_pause,
+    guide_count = funcs.guide_count,
+    guide_set = funcs.guide_set,
 }
 
 mod v65536;
@@ -457,6 +473,8 @@ pub const V131072: Build = Build {
         ocarina_input: 0x329_2070,
         select_drops: 0x2ef_45e0,
         lift_grade: 0x2e8_78d0,
+        guides_set: 0xa6_97b0,
+        system_update: 0x33c_e600,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,
@@ -497,6 +515,9 @@ pub const V131072: Build = Build {
         zr_set: 0x121_1c00,
         lift_target: 0x2d0_c640,
         member_bool: 0x17_9f70,
+        guide_count: 0xa6_8f60,
+        guide_set: 0xa6_acb0,
+        guide_base: 0x3f1_65d0,
     },
     calls: Calls {
         content1: 0x2ae_0828,

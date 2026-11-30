@@ -108,6 +108,8 @@ rows! {
         ocarina_input: Code,
         select_drops: Code,
         lift_grade: Code,
+        guides_set: Code,
+        system_update: Code,
     }
     funcs: Funcs {
         setter: Code,
@@ -148,6 +150,9 @@ rows! {
         zr_set: Code,
         lift_target: Code,
         member_bool: Code,
+        guide_count: Code,
+        guide_set: Code,
+        guide_base: Global,
     }
     calls: Calls {
         content1: Code,

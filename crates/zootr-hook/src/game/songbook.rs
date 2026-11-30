@@ -30,7 +30,7 @@ pub(super) fn ms(table: &Table) -> Option<u64> {
 }
 
 /// The system clock, in milliseconds.
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     let (now, rate) = clock();
     now / (rate / 1000).max(1)
 }
