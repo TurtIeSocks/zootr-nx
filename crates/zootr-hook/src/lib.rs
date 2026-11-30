@@ -41,6 +41,12 @@ pub mod look;
 mod mailbox;
 mod shared;
 mod spots;
+pub mod starts;
+
+/// The guide strip's entry Return to Start shows: the guide name table's
+/// 13th, a duplicate of `Back` nothing asks for, which the patch points at
+/// `Warp`, the guide line the seed names.
+pub const WARP_GUIDE: u32 = 13;
 pub mod switches;
 mod table;
 pub mod traps;
@@ -57,7 +63,8 @@ pub use gear::{
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, play_event,
+    ARG_SUMMARY, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome,
+    RETURN_EVENT, play_event,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
 pub use spots::{REACH, SPOT_KEY, Spot, nearest};
@@ -110,7 +117,7 @@ pub const fn list(b: &Build) -> u32 {
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
 /// the game's `GetNpadStates` stub for that style.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::BRACELET_WORN + 4;
+pub const SLOTS: u32 = entry::SYSTEM_UPDATE + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

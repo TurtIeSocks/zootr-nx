@@ -65,6 +65,10 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/songbook.rs"),
     ),
     (
+        "game/start.rs",
+        include_str!("../../../zootr-hook/src/game/start.rs"),
+    ),
+    (
         "game/swap.rs",
         include_str!("../../../zootr-hook/src/game/swap.rs"),
     ),

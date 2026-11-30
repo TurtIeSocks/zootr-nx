@@ -22,6 +22,8 @@ pub const V65536: Build = Build {
         ocarina_input: 0x323_2f70,
         select_drops: 0x2e9_f060,
         lift_grade: 0x2e3_2ce0,
+        guides_set: 0xb0_6830,
+        system_update: 0x336_e820,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,
@@ -62,6 +64,9 @@ pub const V65536: Build = Build {
         zr_set: 0xa0_1f40,
         lift_target: 0x2cb_8980,
         member_bool: 0x59_a6c0,
+        guide_count: 0x4c_7ac0,
+        guide_set: 0x4c_78d0,
+        guide_base: 0x3eb_6ac0,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,

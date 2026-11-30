@@ -21,6 +21,7 @@ mod menu;
 mod refill;
 mod rt;
 mod songbook;
+mod start;
 mod swap;
 mod weapon_bags;
 mod zr;
@@ -171,6 +172,8 @@ global_asm!(
     "b lift_grade_entry",
     "b lift_target",
     "b bracelet_worn",
+    "b guides_set_entry",
+    "b system_update_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -205,6 +208,10 @@ global_asm!(
     "select_drops_resume:",
     "brk #0",
     "lift_grade_resume:",
+    "brk #0",
+    "guides_set_resume:",
+    "brk #0",
+    "system_update_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -309,6 +316,11 @@ global_asm!(
     ".pushsection .far2, \"ax\"",
     "lift_grade_entry:",
     "function_hook_after lift_grade, lift_grade_resume, 0",
+    // Return to Start: the System page's guide and its frames up.
+    "guides_set_entry:",
+    "function_hook_after guides_set, guides_set_resume",
+    "system_update_entry:",
+    "function_hook system_update, system_update_resume",
     ".popsection",
     "map_loaded_entry:",
     "function_hook map_loaded, map_loaded_resume",
@@ -398,8 +410,7 @@ fn table() -> Option<(usize, Table<'static>)> {
         Found::Table => {}
     }
     let at = (header as *const Header).cast::<u8>();
-    let size = (header.size + header.credits + header.slots + header.look) as usize;
-    let body = unsafe { slice::from_raw_parts(at.add(HEADER), size) };
+    let body = unsafe { slice::from_raw_parts(at.add(HEADER), header.body()) };
     match Table::parse(header, body) {
         Some(table) => Some((main, table)),
         None => rt::stop(b"BADTABLE"),
@@ -913,6 +924,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);
         }
+        start::serve(main, &table, actor);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);
