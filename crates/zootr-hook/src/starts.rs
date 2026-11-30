@@ -14,14 +14,15 @@ pub enum From<'a> {
 }
 
 /// Where Link lands, and how: the map, the spot, the event that boots him
-/// in. A warp lands as the warp songs do, on a spot no exit uses (Link's
-/// house, the Temple of Time). Else he lands as through an exit, at one of
-/// its arrival points.
+/// in, and the prompt that names where (a message ID). A warp lands as the
+/// warp songs do, on a spot no exit uses (Link's house, the Temple of
+/// Time). Else he lands as through an exit, at one of its arrival points.
 #[derive(Debug, PartialEq)]
 pub struct Arrival<'a, S: ?Sized = [u8]> {
     pub map: &'a S,
     pub spot: &'a S,
     pub boot: &'a S,
+    pub ask: &'a S,
     pub warp: bool,
 }
 
@@ -48,13 +49,25 @@ const ADULT: u8 = 2;
 const WARP: u8 = 1;
 const REFUSE: u8 = 2;
 
-/// The starts' bytes: per entry its kind (0 for a map, [`CHILD`],
-/// [`ADULT`]), the map's name, its flags, then the arrival's map, spot and
-/// boot event, each name its length, its bytes and a 0.
+/// The starts' bytes: the prompts' shared beginning, then per entry its
+/// kind (0 for a map, [`CHILD`], [`ADULT`]), the map's name, its flags,
+/// then the arrival's map, spot, boot event and the rest of its prompt,
+/// each name its length, its bytes and a 0. The prompts' message IDs share
+/// all but their ends, and the table's room is tight.
 #[cfg(not(target_os = "none"))]
 pub fn bytes(starts: &[StartSpec]) -> Vec<u8> {
     use crate::table::push_name as name;
+    let asks = || starts.iter().filter_map(|s| Some(s.to?.ask));
+    let first = asks().next().unwrap_or("");
+    let shared = asks().fold(first.len(), |n, ask| {
+        let same = first.bytes().zip(ask.bytes()).take_while(|(a, b)| a == b);
+        n.min(same.count())
+    });
     let mut out = Vec::new();
+    if starts.is_empty() {
+        return out;
+    }
+    name(&mut out, &first[..shared]);
     for s in starts {
         let (kind, map) = match s.from {
             From::Child => (CHILD, ""),
@@ -65,7 +78,9 @@ pub fn bytes(starts: &[StartSpec]) -> Vec<u8> {
         name(&mut out, map);
         let flags = s.to.map_or(REFUSE, |to| u8::from(to.warp) * WARP);
         out.push(flags);
-        let to = s.to.map_or(["", "", ""], |to| [to.map, to.spot, to.boot]);
+        let to = (s.to).map_or(["", "", "", ""], |to| {
+            [to.map, to.spot, to.boot, &to.ask[shared..]]
+        });
         for n in to {
             name(&mut out, n);
         }
@@ -84,11 +99,12 @@ fn name(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
 
 /// Where Return to Start sends Link from `map` at his age, from the
 /// starts' `bytes`: the map's own arrival when the seed names the map, else
-/// his age's start. `None` refuses. Far: the cave is full.
+/// his age's start, with the prompts' shared beginning. `None` refuses.
+/// The arrival's `ask` is its prompt's end. Far: the cave is full.
 #[cfg_attr(target_os = "none", unsafe(link_section = ".far2"))]
-pub fn find<'a>(bytes: &'a [u8], map: &[u8], child: bool) -> Option<Arrival<'a>> {
+pub fn find<'a>(bytes: &'a [u8], map: &[u8], child: bool) -> Option<(&'a [u8], Arrival<'a>)> {
     let age = if child { CHILD } else { ADULT };
-    let mut rest = bytes;
+    let (asks, mut rest) = name(bytes)?;
     let mut found = None;
     while let Some((&kind, after)) = rest.split_first() {
         let (key, after) = name(after)?;
@@ -96,20 +112,22 @@ pub fn find<'a>(bytes: &'a [u8], map: &[u8], child: bool) -> Option<Arrival<'a>>
         let (to, after) = name(after)?;
         let (spot, after) = name(after)?;
         let (boot, after) = name(after)?;
+        let (ask, after) = name(after)?;
         rest = after;
         let arrival = (flags & REFUSE == 0).then_some(Arrival {
             map: to,
             spot,
             boot,
+            ask,
             warp: flags & WARP != 0,
         });
         match kind {
-            0 if key == map => return arrival,
+            0 if key == map => return Some((asks, arrival?)),
             k if k == age => found = arrival,
             _ => {}
         }
     }
-    found
+    Some((asks, found?))
 }
 
 #[cfg(test)]
@@ -126,6 +144,7 @@ mod tests {
             map,
             spot,
             boot,
+            ask: map,
             warp,
         }
     }
@@ -149,33 +168,48 @@ mod tests {
         },
     ];
 
+    /// Where `map` at an age goes, and its whole prompt.
+    fn found(map: &[u8], child: bool) -> Option<(Arrival<'static>, Vec<u8>)> {
+        let bytes = Box::leak(bytes(STARTS).into_boxed_slice());
+        let (asks, to) = find(bytes, map, child)?;
+        Some((to, [asks, to.ask].concat()))
+    }
+
     #[test]
     fn a_dungeon_map_goes_to_its_entrance_at_either_age() {
-        let bytes = bytes(STARTS);
-        let to = find(&bytes, b"FakeTemple", true).unwrap();
+        let (to, ask) = found(b"FakeTemple", true).unwrap();
         assert_eq!(to.map, b"FakeTemple");
         assert_eq!(to.spot, b"FakeTemple_Entrance");
         assert_eq!(to.boot, b"FakeExit_Arrive");
+        assert_eq!(ask, b"FakeTemple", "its own prompt, whole");
         assert!(!to.warp);
-        assert_eq!(find(&bytes, b"FakeTemple", false), Some(to));
+        assert_eq!(found(b"FakeTemple", false).unwrap().0, to);
+    }
+
+    #[test]
+    fn the_prompts_shared_beginning_is_written_once() {
+        let bytes = bytes(STARTS);
+        let (asks, to) = find(&bytes, b"FakeField_Adult", false).unwrap();
+        assert_eq!(asks, b"Fake");
+        assert_eq!([asks, to.ask].concat(), b"FakeMarket_Adult");
     }
 
     #[test]
     fn anywhere_else_goes_to_the_ages_start_as_a_warp() {
-        let bytes = bytes(STARTS);
-        let child = find(&bytes, b"FakeField_Child", true).unwrap();
+        let (child, ask) = found(b"FakeField_Child", true).unwrap();
+        assert_eq!(ask, b"FakeForest_Child");
         assert_eq!(
             (child.map, child.spot, child.warp),
             (&b"FakeForest_Child"[..], &b"FakeBed"[..], true)
         );
         assert_eq!(child.boot, b"FakeWarp_Arrive");
-        let adult = find(&bytes, b"FakeField_Adult", false).unwrap();
+        let (adult, _) = found(b"FakeField_Adult", false).unwrap();
         assert_eq!(adult.spot, b"FakePad");
     }
 
     #[test]
     fn a_map_without_an_arrival_refuses() {
-        assert_eq!(find(&bytes(STARTS), b"FakeCollapse", false), None);
+        assert_eq!(found(b"FakeCollapse", false), None);
     }
 
     #[test]

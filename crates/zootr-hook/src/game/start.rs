@@ -10,7 +10,7 @@ use super::{func, shared};
 use crate::starts::find;
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_WARP, NAME, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{ARG_ASK, ARG_WARP, NAME, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -95,11 +95,21 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
     let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
     let banc = banc.split(|&b| b == 0).next().unwrap_or(banc);
-    let to = find(table.starts, banc, child)?;
-    let texts = [to.map, to.spot, to.boot].map(text);
+    let (asks, to) = find(table.starts, banc, child)?;
+    let mut texts = [to.map, to.spot, to.boot, asks].map(text);
+    // The prompt's end after its shared beginning, kept short of the 0.
+    let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());
+    after.zip(to.ask).for_each(|(at, &b)| *at = b);
     let [map, spot, boot, air] = map_change();
-    let args = [map, spot, boot, air, Arg::Bool(ARG_WARP, to.warp)];
-    let texts = [&texts[0], &texts[1], &texts[2]];
+    let args = [
+        map,
+        spot,
+        boot,
+        air,
+        Arg::Text(ARG_ASK, 3),
+        Arg::Bool(ARG_WARP, to.warp),
+    ];
+    let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
     Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
 }
 

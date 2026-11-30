@@ -62,7 +62,7 @@ pub use gear::{
     every_kokiri_worn, gear_through, hud_child, kokiri_worn,
 };
 pub use mailbox::{
-    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
+    ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
     ARG_SUMMARY, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome,
     RETURN_EVENT, play_event,
 };

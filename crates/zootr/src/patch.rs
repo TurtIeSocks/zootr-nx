@@ -823,15 +823,15 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x59bc_8d92_950b_5f35),
-            ("far", 0x8535_c4e4_8acf_75a9),
-            ("far2", 0x7360_4916_6216_855c),
-            ("code", 0x81fc_a5ab_8378_4a08),
+            ("hook", 0x3b07_4ebf_a617_b92c),
+            ("far", 0x61d5_ad8a_3243_4612),
+            ("far2", 0xc45e_7ecb_3840_f6e0),
+            ("code", 0xd23f_e649_e7ab_5e36),
             ("sites", 0x717a_2121_e140_4cd6),
-            ("patches", 0x631c_8b00_765f_11db),
-            ("pchtxt", 0xc25b_14b1_24cc_9d5b),
-            ("ips", 0x662a_3ea9_9101_3070),
-            ("cheat", 0x1c74_93fe_9d17_3040),
+            ("patches", 0xd638_920c_01cb_51d5),
+            ("pchtxt", 0x7107_d2c1_d39c_746f),
+            ("ips", 0xb6ce_0f5d_9a45_f4b3),
+            ("cheat", 0x95c3_5684_dab6_60be),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -842,15 +842,15 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xd86d_7f83_f150_3815),
-            ("far", 0xbe16_9b81_5f17_afad),
-            ("far2", 0x4aa1_bfbf_d47e_ac22),
-            ("code", 0xc423_b01b_217a_3d51),
+            ("hook", 0x5886_653f_013e_3338),
+            ("far", 0xe04a_734c_8e35_9785),
+            ("far2", 0xd4cd_490e_6b83_e9f2),
+            ("code", 0xad36_1e1c_e147_a5d4),
             ("sites", 0x21a4_08ae_3276_6d21),
-            ("patches", 0x23ac_ec7a_7e2b_238e),
-            ("pchtxt", 0x0df2_5f1c_35dd_5046),
-            ("ips", 0x1336_f95b_bfab_84dd),
-            ("cheat", 0x0ede_41b9_5eae_30e2),
+            ("patches", 0x90bd_4fb5_9275_d7db),
+            ("pchtxt", 0x8ce2_f749_4e0a_c442),
+            ("ips", 0xbc37_2da1_f288_1bc1),
+            ("cheat", 0x7033_ed0e_c43d_5b18),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }

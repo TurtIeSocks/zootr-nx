@@ -35,6 +35,8 @@ pub const ARG_MIXED: &[u8] = b"ZootrMixed\0";
 /// the warp songs do.
 pub const RETURN_EVENT: &[u8] = b"Rando_ReturnToStart\0";
 pub const ARG_WARP: &[u8] = b"ZootrWarp\0";
+/// Return to Start's prompt, the message ID naming where it goes.
+pub const ARG_ASK: &[u8] = b"ZootrAsk\0";
 
 /// One dev request at a time, from the app to the hook. The app writes the
 /// request, then bumps `asked`. On Link's next update the hook runs it,
