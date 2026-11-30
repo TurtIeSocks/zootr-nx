@@ -204,3 +204,30 @@ evidence = [
     "game data: the skulltula at 104.6, 52.0, -39.8, the elevator's stop at 99.4, 46.0, -47.1",
     "Archipelago: Boat GS Near Ship on the Longshot; Ship: the dock's skulltula on the Longshot",
 ]
+
+[[link]]
+from = "b"
+to = 22
+needs = "explosives"
+via = "walk"
+why = "the far landing ends at a chasm; the bridge to the boss door (room 22) is the pillar that falls once a bomb breaks its base's crack (Shadow Temple Crack Wall A 02, 1525789127644913342)"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 6, a slot): a bomb set down 1.5 m from the crack broke it (one 4.5 m off did nothing); a scene played, both Tower Break flags turned on, and the pillar fell into a ramp north; Link climbed onto it at -126.8, 42.0, -40.5, walked to -126.8, 42.0, -15.4 and opened the door into room 22 (-138.6, 42.0, -4.9)",
+    "playtest 2026-11-30 (Shadow round 6): with the crack whole again (flags cleared, map reloaded), four Hammer swings from 1.5 m west of it broke nothing; game data lists the Hammer (`probe tools`), so it stays out until a playtest proves it",
+    "playtest 2026-11-30 (Shadow round 5, a slot): walking north from the landing (-138.7, 42.0, -41.0), Link fell at z about -31.5, 27.4 m, with boots off and again with the Hover Boots on; no bridge stands before the pillar falls (Fall Down Pillar A 01 Before 15426724811883544003 at -127.6, 43.1, -41.8, its fallen form 2305268276545686755 beside it)",
+    "playtest 2026-11-30 (Shadow round 5): about 8 proven arrows at the pillar's cracked base changed nothing",
+    "game data: the crack's death (graph Shadow Temple Level Room B3FB4F J Prefab 4b32, node 8) sets Room B3FB4FJ Tower Break Group 01 and 02 and plays the fall; `probe hurts` gives arrows, fire and the Hookshot 0 against it and `probe tools` reads explosives or hammer; no bomb flower stands within 25 m for the Bow to set off",
+    "Archipelago and Ship ask the Bow (the original's bomb flower); the remake has no bomb flower here",
+]
+
+[[link]]
+from = "b"
+to = 22
+needs = "explosives"
+via = "jump"
+why = "the chasm before the boss door: a jump falls short without the bridge the falling pillar makes"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 6, a slot): a bomb at the crack dropped the pillar into a ramp Link walked to the boss door; four Hammer swings broke nothing",
+    "playtest 2026-11-30 (Shadow round 5, a slot): Link fell into the chasm at z about -31.5 walking and with the Hover Boots on",
+    "game data: the bridge is the pillar its base's crack (explosives or hammer) drops",
+]
