@@ -16,32 +16,23 @@ evidence = [
     "Ship's gear for those: the Hover Boots or the Longshot",
 ]
 
-# The cracked wall's pocket joins the blade hall's part to the ledge, but
-# the pocket is reached from the walkway past its break.
+# The ledge from below: the float or the Longshot.
 [[link]]
 to = "b"
-needs = "(explosives or hammer) and (longshot or hover-boots)"
+needs = "longshot or hover-boots"
 via = "walk"
-why = "the pocket behind Wall Crack 13202633467597206724 opens onto the Far Bridge's ledge from the upper walkway, past its break"
-guess = true
+why = "the Far Bridge's ledge is 4.5 m over the blade hall: only the Hover Boots or the Longshot reach it from below, and the cracked wall at its west edge is not in the way"
 evidence = [
-    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 walls the ledge's west pocket off from the east platform, on the upper level 4.5 m above the blade hall",
-    "Ship: Bomb Room Lower to Bomb Room Upper needs the Hover Boots or the Longshot (or a trick)",
-    "Archipelago reaches the Far Bridge only from the Climb on that gear, or from Upper Lizalfos",
-    "not walked here: which side of the crack the blade hall's part reaches is read from derive's floors, not a playtest",
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 stands on the ledge's own floor: its shards (14548 at 32.8, 115.3, -21.3; 14637 at 31.5, 115.3, -26.3; 14650 at 30.7, 115.24, -25.8) are one-face floors at the ledge's height (y 115.2 to 115.35), 4.5 m over the blade hall (wf 291, y 110.8), which derive labelled room 13 main",
+    "Ship: Bomb Room Lower to Bomb Room Upper is the Hover Boots or the Longshot (or a trick); Archipelago: from the Climb up to that ledge on is_adult and the Hover Boots or the Longshot, no blast",
 ]
 
 [[link]]
 to = "b"
-needs = "(explosives or hammer) and (longshot or hover-boots)"
+needs = "longshot or hover-boots"
 via = "jump"
-why = "the same cracked wall's pocket, by a running jump over its 1.5 m level gap"
-guess = true
-evidence = [
-    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0, on the upper level 4.5 m above the blade hall",
-    "Ship and Archipelago gate that ledge from below on the gear in the next line (see the walk link)",
-    "the gear: the Hover Boots or the Longshot",
-]
+why = "the same ledge by a jump: the pocket by the crack is on the ledge's side, so only the float or the Longshot gets Link up"
+evidence = ["game data and references: as the walk link"]
 
 [[check]]
 hash = 11582649900854566065
