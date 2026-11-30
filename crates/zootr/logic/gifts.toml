@@ -185,7 +185,8 @@ hash = 17308229828817913695
 name = "Darunia"
 place = "goron-city-child"
 era = "child"
-needs = "zeldas-lullaby and sarias-song"
+needs = "sarias-song"
+region = "goron-city-darunias-chamber"
 
 # Link the Goron, stopped with a bomb as he rolls.
 [[check]]

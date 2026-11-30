@@ -24,27 +24,8 @@ from = "kokiri-forest-adult"
 to = "deku-tree"
 needs = "setting:adult-deku-tree"
 
-# Lost Woods
-
-[[exit]]
-from = "lost-woods-child"
-to = "goron-city-child"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "lost-woods-adult"
-to = "goron-city-adult"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "goron-city-child"
-to = "lost-woods-child"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "goron-city-adult"
-to = "lost-woods-adult"
-needs = "explosives or hammer"
+# Lost Woods. The rock in the tunnel to Goron City is a link between the
+# city's regions (goron-city.toml).
 
 [[exit]]
 from = "lost-woods-child"
@@ -156,17 +137,7 @@ from = "death-mountain-trail-adult"
 to = "death-mountain-crater-adult"
 needs = "explosives or hammer"
 
-# Darunia's door.
-[[exit]]
-from = "goron-city-child"
-to = "death-mountain-crater-child"
-needs = "zeldas-lullaby"
-
-# Stopping the rolling Goron opens it.
-[[exit]]
-from = "goron-city-adult"
-to = "death-mountain-crater-adult"
-needs = "explosives"
+# Darunia's door is a link into his chamber (goron-city.toml).
 
 [[exit]]
 from = "death-mountain-crater-child"

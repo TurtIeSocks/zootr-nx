@@ -262,8 +262,9 @@ needs = "ocarina"
 name = "Goron Bracelet"
 place = "goron-city-child"
 era = "child"
+region = "goron-city-darunias-chamber"
 item = "item:goron-bracelet"
-needs = "zeldas-lullaby and sarias-song"
+needs = "sarias-song"
 
 # The Great Fairy by Hyrule Castle.
 [[source]]

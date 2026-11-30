@@ -1,4 +1,64 @@
 # Goron City. Rules from the original game, on the playtest list.
+#
+# Two parts of the city are regions of their own. The tunnel to the Lost
+# Woods ends at a rock in the city, which explosives or the hammer break
+# from either side; both of the woods' ways in land behind it (the second
+# only once it's broken, which took the same tools). Darunia's chamber,
+# where the crater's way in lands, opens to the city from inside; from the
+# city, child Link opens his door with Zelda's Lullaby and adult Link by
+# stopping the rolling Goron, whom only explosives stop.
+
+[[region]]
+name = "goron-city-woods-tunnel"
+map = "goron-city"
+arrivals = ["goron-city-lost-wood-side-before", "goron-city-lost-wood-side-after"]
+
+[[region.link]]
+to = "goron-city"
+needs = "explosives or hammer"
+
+[[region]]
+name = "goron-city-darunias-chamber"
+map = "goron-city"
+arrivals = ["goron-city-crater-side"]
+
+[[region.link]]
+to = "goron-city"
+needs = "always"
+
+[[region]]
+name = "goron-city"
+map = "goron-city"
+
+[[region.link]]
+to = "goron-city-woods-tunnel"
+needs = "explosives or hammer"
+
+[[region.link]]
+to = "goron-city-darunias-chamber"
+needs = "(child and zeldas-lullaby) or (adult and explosives)"
+
+# The pots by Darunia, in his chamber. A pot breaks to anything.
+[[check]]
+hash = 10324626920382966851
+name = "GC Darunia Pot 1"
+needs = "always"
+region = "goron-city-darunias-chamber"
+setting = "pots"
+
+[[check]]
+hash = 15844472277169991248
+name = "GC Darunia Pot 2"
+needs = "always"
+region = "goron-city-darunias-chamber"
+setting = "pots"
+
+[[check]]
+hash = 5321285816867041493
+name = "GC Darunia Pot 3"
+needs = "always"
+region = "goron-city-darunias-chamber"
+setting = "pots"
 
 # The spinning pot's heart piece, dealt with the freestanding setting
 # (`goron_pot.rs`). A bomb or bombchu, or a bomb flower, lights it. Din's
