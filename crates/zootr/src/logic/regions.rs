@@ -1,8 +1,8 @@
 //! Overworld regions as places of their own (total entrance shuffle spec,
 //! "Overworld regions"). A map splits where an obstacle stands between two
-//! of its arrival points. The part no `[[region]]` names keeps the map's
-//! place, so its rules and names don't change; each region is a place
-//! `{node}#{region}` in every era's copy of the map.
+//! of its arrival points. The map's own region, named after it, keeps the
+//! map's place, so its rules and names don't change; each other region is
+//! a place `{node}#{region}` in every era's copy of the map.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,6 +13,12 @@ use crate::entrances::{folder, kebab};
 use crate::rules::{Book, Ctx, RegionRule};
 use crate::world::Era;
 
+/// A start position as rule files spell it, game ids kept out of them:
+/// `FakeVale_FromFakeHill` as `fake-vale-from-fake-hill`.
+pub(crate) fn spelled(start: &str) -> String {
+    kebab(&start.replace('_', ""))
+}
+
 /// Each regioned map's regions, by its folder.
 #[derive(Default)]
 pub(super) struct RegionPlaces<'a> {
@@ -20,9 +26,14 @@ pub(super) struct RegionPlaces<'a> {
 }
 
 impl<'a> RegionPlaces<'a> {
-    /// The places of `book`'s regions, in the maps `places` has. Fails on
-    /// a region whose map has no place.
-    pub fn new(book: &'a Book, places: &BTreeSet<Place>) -> Result<Self> {
+    /// The places of `book`'s regions, in the maps `places` has. `starts`
+    /// are the arrival points each map node has, as `(node, start)`. Fails
+    /// on a region whose map has no place, or an arrival its map hasn't.
+    pub fn new<'s>(
+        book: &'a Book,
+        places: &BTreeSet<Place>,
+        starts: impl IntoIterator<Item = (&'s str, &'s str)>,
+    ) -> Result<Self> {
         let folders: BTreeSet<&str> = places.iter().map(|(n, _)| folder(n)).collect();
         let mut out = Self::default();
         for region in &book.regions {
@@ -33,13 +44,40 @@ impl<'a> RegionPlaces<'a> {
                 })?;
             out.maps.entry((*map).to_owned()).or_default().push(region);
         }
+        let mut known: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+        for (node, start) in starts {
+            known
+                .entry(folder(node))
+                .or_default()
+                .insert(spelled(start));
+        }
+        for (map, regions) in &out.maps {
+            for region in regions {
+                for arrival in &region.arrivals {
+                    let there = known.get(map.as_str()).is_some_and(|k| k.contains(arrival));
+                    ensure!(
+                        there,
+                        "region {}'s arrival {arrival} isn't one of {map}'s",
+                        region.name
+                    );
+                }
+            }
+        }
         Ok(out)
     }
 
     /// The place of `region` in map `node`: the node itself for the map's
     /// own region.
-    fn place(node: &str, region: &str) -> String {
-        format!("{node}#{region}")
+    fn place(node: &str, region: &RegionRule) -> String {
+        Self::named(node, &region.name, &region.map)
+    }
+
+    /// [`Self::place`] of the region called `name` in `map`.
+    fn named(node: &str, name: &str, map: &str) -> String {
+        match name == map {
+            true => node.to_owned(),
+            false => format!("{node}#{name}"),
+        }
     }
 
     /// The region of `node`'s map holding the arrival point `start`.
@@ -48,13 +86,13 @@ impl<'a> RegionPlaces<'a> {
         regions
             .iter()
             .copied()
-            .find(|r| r.arrivals.iter().any(|a| a == start))
+            .find(|r| r.arrivals.contains(&spelled(start)))
     }
 
     /// Where an arrival at `node`'s start position `start` lands.
     pub fn arrive(&self, node: &str, start: &str) -> String {
         match self.holding(node, start) {
-            Some(r) => Self::place(node, &r.name),
+            Some(r) => Self::place(node, r),
             None => node.to_owned(),
         }
     }
@@ -67,10 +105,10 @@ impl<'a> RegionPlaces<'a> {
 
     /// The place of a check in `node` that its rule puts in `region`.
     pub fn check(&self, node: &str, region: &str) -> Result<String> {
-        let regions = self.maps.get(folder(node));
-        let here = regions.is_some_and(|rs| rs.iter().any(|r| r.name == region));
-        ensure!(here, "region {region} isn't in {node}'s map");
-        Ok(Self::place(node, region))
+        let regions = self.maps.get(folder(node)).into_iter().flatten();
+        let r = (regions.copied().find(|r| r.name == region))
+            .with_context(|| format!("region {region} isn't in {node}'s map"))?;
+        Ok(Self::place(node, r))
     }
 
     /// The place each region adds, with the map node it stands in.
@@ -81,7 +119,8 @@ impl<'a> RegionPlaces<'a> {
         let nodes: BTreeSet<&str> = places.iter().map(|(n, _)| n.as_str()).collect();
         nodes.into_iter().flat_map(move |node| {
             let regions = self.maps.get(folder(node)).into_iter().flatten();
-            regions.map(move |r| (Self::place(node, &r.name), node))
+            let others = regions.filter(|r| r.name != r.map);
+            others.map(move |r| (Self::place(node, r), node))
         })
     }
 
@@ -97,12 +136,9 @@ impl<'a> RegionPlaces<'a> {
         for (node, era) in places {
             for region in self.maps.get(folder(node)).into_iter().flatten() {
                 for link in &region.link {
-                    let to = match link.to == region.map {
-                        true => node.clone(),
-                        false => Self::place(node, &link.to),
-                    };
+                    let to = Self::named(node, &link.to, &region.map);
                     edges.push(Edge {
-                        from: Some(at(&Self::place(node, &region.name), *era)?),
+                        from: Some(at(&Self::place(node, region), *era)?),
                         to: at(&to, *era)?,
                         need: book.need(&link.expr, ctx)?,
                     });
@@ -125,12 +161,25 @@ mod tests {
 [[region]]
 name = "fake-vale-far-side"
 map = "fake-vale"
-arrivals = ["FakeVale_FromFakeHill"]
+arrivals = ["fake-vale-from-fake-hill"]
 
 [[region.link]]
 to = "fake-vale"
 needs = "adult"
+
+[[region]]
+name = "fake-vale"
+map = "fake-vale"
+
+[[region.link]]
+to = "fake-vale-far-side"
+needs = "child"
 "#;
+
+    const STARTS: [(&str, &str); 2] = [
+        ("FakeVale_Adult", "FakeVale_FromFakeHill"),
+        ("FakeVale_Adult", "FakeVale_FromFakeField"),
+    ];
 
     fn places() -> BTreeSet<Place> {
         BTreeSet::from([
@@ -144,7 +193,7 @@ needs = "adult"
     fn an_arrival_lands_in_its_region_and_its_exit_leaves_from_there() {
         let book = book(VALE);
         let places = places();
-        let regions = RegionPlaces::new(&book, &places).unwrap();
+        let regions = RegionPlaces::new(&book, &places, STARTS).unwrap();
         let far = "FakeVale_Adult#fake-vale-far-side";
         assert_eq!(
             regions.arrive("FakeVale_Adult", "FakeVale_FromFakeHill"),
@@ -195,7 +244,7 @@ needs = "adult"
     fn a_link_joins_the_region_to_its_map_in_each_era() {
         let book = book(VALE);
         let places = places();
-        let regions = RegionPlaces::new(&book, &places).unwrap();
+        let regions = RegionPlaces::new(&book, &places, STARTS).unwrap();
         let mut all: Vec<Place> = places.iter().cloned().collect();
         all.extend(
             regions
@@ -205,7 +254,7 @@ needs = "adult"
         let at = |node: &str, era: Era| {
             all.iter()
                 .position(|p| p.0 == node && p.1 == era)
-                .with_context(|| format!("{node}"))
+                .with_context(|| node.to_string())
         };
         let ctx = Ctx::for_checks();
         let edges = regions.edges(&book, &ctx, &places, &at).unwrap();
@@ -216,7 +265,9 @@ needs = "adult"
             named,
             [
                 ("FakeVale_Adult#fake-vale-far-side", "FakeVale_Adult"),
+                ("FakeVale_Adult", "FakeVale_Adult#fake-vale-far-side"),
                 ("FakeVale_Child#fake-vale-far-side", "FakeVale_Child"),
+                ("FakeVale_Child", "FakeVale_Child#fake-vale-far-side"),
             ]
         );
     }
@@ -224,10 +275,21 @@ needs = "adult"
     #[test]
     fn regions_must_name_a_map_and_link_within_it() {
         let lonely = VALE.replace("\"fake-vale\"", "\"fake-nowhere\"");
-        assert!(RegionPlaces::new(&book(&lonely), &places()).is_err());
+        assert!(RegionPlaces::new(&book(&lonely), &places(), STARTS).is_err());
         let astray = VALE.replace("to = \"fake-vale\"", "to = \"fake-field\"");
         let files = [("abilities.toml", ""), ("a.toml", astray.as_str())];
         assert!(Book::from_files(&files).is_err());
+        let claims = VALE.replace(
+            "name = \"fake-vale\"\nmap = \"fake-vale\"",
+            "name = \"fake-vale\"\nmap = \"fake-vale\"\narrivals = [\"fake-vale-from-fake-field\"]",
+        );
+        let files = [("abilities.toml", ""), ("a.toml", claims.as_str())];
+        assert!(
+            Book::from_files(&files).is_err(),
+            "the map's own region claims no arrival"
+        );
+        let typo = VALE.replace("from-fake-hill", "from-fake-hil");
+        assert!(RegionPlaces::new(&book(&typo), &places(), STARTS).is_err());
         let twice = format!("{VALE}{VALE}");
         let files = [("abilities.toml", ""), ("a.toml", twice.as_str())];
         assert!(Book::from_files(&files).is_err());

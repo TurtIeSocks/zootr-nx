@@ -178,7 +178,9 @@ pub struct PlaceRule {
 
 /// A part of an overworld map an obstacle cuts off from another of its
 /// arrival points (total entrance shuffle spec, "Overworld regions"). The
-/// rest of the map is its own region, named after the map.
+/// rest of the map is its own region, named after the map: a `[[region]]`
+/// with the map's name gives it links, and it lands every arrival no other
+/// region claims.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegionRule {
@@ -186,8 +188,10 @@ pub struct RegionRule {
     /// The map's folder, like `gerudo-valley`: the region is in each era's
     /// copy of it.
     pub map: String,
-    /// The start positions that land here. An exit placed beside one leaves
-    /// from here too: the data names each arrival after the exit beside it.
+    /// The start positions that land here, spelled in kebab case like
+    /// `gerudo-valley-from-gerudo-fortress`. An exit placed beside one
+    /// leaves from here too: the data names each arrival after the exit
+    /// beside it.
     #[serde(default)]
     pub arrivals: Vec<String>,
     #[serde(default)]
@@ -455,9 +459,9 @@ impl Book {
         let mut names = BTreeSet::new();
         for region in &self.regions {
             ensure!(
-                region.name != region.map,
-                "region {} takes its map's name, which the map's own region has",
-                region.name
+                region.name != region.map || region.arrivals.is_empty(),
+                "{}'s own region lists arrivals, but it takes every one no other region does",
+                region.map
             );
             ensure!(
                 names.insert(&region.name),

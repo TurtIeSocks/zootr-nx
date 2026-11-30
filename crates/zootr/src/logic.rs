@@ -268,7 +268,12 @@ impl World {
             cows,
         } = data;
         let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
-        let regions = regions::RegionPlaces::new(book, &scan.places)?;
+        let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
+            scan.warps
+                .iter()
+                .map(|(node, song, _)| (node.as_str(), song.as_str())),
+        );
+        let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
