@@ -22,19 +22,23 @@ evidence = [
 
 [[link]]
 to = 4
-needs = "explosives or hammer"
+needs = "zeldas-lullaby and (explosives or hammer)"
 via = "walk"
-why = "the way into the Stinger Room runs through a cracked wall the navmesh cuts past: it breaks to a bomb or the Hammer"
+why = "the way into the Stinger Room runs through a cracked wall the navmesh cuts past: it breaks to a bomb or the Hammer, and the shelf before it is reached at the middle water, past the Lullaby, as both references read it"
+guess = true
 evidence = [
     "game data: Crack Wall 16397907331581633827, the temple's breakable crack (explosives or the Hammer) at 15.8, 111.5, -7.6, beside air wall 15267692398855960321; derive's walk crosses it because the navmesh is cut there",
     "both references ask bombs for the Cracked Wall chest (Archipelago Cracked Wall: explosives; Ship: bombs or Hammer)",
+    "both references reach the cracked wall from the middle water level, past Zelda's Lullaby; ours has no arc onto the lobby's 2F shelf (its part has none), so how Link gets up there is theirs until a playtest walks it",
+    "game data: the Stinger Room's pool plane 15944080593580768142 follows the main water volume, present at the middle and high levels",
 ]
 
 [[link]]
 to = 4
-needs = "explosives or hammer"
+needs = "zeldas-lullaby and (explosives or hammer)"
 via = "drop"
-why = "the same cracked wall stands before the drop into the Stinger Room"
+why = "the same cracked wall, and the same water level, stand before the drop into the Stinger Room"
+guess = true
 evidence = [
     "game data: as the walk; the drop lands past Crack Wall 16397907331581633827",
 ]
