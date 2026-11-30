@@ -479,7 +479,7 @@ pub fn give_all(
             .with_context(|| format!("{flow} giving {item} by level"))?;
         }
     }
-    pedestal::shuffle(romfs, rewrites, on)?;
+    pedestal::swords(romfs, rewrites, on)?;
     flows::edit(romfs, rewrites, BIGGORON, waited)?;
     let paid = |flow: &Name| {
         (GIFTS.iter().find(|g| g.flow == flow))
