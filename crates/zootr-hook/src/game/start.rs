@@ -1,5 +1,5 @@
-//! Return to Start (N64) in the game: the System page's guide shows
-//! `Y: Return to Start (N64)`, its update says when it's up, and once Y
+//! Return to Start in the game: the System page's guide shows
+//! `Y: Warp (N64)`, its update says when it's up, and once Y
 //! has shut the menu (`ui::start`), Link's update asks the map change flow
 //! for [`RETURN_EVENT`] to the start the table names for his map and age.
 

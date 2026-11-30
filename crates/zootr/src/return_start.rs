@@ -1,4 +1,4 @@
-//! Return to Start (N64): from the System page, Link goes back to his age's
+//! Return to Start, shown to players as Warp (N64): from the System page, Link goes back to his age's
 //! start, or to the entrance of the dungeon he's in. The hook picks where
 //! from the table's starts ([`starts`]), then starts [`RETURN_EVENT`] in the
 //! map change flow, which asks first ([`branch`]).
@@ -63,7 +63,7 @@ const NO: (i32, &str, &str) = (92, "No.", "0001");
 /// The System page's guide for the warp's button.
 const GUIDE_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 pub(crate) const GUIDE: &str = "Guide_";
-const LABEL: &str = "Return to Start (N64)";
+const LABEL: &str = "Warp (N64)";
 
 /// The vanilla starts: each age's, then each dungeon's entrance inside, and
 /// the maps that refuse. Placeholders until spawns shuffle: a shuffled start

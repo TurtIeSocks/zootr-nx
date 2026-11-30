@@ -361,7 +361,7 @@ impl Report {
             }
         }
         if !self.return_to.is_empty() {
-            out += "\nReturn to Start\n";
+            out += "\nWarp (N64)\n";
             for (age, place) in &self.return_to {
                 out += &format!("  {age}  -> {place}\n");
             }
