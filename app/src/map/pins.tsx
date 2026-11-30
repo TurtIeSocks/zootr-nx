@@ -1,6 +1,6 @@
 import { Globe, Snowflake } from "lucide-react";
 import { useState } from "react";
-import type { CheckStatus, Got, Row, Stone } from "@/bindings";
+import type { CheckStatus, Glyph, Got, Row, Stone } from "@/bindings";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { stoneKey, stoneText } from "@/checks/stones";
@@ -9,12 +9,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ItemIcon } from "@/items/tile";
+import { fallbackIcon } from "@/items/fallback-icons";
+import { iconUrl } from "@/items/icons";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
+import { useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
 
 /** The order a pie's slices go round, from the top. */
@@ -116,8 +118,7 @@ interface FoundProps {
   size: number;
 }
 
-/** What Link found, on a disc of radius `size` at `(x, z)`: the Items
- * tab's art for an item, filling the disc. */
+/** What Link found, on a disc of radius `size` at `(x, z)`. */
 function Found({ got, x, z, size }: FoundProps) {
   const icon = size * ICON;
   const mark = { x: x - icon / 2, y: z - icon / 2, size: icon };
@@ -137,17 +138,54 @@ function Found({ got, x, z, size }: FoundProps) {
     );
   }
   return (
-    <foreignObject
-      x={x - size}
-      y={z - size}
-      width={size * 2}
-      height={size * 2}
+    <FoundItem
+      key={got.icon}
+      icon={got.icon}
+      glyph={got.glyph}
+      x={x}
+      z={z}
+      size={size}
+    />
+  );
+}
+
+/** Props for {@link FoundItem}. */
+interface FoundItemProps extends Omit<FoundProps, "got"> {
+  icon: string;
+  glyph: Glyph;
+}
+
+/** An item's art in plain SVG, since WebKit misdraws a `foreignObject`
+ * once the map's zoom scales it: the dump's icon filling the disc, else
+ * the Items tab's own glyph. */
+function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
+  const game = useItems((s) => s.art === "game");
+  const [broken, setBroken] = useState(false);
+  if (game && !broken) {
+    return (
+      <image
+        href={iconUrl(icon)}
+        x={x - size}
+        y={z - size}
+        width={size * 2}
+        height={size * 2}
+        aria-hidden
+        pointerEvents="none"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  const Icon = fallbackIcon(glyph);
+  const s = size * ICON;
+  return (
+    <Icon
+      x={x - s / 2}
+      y={z - s / 2}
+      size={s}
+      color="white"
+      aria-hidden
       pointerEvents="none"
-    >
-      <div className="flex size-full items-center justify-center">
-        <ItemIcon icon={got.icon} glyph={got.glyph} ink="text-white" />
-      </div>
-    </foreignObject>
+    />
   );
 }
 

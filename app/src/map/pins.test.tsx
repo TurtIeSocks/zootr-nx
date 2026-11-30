@@ -57,11 +57,20 @@ test("a pin the room hints at wears a purple ring", () => {
 test("a done pin draws what Link found there, named in its label", () => {
   useItems.setState({ art: "game" });
   const pinned = found(hookshot);
-  const img = pinned.querySelector("foreignObject img");
-  expect(img?.getAttribute("src")).toBe(iconUrl("Item_FakeHookshot"));
+  const image = pinned.querySelector("image");
+  expect(image?.getAttribute("href")).toBe(iconUrl("Item_FakeHookshot"));
+  // WebKit misdraws a foreignObject once the map's zoom scales it.
+  expect(pinned.querySelector("foreignObject")).toBeNull();
   expect(pinned.querySelector(KIND)).toBeNull();
   const label = pinned.querySelector("[data-pin]")?.getAttribute("aria-label");
   expect(label).toBe("Chest, Done, found Hookshot");
+});
+
+test("a done pin draws the Items tab's glyph while game art is off", () => {
+  const pinned = found(hookshot);
+  expect(pinned.querySelector("image")).toBeNull();
+  expect(pinned.querySelector("svg.lucide")).not.toBeNull();
+  expect(pinned.querySelector(KIND)).toBeNull();
 });
 
 test("a trap draws a snowflake and another player's item the Archipelago mark", () => {
@@ -75,7 +84,7 @@ test("a trap draws a snowflake and another player's item the Archipelago mark", 
 test("a pin keeps its kind's icon unless done with art to show", () => {
   const kept = (pinned: HTMLElement) => {
     expect(pinned.querySelector(KIND)).not.toBeNull();
-    expect(pinned.querySelector("foreignObject")).toBeNull();
+    expect(pinned.querySelector("image")).toBeNull();
     expect(
       pinned.querySelector("[data-pin]")?.getAttribute("aria-label"),
     ).not.toContain("found");
