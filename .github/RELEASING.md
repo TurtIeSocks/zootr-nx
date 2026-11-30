@@ -110,8 +110,9 @@ as one rolling prerelease, tagged `nightly`. Nothing to do by hand.
   publish the draft as `nightly`. A failed night leaves last night's live
   and the draft waiting: rerun the failed job, or let the next night
   replace it.
-- Windows nightlies are NSIS only. WiX refuses a version whose
-  prerelease isn't a number.
+- Nightlies leave out the bundles that refuse a prerelease version:
+  the MSI on Windows (WiX wants a number) and the `.rpm` on Linux (rpm
+  allows no `-`). Windows gets NSIS, Linux the AppImage and `.deb`.
 - A nightly copy knows it's one from its version (`nightly` in
   `app/src-tauri/src/lib.rs`). It reads
   `releases/download/nightly/latest.json` for installs and the `nightly`
