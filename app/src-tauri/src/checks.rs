@@ -2,19 +2,21 @@
 //! current by the watcher, where each stands in logic, and the player's
 //! marks and picks.
 
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
+use zootr::ap::client::{Note, RoomHint};
 use zootr::config::Config;
 use zootr::generate::{Held, Report};
 use zootr::history::{Entry, History, Mark};
 use zootr::inventory;
 use zootr::savefile::{self, Change};
 use zootr::standing::{CheckStatus, Details, Standing};
-use zootr::tracker::{self, DoorRow, Row, Tracker};
+use zootr::tracker::{self, DoorRow, Flips, Row, Tracker};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, edit_history, romfs};
@@ -24,6 +26,18 @@ use crate::{Res, blocking, edit_history, romfs};
 pub(crate) struct ChecksEvent {
     hash: String,
     checked: bool,
+    /// Checked by the Archipelago room, not in Link's game.
+    room: bool,
+}
+
+/// The Archipelago room's hints at the installed seed's checks, all of them.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct RoomHintsEvent {
+    hints: Vec<RoomHint>,
+}
+
+impl tauri_specta::Event for RoomHintsEvent {
+    const NAME: &'static str = "room-hints-event";
 }
 
 impl tauri_specta::Event for ChecksEvent {
@@ -68,9 +82,17 @@ pub(crate) struct ChecksState {
 }
 
 /// The installed seed's tracker and logic, kept current by the watcher's
-/// rows.
+/// rows, and what the Archipelago room said about it.
 #[derive(Default)]
-pub(crate) struct Checks(Mutex<Option<Seed>>);
+pub(crate) struct Checks(Mutex<Option<Seed>>, Mutex<Room>);
+
+/// What the Archipelago room said about the installed seed, kept for a
+/// tracker built after it said it.
+#[derive(Default)]
+struct Room {
+    checked: BTreeSet<u64>,
+    hints: Vec<RoomHint>,
+}
 
 pub(crate) struct Seed {
     id: u32,
@@ -177,6 +199,11 @@ impl Checks {
             if let Some(save) = &save {
                 tracker.load(tracker::in_save(save));
             }
+            {
+                let room = self.1.lock().unwrap();
+                tracker.room(room.checked.iter().copied());
+                tracker.hints(room.hints.iter().cloned());
+            }
             let mut s = Seed {
                 id,
                 tracker,
@@ -220,14 +247,46 @@ impl Checks {
             .emit(app);
             s.restand(app, entry);
         }
-        let events = flips.checked.iter().map(|h| (h, true));
-        for (hash, checked) in events.chain(flips.unchecked.iter().map(|h| (h, false))) {
-            let hash = hash.to_string();
-            let _ = ChecksEvent { hash, checked }.emit(app);
-        }
+        send(app, &flips, false);
         if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
             s.update(app);
         }
+    }
+
+    /// Takes what the Archipelago room says about the installed seed.
+    pub(crate) fn room(&self, app: &AppHandle, note: &Note) {
+        // Kept first, apart, so a tracker built meanwhile still gets it.
+        {
+            let mut room = self.1.lock().unwrap();
+            match note {
+                Note::RoomChecked(spots) => room.checked.extend(spots),
+                Note::RoomHints(hints) => room.hints.clone_from(hints),
+                _ => return,
+            }
+        }
+        let Some(s) = &mut *self.0.lock().unwrap() else {
+            return;
+        };
+        match note {
+            Note::RoomChecked(spots) => {
+                let flips = s.tracker.room(spots.iter().copied());
+                send(app, &flips, true);
+                if !flips.checked.is_empty() {
+                    s.update(app);
+                }
+            }
+            Note::RoomHints(hints) => {
+                s.tracker.hints(hints.iter().cloned());
+                let hints = hints.clone();
+                let _ = RoomHintsEvent { hints }.emit(app);
+            }
+            _ => {}
+        }
+    }
+
+    /// The installed seed changed: what the room said was about the last.
+    pub(crate) fn forget_room(&self) {
+        *self.1.lock().unwrap() = Room::default();
     }
 
     /// Builds the installed seed's logic again once a door guess changes.
@@ -258,6 +317,20 @@ impl Seed {
     fn restand(&mut self, app: &AppHandle, entry: &Entry) {
         let old = self.standing.take();
         self.stand(app, entry, |h| old.as_ref()?.value(h));
+    }
+}
+
+/// Sends each spot `flips` checked or unchecked, `room` when the room did.
+fn send(app: &AppHandle, flips: &Flips, room: bool) {
+    let events = flips.checked.iter().map(|h| (h, true));
+    for (hash, checked) in events.chain(flips.unchecked.iter().map(|h| (h, false))) {
+        let hash = hash.to_string();
+        let _ = ChecksEvent {
+            hash,
+            checked,
+            room,
+        }
+        .emit(app);
     }
 }
 

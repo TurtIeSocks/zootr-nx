@@ -9,7 +9,7 @@ import {
   type Term,
 } from "@/bindings";
 import { nameOf, statusLabel } from "@/checks/rows";
-import { AgeBadge } from "@/checks/status";
+import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
 import { Terms } from "@/checks/terms";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
@@ -165,6 +165,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
       <div className="flex items-center gap-2 font-medium">
         <span>{nameOf(row)}</span>
         <AgeBadge age={row.age} />
+        <RoomBadges row={row} />
         {label && <span className="text-ink-muted text-xs">{label}</span>}
         {onClose && (
           <Button
@@ -180,6 +181,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
           </Button>
         )}
       </div>
+      <HintLine row={row} className="mt-1" />
       {row.checked ? (
         <p className="mt-1 text-ink-muted">
           <span className="text-ink-faint">Received: </span>

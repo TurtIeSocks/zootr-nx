@@ -24,5 +24,7 @@ export const row = (
   mark: null,
   status: "unknown",
   age: null,
+  room: false,
+  hint: null,
   ...patch,
 });

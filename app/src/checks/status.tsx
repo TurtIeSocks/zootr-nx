@@ -1,5 +1,5 @@
 import type { Age, Row } from "@/bindings";
-import { statusLabel } from "@/checks/rows";
+import { hintText, statusLabel } from "@/checks/rows";
 import { LOOKS } from "@/checks/status-looks";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,51 @@ export function StatusIcon({ row }: StatusIconProps) {
     <Icon className={cn("size-4", className)} aria-label={label} />
   ) : (
     <Icon className={cn("size-4", className)} aria-hidden />
+  );
+}
+
+/** Props for {@link RoomBadges}. */
+interface RoomBadgesProps {
+  row: Row;
+}
+
+/** What the Archipelago room knows of a check: "Room" once it checked it,
+ * "AP hint" while a hint points at it. */
+export function RoomBadges({ row }: RoomBadgesProps) {
+  return (
+    <>
+      {row.room && (
+        <Tip
+          tip="Checked in the room (!collect or !release), not in your game"
+          focusable
+        >
+          <Badge variant="ap" shape="square">
+            Room
+          </Badge>
+        </Tip>
+      )}
+      {row.hint && (
+        <Tip tip={hintText(row.hint)} focusable>
+          <Badge variant="ap" shape="square">
+            AP hint
+          </Badge>
+        </Tip>
+      )}
+    </>
+  );
+}
+
+/** Props for {@link HintLine}. */
+interface HintLineProps {
+  row: Row;
+  className?: string;
+}
+
+/** The room's hint at a check, in words, while it has one. */
+export function HintLine({ row, className }: HintLineProps) {
+  if (!row.hint) return null;
+  return (
+    <p className={cn("text-ap-ink text-xs", className)}>{hintText(row.hint)}</p>
   );
 }
 

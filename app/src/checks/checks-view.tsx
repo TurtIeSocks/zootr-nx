@@ -11,7 +11,7 @@ import {
   isDone,
   nameOf,
 } from "@/checks/rows";
-import { AgeBadge, StatusIcon } from "@/checks/status";
+import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -222,7 +222,9 @@ function CheckRow({ row }: RowProps) {
                 {nameOf(row)}
               </button>
               <AgeBadge age={row.age} />
+              <RoomBadges row={row} />
             </span>
+            <HintLine row={row} />
           </td>
         </Tip>
         <td className={cellClass}>

@@ -15,6 +15,7 @@ import type {
   DoorRow,
   DoorsEvent,
   Mark,
+  RoomHintsEvent,
   StandingEvent,
 } from "@/bindings";
 import { ChecksView } from "@/checks/checks-view";
@@ -53,6 +54,9 @@ const backend = {
   standingListener: undefined as
     | ((e: { payload: StandingEvent }) => void)
     | undefined,
+  hintsListener: undefined as
+    | ((e: { payload: RoomHintsEvent }) => void)
+    | undefined,
   state: fresh(),
   details: { needs: [], missing: [], ways_in: [] } as Details,
   send(payload: ChecksEvent) {
@@ -60,6 +64,9 @@ const backend = {
   },
   stand(payload: StandingEvent) {
     act(() => backend.standingListener?.({ payload }));
+  },
+  hint(payload: RoomHintsEvent) {
+    act(() => backend.hintsListener?.({ payload }));
   },
 };
 
@@ -103,6 +110,12 @@ vi.mock("@/bindings", () => ({
     standingEvent: {
       listen: (cb: (e: { payload: StandingEvent }) => void) => {
         backend.standingListener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+    roomHintsEvent: {
+      listen: (cb: (e: { payload: RoomHintsEvent }) => void) => {
+        backend.hintsListener = cb;
         return Promise.resolve(() => {});
       },
     },
@@ -161,7 +174,7 @@ test("items stay hidden until checked, and a flip shows them", async () => {
   expect(screen.getByText("1/3")).toBeTruthy();
   expect(screen.getByText("Item in Back left")).toBeTruthy();
   expect(screen.queryByText("Item in Front left")).toBeNull();
-  backend.send({ hash: "1", checked: true });
+  backend.send({ hash: "1", checked: true, room: false });
   expect(screen.getByText("Item in Front left")).toBeTruthy();
   expect(screen.getByText("2/3")).toBeTruthy();
 });
@@ -301,7 +314,7 @@ test("a note being typed stays open when its check ticks out of the filter", asy
   fireEvent.change(await screen.findByLabelText("Note"), {
     target: { value: "under the sign" },
   });
-  backend.send({ hash: "1", checked: true });
+  backend.send({ hash: "1", checked: true, room: false });
   expect(screen.queryByText("Front left")).toBeNull();
   expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe(
     "under the sign",
@@ -548,4 +561,18 @@ test("a done check says what Link received from it, not its rule", async () => {
   const detail = await screen.findByLabelText("Check detail");
   expect(detail.textContent).toContain("Received: Item in Got");
   expect(detail.textContent).not.toContain("Needs");
+});
+
+test("the room's checks and hints show on their rows", async () => {
+  await show();
+  await screen.findByText("Kokiri Forest");
+  backend.hint({
+    hints: [{ hash: "1", item: "Hookshot", player: "Zelda" }],
+  });
+  expect(screen.getByText("AP hint")).toBeTruthy();
+  expect(screen.getByText("Hinted: Hookshot for Zelda")).toBeTruthy();
+  backend.send({ hash: "1", checked: true, room: true });
+  expect(screen.getByText("Room")).toBeTruthy();
+  expect(screen.queryByText("AP hint")).toBeNull();
+  expect(screen.queryByText("Hinted: Hookshot for Zelda")).toBeNull();
 });
