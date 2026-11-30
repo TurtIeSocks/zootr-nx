@@ -3,6 +3,9 @@
 //! door open that pull is the plain swap, which grants nothing, so the swap
 //! gives it once. An adult start waits for that swap too, as a child start
 //! does: he starts with the Master Sword only through the start inventory.
+//!
+//! On every seed, the swap back to child equips the Kokiri Sword only
+//! while Link holds it (#643).
 
 use super::*;
 use crate::flows::Model;
@@ -15,6 +18,7 @@ const SWAP: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// The equipment swap every pull runs.
 const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
 const SWORD: &Name = actor::WEAPON_SWORD_MASTER;
+const KOKIRI: &Name = actor::WEAPON_SWORD_KOKIRI;
 /// Set once the pedestal's gift is given.
 pub(crate) const GOT: &str = "Randomizer_MasterSwordPedestal";
 /// The wake-up scene after a pull to adult.
@@ -121,15 +125,15 @@ pub(super) fn in_swap(
     relink(flow, gear, callers, ask)
 }
 
-/// Run event `at` only while Link holds the Master Sword, asking as `held`
-/// asks the pouch. Otherwise go on past it.
-fn while_held(flow: &mut Flowchart, at: u16, held: &Model) -> Result<()> {
+/// Run event `at` only while Link holds `sword`, asking as `held` asks the
+/// pouch. Otherwise go on past it.
+fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Result<()> {
     let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
         bail!("{} event {at} isn't an action", flow.name);
     };
     let next = next.with_context(|| format!("{} ends at event {at}", flow.name))?;
     let mut params = held.params.clone();
-    flows::set(&mut params, ACTOR, string(SWORD.get()))?;
+    flows::set(&mut params, ACTOR, string(sword.get()))?;
     let (actor, query) = flow.query(&held.actor, held.name);
     let callers = flow.links_to(at);
     // Case 0 is held.
@@ -142,14 +146,15 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model) -> Result<()> {
     relink(flow, at, callers, ask)
 }
 
-/// The equipment swap fills an empty adult sword slot with the Master Sword
-/// only while Link holds it, as it does for the shields.
-fn swordless(flow: &mut Flowchart, held: &Model) -> Result<()> {
+/// The equipment swap fills an empty sword slot with `sword` (the adult's
+/// Master Sword, the child's Kokiri Sword) only while Link holds it, as it
+/// does for the shields.
+fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
     let set = (flows::events(flow, SET_STRING).into_iter())
-        .find(|(_, p)| param(p, field::VALUE) == Some(SWORD.get()))
-        .with_context(|| format!("{} never sets {SWORD}", flow.name))?
+        .find(|(_, p)| param(p, field::VALUE) == Some(sword.get()))
+        .with_context(|| format!("{} never sets {sword}", flow.name))?
         .0;
-    while_held(flow, set, held)
+    while_held(flow, set, held, sword)
 }
 
 /// The wake-up scene puts a Master Sword in adult Link's hand for its pose,
@@ -164,7 +169,7 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
     ensure!(!poses.is_empty(), "{} never hands Link {SWORD}", flow.name);
     poses
         .into_iter()
-        .try_for_each(|at| while_held(flow, at, held))
+        .try_for_each(|at| while_held(flow, at, held, SWORD))
 }
 
 /// The equipment swap's own pouch question, as a model.
@@ -174,13 +179,21 @@ fn held(romfs: &Romfs) -> Result<Model> {
     flows::model(&f, IN_POUCH, at)
 }
 
-/// The edits Master Sword shuffle makes to every pull.
-pub(super) fn shuffle(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    if !on.contains(MASTER_SWORD) {
+/// The edits to every pull: the Kokiri Sword's on every seed, the Master
+/// Sword's with its shuffle.
+pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
+    let held = held(romfs)?;
+    let master = on.contains(MASTER_SWORD);
+    flows::edit(romfs, rewrites, GEAR, |f| {
+        swordless(f, &held, KOKIRI)?;
+        if master {
+            swordless(f, &held, SWORD)?;
+        }
+        Ok(())
+    })?;
+    if !master {
         return Ok(());
     }
-    let held = held(romfs)?;
-    flows::edit(romfs, rewrites, GEAR, |f| swordless(f, &held))?;
     flows::edit(romfs, rewrites, WAKE, |f| posed(f, &held))
 }
 
@@ -264,7 +277,6 @@ mod tests {
         // Undealt, the swap gives the sword itself.
         let off = given(&[DOOR_OPEN], None).unwrap();
         assert!(has(&off, SWAP, SWORD.get()));
-        assert!(!has(&off, GEAR, IN_POUCH.1.get()));
     }
 
     #[test]
@@ -279,6 +291,20 @@ mod tests {
         let wake = flows::render(&written(&on, WAKE));
         assert!(wake.lines().any(asks));
         let off = given(&[DOOR_OPEN], None).unwrap();
+        let gear = flows::render(&written(&off, GEAR));
+        assert!(!gear.lines().any(asks));
         assert!(!has(&off, WAKE, IN_POUCH.1.get()));
+    }
+
+    // #643: a swordless child came back from adult swinging a Kokiri Sword
+    // his menu didn't list.
+    #[test]
+    fn the_child_gets_his_sword_back_only_while_he_holds_it() {
+        let Some(vanilla) = given(&[], None) else {
+            return;
+        };
+        let gear = flows::render(&written(&vanilla, GEAR));
+        let asks = |l: &str| l.contains(IN_POUCH.1.get()) && l.contains(KOKIRI.get());
+        assert!(gear.lines().any(asks));
     }
 }
