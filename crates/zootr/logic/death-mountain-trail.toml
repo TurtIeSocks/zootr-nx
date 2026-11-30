@@ -1,0 +1,21 @@
+# Death Mountain Trail. A boulder that explosives or the hammer break
+# stands between the lower trail (Kakariko's gate, Goron City, Dodongo's
+# Cavern) and the summit, where the crater's way in lands. Link drops back
+# down from the summit freely.
+
+[[region]]
+name = "death-mountain-trail-summit"
+map = "death-mountain-trail"
+arrivals = ["mountain-trail-crater-side"]
+
+[[region.link]]
+to = "death-mountain-trail"
+needs = "always"
+
+[[region]]
+name = "death-mountain-trail"
+map = "death-mountain-trail"
+
+[[region.link]]
+to = "death-mountain-trail-summit"
+needs = "explosives or hammer"

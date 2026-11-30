@@ -42,7 +42,7 @@ use formats::{
     ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
     unpack, unpacked,
 };
-use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, tools};
+use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
 
 #[derive(Subcommand)]
@@ -371,12 +371,41 @@ pub enum Probe {
         #[arg(long)]
         never: bool,
     },
-    /// How many rolled dungeon door layouts logic can beat, and how often a
-    /// seed's tries would all fail. Doors shuffle `on` unless a
-    /// `--setting` says otherwise.
-    Doors {
+    /// How many rolled entrance layouts logic can beat, how often a seed's
+    /// tries would all fail, and the median time a roll takes. Dungeon
+    /// doors shuffle `on` unless a `--setting` shuffles entrances.
+    /// `--ids` lists every exit id a pin takes instead.
+    #[command(alias = "doors")]
+    Entrances {
         #[arg(long, default_value_t = 200, value_parser = clap::value_parser!(u32).range(1..))]
         rolls: u32,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+        /// For the first layout logic can't beat: each item logic asks
+        /// for that sits at a check it never reaches, holding every item.
+        #[arg(long)]
+        why: bool,
+        /// List each exit's id, kind, where it leads and its arrival
+        /// events (next, then first time), then stop.
+        #[arg(long)]
+        ids: bool,
+        /// Place each layout's exits one at a time, as a seed does once
+        /// its blind rolls run out, instead of rolling it blind.
+        #[arg(long)]
+        placed: bool,
+    },
+    /// Each check's sphere at each era: the round a playthrough from a new
+    /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
+    /// check. Each later seed holds a growing random share of the pool from
+    /// the start and shuffles the rest with no logic, so a logic change's
+    /// before and after compare line by line.
+    Spheres {
+        #[arg(long, default_value_t = 8)]
+        seeds: u64,
+        /// Start from a favorite's settings, as `shuffle` does.
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
@@ -799,7 +828,18 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             settings,
             never,
         } => checks(romfs, area.as_deref(), &settings, never),
-        Probe::Doors { rolls, settings } => doors(romfs, rolls, &settings),
+        Probe::Entrances {
+            rolls,
+            settings,
+            why,
+            ids,
+            placed,
+        } => entrances(romfs, rolls, &settings, why, ids, placed),
+        Probe::Spheres {
+            seeds,
+            favorite,
+            settings,
+        } => spheres(romfs, seeds, favorite.unwrap_or_default(), &settings),
         Probe::Seeds {
             seeds,
             favorite,
@@ -888,7 +928,7 @@ mod tests {
         assert!(parse(&["doors", "--rolls", "0"]).is_err());
         assert!(matches!(
             parse(&["doors", "--rolls", "1"]),
-            Ok(Probe::Doors { rolls: 1, .. })
+            Ok(Probe::Entrances { rolls: 1, .. })
         ));
     }
 

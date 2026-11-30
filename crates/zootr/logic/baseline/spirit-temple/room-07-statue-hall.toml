@@ -2,6 +2,16 @@
 room = 7
 name = "Statue Hall"
 
+[[part]]
+key = "b"
+at = "9.1,125.95,-42.2"
+why = "confirmed: the east stair and the east 3F, which the balcony's block cuts off from the west"
+
+[[part]]
+key = "c"
+at = "0,129.15,-45.7"
+why = "confirmed: the top of the balcony's block: no walk reaches it, and it drops 5 m to either side"
+
 [[link]]
 to = 4
 needs = "always"
@@ -27,23 +37,10 @@ via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
 
 [[link]]
-to = 18
-needs = "flag:#0f91b475"
-via = "jump"
-why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
-
-[[link]]
 to = 19
 needs = "flag:#bca3b267"
 via = "walk"
 why = "walk, 1 edges; Switch Shutter A 06 3697690774822940062 shut until flag #bca3b267; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267"
-
-[[link]]
-to = 20
-needs = "small-key"
-via = "jump"
-why = "level gap 1.8 to 2.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 3867137281472223901: small-key; Spirit Temple Door Chain Lock A 01 14205258134302873666: small-key"
-guess = true
 
 [[link]]
 to = 32
@@ -51,6 +48,12 @@ needs = "small-key"
 via = "jump"
 why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m); Door Chain Lock A 02 6566600257230341574: small-key"
 guess = true
+
+[[link]]
+to = "b"
+needs = "flag:#0f91b475"
+via = "walk"
+why = "walk, 2 edges; Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475"
 
 [[check]]
 hash = 778407491583679134
@@ -137,3 +140,60 @@ why = "confirmed: Zelda's Lullaby on the Triforce Point on the east hand makes t
 [[arrival]]
 hash = 0x593848ff
 name = "Spirit Temple Start Pos Sage Of Spirit"
+
+[[link]]
+from = "b"
+to = 7
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+
+[[link]]
+from = "b"
+to = 7
+needs = "always"
+via = "drop"
+why = "drop 3.4 to 3.9 m"
+
+[[link]]
+from = "b"
+to = 7
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 18309757472256513138 from 6.1 to 8.3 m, within its reach (10 m)"
+
+[[link]]
+from = "b"
+to = 7
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 3285676156671258978 from 18.5 to 19.9 m, within its reach (20 m)"
+
+[[link]]
+from = "b"
+to = 18
+needs = "always"
+via = "jump"
+why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
+from = "b"
+to = 20
+needs = "small-key"
+via = "jump"
+why = "level gap 1.8 to 2.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 3867137281472223901: small-key; Spirit Temple Door Chain Lock A 01 14205258134302873666: small-key"
+guess = true
+
+[[link]]
+from = "c"
+to = 7
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 7403095596802967835, 14318819769613677364 from 17.4 to 19.9 m, within its reach (20 m)"
+
+[[link]]
+from = "c"
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 4.9 to 5.0 m"

@@ -24,7 +24,8 @@ setting = "freestanding"
 [[check]]
 hash = 744856631664786545
 name = "Volcano heart piece"
-needs = "adult and magic-beans and crater-floor"
+needs = "adult and magic-beans and goron-tunic"
+region = "death-mountain-crater-floor"
 setting = "freestanding"
 
 # On the ledge 8 m over the colossus's soil.

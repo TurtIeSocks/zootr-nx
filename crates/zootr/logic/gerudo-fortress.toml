@@ -1,0 +1,20 @@
+# Gerudo's Fortress. Its gate to the Wasteland opens for the Gerudo Card.
+# Outside it, where the Wasteland's way in lands, is a region, and the
+# gate lets Link back in from there.
+
+[[region]]
+name = "gerudo-fortress-outside-gate"
+map = "gerudo-fortress"
+arrivals = ["gerudo-fortress-from-hounted-wasteland"]
+
+[[region.link]]
+to = "gerudo-fortress"
+needs = "always"
+
+[[region]]
+name = "gerudo-fortress"
+map = "gerudo-fortress"
+
+[[region.link]]
+to = "gerudo-fortress-outside-gate"
+needs = "item:gerudo-card"

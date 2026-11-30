@@ -66,6 +66,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("kokiri-emerald", item::STONE_FOREST),
     ("kokiri-sword", item::SWORD_KOKIRI),
     ("kokiri-wallet", crate::starter_bags::WALLET),
+    ("power-bracelet", crate::power_bracelet::BRACELET),
     ("lens-of-truth", item::GLASS_TRUTH),
     ("skull-mask", item::MASK_SKULL),
     ("mask-of-truth", item::MASK_TRUTH),
@@ -351,7 +352,9 @@ mod tests {
             .into_iter()
             .flat_map(|(kind, table)| table.iter().map(move |(w, _)| (kind, *w)))
             .filter(|&(kind, word)| match kind {
-                "place" => !used.contains(word),
+                // A place word also names its node for the ledger, the AP
+                // export and the probes, so it stays without a rule.
+                "place" => false,
                 _ => !used.contains(&format!("{kind}:{word}")),
             })
             .collect();

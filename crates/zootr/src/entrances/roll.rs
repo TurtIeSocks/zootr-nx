@@ -3,9 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod place;
+
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Table, index, pool};
+use super::{DUNGEONS, Dungeon, Kind, Table, pool};
 use crate::rng::Rng;
 use crate::settings::{DungeonEntrances, NewGame};
 
@@ -24,8 +26,36 @@ impl Shuffle {
     pub fn of(new_game: &NewGame) -> Self {
         Self {
             dungeons: new_game.dungeon_entrances,
-            ..Self::default()
+            overworld: new_game.overworld_entrances,
+            mixed: new_game.mixed_entrances,
+            decoupled: new_game.decoupled_entrances,
         }
+    }
+
+    /// Every exit that trades targets.
+    pub fn shuffled(&self, table: &Table) -> Result<Vec<usize>> {
+        let pools = self.pools(table)?;
+        Ok((pools.into_iter())
+            .flat_map(|p| p.outside.into_iter().chain(p.inside))
+            .collect())
+    }
+
+    /// The exits the spoiler lists and the tracker reveals: dungeon doors
+    /// first, then every other shuffled exit. A dungeon's way out only
+    /// leads back to its door unless pools mix or exits decouple, so it's
+    /// listed only then. Each is also a target exactly one exit takes.
+    pub fn listed(&self, table: &Table) -> Result<Vec<usize>> {
+        let lone = self.mixed || self.decoupled;
+        let mut out: Vec<usize> = (pool(self.dungeons))
+            .map(|d| table.front_of(d))
+            .collect::<Result<_>>()?;
+        for i in self.shuffled(table)? {
+            let way_out = matches!(table.exit(i).kind, Kind::Dungeon(super::Role::OutOf(_)));
+            if !out.contains(&i) && (lone || !way_out) {
+                out.push(i);
+            }
+        }
+        Ok(out)
     }
 
     /// Whether anything moves.
@@ -68,17 +98,63 @@ struct Pool {
 
 /// Where each exit leads: the exit whose vanilla destination it takes, by
 /// id. An exit not listed leads where it does in vanilla. The tracker hides
-/// each exit Link hasn't been through: logic leads it nowhere.
+/// each exit Link hasn't been through: logic leads it nowhere. While
+/// exits are placed one at a time, each one still open might lead to any
+/// of the targets left.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Entrances {
     targets: BTreeMap<String, String>,
     hidden: BTreeSet<String>,
+    open: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// Exits still to land, after the pins. Each of `from` lands beside one of
+/// `to`, the way back too when `TwoWay`. `Pairs` lands its exits beside
+/// each other two by two.
+#[derive(Clone)]
+enum Lane {
+    OneWay { from: Vec<usize>, to: Vec<usize> },
+    TwoWay { from: Vec<usize>, to: Vec<usize> },
+    Pairs(Vec<usize>),
 }
 
 impl Entrances {
     /// `shuffle`'s exits rolled, with each of `pins` (`EXIT=TARGET`: exit
     /// leads where target does in vanilla) holding and the rest rolled.
     pub fn roll(table: &Table, shuffle: Shuffle, pins: &[String], rng: &mut Rng) -> Result<Self> {
+        let (mut out, lanes) = Self::pinned(table, shuffle, pins)?;
+        for lane in lanes {
+            match lane {
+                Lane::OneWay { from, mut to } => {
+                    rng.shuffle(&mut to);
+                    for (exit, beside) in from.into_iter().zip(to) {
+                        out.land(table, exit, beside);
+                    }
+                }
+                Lane::TwoWay { from, mut to } => {
+                    rng.shuffle(&mut to);
+                    for (a, b) in from.into_iter().zip(to) {
+                        out.land(table, a, b);
+                        out.land(table, b, a);
+                    }
+                }
+                Lane::Pairs(mut exits) => {
+                    rng.shuffle(&mut exits);
+                    for pair in exits.chunks(2) {
+                        let [a, b] = pair else {
+                            bail!("an odd number of two-way exits");
+                        };
+                        out.land(table, *a, *b);
+                        out.land(table, *b, *a);
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// `pins` landed, and the lanes left to land in `shuffle`'s pools.
+    fn pinned(table: &Table, shuffle: Shuffle, pins: &[String]) -> Result<(Self, Vec<Lane>)> {
         let pins: Vec<(usize, usize)> = (pins.iter())
             .map(|pin| {
                 let (exit, target) = pin
@@ -91,8 +167,9 @@ impl Entrances {
             .collect::<Result<_>>()?;
         let mut out = Self::default();
         let mut used = vec![false; pins.len()];
+        let mut lanes = Vec::new();
         for pool in shuffle.pools(table)? {
-            out.deal(table, pool, shuffle.decoupled, &pins, &mut used, rng)?;
+            lanes.extend(out.pin(table, pool, shuffle.decoupled, &pins, &mut used)?);
         }
         if let Some(i) = used.iter().position(|u| !u) {
             bail!(
@@ -100,20 +177,19 @@ impl Entrances {
                 pins_of(table, pins[i])
             );
         }
-        Ok(out)
+        Ok((out, lanes))
     }
 
-    /// Deals `pool`'s targets, with `pins` (exit, the exit it lands beside)
-    /// holding.
-    fn deal(
+    /// Lands `pins` (exit, the exit it lands beside) that fall in `pool`,
+    /// and gives back the lanes its other exits land in.
+    fn pin(
         &mut self,
         table: &Table,
         pool: Pool,
         decoupled: bool,
         pins: &[(usize, usize)],
         used: &mut [bool],
-        rng: &mut Rng,
-    ) -> Result<()> {
+    ) -> Result<Vec<Lane>> {
         let Pool {
             mut outside,
             mut inside,
@@ -160,34 +236,25 @@ impl Entrances {
                 self.land(table, beside, exit);
             }
         }
-        match decoupled {
-            true => {
-                for (from, mut to) in lanes {
-                    rng.shuffle(&mut to);
-                    for (exit, beside) in from.into_iter().zip(to) {
-                        self.land(table, exit, beside);
-                    }
-                }
-            }
-            false if directed => {
-                rng.shuffle(&mut inside);
-                for (a, b) in outside.into_iter().zip(inside) {
-                    self.land(table, a, b);
-                    self.land(table, b, a);
-                }
-            }
-            false => {
-                rng.shuffle(&mut outside);
-                for pair in outside.chunks(2) {
-                    let [a, b] = pair else {
-                        bail!("an odd number of two-way exits");
-                    };
-                    self.land(table, *a, *b);
-                    self.land(table, *b, *a);
-                }
-            }
+        Ok(match (decoupled, directed) {
+            (true, _) => (lanes.into_iter())
+                .map(|(from, to)| Lane::OneWay { from, to })
+                .collect(),
+            (false, true) => vec![Lane::TwoWay {
+                from: outside,
+                to: inside,
+            }],
+            (false, false) => vec![Lane::Pairs(outside)],
+        })
+    }
+
+    /// The ids of the exits whose vanilla destinations exit `id` might
+    /// take: its target, or every one left while it's open.
+    pub fn targets<'a>(&'a self, id: &'a str) -> Vec<&'a str> {
+        match self.open.get(id) {
+            Some(open) => open.iter().map(String::as_str).collect(),
+            None => vec![self.target(id)],
         }
-        Ok(())
     }
 
     /// `exit` leads to the arrival beside `beside`: the destination of
@@ -201,28 +268,43 @@ impl Entrances {
         };
     }
 
-    /// The dungeon doors `mode` shuffles as far as the player knows them:
-    /// each of `known` (door and dungeon, by dungeon id) where it leads,
-    /// every other door and its dungeon's front exit hidden. A pick that
-    /// clashes with an earlier one stays hidden.
-    pub fn known(table: &Table, mode: DungeonEntrances, known: &[(&str, &str)]) -> Result<Self> {
+    /// The exits `shuffle` shuffles as far as the player knows them: each
+    /// of `known` (exit and target, by spoiler row id: a dungeon's for its
+    /// front door) where it leads, with its way back when exits couple,
+    /// every other shuffled exit hidden. A pick that clashes with an
+    /// earlier one stays hidden.
+    pub fn known(table: &Table, shuffle: &Shuffle, known: &[(&str, &str)]) -> Result<Self> {
         let mut out = Self::default();
-        let mut doors: Vec<usize> = pool(mode).collect();
-        let mut dungeons = doors.clone();
-        for (door, dungeon) in known {
-            let (Ok(door), Ok(dungeon)) = (index(door), index(dungeon)) else {
+        let mut open: Vec<usize> = shuffle.shuffled(table)?;
+        let mut targets = open.clone();
+        for (exit, target) in known {
+            let (Ok(exit), Ok(target)) = (table.resolve(exit), table.resolve(target)) else {
                 continue;
             };
-            if take(&mut doors, door) && (take(&mut dungeons, dungeon) || put(&mut doors, door)) {
-                let (into, out_of) = (table.front_of(door)?, table.out_of(dungeon)?);
-                out.land(table, into, out_of);
-                out.land(table, out_of, into);
+            // The exit leads beside the target's way back, and coupled, that
+            // way back leads beside the exit.
+            let back = table.exit(target).pair.unwrap_or(target);
+            let ways = match shuffle.decoupled {
+                true => vec![(exit, back)],
+                false => vec![(exit, back), (back, exit)],
+            };
+            let free = |open: &[usize], targets: &[usize]| {
+                (ways.iter()).all(|&(e, b)| {
+                    let t = table.exit(b).pair.unwrap_or(b);
+                    open.contains(&e) && targets.contains(&t)
+                })
+            };
+            if exit == back && !shuffle.decoupled || !free(&open, &targets) {
+                continue;
+            }
+            for &(e, b) in &ways {
+                take(&mut open, e);
+                take(&mut targets, table.exit(b).pair.unwrap_or(b));
+                out.land(table, e, b);
             }
         }
-        let unknown = (doors.iter().map(|&d| table.front_of(d)))
-            .chain(dungeons.iter().map(|&d| table.out_of(d)));
-        for exit in unknown {
-            out.hidden.insert(table.exit(exit?).id.clone());
+        for exit in open {
+            out.hidden.insert(table.exit(exit).id.clone());
         }
         Ok(out)
     }
@@ -272,12 +354,24 @@ impl Entrances {
         Self::cycled(table, &[a, b])
     }
 
+    /// Each of `led`, `(exit, target)`, leading where its target does in
+    /// vanilla, and nothing else.
+    #[cfg(test)]
+    pub(crate) fn led(table: &Table, led: &[(&str, &str)]) -> Self {
+        let mut out = Self::default();
+        for (exit, target) in led {
+            let id = |name: &str| table.exit(table.resolve(name).unwrap()).id.clone();
+            out.targets.insert(id(exit), id(target));
+        }
+        out
+    }
+
     /// Each of `dungeons`' doors leading into the next one's dungeon, the
     /// last into the first's, and nothing else.
     #[cfg(test)]
     pub(crate) fn cycled(table: &Table, dungeons: &[&str]) -> Self {
         let mut out = Self::default();
-        let ring: Vec<usize> = dungeons.iter().map(|d| index(d).unwrap()).collect();
+        let ring: Vec<usize> = dungeons.iter().map(|d| super::index(d).unwrap()).collect();
         for (i, &door) in ring.iter().enumerate() {
             let (into, out_of) = (
                 table.front_of(door).unwrap(),
@@ -324,7 +418,7 @@ pub(super) mod tests {
     }
 
     /// Every dungeon behind a made-up door, as the data pairs them.
-    fn dungeon_table() -> Table {
+    pub(super) fn dungeon_table() -> Table {
         let mut exits = Vec::new();
         for (i, d) in DUNGEONS.iter().enumerate() {
             let door = format!("FakeDoor{i}");
@@ -348,7 +442,7 @@ pub(super) mod tests {
         Table::new(exits).unwrap()
     }
 
-    fn dungeons(mode: DungeonEntrances) -> Shuffle {
+    pub(super) fn dungeons(mode: DungeonEntrances) -> Shuffle {
         Shuffle {
             dungeons: mode,
             ..Shuffle::default()
@@ -356,7 +450,7 @@ pub(super) mod tests {
     }
 
     /// The dungeon behind each door, by index.
-    fn behind(table: &Table, e: &Entrances) -> Vec<usize> {
+    pub(super) fn behind(table: &Table, e: &Entrances) -> Vec<usize> {
         (0..DUNGEONS.len())
             .map(|d| e.behind(table, d).unwrap().unwrap())
             .collect()
@@ -390,11 +484,14 @@ pub(super) mod tests {
         let (deku, well) = (DUNGEONS[0].id, DUNGEONS[DUNGEONS.len() - 2].id);
         let doors = Entrances::known(
             &table,
-            DungeonEntrances::On,
-            &[(deku, well), ("fake-door", deku)],
+            &dungeons(DungeonEntrances::On),
+            &[(deku, well), ("fake-door", deku), (id(2), well)],
         )
         .unwrap();
-        let (deku, well) = (index(deku).unwrap(), index(well).unwrap());
+        let (deku, well) = (
+            super::super::index(deku).unwrap(),
+            super::super::index(well).unwrap(),
+        );
         assert_eq!(doors.behind(&table, deku).unwrap(), Some(well));
         let id_of = |exit: Result<usize>| table.exit(exit.unwrap()).id.clone();
         assert!(!doors.hidden(&id_of(table.front_of(deku))));
@@ -484,7 +581,7 @@ pub(super) mod tests {
     }
 
     /// Every exit's way back leads back out beside it.
-    fn assert_coupled(table: &Table, e: &Entrances) {
+    pub(super) fn assert_coupled(table: &Table, e: &Entrances) {
         for (i, exit) in table.exits().iter().enumerate() {
             let there = beside(table, e, i);
             assert_eq!(beside(table, e, there), i, "{} doesn't lead back", exit.id);
@@ -515,6 +612,32 @@ pub(super) mod tests {
             overworld: true,
             decoupled,
             ..Shuffle::default()
+        }
+    }
+
+    #[test]
+    fn a_known_way_leads_back_only_while_coupled_and_a_clash_stays_hidden() {
+        let table = hills();
+        let id = |i: usize| table.exit(i).id.as_str();
+        let pair = |i: usize| table.exit(i).pair.unwrap();
+        let (a, b) = (0, 2);
+        // Any exit apart from those two ways: it can't take b too.
+        let c = (0..table.exits().len())
+            .find(|&i| ![a, b, pair(a), pair(b)].contains(&i))
+            .unwrap();
+        let known = [(id(a), id(b)), (id(c), id(b))];
+        let shuffled = overworld(false).shuffled(&table).unwrap();
+        for decoupled in [false, true] {
+            let e = Entrances::known(&table, &overworld(decoupled), &known).unwrap();
+            assert_eq!(e.target(id(a)), id(b));
+            assert!(!e.hidden(id(a)));
+            assert_eq!(e.hidden(id(pair(b))), decoupled, "the way back");
+            if !decoupled {
+                assert_eq!(e.target(id(pair(b))), id(pair(a)));
+            }
+            assert!(e.hidden(id(c)), "{} clashes, so it hides", id(c));
+            let open = shuffled.iter().filter(|&&i| !e.hidden(id(i))).count();
+            assert_eq!(open, if decoupled { 1 } else { 2 });
         }
     }
 

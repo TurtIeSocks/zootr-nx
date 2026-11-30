@@ -16,6 +16,11 @@ pub const ARMOR_SLOT: u32 = 8;
 /// The equipment slot the boots go in.
 pub const BOOTS_SLOT: u32 = 9;
 
+/// The Goron Bracelet a child wears, as the [`fnv`] of its name (the cave
+/// has no room for it). The hook makes the Power Bracelet in its place
+/// when the equip request puts it on a child who owns only that one.
+pub const GORON_WORN: u32 = 0x6c3a_b38e;
+
 /// The armor a child wears for each tunic, each as the [`fnv`] of the name
 /// the tunic's slot holds and the actor the seed makes for him. The Zora
 /// and Goron Tunics' slots name the adult's armor, a whole adult upper

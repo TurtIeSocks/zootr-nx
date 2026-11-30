@@ -100,7 +100,8 @@ pub const BOSS_HEARTS: Kind = Kind {
 /// Every pot, each with its [`own_drop`]. The `_Respawn` ones come back
 /// with their area. The remix's files stay out ([`REMIX`]), and so do the
 /// `_Dream` copies of the pots before Ganondorf: only the boss rush, which
-/// reuses that room, places them (the maintainer's call, EIE spec).
+/// reuses that room, places them (the maintainer's call, EIE spec). Each
+/// is lifted to break it.
 pub const POTS: Kind = Kind {
     actors: &[
         actor::OBJ_POT_A_01,
@@ -118,7 +119,7 @@ pub const POTS: Kind = Kind {
     ],
     item: None,
     field: DROP,
-    needs: None,
+    needs: Some("pot"),
     named: None,
 };
 
@@ -141,7 +142,7 @@ pub const ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03],
     item: None,
     field: DROP,
-    needs: None,
+    needs: Some("small-rock"),
     named: None,
 };
 
@@ -493,6 +494,11 @@ pub fn watched(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 
 pub fn kind_of(check: &ItemCheck) -> Option<&'static Kind> {
     KINDS.into_iter().find(|k| k.holds(check))
+}
+
+/// Whether `check` is a pot's or a small rock's, which Link lifts.
+pub fn lifted(check: &ItemCheck) -> bool {
+    [POTS, ROCKS].iter().any(|k| k.holds(check))
 }
 
 /// Whether `check` is a holder its event names and puts in place, as a

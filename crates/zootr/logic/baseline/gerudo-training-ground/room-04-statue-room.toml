@@ -3,25 +3,25 @@ room = 4
 name = "Statue Room"
 
 [[link]]
-to = 3
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
 to = 5
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-to = 8
+to = "3b"
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
+[[link]]
+to = "8b"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-to = 8
+to = "8b"
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m)"

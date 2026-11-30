@@ -10,9 +10,9 @@ why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth
 
 [[link]]
 to = 5
-needs = "hover-boots"
+needs = "push and hover-boots"
 via = "hover"
-why = "confirmed: the Hover Boots float Link from the floor's point to the beamos room's sill"
+why = "confirmed: the Hover Boots float Link from the floor's point to the beamos room's sill, once the truth spinner's statue is pushed"
 
 [[link]]
 to = 30

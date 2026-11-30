@@ -102,6 +102,7 @@ const ITEMS: &[(&Name, &str)] = &[
     (item::FAIRY_BLESS_MP, "Improved Spin"),
     (item::FAIRY_BLESS_MP_DOUBLE, "Double Magic"),
     (item::FARORE_WIND, "Farore's Wind"),
+    (crate::power_bracelet::BRACELET, "Power Bracelet"),
     (item::GAUNTLET_GORON, "Goron's Bracelet"),
     (item::GAUNTLET_SILVER, "Silver Gauntlets"),
     (item::GAUNTLET_GOLD, "Golden Gauntlets"),

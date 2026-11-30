@@ -191,8 +191,8 @@ pub fn base_source(b: &Build) -> String {
     rows::source(b, "V65536", about, COMMAND)
 }
 
-/// What goes in each room, in bytes: today's hook, far code and fullest
-/// table.
+/// What goes in each room, in bytes: today's hook, far code (both rooms)
+/// and fullest table.
 #[derive(Clone, Copy, Debug)]
 pub struct Needs {
     pub cave: u32,
@@ -409,7 +409,7 @@ fn cross_check(m: &Matcher, src: &[u32], found: &mut [Outcome]) {
     }
 }
 
-/// The cave, the far code's room and the table's room, each from its two
+/// The cave, the far code's rooms and the table's room, each from its two
 /// rows. The cave or far room too small for today's code unfinds its
 /// start.
 fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {

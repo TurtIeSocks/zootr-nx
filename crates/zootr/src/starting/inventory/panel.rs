@@ -26,7 +26,9 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     let chu_bags = pouch.bag_cap(bombchu_bags::BAGS[0]).is_some();
     let copied = |hash| {
         let bag = || chu_bags.then(|| bombchu_bags::copied_from(hash)).flatten();
-        meter::copied_from(hash).or_else(bag)
+        (meter::copied_from(hash))
+            .or_else(|| crate::power_bracelet::copied_from(hash))
+            .or_else(bag)
     };
     let mut seen = HashSet::new();
     let hashes = (inv.cell_hashes(pouch).into_iter().flatten()).chain([MAX_LIFE, LIFE, RUPEES]);

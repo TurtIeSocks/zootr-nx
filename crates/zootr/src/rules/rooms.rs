@@ -22,7 +22,7 @@ mod load;
 mod spots;
 pub mod write;
 pub(super) use load::{load, overlay, rule, unique};
-pub use spots::{FloorClaim, Part, Point, SpotLink, Spots};
+pub use spots::{FloorClaim, Part, Point, SpotLink, Spots, Wall};
 
 /// The part of a room a file means when it names none: its largest
 /// (room parts spec).
@@ -90,6 +90,8 @@ pub struct RoomFile {
     pub floor: Vec<FloorClaim>,
     /// Its parts, when it has more than one (room parts spec).
     pub part: Vec<Part>,
+    /// Walls the collision misses (confirmed walls spec).
+    pub wall: Vec<Wall>,
 }
 
 impl RoomFile {
@@ -418,7 +420,11 @@ pub const LIVE: &[&str] = &[
     "fire-temple",
     "ice-cavern",
     "bottom-of-the-well",
-    "dodongos-cavern",
+    "dodongo-cavern",
+    "inside-jabu-jabu-belly",
+    "inside-ganon-castle",
+    "gerudo-training-ground",
+    "shadow-temple",
 ];
 
 /// One room, its confirmed entries laid over its baseline.

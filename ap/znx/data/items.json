@@ -946,6 +946,11 @@
   },
   {
     "class": "progression",
+    "id": 218,
+    "name": "Power Bracelet"
+  },
+  {
+    "class": "progression",
     "id": 160,
     "name": "Kokiri Wallet"
   },

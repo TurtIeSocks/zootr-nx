@@ -75,6 +75,9 @@ pub struct Entries {
     pub ocarina_input: u32,
     /// Selects the drops for a request, filling the caller's empty list.
     pub select_drops: u32,
+    /// Link's lift grade getter (`PlayerStatus.LiftGrade` as 0 to 3), a
+    /// virtual slot only. See `docs/research/binary.md`.
+    pub lift_grade: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -156,6 +159,12 @@ pub struct Funcs {
     /// Sets an age's ZR item (the manager, age, kind, reason, flag). Kind
     /// -1 picks the first item that age can use, or none.
     pub zr_set: u32,
+    /// A liftable's grade (a pointer to its liftable component), which the
+    /// can-lift checks compare with Link's.
+    pub lift_target: u32,
+    /// Reads a struct's Bool member (the GameData manager, where the answer
+    /// goes, the struct, the member's hash).
+    pub member_bool: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -213,6 +222,12 @@ pub struct Calls {
     /// Link's empty ZR, one per kind of add.
     pub zr_first1: u32,
     pub zr_first2: u32,
+    /// The two can-lift checks' calls to the target grade read.
+    pub lift_target1: u32,
+    pub lift_target2: u32,
+    /// The equip request's read of `IsGet`'s child Goron Bracelet member,
+    /// before it puts the bracelet on a child's wrist.
+    pub bracelet_worn: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -299,7 +314,8 @@ pub struct Vtables {
 /// Where our pieces go in `main`, and where the room for each ends. The
 /// code goes over Havok's physics trace recorder, which a patch keeps from
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
-/// a function only the recorder's dispatcher calls, dead with it, the table
+/// a function only the recorder's dispatcher calls, dead with it, more far
+/// code (`.far2`) over a dead stretch past it, the table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -440,6 +456,7 @@ pub const V131072: Build = Build {
         resident_create: 0x94_5610,
         ocarina_input: 0x329_2070,
         select_drops: 0x2ef_45e0,
+        lift_grade: 0x2e8_78d0,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,
@@ -478,6 +495,8 @@ pub const V131072: Build = Build {
         place_effect: 0x373_e690,
         fish_size: 0x2d0_af00,
         zr_set: 0x121_1c00,
+        lift_target: 0x2d0_c640,
+        member_bool: 0x17_9f70,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -505,6 +524,9 @@ pub const V131072: Build = Build {
         fish_size: 0x2fa_0984,
         zr_first1: 0x111_0198,
         zr_first2: 0x111_227c,
+        lift_target1: 0x2e5_1988,
+        lift_target2: 0x2e5_0694,
+        bracelet_worn: 0x2df_6f3c,
     },
     branches: Branches {
         gate: 0x17d_59bc,

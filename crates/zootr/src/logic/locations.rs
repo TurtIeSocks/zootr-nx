@@ -90,6 +90,13 @@ impl Build<'_> {
     ) -> Result<Vec<Place>> {
         let places = &self.scan.places;
         let mut where_: Vec<Place> = Vec::new();
+        // A check its rule puts in a region of its map stands there.
+        let region = |where_: Vec<Place>| match rule.and_then(|r| r.region.as_deref()) {
+            Some(region) if !pocketed => (where_.into_iter())
+                .map(|(node, era)| Ok((self.regions.check(&node, region)?, era)))
+                .collect::<Result<Vec<Place>>>(),
+            _ => Ok(where_),
+        };
         if pocketed {
             where_.push(start_of(self.ctx.age));
         } else if let Some((room, node)) = self.rooms.check(check.hash) {
@@ -130,7 +137,7 @@ impl Build<'_> {
         if where_.is_empty() {
             bail!("check {} ({}) has no place", check.hash, check.holder);
         }
-        Ok(where_)
+        region(where_)
     }
 
     /// What `check` needs at `place` beyond its presence and cost: its
@@ -160,8 +167,11 @@ impl Build<'_> {
         };
         // A room rule measured what hits a gold skulltula, which the
         // kind's blanket word would only narrow. It measures reaching a
-        // boulder, not breaking it, so a boulder's word stands.
-        let measured = rule.is_some_and(|r| r.room) && !pickups::seats::holds(check);
+        // boulder, a pot or a small rock, not breaking or lifting it, so
+        // their words stand.
+        let measured = rule.is_some_and(|r| r.room)
+            && !pickups::seats::holds(check)
+            && !pickups::lifted(check);
         let kind = match scrubs::of(check) {
             Some(_) => Some(STUN_SCRUB),
             None if measured => None,

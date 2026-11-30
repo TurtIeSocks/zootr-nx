@@ -5,6 +5,8 @@
 # Era limits follow the original game until a playtest says otherwise.
 
 explosives = "bombs or bombchus"
+# A bag bomb lifts without the Power Bracelet, as Ship has it (the hook's
+# `lift_target`): only bomb flowers ask a grip, the Goron Bracelet's.
 bombs = "item:bomb-bag"
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
@@ -12,6 +14,20 @@ bombs = "item:bomb-bag"
 bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
 
 hammer = "adult and item:megaton-hammer"
+# Link lifts what asks no grade: the Power Bracelet or any bracelet above
+# it, which `item:power-bracelet` knows. Lifting unshuffled, he lifts from
+# the start; the setting word keeps that for the Archipelago export, which
+# opens it.
+lift = "item:power-bracelet or setting:shuffle-lift=off"
+# A block, grave or statue Link pushes or pulls: the same grip, as Ship
+# has it.
+push = "lift"
+# A small rock: lifted, or broken by a blast or the hammer, the only
+# damage its table takes.
+small-rock = "lift or explosives or hammer"
+# A pot: lifted, or broken by a blow (a slash broke one without the
+# bracelet, live), a blast or the hammer.
+pot = "lift or melee or explosives or hammer"
 goron-bracelet = "item:goron-bracelet"
 silver-gauntlets = "adult and item:silver-gauntlets"
 gold-gauntlets = "adult and item:golden-gauntlets"
@@ -54,9 +70,6 @@ silver-scale = "item:silver-scale"
 # their price's wallet in code (`Ctx::wallet`); every other price fits the
 # Kokiri Wallet, so a rule asks this.
 wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
-# Past the two boulders at Zora River's mouth: blown up, broken by the
-# hammer, or skipped down the Lost Woods shortcut, which lands upriver.
-zora-river = "explosives or hammer or silver-scale"
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
 # Cavern's eye targets open to him, the rest lie in adult places.
@@ -65,19 +78,21 @@ hover-boots = "adult and item:hover-boots"
 # Shops sell the pouch item, the givers hand over the pickup actor.
 zora-tunic = "adult and (item:zora-tunic or item:zora-tunic-pickup)"
 goron-tunic = "adult and (item:goron-tunic or item:goron-tunic-pickup)"
-# The crater floor past the broken bridge: Sheik and the Fire Temple door.
-# Either side of the crater ends at a gap only these cross, and Bolero of
-# Fire lands past it.
-crater-floor = "goron-tunic and (hookshot or hover-boots or (ocarina and item:bolero-of-fire))"
-# Gerudo Valley's fortress side, past the big bridge: the tent, its
-# grotto, the chest and the fortress gate. A guard at the bridge's end
-# turns child Link back, and both maps' navmeshes split there. Once the
-# carpenters are freed the span is mended and adult Link walks over.
-# Otherwise he jumps the gap on Epona or pulls himself across with the
-# Longshot. He may also come the back way: Requiem to the Colossus, the
-# Wasteland with the Lens, and the Hover Boots over the quicksand into
-# the fortress.
-fortress-side = "adult and (setting:gerudo-fortress=freed or longshot or epona or (ocarina and item:requiem-of-spirit and lens and hover-boots))"
+# The gap between Death Mountain Crater's sides and its floor (Sheik and
+# the Fire Temple door), past the broken bridge, in the heat.
+crater-gap = "goron-tunic and (hookshot or hover-boots)"
+# Gerudo Valley's big bridge, between the Hyrule Field side and the
+# fortress side (the tent, its grotto, the chest and the fortress gate). A
+# guard at the bridge's end turns child Link back, and both maps' navmeshes
+# split there. Once the carpenters are freed the span is mended and adult
+# Link walks over. Otherwise he jumps the gap on Epona or pulls himself
+# across with the Longshot.
+valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+# Getting to the fortress side, for a source that needs a trip there: over
+# the bridge, or the back way, Requiem to the Colossus, the Wasteland with
+# the Lens, and the Hover Boots over the quicksand into the fortress. A
+# check there stands in the valley's fortress side region instead.
+fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spirit and lens and hover-boots)"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
@@ -129,6 +144,9 @@ melee = "adult-sword or kokiri-sword or sticks"
 # A Business Scrub sells only once stunned: hit with a weapon, or its
 # nut sent back off a shield.
 stun-scrub = "melee or deku-shield or slingshot or boomerang"
+# A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
+# Boomerang.
+far-switch = "explosives or bow or hookshot or slingshot or boomerang"
 # A cracked boulder: its damage table takes a bomb's blast or the hammer.
 break-boulder = "explosives or hammer"
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table

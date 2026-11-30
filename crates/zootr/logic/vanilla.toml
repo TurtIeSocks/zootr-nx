@@ -214,8 +214,9 @@ needs = "always"
 name = "Bolero of Fire"
 place = "death-mountain-crater-adult"
 era = "adult"
+region = "death-mountain-crater-floor"
 item = "item:bolero-of-fire"
-needs = "crater-floor"
+needs = "goron-tunic"
 
 # Sheik at the end of the cavern, past the red ice and the Block Puzzle's
 # silver rupee gate.
@@ -261,8 +262,9 @@ needs = "ocarina"
 name = "Goron Bracelet"
 place = "goron-city-child"
 era = "child"
+region = "goron-city-darunias-chamber"
 item = "item:goron-bracelet"
-needs = "zeldas-lullaby and sarias-song"
+needs = "sarias-song"
 
 # The Great Fairy by Hyrule Castle.
 [[source]]
@@ -345,13 +347,13 @@ era = "child"
 item = "item:deku-shield-chest"
 needs = "always"
 
-# Anju's cuccos.
+# Anju's cuccos, carried back to her pen.
 [[source]]
 name = "Bottle"
 place = "kakariko-village-child"
 era = "child"
 item = "item:bottle"
-needs = "always"
+needs = "lift"
 
 # At the bottom of Lake Hylia.
 [[source]]
@@ -380,19 +382,20 @@ needs = "courtyard"
 # The adult trade chain, which ends with the Claim Check at the summit. A
 # rule can't say "reach each stop", so it asks for what the stops need: a
 # way into Zora's Domain, King Zora thawed (frozen, he takes nothing), a
-# way across Gerudo Valley's bridge for the carpenter, and a way up to the
-# summit.
+# way across Gerudo Valley's bridge for the carpenter. It stands at the
+# summit, Biggoron's.
 [[source]]
 name = "Claim Check"
 place = "death-mountain-trail-adult"
 era = "adult"
+region = "death-mountain-trail-summit"
 item = "item:claim-check"
-needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side and (explosives or hammer)"
+needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side"
 
-# The bean seller, past the boulders at the river's mouth.
+# The bean seller, upriver past the boulders at its mouth (zora-river.toml).
 [[source]]
 name = "Magic Beans"
 place = "zora-river-child"
 era = "child"
 item = "item:magic-bean"
-needs = "zora-river and wallet"
+needs = "wallet"

@@ -136,7 +136,9 @@ mod tests {
             let have = &have;
             let on = crate::settings::value_word(crate::settings::TRIALS, trials);
             let world = world(&romfs, &[&on, &chus]);
-            let edges = adult_edges(&world, map::INSIDE_GANON_CASTLE, GOAL);
+            // The castle is live: the trials gate the lobby's way up the tower.
+            let room = |n: u32| format!("{}#{n:02}", map::INSIDE_GANON_CASTLE);
+            let edges = adult_edges(&world, &room(1), &room(19));
             assert!(!edges.is_empty());
             let goal = world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)

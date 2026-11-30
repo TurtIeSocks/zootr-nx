@@ -32,6 +32,8 @@ pub(super) struct RawFile {
     floor: Vec<FloorClaim>,
     #[serde(default)]
     part: Vec<Part>,
+    #[serde(default)]
+    wall: Vec<Wall>,
 }
 
 /// One part of a room past its main one (room parts spec, parts by
@@ -166,6 +168,7 @@ impl TryFrom<RawFile> for RoomFile {
             spot_link,
             floor: raw.floor,
             part: raw.part,
+            wall: raw.wall,
         })
     }
 }
@@ -227,6 +230,25 @@ pub struct FloorClaim {
     pub evidence: Vec<String>,
 }
 
+/// A wall the collision misses, from `from` to `to` (confirmed walls
+/// spec): no walk or step crosses it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wall {
+    pub from: Point,
+    pub to: Point,
+    /// How far it stands over `from` and `to`, in m.
+    #[serde(default = "wall_tall")]
+    pub tall: f32,
+    pub why: String,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+fn wall_tall() -> f32 {
+    2.0
+}
+
 impl Entry for SpotLink {
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
@@ -250,4 +272,5 @@ pub struct Spots {
     pub floor: Vec<FloorClaim>,
     /// The parts a confirmed file cuts its room into.
     pub part: Vec<Part>,
+    pub wall: Vec<Wall>,
 }

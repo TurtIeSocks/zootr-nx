@@ -27,6 +27,7 @@ pub(super) fn looks(romfs: &Romfs, game: &Path) -> Result<()> {
     let mut shown: Vec<Shown> = Vec::new();
     for item in look::items(romfs)? {
         match Shown::of_item(romfs, &item, &new_game) {
+            Ok(s) if s.made() => {}
             Ok(s) => shown.push(s),
             Err(e) => eprintln!("{item}: {e:#}"),
         }

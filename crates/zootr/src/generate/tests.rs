@@ -785,7 +785,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::progressive::{first, in_line};
+    use crate::progressive::in_line;
     let checks = checks::scan(&romfs).unwrap();
     let dir = Scratch::new("prog");
     let new_game = NewGame {
@@ -794,6 +794,9 @@ fn line_chests_hold_their_first_level_and_no_swap() {
         ..Default::default()
     };
     shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+    // The seed's lines: an unshuffled first level (the Power Bracelet) is
+    // held from the start, so the next level opens the line.
+    let lines = crate::progressive::Lines::of(&new_game);
     let mut moved = 0;
     for chest in checks.iter().filter(|c| in_line(&c.item)) {
         let doc = match std::fs::read(dir.join("romfs").join(&chest.file)) {
@@ -814,7 +817,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
         assert_eq!((check, substitute), (None, None), "{}", chest.file);
         // Unshuffleable chests keep the level they name.
         let level = drop.unwrap();
-        assert!(level == first(&chest.item) || level == chest.item);
+        assert!(level == lines.first(&chest.item) || level == chest.item);
         moved += usize::from(level != chest.item);
     }
     // The Water Temple's Longshot chest holds the Hookshot.

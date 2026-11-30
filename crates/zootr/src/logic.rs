@@ -19,6 +19,7 @@ mod exits;
 mod goal;
 mod locations;
 mod play;
+pub(crate) mod regions;
 mod rooms;
 
 pub type Place = (String, Era);
@@ -106,6 +107,9 @@ pub struct Play {
     pub rounds: Vec<Vec<Got>>,
     /// Every check reached.
     pub reached: HashSet<u64>,
+    /// The round each of the world's locations was reached in, by index:
+    /// a check's sphere at each of its eras.
+    pub first: Vec<Option<usize>>,
 }
 
 /// Reads the Banc files once: places, obstacles, warp pads, and which nodes
@@ -264,9 +268,18 @@ impl World {
             cows,
         } = data;
         let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+        let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
+            scan.warps
+                .iter()
+                .map(|(node, song, _)| (node.as_str(), song.as_str())),
+        );
+        let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
+        }
+        for (region, node) in regions.added(&scan.places) {
+            places.extend(places_of(&scan.places, node, &region));
         }
         let b = Build {
             book,
@@ -281,6 +294,7 @@ impl World {
             shop_slots,
             cows,
             rooms,
+            regions,
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
@@ -292,9 +306,11 @@ impl World {
             exits,
             table,
             &b.rooms,
+            &b.regions,
             &at,
         )?);
         edges.extend(b.room_edges()?);
+        edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
@@ -350,6 +366,7 @@ struct Build<'a> {
     ctx: &'a Ctx,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
+    regions: regions::RegionPlaces<'a>,
     /// Each place's index in the world's places.
     index: HashMap<Place, usize>,
     /// The boss rooms that count for either era ([`boss_rooms`]).
@@ -385,7 +402,8 @@ impl Build<'_> {
         for (node, song, era) in &self.scan.warps {
             edges.push(Edge {
                 from: None,
-                to: self.at(node, *era)?,
+                // Each pad's start position is named after its song.
+                to: self.at(&self.regions.arrive(node, song), *era)?,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()
@@ -437,8 +455,12 @@ impl Build<'_> {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
                 continue;
             }
+            let place = match &s.region {
+                Some(region) => self.regions.check(&s.place, region)?,
+                None => s.place.clone(),
+            };
             let places = (self.pinned(&s.place, s.era).into_iter())
-                .map(|era| (self.at(&s.place, era)).with_context(|| format!("source {}", s.name)))
+                .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
             sources.push(Source {
                 name: s.name.clone(),

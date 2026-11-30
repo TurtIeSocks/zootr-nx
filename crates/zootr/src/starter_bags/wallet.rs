@@ -166,35 +166,12 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let medium = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &medium, NAME, files(&medium)?)?;
     rows(tables)?;
-    let table = with_menu_row(&builder.read(POUCH_TABLE)?)?;
+    let table = copies::with_menu_row(&builder.read(POUCH_TABLE)?, SHOWS.get(), NAME, true, None)?;
     builder.write(POUCH_TABLE, &table)?;
     let [like, own] = icons();
     builder
         .add(&own, &romfs.read(&like)?, &like)
         .context("the Kokiri Wallet's icon")
-}
-
-/// The pause menu's table at `bytes`, with a row for the copy in the
-/// wallet slot, after the Kokiri Wallet's and like it: the slot shows only
-/// the actors it lists.
-fn with_menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
-    let mut doc = BymlDoc::parse(bytes)?;
-    let shows = |a: &Byml| {
-        let row = a.as_map().ok();
-        row.and_then(crate::ageless::name) == Some(SHOWS.get())
-    };
-    let mut added = 0;
-    for actors in crate::ageless::slots(&mut doc.root)? {
-        let Some(at) = actors.iter().position(shows) else {
-            continue;
-        };
-        let mut row = actors[at].as_map()?.clone();
-        row.insert(field::ACTOR_SHORT.get().into(), Byml::String(NAME.into()));
-        actors.insert(at + 1, Byml::Map(row));
-        added += 1;
-    }
-    ensure!(added == 1, "{added} Kokiri Wallet slots in the pause menu");
-    Ok(doc.to_binary())
 }
 
 /// The copy's name and pause menu caption: the Kokiri Wallet's own, in
@@ -274,7 +251,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let table = with_menu_row(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
+        let table = romfs.read(POUCH_TABLE).unwrap();
+        let table = copies::with_menu_row(&table, SHOWS.get(), NAME, true, None).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows

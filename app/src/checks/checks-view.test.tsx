@@ -337,10 +337,16 @@ test("a note being typed stays open when its check ticks out of the filter", asy
 });
 
 /** A shuffled door for tests, hidden and unpicked unless `patch` says. */
-const door = (id: string, vanilla: string, patch: Partial<DoorRow> = {}) => ({
+const door = (
+  id: string,
+  vanilla: string,
+  patch: Partial<DoorRow> = {},
+): DoorRow => ({
   id,
   name: `FakeArea, ${vanilla} door`,
   vanilla,
+  label: vanilla,
+  kind: "dungeon",
   found: null,
   pick: null,
   ...patch,
@@ -355,7 +361,7 @@ test("doors show ? until found, a pick until then, and found over a pick", async
     ],
   };
   await show();
-  expect(await screen.findByText("Entrances")).toBeTruthy();
+  expect(await screen.findByText("Dungeon Entrances")).toBeTruthy();
   expect(screen.getByText("0/2")).toBeTruthy();
   expect(screen.getByText("?")).toBeTruthy();
   // The pick names its dungeon by its vanilla door.
@@ -393,6 +399,31 @@ test("a pick is saved on the seed and shown", async () => {
     expect(checksPick).toHaveBeenCalledWith(7, "deku-tree", "fire-temple"),
   );
   await waitFor(() => expect(screen.getAllByText("?")).toHaveLength(1));
+});
+
+test("each kind of way gets its own group, and picks offer each kind", async () => {
+  backend.state = {
+    ...backend.state,
+    doors: [
+      door("deku-tree", "Deku Tree"),
+      door("fake-a>fake-b", "FakeB", {
+        kind: "overworld",
+        label: "FakeB from FakeA",
+      }),
+    ],
+  };
+  await show();
+  expect(await screen.findByText("Dungeon Entrances")).toBeTruthy();
+  expect(screen.getByText("Overworld Entrances")).toBeTruthy();
+  fireEvent.pointerDown(
+    screen.getByLabelText("Pick FakeArea, Deku Tree door"),
+    { button: 0, ctrlKey: false },
+  );
+  expect(
+    await screen.findByText("Overworld Entrances", {
+      selector: "[role=menuitem]",
+    }),
+  ).toBeTruthy();
 });
 
 // Last, since it leaves the store without a seed.

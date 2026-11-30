@@ -19,6 +19,14 @@ pub use crate::value::Input;
 pub const PATH: &str = "GameData/GameDataList.Product.110.byml.zs";
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
 pub const IS_GET: &str = "IsGet";
+
+/// The `IsGet` a new game built from the dump takes `hash`'s default from,
+/// when `hash` is the `IsGet` of `name`, an item of our own copying `like`:
+/// only a seed's GameData has `name`.
+pub fn is_get_copied_from(hash: u32, name: &str, like: &str) -> Option<u32> {
+    let is_get = |item: &str| ounce_formats::murmur3(format!("{IS_GET}.{item}").as_bytes());
+    (hash == is_get(name)).then(|| is_get(like))
+}
 const BOOL_EXP: &Name = flag::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.

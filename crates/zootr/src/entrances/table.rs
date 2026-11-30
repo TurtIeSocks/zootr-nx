@@ -70,6 +70,13 @@ impl Exit {
         &self.blocks[era as usize]
     }
 
+    /// The arrival events its block names: `NextEventName`, then
+    /// `InitEventName` (the first time), `-` for none.
+    pub fn events(&self) -> [&str; 2] {
+        [field::NEXT_EVENT_NAME, field::INIT_EVENT_NAME]
+            .map(|k| self.field(k).filter(|s| !s.is_empty()).unwrap_or("-"))
+    }
+
     fn field(&self, key: &Name) -> Option<&str> {
         let at = BLOCK.iter().position(|k| *k == key)?;
         self.blocks[0][at]
@@ -96,6 +103,11 @@ impl Exit {
         Era::BOTH.into_iter().filter_map(|era| self.map(era))
     }
 
+    /// The Banc folder it leads into.
+    pub fn leads_to(&self) -> Option<&str> {
+        self.maps().next().map(super::folder)
+    }
+
     /// The dungeon its front door leads into, if it is one.
     pub fn dungeon_inside(&self) -> Option<usize> {
         match self.kind {
@@ -115,7 +127,7 @@ pub fn folder(node: &str) -> &str {
 }
 
 /// `KokiriForest` as `kokiri-forest`.
-fn kebab(name: &str) -> String {
+pub fn kebab(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
         if c.is_ascii_uppercase() && i > 0 {
