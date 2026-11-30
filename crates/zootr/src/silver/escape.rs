@@ -202,7 +202,7 @@ mod tests {
     use super::*;
     use crate::checks::{load_banc, str_field, vec3};
     use crate::copies::Shows;
-    use crate::entrances::{Blocks, Doors, rewrite};
+    use crate::entrances::{Entrances, Table, rewrite};
     use crate::game::dev_dump;
     use crate::world::presence_of;
 
@@ -340,9 +340,9 @@ mod tests {
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         let vanilla = find(&root, EXIT).unwrap().as_map().unwrap()["Dynamic"].clone();
         assert!(place(&rel, &mut root).unwrap());
-        let blocks = Blocks::read(&romfs).unwrap();
-        let doors = Doors::swapped("bottom-of-the-well", "deku-tree");
-        assert_eq!(rewrite(&rel, &mut root, &doors, &blocks).unwrap(), 2);
+        let table = Table::read(&romfs).unwrap();
+        let doors = Entrances::swapped(&table, "bottom-of-the-well", "deku-tree");
+        assert_eq!(rewrite(&rel, &mut root, &doors, &table).unwrap(), 2);
         let dynamic = |h| find(&root, h).unwrap().as_map().unwrap()["Dynamic"].clone();
         assert_ne!(dynamic(EXIT), vanilla);
         assert_eq!(dynamic(copy_hash(EXIT)), dynamic(EXIT));

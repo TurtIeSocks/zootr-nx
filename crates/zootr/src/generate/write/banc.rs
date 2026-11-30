@@ -191,7 +191,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let bridged = carpenters::valley::banc(&rel, root)?;
         self.valley += bridged;
         let doors = match &parts.reads.doors {
-            Some((b, _)) => entrances::rewrite(&rel, root, &new_game.doors, b)? > 0,
+            Some((b, _)) => entrances::rewrite(&rel, root, &new_game.entrances, b)? > 0,
             None => false,
         };
         if jabu

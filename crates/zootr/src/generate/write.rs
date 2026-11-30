@@ -44,7 +44,7 @@ pub(super) struct Reads {
     twins: chest_twins::Twins,
     /// With shuffled doors, each dungeon's front door and the arrivals
     /// that mark it.
-    doors: Option<(entrances::Blocks, Vec<entrances::reveal::Arrival>)>,
+    doors: Option<(entrances::Table, Vec<entrances::reveal::Arrival>)>,
 }
 
 impl Reads {
@@ -56,8 +56,8 @@ impl Reads {
         let doors = match new_game.dungeon_entrances {
             DungeonEntrances::Off => None,
             mode => {
-                let blocks = entrances::Blocks::read(romfs)?;
-                let arrivals = entrances::reveal::plan(&blocks, mode);
+                let blocks = entrances::Table::read(romfs)?;
+                let arrivals = entrances::reveal::plan(&blocks, mode)?;
                 Some((blocks, arrivals))
             }
         };

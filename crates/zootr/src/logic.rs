@@ -161,6 +161,7 @@ pub struct Data<'a> {
     scan: Scan,
     alternatives: BTreeMap<String, String>,
     exits: BTreeSet<world::Exit>,
+    table: crate::entrances::Table,
     gates: BTreeMap<u64, String>,
     creation_ages: HashMap<String, HashMap<u64, Era>>,
     shop_slots: Vec<shops::Slot>,
@@ -203,6 +204,7 @@ impl<'a> Data<'a> {
             scan,
             alternatives: world::alternatives(romfs)?,
             exits: world::exits(romfs)?,
+            table: crate::entrances::Table::read(romfs)?,
             gates: gates::gates(romfs)?,
             creation_ages: HashMap::from([(spirit_file, lobby_pots)]),
             shop_slots: match shops {
@@ -255,6 +257,7 @@ impl World {
             scan,
             alternatives,
             exits,
+            table,
             gates,
             creation_ages,
             shop_slots,
@@ -287,6 +290,7 @@ impl World {
             scan,
             alternatives,
             exits,
+            table,
             &b.rooms,
             &at,
         )?);
@@ -334,7 +338,7 @@ impl World {
 fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
     DUNGEONS
         .iter()
-        .filter(|d| ctx.doors.is_some() || d.node == map::INSIDE_THE_DEKU_TREE)
+        .filter(|d| ctx.entrances.is_some() || d.node == map::INSIDE_THE_DEKU_TREE)
         .filter_map(|d| d.boss)
         .map(|b| &**b)
         .collect()
@@ -494,7 +498,7 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 pub(super) mod tests {
     use super::exits::tests::shuffled;
     use super::*;
-    use crate::entrances::Doors;
+    use crate::entrances::Entrances;
     use crate::known::{actor, map};
     use crate::scrubs;
 
@@ -571,7 +575,7 @@ pub(super) mod tests {
         };
         let off = world(&romfs, &[]);
         assert_eq!(beaten_in(&off, "barinade"), [Era::Child]);
-        let on = shuffled(&romfs, Doors::default(), &[]);
+        let on = shuffled(&romfs, Entrances::default(), &[]);
         assert_eq!(beaten_in(&on, "barinade"), [Era::Child, Era::Adult]);
     }
 

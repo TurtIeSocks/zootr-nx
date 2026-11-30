@@ -26,7 +26,7 @@ pub enum Era {
 }
 
 impl Era {
-    const BOTH: [Era; 2] = [Era::Child, Era::Adult];
+    pub const BOTH: [Era; 2] = [Era::Child, Era::Adult];
 
     fn next_banc_key(self) -> &'static str {
         match self {

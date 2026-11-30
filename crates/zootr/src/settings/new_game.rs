@@ -68,10 +68,11 @@ pub struct NewGame {
     pub dungeon_entrances: DungeonEntrances,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
-    /// Doors pinned by hand for a test, as `DOOR=DUNGEON`.
+    /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
+    /// by its dungeon's id).
     pub door_pins: Vec<String>,
-    /// Which dungeon is behind each door, rolled with the seed.
-    pub doors: Doors,
+    /// Where each exit leads, rolled with the seed.
+    pub entrances: Entrances,
     /// The seed, for what's rolled while writing, like shop prices.
     pub seed: u64,
     /// Link's age on a new file, random already rolled.
@@ -260,7 +261,7 @@ impl NewGame {
             dungeon_entrances,
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
-            doors: Doors::default(),
+            entrances: Entrances::default(),
             shop_slots: if on(SHOPS) {
                 chosen::<ShopSlots>(settings, SHOP_SLOTS).count()
             } else {
@@ -552,7 +553,7 @@ mod tests {
                 dungeon_entrances: DungeonEntrances::Off,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
-                doors: Doors::default(),
+                entrances: Entrances::default(),
                 seed: 0,
                 age: Era::Child,
                 random_age: false,

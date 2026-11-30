@@ -13,11 +13,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, EventKind, Romfs};
 
-use super::{BLOCK, Blocks, pool};
+use super::{BLOCK, Table, pool};
 use crate::flows::{self, GAME_DATA, Rewrites, SET_BOOL};
 use crate::known::{Name, field};
 use crate::rsdb::{Events, Runs};
 use crate::settings::DungeonEntrances;
+use crate::world::Era;
 
 /// The block fields naming an arrival event.
 const ARRIVALS: [&Name; 2] = [field::NEXT_EVENT_NAME, field::INIT_EVENT_NAME];
@@ -43,21 +44,24 @@ pub struct Arrival {
 }
 
 /// Each arrival event of the doors `mode` shuffles, once per dungeon.
-pub fn plan(blocks: &Blocks, mode: DungeonEntrances) -> Vec<Arrival> {
+pub fn plan(table: &Table, mode: DungeonEntrances) -> Result<Vec<Arrival>> {
+    let doors: Vec<usize> = (0..super::DUNGEONS.len())
+        .map(|d| table.front_of(d))
+        .collect::<Result<_>>()?;
     let events = |i: usize| -> BTreeSet<String> {
-        let block = &blocks.into[i];
+        let block = table.exit(doors[i]).block(Era::Child);
         (BLOCK.iter().zip(block))
             .filter(|(k, _)| ARRIVALS.contains(k))
             .filter_map(|(_, v)| Some(v.as_ref()?.as_string().ok()?.to_string()))
             .collect()
     };
     let mut users: BTreeMap<String, usize> = BTreeMap::new();
-    for i in 0..blocks.into.len() {
+    for i in 0..doors.len() {
         for e in events(i) {
             *users.entry(e).or_default() += 1;
         }
     }
-    (pool(mode))
+    Ok((pool(mode))
         .flat_map(|i| {
             let shared = |e: &String| users[e] > 1;
             (events(i).into_iter()).map(move |event| Arrival {
@@ -66,23 +70,27 @@ pub fn plan(blocks: &Blocks, mode: DungeonEntrances) -> Vec<Arrival> {
                 event,
             })
         })
-        .collect()
+        .collect())
 }
 
-/// Points each door at its dungeon's copy of a shared arrival.
-pub fn retarget(blocks: &mut Blocks, plan: &[Arrival]) -> Result<()> {
+/// Points each door at its dungeon's copy of a shared arrival, in the
+/// writer's copy of the table.
+pub fn retarget(table: &mut Table, plan: &[Arrival]) -> Result<()> {
     let at = BLOCK.iter().position(|k| *k == field::NEXT_EVENT_NAME);
     let at = at.context("no next event in a door's block")?;
     for a in plan {
         let Some(copy) = &a.copy else { continue };
-        let slot = &mut blocks.into[a.dungeon][at];
-        if slot
-            .as_ref()
-            .and_then(|v| v.as_string().ok())
-            .map(|s| s.as_str())
-            == Some(a.event.as_str())
-        {
-            *slot = Some(ounce_formats::Byml::String(copy.as_str().into()));
+        let door = table.front_of(a.dungeon)?;
+        for block in table.blocks_mut(door) {
+            let slot = &mut block[at];
+            if slot
+                .as_ref()
+                .and_then(|v| v.as_string().ok())
+                .map(|s| s.as_str())
+                == Some(a.event.as_str())
+            {
+                *slot = Some(ounce_formats::Byml::String(copy.as_str().into()));
+            }
         }
     }
     Ok(())
@@ -146,16 +154,17 @@ pub fn flows(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Doors, Role, actors, bancs, door_of_actor, rewrite, role_of_door};
+    use super::super::{Entrances, Kind, Role, door_of_actor, rewrite};
     use super::*;
     use crate::checks::str_field;
+    use crate::checks::{actors, bancs};
     use crate::game::dev_dump;
     use crate::world::node_of;
 
-    fn arrivals(romfs: &Romfs, mode: DungeonEntrances) -> (Blocks, Vec<Arrival>) {
-        let blocks = Blocks::read(romfs).unwrap();
-        let plan = plan(&blocks, mode);
-        (blocks, plan)
+    fn arrivals(romfs: &Romfs, mode: DungeonEntrances) -> (Table, Vec<Arrival>) {
+        let table = Table::read(romfs).unwrap();
+        let plan = plan(&table, mode).unwrap();
+        (table, plan)
     }
 
     #[test]
@@ -214,15 +223,18 @@ mod tests {
     #[test]
     fn an_unmoved_door_names_its_dungeons_copy_too() {
         let Some(romfs) = dev_dump() else { return };
-        let (mut blocks, plan) = arrivals(&romfs, DungeonEntrances::On);
-        retarget(&mut blocks, &plan).unwrap();
+        let (mut table, plan) = arrivals(&romfs, DungeonEntrances::On);
+        let vanilla = table.clone();
+        retarget(&mut table, &plan).unwrap();
         let mut named: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
         for (file, doc) in bancs(&romfs).unwrap() {
             let mut root = doc.unwrap().root;
-            rewrite(&file, &mut root, &Doors::default(), &blocks).unwrap();
+            rewrite(&file, &mut root, &Entrances::default(), &table).unwrap();
             let node = node_of(&file).0;
-            for d in actors(&root).unwrap().iter().filter_map(door_of_actor) {
-                if let Some(Role::Into(i)) = role_of_door(&node, d) {
+            for a in actors(&root).unwrap() {
+                let Some(d) = door_of_actor(a) else { continue };
+                let exit = vanilla.find_door(&node, a, d).map(|e| vanilla.exit(e).kind);
+                if let Some(Kind::Dungeon(Role::Into(i))) = exit {
                     let next = str_field(d, field::NEXT_EVENT_NAME).unwrap_or("-");
                     named.entry(i).or_default().insert(next.to_owned());
                 }
