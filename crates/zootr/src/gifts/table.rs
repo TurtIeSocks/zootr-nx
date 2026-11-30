@@ -709,7 +709,7 @@ pub const GIFTS: [Gift; 87] = [
             gate: None,
             shop: hand_over_the_sold,
         },
-        setting: Some(MERCHANTS),
+        setting: Some(BEANS_SHUFFLED),
     },
     Gift {
         flow: CARPET_MERCHANT,

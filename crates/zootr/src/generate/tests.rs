@@ -513,11 +513,11 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
 }
 
 #[test]
-fn the_merchants_sell_their_checks_only_with_merchants_on() {
+fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::MERCHANTS;
+    use crate::settings::{BEANS_SHUFFLED, Beans, MERCHANTS};
     let dir = Scratch::new("merchants-gen");
     let sales: Vec<_> = gifts::GIFTS.iter().filter(|g| g.is_sale()).collect();
     assert_eq!(sales.len(), 3);
@@ -538,7 +538,8 @@ fn the_merchants_sell_their_checks_only_with_merchants_on() {
     ]
     .map(crate::flows::rel);
     let on = NewGame {
-        on: [MERCHANTS.into()].into(),
+        on: [MERCHANTS.into(), BEANS_SHUFFLED.into()].into(),
+        beans: Beans::Shuffled,
         ..Default::default()
     };
     let report = shuffle(&romfs, &dir.join("on"), 7, &fixed, &on, &Run::silent()).unwrap();

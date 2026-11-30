@@ -143,8 +143,10 @@ fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
 }
 
 /// The bean seller's one hand-over gives what the sale it's in names, which
-/// is a bean in every call but the first sale's.
+/// is a bean in every call but the first sale's. That sale, his check, sells
+/// all he has: his count of beans sold goes straight to sold out.
 pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
+    sell_out_at_once(flow)?;
     let beans: Vec<u16> = calls_to(flow, &[HAND_OVER])
         .into_iter()
         .filter(|&i| {
@@ -164,6 +166,30 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
 
 /// The param a hand-over names its item by.
 const GIVEN: &Name = flow::REVEIVE_ITEM;
+
+/// The bean seller's one count of a sale adds all his stock, not one bean.
+fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
+    let adds = flows::events(flow, ADD_INT);
+    let counts: Vec<u16> = (adds.into_iter())
+        .filter(|(_, p)| param(p, flows::GAME_DATA) == Some(flag::GET_MAGIC_BEANS))
+        .map(|(i, _)| i)
+        .collect();
+    let [count] = counts[..] else {
+        bail!(
+            "{} counts bean sales {} times, not once",
+            flow.name,
+            counts.len()
+        );
+    };
+    let params = params_mut(&mut flow.events[count as usize].kind);
+    flows::set(params, field::VALUE, Value::Int(vec![crate::beans::PACK]))
+}
+
+/// The action adding its `Value` to a GameData Int.
+const ADD_INT: (&Name, &Name) = (
+    field::GAME_DATA_ACTOR,
+    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+);
 
 /// A query on `flow`'s Bool `name`: to `set` when it holds, else to `unset`.
 fn ask_bool(flow: &mut Flowchart, name: &str, set: u16, unset: u16) -> Result<u16> {
@@ -273,12 +299,17 @@ mod tests {
     }
 
     #[test]
-    fn the_sales_are_dealt_by_merchants_alone() {
+    fn the_sales_are_dealt_by_merchants_and_beans_alone() {
         let sales: Vec<_> = GIFTS.iter().filter(|g| g.is_sale()).collect();
+        let by = |s| sales.iter().filter(|g| g.setting == Some(s)).count();
+        assert_eq!((by(MERCHANTS), by(BEANS_SHUFFLED)), (2, 1));
         assert_eq!(sales.len(), 3);
-        assert!(sales.iter().all(|g| g.setting == Some(MERCHANTS)));
         let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-        assert!(sales.iter().all(|g| g.dealt(&on(&[MERCHANTS]))));
+        assert!(
+            sales
+                .iter()
+                .all(|g| g.dealt(&on(&[MERCHANTS, BEANS_SHUFFLED])))
+        );
         assert!(sales.iter().all(|g| !g.dealt(&on(&[NPC_GIFTS]))));
         assert_eq!(flags(&on(&[MERCHANTS])), [MEDIGORON_SOLD]);
         assert!(!flags(&on(&[NPC_GIFTS])).contains(&MEDIGORON_SOLD.to_string()));
@@ -446,11 +477,16 @@ mod tests {
         };
         assert_eq!(beans(&before), beans(&after) + 1);
         assert!(beans(&after) >= 5);
-        // The one hand-over gives what its sale names.
+        // That sale counts all ten sold, and the one hand-over gives what
+        // its sale names.
         let (before, after) = edited(&romfs, SIMPLE_SHOP, shop);
         let lines = changed(&before, &after);
-        assert_eq!(lines.len(), 1, "{lines:#?}");
+        assert_eq!(lines.len(), 2, "{lines:#?}");
         let (was, now) = lines[0];
+        assert!(was.contains(&**flag::GET_MAGIC_BEANS), "{was}");
+        let ten = format!("Value={} ", crate::beans::PACK);
+        assert_eq!(was.replace("Value=1 ", &ten), now);
+        let (was, now) = lines[1];
         assert!(
             was.contains(&format!("{}=\"{}\"", flow::REVEIVE_ITEM, item::MAGIC_BEAN)),
             "{was}"

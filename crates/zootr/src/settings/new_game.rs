@@ -230,6 +230,7 @@ impl NewGame {
                 gerudo_fortress,
                 on(MET_ZELDA),
             ),
+            crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
         ]
         .concat();

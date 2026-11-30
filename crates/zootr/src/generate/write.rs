@@ -376,6 +376,7 @@ fn write_text(
     }
     copies.extend([
         starter_bags::captions(new_game),
+        crate::beans::captions(new_game.beans),
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
@@ -578,6 +579,9 @@ impl<'a> Parts<'a> {
         if new_game.bridge == Bridge::SixMedallions {
             bridge::need_medallions(root)?;
         }
+        if new_game.plant_beans {
+            crate::beans::plant(root)?;
+        }
         Ok(defaults)
     }
 
@@ -664,6 +668,7 @@ impl<'a> Parts<'a> {
             bombchu_bags::write(romfs, builder, tables)?;
         }
         starter_bags::write(romfs, new_game, builder, tables)?;
+        crate::beans::write(tables, new_game.beans)?;
         // Before the stand-ins, so one copying a magic item copies it apart.
         crate::magic::write(romfs, builder, tables, !new_game.magic_with_first_item)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
