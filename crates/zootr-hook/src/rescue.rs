@@ -39,6 +39,9 @@ pub struct Seen {
     pub playing: bool,
     /// A map change was copied as it loaded and hasn't arrived yet.
     pub pending: bool,
+    /// A map started loading since the last update. Link's update doesn't
+    /// run during a load, so this is how it learns of one.
+    pub loaded: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -56,14 +59,14 @@ pub struct Clock {
     /// When the reservation was first seen outliving its load (ms), 0 for
     /// none.
     pub since: u64,
-    /// A load was seen since the pending change was copied, so its end is
-    /// that change's arrival.
+    /// A map load started and hasn't ended in an arrival yet, so the
+    /// next arrival with a change pending is that change's.
     pub armed: bool,
 }
 
 /// What to do this update.
 pub fn decide(c: &mut Clock, s: Seen, now: u64) -> Act {
-    c.armed = s.pending && (c.armed || s.loading);
+    c.armed |= s.loaded;
     if s.reserved && !s.loading && !s.playing {
         if c.since == 0 {
             c.since = now.max(1);
@@ -74,11 +77,13 @@ pub fn decide(c: &mut Clock, s: Seen, now: u64) -> Act {
         return Act::Wait;
     }
     c.since = 0;
-    match c.armed && !s.reserved && !s.loading {
-        true => {
-            c.armed = false;
-            Act::Promote
-        }
+    if !c.armed || s.reserved || s.loading {
+        return Act::Wait;
+    }
+    // The load ended: its change arrived, or it had none (a reload).
+    c.armed = false;
+    match s.pending {
+        true => Act::Promote,
         false => Act::Wait,
     }
 }
@@ -136,6 +141,8 @@ pub struct Watch {
     pub stage: AtomicU32,
     /// Requests of this stage the event manager refused.
     pub attempts: AtomicU32,
+    /// 1 once a map load starts, taken by Link's next update: [`Seen::loaded`].
+    pub loaded: AtomicU32,
 }
 
 #[cfg(test)]
@@ -148,14 +155,20 @@ mod tests {
             loading,
             playing,
             pending,
+            loaded: false,
         }
+    }
+
+    /// Link's first update after a map load.
+    fn after_load(s: Seen) -> Seen {
+        Seen { loaded: true, ..s }
     }
 
     #[test]
     fn a_reservation_that_outlives_the_load_by_two_seconds_is_rescued_once() {
         let mut c = Clock::default();
         let stuck = seen(true, false, false, true);
-        assert_eq!(decide(&mut c, stuck, 1000), Act::Wait);
+        assert_eq!(decide(&mut c, after_load(stuck), 1000), Act::Wait);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS - 1), Act::Wait);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS), Act::Rescue);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS + 1), Act::Wait);
@@ -163,40 +176,36 @@ mod tests {
 
     #[test]
     fn a_good_arrival_is_never_rescued_and_becomes_the_last_good_one() {
-        // As watched live: the reservation is made while the map loads,
-        // and cleared as the arrival event starts.
+        // As watched live: the map change's flow plays, Link's update
+        // stops for the load, and comes back as the arrival event starts,
+        // the reservation cleared and the change still whole.
         let mut c = Clock::default();
-        let steps = [
-            (0, seen(false, false, true, false)),
-            (900, seen(false, true, false, true)),
-            (2000, seen(true, true, false, true)),
-            (5000, seen(true, true, false, true)),
-            (5100, seen(false, false, true, true)),
-        ];
-        let acts: Vec<_> = (steps.iter()).map(|&(t, s)| decide(&mut c, s, t)).collect();
+        let go = seen(false, false, true, false);
+        let arrived = after_load(seen(false, false, true, true));
+        assert_eq!(decide(&mut c, go, 0), Act::Wait);
+        assert_eq!(decide(&mut c, arrived, 8475), Act::Promote);
         assert_eq!(
-            acts,
-            [Act::Wait, Act::Wait, Act::Wait, Act::Wait, Act::Promote]
+            decide(&mut c, seen(false, false, true, true), 8500),
+            Act::Wait
         );
     }
 
     #[test]
-    fn a_change_copied_before_its_load_is_not_promoted_until_the_load_ends() {
+    fn a_change_written_before_its_load_is_not_promoted_until_the_load_ends() {
         let mut c = Clock::default();
+        let written = seen(false, false, true, true);
+        assert_eq!(decide(&mut c, written, 0), Act::Wait);
+        assert_eq!(decide(&mut c, written, 10), Act::Wait);
+        assert_eq!(decide(&mut c, after_load(written), 20), Act::Promote);
+    }
+
+    #[test]
+    fn a_load_with_no_change_arms_nothing_for_the_next() {
+        let mut c = Clock::default();
+        let reload = after_load(seen(false, false, false, false));
+        assert_eq!(decide(&mut c, reload, 0), Act::Wait);
         assert_eq!(
-            decide(&mut c, seen(false, false, false, true), 0),
-            Act::Wait
-        );
-        assert_eq!(
-            decide(&mut c, seen(false, true, false, true), 10),
-            Act::Wait
-        );
-        assert_eq!(
-            decide(&mut c, seen(false, false, true, true), 20),
-            Act::Promote
-        );
-        assert_eq!(
-            decide(&mut c, seen(false, false, true, true), 30),
+            decide(&mut c, seen(false, false, true, true), 10),
             Act::Wait
         );
     }

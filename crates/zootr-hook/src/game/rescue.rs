@@ -41,6 +41,7 @@ const SAVED: usize = 0x50;
 #[inline(never)]
 #[unsafe(link_section = ".far3")]
 pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
+    shared(main).rescue.loaded.store(1, Relaxed);
     if let Some(gd) = unsafe { single(main, o.gamedata) } {
         unsafe { keep(gd) };
     }
@@ -75,6 +76,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             loading: get_bool(main, o, gd, LOADING) == Some(true),
             playing: at(events, PLAYING).is_some(),
             pending: whole(gd, PENDING[0]),
+            loaded: state.loaded.swap(0, Relaxed) != 0,
         };
         let mut clock = Clock {
             since: state.since.load(Relaxed),

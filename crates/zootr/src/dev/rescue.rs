@@ -23,9 +23,7 @@ pub struct Rescue {
 impl Dev {
     /// `None` on a seed from before the rescue.
     pub fn rescue(&self) -> Result<Option<Rescue>> {
-        let Ok(count) = self.value_of(COUNT) else {
-            return Ok(None);
-        };
+        let count = self.value_of(COUNT)?;
         let place = |[map, spot]: [u32; 2]| -> Result<String> {
             let [map, spot] = [map, spot].map(|h| self.value_of(h).map(|b| text(&b)));
             Ok(format!("{}/{}", map?, spot?))
