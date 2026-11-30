@@ -192,12 +192,16 @@ impl Tracker {
         })
     }
 
-    /// Watches `doors`, each revealed by its dungeon's arrival Bool.
+    /// Watches `doors`, each revealed by its target's arrival Bool: the
+    /// row's own, or in an older report its dungeon's.
     pub fn with_doors(mut self, doors: &[Door]) -> Self {
         self.doors = (doors.iter())
             .filter_map(|d| {
-                let i = DUNGEONS.iter().position(|x| x.id == d.dungeon)?;
-                Some((d.id.clone(), murmur3(reveal::flag(i).as_bytes())))
+                let flag = match d.flag.is_empty() {
+                    false => d.flag.clone(),
+                    true => reveal::flag(DUNGEONS.iter().position(|x| x.id == d.dungeon)?),
+                };
+                Some((d.id.clone(), murmur3(flag.as_bytes())))
             })
             .collect();
         self

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table};
+use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -206,26 +206,10 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
         .collect()
 }
 
-/// Each door the seed shuffles, with what's behind it: each dungeon door
-/// leading into a dungeon, then every other shuffled way. A dungeon's way
-/// out is listed only when it doesn't just lead back to its door.
+/// Each exit the seed lists ([`Shuffle::listed`]), with where it leads: a
+/// dungeon door leading into a dungeon by the dungeons, any other by its
+/// exit and the arrival it takes. Each row carries the Bool its target sets.
 fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Door>> {
-    let doors = new_game
-        .entrances
-        .doors(table, new_game.dungeon_entrances)?;
-    let mut out: Vec<Door> = doors
-        .into_iter()
-        .map(|(door, dungeon)| Door {
-            id: door.id.into(),
-            area: door.door.into(),
-            vanilla: door.label.into(),
-            dungeon: dungeon.id.into(),
-            dungeon_name: dungeon.label.into(),
-            kind: DoorKind::Dungeon,
-        })
-        .collect();
-    let shuffle = Shuffle::of(new_game);
-    let lone = shuffle.mixed || shuffle.decoupled;
     // Where an exit lands: the map of its pair, which stands beside its
     // arrival, and that arrival when the two maps have other ways too.
     let leads = |e: &Exit| match e.pair.map(|p| table.exit(p)) {
@@ -237,35 +221,39 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
         Some(pair) => names.area(&pair.from),
         None => names.area(e.leads_to().unwrap_or_default()),
     };
-    for i in shuffle.shuffled(table)? {
+    let row = |i: usize| -> Result<Door> {
         let exit = table.exit(i);
-        let listed = out.iter().any(|d| match exit.dungeon_inside() {
-            Some(d_in) => d.id == DUNGEONS[d_in].id,
-            None => false,
-        });
-        let kind = match exit.kind {
-            Kind::Overworld => DoorKind::Overworld,
-            Kind::Dungeon(Role::OutOf(_)) if !lone => continue,
-            _ => DoorKind::Dungeon,
-        };
-        if listed {
-            continue;
-        }
-        let target = table.exit(
-            table
-                .index(new_game.entrances.target(&exit.id))
-                .context("a target not in the table")?,
-        );
-        out.push(Door {
-            id: exit.id.clone(),
-            area: names.area(&exit.from),
-            vanilla: leads(exit),
-            dungeon: target.id.clone(),
-            dungeon_name: format!("{} from {}", leads(target), names.area(&target.from)),
-            kind,
-        });
-    }
-    Ok(out)
+        let t = (table.index(new_game.entrances.target(&exit.id)))
+            .context("a target not in the table")?;
+        let target = table.exit(t);
+        let flag = reveal::flag_of(table, t);
+        Ok(match (exit.kind, target.kind) {
+            (Kind::Dungeon(Role::Into(d)), Kind::Dungeon(Role::Into(behind))) => Door {
+                id: DUNGEONS[d].id.into(),
+                area: DUNGEONS[d].door.into(),
+                vanilla: DUNGEONS[d].label.into(),
+                dungeon: DUNGEONS[behind].id.into(),
+                dungeon_name: DUNGEONS[behind].label.into(),
+                kind: DoorKind::Dungeon,
+                flag,
+            },
+            (kind, _) => Door {
+                id: exit.id.clone(),
+                area: names.area(&exit.from),
+                vanilla: leads(exit),
+                dungeon: target.id.clone(),
+                dungeon_name: format!("{} from {}", leads(target), names.area(&target.from)),
+                kind: match kind {
+                    Kind::Overworld => DoorKind::Overworld,
+                    _ => DoorKind::Dungeon,
+                },
+                flag,
+            },
+        })
+    };
+    (Shuffle::of(new_game).listed(table)?.into_iter())
+        .map(row)
+        .collect()
 }
 
 /// What logic starts Link with, named: `have`'s items, each with where

@@ -38,6 +38,24 @@ impl Shuffle {
             .collect())
     }
 
+    /// The exits the spoiler lists and the tracker reveals: dungeon doors
+    /// first, then every other shuffled exit. A dungeon's way out only
+    /// leads back to its door unless pools mix or exits decouple, so it's
+    /// listed only then. Each is also a target exactly one exit takes.
+    pub fn listed(&self, table: &Table) -> Result<Vec<usize>> {
+        let lone = self.mixed || self.decoupled;
+        let mut out: Vec<usize> = (pool(self.dungeons))
+            .map(|d| table.front_of(d))
+            .collect::<Result<_>>()?;
+        for i in self.shuffled(table)? {
+            let way_out = matches!(table.exit(i).kind, Kind::Dungeon(super::Role::OutOf(_)));
+            if !out.contains(&i) && (lone || !way_out) {
+                out.push(i);
+            }
+        }
+        Ok(out)
+    }
+
     /// Whether anything moves.
     pub fn any(&self) -> bool {
         self.dungeons != DungeonEntrances::Off || self.overworld

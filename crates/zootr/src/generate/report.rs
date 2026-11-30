@@ -250,6 +250,10 @@ pub struct Door {
     /// Dungeon for a report from before other kinds shuffled.
     #[serde(default)]
     pub kind: DoorKind,
+    /// The Bool its target sets as Link arrives, which reveals it. Empty in
+    /// a report from before every target revealed: its dungeon's Bool.
+    #[serde(default)]
+    pub flag: String,
 }
 
 impl Door {
