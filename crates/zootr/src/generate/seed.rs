@@ -18,12 +18,13 @@ use crate::shuffle::{self, Fixed};
 use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
-/// How many door layouts a seed tries before it gives up. About one in
-/// twelve rolled layouts can be beaten with Ganon's Castle in place
-/// (Jabu-Jabu's Belly wants a child door, the child-only doors no adult
-/// boss; `probe doors` counts them), so two hundred tries fail about once in
-/// seventeen million seeds.
+/// How many door layouts a seed tries before it gives up.
 pub(crate) const DOOR_TRIES: u32 = 200;
+
+/// How many of those are rolled blind. A mix blind rolls rarely beat, like
+/// dungeon doors behind a closed Door of Time (`probe entrances` counts
+/// them), places its exits one at a time after that.
+pub(crate) const BLIND_TRIES: u32 = 20;
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
 /// and write the mod.
@@ -104,7 +105,30 @@ pub fn shuffle(
                 );
                 run.check()?;
                 tries += 1;
-                new_game.entrances = roll(&mut doors)?;
+                new_game.entrances = match tries <= BLIND_TRIES {
+                    true => roll(&mut doors)?,
+                    false => {
+                        let beatable = |entrances: &Entrances| {
+                            let new_game = NewGame {
+                                entrances: entrances.clone(),
+                                ..new_game.clone()
+                            };
+                            let (world, deal) = build(&new_game)?;
+                            Ok(fill::beatable(&world, &checks, &deal, &start))
+                        };
+                        let placed = Entrances::place(
+                            &table,
+                            Shuffle::of(&new_game),
+                            &new_game.door_pins,
+                            &mut doors,
+                            beatable,
+                        )?;
+                        match placed {
+                            Some(placed) => placed,
+                            None => roll(&mut doors)?,
+                        }
+                    }
+                };
             }
         }
         false => {
