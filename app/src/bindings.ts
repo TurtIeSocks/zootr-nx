@@ -364,6 +364,8 @@ export type BuildInfo = {
 	commit: string,
 	/**  A tagged build from the release workflow. Any other is a source build. */
 	release: boolean,
+	/**  A nightly build, which updates only to newer nightlies. */
+	nightly: boolean,
 };
 
 /**  Whether a game's last build saw the hook patch installed now. */

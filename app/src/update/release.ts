@@ -4,10 +4,20 @@ import { marked } from "marked";
 /** The repo whose releases the app watches. */
 export const RELEASES_REPO = "TurtIeSocks/zootr-nx";
 
-/** This version's `znx.apworld`, which the release attaches for hosts, or
- * the latest release's while the version is unknown. */
-export const apworldUrl = (version: string | null) =>
-  `https://github.com/${RELEASES_REPO}/releases/${version ? `download/v${version}` : "latest/download"}/znx.apworld`;
+/** The tag of the rolling prerelease nightly.yml publishes every night. */
+export const NIGHTLY_TAG = "nightly";
+
+/** This version's `znx.apworld`, which the release attaches for hosts:
+ * the nightly release's for a nightly, or the latest release's while the
+ * version is unknown. */
+export function apworldUrl(version: string | null, nightly = false) {
+  const at = nightly
+    ? `download/${NIGHTLY_TAG}`
+    : version
+      ? `download/v${version}`
+      : "latest/download";
+  return `https://github.com/${RELEASES_REPO}/releases/${at}/znx.apworld`;
+}
 
 /** The Archipelago setup guide, joining and hosting. */
 export const AP_GUIDE_URL = `https://github.com/${RELEASES_REPO}/blob/main/ap/znx/docs/setup_en.md`;
@@ -26,16 +36,47 @@ export interface Release {
   published: string;
 }
 
-const parts = (v: string) =>
-  /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim())?.slice(1).map(Number);
+/** A version's major.minor.patch and its prerelease identifiers. */
+interface Parsed {
+  core: number[];
+  pre: string[];
+}
 
-/** Whether version `next` is newer than `current`, by major.minor.patch. A
- * version that doesn't parse never is. */
+const parse = (v: string): Parsed | undefined => {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(v.trim());
+  return m
+    ? { core: m.slice(1, 4).map(Number), pre: m[4]?.split(".") ?? [] }
+    : undefined;
+};
+
+const numeric = (id: string) => /^\d+$/.test(id);
+
+/** Semver's order of two prerelease identifiers: numbers by value, below
+ * words, and words in ASCII order. Negative when `a` comes first. */
+function compareId(a: string, b: string): number {
+  if (numeric(a) && numeric(b)) return Number(a) - Number(b);
+  if (numeric(a) !== numeric(b)) return numeric(a) ? -1 : 1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Semver's order of two versions. Negative when `a` is older. A
+ * prerelease is older than its release, and one that's a prefix of
+ * another is older than it. */
+function compare(a: Parsed, b: Parsed): number {
+  const c = a.core.findIndex((n, k) => n !== b.core[k]);
+  if (c >= 0) return (a.core[c] ?? 0) - (b.core[c] ?? 0);
+  if (!a.pre.length || !b.pre.length) return b.pre.length - a.pre.length;
+  const i = a.pre.findIndex((id, k) => id !== b.pre[k]);
+  if (i < 0) return a.pre.length - b.pre.length;
+  const [x, y] = [a.pre[i], b.pre[i]];
+  return x === undefined ? -1 : y === undefined ? 1 : compareId(x, y);
+}
+
+/** Whether version `next` is newer than `current`, by semver, prereleases
+ * included. A version that doesn't parse never is. */
 export function newer(current: string, next: string): boolean {
-  const [a, b] = [parts(current), parts(next)];
-  if (!a || !b) return false;
-  const i = a.findIndex((n, k) => n !== b[k]);
-  return i >= 0 && (b[i] ?? 0) > (a[i] ?? 0);
+  const [a, b] = [parse(current), parse(next)];
+  return !!a && !!b && compare(b, a) > 0;
 }
 
 /** A "Full changelog: URL" line, as GitHub's generated notes end. */
@@ -46,6 +87,15 @@ const CHANGELOG_LINE = /^\s*\**full changelog\**:?\**\s*\S+\s*$/gim;
 export const stripChangelog = (md: string) =>
   md.replace(CHANGELOG_LINE, "").trim();
 
+/** A release's version: its tag less the `v`, or the nightly's, whose tag
+ * is just `nightly`, from the last word of its name
+ * (`zootr-nx v0.21.0-nightly.20261130.800`). */
+const versionOf = (tag: string, name: unknown) =>
+  (tag === NIGHTLY_TAG && typeof name === "string"
+    ? (name.trim().split(/\s+/).pop() ?? "")
+    : tag
+  ).replace(/^v/, "");
+
 /** GitHub's release `r` of `repo` as the app shows it. Throws on
  * anything that isn't one. */
 function toRelease(repo: string, r: unknown): Release {
@@ -53,7 +103,7 @@ function toRelease(repo: string, r: unknown): Release {
   if (typeof o?.tag_name !== "string" || typeof o?.html_url !== "string")
     throw new Error("Not a release");
   return {
-    version: o.tag_name.replace(/^v/, ""),
+    version: versionOf(o.tag_name, o.name),
     url: o.html_url,
     changelog: `https://github.com/${repo}/blob/main/CHANGELOG.md`,
     notes: typeof o.body === "string" ? stripChangelog(o.body) : "",
@@ -72,10 +122,15 @@ async function ask(repo: string, path: string): Promise<unknown> {
 }
 
 /** The latest published release of `repo`, or null when there's none or
- * the check fails. Drafts and prereleases never count. */
-export async function fetchLatest(repo: string): Promise<Release | null> {
+ * the check fails. Drafts and prereleases never count, except for a
+ * `nightly` build, which asks for the nightly release alone. */
+export async function fetchLatest(
+  repo: string,
+  nightly = false,
+): Promise<Release | null> {
+  const path = nightly ? `releases/tags/${NIGHTLY_TAG}` : "releases/latest";
   try {
-    return toRelease(repo, await ask(repo, "releases/latest"));
+    return toRelease(repo, await ask(repo, path));
   } catch (e) {
     console.debug("Couldn't check for updates", e);
     return null;

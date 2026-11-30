@@ -22,11 +22,19 @@ interface Update {
   /** A tagged release, which offers the install. Any other build is a
    * source build: it shows its commit and only hears of a release. */
   release: boolean;
+  /** A nightly build, which hears only of newer nightlies. */
+  nightly: boolean;
 }
 
 export const useUpdate = create<Update>()(
   dotPath(
-    (): Update => ({ latest: null, current: null, commit: "", release: true }),
+    (): Update => ({
+      latest: null,
+      current: null,
+      commit: "",
+      release: true,
+      nightly: false,
+    }),
   ),
 );
 
@@ -58,7 +66,7 @@ function newerOnly(latest: Release | null): Release | null {
 /** Asks GitHub for the latest release now, even with checks off. A newer
  * one shows in the sidebar, even one skipped before. */
 export async function checkNow(): Promise<Checked> {
-  const found = await fetchLatest(askedRepo());
+  const found = await fetchLatest(askedRepo(), useUpdate.getState().nightly);
   if (!found) return "failed";
   const latest = newerOnly(found);
   if (!latest) return "current";
@@ -78,7 +86,7 @@ async function check() {
     useUpdate.setPath("latest", null);
     return;
   }
-  const latest = await fetchLatest(from);
+  const latest = await fetchLatest(from, useUpdate.getState().nightly);
   if (asked === checks) useUpdate.setPath("latest", newerOnly(latest));
 }
 
@@ -86,8 +94,8 @@ async function check() {
  * once the config is read, every 6 hours and whenever the switch flips. */
 const started = once(async () => {
   try {
-    const { version, commit, release } = await commands.buildInfo();
-    useUpdate.setState({ current: version, commit, release });
+    const { version, commit, release, nightly } = await commands.buildInfo();
+    useUpdate.setState({ current: version, commit, release, nightly });
   } catch (e) {
     console.debug("Couldn't read the version", e);
   }
