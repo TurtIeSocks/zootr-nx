@@ -193,3 +193,14 @@ evidence = [
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
     "Archipelago: Beyond Boat Scarecrow (After Boat Upper Recovery Hearts) needs can_use(Distant Scarecrow); Ship: Chasm Scarecrow from Beyond Boat with ReachDistantScarecrow",
 ]
+
+[[check]]
+hash = 8823884712433934372
+name = "Boat Room Gold Skulltula"
+needs = "longshot"
+why = "the skulltula hangs 9.0 m across and 6.0 m up from where the elevator stops, past the Hookshot's reach"
+guess = true
+evidence = [
+    "game data: the skulltula at 104.6, 52.0, -39.8, the elevator's stop at 99.4, 46.0, -47.1",
+    "Archipelago: Boat GS Near Ship on the Longshot; Ship: the dock's skulltula on the Longshot",
+]
