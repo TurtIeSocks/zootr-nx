@@ -929,7 +929,7 @@ mod tests {
         #[ignore = "not LIVE"] spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
         bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
         ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
-        #[ignore = "not LIVE"] gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
+        gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
         ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
     }
 
