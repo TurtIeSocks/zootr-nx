@@ -1,0 +1,20 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 19
+name = "Wallmaster Corridor"
+
+# The east twisted corridor (room 20's floor) and this room's floor are
+# separate navmesh parts with no edge between them: the corridor is a
+# turning actor of its own (Twisted Corridor A 02), as the west one is.
+[[link]]
+from = "47.6,124.52,-58.5"
+to = "56.1,124.51,-55.0"
+needs = "always"
+via = "walk"
+why = "into the east twisted corridor, on to the Twist Switch Room's chained door"
+guess = true
+evidence = [
+    "game data: Twisted Corridor A 02 3456880790130673479 at 56.5, 126.0, -50.2; its floor (room 20, part 6) runs from 56.1, 124.51, -55.0 north to Door Chain Lock A 01 12982162555602108636 at 56.5, 124.5, -11.6, and this room's floor (part 138, 47.6, 124.52, -58.5) has no edge to it",
+    "both references go from the bow region on to the frozen eye switch room on keys alone (Archipelago: Forest Temple Bow Region to Frozen Eye Switch Room on 5 small keys)",
+    "the west twisted corridor (room 10's pin) is the same shape: a turning actor whose floor has no edge to the next room",
+    "not walked here",
+]
