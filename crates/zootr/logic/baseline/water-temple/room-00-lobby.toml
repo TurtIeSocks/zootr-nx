@@ -45,6 +45,13 @@ via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
+to = 8
+needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+via = "walk"
+why = "confirmed: the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+guess = true
+
+[[link]]
 to = 10
 needs = "always"
 via = "walk"

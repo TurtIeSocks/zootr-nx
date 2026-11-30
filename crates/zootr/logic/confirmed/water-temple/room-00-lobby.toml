@@ -53,3 +53,16 @@ evidence = [
     "game data: the corridor's pool (plane 13229780761695054046, surface 101.8) drains west over Water Fall A 05 at 5.7, 101.8, -65.7 into the hall, 2.2 m lower; swims cross it downhill only",
     "game data: rooms 15 and 24 are entered only through room 14's step-switch pocket (confirmed room 14 link to 15)",
 ]
+
+[[link]]
+from = "-17.2,100.48,-17.3"
+to = "-42.7,99.2,-20.3"
+needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+via = "walk"
+why = "the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+guess = true
+evidence = [
+    "both references reach the Torches Chest from the lowered water levels (AP: Bow or Din's Fire there, for the torches the remake replaced with a switch)",
+    "game data: room 8's two Switch Shutter A 07 stand at -41.1, 94.5, -19.5, its Switch Hit A 02 at -38.6, 94.0, -15.8; room 8's Cleared flag is set by that room's logic, and its derived rule takes a shot of 9.1 m (slingshot, bow or longshot)",
+    "no playtest has walked it yet: rounds 6 to 8 never reached the chest's island on foot",
+]
