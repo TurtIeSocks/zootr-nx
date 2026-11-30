@@ -36,7 +36,7 @@ pub(crate) const WORN: &Name = actor::ARMOR_CHILD_GAUNTLET_GORON;
 static LOOK: Look = Look {
     host: LIKE,
     material: None,
-    kinds: &["Alb", "AO", "Mtl", "Nrm", "Rgh"],
+    kinds: &["Alb", "AO", "Emc", "Mtl", "Nrm", "Rgh"],
     others: &[],
     copy: "Item_Rando_Brace_",
     matte: false,
@@ -166,7 +166,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let table = builder.read(crate::game::POUCH_TABLE)?;
     let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW))?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
-    copies::write_preview(romfs, builder, actor::POUCH_GAUNTLET_GORON, PREVIEW, &model)?;
+    let like = actor::POUCH_GAUNTLET_GORON;
+    copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;
     builder
@@ -270,6 +271,22 @@ mod tests {
             preview.and_then(|p| p.as_string().ok()).map(|s| s.as_str()),
             Some(PREVIEW)
         );
+    }
+
+    /// Every texture of the Goron Bracelet's own the model names is one the
+    /// look copies: one left out (the gem's glow) keeps the copy from
+    /// loading at all, as the pause menu showed.
+    #[test]
+    fn the_look_copies_every_texture_the_model_names() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let materials = ounce_formats::materials(&romfs.read(FILES[0]).unwrap()).unwrap();
+        let own = (materials.iter()).flat_map(|m| &m.textures);
+        for texture in own.filter(|t| t.contains(LIKE.get())) {
+            let kind = texture.rsplit('_').next().unwrap();
+            assert!(LOOK.kinds.contains(&kind), "{texture}");
+        }
     }
 
     #[test]

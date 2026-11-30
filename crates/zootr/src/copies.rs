@@ -244,16 +244,21 @@ pub(crate) fn with_menu_row(
 }
 
 /// The pause menu's model of a copy, `like`'s (a `Pouch_` actor) showing
-/// `model`, written as actor `name`. A row the copy borrows keeps naming
-/// the original's model, so [`with_menu_row`] points it here.
+/// `model`, written as actor `name` with its own actor rows, which name
+/// the model too (without them the menu shows nothing). A row the copy borrows keeps naming the
+/// original's model, so [`with_menu_row`] points it here.
 pub(crate) fn write_preview(
     romfs: &Romfs,
     builder: &mut ModBuilder,
+    tables: &mut Tables,
     like: &Name,
     name: &str,
     model: &str,
 ) -> Result<()> {
     let template = ActorPack::load(romfs, like)?;
     let files = pointed_at(&template, name, model, model)?;
-    crate::standins::write_clone(builder, &template, name, files)
+    crate::standins::write_clone(builder, &template, name, files)?;
+    tables.copy(name, like.get())?;
+    tables.name_itself(name)?;
+    tables.show(name, like.get(), model)
 }
