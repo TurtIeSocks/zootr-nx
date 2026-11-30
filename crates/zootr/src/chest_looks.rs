@@ -25,7 +25,7 @@ use crate::key_tints::{self, KEY_DUNGEONS};
 use crate::keys;
 use crate::known::{Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
-use crate::marks::{lettered, texture_file};
+use crate::marks::{letter_of, lettered, texture_file};
 use crate::medallions::{Color, model_file};
 use crate::rsdb::Tags;
 use crate::settings::NewGame;
@@ -224,11 +224,9 @@ fn copy(name: &str, look: Look) -> Result<String> {
 /// The chest a look's copy `name` copies, or `name` itself when it isn't
 /// one. Whatever reads a chest's size or kind reads it through this.
 pub fn host(name: &str) -> Cow<'_, str> {
-    let copied = Look::all().find_map(|look| {
-        let copies = |h: &&&Name| lettered(h, look.letter()).as_deref() == Some(name);
-        HOSTS.iter().map(|(h, _)| h).find(copies)
-    });
-    match copied {
+    let looks = |l: char| Look::all().any(|look| look.letter() == l);
+    let copies = |h: &&&Name| letter_of(name, h).is_some_and(looks);
+    match HOSTS.iter().map(|(h, _)| h).find(copies) {
         Some(h) => Cow::Owned(h.to_string()),
         None => Cow::Borrowed(name),
     }
@@ -506,6 +504,8 @@ mod tests {
                 assert_eq!(host(&copy), h.get(), "{copy}");
             }
             assert_eq!(host(h), h.get(), "a host is its own");
+            let marked = crate::marks::lettered(h, 'Z').unwrap();
+            assert_eq!(host(&marked), marked, "no look is lettered Z");
         }
         assert_eq!(host(actor::OBJ_T_BOX_A_03), actor::OBJ_T_BOX_A_03.get());
     }
