@@ -15,3 +15,14 @@ evidence = [
     "both references reach the block push room's top only with the Goron Bracelet, as adult (Ship: the middle block push room to the upper one on adult and the Goron Bracelet, then the climb to its top; Archipelago: the block push room to the bow region on the first strength upgrade and adult)",
     "game data: a pushable block (Movable Box A 05, 2.5 m) stands on the middle floor at 115 m, 9.5 m under the top's floor at 124.5 m, by the chained key door at 124.5 m",
 ]
+
+[[flag]]
+hash = 0x2662855d
+name = "Forest Temple Room08 Eye Switch Clear"
+needs = "slingshot or bow or boomerang"
+why = "the eye over the chest's pad turns the Hookshot off (its placement's isHitHookShot is false), so only a missile or the Boomerang trips it"
+guess = true
+evidence = [
+    "game data: eye switch 2027922184611737526 (-52.8, 119.5, 5.9) has isHitHookShot false; its graph sets #2662855d and drops the chest in",
+    "both references take the Bow or the Slingshot for this eye; the Boomerang is unproven",
+]
