@@ -303,6 +303,10 @@ pub fn write_mod(
     crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
     crate::colors::write(&mut builder, &new_game.colors)?;
+    // After everything: the player's own files win.
+    if let Some(dir) = &new_game.overlay {
+        crate::overlay::write(romfs, &mut builder, dir)?;
+    }
     run.check()?;
     let files = builder.finish()?.len();
     run.mark_replaced();

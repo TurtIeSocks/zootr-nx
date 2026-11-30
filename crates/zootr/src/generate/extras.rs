@@ -72,6 +72,11 @@ pub struct Extras {
     /// for it, and as one it hid every shuffle when it was off (#531).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vanilla: bool,
+    /// A local folder of custom files in romfs layout, written over the
+    /// seed last (`crate::overlay`). A path on this machine, so it stays
+    /// out of the share code, as colors do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overlay: Option<std::path::PathBuf>,
 }
 
 impl Extras {
@@ -86,6 +91,7 @@ impl Extras {
             colors: Default::default(),
             audio: Default::default(),
             drafts: Default::default(),
+            overlay: None,
             ..self.clone()
         }
     }

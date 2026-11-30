@@ -518,6 +518,8 @@ export type Config = {
 	audio?: AudioDraft,
 	/**  Audio drafts kept by name, to load into `audio`. */
 	audio_sets?: { [key in string]: AudioDraft },
+	/**  A folder of custom files in romfs layout every seed gets, last. */
+	overlay?: string | null,
 	/**  The palettes Randomize all and Reset all leave alone. */
 	color_locks?: string[],
 	/**  Setting sets kept by name, newest first. */
