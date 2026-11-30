@@ -54,9 +54,6 @@ silver-scale = "item:silver-scale"
 # their price's wallet in code (`Ctx::wallet`); every other price fits the
 # Kokiri Wallet, so a rule asks this.
 wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
-# Past the two boulders at Zora River's mouth: blown up, broken by the
-# hammer, or skipped down the Lost Woods shortcut, which lands upriver.
-zora-river = "explosives or hammer or silver-scale"
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
 # Cavern's eye targets open to him, the rest lie in adult places.

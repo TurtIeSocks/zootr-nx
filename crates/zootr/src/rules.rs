@@ -788,12 +788,16 @@ mod tests {
         }
         assert!(!knife.met(&have(&[]), Era::Adult));
         assert!(!knife.met(&have(&[item::HAMMER]), Era::Child));
-        // The bean seller sits past the boulders at Zora River's mouth.
-        let beans = gift("Bean seller");
-        assert!(!beans.met(&have(&[]), Era::Child));
-        for past in [item::BOMB_BAG_SMALL, item::SCALE_SILVER] {
-            assert!(beans.met(&have(&[past]), Era::Child), "{past}");
-        }
+        // The bean seller sits upriver: the boulders at Zora River's mouth
+        // are its region link, so his rule doesn't ask for them.
+        let past = book.regions.iter().find(|r| r.name == "zora-river-mouth");
+        let past = &past.unwrap().link[0];
+        assert_eq!(past.to, "zora-river");
+        let past = book.need(&past.expr, &c).unwrap();
+        assert!(!past.met(&have(&[]), Era::Child));
+        assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
+        assert!(past.met(&have(&[]), Era::Adult), "adult climbs past");
+        assert!(gift("Bean seller").met(&have(&[]), Era::Child));
         let letter = have(
             &poes[1..3]
                 .iter()

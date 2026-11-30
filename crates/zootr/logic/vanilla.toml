@@ -392,10 +392,10 @@ region = "death-mountain-trail-summit"
 item = "item:claim-check"
 needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side"
 
-# The bean seller, past the boulders at the river's mouth.
+# The bean seller, upriver past the boulders at its mouth (zora-river.toml).
 [[source]]
 name = "Magic Beans"
 place = "zora-river-child"
 era = "child"
 item = "item:magic-bean"
-needs = "zora-river and wallet"
+needs = "wallet"

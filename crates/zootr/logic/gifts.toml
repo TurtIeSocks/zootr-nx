@@ -36,22 +36,21 @@ era = "child"
 needs = "ocarina"
 
 # The frogs' heart piece comes after the sixth song they're played. The
-# ocarina game opens once they've heard all six too. They sit past the
-# two boulders at the river's mouth, which a child bombs, unless he comes
-# down the Lost Woods shortcut, which needs the silver scale.
+# ocarina game opens once they've heard all six too. They sit upriver,
+# past the boulders at its mouth (zora-river.toml).
 [[check]]
 hash = 11346219189188191312
 name = "Frogs' Songs"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river and zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
 
 [[check]]
 hash = 5229953148841764865
 name = "Frogs' Ocarina Game"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river and zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
 
 # The Lost Woods target needs a slingshot. The Deku Theater asks Link to wear
 # the masks the shop lends, and each gives the Medium stick or nut bag.
@@ -743,14 +742,14 @@ setting = "merchants"
 quest-gate-ok = "the seed opens her shop from the start: her talk goes straight to it (gifts/granny.rs)"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),
-# dealt with Beans shuffled. He's sold out after it. He sits past the
-# boulders at the river's mouth.
+# dealt with Beans shuffled. He's sold out after it. He sits upriver,
+# past the boulders at its mouth (zora-river.toml).
 [[check]]
 hash = 2613616008539497854
 name = "Bean seller"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river and wallet"
+needs = "wallet"
 setting = "beans=shuffled"
 
 # The running man's Purple Rupee, for Link's first win, dealt only with

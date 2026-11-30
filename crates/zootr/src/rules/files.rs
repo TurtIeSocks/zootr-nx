@@ -56,6 +56,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../logic/zora-domain.toml"),
     ),
     (
+        "zora-river.toml",
+        include_str!("../../logic/zora-river.toml"),
+    ),
+    (
         "gerudo-fortress.toml",
         include_str!("../../logic/gerudo-fortress.toml"),
     ),
