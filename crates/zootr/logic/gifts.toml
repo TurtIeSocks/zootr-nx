@@ -590,12 +590,12 @@ quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 [[check]]
 hash = 16041366920820397198
 name = "Dampe's race: first prize"
-needs = "adult"
+needs = "adult and push"
 
 [[check]]
 hash = 5534919361313859554
 name = "Dampe's race: second prize"
-needs = "adult"
+needs = "adult and push"
 
 # Talon's cucco game, in the ranch the game counts as Hyrule Field. He
 # runs it only once the cucco has woken him in the castle courtyard, or

@@ -18,6 +18,9 @@ hammer = "adult and item:megaton-hammer"
 # the start; the setting word keeps that for the Archipelago export, which
 # opens it.
 lift = "item:power-bracelet or setting:shuffle-lift=off"
+# A block, grave or statue Link pushes or pulls: the same grip, as Ship
+# has it.
+push = "lift"
 # A small rock: lifted, or broken by a blast or the hammer, the only
 # damage its table takes.
 small-rock = "lift or explosives or hammer"
