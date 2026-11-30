@@ -60,6 +60,7 @@ const unread: Stone = {
   name: "FakeStone_01",
   map: "Fake Field",
   read: false,
+  game: false,
   hint: null,
 };
 
@@ -106,6 +107,28 @@ test("an unread stone is a grey ? until read, then its hint in purple", async ()
   expect(
     await screen.findByRole("button", { name: "Gossip stone, unread" }),
   ).toBeTruthy();
+});
+
+test("a stone read in the game is purple, its card saying so with no Mark unread", async () => {
+  await open([
+    {
+      ...unread,
+      read: true,
+      game: true,
+      hint: { area: "Kokiri Forest", item: "Hookshot", hash: "1" },
+    },
+  ]);
+  const pin = screen.getByRole("button", {
+    name: "Gossip stone: Kokiri Forest hides Hookshot",
+  });
+  expect(pin.querySelector("path")?.getAttribute("fill")).toBe(
+    "var(--color-ap-ink)",
+  );
+  fireEvent.click(pin);
+  const card = await screen.findByRole("dialog", { name: "Gossip stone" });
+  expect(card.textContent).toContain("Kokiri Forest hides Hookshot");
+  expect(card.textContent).toContain("Read in the game");
+  expect(screen.queryByRole("button", { name: "Mark unread" })).toBeNull();
 });
 
 test("a seed without stone hints pins no stones", async () => {

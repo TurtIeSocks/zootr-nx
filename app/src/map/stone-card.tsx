@@ -22,7 +22,7 @@ interface StoneCardProps {
 }
 
 /** A gossip stone in a card beside its mark: "Read it" until read, then its
- * hint and "Mark unread". */
+ * hint and "Mark unread", or "Read in the game". */
 export function StoneCard({
   stone,
   anchor,

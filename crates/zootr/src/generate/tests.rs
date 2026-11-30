@@ -729,6 +729,15 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         .join("a/romfs")
         .join(crate::flows::rel(flow::GOSSIP_STONE));
     assert!(flow.is_file());
+    // Each stone has a Bool its read sets (the flow: `hints`' tests).
+    let read_bools = |dir: &Path| {
+        let data = crate::game::read_built(&romfs, dir, gamedata::PATH);
+        let gd = crate::gamedata::GameData::parse(&data).unwrap();
+        (names.iter())
+            .filter(|n| gd.table(&hints::read_flag(n)) == Some("Bool"))
+            .count()
+    };
+    assert_eq!(read_bools(&dir.join("a")), hints::STONES);
     let report = shuffle(
         &romfs,
         &dir.join("b"),
@@ -739,6 +748,11 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     )
     .unwrap();
     assert!(report.stones.is_empty(), "no stones with hints off");
+    assert_eq!(read_bools(&dir.join("b")), 0);
+    let quiet = dir
+        .join("b/romfs")
+        .join(crate::flows::rel(flow::GOSSIP_STONE));
+    assert!(!quiet.is_file(), "the stones' flow as it was");
     let vanilla = stones(&dir.join("b")).unwrap_or_default();
     assert!(!vanilla.iter().any(|l| l.starts_with("They say that ")));
     // An AP seed's stones name only the hints it was given.

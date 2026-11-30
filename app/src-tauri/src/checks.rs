@@ -15,6 +15,7 @@ use zootr::config::Config;
 use zootr::generate::{Held, Report};
 use zootr::history::{Entry, History, Mark};
 use zootr::inventory;
+use zootr::live::Baseline;
 use zootr::savefile::{self, Change};
 use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::stones::{self, Stone, StoneRead};
@@ -58,6 +59,17 @@ pub(crate) struct DoorsEvent {
 
 impl tauri_specta::Event for DoorsEvent {
     const NAME: &'static str = "doors-event";
+}
+
+/// A gossip stone of the installed seed read in the game, and its hint.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct StoneReadEvent {
+    name: String,
+    hint: StoneRead,
+}
+
+impl tauri_specta::Event for StoneReadEvent {
+    const NAME: &'static str = "stone-read-event";
 }
 
 /// Checks of the installed seed whose standing in logic changed.
@@ -153,6 +165,36 @@ impl Seed {
         };
     }
 
+    /// Sends what `flips` changed: doors, checks, stones read, and logic
+    /// again when Link's `held` items or the checks moved.
+    fn flipped(&mut self, app: &AppHandle, flips: &Flips, held: bool) {
+        if flips.doors
+            && let Ok(history) = History::load()
+            && let Ok(entry) = history.get(self.id)
+        {
+            let _ = DoorsEvent {
+                doors: self.tracker.door_rows(entry, &self.report),
+            }
+            .emit(app);
+            self.restand(app, entry);
+        }
+        let at = self.tick(flips);
+        send(app, flips, None, at);
+        for name in &flips.stones {
+            let hint = self.report.stones.iter().find(|h| &h.name == name);
+            if let Some(hint) = hint {
+                let _ = StoneReadEvent {
+                    name: name.clone(),
+                    hint: hint.into(),
+                }
+                .emit(app);
+            }
+        }
+        if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+            self.update(app);
+        }
+    }
+
     /// Asks logic again, and sends what changed.
     fn update(&mut self, app: &AppHandle) {
         let Some(s) = &mut self.standing else {
@@ -204,7 +246,9 @@ impl Checks {
                 report = history.report(id)?;
             }
             let gd = app.state::<Live>().gamedata(&config)?;
-            let mut tracker = Tracker::new(&gd, &report.spots)?.with_doors(&report.entrances);
+            let mut tracker = (Tracker::new(&gd, &report.spots)?)
+                .with_doors(&report.entrances)
+                .with_stones(&report.stones);
             // Only a save played since this seed went in: an older one
             // holds another seed's checks.
             let since = history.installed().at;
@@ -255,7 +299,7 @@ impl Checks {
             }),
             doors: s.tracker.door_rows(entry, &s.report),
             start: s.report.start.items.clone(),
-            stones: stones::stones(&s.report, &entry.read, &s.stands),
+            stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             elsewhere,
         })
     }
@@ -266,21 +310,18 @@ impl Checks {
         };
         let flips = s.tracker.change(change);
         let held = s.standing.as_mut().is_some_and(|st| st.change(change));
-        if flips.doors
-            && let Ok(history) = History::load()
-            && let Ok(entry) = history.get(s.id)
-        {
-            let _ = DoorsEvent {
-                doors: s.tracker.door_rows(entry, &s.report),
-            }
-            .emit(app);
-            s.restand(app, entry);
-        }
-        let at = s.tick(&flips);
-        send(app, &flips, None, at);
-        if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
-            s.update(app);
-        }
+        s.flipped(app, &flips, held);
+    }
+
+    /// Takes the flags already set in the game as a live session attached,
+    /// which no change reports: a check, door or stone done while nothing
+    /// watched and no autosave since.
+    pub(crate) fn attached(&self, app: &AppHandle, base: &Baseline) {
+        let Some(s) = &mut *self.0.lock().unwrap() else {
+            return;
+        };
+        let flips = s.tracker.add(tracker::in_live(base));
+        s.flipped(app, &flips, false);
     }
 
     /// Takes what the Archipelago room says about the installed seed.

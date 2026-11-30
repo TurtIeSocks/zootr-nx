@@ -1,9 +1,7 @@
-//! Warp (N64)'s guide line: one data word pointing an unused guide name
-//! at the game's own `Warp`.
-
-use zootr_hook::Build;
+//! The guide Return to Start shows, pointed at a name the game already has.
 
 use super::Patch;
+use zootr_hook::Build;
 
 /// The guide Return to Start shows: the guide name table's entry
 /// [`WARP_GUIDE`], which nothing asks for, pointed at the `Warp` in the
@@ -24,9 +22,9 @@ const WARP_NAME: u32 = 0x920;
 
 #[cfg(test)]
 mod tests {
-    use super::super::Hook;
     use super::*;
     use crate::game::Release;
+    use crate::patch::Hook;
 
     #[test]
     fn the_guide_names_lie_alike_in_every_build() {
