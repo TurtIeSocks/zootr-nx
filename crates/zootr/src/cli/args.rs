@@ -137,6 +137,10 @@ pub(super) struct TurnArgs {
     /// machine's name (`other`) takes any of its slots (`other-2`).
     #[arg(long, default_value = "")]
     pub on: String,
+    /// `build`'s command, after `--`: run once the machine named with
+    /// `--on` has room, counting as one of its games while it runs.
+    #[arg(last = true)]
+    pub run: Vec<String>,
 }
 
 #[derive(Subcommand)]
@@ -144,7 +148,8 @@ pub(super) enum Command {
     /// Whose turn it is on the game. Naming `claude`, `maintainer` or
     /// `free` hands it over. With a queue in the config's `turn`: `join`
     /// the line, `wait` for a game, `free` it, `reserve` one, `maintainer`
-    /// to play this machine's, or `serve` the queue itself.
+    /// to play this machine's, `build` to run a heavy command as one of a
+    /// machine's games, or `serve` the queue itself.
     #[command(hide = true)]
     Turn(TurnArgs),
     /// Start the game on a kept save or a new file and press A through the

@@ -5,12 +5,18 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+use super::build::Build;
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Queue {
     /// In preference order: a waiter gets the first one free.
     pub games: Vec<Game>,
     /// Urgent waiters first, then first come, first served.
     pub waiting: Vec<Waiter>,
+    /// Builds running or waiting on a machine: each counts as one of its
+    /// games ([`build`](super::build)).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub builds: Vec<Build>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -83,6 +89,7 @@ impl Queue {
                 })
                 .collect(),
             waiting: Vec::new(),
+            builds: Vec::new(),
         }
     }
 
@@ -155,9 +162,7 @@ impl Queue {
     /// The first game not `claimed` that `fits`, one with no sweep on it
     /// before one a sweep would have to leave.
     fn pick(&self, claimed: &[bool], fits: impl Fn(&Game) -> bool) -> Option<usize> {
-        let fit = |(j, g): &(usize, &Game)| {
-            !claimed[*j] && self.room(machine(&g.name), claimed) && fits(g)
-        };
+        let fit = |(j, g): &(usize, &Game)| !claimed[*j] && self.room(*j, claimed) && fits(g);
         // The first of the least: ties keep the games' order.
         (self.games.iter().enumerate())
             .filter(fit)
@@ -174,11 +179,14 @@ impl Queue {
         self.games.iter().enumerate().filter(on_m).count()
     }
 
-    /// Whether `m` takes another game: always, but only one beside a
-    /// sweep, which shares the machine's memory with the model judging it.
-    fn room(&self, m: &str, claimed: &[bool]) -> bool {
+    /// Whether game `j` may be handed out: only one game beside a sweep,
+    /// which shares the machine's memory with the model judging it, and
+    /// never more games and builds than the machine has games.
+    fn room(&self, j: usize, claimed: &[bool]) -> bool {
+        let m = machine(&self.games[j].name);
         let swept = (self.games.iter()).any(|g| machine(&g.name) == m && g.sweep.is_some());
-        !swept || self.taken(m, claimed) == 0
+        (!swept || self.taken(m, claimed) == 0)
+            && self.load(m, claimed, Some(j), false) < self.slots(m)
     }
 
     /// Queue `session`, or update its note, urgency, `both` and `on` if it
@@ -324,7 +332,10 @@ impl Queue {
                 || w.on.as_deref().is_some_and(|o| !suits(o, game))
         });
         let unclaimed = vec![false; self.games.len()];
-        let crowded = self.taken(machine(game), &unclaimed) > 1;
+        let m = machine(game);
+        let j = self.games.iter().position(|g| g.name == game);
+        let full = self.load(m, &unclaimed, j, false) >= self.slots(m);
+        let crowded = self.taken(m, &unclaimed) > 1 || full;
         let g = self.game(game)?;
         let other = g.sweep.as_ref().is_some_and(|s| s.name != name);
         if g.holder.is_some() || g.maintainer || !idle || crowded || other {
@@ -382,6 +393,7 @@ impl Queue {
                 g.sweep = None;
             }
         }
+        self.lapse_builds(now);
         let mut grants = Vec::new();
         let mut claimed = vec![false; self.games.len()];
         let mut i = 0;
@@ -519,6 +531,14 @@ impl std::fmt::Display for Queue {
                     .map(|o| format!(" (on {o})"))
                     .unwrap_or_default();
             writeln!(f, "{}. {}{urgent}{both}{on}: {}", i + 1, w.session, w.note)?;
+        }
+        for b in &self.builds {
+            let state = if b.running {
+                "building"
+            } else {
+                "waiting to build"
+            };
+            writeln!(f, "{} on {}: {state} ({})", b.name, b.machine, b.note)?;
         }
         Ok(())
     }
