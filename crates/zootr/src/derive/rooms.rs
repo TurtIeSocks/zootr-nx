@@ -953,7 +953,7 @@ mod tests {
         #[ignore = "not LIVE"] dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
         #[ignore = "not LIVE"] jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
         #[ignore = "not LIVE"] forest_temple_rooms_match_a_fresh_derive: "forest-temple",
-        #[ignore = "not LIVE"] fire_temple_rooms_match_a_fresh_derive: "fire-temple",
+        fire_temple_rooms_match_a_fresh_derive: "fire-temple",
         #[ignore = "not LIVE"] water_temple_rooms_match_a_fresh_derive: "water-temple",
         #[ignore = "not LIVE"] shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
         #[ignore = "not LIVE"] spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
