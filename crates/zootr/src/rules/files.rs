@@ -215,6 +215,8 @@ pub struct SourceRule {
     pub name: String,
     pub place: String,
     pub era: Era,
+    /// The region of its map it stands in, past the map's own.
+    pub region: Option<String>,
     pub item: String,
     needs: String,
     #[serde(skip, default = "always")]
@@ -492,6 +494,15 @@ impl Book {
                 ensure!(
                     map_of(region).is_some(),
                     "check {hash}'s region {region} has no [[region]]"
+                );
+            }
+        }
+        for source in &self.sources {
+            if let Some(region) = &source.region {
+                ensure!(
+                    map_of(region).is_some(),
+                    "source {}'s region {region} has no [[region]]",
+                    source.name
                 );
             }
         }

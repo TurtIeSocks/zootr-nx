@@ -455,8 +455,12 @@ impl Build<'_> {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
                 continue;
             }
+            let place = match &s.region {
+                Some(region) => self.regions.check(&s.place, region)?,
+                None => s.place.clone(),
+            };
             let places = (self.pinned(&s.place, s.era).into_iter())
-                .map(|era| (self.at(&s.place, era)).with_context(|| format!("source {}", s.name)))
+                .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
             sources.push(Source {
                 name: s.name.clone(),
