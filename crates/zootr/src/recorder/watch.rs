@@ -139,6 +139,9 @@ impl Watch {
                         let ended = rec.as_ref().is_some_and(Recorder::finished);
                         let attach = || decide(Game::attach(&t).and_then(Poll::new), saves(&t));
                         if let Some((pick, reason)) = phase.tick(t.running(), ended, attach) {
+                            if let Pick::Live(poll) = &pick {
+                                hub.attached(&poll.baseline());
+                            }
                             let (send, asks) = (hub.sender(), hub.asks());
                             rec = Some(Recorder::run(
                                 pick,
@@ -258,7 +261,7 @@ mod tests {
             anyhow::bail!("no dump yet")
         };
         let target = || -> Result<Target> { anyhow::bail!("no target") };
-        let watch = Watch::start(Hub::new(|_| {}), gd, target, PathBuf::new());
+        let watch = Watch::start(Hub::new(|_| {}, |_| {}), gd, target, PathBuf::new());
         let deadline = std::time::Instant::now() + WATCH * 3;
         while tries.load(Ordering::Relaxed) < 2 && std::time::Instant::now() < deadline {
             std::thread::sleep(live::TICK);

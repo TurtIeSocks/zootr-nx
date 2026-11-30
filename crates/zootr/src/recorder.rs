@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use crate::config::{Config, Target};
 use crate::gamedata::GameData;
-use crate::live::{self, Game, Poll};
+use crate::live::{self, Baseline, Game, Poll};
 use crate::savefile::{self, Change, Watcher};
 
 mod watch;
@@ -210,16 +210,29 @@ type Asks = Box<dyn Fn() -> Vec<Ask> + Send>;
 pub struct Hub {
     backlog: Mutex<Backlog>,
     emit: Box<dyn Fn(&Numbered) + Send + Sync>,
+    attach: Box<dyn Fn(&Baseline) + Send + Sync>,
     asks: Mutex<Vec<Ask>>,
 }
 
 impl Hub {
-    pub fn new(emit: impl Fn(&Numbered) + Send + Sync + 'static) -> Arc<Self> {
+    /// Sends each event to `emit`, and what the game already holds as a
+    /// live session attaches to `attach`.
+    pub fn new(
+        emit: impl Fn(&Numbered) + Send + Sync + 'static,
+        attach: impl Fn(&Baseline) + Send + Sync + 'static,
+    ) -> Arc<Self> {
         Arc::new(Self {
             backlog: Mutex::default(),
             emit: Box::new(emit),
+            attach: Box::new(attach),
             asks: Mutex::default(),
         })
+    }
+
+    /// Hands on what a live session found set as it attached, which no
+    /// change will report.
+    pub fn attached(&self, base: &Baseline) {
+        (self.attach)(base);
     }
 
     /// Emits while still locked, so events go out in number order.
@@ -658,7 +671,7 @@ mod tests {
 
     #[test]
     fn the_hub_takes_asks_only_while_recording() {
-        let hub = Hub::new(|_| {});
+        let hub = Hub::new(|_| {}, |_| {});
         let err = hub.ask(Ask::Mute(1)).unwrap_err();
         assert_eq!(err.to_string(), "Nothing is recording");
         let session = Session {

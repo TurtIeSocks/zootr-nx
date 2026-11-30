@@ -14,17 +14,20 @@ import type {
   Elsewhere,
   RoomHintsEvent,
   Stone,
+  StoneReadEvent,
 } from "@/bindings";
 import { ChecksView } from "@/checks/checks-view";
 import { row } from "@/checks/fixture";
 import { init, load } from "@/stores/checks";
 
-/** A stone for tests, unread unless `hint` says what it reads. */
+/** A stone for tests, unread unless `hint` says what it reads, read by a
+ * click unless `game`. */
 const stone = (
   name: string,
   map: string,
   hint: Stone["hint"] = null,
-): Stone => ({ name, map, read: hint !== null, hint });
+  game = false,
+): Stone => ({ name, map, read: hint !== null, game, hint });
 
 const hookshot = { area: "Kokiri Forest", item: "Hookshot", hash: "1" };
 
@@ -47,6 +50,9 @@ const backend = vi.hoisted(() => ({
   state: undefined as unknown as ChecksState,
   listener: undefined as ((e: { payload: ChecksEvent }) => void) | undefined,
   hints: undefined as ((e: { payload: RoomHintsEvent }) => void) | undefined,
+  stoneRead: undefined as
+    | ((e: { payload: StoneReadEvent }) => void)
+    | undefined,
 }));
 backend.state = fresh();
 
@@ -72,6 +78,12 @@ vi.mock("@/bindings", () => ({
     roomHintsEvent: {
       listen: (cb: (e: { payload: RoomHintsEvent }) => void) => {
         backend.hints = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+    stoneReadEvent: {
+      listen: (cb: (e: { payload: StoneReadEvent }) => void) => {
+        backend.stoneRead = cb;
         return Promise.resolve(() => {});
       },
     },
@@ -128,6 +140,37 @@ test("the stones fold under their count, and reading one shows its hint", async 
     expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", false),
   );
   expect(await screen.findByRole("button", { name: "Read it" })).toBeTruthy();
+});
+
+test("a stone read in the game shows its hint at once, and can't be unread", async () => {
+  backend.state = {
+    ...fresh(),
+    stones: [
+      stone("FakeStone_02", "Lost Woods", hookshot, true),
+      stone("FakeStone_01", "Fake Hill"),
+    ],
+  };
+  await show();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Gossip stones (1 of 2 read)" }),
+  );
+  expect(screen.getByText("Read in the game")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Mark unread" })).toBeNull();
+  act(() =>
+    backend.stoneRead?.({
+      payload: {
+        name: "FakeStone_01",
+        hint: { area: "Fake Hill", item: "Bow", hash: null },
+      },
+    }),
+  );
+  expect(screen.getByText("Fake Hill hides Bow")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Gossip stones (2 of 2 read)" }),
+  ).toBeTruthy();
+  expect(screen.getAllByText("Read in the game")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Read it" })).toBeNull();
+  expect(checksReadStone).not.toHaveBeenCalled();
 });
 
 test("a read hint marks its area, struck through once its spot is checked", async () => {

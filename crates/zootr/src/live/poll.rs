@@ -69,6 +69,42 @@ impl<M: Memory> Poll<M> {
         (self.was, self.keys) = (now, keys);
         Ok((out, muted))
     }
+
+    /// What the game held at the last look: before any change, the values
+    /// a session attaches to.
+    pub fn baseline(&self) -> Baseline {
+        let words = (self.was.iter())
+            .filter(|v| matches!(v.kind, "Bool" | "Int" | "UInt" | "Enum" | "Float"))
+            .filter_map(|v| Some((v.hash, word(v.items.first()?)?)))
+            .collect();
+        Baseline {
+            words,
+            keys: self.keys.clone(),
+        }
+    }
+}
+
+/// A one-word value's bytes as the word a save holds.
+fn word(b: &[u8]) -> Option<u32> {
+    let mut w = [0; 4];
+    w.get_mut(..b.len())?.copy_from_slice(b);
+    Some(u32::from_le_bytes(w))
+}
+
+/// The values a running game held when a session attached to it: what the
+/// session's changes start from, so what's already set never comes as one.
+#[derive(Debug, Default)]
+pub struct Baseline {
+    words: HashMap<u32, u32>,
+    /// The placement flags set.
+    pub keys: BTreeSet<u64>,
+}
+
+impl Baseline {
+    /// A one-word value, as a save's `scalar` reads it.
+    pub fn scalar(&self, hash: u32) -> Option<u32> {
+        self.words.get(&hash).copied()
+    }
 }
 
 /// Mutes values that change too often to read, like Link's position and
@@ -134,6 +170,16 @@ mod tests {
                 (Some(1 << 63), KEYED, "true -> false"),
             ]
         );
+    }
+
+    #[test]
+    fn a_baseline_holds_the_first_look() {
+        let base = Poll::over(ints([5, 7]), 0x1000).unwrap().baseline();
+        assert_eq!(base.scalar(hash(2, 1)), Some(7));
+        assert_eq!(base.scalar(hash(2, 9)), None);
+        let flags = keyed(&[], &[], &[(7, true), (9, false)]);
+        let base = Poll::over(flags, 0x1000).unwrap().baseline();
+        assert_eq!(base.keys, BTreeSet::from([7]));
     }
 
     #[test]

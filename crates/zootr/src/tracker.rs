@@ -19,6 +19,7 @@ use crate::gamedata::GameData;
 use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
+use crate::live::Baseline;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
@@ -69,6 +70,10 @@ pub struct Tracker {
     doors: Vec<(String, u32)>,
     /// Doors Link has been through.
     revealed: BTreeSet<String>,
+    /// Each gossip stone, by name, and the Bool set once it's read.
+    stones: Vec<(String, u32)>,
+    /// Stones read in the game.
+    read: BTreeSet<String>,
     /// Spots an Archipelago room marked checked, which no flag in the game
     /// shows (another player's `!collect`, our `!release`).
     room: BTreeSet<u64>,
@@ -90,6 +95,8 @@ pub struct Flips {
     pub doors: bool,
     /// Already checked by the room or by hand, now by the game too.
     pub claimed: Vec<u64>,
+    /// Gossip stones read in the game.
+    pub stones: Vec<String>,
 }
 
 /// One shuffled door on the Checks tab.
@@ -215,8 +222,12 @@ impl Tracker {
     /// Every flag it watches.
     pub fn flags(&self) -> impl Iterator<Item = Flag> + '_ {
         let doors = self.doors.iter().map(|(_, f)| Flag::Bool(*f));
+        let stones = self.stones.iter().map(|(_, f)| Flag::Bool(*f));
         let taken = self.taken.iter().map(|(_, f)| *f);
-        self.flags.values().copied().chain(taken).chain(doors)
+        (self.flags.values().copied())
+            .chain(taken)
+            .chain(doors)
+            .chain(stones)
     }
 
     /// What's set once spot `hash` is checked, if known.
@@ -232,6 +243,15 @@ impl Tracker {
     /// Takes every flag from `set`, a save or values read live.
     pub fn load(&mut self, set: impl Fn(Flag) -> bool) -> Flips {
         self.on = self.flags().filter(|&f| set(f)).collect();
+        self.flips()
+    }
+
+    /// Takes every flag `set` has on and keeps those already on: what a
+    /// live session finds as it attaches, which may be a title screen's
+    /// defaults rather than the save.
+    pub fn add(&mut self, set: impl Fn(Flag) -> bool) -> Flips {
+        let on: Vec<Flag> = self.flags().filter(|&f| set(f)).collect();
+        self.on.extend(on);
         self.flips()
     }
 
@@ -270,15 +290,21 @@ impl Tracker {
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(d, _)| d.clone())
             .collect();
+        let read: BTreeSet<String> = (self.stones.iter())
+            .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
+            .map(|(s, _)| s.clone())
+            .collect();
         let flips = Flips {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
             doors: revealed != self.revealed,
             claimed,
+            stones: read.difference(&self.read).cloned().collect(),
         };
         self.game = game;
         self.checked = now;
         self.revealed = revealed;
+        self.read = read;
         flips
     }
 
@@ -397,11 +423,22 @@ impl Tracker {
 /// Flags set in a save.
 pub fn in_save(save: &Save) -> impl Fn(Flag) -> bool + '_ {
     let keys = save.keys();
+    set_in(
+        |h| save.get(h).and_then(|e| save.scalar(e)),
+        move |k| keys.contains(&k),
+    )
+}
+
+/// Flags set in the game as a live session attached to it.
+pub fn in_live(base: &Baseline) -> impl Fn(Flag) -> bool + '_ {
+    set_in(|h| base.scalar(h), |k| base.keys.contains(&k))
+}
+
+/// Flags set among one-word values `value` and placement flags `key`.
+fn set_in(value: impl Fn(u32) -> Option<u32>, key: impl Fn(u64) -> bool) -> impl Fn(Flag) -> bool {
     move |f| match f {
-        Flag::Bool(h) => (save.get(h))
-            .and_then(|e| save.scalar(e))
-            .is_some_and(|v| v != 0),
-        Flag::Key(k) => keys.contains(&k),
+        Flag::Bool(h) => value(h).is_some_and(|v| v != 0),
+        Flag::Key(k) => key(k),
     }
 }
 
