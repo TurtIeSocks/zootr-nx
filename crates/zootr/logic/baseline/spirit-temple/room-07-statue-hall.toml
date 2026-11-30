@@ -12,6 +12,11 @@ key = "c"
 at = "0,129.15,-45.7"
 why = "confirmed: the top of the balcony's block: no walk reaches it, and it drops 5 m to either side"
 
+[[part]]
+key = "d"
+at = "1.3,135.03,-74.4"
+why = "confirmed: the platform before the chained door to the Nabooru room (32), 11 m over the balconies: derive's walk floor never splits it from the room's floor"
+
 [[link]]
 to = 4
 needs = "always"
@@ -43,23 +48,10 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 06 3697690774822940062 shut until flag #bca3b267; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267"
 
 [[link]]
-to = 32
-needs = "small-key"
-via = "jump"
-why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m); Door Chain Lock A 02 6566600257230341574: small-key"
-guess = true
-
-[[link]]
 to = "b"
 needs = "flag:#0f91b475"
 via = "walk"
 why = "walk, 2 edges; Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475"
-
-[[check]]
-hash = 778407491583679134
-name = "Spirit Temple 3F Central Chamber Pot 3"
-needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2203243501006528435
@@ -67,12 +59,6 @@ name = "Upper Small Key 1"
 needs = "(hookshot) and (flag:#2c0072f2)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hookshot: hookshot; its graph waits on flag #2c0072f2"
 guess = true
-
-[[check]]
-hash = 4299081678185954776
-name = "Spirit Temple 3F Central Chamber Pot 4"
-needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 4371345945889970610
@@ -137,10 +123,6 @@ name = "Spirit Temple Room08 TBox On 03"
 needs = "zeldas-lullaby"
 why = "confirmed: Zelda's Lullaby on the Triforce Point on the east hand makes the west hand's chest appear"
 
-[[arrival]]
-hash = 0x593848ff
-name = "Spirit Temple Start Pos Sage Of Spirit"
-
 [[link]]
 from = "b"
 to = 7
@@ -197,3 +179,30 @@ to = "b"
 needs = "always"
 via = "drop"
 why = "drop 4.9 to 5.0 m"
+
+[[link]]
+from = "d"
+to = 32
+needs = "small-key"
+via = "jump"
+why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m); Door Chain Lock A 02 6566600257230341574: small-key"
+guess = true
+
+[[check]]
+hash = 778407491583679134
+name = "Spirit Temple 3F Central Chamber Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "d"
+
+[[check]]
+hash = 4299081678185954776
+name = "Spirit Temple 3F Central Chamber Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "d"
+
+[[arrival]]
+hash = 0x593848ff
+name = "Spirit Temple Start Pos Sage Of Spirit"
+part = "d"
