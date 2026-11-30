@@ -10,9 +10,8 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
-use crate::checks::ItemCheck;
 use crate::entrances::Dungeon;
-use crate::known::{Name, actor, field, flag};
+use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
@@ -21,11 +20,14 @@ use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
+use inputs::{checks_and_names, maps};
+
 mod confirmed;
 mod entries;
 pub mod explain;
 mod floor;
 mod hand;
+mod inputs;
 mod label;
 mod locks;
 mod reach;
@@ -120,17 +122,6 @@ pub struct Jump {
     pub at: Segment,
 }
 
-/// The maps of `dungeon`: its own, by either age, never its boss's.
-fn maps(romfs: &Romfs, dungeon: &Dungeon) -> Result<BTreeSet<String>> {
-    let node = dungeon.node.get();
-    let files = crate::checks::banc_files(romfs)?;
-    Ok((files.iter())
-        .map(|rel| crate::warp::map_of(rel))
-        .filter(|m| m.starts_with(node) && dungeon.boss.is_none_or(|b| !m.starts_with(b.get())))
-        .map(str::to_owned)
-        .collect())
-}
-
 /// `uses` joined: each kept once, more than one in brackets with `and`.
 fn all_of(uses: &[&str]) -> String {
     let mut kept: Vec<&str> = vec![];
@@ -153,39 +144,6 @@ fn all_of(uses: &[&str]) -> String {
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
     book.kinds.iter().map(|k| (k.hash, k)).collect()
-}
-
-/// A loose pickup's name in words, by what it is.
-const LOOSE_NAMES: [(&Name, &str); 5] = [
-    (actor::OBJ_RUPEE_GREEN, "Green Rupee"),
-    (actor::OBJ_RUPEE_BLUE, "Blue Rupee"),
-    (actor::OBJ_RUPEE_RED, "Red Rupee"),
-    (actor::OBJ_RUPEE_PURPLE, "Purple Rupee"),
-    (actor::OBJ_HEART, "Recovery Heart"),
-];
-
-/// Every check, every pickup kind included whatever the settings deal,
-/// and each one's name in words, but a gold skulltula's, which takes its
-/// room's name.
-fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
-    let mut checks = crate::checks::all(romfs)?;
-    checks.extend(crate::pickups::every(romfs)?);
-    let by_room = |c: &ItemCheck| crate::pickups::SKULLTULAS.holds(c);
-    // Named one at a time: an item Archipelago has no name for fails only its own.
-    // Skulltulas take their room's name below, closer than Archipelago's.
-    let mut named = (checks.iter())
-        .filter(|c| !by_room(c))
-        .filter_map(|c| {
-            crate::ap::names::locations(romfs, std::slice::from_ref(c))
-                .ok()?
-                .pop_first()
-        })
-        .collect::<HashMap<_, _>>();
-    for c in checks.iter().filter(|c| crate::pickups::LOOSE.holds(c)) {
-        let name = LOOSE_NAMES.iter().find(|(a, _)| **a == *c.item);
-        named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
-    }
-    Ok((checks, named))
 }
 
 /// The room files of `dungeon`, from its navmesh, its placements, its
@@ -219,7 +177,9 @@ pub fn derive(
     for map in maps(romfs, dungeon)? {
         let floor = Floor::of(romfs, game, &map, &kind_of)?;
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
-        let graph = level.graph();
+        let mut graph = level.graph();
+        confirmed.wall(&mut graph);
+        let graph = graph;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
         let mut labels = floor.labels(&graph);
@@ -471,9 +431,19 @@ pub fn derive(
             let (Some(ra), Some(rb)) = (room[a], room[b]) else {
                 return;
             };
+            // A jump, drop or float through a confirmed wall: walks are
+            // already cut from the graph.
+            if confirmed.cuts(&[graph.centers[a], path.0, path.1, graph.centers[b]]) {
+                return;
+            }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
-                entries.insert((rb, labels.part[b]));
-                (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
+                // A pull from one of the room's own parts lands inside it:
+                // not a way Link enters the room.
+                let pull = matches!(via, rooms::Via::Hookshot | rooms::Via::Longshot);
+                if !(pull && confirmed::split(ra).0 == rb) {
+                    entries.insert((rb, labels.part[b]));
+                    (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
+                }
                 let s = traced.seen.entry((ra, rb, via)).or_default();
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));

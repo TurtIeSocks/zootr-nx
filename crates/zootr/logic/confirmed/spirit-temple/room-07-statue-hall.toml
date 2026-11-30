@@ -1,7 +1,6 @@
-# Settled by game data. Overrides baseline/ by key.
+# Settled by game data and a playtest. Overrides baseline/ by key.
 room = 7
 name = "Statue Hall"
-
 
 [[flag]]
 hash = 0x2c0072f2
@@ -12,4 +11,57 @@ why = "Zelda's Lullaby on the Triforce Point on the east hand makes the west han
 evidence = [
     "game data: Triforce Point A 08 (11990059404511028791 at 10.9, 124.8, -60.5) links to the chest (2203243501006528435 at -10.9, 124.8, -60.6) and its appear point; the room's graph (Room_08_Prefab_3008) sets #2c0072f2",
     "both references: Statue Room Hand Chest on Zelda's Lullaby",
+]
+
+# The balcony's block: the collision floor runs on under it, so derive
+# walked across it.
+[[wall]]
+from = "-2.0,124.2,-41.6"
+to = "-2.0,124.2,-49.6"
+tall = 4.8
+why = "the block at x -2.0 the 3F balcony stops at, standing on the balcony's floor"
+evidence = [
+    "playtest 2026-11-29 (Spirit round 5): child Link pushed east along the balcony at z -42.3, -44.5, -45.6, -46.5, -47.8 and -48.9 and stopped at x -2.0 every time",
+    "game data: the room shell's block spans x -1.8 to 1.8, z -49.4 to -42.0, y 124.16 to 129; the balcony floor is two triangles of another piece that run under it (faces 34782 and 34783)",
+]
+
+# The east flight and the east 3F, past the block.
+[[part]]
+key = "b"
+at = "9.1,125.95,-42.2"
+why = "the east stair and the east 3F, which the balcony's block cuts off from the west"
+evidence = [
+    "playtest 2026-11-29 (Spirit round 5): from the west balcony Link never reached 9.1, 125.95, -42.2 or 17.4, 129.2, -40.2",
+]
+
+# The east flight's top: its own walk floor, 1.3 m over the flight's
+# lower steps at 10.5, -45.5.
+[[part]]
+key = "b"
+at = "11.9,128.64,-45.63"
+why = "the top of the east stair, on to the east 3F"
+evidence = [
+    "playtest 2026-11-29 (Spirit round 5): from the west balcony Link never reached 9.1, 125.95, -42.2 or 17.4, 129.2, -40.2",
+    "derive: this floor (x 9.1 to 15.1, y 127.0 to 130.2) drops 1.3 m onto the flight at 10.5, 126.6, -45.0, part b's floor",
+]
+
+[[link]]
+from = "b"
+to = 18
+needs = "flag:#0f91b475"
+via = "jump"
+why = "the east 2F door into the Mirror Room stays shut until its switch, as Room 18's way back says"
+evidence = [
+    "game data: Switch Shutter A 06 7399089995198592265 at 20.9, 119.2, -47.5 and Spirit Temple Switch Shutter A 01 8083289725046989008 at 21.2, 119.2, -47.5 stand in that door, shut until flag #0f91b475",
+    "derive: before part b split off, this hop carried both shutters' flag; Room 18's link back to 7b still does",
+]
+
+# The block's top, 5 m over the balcony on both sides.
+[[part]]
+key = "c"
+at = "0.0,129.15,-45.7"
+why = "the top of the balcony's block: no walk reaches it, and it drops 5 m to either side"
+evidence = [
+    "game data: the room shell's block spans x -1.8 to 1.8, z -49.4 to -42.0, from the balcony's floor at 124.16 up to about 129; its top floor (x -1.7 to 1.7, z -49.2 to -44.4) stands 5 m over the balcony at 124.15 on both sides",
+    "playtest 2026-11-29 (Spirit round 5): child Link on the west balcony was stopped by the block at x -2.0 at six z values",
 ]
