@@ -84,7 +84,11 @@ pub(super) fn open(
     let can_pay = copy(flow, has, |p| priced(p, price), vec![(0, pay), (1, lack)])?;
     let asks = copy(flow, choice, |_| Ok(()), vec![(0, can_pay), (1, no)])?;
     let says = copy_action(flow, offer, Some(asks), |p| {
-        flows::set(p, MESSAGE, string(&lines::granny_offer()))
+        flows::set(p, MESSAGE, string(&lines::granny_offer()))?;
+        // The scrub's line picks its buy and no as a scrub's talk does:
+        // her own labels show its no first, and buying declines.
+        flows::set(p, field::CHOICE_LABEL1, Value::Int(vec![1]))?;
+        flows::set(p, field::CHOICE_LABEL2, Value::Int(vec![2]))
     })?;
     let set_price = copy_action(flow, sets_price, Some(says), |p| priced(p, price))?;
     let ask = bool_switch(flow, SOLD, vec![(0, offer), (1, set_price)])?;
@@ -219,6 +223,9 @@ mod tests {
         assert!(joined.contains(SOLD), "{joined}");
         assert!(joined.contains("\"Item_A\""), "{joined}");
         assert!(joined.contains(&lines::granny_offer()), "{joined}");
+        let labels = format!("{}=1 {}=2", field::CHOICE_LABEL1, field::CHOICE_LABEL2);
+        let offer = new.iter().find(|l| l.contains(&lines::granny_offer()));
+        assert!(offer.is_some_and(|l| l.contains(&labels)), "{joined}");
         // Changed in place: her talk runs the shop, her first talk skips
         // the mushroom's thanks, and the shop asks her Bool. The vanilla
         // sale is left as it was.
