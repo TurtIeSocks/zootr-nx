@@ -219,6 +219,28 @@ pub struct Report {
     /// at a time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_rings: Vec<String>,
+    /// Each gossip stone's hint, in the order the stones take them. Empty
+    /// with hints off, and for seeds from before they were kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stones: Vec<StoneHint>,
+}
+
+/// A gossip stone and the hint it reads.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct StoneHint {
+    /// The stone's instance name.
+    pub name: String,
+    /// The hinted area, as [`Spot::area`], or another slot's check in words.
+    pub area: String,
+    pub area_name: String,
+    pub item: String,
+    pub item_name: String,
+    /// The hinted spot, for whether Link holds its item yet. None for
+    /// another slot's check.
+    #[serde(default, with = "u64_text::maybe")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub hash: Option<u64>,
 }
 
 /// What kind of way a shuffled [`Door`] is.
@@ -410,6 +432,24 @@ pub(crate) mod u64_text {
         String::deserialize(d)?.parse().map_err(D::Error::custom)
     }
 
+    /// The same for one that may be missing.
+    pub mod maybe {
+        use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+        pub fn serialize<S: Serializer>(n: &Option<u64>, s: S) -> Result<S::Ok, S::Error> {
+            match n {
+                Some(n) => s.collect_str(n),
+                None => s.serialize_none(),
+            }
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+            (Option::<String>::deserialize(d)?)
+                .map(|n| n.parse().map_err(D::Error::custom))
+                .transpose()
+        }
+    }
+
     /// The same for a list of them.
     pub mod many {
         use serde::ser::SerializeSeq;
@@ -445,6 +485,7 @@ mod tests {
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],
+            stones: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),
@@ -469,6 +510,32 @@ mod tests {
         assert_eq!(json["seed"], u64::MAX.to_string());
         assert_eq!(json["files"], 3);
         assert_eq!(serde_json::from_value::<Report>(json).unwrap(), report());
+    }
+
+    #[test]
+    fn stone_hints_round_trip_and_an_old_report_has_none() {
+        let stone = |hash| StoneHint {
+            name: "FakeStone_01".into(),
+            area: "FakeField".into(),
+            area_name: "Fake Field".into(),
+            item: "Item_FakeHook".into(),
+            item_name: "Fake Hook".into(),
+            hash,
+        };
+        let hinted = Report {
+            stones: vec![stone(Some(u64::MAX)), stone(None)],
+            ..report()
+        };
+        let json = serde_json::to_value(&hinted).unwrap();
+        assert_eq!(json["stones"][0]["hash"], u64::MAX.to_string());
+        assert_eq!(
+            serde_json::from_value::<Report>(json.clone()).unwrap(),
+            hinted
+        );
+        let mut old = json;
+        old.as_object_mut().unwrap().remove("stones");
+        let old: Report = serde_json::from_value(old).unwrap();
+        assert!(old.stones.is_empty());
     }
 
     #[test]

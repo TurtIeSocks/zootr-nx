@@ -13,7 +13,7 @@ use zootr::config::Config;
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
-use zootr::map::pins::{self, Floors, FrontDoor, Pin};
+use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
 use zootr::map::sketch;
 
@@ -48,7 +48,12 @@ pub(crate) struct MapState {
     /// The ways from each map into another.
     links: Vec<Link>,
     pins: Vec<Pin>,
+    /// Each gossip stone, in a seed with stone hints.
+    stones: Vec<StonePin>,
 }
+
+/// A seed's checks and stones where they stand.
+type Pins = (Vec<Pin>, Vec<StonePin>);
 
 /// What a dump gives the map, read once.
 struct Dump {
@@ -65,7 +70,7 @@ struct Dump {
 #[derive(Default)]
 pub(crate) struct Maps {
     dump: Mutex<Option<(PathBuf, Arc<Dump>)>>,
-    pins: Mutex<Option<(u32, Arc<Vec<Pin>>)>>,
+    pins: Mutex<Option<(u32, Arc<Pins>)>>,
 }
 
 impl Maps {
@@ -111,9 +116,9 @@ impl Maps {
         let dump = self.dump(app)?;
         let history = History::load()?;
         let id = history.installed().id;
-        let mut pins = match id {
-            Some(id) => self.pins(id, &history)?.to_vec(),
-            None => vec![],
+        let (mut pins, stones) = match id {
+            Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
+            None => (vec![], vec![]),
         };
         // A map with no drawing keeps no pins: its checks list off the map.
         pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
@@ -124,10 +129,16 @@ impl Maps {
             doors: dump.doors.clone(),
             links: dump.links.clone(),
             pins,
+            stones,
         })
     }
 
-    fn pins(&self, id: u32, history: &History) -> anyhow::Result<Arc<Vec<Pin>>> {
+    fn pins(
+        &self,
+        id: u32,
+        history: &History,
+        heights: &HashMap<String, Floors>,
+    ) -> anyhow::Result<Arc<Pins>> {
         let mut kept = self.pins.lock().unwrap();
         if let Some((had, pins)) = kept.as_ref()
             && *had == id
@@ -136,8 +147,13 @@ impl Maps {
         }
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let spots = history.report(id)?.spots;
-        let pins = Arc::new(pins::pins(&romfs(&config)?, &game, &spots)?);
+        let report = history.report(id)?;
+        let romfs = romfs(&config)?;
+        let stones = match report.stones.is_empty() {
+            true => vec![],
+            false => pins::stones(&romfs, heights)?,
+        };
+        let pins = Arc::new((pins::pins(&romfs, &game, &report.spots)?, stones));
         *kept = Some((id, pins.clone()));
         Ok(pins)
     }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { EntranceRows } from "@/checks/entrance-rows";
+import { AreaPills, ElsewhereRows, StoneRows } from "@/checks/hint-rows";
 import {
   type Area,
   areas,
@@ -12,6 +13,7 @@ import {
   nameOf,
 } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
+import { areaHints } from "@/checks/stones";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -284,8 +286,11 @@ interface AreaRowsProps {
   area: Area;
 }
 
-/** An area's heading, with its count, over its checks. */
+/** An area's heading, with its count and the read stones' hints at it,
+ * over its checks. */
 function AreaRows({ area }: AreaRowsProps) {
+  const [stones] = useChecks.usePath("stones");
+  const [rows] = useChecks.usePath("rows");
   return (
     <tbody className="group/area">
       <AreaHeading
@@ -294,7 +299,9 @@ function AreaRows({ area }: AreaRowsProps) {
         total={area.total}
         inLogic={area.inLogic}
         className="border-line-strong border-t group-first/area:border-t-0"
-      />
+      >
+        <AreaPills hints={areaHints(stones, rows, area.name)} />
+      </AreaHeading>
       {area.rows.map((r) => (
         <CheckRow key={r.spot.hash} row={r} />
       ))}
@@ -375,7 +382,8 @@ function Columns() {
   );
 }
 
-/** The shuffled doors, then the shown checks by area. */
+/** The shuffled doors, the stones and Link's items elsewhere, then the
+ * shown checks by area. */
 function Areas() {
   const [rows] = useChecks.usePath("rows");
   const [query] = useUi.usePath("checks.query");
@@ -384,6 +392,8 @@ function Areas() {
     <table className={tableClass}>
       <Columns />
       <EntranceRows />
+      <StoneRows />
+      <ElsewhereRows />
       {areas(rows, query, filter).map((a) => (
         <AreaRows key={a.name} area={a} />
       ))}

@@ -296,17 +296,18 @@ impl ApSeed {
             None => bail!("a hint names check {hash}, which this version doesn't have"),
         };
         let hint = |h: &ApHint| -> Result<Hint> {
-            let (item, place) = match h {
-                ApHint::Own { item, own } => (item, area(*own)?),
+            let (item, place, hash) = match h {
+                ApHint::Own { item, own } => (item, area(*own)?, Some(*own)),
                 ApHint::Theirs {
                     item,
                     player,
                     location,
-                } => (item, Place::Words(their_place(location, player))),
+                } => (item, Place::Words(their_place(location, player)), None),
             };
             Ok(Hint {
                 place,
                 item: actor(*item)?,
+                hash,
             })
         };
         let hints = self.hints.iter().map(hint).collect::<Result<_>>()?;
@@ -504,9 +505,10 @@ mod tests {
             .clone();
         let item = resolved.fixed[&own].clone();
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
-        let want = [(Place::Area(area), &item), (words, &item)].map(|(place, item)| Hint {
+        let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {
             place,
             item: item.clone(),
+            hash,
         });
         assert_eq!(resolved.hints, want);
     }

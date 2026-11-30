@@ -8,7 +8,7 @@ use ounce_formats::{EventKind, Link, Msbt, Part, Romfs, messages, replace_file};
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
-use crate::generate::Spot;
+use crate::generate::{Spot, StoneHint};
 use crate::known::{Name, actor, flow};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::rng::Rng;
@@ -35,6 +35,8 @@ const INIT: (&Name, &Name) = (flow::INIT_TALK, flow::INIT_TALK_GOSSIP_STONE);
 pub struct Hint {
     pub place: Place,
     pub item: String,
+    /// The hinted spot, when it's in this seed.
+    pub hash: Option<u64>,
 }
 
 /// Where a hinted item is.
@@ -59,8 +61,50 @@ pub fn choose(spots: &[Spot], wanted: &BTreeSet<&str>, seed: u64) -> Vec<Hint> {
     let hint = |s: &&Spot| Hint {
         place: Place::Area(s.area.clone()),
         item: s.item.clone(),
+        hash: Some(s.hash),
     };
     found.iter().map(hint).collect()
+}
+
+/// Every stone's name, sorted: the order [`language`] hands hints out in.
+pub fn names(romfs: &Romfs) -> Result<Vec<String>> {
+    let rels = text::archives(romfs)?;
+    let rel = rels.first().context("no message archives")?;
+    let data = romfs.read(rel)?;
+    let sarc = Sarc::new(&data).with_context(|| format!("reading {rel}"))?;
+    let path = format!("{FILE}.msbt");
+    let file = (sarc.get_data(&path)).with_context(|| format!("{rel} has no {path}"))?;
+    Ok(stones(&messages(file)?)
+        .into_iter()
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Each of the stones `names` with the hint it reads, as [`language`]
+/// hands them out: in turn, repeating when there are fewer. `area` and
+/// `item` name an area and an item.
+pub fn on_stones(
+    names: &[String],
+    hints: &[Hint],
+    area: impl Fn(&str) -> String,
+    item: impl Fn(&str) -> String,
+) -> Vec<StoneHint> {
+    (names.iter().zip(hints.iter().cycle()))
+        .map(|(name, hint)| {
+            let (id, area_name) = match &hint.place {
+                Place::Area(a) => (a.clone(), area(a)),
+                Place::Words(words) => (words.clone(), words.clone()),
+            };
+            StoneHint {
+                name: name.clone(),
+                area: id,
+                area_name,
+                item: hint.item.clone(),
+                item_name: item(&hint.item),
+                hash: hint.hash,
+            }
+        })
+        .collect()
 }
 
 /// Reading a stone shows its line and nothing else: no Mask of Truth, no
@@ -213,6 +257,7 @@ mod tests {
         let hint = |place| Hint {
             place,
             item: item::HAMMER.to_string(),
+            hash: None,
         };
         let hints = [
             hint(Place::Area(flag::KOKIRI_FOREST.to_string())),
@@ -269,6 +314,7 @@ mod tests {
         let hints = [Hint {
             place: Place::Words(place.clone()),
             item: item::HAMMER.to_string(),
+            hash: None,
         }];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
         let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
@@ -288,6 +334,54 @@ mod tests {
     }
 
     #[test]
+    fn each_stone_names_its_hint_in_turn_and_repeats() {
+        let names: Vec<String> = (1..=5).map(|i| format!("FakeStone_{i}")).collect();
+        let hint = |place, item: &str, hash| Hint {
+            place,
+            item: item.into(),
+            hash,
+        };
+        let hints = [
+            hint(Place::Area("FakeField".into()), "Item_FakeHook", Some(7)),
+            hint(
+                Place::Words("Fake Pot 3 (Zelda)".into()),
+                "Item_FakeBow",
+                None,
+            ),
+        ];
+        let named = |s: &str| format!("named {s}");
+        let stones = on_stones(&names, &hints, named, named);
+        let got: Vec<_> = (stones.iter())
+            .map(|s| {
+                (
+                    s.name.as_str(),
+                    s.area_name.as_str(),
+                    s.item_name.as_str(),
+                    s.hash,
+                )
+            })
+            .collect();
+        let field = ("named FakeField", "named Item_FakeHook", Some(7));
+        let pot = ("Fake Pot 3 (Zelda)", "named Item_FakeBow", None);
+        let want: Vec<_> = (names.iter().zip([field, pot].iter().cycle()))
+            .map(|(n, w)| (n.as_str(), w.0, w.1, w.2))
+            .collect();
+        assert_eq!(got, want);
+        assert_eq!(stones[0].area, "FakeField");
+        assert_eq!(stones[2].item, "Item_FakeHook");
+        assert!(on_stones(&names, &[], named, named).is_empty(), "hints off");
+    }
+
+    #[test]
+    fn the_dump_names_every_stone() {
+        let Some(romfs) = dev_dump() else { return };
+        let names = names(&romfs).unwrap();
+        assert_eq!(names.len(), STONES);
+        assert!(names.is_sorted());
+        assert!(names.iter().all(|n| n.starts_with(STONE)), "{names:?}");
+    }
+
+    #[test]
     fn hints_name_wanted_items_only_and_follow_the_seed() {
         needs_names!();
         let spot = |hash: u64, item: &str| Spot {
@@ -303,6 +397,7 @@ mod tests {
         let hints = choose(&spots, &wanted, 7);
         assert_eq!(hints.len(), 30);
         assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
+        assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
         assert_eq!(hints, choose(&spots, &wanted, 7));
         assert_ne!(hints, choose(&spots, &wanted, 8));
     }

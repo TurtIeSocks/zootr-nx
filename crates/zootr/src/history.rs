@@ -8,7 +8,7 @@ mod view;
 pub use marks::Mark;
 pub use view::{Summary, View, view};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use crate::config::{Config, Target};
@@ -118,6 +118,9 @@ pub struct Entry {
     /// seconds. Spots checked before tracking have none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub ticks: BTreeMap<u64, u32>,
+    /// The gossip stones the player has read, by name.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub read: BTreeSet<String>,
     /// The player keeps it: trimming and Clear pass it by.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub starred: bool,
@@ -307,6 +310,7 @@ impl History {
             marks: BTreeMap::new(),
             picks: BTreeMap::new(),
             ticks: BTreeMap::new(),
+            read: BTreeSet::new(),
             starred: false,
         });
         self.unsaved.insert(id, report);
@@ -528,6 +532,7 @@ pub(crate) mod tests {
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],
+            stones: vec![],
             spots: vec![Spot {
                 hash: 1,
                 area: "Area".into(),
