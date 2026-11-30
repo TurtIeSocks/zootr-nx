@@ -247,14 +247,33 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
 fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Door>> {
     // Where an exit lands: the map of its pair, which stands beside its
     // arrival, and that arrival when the two maps have other ways too.
-    let leads = |e: &Exit| match e.pair.map(|p| table.exit(p)) {
-        Some(pair) if e.id.contains('@') => format!(
+    let leads_as = |e: &Exit, era: Era| match e.pair.map(|p| table.exit(p).door(era)) {
+        Some((from, name)) if e.id.contains('@') => format!(
             "{} ({})",
-            names.area(&pair.from),
-            crate::logic::regions::spelled(&pair.name)
+            names.area(from),
+            crate::logic::regions::spelled(name)
         ),
-        Some(pair) => names.area(&pair.from),
+        Some((from, _)) => names.area(from),
         None => names.area(e.leads_to().unwrap_or_default()),
+    };
+    let leads = |e: &Exit| leads_as(e, Era::Child);
+    // Where a target lands each era, through its own copy or the
+    // counterpart it borrows from: the era that lands elsewhere goes in
+    // brackets, `Gerudo Fortress (child: Gerudo Valley)`.
+    let lands = |t: &Exit| -> Result<String> {
+        let [child, adult] = Era::BOTH.map(|era| match t.lent(era) {
+            Some(by) => table.index(by).map(|by| leads_as(table.exit(by), era)),
+            None => Some(leads_as(t, era)),
+        });
+        let (child, adult) = (
+            child.context("a lender not in the table")?,
+            adult.context("a lender not in the table")?,
+        );
+        Ok(match (child == adult, t.lent(Era::Child).is_some()) {
+            (true, _) => child,
+            (false, true) => format!("{adult} (child: {child})"),
+            (false, false) => format!("{child} (adult: {adult})"),
+        })
     };
     // A dungeon's front door goes by its dungeon, as an exit and as a
     // target. Any other exit goes by its id, and as a target by where it
@@ -275,7 +294,7 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
             Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
             _ => (
                 target.id.clone(),
-                format!("{} from {}", leads(target), names.area(&target.from)),
+                format!("{} from {}", lands(target)?, names.area(&target.from)),
             ),
         };
         Ok(Door {
