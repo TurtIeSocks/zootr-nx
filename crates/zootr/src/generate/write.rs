@@ -589,6 +589,7 @@ impl<'a> Parts<'a> {
             starter_bags::wallet_game_data(root)?;
         }
         crate::power_bracelet::game_data(root)?;
+        crate::rescue::game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
