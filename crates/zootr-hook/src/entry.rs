@@ -59,13 +59,16 @@ pub const LIFT_GRADE: u32 = 132;
 /// The can-lift checks' reads of the target's grade, which a bag bomb
 /// passes without the bracelet.
 pub const LIFT_TARGET: u32 = 136;
+/// The equip request's read of whether Link has the Goron Bracelet, which
+/// the Power Bracelet passes too.
+pub const BRACELET_WORN: u32 = 140;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 35] = [
+    const ENTRIES: [(&str, u32); 36] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -101,6 +104,7 @@ mod tests {
         ("zr_first", ZR_FIRST),
         ("lift_grade_entry", LIFT_GRADE),
         ("lift_target", LIFT_TARGET),
+        ("bracelet_worn", BRACELET_WORN),
     ];
 
     #[test]

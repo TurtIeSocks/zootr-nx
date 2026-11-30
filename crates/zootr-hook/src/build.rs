@@ -162,6 +162,9 @@ pub struct Funcs {
     /// A liftable's grade (a pointer to its liftable component), which the
     /// can-lift checks compare with Link's.
     pub lift_target: u32,
+    /// Reads a struct's Bool member (the GameData manager, where the answer
+    /// goes, the struct, the member's hash).
+    pub member_bool: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -222,6 +225,9 @@ pub struct Calls {
     /// The two can-lift checks' calls to the target grade read.
     pub lift_target1: u32,
     pub lift_target2: u32,
+    /// The equip request's read of `IsGet`'s child Goron Bracelet member,
+    /// before it puts the bracelet on a child's wrist.
+    pub bracelet_worn: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -490,6 +496,7 @@ pub const V131072: Build = Build {
         fish_size: 0x2d0_af00,
         zr_set: 0x121_1c00,
         lift_target: 0x2d0_c640,
+        member_bool: 0x17_9f70,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -519,6 +526,7 @@ pub const V131072: Build = Build {
         zr_first2: 0x111_227c,
         lift_target1: 0x2e5_1988,
         lift_target2: 0x2e5_0694,
+        bracelet_worn: 0x2df_6f3c,
     },
     branches: Branches {
         gate: 0x17d_59bc,

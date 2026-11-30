@@ -9,6 +9,7 @@ use crate::{
 };
 
 mod arrows;
+mod bracelet;
 mod bunny;
 mod chests;
 mod cursor;
@@ -169,6 +170,7 @@ global_asm!(
     "b zr_first",
     "b lift_grade_entry",
     "b lift_target",
+    "b bracelet_worn",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -624,6 +626,9 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> C
         let main = main();
         let create = main + OFFSETS.funcs.make_actor as usize;
         let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
+        if let Some(name) = bracelet::worn(main, worn) {
+            return Created { name, create };
+        }
         let renamed = table().and_then(|(_, table)| {
             let at = crate::child_armor(worn, table.flags)?;
             let link = *((params + PARAMS_OWNER) as *const usize);
@@ -893,66 +898,6 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
             && dev::single(main, table.offsets.gamedata)
                 .and_then(|gd| refill::entry(gd, STRING64, slot))
                 .is_some_and(|bag| *(bag as *const u8) == 0)
-    }
-}
-
-/// The Power Bracelet's pouch name. The strength line's higher levels
-/// raise the game's grade above `None` themselves.
-const POWER_BRACELET: &[u8] = b"Item_Rando_PowerBracelet\0";
-
-/// Called with Link's lift grade as the game works it out (`None` 0 to
-/// `High` 3), and the lifter: the grade he lifts with. In a seed with
-/// [`crate::SHUFFLED_LIFT`], a grade of `None` without the Power Bracelet
-/// is -1, below every liftable, so he lifts nothing: the game plays its
-/// own failed lift. Otherwise the game's own answer.
-///
-/// # Safety
-/// Only the game calls this, from the hooked getter's entry.
-#[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
-unsafe extern "C" fn lift_grade(grade: i32, _lifter: usize) -> i32 {
-    let Some((main, table)) = table() else {
-        return grade;
-    };
-    if grade != 0 || table.flags & crate::SHUFFLED_LIFT == 0 {
-        return grade;
-    }
-    match unsafe { owned(main, table.offsets) } {
-        Some(owns) if !owns(POWER_BRACELET) => -1,
-        _ => grade,
-    }
-}
-
-/// A bag bomb's name: the bomb Link draws from his bag, which Ship lets
-/// him lift without the Power Bracelet.
-const BAG_BOMB: u32 = 0x5ef3_1893;
-
-/// The target grade read: a pointer to the liftable's component, its
-/// grade.
-type Grade = unsafe extern "C" fn(*const usize) -> i32;
-
-/// Called in place of the can-lift checks' read of the target's grade
-/// (both checks, each comparing it with Link's), with its argument. In a
-/// seed with [`crate::SHUFFLED_LIFT`] a bag bomb answers -1, the grade
-/// [`lift_grade`] gives Link without the bracelet, so he lifts it as Ship
-/// lets him. A bomb flower keeps its grade and still asks the Goron
-/// Bracelet. Every other target answers the game's own grade.
-///
-/// # Safety
-/// Only the game calls this, from the rewritten call sites, with
-/// `component` pointing at the target's liftable component.
-#[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
-unsafe extern "C" fn lift_target(component: *const usize) -> i32 {
-    unsafe {
-        let grade: Grade = func(main(), crate::OFFSETS.funcs.lift_target);
-        let grade = grade(component);
-        let shuffled = table().is_some_and(|(_, t)| t.flags & crate::SHUFFLED_LIFT != 0);
-        let bomb = at(*component, OWNER)
-            .and_then(|actor| at(actor, ACTOR_NAME))
-            .and_then(|p| name(p as *const u8))
-            .is_some_and(|n| fnv(n) == BAG_BOMB);
-        if shuffled && bomb { -1 } else { grade }
     }
 }
 

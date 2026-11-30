@@ -147,6 +147,7 @@ rows! {
         fish_size: Code,
         zr_set: Code,
         lift_target: Code,
+        member_bool: Code,
     }
     calls: Calls {
         content1: Code,
@@ -176,6 +177,7 @@ rows! {
         zr_first2: Code,
         lift_target1: Code,
         lift_target2: Code,
+        bracelet_worn: Code,
     }
     branches: Branches {
         gate: Code,

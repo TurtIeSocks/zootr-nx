@@ -61,6 +61,7 @@ pub const V65536: Build = Build {
         fish_size: 0x2cb_72d0,
         zr_set: 0xa0_1f40,
         lift_target: 0x2cb_8980,
+        member_bool: 0x59_a6c0,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -90,6 +91,7 @@ pub const V65536: Build = Build {
         zr_first2: 0x113_c5c0,
         lift_target1: 0x2df_d0d8,
         lift_target2: 0x2df_bde4,
+        bracelet_worn: 0x2da_29ac,
     },
     branches: Branches {
         gate: 0x178_fcbc,

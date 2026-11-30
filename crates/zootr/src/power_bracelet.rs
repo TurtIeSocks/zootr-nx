@@ -7,7 +7,7 @@
 //! has it.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, murmur3, redraw, top_level};
+use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, top_level};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
@@ -15,7 +15,7 @@ use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, actor, field, hash, item};
 use crate::standins::{
-    COMPONENTS, PLAIN_DEAL, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
+    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
 };
 use crate::text::{CopyLine, Says};
 
@@ -87,8 +87,10 @@ pub fn name_label(item: &str) -> Option<String> {
 }
 
 /// The copy's files: the Goron Bracelet's, as [`copied`] makes them,
-/// with no GameParameterTable (its lift grade) and a pouch content with
-/// the plain deal and no guide.
+/// with no GameParameterTable (its lift grade) and a pouch content with no
+/// guide. It keeps the Goron Bracelet's deal (`GoronGauntlet`), which
+/// puts it on a child's wrist when he gets it. The deal raises no grade:
+/// that's the table's.
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
     let mut files = copied(template, NAME, model)?;
     let (_, actor, _) = files.first_mut().context("no actor")?;
@@ -103,12 +105,6 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
         .find(|(at, ..)| *at == pouch_at)
         .context("no pouch content")?;
     let mut map = pouch.root.as_map()?.clone();
-    let plain = murmur3(PLAIN_DEAL.as_bytes());
-    let deal = match map.get(field::SPECIAL_DEAL.get()) {
-        Some(Byml::I32(_)) => Byml::I32(plain as i32),
-        _ => Byml::U32(plain),
-    };
-    map.insert(field::SPECIAL_DEAL.get().into(), deal);
     map.insert(field::IS_OPEN_ACTION_GUIDE.get().into(), Byml::Bool(false));
     map.remove(field::ACTION_GUIDE_TYPE.get());
     *pouch = doc(map, pouch);
@@ -135,7 +131,7 @@ pub fn copied_from(hash: u32) -> Option<u32> {
     gamedata::is_get_copied_from(hash, NAME, WORN.get())
 }
 
-/// Its rows: the Goron Bracelet's with the plain deal and no lift grade.
+/// Its rows: the Goron Bracelet's, deal and all, with no lift grade.
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
@@ -150,7 +146,6 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
         for f in GRADE_FIELDS {
             row.remove(f.get());
         }
-        row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
         true
     })?;
     ensure!(rows == 1, "{rows} Power Bracelet rows");
@@ -208,8 +203,8 @@ mod tests {
         assert_eq!(model().len(), LIKE.get().len());
     }
 
-    /// No lift grade rides on the copy: no GameParameterTable, the plain
-    /// deal, no guide.
+    /// No lift grade rides on the copy: no GameParameterTable, no guide.
+    /// It keeps the Goron Bracelet's deal, which dresses a child in it.
     #[test]
     fn the_pack_lifts_nothing_by_itself() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -220,14 +215,25 @@ mod tests {
         assert!(path_of(&pack, TABLE).is_err());
         let pouch = pack.resolve(&path_of(&pack, POUCH).unwrap());
         let pouch = pouch.unwrap().unwrap();
-        let deal = pouch.get(field::SPECIAL_DEAL.get()).unwrap();
-        let plain = murmur3(PLAIN_DEAL.as_bytes());
-        assert!(matches!(deal, Byml::U32(d) if *d == plain) || *deal == Byml::I32(plain as i32));
+        let goron = ActorPack::load(&romfs, LIKE).unwrap();
+        let goron = goron.resolve(&path_of(&goron, POUCH).unwrap());
+        let goron = goron.unwrap().unwrap();
+        let deal = field::SPECIAL_DEAL.get();
+        assert_eq!(pouch.get(deal), goron.get(deal));
         assert_eq!(
             pouch.get(field::IS_OPEN_ACTION_GUIDE.get()),
             Some(&Byml::Bool(false))
         );
         assert!(romfs.read(ICON).is_ok());
+    }
+
+    /// The hook knows the bracelet a child wears for the Goron Bracelet by
+    /// its hash.
+    #[test]
+    fn the_hook_knows_the_goron_bracelet_worn() {
+        needs_names!();
+        let worn = WORN.get().as_bytes();
+        assert_eq!(zootr_hook::fnv(worn), zootr_hook::GORON_WORN);
     }
 
     #[test]
