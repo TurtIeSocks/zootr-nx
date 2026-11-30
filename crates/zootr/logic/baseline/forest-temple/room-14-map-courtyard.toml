@@ -66,13 +66,6 @@ needs = "always"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
 
-[[link]]
-to = "d"
-needs = "longshot"
-via = "longshot"
-why = "confirmed: the balcony's Hookshot target is the only way up from the courtyard ground: 12.4 m from it, past the Hookshot and within the Longshot"
-guess = true
-
 [[check]]
 hash = 2014780391754316762
 name = "Map Courtyard Gold Skulltula"
