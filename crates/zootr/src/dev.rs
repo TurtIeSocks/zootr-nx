@@ -53,6 +53,8 @@ const LINK_YAW: u32 = 0x1ea93bd8;
 const BOOTS_ON: &str = "#a6719419";
 /// How long Link has to pick a request up.
 const WAIT: Duration = Duration::from_secs(3);
+/// How long a played event has to start before it's reported as not.
+const PLAY_WAIT: Duration = Duration::from_secs(3);
 /// An age swap in place takes about 2 s, 20 at worst (made, given up,
 /// made again).
 const SWAP_WAIT: Duration = Duration::from_secs(25);
@@ -326,6 +328,21 @@ impl<M: Memory> Dev<M> {
     /// Where `main` keeps the pointer to the event manager's slot.
     fn events_slot(&self) -> u64 {
         self.main + u64::from(patch::OFFSETS.got.events)
+    }
+
+    /// Play `event` with Link as its starter, and say whether it started.
+    /// The hook takes any request, but the game may not start the event
+    /// (Bongo Bongo's appear, 2026-11-30): that read as "sent" alone.
+    pub fn play(&self, event: &str) -> Result<bool> {
+        self.ask(&Request::Play(event.to_owned()))?;
+        let start = Instant::now();
+        while start.elapsed() < PLAY_WAIT {
+            if self.event()? {
+                return Ok(true);
+            }
+            std::thread::sleep(TICK);
+        }
+        Ok(false)
     }
 
     /// An event plays, or the event manager isn't up yet.

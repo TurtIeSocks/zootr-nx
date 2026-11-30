@@ -15,7 +15,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, BymlMap, Romfs};
 use serde::Serialize;
 
-use super::{Dev, Request};
+use super::Dev;
 use crate::enemies::ENEMY;
 use crate::known::{Name, field, flow};
 use crate::live::Memory;
@@ -261,7 +261,8 @@ impl<M: Memory> Dev<M> {
     }
 
     /// A boss's Life at 0, then its `event` unless its own death starts it
-    /// within [`GRACE`].
+    /// within [`GRACE`]. An event the game won't start leaves it
+    /// [`Fate::NeverWoke`], its Life put back.
     fn fell(&self, a: &Actor, life: &Life, event: &str) -> Result<Fate> {
         self.game.write(life.left_at(), &0_i32.to_le_bytes())?;
         let start = Instant::now();
@@ -271,8 +272,10 @@ impl<M: Memory> Dev<M> {
                 return Ok(Fate::Died);
             }
         }
-        self.ask(&Request::Play(event.to_owned()))?;
-        Ok(Fate::Felled)
+        match self.play(event)? {
+            true => Ok(Fate::Felled),
+            false => Ok(Fate::NeverWoke),
+        }
     }
 
     /// `beat` without the Life put back: `life` follows each reset.
