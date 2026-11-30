@@ -29,7 +29,7 @@ mod slay;
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
 pub use setup::{Applied, Goal, Value, value};
-use setup::{Grant, grants, plan_give};
+use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{Fate, Foe, Lines, Slain, Target};
 
@@ -524,8 +524,29 @@ impl<M: Memory> Dev<M> {
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
     /// grant once, then the count written over its stock.
+    /// A dungeon key given in its dungeon is also counted there, as a
+    /// chest's would be ([`setup::key_counter`]).
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
-        self.grant(plan_give(gd, actor, count)?, false).map(drop)
+        let jobs = plan_give(gd, actor, count)?;
+        let counter = key_counter(&self.state()?.map, actor);
+        let before = match &counter {
+            Some(KeyCounter::Small(name)) => self.int(name)?,
+            _ => 0,
+        };
+        self.grant(jobs, false)?;
+        let (name, value) = match counter {
+            None => return Ok(()),
+            Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),
+            // Only what the grant didn't count already.
+            Some(KeyCounter::Small(name)) if self.int(&name)? >= before + count => return Ok(()),
+            Some(KeyCounter::Small(name)) => (name, (before + count).to_string()),
+        };
+        live::set(&self.game, self.global, live::hash(&name)?, &value)
+    }
+
+    /// The Int named `name`.
+    fn int(&self, name: &str) -> Result<i32> {
+        Ok(i32::from_le_bytes(self.value(name)?[..4].try_into()?))
     }
 
     /// One of an item a seed deals, as a chest gives it: a progressive
