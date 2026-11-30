@@ -64,7 +64,7 @@ guess = true
 to = 13
 needs = "always"
 via = "walk"
-why = "walk, 35 edges"
+why = "walk, 25 edges"
 
 [[link]]
 to = 13
@@ -98,6 +98,12 @@ needs = "hover-boots"
 via = "hover"
 why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
+[[link]]
+to = "13b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+
 [[check]]
 hash = 7524527082521156886
 name = "Dodongo's Cavern Upper Deku Shield Chest"
@@ -119,5 +125,5 @@ why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall 
 [[flag]]
 hash = 0x16cb45c3
 name = "Dodongo Cavern Opened Dodongo Mouth"
-needs = "explosives"
+needs = "explosives and (slingshot or bow or longshot or hover-boots)"
 why = "confirmed: a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
