@@ -14,7 +14,7 @@ pub(crate) use seed::DOOR_TRIES;
 mod write;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use extras::{Drafts, Extras};
 #[cfg(test)]

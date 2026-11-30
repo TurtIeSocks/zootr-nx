@@ -6,6 +6,7 @@
 //! Every seed writes the same copies, and only chests whose contents have
 //! a look name one.
 
+mod cache;
 mod files;
 
 pub use files::FILES;
@@ -28,7 +29,7 @@ use crate::marks::{lettered, texture_file};
 use crate::medallions::{Color, model_file};
 use crate::rsdb::Tags;
 use crate::settings::NewGame;
-use crate::standins::{Tables, write_clone};
+use crate::standins::{Added, Tables};
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,39 +292,63 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<usize> {
 }
 
 /// Writes every look's model, its painted albedo, and each host's copy for
-/// it with the host's rows and tags.
+/// it with the host's rows and tags. The files are painted once per dump
+/// and build ([`cache`]).
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     tags: &mut Tags,
 ) -> Result<()> {
-    let emblems = Emblems::load(romfs)?;
-    for model in &MODELS {
-        let like = model_file(PROJECT, model.fmdb);
-        let data = romfs.read(&like)?;
-        let albedo = romfs.read(&texture_file(model.albedo))?;
-        let metal = top_level(&romfs.read(&texture_file(model.metal))?)?;
-        for look in Look::all() {
-            write_albedo(builder, &albedo, model, &metal, &emblems, look)?;
-            let file = model_file(&copy(PROJECT, look)?, &copy(model.fmdb, look)?);
-            builder.add(&file, &copy_model(&data, model, look)?, &like)?;
-        }
+    for added in cache::painted(romfs)?.iter() {
+        added.write(builder)?;
     }
     for (host, model) in HOSTS {
-        let template = ActorPack::load(romfs, host)?;
         for look in Look::all() {
-            let name = copy(host, look)?;
-            let project = copy(PROJECT, look)?;
-            let fmdb = copy(MODELS[model].fmdb, look)?;
-            let [actor, (at, info, like)] = pointed_at(&template, &name, &project, &fmdb)?;
-            write_clone(builder, &template, &name, [actor, (at, still(info)?, like)])?;
+            let [name, project, fmdb] = host_copy(host, model, look)?;
             tables.copy(&name, host)?;
             tables.point_at(&name, &project, &fmdb)?;
             tags.copy(&name, host)?;
         }
     }
     Ok(())
+}
+
+/// Every file [`write`] adds, in its order: each look's painted albedo and
+/// model, then each host's copy. It reads the dump alone, never the seed.
+fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
+    let emblems = Emblems::load(romfs)?;
+    let mut files = Vec::new();
+    for model in &MODELS {
+        let like = model_file(PROJECT, model.fmdb);
+        let data = romfs.read(&like)?;
+        let albedo = romfs.read(&texture_file(model.albedo))?;
+        let metal = top_level(&romfs.read(&texture_file(model.metal))?)?;
+        for look in Look::all() {
+            files.push(painted_albedo(&albedo, model, &metal, &emblems, look)?);
+            let file = model_file(&copy(PROJECT, look)?, &copy(model.fmdb, look)?);
+            files.push(Added::file(file, &like, copy_model(&data, model, look)?));
+        }
+    }
+    for (host, model) in HOSTS {
+        let template = ActorPack::load(romfs, host)?;
+        for look in Look::all() {
+            let [name, project, fmdb] = host_copy(host, model, look)?;
+            let [actor, (at, info, like)] = pointed_at(&template, &name, &project, &fmdb)?;
+            let inside = [actor, (at, still(info)?, like)];
+            files.push(Added::clone_of(&template, &name, inside)?);
+        }
+    }
+    Ok(files)
+}
+
+/// `host`'s copy for `look`: its name, its model's project and its fmdb.
+fn host_copy(host: &str, model: usize, look: Look) -> Result<[String; 3]> {
+    Ok([
+        copy(host, look)?,
+        copy(PROJECT, look)?,
+        copy(MODELS[model].fmdb, look)?,
+    ])
 }
 
 /// ModelInfo `info` without its color animation, which would swap the
@@ -335,15 +360,14 @@ fn still(mut info: BymlDoc) -> Result<BymlDoc> {
 }
 
 /// `data`, albedo `albedo`'s file, painted for `look` where `metal` says,
-/// written under its copy's name.
-fn write_albedo(
-    builder: &mut ModBuilder,
+/// under its copy's name.
+fn painted_albedo(
     data: &[u8],
     model: &Model,
     metal: &Texture,
     emblems: &Emblems,
     look: Look,
-) -> Result<()> {
+) -> Result<Added> {
     let albedo = model.albedo;
     let name = copy(albedo, look)?;
     let mut canvas = Canvas::new(top_level(data)?);
@@ -353,7 +377,11 @@ fn write_albedo(
         &canvas.texture.rgba,
         |x, y| !canvas.is_painted(x, y),
     )?;
-    builder.add(&texture_file(&name), &painted, &texture_file(albedo))
+    Ok(Added::file(
+        texture_file(&name),
+        &texture_file(albedo),
+        painted,
+    ))
 }
 
 /// `canvas`, `model`'s albedo, painted for `look`: its metal or its wood,
