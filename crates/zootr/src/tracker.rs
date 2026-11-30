@@ -19,6 +19,7 @@ use crate::gamedata::GameData;
 use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
+use crate::inventory::Glyph;
 use crate::live::Baseline;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
@@ -128,6 +129,36 @@ pub enum By {
     Hand,
 }
 
+/// What Link got at a spot, as the map draws it once it's checked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Got {
+    /// An item the Items grid draws, with its cell's art.
+    Item { icon: String, glyph: Glyph },
+    /// An ice trap.
+    Trap,
+    /// Another player's item.
+    Elsewhere,
+}
+
+impl Got {
+    /// None for what the grid has no art for.
+    fn of(item: &str) -> Option<Self> {
+        if crate::ice_traps::is_trap(item) {
+            return Some(Self::Trap);
+        }
+        if crate::foreign::is_foreign(item) {
+            return Some(Self::Elsewhere);
+        }
+        let (icon, glyph) = crate::inventory::art(item)?;
+        Some(Self::Item {
+            icon: icon.into(),
+            glyph,
+        })
+    }
+}
+
 /// One row of the Checks tab.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -154,6 +185,7 @@ pub struct Row {
     pub ticked: Option<u32>,
     /// The room's hint at it, until it's checked.
     pub hint: Option<RoomHint>,
+    pub got: Option<Got>,
 }
 
 impl Tracker {
@@ -368,6 +400,7 @@ impl Tracker {
                 hint: (!checked)
                     .then(|| self.hints.get(&spot.hash).cloned())
                     .flatten(),
+                got: Got::of(&spot.item),
             }
         };
         report.spots.iter().map(row).collect()
@@ -459,6 +492,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gifts;
+    use crate::known::{actor, item};
     use crate::settings::{BEANS_SHUFFLED, MASTER_SWORD, MERCHANTS, NPC_GIFTS, TRADE_CHAIN};
 
     /// Mido's House, front left to far right, and each chest's flag.
@@ -641,6 +675,39 @@ mod tests {
                 (false, false, None, None, Some(Mark::Skipped)),
                 (false, true, None, None, None)
             ]
+        );
+    }
+
+    #[test]
+    fn rows_say_what_link_got_checked_or_not() {
+        // Matching an actor to its cell needs the game's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let t = mido();
+        let trap = format!("{}001", crate::ice_traps::POOLED);
+        let items = [
+            item::HOOKSHOT.get(),
+            &trap,
+            &crate::foreign::actor(1),
+            actor::OBJ_RUPEE_GREEN.get(),
+        ];
+        let spots = (items.iter().enumerate())
+            .map(|(n, item)| Spot {
+                item: item.to_string(),
+                ..spot(n as u64 + 1)
+            })
+            .collect();
+        let (history, report) = one_entry(spots);
+        let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
+        let got: Vec<_> = rows.into_iter().map(|r| r.got).collect();
+        let hookshot = Got::Item {
+            icon: item::HOOKSHOT.to_string(),
+            glyph: Glyph::Hookshot,
+        };
+        assert_eq!(
+            got,
+            [Some(hookshot), Some(Got::Trap), Some(Got::Elsewhere), None]
         );
     }
 

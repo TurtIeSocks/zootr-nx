@@ -28,5 +28,6 @@ export const row = (
   by: null,
   ticked: null,
   hint: null,
+  got: null,
   ...patch,
 });

@@ -1,5 +1,6 @@
+import { Globe, Snowflake } from "lucide-react";
 import { useState } from "react";
-import type { CheckStatus, Row, Stone } from "@/bindings";
+import type { CheckStatus, Glyph, Got, Row, Stone } from "@/bindings";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { stoneKey, stoneText } from "@/checks/stones";
@@ -8,11 +9,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { fallbackIcon } from "@/items/fallback-icons";
+import { iconUrl } from "@/items/icons";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
+import { useItems } from "@/stores/items";
+import { useUi } from "@/stores/ui";
 
 /** The order a pie's slices go round, from the top. */
 const ORDER: CheckStatus[] = [
@@ -38,7 +43,8 @@ interface CheckPinProps {
 /** How wide a pin's icon is, against its disc's radius. */
 const ICON = 1.35;
 
-/** One check: its kind's icon on a disc in its status's colour. */
+/** One check: its kind's icon on a disc in its status's colour, or once
+ * done what Link found there. */
 export function CheckPin({
   row,
   x,
@@ -51,12 +57,15 @@ export function CheckPin({
   const status = statusOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
+  const [showFound] = useUi.usePath("mapFound");
+  const got = status === "done" && showFound ? row.got : null;
+  const found = got ? `, found ${row.spot.item_name}` : "";
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${statusLabel(status) ?? "unknown"}`}
+      aria-label={`${nameOf(row)}, ${statusLabel(status) ?? "unknown"}${found}`}
       data-pin={row.spot.hash}
       className={cn("cursor-pointer", statusClass(status))}
       onClick={() => onPick(row)}
@@ -87,12 +96,96 @@ export function CheckPin({
         stroke="var(--color-surface)"
         strokeWidth={r * 0.3}
       />
-      {kind && (
-        <g color="white">
-          <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
-        </g>
+      {got ? (
+        <Found got={got} x={x} z={z} size={size} />
+      ) : (
+        kind && (
+          <g color="white">
+            <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
+          </g>
+        )
       )}
     </g>
+  );
+}
+
+/** Props for {@link Found}. */
+interface FoundProps {
+  got: Got;
+  x: number;
+  z: number;
+  /** The disc's radius. */
+  size: number;
+}
+
+/** What Link found, on a disc of radius `size` at `(x, z)`. */
+function Found({ got, x, z, size }: FoundProps) {
+  const icon = size * ICON;
+  const mark = { x: x - icon / 2, y: z - icon / 2, size: icon };
+  if (got.kind === "trap") {
+    return (
+      <Snowflake {...mark} color="white" aria-hidden pointerEvents="none" />
+    );
+  }
+  if (got.kind === "elsewhere") {
+    return (
+      <Globe
+        {...mark}
+        className="text-ap-ink"
+        aria-hidden
+        pointerEvents="none"
+      />
+    );
+  }
+  return (
+    <FoundItem
+      key={got.icon}
+      icon={got.icon}
+      glyph={got.glyph}
+      x={x}
+      z={z}
+      size={size}
+    />
+  );
+}
+
+/** Props for {@link FoundItem}. */
+interface FoundItemProps extends Omit<FoundProps, "got"> {
+  icon: string;
+  glyph: Glyph;
+}
+
+/** An item's art in plain SVG, since WebKit misdraws a `foreignObject`
+ * once the map's zoom scales it: the dump's icon filling the disc, else
+ * the Items tab's own glyph. */
+function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
+  const game = useItems((s) => s.art === "game");
+  const [broken, setBroken] = useState(false);
+  if (game && !broken) {
+    return (
+      <image
+        href={iconUrl(icon)}
+        x={x - size}
+        y={z - size}
+        width={size * 2}
+        height={size * 2}
+        aria-hidden
+        pointerEvents="none"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  const Icon = fallbackIcon(glyph);
+  const s = size * ICON;
+  return (
+    <Icon
+      x={x - s / 2}
+      y={z - s / 2}
+      size={s}
+      color="white"
+      aria-hidden
+      pointerEvents="none"
+    />
   );
 }
 

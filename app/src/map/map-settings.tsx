@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -31,10 +32,11 @@ interface MapSettingsProps {
 }
 
 /** The map's settings, a click away over its corner: which checks it
- * pins, how much of it shows, the colour of Link's arrow, and what each
- * pin's icon means. */
+ * pins, how much of it shows, the colour of Link's arrow, what each
+ * pin's icon means, and whether a done pin shows what Link found. */
 export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
+  const [found, setFound] = useUi.usePath("mapFound");
   return (
     <Popover>
       <Tooltip>
@@ -106,6 +108,12 @@ export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
               </li>
             ))}
           </ul>
+          <div className="flex items-center gap-2">
+            <Switch id="map-found" checked={found} onCheckedChange={setFound} />
+            <Label htmlFor="map-found" className="text-xs">
+              Found items
+            </Label>
+          </div>
         </Setting>
       </PopoverContent>
     </Popover>
