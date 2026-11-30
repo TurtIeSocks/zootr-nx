@@ -543,6 +543,10 @@ pub(super) struct Shuffle {
     /// every check keeps its own item.
     #[arg(long)]
     vanilla: bool,
+    /// A folder of custom files in romfs layout (`model import` writes
+    /// one), written over the seed last.
+    #[arg(long, value_name = "DIR")]
+    overlay: Option<PathBuf>,
     /// Pin a dungeon door, as `DOOR=DUNGEON` by each one's dungeon, e.g.
     /// `deku-tree=fire-temple`: the Deku Tree's door leads into the Fire
     /// Temple. Needs dungeon entrances shuffled. The rest are rolled.
@@ -840,6 +844,7 @@ impl Shuffle {
             doors: self.door.clone(),
             release: self.release,
             vanilla: self.vanilla,
+            overlay: self.overlay.clone(),
             ..Default::default()
         }
     }

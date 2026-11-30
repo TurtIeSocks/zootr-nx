@@ -90,6 +90,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         colors,
         audio,
         vanilla,
+        overlay,
         ..
     } = extras;
     if *vanilla {
@@ -114,6 +115,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
     release
         .iter()
         .for_each(|r| flag("release", Some(r.name().into())));
+    (overlay.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }
 

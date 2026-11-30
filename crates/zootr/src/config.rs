@@ -80,6 +80,9 @@ pub struct Config {
     /// Audio drafts kept by name, to load into `audio`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub audio_sets: BTreeMap<String, crate::audio::Draft>,
+    /// A folder of custom files in romfs layout every seed gets, last.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overlay: Option<PathBuf>,
     /// The palettes Randomize all and Reset all leave alone.
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub color_locks: std::collections::BTreeSet<String>,
@@ -184,6 +187,7 @@ impl Config {
         };
         Extras {
             place: self.place.clone(),
+            overlay: self.overlay.clone(),
             ..test
         }
     }

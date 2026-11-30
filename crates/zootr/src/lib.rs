@@ -102,6 +102,7 @@ mod narrowing;
 pub mod nav;
 mod navi;
 pub mod notice;
+pub mod overlay;
 mod patch;
 mod per_dump;
 mod picked;
