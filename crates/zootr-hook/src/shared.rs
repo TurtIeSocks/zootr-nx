@@ -6,6 +6,7 @@ use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use crate::Mailbox;
+use crate::rescue::Watch;
 use crate::ui::Store;
 
 /// An age swap in place under way (`Ask::AgeHere`), one step a frame:
@@ -197,6 +198,8 @@ pub struct Shared {
     /// 1 from the equip request's `IsGet` read answering true for the Power
     /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
     pub bracelet_forced: AtomicU32,
+    /// The black screen rescue's watch.
+    pub rescue: Watch,
 }
 
 // SAFETY: the mailbox's plain fields are only read after `asked` is.

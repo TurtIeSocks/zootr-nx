@@ -19,6 +19,7 @@ mod freeze;
 mod look;
 mod menu;
 mod refill;
+mod rescue;
 mod rt;
 mod songbook;
 mod start;
@@ -723,8 +724,12 @@ extern "C" fn resident_made(manager: usize) {
 
 /// A map has started loading: its chests come next.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far3")]
 extern "C" fn map_loaded() {
-    hooked(|main, _| shared(main).with(List::clear))
+    hooked(|main, table| {
+        shared(main).with(List::clear);
+        unsafe { rescue::loaded(main, table.offsets) };
+    })
 }
 
 /// A holder slot's actor is about to be made by `node`.
@@ -918,8 +923,10 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far3")]
 unsafe extern "C" fn link_update(actor: usize) {
     hooked(|main, table| unsafe {
+        rescue::watch(main, &table, actor);
         if table.flags & DEV != 0 {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);

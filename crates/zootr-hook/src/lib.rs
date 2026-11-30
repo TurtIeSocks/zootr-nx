@@ -39,6 +39,7 @@ mod gear;
 pub mod keys;
 pub mod look;
 mod mailbox;
+pub mod rescue;
 mod shared;
 mod spots;
 pub mod starts;

@@ -26,7 +26,7 @@ type MoveTo = unsafe extern "C" fn(usize, *const f32);
 
 /// GameData name hashes.
 pub(super) const CHILD: u32 = 0xcea2_20d3;
-const LOADING: u32 = 0xef2b_60c2;
+pub(super) const LOADING: u32 = 0xef2b_60c2;
 /// Left set by an area whose exit a teleport skips, it hides the
 /// minimap.
 const NO_MINIMAP: u32 = 0x9a4d_d779;
@@ -36,7 +36,7 @@ const NO_MINIMAP: u32 = 0x9a4d_d779;
 const ADULT_MAP: u32 = 0xc1b2_9b0a;
 
 /// The event an entrance asks for to change maps.
-const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
+pub(super) const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
 /// The request block's size, with room to spare after it.
 const BLOCK: usize = 0x1b20 + 0x100;
 /// Argument kinds: a string pointer, a bool.
@@ -52,7 +52,7 @@ const ARG_VALUE: usize = 0x98;
 const STARTER: usize = 0x1950;
 const LINKS: [usize; 2] = [0x1968, 0x1950];
 /// The event manager's playing event.
-const PLAYING: usize = 0x68;
+pub(super) const PLAYING: usize = 0x68;
 /// The world's clock.
 const CLOCK: usize = 0x510;
 /// The steps from Link's components to his character controller.

@@ -119,6 +119,7 @@ pub mod progress;
 mod progressive;
 mod rails;
 pub mod recorder;
+pub mod rescue;
 mod return_start;
 mod rng;
 mod rsdb;

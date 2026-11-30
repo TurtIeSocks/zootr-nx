@@ -11,7 +11,7 @@ use super::{func, shared};
 use crate::starts::{find, fixed};
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_ASK, ARG_WARP, NAME, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -112,6 +112,26 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     ];
     let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
     Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
+}
+
+/// Request `event`, a map change in the map change flow, to `texts` (the
+/// map, the spot, the boot event), as a warp song lands with `warp`.
+///
+/// # Safety
+/// `actor` is Link, the offsets this build's.
+#[unsafe(link_section = ".far3")]
+pub(super) unsafe fn go(
+    main: usize,
+    o: &Offsets,
+    actor: usize,
+    event: &[u8],
+    texts: &[[u8; NAME]; 3],
+    warp: bool,
+) -> Outcome {
+    let [map, spot, boot, air] = map_change();
+    let args = [map, spot, boot, air, Arg::Bool(ARG_WARP, warp)];
+    let texts = [&texts[0], &texts[1], &texts[2]];
+    unsafe { request_event(main, o, actor, event, &texts, &args) }
 }
 
 /// `name` as a request's text: NUL padded, cut to fit.
