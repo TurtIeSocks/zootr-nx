@@ -533,6 +533,7 @@ pub(crate) mod tests {
             entrances: vec![],
             key_rings: vec![],
             stones: vec![],
+            return_to: vec![],
             spots: vec![Spot {
                 hash: 1,
                 area: "Area".into(),

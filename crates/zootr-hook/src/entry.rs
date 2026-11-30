@@ -62,13 +62,17 @@ pub const LIFT_TARGET: u32 = 136;
 /// The equip request's read of whether Link has the Goron Bracelet, which
 /// the Power Bracelet passes too.
 pub const BRACELET_WORN: u32 = 140;
+/// The pause overlay's guide strip set, which Return to Start adds to.
+pub const GUIDES_SET: u32 = 144;
+/// The System page's update, which marks it up for that frame.
+pub const SYSTEM_UPDATE: u32 = 148;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 36] = [
+    const ENTRIES: [(&str, u32); 38] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -105,6 +109,8 @@ mod tests {
         ("lift_grade_entry", LIFT_GRADE),
         ("lift_target", LIFT_TARGET),
         ("bracelet_worn", BRACELET_WORN),
+        ("guides_set_entry", GUIDES_SET),
+        ("system_update_entry", SYSTEM_UPDATE),
     ];
 
     #[test]

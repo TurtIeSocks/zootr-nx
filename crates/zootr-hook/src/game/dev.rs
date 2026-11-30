@@ -231,7 +231,8 @@ pub(super) unsafe fn playing(main: usize, o: &Offsets) -> Option<bool> {
 
 /// One argument of an event request: a name in `texts` (by index)
 /// or a bool.
-enum Arg {
+#[derive(Clone, Copy)]
+pub(super) enum Arg {
     Text(&'static [u8], usize),
     Bool(&'static [u8], bool),
 }
@@ -257,8 +258,9 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<usize, Outcome> {
 /// loads. Every dev event starts here, not only the teleport's map
 /// change. The game reads the block and its strings after the
 /// request returns, so both go in one allocation that's never
-/// freed.
-unsafe fn request_event(
+/// freed. Far: it runs only on a request, and the cave is full.
+#[unsafe(link_section = ".far2")]
+pub(super) unsafe fn request_event(
     main: usize,
     o: &Offsets,
     actor: usize,
@@ -319,6 +321,19 @@ unsafe fn request_event(
     }
 }
 
+/// A map change's arguments, as an entrance asks: the map, the spot and
+/// the boot event (texts 0 to 2), from the ground. Built in place: as a
+/// `const` its names' addresses would need relocating.
+#[inline(always)]
+pub(super) fn map_change() -> [Arg; 4] {
+    [
+        Arg::Text(b"NextBanc\0", 0),
+        Arg::Text(b"NextStartPos\0", 1),
+        Arg::Text(b"BootEventName\0", 2),
+        Arg::Bool(b"IsCheckAir\0", false),
+    ]
+}
+
 /// A teleport: the map change an entrance asks for, held back for
 /// [`GUARD`] seconds after the last.
 unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
@@ -328,13 +343,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Ou
         return Outcome::Soon;
     }
     let texts = [&mail.map, &mail.spot, unsafe { &*mail.arrive.get() }];
-    let args = [
-        Arg::Text(b"NextBanc\0", 0),
-        Arg::Text(b"NextStartPos\0", 1),
-        Arg::Text(b"BootEventName\0", 2),
-        Arg::Bool(b"IsCheckAir\0", false),
-    ];
-    let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &args) };
+    let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &map_change()) };
     if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {

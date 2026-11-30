@@ -10,6 +10,8 @@ use crate::look::Look;
 use crate::look::LookSpec;
 #[cfg(not(target_os = "none"))]
 use crate::spots::Spot;
+#[cfg(not(target_os = "none"))]
+use crate::starts::StartSpec;
 use crate::ui::{MAX_SLOTS, MultiSlot, Page};
 
 pub const MAGIC: &[u8; 4] = b"ZLTA";
@@ -58,6 +60,8 @@ pub struct Header {
     pub spots: u32,
     /// The size of the [`Look`] after the slots, 0 for none.
     pub look: u32,
+    /// The size of the starts after the look ([`crate::starts`]).
+    pub starts: u32,
 }
 
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -80,6 +84,11 @@ impl Header {
             m if m == *MAGIC => Found::Table,
             _ => Found::Broken,
         }
+    }
+
+    /// The size of everything after the header.
+    pub fn body(&self) -> usize {
+        (self.size + self.credits + self.slots + self.look + self.starts) as usize
     }
 
     /// A copy of the header at the start of `bytes`.
@@ -107,6 +116,8 @@ pub struct Table<'a> {
     /// How many [`Spot`]s the seed wrote to GameData.
     pub spots: u32,
     pub look: Option<Look<'a>>,
+    /// Return to Start's places, see [`crate::starts`].
+    pub starts: &'a [u8],
 }
 
 impl<'a> Table<'a> {
@@ -115,7 +126,8 @@ impl<'a> Table<'a> {
         let (lines, rest) = body.split_at_checked(header.size as usize)?;
         let (credits, rest) = rest.split_at_checked(header.credits as usize)?;
         let (slots, rest) = rest.split_at_checked(header.slots as usize)?;
-        let look = rest.get(..header.look as usize)?;
+        let (look, rest) = rest.split_at_checked(header.look as usize)?;
+        let starts = rest.get(..header.starts as usize)?;
         (header.magic == *MAGIC).then_some(Self {
             offsets: &crate::RUNTIME,
             flags: header.flags,
@@ -124,6 +136,7 @@ impl<'a> Table<'a> {
             slots: Slot::parse_all(slots),
             spots: header.spots,
             look: Look::parse(look),
+            starts,
         })
     }
 
@@ -409,9 +422,16 @@ pub fn after_grant<'a>(
     })
 }
 
+/// A name as the table writes one: its length, its bytes and a 0.
+#[cfg(not(target_os = "none"))]
+pub(crate) fn push_name(out: &mut Vec<u8>, name: &str) {
+    out.push(u8::try_from(name.len()).expect("a name is under 256 bytes"));
+    out.extend(name.bytes().chain([0]));
+}
+
 /// The table for `lines`, then the [`KEYED`] lines `keyed`, each lowest
 /// level first as (drop, pouch name), with the seed's `flags`, `credits`
-/// by name, the `slots` Link cycles and how many holders' `spots` the seed
+/// by name, Return to Start's `starts`, the `slots` Link cycles and how many holders' `spots` the seed
 /// writes to GameData.
 #[cfg(not(target_os = "none"))]
 #[allow(clippy::too_many_arguments)]
@@ -423,11 +443,8 @@ pub fn encode(
     slots: &[SlotSpec],
     spots: &[Spot],
     look: Option<&LookSpec>,
+    starts: &[StartSpec],
 ) -> Vec<u8> {
-    fn push_name(out: &mut Vec<u8>, name: &str) {
-        out.push(u8::try_from(name.len()).expect("a name is under 256 bytes"));
-        out.extend(name.bytes().chain([0]));
-    }
     let mut body = Vec::new();
     let marked = lines
         .iter()
@@ -468,7 +485,9 @@ pub fn encode(
     let slot = body.len() - size - credits;
     body.extend(look.map(LookSpec::bytes).unwrap_or_default());
     let look = body.len() - size - credits - slot;
-    let words = [size, credits, slot, spots.len(), look]
+    body.extend(crate::starts::bytes(starts));
+    let starts = body.len() - size - credits - slot - look;
+    let words = [size, credits, slot, spots.len(), look, starts]
         .map(|n| u32::try_from(n).expect("table under 4 GB"));
     let mut out = MAGIC.to_vec();
     for v in [flags].into_iter().chain(words) {
@@ -513,14 +532,35 @@ mod tests {
             &[SLOT, MASKS],
             SPOTS,
             Some(&look()),
+            STARTS,
         );
         let header = Header::read(&bytes);
-        assert_eq!(
-            (header.size + header.credits + header.slots + header.look) as usize,
-            bytes.len() - HEADER
-        );
+        assert_eq!(header.body(), bytes.len() - HEADER);
         assert_eq!(header.spots as usize, SPOTS.len());
         f(Table::parse(&header, &bytes[HEADER..]).unwrap())
+    }
+
+    const STARTS: &[StartSpec] = &[StartSpec {
+        from: crate::starts::From::Child,
+        to: Some(crate::starts::Arrival {
+            map: "FakeForest_Child",
+            spot: "FakeBed",
+            boot: "FakeWarp_Arrive",
+            ask: "FakeAsk",
+            warp: true,
+        }),
+    }];
+
+    #[test]
+    fn the_starts_come_last_and_whole() {
+        with_table(|t| {
+            let (_, to) = crate::starts::find(t.starts, b"FakeField_Child", true).unwrap();
+            assert_eq!(
+                (to.map, to.spot),
+                (&b"FakeForest_Child"[..], &b"FakeBed"[..])
+            );
+            assert!(t.look.is_some(), "the look before them is whole too");
+        })
     }
 
     fn give(owned: &[&str], name: &str) -> Option<String> {
@@ -642,7 +682,7 @@ mod tests {
 
     #[test]
     fn a_wrong_magic_is_no_table() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[]);
         bytes[0] = b'X';
         assert!(Table::parse(&Header::read(&bytes), &bytes[HEADER..]).is_none());
     }
@@ -662,7 +702,7 @@ mod tests {
     fn every_trap_freezes_without_an_entry_while_ice_traps_is_on() {
         let trap = format!("{}042", crate::traps::ITEM);
         let credit = |flags| {
-            let bytes = encode(flags, &[HOOK], &[], CREDITS, &[], &[], None);
+            let bytes = encode(flags, &[HOOK], &[], CREDITS, &[], &[], None, &[]);
             let header = Header::read(&bytes);
             let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
             (t.credit(trap.as_bytes()), t.credit(b"Key_01"))
@@ -679,7 +719,7 @@ mod tests {
 
     #[test]
     fn a_zero_magic_is_nothing_ours_a_table_and_any_other_broken() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[]);
         assert_eq!(Header::read(&bytes).found(), Found::Table);
         bytes[..4].copy_from_slice(&[0; 4]);
         assert_eq!(Header::read(&bytes).found(), Found::Nothing);
@@ -689,7 +729,7 @@ mod tests {
 
     #[test]
     fn a_table_cut_short_is_no_table() {
-        let bytes = encode(0, &[HOOK], &[], CREDITS, &[SLOT], SPOTS, None);
+        let bytes = encode(0, &[HOOK], &[], CREDITS, &[SLOT], SPOTS, None, &[]);
         let header = Header::read(&bytes);
         let cut = &bytes[HEADER..bytes.len() - 1];
         assert!(Table::parse(&header, cut).is_none());
@@ -758,7 +798,7 @@ mod tests {
 
     #[test]
     fn a_table_without_a_slot_has_none() {
-        let bytes = encode(0, &[HOOK], &[], CREDITS, &[], &[], None);
+        let bytes = encode(0, &[HOOK], &[], CREDITS, &[], &[], None, &[]);
         let header = Header::read(&bytes);
         assert!(
             Table::parse(&header, &bytes[HEADER..])

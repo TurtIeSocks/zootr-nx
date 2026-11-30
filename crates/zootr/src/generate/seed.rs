@@ -226,6 +226,7 @@ pub fn shuffle(
         entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
         stones,
+        return_to: crate::return_start::spoiler(),
     })
 }
 
