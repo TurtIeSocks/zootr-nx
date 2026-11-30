@@ -272,7 +272,7 @@ impl<'a> Dealer<'a, '_> {
     /// starts with less those. An added item Link owns never joins the
     /// pool, so it takes no junk rupee's slot.
     fn added(&self) -> (Vec<&'a str>, Vec<&'static str>) {
-        let mut added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
+        let added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
             .map(|i| self.level(i))
             .collect();
         starter_bags::less_owned(added, self.owned(), |i| self.level(i))
