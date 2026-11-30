@@ -273,6 +273,29 @@ mod tests {
         assert!(copied >= LOOK.kinds.len());
     }
 
+    /// A texture the copy's model names under its own name and the look
+    /// doesn't ship is one no file answers, and the game never makes the
+    /// copy: a chest holding it showed no prompt. The metal and emissive
+    /// mask the dump has no file for keep the Silver Scale's names.
+    #[test]
+    fn the_copy_names_no_texture_it_doesnt_ship() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let host = Host::read(&romfs, &LOOK).unwrap();
+        let copy = host.renamed(&host.model, &model()).unwrap();
+        let shipped: Vec<_> = (FILES.iter())
+            .map(|f| f.replace(LIKE.get(), &model()))
+            .collect();
+        let materials = ounce_formats::materials(&copy).unwrap();
+        let named: Vec<_> = (materials.iter()).flat_map(|m| &m.textures).collect();
+        for texture in named.iter().filter(|t| t.contains(&model())) {
+            let file = format!("Tex/{texture}.bntx.zs");
+            assert!(shipped.contains(&file), "{texture}");
+        }
+        assert!(named.iter().any(|t| t.contains(LIKE.get())));
+    }
+
     #[test]
     fn bronze_is_a_warm_brown() {
         let mut px = [200, 200, 200, 255];

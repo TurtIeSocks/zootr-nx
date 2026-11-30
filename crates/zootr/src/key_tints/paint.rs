@@ -3,7 +3,9 @@
 //! Keys take their dungeon's color, another game's item its class's.
 
 use anyhow::Result;
-use ounce_formats::{ModBuilder, Romfs, Texture, redraw, rename, top_level};
+use ounce_formats::{
+    ModBuilder, Romfs, Texture, materials, redraw, rename, rename_keeping, top_level,
+};
 
 use super::rings;
 use crate::colors::paint::{self, Color};
@@ -80,6 +82,22 @@ impl Host {
         })
     }
 
+    /// `model`, a copy of the host's, renamed `name`. A texture the host
+    /// names that the look doesn't copy keeps the host's name: renamed, no
+    /// file answers it, and the game never makes the copy (the Silver
+    /// Scale's metal and emissive mask, which the dump has no file for).
+    pub(crate) fn renamed(&self, model: &[u8], name: &str) -> Result<Vec<u8>> {
+        let host = self.look.host.get();
+        let copied = self.look.textures(host);
+        let kept: Vec<_> = (materials(model)?.into_iter())
+            .flat_map(|m| m.textures)
+            .filter(|t| t.contains(host))
+            .filter(|t| !copied.iter().any(|(_, p)| *p == format!("Tex/{t}.bntx.zs")))
+            .collect();
+        let kept: Vec<_> = kept.iter().map(String::as_str).collect();
+        rename_keeping(model, host, name, &kept)
+    }
+
     /// Model `n`, its albedo tinted `tint`. Returns its name.
     pub(crate) fn paint(&self, builder: &mut ModBuilder, n: usize, tint: Color) -> Result<String> {
         self.paint_with(builder, n, &|rgba| paint::tint(rgba, tint))
@@ -124,7 +142,7 @@ impl Host {
         let (look, host) = (self.look, self.look.host);
         builder.add(
             &model_path(name),
-            &rename(model, host, name)?,
+            &self.renamed(model, name)?,
             &model_path(host),
         )?;
         let copies = look.textures(name).into_iter().map(|(_, path)| path);

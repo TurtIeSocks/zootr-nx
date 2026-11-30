@@ -11,15 +11,32 @@ use anyhow::{Result, ensure};
 /// `data` with every `from` replaced by `to`, which must be as long, and
 /// its dictionaries rebuilt.
 pub fn rename(data: &[u8], from: &str, to: &str) -> Result<Vec<u8>> {
+    rename_keeping(data, from, to, &[])
+}
+
+/// [`rename`], leaving each whole name in `keep` (length-prefixed and
+/// zero-ended, as both formats store names) as it is.
+pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Result<Vec<u8>> {
     let (from, to) = (from.as_bytes(), to.as_bytes());
     ensure!(
         from.len() == to.len() && !from.is_empty(),
         "a rename keeps the length"
     );
+    let kept: Vec<_> = (keep.iter())
+        .flat_map(|k| {
+            let k = k.as_bytes();
+            let at = (2..data.len().saturating_sub(k.len())).filter(move |&i| {
+                data[i..].starts_with(k) && key(data, i - 2) == Some(i..i + k.len())
+            });
+            at.map(move |i| i..i + k.len())
+        })
+        .collect();
     let mut out = data.to_vec();
     let mut at = 0;
     while let Some(i) = out[at..].windows(from.len()).position(|w| w == from) {
-        out[at + i..at + i + to.len()].copy_from_slice(to);
+        if !kept.iter().any(|k| k.contains(&(at + i))) {
+            out[at + i..at + i + to.len()].copy_from_slice(to);
+        }
         at += i + to.len();
     }
     for dict in dicts(&out) {
@@ -180,6 +197,16 @@ mod tests {
     fn every_copy_is_renamed_in_place() {
         let out = rename(b"\x02Item_A.Item_A\0Mt_Item_A_Alb", "Item_A", "Item_B").unwrap();
         assert_eq!(out, b"\x02Item_B.Item_B\0Mt_Item_B_Alb");
+    }
+
+    #[test]
+    fn a_kept_name_stays_whole() {
+        let data = b"\x0d\0Mt_FakeItem_A\0\x11\0Mt_FakeItem_A_Mtl\0\x12\0Mt_FakeItem_A_Mtl2\0";
+        let out = rename_keeping(data, "FakeItem_A", "FakeItem_B", &["Mt_FakeItem_A_Mtl"]).unwrap();
+        assert_eq!(
+            out,
+            b"\x0d\0Mt_FakeItem_B\0\x11\0Mt_FakeItem_A_Mtl\0\x12\0Mt_FakeItem_B_Mtl2\0"
+        );
     }
 
     #[test]
