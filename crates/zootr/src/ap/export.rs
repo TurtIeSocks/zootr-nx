@@ -938,21 +938,60 @@ mod tests {
         assert_eq!(tagged.count(), members);
     }
 
+    /// The first internal id in `text`: two capitalised parts joined by `_`.
+    fn internal_id(text: &str) -> Option<&str> {
+        text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .find(|w| {
+                w.split_once('_').is_some_and(|(a, b)| {
+                    a.starts_with(|c: char| c.is_ascii_uppercase())
+                        && b.starts_with(|c: char| c.is_ascii_uppercase())
+                })
+            })
+    }
+
+    /// A fresh export, which takes minutes, so a PR checks only the
+    /// committed one below: the whole suite runs this after a merge.
     #[test]
     fn the_export_spells_no_internal_id() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         for (name, text) in exported(&romfs) {
-            let id = text
-                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                .find(|w| {
-                    w.split_once('_').is_some_and(|(a, b)| {
-                        a.starts_with(|c: char| c.is_ascii_uppercase())
-                            && b.starts_with(|c: char| c.is_ascii_uppercase())
-                    })
-                });
-            assert_eq!(id, None, "{name}");
+            assert_eq!(internal_id(text), None, "{name}");
+        }
+    }
+
+    /// The committed export, what the repo publishes. No dump needed.
+    #[test]
+    fn the_committed_export_spells_no_internal_id() {
+        let dir = super::super::data_dir();
+        let mut read = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "json") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                assert_eq!(internal_id(&text), None, "{}", path.display());
+                read += 1;
+            }
+        }
+        assert!(read > 0, "no export in {}", dir.display());
+    }
+
+    #[test]
+    fn an_internal_id_is_found_and_a_name_is_not() {
+        let id = format!("{}_{}", "Item", "Fake");
+        assert_eq!(
+            internal_id(&format!("{{\"a\": \"{id}\"}}")),
+            Some(id.as_str())
+        );
+        for fine in [
+            "Item_lower",
+            "lower_Upper",
+            "Deku Tree",
+            "dungeon_map",
+            "Item_",
+        ] {
+            assert_eq!(internal_id(fine), None, "{fine}");
         }
     }
 }

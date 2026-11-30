@@ -77,7 +77,9 @@ targets=(--lib --bins --tests)
 filters=()
 if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
   targets=(--lib)
-  filters=(-- known::guard ap::export::tests::the_export_spells_no_internal_id)
+  # The AP export's guard regenerates the export (minutes, growing with
+  # its options): the Rust jobs check the committed export instead.
+  filters=(-- known::guard)
   echo "a PR: only the name guards, the whole suite runs on main"
 fi
 cargo test -p zootr "${targets[@]}" --no-run > "$log" 2>&1 &&
