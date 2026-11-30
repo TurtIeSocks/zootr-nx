@@ -1,0 +1,14 @@
+# Settled by game data and a playtest. Overrides baseline/ by key.
+room = 18
+name = "Scrub Room"
+
+[[link]]
+to = 14
+needs = "flag:#eddaa0bd"
+via = "walk"
+why = "the door into the map room is a pair of switch shutters, shut until room 14's own switch sets the flag: the map room opens back toward the scrub room only from inside"
+evidence = [
+    "game data: Switch Shutter A 02 6792720254509992606 (room 18's side) and 11917978093467304185 (room 14's side) stand together at 16.8, 77.7, -39.5; derive gates the way out of room 14 on #eddaa0bd (Switch Hit A 03 14718944193576846777 at 21.9, 83.4, -38.1), but its 2-edge walk in from room 18 missed the shutter",
+    "playtest 2026-11-29 (Jabu round 1): at the door the grate was shut and #eddaa0bd read false",
+    "both references put the map room (Archipelago and Ship: the Depths) past the Boomerang, not open from the scrub's side",
+]
