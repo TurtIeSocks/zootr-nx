@@ -50,12 +50,13 @@ evidence = [
 [[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
-uses = "explosives"
+uses = "explosives or mirror-shield"
 sets = "defeat"
-why = "only explosives hurt it: blades, arrows and the Hookshot bounce off"
+why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
 evidence = [
     "playtest 2026-11-30, Gerudo Training Ground (a slot): the Master Sword, about ten arrows and the Hookshot left the Dinolfos room's Beamos unhurt; the third thrown bomb killed it",
     "playtest 2026-11-30, Spirit Temple (a slot): about eight arrows left the spike wall hall's Beamos at life 2 of 2; a bomb took it to 0",
+    "the maintainer, 2026-11-30: a Beamos also dies to its own laser reflected off the Mirror Shield, and explosives and the reflection are the only two ways",
     "both references: Ship kills a Beamos with explosives only (CanKillEnemy, RE_BEAMOS); Archipelago gates its Beamos rooms on has_explosives",
     "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
 ]
@@ -63,13 +64,14 @@ evidence = [
 [[kind]]
 hash = 0x613fde19
 name = "Enemy Beamos For High Place"
-uses = "explosives"
+uses = "explosives or mirror-shield"
 sets = "defeat"
 guess = true
-why = "only explosives hurt it: blades, arrows and the Hookshot bounce off"
+why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
 evidence = [
     "playtest 2026-11-30, Gerudo Training Ground (a slot): the Master Sword, about ten arrows and the Hookshot left the Dinolfos room's Beamos unhurt; the third thrown bomb killed it",
     "playtest 2026-11-30, Spirit Temple (a slot): about eight arrows left the spike wall hall's Beamos at life 2 of 2; a bomb took it to 0",
+    "the maintainer, 2026-11-30: a Beamos also dies to its own laser reflected off the Mirror Shield, and explosives and the reflection are the only two ways",
     "both references: Ship kills a Beamos with explosives only (CanKillEnemy, RE_BEAMOS); Archipelago gates its Beamos rooms on has_explosives",
     "the high-place variant shares the Beamos's damage table and wasn't hit in either playtest: guess",
     "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
