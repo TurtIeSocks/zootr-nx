@@ -24,6 +24,5 @@ why = "Broken Rock A 02 10887294463827394248 in front: explosives or hammer"
 [[check]]
 hash = 14706322686481615109
 name = "Flying Tile Room Gold Skulltula"
-needs = "(explosives or hammer) and (slingshot or bow or boomerang or hookshot or dins-fire)"
-why = "Broken Rock A 02 10887294463827394248 in front: explosives or hammer; 2.4 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "(explosives or hammer) and (boomerang or hookshot)"
+why = "Broken Rock A 02 10887294463827394248 in front: explosives or hammer; 2.4 m from its room's floor: its token stays there, in each one's range"

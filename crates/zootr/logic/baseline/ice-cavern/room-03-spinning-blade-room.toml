@@ -66,8 +66,8 @@ why = "in reach from its room"
 [[check]]
 hash = 7165255787572043804
 name = "Spinning Blade Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "6.3 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "6.3 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 16857043952557702868

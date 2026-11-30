@@ -8,11 +8,6 @@ use crate::nav::limits::limits;
 /// range.
 pub(super) const REACH_MAX: f32 = 30.0;
 
-/// Below this height, past a blade's reach, a sword or a bomb may hit a
-/// gold skulltula too, which no playtest has settled, so its rule is a
-/// guess there.
-const SKULLTULA_LOW: f32 = 2.5;
-
 /// What hits a gold skulltula within a blade's reach besides the ranged
 /// weapons: its kind is hurt by swords, bombs and the hammer too.
 const CLOSE: [&str; 3] = ["melee", "explosives", "hammer"];
@@ -20,6 +15,10 @@ const CLOSE: [&str; 3] = ["melee", "explosives", "hammer"];
 /// Up to this height over its room's floor a blade reaches a switch: the
 /// gold skulltula's playtested 2.0 m.
 const BLADE: f32 = 2.0;
+
+/// The weapons that bring a token back: one left where its skulltula
+/// hung past a blade's reach needs one of them to kill and fetch it.
+const FETCH: [&str; 3] = ["boomerang", "hookshot", "longshot"];
 
 /// What hits a gold skulltula from its room's floor.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -29,9 +28,10 @@ pub(super) struct Reach {
     pub guess: bool,
 }
 
-/// The weapons whose range reaches the gold skulltula at `at` from the
-/// nearest floor `stands` keeps: its room's, where Link can stand. Its
-/// token falls to the floor, so the hit is the whole check.
+/// The weapons that take the gold skulltula at `at` from the nearest
+/// floor `stands` keeps: its room's, where Link can stand. Past a
+/// blade's reach its token (or a shuffled item's hovering stand-in)
+/// stays where it hung, so only a weapon that fetches it takes the check.
 pub(super) fn skulltula_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
@@ -59,16 +59,16 @@ pub(super) fn skulltula_reach(
             guess: false,
         };
     }
-    let needs = words.join(" or ");
-    let mut why = format!("{d:.1} m from its room's floor, in each one's range");
-    let low = d < SKULLTULA_LOW;
-    if low {
-        why.push_str("; a sword or a bomb may too, untested");
+    let fetch: Vec<&str> = words.into_iter().filter(|w| FETCH.contains(w)).collect();
+    if fetch.is_empty() {
+        return far(format!(
+            "{d:.1} m from its room's floor, past every fetching weapon"
+        ));
     }
     Reach {
-        needs,
-        why,
-        guess: low,
+        needs: fetch.join(" or "),
+        why: format!("{d:.1} m from its room's floor: its token stays there, in each one's range"),
+        guess: false,
     }
 }
 
@@ -150,7 +150,19 @@ mod tests {
         assert!(!low.guess);
         assert!(low.needs.starts_with("melee or explosives or hammer or "));
         assert!(low.needs.contains("slingshot"));
-        let high = skulltula_reach(&g, |_| true, [2.0, 2.3, 2.0]);
-        assert!(high.guess && !high.needs.contains("melee"));
+    }
+
+    /// Past a blade's reach the token stays where the skulltula hung
+    /// (Bottom of the Well and Spirit Temple playtests), so the Bow's kill
+    /// alone isn't the check: only a weapon that fetches it is.
+    #[test]
+    fn a_high_gold_skulltula_needs_a_fetching_weapon() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0]);
+        assert_eq!(high.needs, "boomerang or hookshot");
+        assert!(!high.guess);
+        let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0]);
+        assert_eq!(far.needs, "longshot");
     }
 }

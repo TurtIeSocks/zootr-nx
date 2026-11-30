@@ -35,8 +35,8 @@ why = "walk, 2 edges"
 [[check]]
 hash = 8470399761714006011
 name = "Bomb Staircase Gold Skulltula"
-needs = "slingshot or bow or longshot"
-why = "16.6 m from its room's floor, in each one's range"
+needs = "longshot"
+why = "16.6 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 12253889300578348965
