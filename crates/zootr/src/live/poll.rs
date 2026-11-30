@@ -8,7 +8,9 @@ use anyhow::Result;
 
 use super::{BURST, Game, Memory, Value, WINDOW, changes, keys_of, manager, values};
 use crate::gamedata::GameData;
+use crate::known::flag;
 use crate::savefile::{self, Change};
+use ounce_formats::murmur3;
 
 /// A running game, polled for what changed since the last look.
 pub struct Poll<M> {
@@ -77,11 +79,21 @@ impl<M: Memory> Poll<M> {
             .filter(|v| matches!(v.kind, "Bool" | "Int" | "UInt" | "Enum" | "Float"))
             .filter_map(|v| Some((v.hash, word(v.items.first()?)?)))
             .collect();
+        let map = murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes());
         Baseline {
             words,
             keys: self.keys.clone(),
+            in_play: played(&self.was, map),
         }
     }
+}
+
+/// Whether `map`, the map name, is set among `values`: a save is in play.
+/// The title screen has none, and holds defaults rather than the save.
+fn played(values: &[Value], map: u32) -> bool {
+    (values.iter().find(|v| v.hash == map))
+        .and_then(|v| v.items.first()?.first())
+        .is_some_and(|&b| b != 0)
 }
 
 /// A one-word value's bytes as the word a save holds.
@@ -98,6 +110,9 @@ pub struct Baseline {
     words: HashMap<u32, u32>,
     /// The placement flags set.
     pub keys: BTreeSet<u64>,
+    /// A save was in play, so the values are its own, not the title
+    /// screen's defaults.
+    pub in_play: bool,
 }
 
 impl Baseline {
@@ -180,6 +195,19 @@ mod tests {
         let flags = keyed(&[], &[], &[(7, true), (9, false)]);
         let base = Poll::over(flags, 0x1000).unwrap().baseline();
         assert_eq!(base.keys, BTreeSet::from([7]));
+    }
+
+    #[test]
+    fn a_save_is_in_play_once_the_game_has_a_map_up() {
+        let map = |bytes: &[u8]| Value {
+            kind: "String64",
+            hash: 7,
+            items: vec![bytes.to_vec()],
+        };
+        assert!(played(&[map(b"FakeHill_Child\0\0")], 7));
+        // The title screen: no map yet, the save's values are defaults.
+        assert!(!played(&[map(b"\0\0\0\0")], 7));
+        assert!(!played(&[map(b"FakeHill_Child\0")], 8));
     }
 
     #[test]
