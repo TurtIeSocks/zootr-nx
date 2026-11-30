@@ -12,8 +12,9 @@ const ring = (r: Row) =>
     </svg>,
   ).container.querySelector("[data-hint]");
 
-test("a pin the room hints at wears a gold ring", () => {
+test("a pin the room hints at wears a purple ring", () => {
   const hint = { hash: "1", item: "Hookshot", player: "Zelda" };
-  expect(ring(row("1", "Kokiri Forest", "Chest", { hint }))).toBeTruthy();
+  const hinted = ring(row("1", "Kokiri Forest", "Chest", { hint }));
+  expect(hinted?.getAttribute("stroke")).toBe("var(--color-ap-ink)");
   expect(ring(row("2", "Kokiri Forest", "Chest"))).toBeNull();
 });

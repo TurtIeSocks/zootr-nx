@@ -44,9 +44,12 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
             className={cn(
               "size-2 shrink-0 rounded-full bg-current",
               statusClass(statusOf(r)),
+              // The room hints at it: a ring like its pin's.
+              r.hint && "outline-[1.5px] outline-ap-ink outline-offset-1",
             )}
           />
           <span className="truncate">{nameOf(r)}</span>
+          {r.hint && <span className="sr-only">(hinted)</span>}
         </button>
       </li>
     ));

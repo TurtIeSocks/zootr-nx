@@ -67,14 +67,14 @@ export function CheckPin({
       onKeyDown={(e) => e.key === "Enter" && onPick(row)}
     >
       {row.hint && (
-        // A gold ring round the rim: the room hints at it.
+        // A ring round the rim, in the hint line's purple: the room hints at it.
         <circle
           data-hint
           cx={x}
           cy={z}
           r={size + r * 0.3}
           fill="none"
-          stroke="var(--color-gold)"
+          stroke="var(--color-ap-ink)"
           strokeWidth={r * 0.3}
         />
       )}
