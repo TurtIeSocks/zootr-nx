@@ -20,6 +20,83 @@ pub(super) fn block_of(dynamic: &Byml) -> Block {
     BLOCK.map(|key| dynamic.as_map().ok()?.get(&**key).cloned())
 }
 
+/// `block`'s field `key`, if it names one.
+fn field_of<'a>(block: &'a Block, key: &Name) -> Option<&'a str> {
+    let at = BLOCK.iter().position(|k| *k == key)?;
+    block[at].as_ref()?.as_string().ok().map(|s| s.as_str())
+}
+
+/// The map `era`'s Link loads through `block`.
+fn map_of(block: &Block, era: Era) -> Option<&str> {
+    field_of(
+        block,
+        match era {
+            Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,
+            Era::Adult => field::NEXT_BANC_PARAM_NAME_ADULT,
+        },
+    )
+}
+
+/// The Market's castle door, one per era file (child to Hyrule Castle,
+/// adult to Ganon's Castle grounds), and its ways back: each pair of
+/// single-era exits, by their arrivals (the child's, then the adult's),
+/// becomes one exit with an id of its own, landing by age.
+pub(super) const MERGED: [(&Name, &Name, &str); 2] = [
+    (
+        field::HYRULE_CASTLE_ENTRANCE,
+        field::GANON_CASTLE_ENTRANCE,
+        "market>castle-grounds",
+    ),
+    (
+        field::MARKET_FRONT_OF_HYRULE_CASTLE,
+        field::MARKET_ENTRANCE_FROM_CASTLE,
+        "castle-grounds>market",
+    ),
+];
+
+/// Targets only one era's maps can arrive at, by their arrival: the other
+/// era lands at a counterpart's in the same area. Gerudo Fortress has no
+/// child map, and child Link in the adult one reads adult to every door
+/// after it, so child lands in the valley.
+pub(super) const BORROWED: [(&Name, Era, &Name); 7] = [
+    (
+        field::GRAVE_YARD_KAKARIKO_WINDMILL_SIDE,
+        Era::Child,
+        field::GRAVE_YARD_KAKARIKO_SIDE,
+    ),
+    (
+        field::KAKARIKO_WINDMILL_GRAVE_YARD_SIDE,
+        Era::Child,
+        field::KAKARIKO_GRAVE_YARD_SIDE,
+    ),
+    (
+        field::GERUDO_VALLEY_FROM_GERUDO_FORTRESS,
+        Era::Child,
+        field::GERUDO_VALLEY_ENTRANCE,
+    ),
+    (
+        field::HOUNTED_WASTELAND_FROM_GERUDO_FORTRESS,
+        Era::Child,
+        field::HOUNTED_WASTELAND_FROM_DESERT_COLOSSUS,
+    ),
+    (
+        field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY,
+        Era::Child,
+        field::GERUDO_VALLEY_ENTRANCE,
+    ),
+    (
+        field::GERUDO_FORTRESS_FROM_HOUNTED_WASTELAND,
+        Era::Child,
+        field::GERUDO_VALLEY_ENTRANCE,
+    ),
+    // The Gerudo Training Ground's way out, once child can come in.
+    (
+        field::GERUDO_FORTRESS_FROM_GERUDO_TRAINING_GROUND,
+        Era::Child,
+        field::GERUDO_VALLEY_ENTRANCE,
+    ),
+];
+
 /// What an exit is to the shuffle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
@@ -47,6 +124,14 @@ pub struct Exit {
     /// Where it leads, the child copy's then the adult's: the copies can
     /// name different arrival events.
     blocks: [Block; 2],
+    /// Where the adult copy stands (folder, name) when it isn't beside the
+    /// child's: the castle's merged exits.
+    adult_door: Option<(String, String)>,
+    /// Where each era lands through an exit that takes this one's target:
+    /// its own block, or a counterpart's for an era its maps lack.
+    lands: [Block; 2],
+    /// The exit each era's landing is borrowed from, by id.
+    lent: [Option<String>; 2],
     pub kind: Kind,
     /// The exit that lands beside this one, and beside which this one lands.
     pub pair: Option<usize>,
@@ -59,7 +144,10 @@ impl Exit {
             id,
             from: String::new(),
             name: String::new(),
+            lands: blocks.clone(),
             blocks,
+            adult_door: None,
+            lent: [None, None],
             kind: Kind::Fixed,
             pair: None,
         }
@@ -78,25 +166,61 @@ impl Exit {
     }
 
     fn field(&self, key: &Name) -> Option<&str> {
-        let at = BLOCK.iter().position(|k| *k == key)?;
-        self.blocks[0][at]
-            .as_ref()?
-            .as_string()
-            .ok()
-            .map(|s| s.as_str())
+        field_of(&self.blocks[0], key)
     }
 
-    /// The map it leads to for `era`, if that era goes anywhere.
+    /// The map its `era` copy leads `era`'s Link to, if that era goes
+    /// anywhere.
     pub fn map(&self, era: Era) -> Option<&str> {
-        self.field(match era {
-            Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,
-            Era::Adult => field::NEXT_BANC_PARAM_NAME_ADULT,
-        })
+        map_of(self.block(era), era)
     }
 
-    /// The arrival point it lands at.
+    /// The arrival point its child copy lands at.
     pub fn start(&self) -> &str {
-        self.field(field::NEXT_START_POS_NAME).unwrap_or_default()
+        self.start_of(Era::Child)
+    }
+
+    /// The arrival point its `era` copy lands at.
+    pub fn start_of(&self, era: Era) -> &str {
+        field_of(self.block(era), field::NEXT_START_POS_NAME).unwrap_or_default()
+    }
+
+    /// Where its `era` copy stands: its folder and its name.
+    pub fn door(&self, era: Era) -> (&str, &str) {
+        match (era, &self.adult_door) {
+            (Era::Adult, Some((from, name))) => (from, name),
+            _ => (&self.from, &self.name),
+        }
+    }
+
+    /// Which copy stands in map `node`, which is the one the writer
+    /// writes there: a map with no era holds the child's, unless only the
+    /// adult's stands in its folder.
+    pub fn copy_in(&self, node: &str) -> Era {
+        let (_, eras) = node_of(node);
+        (eras.into_iter())
+            .find(|&era| self.door(era).0 == folder(node))
+            .unwrap_or_default()
+    }
+
+    /// The block an exit's `copy` takes when it takes this exit's target.
+    pub fn landing(&self, copy: Era) -> &Block {
+        &self.lands[copy as usize]
+    }
+
+    /// Where `era`'s Link lands through an exit's `copy` that takes this
+    /// exit's target: the map, then the arrival point.
+    pub fn lands_at(&self, copy: Era, era: Era) -> Option<(&str, &str)> {
+        let block = self.landing(copy);
+        Some((
+            map_of(block, era)?,
+            field_of(block, field::NEXT_START_POS_NAME).unwrap_or_default(),
+        ))
+    }
+
+    /// The exit `era`'s landing is borrowed from, by id, if it is.
+    pub fn lent(&self, era: Era) -> Option<&str> {
+        self.lent[era as usize].as_deref()
     }
 
     fn maps(&self) -> impl Iterator<Item = &str> {
@@ -184,7 +308,9 @@ impl Table {
                 };
                 (from, node, name, [child, adult])
             });
-        Self::new(exits.collect())
+        let merged = MERGED.map(|(c, a, id)| (c.get(), a.get(), id));
+        let borrowed = BORROWED.map(|(t, era, by)| (t.get(), era, by.get()));
+        Self::new(exits.collect())?.by_age(&merged, &borrowed)
     }
 
     /// The table of `exits`: each one's folder, a map node it stands in,
@@ -279,6 +405,61 @@ impl Table {
         Ok(Self { exits })
     }
 
+    /// Lands every target both ages somewhere real (landing by age):
+    /// each of `merged`'s pairs of single-era exits, by their arrivals,
+    /// the child's then the adult's, becomes one exit with the id given;
+    /// each of `borrowed`'s targets, by its arrival, lands an era at a
+    /// counterpart's arrival.
+    pub(super) fn by_age(
+        mut self,
+        merged: &[(&str, &str, &str)],
+        borrowed: &[(&str, Era, &str)],
+    ) -> Result<Self> {
+        let one = |exits: &[Exit], start: &str| -> Result<usize> {
+            let mut found = (exits.iter().enumerate()).filter(|(_, e)| e.start() == start);
+            match (found.next(), found.next()) {
+                (Some((i, _)), None) => Ok(i),
+                (Some(_), Some(_)) => bail!("several exits land at {start}"),
+                (None, _) => bail!("no exit lands at {start}"),
+            }
+        };
+        // Pairs by id, so they survive the merge.
+        let mut pairs: BTreeMap<String, String> = (self.exits.iter())
+            .filter_map(|e| Some((e.id.clone(), self.exits[e.pair?].id.clone())))
+            .collect();
+        for &(child, adult, id) in merged {
+            let (c, a) = (one(&self.exits, child)?, one(&self.exits, adult)?);
+            let adult = self.exits[a].clone();
+            let renamed = [self.exits[c].id.clone(), adult.id.clone()];
+            let e = &mut self.exits[c];
+            e.id = id.to_owned();
+            e.blocks[Era::Adult as usize] = adult.blocks[Era::Adult as usize].clone();
+            e.lands = e.blocks.clone();
+            e.adult_door = Some((adult.from, adult.name));
+            self.exits.remove(a);
+            for old in renamed {
+                if let Some(pair) = pairs.remove(&old) {
+                    pairs.insert(id.to_owned(), pair);
+                }
+                for pair in pairs.values_mut().filter(|p| **p == old) {
+                    *pair = id.to_owned();
+                }
+            }
+        }
+        self.exits.sort_by(|a, b| a.id.cmp(&b.id));
+        for i in 0..self.exits.len() {
+            let pair = pairs.get(&self.exits[i].id);
+            self.exits[i].pair = pair.and_then(|p| self.index(p));
+        }
+        for &(target, era, by) in borrowed {
+            let (t, by) = (one(&self.exits, target)?, one(&self.exits, by)?);
+            let (lands, lent) = (self.exits[by].block(era).clone(), self.exits[by].id.clone());
+            self.exits[t].lands[era as usize] = lands;
+            self.exits[t].lent[era as usize] = Some(lent);
+        }
+        Ok(self)
+    }
+
     pub fn exits(&self) -> &[Exit] {
         &self.exits
     }
@@ -339,7 +520,11 @@ impl Table {
         let from = folder(node);
         let name = name.unwrap_or_default();
         (self.exits.iter()).position(|e| {
-            e.from == from && e.name == name && e.start() == start && e.map(era) == Some(to)
+            Era::BOTH.into_iter().any(|copy| {
+                e.door(copy) == (from, name)
+                    && e.start_of(copy) == start
+                    && map_of(e.block(copy), era) == Some(to)
+            })
         })
     }
 
@@ -352,16 +537,18 @@ impl Table {
         let name = str_field(actor, "Name").unwrap_or_default();
         let from = folder(node);
         (self.exits.iter()).position(|e| {
-            e.from == from
-                && e.name == name
-                && e.start() == door.start()
-                && Era::BOTH.iter().all(|&era| e.map(era) == door.map(era))
+            Era::BOTH.into_iter().any(|copy| {
+                e.door(copy) == (from, name)
+                    && e.start_of(copy) == door.start()
+                    && (Era::BOTH.iter()).all(|&era| map_of(e.block(copy), era) == door.map(era))
+            })
         })
     }
 
-    /// Exit `i`'s blocks, for the writer's copy to rename arrival events in.
-    pub(super) fn blocks_mut(&mut self, i: usize) -> &mut [Block; 2] {
-        &mut self.exits[i].blocks
+    /// Exit `i`'s landings, for the writer's copy to rename arrival events
+    /// in.
+    pub(super) fn lands_mut(&mut self, i: usize) -> &mut [Block; 2] {
+        &mut self.exits[i].lands
     }
 
     /// Each exit of `kind`.
@@ -486,6 +673,162 @@ pub(crate) mod tests {
         );
         assert!(table.resolve("fake-hill>fake-vale").is_err(), "two of them");
         assert!(table.resolve("fake-vale>fake-hill").is_ok());
+    }
+
+    /// A one-era exit from `from` to `to` at `start`, standing in `from`'s
+    /// `era` map, named after where it lands back.
+    fn one_era(
+        from: &str,
+        era: &str,
+        to: &str,
+        start: &str,
+        name: &str,
+    ) -> (String, String, String, [Block; 2]) {
+        (
+            from.into(),
+            format!("{from}_{era}"),
+            name.into(),
+            fake_blocks(&format!("{to}_Child"), &format!("{to}_Adult"), start),
+        )
+    }
+
+    #[test]
+    fn merged_exits_are_one_each_way_and_borrowed_landings_lend() {
+        let mut exits = vec![
+            one_era(
+                "FakeTown",
+                "Child",
+                "FakeKeep",
+                "FakeKeep_Gate",
+                "FakeTown_Keep",
+            ),
+            one_era(
+                "FakeKeep",
+                "Child",
+                "FakeTown",
+                "FakeTown_Keep",
+                "FakeKeep_Gate",
+            ),
+            one_era(
+                "FakeTown",
+                "Adult",
+                "FakeKeep",
+                "FakeRuin_Gate",
+                "FakeTown_Ruin",
+            ),
+            one_era(
+                "FakeRuin",
+                "Adult",
+                "FakeTown",
+                "FakeTown_Ruin",
+                "FakeRuin_Gate",
+            ),
+        ];
+        let table = fake_table(&[("FakeHill", "FakeVale")]);
+        for e in table.exits() {
+            exits.push((
+                e.from.clone(),
+                format!("{}_Child", e.from),
+                e.name.clone(),
+                e.blocks.clone(),
+            ));
+        }
+        let table = Table::new(exits).unwrap();
+        let merged = [
+            ("FakeKeep_Gate", "FakeRuin_Gate", "fake-town>fake-grounds"),
+            ("FakeTown_Keep", "FakeTown_Ruin", "fake-grounds>fake-town"),
+        ];
+        let borrowed = [("FakeHill_ToFakeVale", Era::Child, "FakeKeep_Gate")];
+        let table = table.by_age(&merged, &borrowed).unwrap();
+        assert_eq!(table.exits().len(), 4);
+        let (into, back) = (
+            table.index("fake-town>fake-grounds").unwrap(),
+            table.index("fake-grounds>fake-town").unwrap(),
+        );
+        assert_eq!(table.exit(into).pair, Some(back));
+        assert_eq!(table.exit(back).pair, Some(into));
+        let back = table.exit(back);
+        assert_eq!(back.door(Era::Child), ("FakeKeep", "FakeKeep_Gate"));
+        assert_eq!(back.door(Era::Adult), ("FakeRuin", "FakeRuin_Gate"));
+        assert_eq!(back.copy_in("FakeRuin"), Era::Adult);
+        assert_eq!(back.copy_in("FakeKeep"), Era::Child);
+        let into = table.exit(into);
+        assert_eq!(
+            into.lands_at(Era::Child, Era::Child),
+            Some(("FakeKeep_Child", "FakeKeep_Gate"))
+        );
+        assert_eq!(
+            into.lands_at(Era::Adult, Era::Adult),
+            Some(("FakeKeep_Adult", "FakeRuin_Gate"))
+        );
+        assert_eq!(
+            table.find(
+                "FakeTown_Adult",
+                Era::Adult,
+                "FakeKeep_Adult",
+                "FakeRuin_Gate",
+                Some("FakeTown_Ruin")
+            ),
+            table.index("fake-town>fake-grounds")
+        );
+        // The hill's way back lands child at the keep, adult at home.
+        let hill = table.exit(table.index("fake-vale>fake-hill").unwrap());
+        assert_eq!(hill.lent(Era::Child), Some("fake-town>fake-grounds"));
+        assert_eq!(
+            hill.lands_at(Era::Child, Era::Child),
+            Some(("FakeKeep_Child", "FakeKeep_Gate"))
+        );
+        assert_eq!(
+            hill.lands_at(Era::Adult, Era::Adult),
+            Some(("FakeHill_Adult", "FakeHill_ToFakeVale"))
+        );
+        assert_eq!(
+            hill.start(),
+            "FakeHill_ToFakeVale",
+            "its own door is unchanged"
+        );
+        assert!(
+            fake_table(&[])
+                .by_age(&[], &[("FakeNowhere", Era::Child, "FakeKeep_Gate")])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn the_castle_is_one_exit_each_way_and_every_borrowed_landing_is_its_counterparts() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        for (child, adult, id) in MERGED {
+            let e = table.exit(table.index(id).unwrap());
+            assert_eq!(e.start_of(Era::Child), child.get(), "{id}");
+            assert_eq!(e.start_of(Era::Adult), adult.get(), "{id}");
+            assert_eq!(e.kind, Kind::Overworld, "{id}");
+            assert!(
+                table
+                    .exits()
+                    .iter()
+                    .all(|o| o.id == id || ![child.get(), adult.get()].contains(&o.start()))
+            );
+        }
+        let into = table.index(MERGED[0].2).unwrap();
+        assert_eq!(table.exit(into).pair, table.index(MERGED[1].2));
+        for (target, era, by) in BORROWED {
+            let t = table
+                .exits()
+                .iter()
+                .find(|e| e.start() == target.get())
+                .unwrap();
+            let by = table
+                .exits()
+                .iter()
+                .find(|e| e.start() == by.get())
+                .unwrap();
+            assert_eq!(t.lent(era), Some(by.id.as_str()));
+            assert_eq!(t.landing(era), by.block(era));
+            assert_eq!(t.lands_at(era, era).unwrap().1, by.start());
+        }
     }
 
     #[test]

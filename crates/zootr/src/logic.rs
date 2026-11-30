@@ -174,13 +174,13 @@ pub struct Data<'a> {
 }
 
 impl<'a> Data<'a> {
-    /// The ages whose map has the arrival an exit taking target `t`'s
-    /// destination lands at: logic leads every other age nowhere.
+    /// The ages whose map has the arrival an exit of their own era taking
+    /// target `t` lands them at: logic leads every other age nowhere.
     pub fn arrives(&self, t: usize) -> Vec<Era> {
         let arrivals = exits::arrivals(&self.exits);
         let t = self.table.exit(t);
         (Era::BOTH.into_iter())
-            .filter(|&era| exits::arrival(t, era, &arrivals).is_some())
+            .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
             .collect()
     }
 
@@ -214,7 +214,7 @@ impl<'a> Data<'a> {
         let spirit = map::SPIRIT_TEMPLE;
         let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
-        Ok(Self {
+        let data = Self {
             tools,
             scan,
             alternatives: world::alternatives(romfs)?,
@@ -230,7 +230,40 @@ impl<'a> Data<'a> {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
-        })
+        };
+        data.lands_by_age()?;
+        Ok(data)
+    }
+
+    /// Refuses a target that lands an era nowhere, or in the other era's
+    /// map, where every door after reads the wrong age (landing by age):
+    /// its arrival needs a counterpart.
+    fn lands_by_age(&self) -> Result<()> {
+        use crate::entrances::Kind;
+        let mut wrong = Vec::new();
+        for (i, t) in self.table.exits().iter().enumerate() {
+            if t.kind == Kind::Fixed {
+                continue;
+            }
+            let arrives = self.arrives(i);
+            for era in Era::BOTH {
+                let (map, _) = t.lands_at(era, era).unwrap_or_default();
+                if !arrives.contains(&era) {
+                    wrong.push(format!("{} lands {era} Link nowhere", t.id));
+                } else if !world::node_of(map).1.contains(&era) {
+                    wrong.push(format!(
+                        "{} lands {era} Link in {map}, the other age's map",
+                        t.id
+                    ));
+                }
+            }
+        }
+        anyhow::ensure!(
+            wrong.is_empty(),
+            "give each a counterpart: {}",
+            wrong.join(", ")
+        );
+        Ok(())
     }
 }
 
