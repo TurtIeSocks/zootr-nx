@@ -389,24 +389,8 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
     let domain = |id: &str| domains.iter().find(|d| d.id == id);
     let mut out: Vec<Variant> = Vec::new();
     for group in JOINT {
-        let members: Vec<&Domain> = group
-            .iter()
-            .map(|id| domain(id).with_context(|| format!("{id} in JOINT isn't offered")))
-            .collect::<Result<_>>()?;
-        let mut combos: Vec<Settings> = vec![Settings::new()];
-        for d in &members {
-            combos = (combos.into_iter())
-                .flat_map(|c| {
-                    d.values.iter().map(move |v| {
-                        let mut c = c.clone();
-                        c.insert(d.id.clone(), v.clone());
-                        c
-                    })
-                })
-                .collect();
-        }
         // The combination of every base value is the base.
-        for overlay in combos.into_iter().skip(1) {
+        for overlay in combos(group, &domains)?.into_iter().skip(1) {
             out.push(Variant {
                 key: overlay.clone(),
                 overlay,
@@ -445,6 +429,62 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
     Ok(out)
 }
 
+/// Every combination of `group`'s values, the base's first.
+fn combos(group: &[&str], domains: &[Domain]) -> Result<Vec<Settings>> {
+    let mut combos: Vec<Settings> = vec![Settings::new()];
+    for id in group {
+        let d = (domains.iter().find(|d| d.id == *id))
+            .with_context(|| format!("{id} in JOINT isn't offered"))?;
+        combos = (combos.into_iter())
+            .flat_map(|c| {
+                d.values.iter().map(move |v| {
+                    let mut c = c.clone();
+                    c.insert(d.id.clone(), v.clone());
+                    c
+                })
+            })
+            .collect();
+    }
+    Ok(combos)
+}
+
+/// The [`JOINT`] variants golden's cases take: each group's combinations
+/// cut to a greedy all-pairs cover, so every value of each member meets
+/// every value of each other member in some case. The export still builds
+/// every combination; only what the tests check thins out.
+pub(super) fn paired() -> Result<Vec<Settings>> {
+    let domains = domains()?;
+    let mut out = Vec::new();
+    for group in JOINT {
+        let combos = combos(group, &domains)?;
+        let pairs = |c: &Settings| -> BTreeSet<String> {
+            let one: Vec<String> = c.iter().map(|(k, v)| format!("{k}={v}")).collect();
+            let mut out = BTreeSet::new();
+            for (i, a) in one.iter().enumerate() {
+                out.extend(one[i + 1..].iter().map(|b| format!("{a} {b}")));
+            }
+            out
+        };
+        let (base, rest) = combos.split_first().context("a group has no combination")?;
+        let mut left: BTreeSet<String> = rest.iter().flat_map(pairs).collect();
+        // The base is a case of its own.
+        left.retain(|p| !pairs(base).contains(p));
+        let mut picked = BTreeSet::new();
+        while !left.is_empty() {
+            let gain = |c: &Settings| pairs(c).intersection(&left).count();
+            // The first of the most gained, so the cover is the same each run.
+            let (at, best) = (rest.iter().enumerate())
+                .rev()
+                .max_by_key(|(_, c)| gain(c))
+                .context("pairs no combination covers")?;
+            left.retain(|p| !pairs(best).contains(p));
+            picked.insert(at);
+        }
+        out.extend(picked.into_iter().map(|at| rest[at].clone()));
+    }
+    Ok(out)
+}
+
 /// The setting words of the exposed options, which rules can read: each
 /// toggle's id and its `on` and `off`, each choice's offered options.
 pub(super) fn open() -> BTreeSet<String> {
@@ -477,6 +517,41 @@ mod tests {
     use crate::ap::OPTIONS;
     use crate::rules::settings_read;
     use crate::settings::SCRUB_PRICE;
+
+    /// Every value of each joint member meets every value of each other
+    /// member in a paired case or the base, from far fewer cases than
+    /// every combination.
+    #[test]
+    fn paired_meets_every_pair_of_values() {
+        let domains = domains().unwrap();
+        let paired = paired().unwrap();
+        for group in JOINT {
+            let combos = combos(group, &domains).unwrap();
+            let cases: Vec<&Settings> = std::iter::once(&combos[0])
+                .chain(
+                    paired
+                        .iter()
+                        .filter(|c| c.keys().all(|k| group.contains(&k.as_str()))),
+                )
+                .collect();
+            for (i, a) in group.iter().enumerate() {
+                for b in &group[i + 1..] {
+                    let values = |id: &str| &domains.iter().find(|d| d.id == id).unwrap().values;
+                    for va in values(a) {
+                        for vb in values(b) {
+                            let met = cases.iter().any(|c| c[*a] == *va && c[*b] == *vb);
+                            assert!(met, "{a}={va} never meets {b}={vb}");
+                        }
+                    }
+                }
+            }
+            assert!(
+                cases.len() * 4 < combos.len(),
+                "{group:?}: {} cases",
+                cases.len()
+            );
+        }
+    }
 
     #[test]
     fn an_exposed_rule_setting_has_no_parent() {
