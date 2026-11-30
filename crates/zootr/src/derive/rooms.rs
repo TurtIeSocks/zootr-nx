@@ -924,7 +924,7 @@ mod tests {
         jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
         #[ignore = "not LIVE"] forest_temple_rooms_match_a_fresh_derive: "forest-temple",
         fire_temple_rooms_match_a_fresh_derive: "fire-temple",
-        #[ignore = "not LIVE"] water_temple_rooms_match_a_fresh_derive: "water-temple",
+        water_temple_rooms_match_a_fresh_derive: "water-temple",
         shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
         spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
         bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
