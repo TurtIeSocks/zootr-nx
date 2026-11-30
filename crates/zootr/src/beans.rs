@@ -4,14 +4,14 @@
 //! soil once Link has a bean.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Byml, BymlMap, murmur3};
+use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3};
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata;
-use crate::known::{field, flag, item};
+use crate::known::{Name, field, flag, item};
 use crate::rsdb;
 use crate::settings::{Beans, MAGIC_BEANS};
-use crate::standins::Tables;
+use crate::standins::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
 use crate::starting::Start;
 use crate::text::{Copies, CopyLine, Piece, Says};
 
@@ -23,30 +23,92 @@ pub const PACK: i32 = 10;
 /// says "Magic Beans".
 const GOT: &str = "You got ten magic beans!";
 
-/// With Beans shuffled, the bean's pouch row gives the pack's ten. A bean
-/// is in the pool only then, and the seller's check is its one sale, so
-/// nothing else hands one over. Before the stand-ins, so one holding the
-/// bean copies the row.
-pub fn write(tables: &mut Tables, beans: Beans) -> Result<()> {
-    if beans == Beans::Vanilla {
-        return Ok(());
+/// The pack: the bean's pack and rows under a name of its own, its pouch
+/// row a bundle of ten beans as the sticks' bundle is of sticks. A count
+/// on the bean's own row is ignored, and pointing it at itself crashed the
+/// game. The pool keeps the bean: a placed bean drops the pack, and a bean
+/// from Archipelago gives it.
+pub const PACK_ACTOR: &str = "Item_Rando_MagicBeans";
+
+/// The vanilla bundle whose pouch row the pack's copies.
+const BUNDLE: &Name = item::DEKU_STICK_BUNDLE_SMALL;
+
+/// The actor a placed or received `item` is given as: the pack for the
+/// bean.
+pub fn given(item: &str) -> &str {
+    match item == item::MAGIC_BEAN.get() {
+        true => PACK_ACTOR,
+        false => item,
     }
-    let rows = tables.edit_pouch(|row| {
-        let bean = is_bean(row);
-        if bean {
-            row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(PACK));
+}
+
+/// Whether the seed writes the pack: with Beans shuffled, where a bean
+/// can come from Archipelago, or when a drop is the pack.
+pub fn made<'a>(beans: Beans, mut drops: impl Iterator<Item = &'a str>) -> bool {
+    beans == Beans::Shuffled || drops.any(|d| d == PACK_ACTOR)
+}
+
+/// The pack's pack, if `item` is it, built as [`write`] writes it.
+pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+    if item != PACK_ACTOR {
+        return Ok(None);
+    }
+    let (template, files) = files(romfs)?;
+    clone_pack(&template, PACK_ACTOR, files).map(Some)
+}
+
+/// A cloned file: its path, its doc, and the template file it copies.
+type File = (String, BymlDoc, String);
+
+/// The bean's pack and its ActorParam, renamed the pack's.
+fn files(romfs: &Romfs) -> Result<(ActorPack, [File; 1])> {
+    let template = ActorPack::load(romfs, item::MAGIC_BEAN.get())?;
+    let like = actor_path(&template.name);
+    let param = BymlDoc::parse(&raw(&template, &like)?)?;
+    Ok((template, [(actor_path(PACK_ACTOR), param, like)]))
+}
+
+/// Writes the pack, and its rows: the bean's, but a bundle's pouch row.
+/// Before the stand-ins, so one holding the pack copies its rows.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+    let (template, files) = files(romfs)?;
+    write_clone(builder, &template, PACK_ACTOR, files)?;
+    tables.copy(PACK_ACTOR, &template.name)?;
+    tables.copy_pouch(PACK_ACTOR, BUNDLE.get())?;
+    let (bean, guide) = (item::MAGIC_BEAN.get(), field::ACTION_GUIDE_TYPE.get());
+    let mut guides = None;
+    tables.edit_pouch(|row| {
+        if row_id(row) == Some(bean) {
+            guides = row.get(guide).cloned();
         }
-        bean
+        false
     })?;
-    ensure!(rows == 1, "{rows} pouch rows are the Magic Bean's, not one");
+    let rows = tables.edit_pouch(|row| {
+        let pack = row_id(row) == Some(PACK_ACTOR);
+        if pack {
+            row.insert(field::BUNDLE_ACTOR.get().into(), pouch_actor(bean));
+            row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(PACK));
+            if let Some(g) = guides.clone() {
+                row.insert(guide.into(), g);
+            }
+        }
+        pack
+    })?;
+    ensure!(rows == 1, "{rows} pouch rows are the pack's, not one");
     Ok(())
 }
 
-/// Whether pouch row `row` is the Magic Bean's.
-fn is_bean(row: &BymlMap) -> bool {
+/// The pack's `IsGet`, as the bean's.
+pub fn game_data(root: &mut Byml) -> Result<()> {
+    let names = [PACK_ACTOR.to_owned()];
+    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names, &[gamedata::IS_GET])
+}
+
+/// Pouch row `row`'s id.
+fn row_id(row: &BymlMap) -> Option<&str> {
     (row.get(rsdb::ROW_ID))
         .and_then(|v| v.as_string().ok())
-        .is_some_and(|id| id.as_str() == item::MAGIC_BEAN.get())
+        .map(|id| id.as_str())
 }
 
 /// The pack's get line, with Beans shuffled.
@@ -114,7 +176,10 @@ mod tests {
     #[test]
     fn starting_beans_planted_plant_zora_river_too() {
         let river = format!("{}=true", flag::GIMMICK_MAGIC_BEAN_SOIL_ZORA_RIVER);
-        assert_eq!(defaults(Beans::Shuffled, true, &start(1)), std::slice::from_ref(&river));
+        assert_eq!(
+            defaults(Beans::Shuffled, true, &start(1)),
+            std::slice::from_ref(&river)
+        );
         assert!(defaults(Beans::Vanilla, true, &start(2)).contains(&river));
         assert!(defaults(Beans::Shuffled, true, &start(0)).is_empty());
     }
@@ -151,22 +216,48 @@ mod tests {
     }
 
     #[test]
-    fn the_pack_gives_ten() {
+    fn the_pack_bundles_ten_beans_and_leaves_the_bean_alone() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let dir = std::env::temp_dir().join(format!("zootr-beans-{}", std::process::id()));
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write(&mut tables, Beans::Vanilla).unwrap();
-        write(&mut tables, Beans::Shuffled).unwrap();
-        let mut counts = vec![];
+        write(&romfs, &mut builder, &mut tables).unwrap();
+        let (count, actor) = (field::BUNDLE_ACTOR_NUM.get(), field::BUNDLE_ACTOR.get());
+        let bean = item::MAGIC_BEAN.get();
+        let mut rows = vec![];
         tables
             .edit_pouch(|row| {
-                if is_bean(row) {
-                    counts.push(row.get(field::BUNDLE_ACTOR_NUM.get()).cloned());
+                if let Some(id) = row_id(row).filter(|&id| id == bean || id == PACK_ACTOR) {
+                    rows.push((
+                        id.to_owned(),
+                        row.get(count).cloned(),
+                        row.get(actor).cloned(),
+                    ));
                 }
                 false
             })
             .unwrap();
-        assert_eq!(counts, [Some(Byml::I32(PACK))]);
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(rows[0], (bean.into(), Some(Byml::I32(1)), None));
+        let pack = (
+            PACK_ACTOR.into(),
+            Some(Byml::I32(PACK)),
+            Some(pouch_actor(bean)),
+        );
+        assert_eq!(rows[1], pack);
+        assert!(copy_pack(&romfs, PACK_ACTOR).unwrap().is_some());
+        assert!(copy_pack(&romfs, "Item_A").unwrap().is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_bean_is_given_as_the_pack_and_written_when_it_can_come() {
+        assert_eq!(given(item::MAGIC_BEAN.get()), PACK_ACTOR);
+        assert_eq!(given("Item_A"), "Item_A");
+        assert!(made(Beans::Shuffled, std::iter::empty()));
+        assert!(made(Beans::Vanilla, [PACK_ACTOR].into_iter()));
+        assert!(!made(Beans::Vanilla, ["Item_A"].into_iter()));
     }
 }

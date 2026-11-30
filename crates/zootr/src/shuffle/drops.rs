@@ -24,14 +24,16 @@ pub fn drop(item: &str, lines: Lines) -> Drop {
 /// changed, whose drop swaps, or whose vanilla swap needs clearing.
 pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> HashMap<u64, Drop> {
     let entry = |c: &ItemCheck, item: &str, placed: bool| {
+        // The bean is given as the pack of ten.
+        let given = crate::beans::given(item);
         let d = if !gifts::is_gift(c) {
-            drop(item, lines)
+            drop(given, lines)
         } else if gifts::is_prize(c) {
             // A minigame's chest can't be a substitute chest.
-            Drop::from(ammo::copy(item, lines).unwrap_or_else(|| item.to_owned()))
+            Drop::from(ammo::copy(item, lines).unwrap_or_else(|| given.to_owned()))
         } else {
             // The deal keeps swaps off gifts.
-            Drop::from(item.to_owned())
+            Drop::from(given.to_owned())
         };
         // A placed trap chest turns plain even holding its own Red Rupee:
         // left a trap, it would break and never give the check.

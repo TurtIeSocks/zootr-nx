@@ -740,7 +740,8 @@ mod tests {
         needs_names!();
         let (checks, none) = (with_gifts(), Fixed::new());
         let p = shuffle(&checks, 7, &none, &progressive(true, &[])).unwrap();
-        // Weird Egg ✅ holds the cucco, so only Malon's flow changes.
+        // Weird Egg ✅ holds the cucco, so Malon's flow changes. A sale is
+        // dealt holding its own item too: it sells once, at Merchant Price.
         let egg = |g: &gifts::Gift| g.item == item::WEIRD_EGG;
         for gift in &gifts::GIFTS {
             let own = if egg(gift) {
@@ -754,7 +755,7 @@ mod tests {
         assert!(
             gifts::GIFTS
                 .iter()
-                .all(|g| d.contains_key(&g.hash()) == egg(g))
+                .all(|g| d.contains_key(&g.hash()) == (egg(g) || g.is_sale()))
         );
     }
 

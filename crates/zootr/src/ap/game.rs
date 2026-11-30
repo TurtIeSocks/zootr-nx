@@ -172,7 +172,8 @@ impl Game for Live {
     }
 
     fn give(&mut self, actor: &str) -> Result<String> {
-        self.dev.give_level(actor)
+        // A bean comes only with Beans shuffled, as the pack of ten.
+        self.dev.give_level(crate::beans::given(actor))
     }
 
     fn count(&mut self, given: usize) -> Result<()> {

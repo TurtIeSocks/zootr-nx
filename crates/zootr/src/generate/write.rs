@@ -569,6 +569,9 @@ impl<'a> Parts<'a> {
             bombchu_bags::game_data(root)?;
         }
         crate::magic::meter::game_data(root)?;
+        if crate::beans::made(new_game.beans, self.drops.values().map(|d| d.item.as_str())) {
+            crate::beans::game_data(root)?;
+        }
         if new_game.shuffle_kokiri_wallet {
             starter_bags::wallet_game_data(root)?;
         }
@@ -668,7 +671,9 @@ impl<'a> Parts<'a> {
             bombchu_bags::write(romfs, builder, tables)?;
         }
         starter_bags::write(romfs, new_game, builder, tables)?;
-        crate::beans::write(tables, new_game.beans)?;
+        if crate::beans::made(new_game.beans, drops.values().map(|d| d.item.as_str())) {
+            crate::beans::write(romfs, builder, tables)?;
+        }
         // Before the stand-ins, so one copying a magic item copies it apart.
         crate::magic::write(romfs, builder, tables, !new_game.magic_with_first_item)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
