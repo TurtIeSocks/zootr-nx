@@ -1,13 +1,14 @@
 //! Return to Start in the game: the System page's guide shows
 //! `Y: Warp (N64)`, its update says when it's up, and once Y
 //! has shut the menu (`ui::start`), Link's update asks the map change flow
-//! for [`RETURN_EVENT`] to the start the table names for his map and age.
+//! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
+//! map, else the table's for his age.
 
 use super::dev::{Arg, CHILD, get_bool, map_change, request_event, single};
 use super::refill::entry;
 use super::songbook::now;
 use super::{func, shared};
-use crate::starts::find;
+use crate::starts::{find, fixed};
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
 use crate::{ARG_ASK, ARG_WARP, NAME, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
@@ -95,7 +96,7 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
     let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
     let banc = banc.split(|&b| b == 0).next().unwrap_or(banc);
-    let (asks, to) = find(table.starts, banc, child)?;
+    let (asks, to) = find(fixed(), table.starts, banc, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
     // The prompt's end after its shared beginning, kept short of the 0.
     let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());

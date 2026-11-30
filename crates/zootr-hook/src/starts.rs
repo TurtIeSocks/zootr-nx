@@ -90,22 +90,27 @@ pub fn bytes(starts: &[StartSpec]) -> Vec<u8> {
 
 /// One name: its bytes without the 0, and what follows. Far, as
 /// [`find`].
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far2"))]
+#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 fn name(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     let (&len, rest) = bytes.split_first()?;
     let len = len as usize;
     Some((rest.get(..len)?, rest.get(len + 1..)?))
 }
 
-/// Where Return to Start sends Link from `map` at his age, from the
-/// starts' `bytes`: the map's own arrival when the seed names the map, else
-/// his age's start, with the prompts' shared beginning. `None` refuses.
-/// The arrival's `ask` is its prompt's end. Far: the cave is full.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far2"))]
-pub fn find<'a>(bytes: &'a [u8], map: &[u8], child: bool) -> Option<(&'a [u8], Arrival<'a>)> {
-    let age = if child { CHILD } else { ADULT };
+/// One set of starts read for a map and an age: the prompts' shared
+/// beginning, the entry naming the map (`Some(None)` refuses there), and
+/// the age's start.
+struct Scan<'a> {
+    asks: &'a [u8],
+    map: Option<Option<Arrival<'a>>>,
+    age: Option<Arrival<'a>>,
+}
+
+/// [`Scan`] `bytes` for `map` at `age`. `None` for no starts at all.
+#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
+fn scan<'a>(bytes: &'a [u8], map: &[u8], age: u8) -> Option<Scan<'a>> {
     let (asks, mut rest) = name(bytes)?;
-    let mut found = None;
+    let mut start = None;
     while let Some((&kind, after)) = rest.split_first() {
         let (key, after) = name(after)?;
         let (&flags, after) = after.split_first()?;
@@ -122,12 +127,70 @@ pub fn find<'a>(bytes: &'a [u8], map: &[u8], child: bool) -> Option<(&'a [u8], A
             warp: flags & WARP != 0,
         });
         match kind {
-            0 if key == map => return Some((asks, arrival?)),
-            k if k == age => found = arrival,
+            0 if key == map => {
+                let map = Some(arrival);
+                return Some(Scan {
+                    asks,
+                    map,
+                    age: None,
+                });
+            }
+            k if k == age => start = arrival,
             _ => {}
         }
     }
-    Some((asks, found?))
+    Some(Scan {
+        asks,
+        map: None,
+        age: start,
+    })
+}
+
+/// Where Return to Start sends Link from `map` at his age: the map's own
+/// arrival where the `fixed` starts (the patch's, the same every seed) or
+/// the `seed`'s name the map, else his age's start, with that set's
+/// prompts' shared beginning. `None` refuses. The arrival's `ask` is its
+/// prompt's end. Far: the cave is full.
+#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
+pub fn find<'a>(
+    fixed: &'a [u8],
+    seed: &'a [u8],
+    map: &[u8],
+    child: bool,
+) -> Option<(&'a [u8], Arrival<'a>)> {
+    let age = if child { CHILD } else { ADULT };
+    let mut start = None;
+    for bytes in [fixed, seed] {
+        let Some(s) = scan(bytes, map, age) else {
+            continue;
+        };
+        if let Some(to) = s.map {
+            return Some((s.asks, to?));
+        }
+        start = start.or(s.age.map(|to| (s.asks, to)));
+    }
+    start
+}
+
+/// The fixed starts the patch writes after the third far room's code
+/// (`__starts`): a little-endian u16 length, then that many bytes of
+/// [`bytes`].
+#[cfg(target_os = "none")]
+#[unsafe(link_section = ".far3")]
+pub fn fixed() -> &'static [u8] {
+    let at: *const u8;
+    // SAFETY: a PC-relative address load (no relocation), nothing else.
+    // The patch writes the length and the bytes there, in every seed, and
+    // nothing writes over them.
+    unsafe {
+        core::arch::asm!(
+            "adr {at}, __starts",
+            at = out(reg) at,
+            options(nomem, nostack, preserves_flags),
+        );
+        let len = u16::from_le_bytes([*at, *at.add(1)]) as usize;
+        core::slice::from_raw_parts(at.add(2), len)
+    }
 }
 
 #[cfg(test)]
@@ -168,10 +231,12 @@ mod tests {
         },
     ];
 
-    /// Where `map` at an age goes, and its whole prompt.
+    /// Where `map` at an age goes, and its whole prompt: the maps' starts
+    /// fixed, the ages' the seed's.
     fn found(map: &[u8], child: bool) -> Option<(Arrival<'static>, Vec<u8>)> {
-        let bytes = Box::leak(bytes(STARTS).into_boxed_slice());
-        let (asks, to) = find(bytes, map, child)?;
+        let leak = |s: &[StartSpec]| &*Box::leak(bytes(s).into_boxed_slice());
+        let (fixed, seed) = (leak(&STARTS[2..]), leak(&STARTS[..2]));
+        let (asks, to) = find(fixed, seed, map, child)?;
         Some((to, [asks, to.ask].concat()))
     }
 
@@ -189,7 +254,7 @@ mod tests {
     #[test]
     fn the_prompts_shared_beginning_is_written_once() {
         let bytes = bytes(STARTS);
-        let (asks, to) = find(&bytes, b"FakeField_Adult", false).unwrap();
+        let (asks, to) = find(&[], &bytes, b"FakeField_Adult", false).unwrap();
         assert_eq!(asks, b"Fake");
         assert_eq!([asks, to.ask].concat(), b"FakeMarket_Adult");
     }
@@ -214,6 +279,14 @@ mod tests {
 
     #[test]
     fn no_starts_refuse_everywhere() {
-        assert_eq!(find(&[], b"FakeField_Child", true), None);
+        assert_eq!(find(&[], &[], b"FakeField_Child", true), None);
+    }
+
+    #[test]
+    fn a_map_the_fixed_starts_refuse_never_falls_back_to_the_age() {
+        let fixed = bytes(&STARTS[3..]);
+        let seed = bytes(&STARTS[..2]);
+        assert_eq!(find(&fixed, &seed, b"FakeCollapse", true), None);
+        assert!(find(&fixed, &seed, b"FakeField_Child", true).is_some());
     }
 }
