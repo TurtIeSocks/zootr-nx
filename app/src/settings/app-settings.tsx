@@ -11,20 +11,30 @@ import { useRequestState } from "@/lib/request";
 import { APP_FIELDS, type AppField } from "@/settings/app-fields";
 import { GameDump } from "@/settings/game-dump";
 import { Row } from "@/settings/row";
+import { SavedPath } from "@/settings/saved-path";
 import { SettingsSection } from "@/settings/settings-section";
 import { PageHeader } from "@/shell/page-header";
 import { saveConfig, useConfig } from "@/stores/config";
 
-/** The app's own settings, apart from the randomizer's. The dump field
- * starts again when a dump is saved. */
+/** The app's own settings, apart from the randomizer's. Each path field
+ * starts again when its path is saved. */
 export function AppSettings() {
   const [game] = useConfig.usePath("config.game");
+  const [overlay] = useConfig.usePath("config.overlay");
   return (
     <>
       <PageHeader title="Settings" />
       <Card>
-        <div className="p-4">
+        <div className="flex flex-col gap-4 p-4">
           <GameDump key={game} />
+          <SavedPath
+            key={overlay}
+            field={APP_FIELDS.overlay}
+            pick="folder"
+            placeholder="/path/to/custom-files"
+            saved={overlay}
+            save={(overlay) => saveConfig({ overlay })}
+          />
         </div>
       </Card>
       <GameAssets />

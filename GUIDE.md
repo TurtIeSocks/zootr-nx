@@ -292,6 +292,71 @@ folder. To share your own, use Copy or Download on a target, or
 `zootr target export NAME`.
 Both write your home folder back as `~`.
 
+## Custom files
+
+A folder of your own files, laid out like the game's romfs, that every seed
+gets written over it last. Set it in App › Settings › Custom Files, or pass
+`shuffle --overlay DIR`. Leave it empty for none.
+
+- A file at a path the game has replaces the game's file.
+- A file at a new path is added, sized from a file of its type in the same
+  folder.
+- A file the seed itself changed is still replaced, with a warning in the log.
+- Links, paths outside the folder and files outside any of the game's
+  folders are refused.
+
+Name each file as the game does, `.zs` and all: zootr reads it by that name
+and writes it into the seed the way the game stores it.
+
+### Swapping a model
+
+`zootr model import` writes a custom files folder that puts your glTF's
+meshes in place of a model's shapes. Start from the model you're replacing:
+
+```sh
+zootr model export MODEL --out base/
+```
+
+That writes its skeleton in bind pose, one skinned mesh per shape (named
+after it) and each albedo as a PNG. Fit your model to that skeleton in any
+3D tool, keeping its bone names, then export a glTF with its `.bin` beside it.
+
+Each mesh needs:
+
+- triangles, with positions, normals and one UV set
+- a skin on the base's bones, at most 8 bones a vertex, if the shape it
+  replaces is skinned
+- at most 65,536 vertices
+
+Then a `map.toml` beside your images says what goes where:
+
+```toml
+# Your glTF mesh named MyBody replaces the shape named SHAPE_A.
+[[mesh]]
+gltf = "MyBody"
+shape = "SHAPE_A"
+
+# my_body.png (or .dds), beside the map, becomes a new texture NEW_ALB,
+# which the model samples in place of OLD_ALB. NEW_ALB must have as many
+# letters as OLD_ALB, and the image OLD_ALB's size.
+[[texture]]
+image = "my_body.png"
+replaces = "OLD_ALB"
+as = "NEW_ALB"
+
+# Shader maps that follow the base's UVs, not yours, read a flat copy
+# instead, by the last part of their name.
+[neutral]
+maps = ["Nrm", "Rgh", "AO"]
+```
+
+```sh
+zootr model import --base MODEL --gltf my.gltf --map map.toml --out custom-files/
+```
+
+Shapes the map doesn't name are hidden. Point Custom Files at `custom-files/`
+and generate a seed.
+
 ## The CLI
 
 The app is also the CLI: run it with arguments and it skips the window. From
@@ -314,5 +379,6 @@ cargo run -p zootr -- --game path/to/oot.nup shuffle --help
 | `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `logic`, `probe` | Research: questions about the game's data |
 | `selftest` | Round-trip the game's files through the format code |
 | `set-drop` | Make one placed actor drop a different item |
+| `model` | Export a model to glTF, or import a glTF over one as custom files |
 
 `zootr help <command>` explains each one.

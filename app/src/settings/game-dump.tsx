@@ -1,54 +1,26 @@
-import { Check, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Check } from "lucide-react";
 import { InlineError } from "@/components/callout";
-import { Field } from "@/components/field";
-import { PathInput } from "@/components/path-input";
-import { Button } from "@/components/ui/button";
-import { useRequestState } from "@/lib/request";
 import { APP_FIELDS } from "@/settings/app-fields";
+import { SavedPath } from "@/settings/saved-path";
 import { saveConfig, useConfig } from "@/stores/config";
 import { useNoDump } from "@/stores/seeds";
 
-const FIELD = APP_FIELDS.game;
-
-/** The game dump's path, starting from the saved one, with Save, which
- * extracts it. Under it, whether the saved dump is ready, gone, or why
- * the last Save failed. Keyed by the saved path, it starts again on each
- * save. */
+/** The game dump's path, with Save, which extracts it. Under it, whether
+ * the saved dump is ready, gone, or why the last Save failed. Keyed by the
+ * saved path, it starts again on each save. */
 export function GameDump() {
   const [saved] = useConfig.usePath("config.game");
-  const [game, setGame] = useState(saved ?? "");
-  const save = useRequestState();
   return (
-    <div className="flex flex-col gap-1.5">
-      <Field
-        id={FIELD.id}
-        label={FIELD.label}
-        help={FIELD.help}
-        hint={FIELD.description}
-      >
-        <div className="flex gap-2">
-          <PathInput
-            id={FIELD.id}
-            pick="file"
-            extensions={["nup"]}
-            placeholder="/path/to/oot.nup"
-            value={game}
-            onChange={setGame}
-          />
-          <Button
-            onClick={() =>
-              save.run(() => saveConfig({ game: game.trim() || null }))
-            }
-            disabled={save.busy || game === (saved ?? "")}
-          >
-            {save.busy && <Loader2 className="animate-spin" />}
-            {save.busy ? "Extracting" : "Save"}
-          </Button>
-        </div>
-      </Field>
-      {save.error ? <InlineError error={save.error} /> : <Ready />}
-    </div>
+    <SavedPath
+      field={APP_FIELDS.game}
+      pick="file"
+      extensions={["nup"]}
+      placeholder="/path/to/oot.nup"
+      saved={saved}
+      save={(game) => saveConfig({ game })}
+      saving="Extracting"
+      status={<Ready />}
+    />
   );
 }
 
