@@ -950,7 +950,7 @@ mod tests {
     }
 
     fresh! {
-        #[ignore = "not LIVE"] dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
+        dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
         #[ignore = "not LIVE"] jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
         #[ignore = "not LIVE"] forest_temple_rooms_match_a_fresh_derive: "forest-temple",
         fire_temple_rooms_match_a_fresh_derive: "fire-temple",

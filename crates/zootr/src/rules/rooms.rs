@@ -418,6 +418,7 @@ pub const LIVE: &[&str] = &[
     "fire-temple",
     "ice-cavern",
     "bottom-of-the-well",
+    "dodongos-cavern",
 ];
 
 /// One room, its confirmed entries laid over its baseline.

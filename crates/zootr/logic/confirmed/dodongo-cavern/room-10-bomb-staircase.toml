@@ -37,3 +37,16 @@ evidence = [
     "game data: Treasure Box A 01 12253889300578348965 at -49.0, 116.0, -63.9 and Wall Crack 13980282214128670992 at -49.0, 115.8, -64.0; the closet floor (wf 10467, y 115.3 to 116.1, z -61.3 to -59.3) walks to roomless faces 25548 and by climb 1553792366831309427 from (-51.5, 108.9, -55.3) to (-49.6, 114.6, -57.1) to the top's wf 9374",
     "not walked here: whether that climb is passable with nothing",
 ]
+
+[[check]]
+hash = 8470399761714006011
+name = "Bomb Staircase Gold Skulltula"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+part = "b"
+guess = true
+why = "the skulltula hangs on the vines 5 m over the stair's top landing, reached past the broken stair"
+evidence = [
+    "game data: Enemy Skulltula Gold 8470399761714006011 at -48.4, 120.3, -40.1 with Spider Web 12909887148018217554 at -48.3, 120.3, -40.4; the top landing (wf 9374, room 10 part b) is y 112.75 to 115.36 under it",
+    "both references: Archipelago GS Vines Above Stairs is at('Dodongos Cavern Climb', True) (the longshot from the stair's foot is a trick); Ship reaches it from Stairs Upper",
+    "not walked here: whether the vines climb to it and what kills it there",
+]
