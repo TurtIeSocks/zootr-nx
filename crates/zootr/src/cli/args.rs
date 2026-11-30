@@ -540,11 +540,13 @@ pub(super) struct Shuffle {
     /// every check keeps its own item.
     #[arg(long)]
     vanilla: bool,
-    /// Pin a dungeon door, as `DOOR=DUNGEON` by each one's dungeon, e.g.
-    /// `deku-tree=fire-temple`: the Deku Tree's door leads into the Fire
-    /// Temple. Needs dungeon entrances shuffled. The rest are rolled.
+    /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
+    /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
+    /// plus `@start` where two share their maps) or a dungeon's id for its
+    /// front door: `deku-tree=fire-temple` leads the Deku Tree's door into
+    /// the Fire Temple. Both must be shuffled. The rest are rolled.
     /// Repeatable.
-    #[arg(long, value_name = "DOOR=DUNGEON")]
+    #[arg(long, value_name = "EXIT=TARGET")]
     door: Vec<String>,
     /// Start a new game here instead of Link's house, as `MAP/SPOT` from
     /// `spawns`, adult on an `_Adult` map. For setting up a test.

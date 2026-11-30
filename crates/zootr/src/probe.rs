@@ -42,7 +42,7 @@ use formats::{
     ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
     unpack, unpacked,
 };
-use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, spheres, tools};
+use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
 
 #[derive(Subcommand)]
@@ -371,10 +371,12 @@ pub enum Probe {
         #[arg(long)]
         never: bool,
     },
-    /// How many rolled dungeon door layouts logic can beat, and how often a
-    /// seed's tries would all fail. Doors shuffle `on` unless a
-    /// `--setting` says otherwise.
-    Doors {
+    /// How many rolled entrance layouts logic can beat, how often a seed's
+    /// tries would all fail, and the median time a roll takes. Dungeon
+    /// doors shuffle `on` unless a `--setting` shuffles entrances.
+    /// `--ids` lists every exit id a pin takes instead.
+    #[command(alias = "doors")]
+    Entrances {
         #[arg(long, default_value_t = 200, value_parser = clap::value_parser!(u32).range(1..))]
         rolls: u32,
         /// A setting by id, as `shuffle` takes it. Repeatable.
@@ -384,6 +386,9 @@ pub enum Probe {
         /// for that sits at a check it never reaches, holding every item.
         #[arg(long)]
         why: bool,
+        /// List each exit's id, kind and where it leads, then stop.
+        #[arg(long)]
+        ids: bool,
     },
     /// Each check's sphere at each era: the round a playthrough from a new
     /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
@@ -818,11 +823,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             settings,
             never,
         } => checks(romfs, area.as_deref(), &settings, never),
-        Probe::Doors {
+        Probe::Entrances {
             rolls,
             settings,
             why,
-        } => doors(romfs, rolls, &settings, why),
+            ids,
+        } => entrances(romfs, rolls, &settings, why, ids),
         Probe::Spheres {
             seeds,
             favorite,
@@ -916,7 +922,7 @@ mod tests {
         assert!(parse(&["doors", "--rolls", "0"]).is_err());
         assert!(matches!(
             parse(&["doors", "--rolls", "1"]),
-            Ok(Probe::Doors { rolls: 1, .. })
+            Ok(Probe::Entrances { rolls: 1, .. })
         ));
     }
 

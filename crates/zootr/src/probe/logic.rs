@@ -204,23 +204,36 @@ pub(super) fn tools(romfs: &Romfs, filter: &Filter) -> Result<()> {
     Ok(())
 }
 
-/// Rolls `rolls` dungeon door layouts and prints how many logic can beat,
-/// and how often a seed's tries would all fail.
-pub(super) fn doors(
+/// Rolls `rolls` entrance layouts and prints how many logic can beat, how
+/// often a seed's tries would all fail, and a roll's median time. With
+/// `ids`, lists the exits instead.
+pub(super) fn entrances(
     romfs: &Romfs,
     rolls: u32,
     settings: &[(String, serde_json::Value)],
     why: bool,
+    ids: bool,
 ) -> Result<()> {
-    use crate::settings::{DungeonEntrances, NewGame, Settings};
+    use crate::entrances::{Entrances, Shuffle, Table};
+    use crate::settings::{self, NewGame, Settings};
+    let table = Table::read(romfs)?;
+    if ids {
+        for e in table.exits() {
+            let leads = e.leads_to().unwrap_or("-");
+            println!("{:<64} {:<12} {leads}", e.id, format!("{:?}", e.kind));
+        }
+        return Ok(());
+    }
     let mut settings: Settings = settings.iter().cloned().collect();
-    (settings.entry("shuffle-dungeon-entrances".into())).or_insert("on".into());
+    let shuffles = [settings::DUNGEON_ENTRANCES, settings::OVERWORLD_ENTRANCES];
+    if !shuffles.iter().any(|id| settings.contains_key(*id)) {
+        settings.insert(settings::DUNGEON_ENTRANCES.into(), "on".into());
+    }
     let new_game = NewGame::from_settings(&settings, &[])?;
-    // Doors off rolls the vanilla layout: what `--why` reads as a baseline.
-    anyhow::ensure!(
-        why || new_game.dungeon_entrances != DungeonEntrances::Off,
-        "doors don't shuffle"
-    );
+    let shuffle = Shuffle::of(&new_game);
+    // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
+    // baseline.
+    anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
     let checks = crate::checks::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let start = crate::fill::start(&new_game);
@@ -229,11 +242,10 @@ pub(super) fn doors(
     let mut rng = crate::rng::Rng::new(1);
     let mut beaten = 0;
     let mut explained = false;
-    let table = crate::entrances::Table::read(romfs)?;
-    let shuffle = crate::entrances::Shuffle::of(&new_game);
+    let mut times = Vec::new();
     for _ in 0..rolls {
-        let entrances =
-            crate::entrances::Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?;
+        let at = std::time::Instant::now();
+        let entrances = Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?;
         let new_game = NewGame {
             entrances,
             ..new_game.clone()
@@ -248,13 +260,20 @@ pub(super) fn doors(
             println!("{:?}", new_game.entrances);
             unreached(&world, &checks, &deal, &start);
         }
+        times.push(at.elapsed());
     }
+    times.sort();
     let odds = f64::from(beaten) / f64::from(rolls);
     let tries = crate::generate::DOOR_TRIES;
     println!(
         "{beaten}/{rolls} layouts beatable ({:.1}%), so a seed's {tries} tries all fail for {:.1e} of seeds",
         odds * 100.0,
         (1.0 - odds).powi(tries as i32)
+    );
+    println!(
+        "a roll takes {:.0?} median, so a seed spends about {:.1?} rolling",
+        times[times.len() / 2],
+        times[times.len() / 2].mul_f64(1.0 / odds.max(1.0 / f64::from(rolls)))
     );
     Ok(())
 }
