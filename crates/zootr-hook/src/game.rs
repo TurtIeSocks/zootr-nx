@@ -724,7 +724,7 @@ extern "C" fn resident_made(manager: usize) {
 
 /// A map has started loading: its chests come next.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 extern "C" fn map_loaded() {
     hooked(|main, table| {
         shared(main).with(List::clear);
@@ -923,7 +923,7 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe extern "C" fn link_update(actor: usize) {
     hooked(|main, table| unsafe {
         rescue::watch(main, &table, actor);

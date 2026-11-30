@@ -39,7 +39,7 @@ const SAVED: usize = 0x50;
 /// # Safety
 /// The offsets are this build's.
 #[inline(never)]
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
     if let Some(gd) = unsafe { single(main, o.gamedata) } {
         unsafe { keep(gd) };
@@ -47,7 +47,7 @@ pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
 }
 
 /// Copy the game's reserved change to pending while it's whole.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn keep(gd: usize) {
     if unsafe { whole(gd, CHANGE[0]) } {
         unsafe { copy(gd, &CHANGE, &PENDING) };
@@ -59,7 +59,7 @@ unsafe fn keep(gd: usize) {
 /// # Safety
 /// `actor` is Link, the offsets this build's.
 #[inline(never)]
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
     let o = table.offsets;
     let (Some(events), Some(gd)) = (unsafe { (single(main, o.events), single(main, o.gamedata)) })
@@ -117,7 +117,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
 /// change back (a short event may play after the reservation is cleared,
 /// and the event manager may refuse while it's set again), then once Link
 /// is back, the message.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option<*mut u8>) {
     let state = &shared(main).rescue;
     let o = table.offsets;
@@ -159,7 +159,7 @@ unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option
 }
 
 /// Keep the failed change, Link's age and one more rescue in GameData.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn record(main: usize, o: &Offsets, gd: usize) {
     unsafe {
         copy(gd, &PENDING[..2], &FAILED);
@@ -175,20 +175,20 @@ unsafe fn record(main: usize, o: &Offsets, gd: usize) {
 }
 
 /// A String64's current text.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn text(gd: usize, hash: u32) -> Option<*const u8> {
     unsafe { entry(gd, STRING64, hash) }.map(|p| p as *const u8)
 }
 
 /// Whether a String64 holds a name: its first byte isn't 0.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn whole(gd: usize, hash: u32) -> bool {
     unsafe { text(gd, hash).is_some_and(|t| *t != 0) }
 }
 
 /// Copy each String64 of `from` to the one of `to` at its place, the
 /// saved copy too.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn copy(gd: usize, from: &[u32], to: &[u32]) {
     for (&f, &t) in from.iter().zip(to) {
         let (Some(f), Some(t)) = (unsafe { text(gd, f) }, unsafe { text(gd, t) }) else {
@@ -204,7 +204,7 @@ unsafe fn copy(gd: usize, from: &[u32], to: &[u32]) {
 }
 
 /// Empty a String64, the saved copy too: a 0 first byte reads as empty.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn clear(gd: usize, hash: u32) {
     if let Some(t) = unsafe { text(gd, hash) } {
         let t = t as *mut u8;
