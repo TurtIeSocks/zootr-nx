@@ -124,7 +124,7 @@ pub const WORDS: &[(&str, &Name)] = &[
     ("iron-boots", actor::ARMOR_ADULT_HEAVY_BOOT), ("hover-boots", actor::ARMOR_ADULT_HOVER_BOOT),
     ("power-bracelet", crate::power_bracelet::BRACELET), ("goron-bracelet", actor::ARMOR_CHILD_GAUNTLET_GORON), ("silver-gauntlets", actor::ARMOR_ADULT_GAUNTLET_SILVER),
     ("golden-gauntlets", actor::ARMOR_ADULT_GAUNTLET_GOLD),
-    ("silver-scale", item::SCALE_SILVER), ("golden-scale", item::SCALE_GOLD),
+    ("bronze-scale", crate::bronze_scale::SCALE), ("silver-scale", item::SCALE_SILVER), ("golden-scale", item::SCALE_GOLD),
     ("adults-wallet", item::WALLET_MEDIUM), ("giants-wallet", item::WALLET_LARGE),
     ("quiver", item::QUIVER_SMALL), ("big-quiver", item::QUIVER_MEDIUM), ("biggest-quiver", item::QUIVER_LARGE),
     ("bullet-bag", item::BULLET_BAG_SMALL), ("big-bullet-bag", item::BULLET_BAG_MEDIUM), ("biggest-bullet-bag", item::BULLET_BAG_LARGE),
