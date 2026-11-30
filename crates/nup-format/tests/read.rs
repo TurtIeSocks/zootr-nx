@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::PathBuf;
 
 use nup_format::fixture::{self, Package};
 use nup_format::{Error, Kind, Node, Nup};
