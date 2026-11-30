@@ -115,7 +115,8 @@ export const flip = (rows: Row[], { hash, checked, by, ticked }: ChecksEvent) =>
   update(rows, hash, {
     checked,
     by,
-    ticked,
+    // A spot the game takes over keeps the time it ticked.
+    ...((ticked !== null || !checked) && { ticked }),
     ...(checked && { hint: null }),
   });
 

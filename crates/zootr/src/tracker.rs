@@ -72,6 +72,8 @@ pub struct Tracker {
     room: BTreeSet<u64>,
     /// Spots the player marked got by hand ([`Mark::Got`]).
     hand: BTreeSet<u64>,
+    /// Spots a flag in the game has checked.
+    game: BTreeSet<u64>,
     /// The room's hints at our spots.
     hints: HashMap<u64, RoomHint>,
 }
@@ -84,6 +86,8 @@ pub struct Flips {
     pub unchecked: Vec<u64>,
     /// Whether a door was revealed, or hidden again.
     pub doors: bool,
+    /// Already checked by the room or by hand, now by the game too.
+    pub claimed: Vec<u64>,
 }
 
 /// One shuffled door on the Checks tab.
@@ -241,11 +245,16 @@ impl Tracker {
     }
 
     fn flips(&mut self) -> Flips {
-        let mut now: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
+        let game: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
             .chain(self.taken.iter().copied())
             .filter(|(_, f)| self.on.contains(f))
             .map(|(s, _)| s)
             .collect();
+        let claimed = (game.difference(&self.game))
+            .filter(|s| self.checked.contains(s))
+            .copied()
+            .collect();
+        let mut now = game.clone();
         now.extend(&self.room);
         now.extend(&self.hand);
         let revealed: BTreeSet<String> = (self.doors.iter())
@@ -256,7 +265,9 @@ impl Tracker {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
             doors: revealed != self.revealed,
+            claimed,
         };
+        self.game = game;
         self.checked = now;
         self.revealed = revealed;
         flips
@@ -363,9 +374,7 @@ impl Tracker {
 
     /// Whether a flag in the game has `spot` checked.
     fn in_game(&self, spot: u64) -> bool {
-        let on = |f: &Flag| self.on.contains(f);
-        self.flags.get(&spot).is_some_and(on)
-            || (self.taken.iter()).any(|(s, f)| *s == spot && on(f))
+        self.game.contains(&spot)
     }
 }
 
@@ -632,11 +641,10 @@ mod tests {
             (r.by, r.ticked)
         };
         assert_eq!(row(&t), (Some(By::Hand), Some(100)));
-        assert!(
-            t.change(&bool_(MIDO[2].1, "false -> true"))
-                .checked
-                .is_empty()
-        );
+        let flips = t.change(&bool_(MIDO[2].1, "false -> true"));
+        assert!(flips.checked.is_empty());
+        // The page hears the game took it over, so its tag goes.
+        assert_eq!(flips.claimed, [MIDO[2].0]);
         assert_eq!(row(&t), (None, Some(100)));
         // Dropped while the game has it, it stays checked; then it goes.
         assert!(t.hand([MIDO[2].0], false).unchecked.is_empty());

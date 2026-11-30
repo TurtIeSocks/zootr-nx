@@ -457,6 +457,10 @@ async fn history() -> Res<View> {
 
 /// Change history and save it, giving what the change gave.
 fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
+    // Tick times write from the watcher's thread while commands write
+    // marks: one at a time, or one's save drops the other's change.
+    static EDITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut history = History::load().map_err(text)?;
     let done = f(&mut history).map_err(text)?;
     history.save().map_err(text)?;

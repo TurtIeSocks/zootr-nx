@@ -371,6 +371,16 @@ fn send(app: &AppHandle, flips: &Flips, by: Option<By>, at: Option<u32>) {
         }
         .emit(app);
     }
+    // The game has them now: they lose their tag, keeping their time.
+    for hash in &flips.claimed {
+        let _ = ChecksEvent {
+            hash: hash.to_string(),
+            checked: true,
+            by: None,
+            ticked: None,
+        }
+        .emit(app);
+    }
 }
 
 /// The Checks tab's rows for the installed seed.

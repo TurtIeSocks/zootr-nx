@@ -79,6 +79,12 @@ test("a check got by hand says so, and unticking drops who and when", () => {
   expect(back[0]).toMatchObject({ checked: false, by: null, ticked: null });
 });
 
+test("a check the game takes over loses its tag and keeps its time", () => {
+  const got = flip(rows, { hash: "1", checked: true, by: "Hand", ticked: 9 });
+  const game = flip(got, { hash: "1", checked: true, by: null, ticked: null });
+  expect(game[0]).toMatchObject({ checked: true, by: null, ticked: 9 });
+});
+
 test("hints take the whole list, never on a done row", () => {
   const got = rehint(rows, [hint("1"), hint("2")]);
   expect(got.map((r) => r.hint?.hash ?? null)).toEqual([null, "2", null, null]);
