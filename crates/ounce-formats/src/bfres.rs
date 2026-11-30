@@ -15,6 +15,7 @@ mod names;
 mod relocate;
 mod shape;
 mod skeleton;
+mod skinned;
 
 pub use anim::{AnimParam, bone_visibility, material_anim};
 use codec::{half_at, snorm_at, to_half, unorm_at};
@@ -25,7 +26,10 @@ use names::{shape_at, try_name_at};
 pub use relocate::pointers;
 use relocate::{Pool, grow_blocks, pad, put, relocate};
 pub use shape::{Shape, shapes_of};
-pub use skeleton::{Affine, Skeleton, model_vertices, skeleton};
+pub use skeleton::{
+    Affine, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, skeleton,
+};
+pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
 /// Where the header keeps the file's size (u32).
 const FILE_SIZE: usize = 0x1c;
@@ -65,7 +69,8 @@ const VERTEX_COUNT: usize = 0x50;
 /// An attribute record's size.
 const ATTRIBUTE_SIZE: usize = 16;
 /// The attribute formats the game's models use: three and two floats,
-/// four and two halves, two 16-bit unorms or snorms, and 10:10:10:2 snorms.
+/// four and two halves, two 16-bit unorms or snorms, 10:10:10:2 snorms,
+/// and four 8-bit unorms (colours).
 const FLOAT3: u32 = 0x1805;
 const FLOAT2: u32 = 0x1705;
 const HALF4: u32 = 0x1505;
@@ -73,9 +78,10 @@ const HALF2: u32 = 0x1205;
 const UNORM16X2: u32 = 0x1201;
 const SNORM16X2: u32 = 0x1202;
 const SNORM10X3_2: u32 = 0xe02;
+const UNORM8X4: u32 = 0xb01;
 /// The attributes edited, by name and the one format each is read in. A
 /// normal and a tangent are kept as stored.
-const POSITION: (&str, u32) = ("_p0", HALF4);
+const POSITION: (&str, &[u32]) = ("_p0", &[HALF4, FLOAT3]);
 const UV: (&str, u32) = ("_u0", UNORM16X2);
 const NORMAL: (&str, u32) = ("_n0", SNORM10X3_2);
 const TANGENT: (&str, u32) = ("_t0", SNORM10X3_2);
@@ -101,12 +107,9 @@ pub fn vertices(data: &[u8], shape: &str) -> Result<Vec<Vertex>> {
 pub fn positions(data: &[u8], shape: &str) -> Result<Vec<[f32; 3]>> {
     let r = Reader(data);
     let buffer = Buffer::find(data, shape)?;
-    let position = buffer.offset(data, POSITION)?;
+    let position = buffer.field(data, POSITION)?;
     (0..buffer.count)
-        .map(|i| {
-            let at = buffer.start + buffer.stride * i + position;
-            Ok([half_at(&r, at)?, half_at(&r, at + 2)?, half_at(&r, at + 4)?])
-        })
+        .map(|i| position.read3(&r, buffer.start + buffer.stride * i))
         .collect()
 }
 
@@ -168,7 +171,8 @@ fn attr_records(data: &[u8], v: usize) -> Result<impl Iterator<Item = AttrRecord
 /// Every vertex's value of attribute `name` (`_p0`, `_u0`, `_n0`) in the
 /// shape named `shape`, whichever of its buffers holds it, as up to four
 /// floats (missing ones 0). Reads the formats the game's models use for
-/// them: floats, halves, 16-bit unorms and snorms, and 10:10:10:2 snorms.
+/// them: floats, halves, 16-bit unorms and snorms, 10:10:10:2 snorms and
+/// 8-bit unorms.
 pub fn attribute(data: &[u8], shape: &str, name: &str) -> Result<Vec<[f32; 4]>> {
     let r = Reader(data);
     let at = shape_at(data, shape)?;
@@ -208,6 +212,7 @@ pub fn attribute(data: &[u8], shape: &str, name: &str) -> Result<Vec<[f32; 4]>> 
                 UNORM16X2 => [unorm(0)?, unorm(1)?, 0.0, 0.0],
                 SNORM16X2 => [snorm(0)?, snorm(1)?, 0.0, 0.0],
                 SNORM10X3_2 => unpack(r.u32(at)?),
+                UNORM8X4 => r.u32(at)?.to_le_bytes().map(|b| b as f32 / 255.0),
                 other => bail!("{shape}: {name} in format {other:#x}"),
             })
         })
@@ -340,7 +345,7 @@ pub fn lods(data: &[u8], shape: &str) -> Result<Vec<Lod>> {
 pub fn replace_mesh(data: &[u8], shape: &str, lods: &[Lod]) -> Result<Vec<u8>> {
     let layout = Layout::find(data, shape)?;
     let template = layout.template(data)?;
-    replace(data, shape, &layout, lods, |_, _| Ok(template.clone()))
+    replace(data, shape, &layout.raw(lods, |_, _| Ok(template.clone()))?)
 }
 
 /// [`replace_mesh`] for a shape whose vertices don't all share their other
@@ -362,21 +367,25 @@ pub fn replace_mesh_like(
                 .all(|(l, lod)| l.len() == lod.vertices.len()),
         "{shape}: a like for each new vertex"
     );
-    replace(data, shape, &layout, lods, |i, j| {
+    let raw = layout.raw(lods, |i, j| {
         let k = like[i][j];
         ensure!(k < layout.count, "{shape}: no vertex {k}");
         Ok(data[layout.start + layout.stride * k..][..layout.stride].to_vec())
-    })
+    })?;
+    replace(data, shape, &raw)
 }
 
-/// [`replace_mesh`], new vertex `j` of level `i` starting from `rest(i, j)`.
-fn replace(
-    data: &[u8],
-    shape: &str,
-    layout: &Layout,
-    lods: &[Lod],
-    rest: impl Fn(usize, usize) -> Result<Vec<u8>>,
-) -> Result<Vec<u8>> {
+/// One level of detail as written: each vertex's bytes, its position
+/// (for the bounds) and the triangles.
+struct RawLod {
+    vertices: Vec<Vec<u8>>,
+    positions: Vec<[f32; 3]>,
+    indices: Vec<u16>,
+}
+
+/// `data` with the shape named `shape` drawing `lods`, one for each of
+/// its levels of detail, every vertex `stride` bytes as its buffer has it.
+fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u8>> {
     let r = Reader(data);
     let at = shape_at(data, shape)?;
     let meshes = Mesh::all(data, at)?;
@@ -386,8 +395,15 @@ fn replace(
         meshes.len(),
         lods.len()
     );
-    let vertices: Vec<&Vertex> = lods.iter().flat_map(|l| &l.vertices).collect();
-    let bounds = Bounds::of(&vertices).with_context(|| format!("{shape}: no vertices"))?;
+    let positions: Vec<[f32; 3]> = lods.iter().flat_map(|l| l.positions.clone()).collect();
+    let bounds = Bounds::of(&positions).with_context(|| format!("{shape}: no vertices"))?;
+    let stride = Buffer::find(data, shape)?.stride;
+    ensure!(
+        lods.iter()
+            .flat_map(|l| &l.vertices)
+            .all(|v| v.len() == stride),
+        "{shape}: a vertex not {stride} bytes"
+    );
     let Pool { info, start, size } = Pool::read(data)?;
     let end = start + size;
 
@@ -410,10 +426,8 @@ fn replace(
     }
     pad(&mut added, BUFFER_ALIGN);
     let vertex_data = size + added.len();
-    for (i, lod) in lods.iter().enumerate() {
-        for (j, v) in lod.vertices.iter().enumerate() {
-            let mut raw = rest(i, j)?;
-            layout.write_at(&mut raw, 0, v)?;
+    for lod in lods {
+        for raw in &lod.vertices {
             added.extend(raw);
         }
     }
@@ -432,12 +446,8 @@ fn replace(
 
     let v = r.ptr(at + SHAPE_VERTICES)?;
     put(&mut out, v + VERTEX_DATA, vertex_data)?;
-    put(&mut out, v + VERTEX_COUNT, vertices.len())?;
-    put(
-        &mut out,
-        r.ptr(v + VERTEX_SIZES)?,
-        vertices.len() * layout.stride,
-    )?;
+    put(&mut out, v + VERTEX_COUNT, positions.len())?;
+    put(&mut out, r.ptr(v + VERTEX_SIZES)?, positions.len() * stride)?;
     let mut first = 0;
     for ((mesh, lod), faces) in meshes.iter().zip(lods).zip(faces) {
         let count = lod.indices.len();
@@ -498,22 +508,22 @@ struct Bounds {
 
 impl Bounds {
     /// `None` without a vertex to hold.
-    fn of(vertices: &[&Vertex]) -> Option<Self> {
-        let first = vertices.first()?.position;
+    fn of(positions: &[[f32; 3]]) -> Option<Self> {
+        let first = *positions.first()?;
         let (mut lo, mut hi) = (first, first);
-        for v in vertices {
+        for p in positions {
             for k in 0..3 {
-                lo[k] = lo[k].min(v.position[k]);
-                hi[k] = hi[k].max(v.position[k]);
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
             }
         }
         let centre: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
         let extent: [f32; 3] = std::array::from_fn(|k| (hi[k] - lo[k]) / 2.0);
-        let radius = vertices
+        let radius = positions
             .iter()
-            .map(|v| {
+            .map(|p| {
                 (0..3)
-                    .map(|k| (v.position[k] - centre[k]).powi(2))
+                    .map(|k| (p[k] - centre[k]).powi(2))
                     .sum::<f32>()
                     .sqrt()
             })
@@ -599,6 +609,26 @@ impl<'a> Buffer<'a> {
         Ok(buffer)
     }
 
+    /// Where attribute `name` sits in each vertex and its format, if it's
+    /// one of `formats`.
+    fn field(&self, data: &[u8], (name, formats): (&str, &[u32])) -> Result<Field> {
+        let shape = self.shape;
+        for a in attr_records(data, self.vertex)? {
+            if a.name(data)? == Some(name.as_bytes()) {
+                let format = a.format(data)?;
+                ensure!(
+                    formats.contains(&format),
+                    "{shape}: {name} in format {format:#x}"
+                );
+                return Ok(Field {
+                    offset: a.offset(data)?,
+                    format,
+                });
+            }
+        }
+        bail!("{shape}: no {name}")
+    }
+
     /// Where attribute `name` sits in each vertex, if it's in `format`.
     fn offset(&self, data: &[u8], (name, format): (&str, u32)) -> Result<usize> {
         let shape = self.shape;
@@ -613,12 +643,50 @@ impl<'a> Buffer<'a> {
     }
 }
 
+/// A position attribute: where it sits in each vertex and its format,
+/// three halves (of four) or three floats.
+#[derive(Clone, Copy)]
+struct Field {
+    offset: usize,
+    format: u32,
+}
+
+impl Field {
+    /// Its bytes in a vertex.
+    fn len(self) -> usize {
+        if self.format == FLOAT3 { 12 } else { 6 }
+    }
+
+    /// Its three values in the vertex at byte `at`.
+    fn read3(self, r: &Reader, at: usize) -> Result<[f32; 3]> {
+        let at = at + self.offset;
+        Ok(if self.format == FLOAT3 {
+            let f = |k: usize| Ok::<_, anyhow::Error>(f32::from_bits(r.u32(at + 4 * k)?));
+            [f(0)?, f(1)?, f(2)?]
+        } else {
+            [half_at(r, at)?, half_at(r, at + 2)?, half_at(r, at + 4)?]
+        })
+    }
+
+    /// Its bytes for `p`.
+    fn bytes(self, p: [f32; 3]) -> Result<Vec<u8>> {
+        if self.format == FLOAT3 {
+            return Ok(p.iter().flat_map(|f| f.to_le_bytes()).collect());
+        }
+        let mut out = Vec::with_capacity(6);
+        for f in p {
+            out.extend(to_half(f)?.to_le_bytes());
+        }
+        Ok(out)
+    }
+}
+
 /// Where a shape's vertices and each edited attribute are.
 struct Layout {
     start: usize,
     stride: usize,
     count: usize,
-    position: usize,
+    position: Field,
     uv: usize,
     normal: usize,
     tangent: usize,
@@ -632,7 +700,7 @@ impl Layout {
             start: buffer.start,
             stride: buffer.stride,
             count: buffer.count,
-            position: offset(POSITION)?,
+            position: buffer.field(data, POSITION)?,
             uv: offset(UV)?,
             normal: offset(NORMAL)?,
             tangent: offset(TANGENT)?,
@@ -642,10 +710,9 @@ impl Layout {
     fn read(&self, data: &[u8], i: usize) -> Result<Vertex> {
         let r = Reader(data);
         let at = self.start + self.stride * i;
-        let half = |k: usize| half_at(&r, at + self.position + 2 * k);
         let unorm = |k: usize| unorm_at(&r, at + self.uv + 2 * k);
         Ok(Vertex {
-            position: [half(0)?, half(1)?, half(2)?],
+            position: self.position.read3(&r, at)?,
             uv: [unorm(0)?, unorm(1)?],
             normal: r.u32(at + self.normal)?,
             tangent: r.u32(at + self.tangent)?,
@@ -656,7 +723,7 @@ impl Layout {
     /// vertex: what a new vertex starts from.
     fn template(&self, data: &[u8]) -> Result<Vec<u8>> {
         let edited = [
-            (self.position, 6),
+            (self.position.offset, self.position.len()),
             (self.uv, 4),
             (self.normal, 4),
             (self.tangent, 4),
@@ -681,6 +748,31 @@ impl Layout {
         Ok(first.to_vec())
     }
 
+    /// `lods` as written: new vertex `j` of level `i` starts from
+    /// `rest(i, j)`, its edited attributes then written over it.
+    fn raw(
+        &self,
+        lods: &[Lod],
+        rest: impl Fn(usize, usize) -> Result<Vec<u8>>,
+    ) -> Result<Vec<RawLod>> {
+        (lods.iter().enumerate())
+            .map(|(i, lod)| {
+                let vertices = (lod.vertices.iter().enumerate())
+                    .map(|(j, v)| {
+                        let mut raw = rest(i, j)?;
+                        self.write_at(&mut raw, 0, v)?;
+                        Ok(raw)
+                    })
+                    .collect::<Result<_>>()?;
+                Ok(RawLod {
+                    vertices,
+                    positions: lod.vertices.iter().map(|v| v.position).collect(),
+                    indices: lod.indices.clone(),
+                })
+            })
+            .collect()
+    }
+
     fn write(&self, out: &mut [u8], i: usize, v: &Vertex) -> Result<()> {
         self.write_at(out, self.start + self.stride * i, v)
     }
@@ -690,9 +782,7 @@ impl Layout {
         let mut set = |offset: usize, bytes: &[u8]| {
             out[at + offset..at + offset + bytes.len()].copy_from_slice(bytes)
         };
-        for (k, p) in v.position.iter().enumerate() {
-            set(self.position + 2 * k, &to_half(*p)?.to_le_bytes());
-        }
+        set(self.position.offset, &self.position.bytes(v.position)?);
         for (k, u) in v.uv.iter().enumerate() {
             set(
                 self.uv + 2 * k,
@@ -711,16 +801,9 @@ mod tests {
 
     #[test]
     fn bounds_hold_every_vertex_and_need_one() {
-        let at = |position| Vertex {
-            position,
-            uv: [0.0; 2],
-            normal: 0,
-            tangent: 0,
-        };
         assert_eq!(Bounds::of(&[]), None);
-        let (a, b) = (at([0.0, -2.0, 1.0]), at([4.0, 2.0, 1.0]));
         assert_eq!(
-            Bounds::of(&[&a, &b]),
+            Bounds::of(&[[0.0, -2.0, 1.0], [4.0, 2.0, 1.0]]),
             Some(Bounds {
                 centre: [2.0, 0.0, 1.0],
                 extent: [2.0, 2.0, 0.0],

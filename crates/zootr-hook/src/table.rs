@@ -546,6 +546,7 @@ mod tests {
             map: "FakeForest_Child",
             spot: "FakeBed",
             boot: "FakeWarp_Arrive",
+            ask: "FakeAsk",
             warp: true,
         }),
     }];
@@ -553,7 +554,7 @@ mod tests {
     #[test]
     fn the_starts_come_last_and_whole() {
         with_table(|t| {
-            let to = crate::starts::find(t.starts, b"FakeField_Child", true).unwrap();
+            let (_, to) = crate::starts::find(t.starts, b"FakeField_Child", true).unwrap();
             assert_eq!(
                 (to.map, to.spot),
                 (&b"FakeForest_Child"[..], &b"FakeBed"[..])

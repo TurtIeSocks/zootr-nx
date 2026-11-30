@@ -288,6 +288,7 @@ async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
+        let overlay = config.overlay.clone();
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
@@ -300,9 +301,12 @@ async fn generate(
                 extras,
             ),
         };
-        // A share code leaves colors and music out: the seed takes this
-        // draft's.
-        let extras = extras.styled(drafts, seed)?;
+        // A share code leaves colors, music and custom files out: the seed
+        // takes this machine's.
+        let extras = generate::Extras {
+            overlay,
+            ..extras.styled(drafts, seed)?
+        };
         record(&app, steps, seed, settings, extras, install)
     })
     .await
@@ -694,6 +698,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,
+            checks::checks_read_stone,
             checks::checks_details,
             items::items_state,
             items::items_options,

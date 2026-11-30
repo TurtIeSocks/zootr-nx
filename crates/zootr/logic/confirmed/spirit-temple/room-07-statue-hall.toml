@@ -65,3 +65,24 @@ evidence = [
     "game data: the room shell's block spans x -1.8 to 1.8, z -49.4 to -42.0, from the balcony's floor at 124.16 up to about 129; its top floor (x -1.7 to 1.7, z -49.2 to -44.4) stands 5 m over the balcony at 124.15 on both sides",
     "playtest 2026-11-29 (Spirit round 5): child Link on the west balcony was stopped by the block at x -2.0 at six z values",
 ]
+
+# The platform before the Nabooru room's chained door, under the statue's face.
+[[part]]
+key = "d"
+at = "1.3,135.03,-74.4"
+why = "the platform before the chained door to the Nabooru room (32), 11 m over the balconies: derive's walk floor never splits it from the room's floor"
+evidence = [
+    "game data: the platform's floor (navmesh island 487, face 487 at 1.3, 135.03, -74.4) holds Door Chain Lock A 02 6566600257230341574 (0.0, 135.0, -76.7); Hook Shot Target A 12 6414055861848387666 (0.0, 139.1, -68.7) hangs over it, and the balconies it rises over are at y 124.15",
+    "both references reach the door only by the Hookshot from the Big Mirror Room or the Longshot from the floor (Archipelago Spirit Temple Boss Door; Ship's boss entryway)",
+]
+
+[[check]]
+hash = 5086449036385341804
+name = "Lobby Token"
+needs = "boomerang or hookshot or hover-boots"
+why = "the Skulltula clings 12 m up and its token falls onto a ledge apart from the floor, so a shot alone doesn't take it: the Boomerang or the Hookshot fetches it, or the Hover Boots reach the ledge"
+guess = true
+evidence = [
+    "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room",
+    "Ship: the lobby Skulltula's drop needs the Boomerang or Hookshot unless it dies to a jumpslash (logic CanGetEnemyDrop); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang",
+]

@@ -219,11 +219,21 @@ pub(super) fn entrances(
     use crate::settings::{self, NewGame, Settings};
     let table = Table::read(romfs)?;
     if ids {
-        for e in table.exits() {
+        let data = crate::logic::Data::read(romfs, &[])?;
+        for (i, e) in table.exits().iter().enumerate() {
             let leads = e.leads_to().unwrap_or("-");
             let [next, init] = e.events();
             let kind = format!("{:?}", e.kind);
-            println!("{:<64} {kind:<12} {leads:<24} {next} {init}", e.id);
+            let ages = match data.arrives(i)[..] {
+                [_, _] => "both",
+                [crate::world::Era::Child] => "child",
+                [crate::world::Era::Adult] => "adult",
+                _ => "none",
+            };
+            println!(
+                "{:<64} {kind:<12} {ages:<5} {leads:<24} {next} {init}",
+                e.id
+            );
         }
         return Ok(());
     }

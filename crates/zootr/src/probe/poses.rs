@@ -9,19 +9,36 @@ use ounce_formats::{Base, Romfs};
 use super::unpacked;
 use crate::heights::{self, Hull, Kind, UPRIGHT};
 
-pub(super) fn poses(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
+pub(super) fn poses(
+    romfs: &Romfs,
+    game: &Path,
+    path: &str,
+    frames_of: Option<&str>,
+    only: Option<&str>,
+) -> Result<()> {
     unpacked(romfs, game, path, |path, data, _| {
         println!("{path}");
-        for anim in ounce_formats::animation_names(data) {
-            let bones = ounce_formats::bases(data, &anim)?.unwrap_or_default();
+        let names = ounce_formats::animation_names(data);
+        for anim in names.iter().filter(|a| only.is_none_or(|o| a.contains(o))) {
+            let bones = ounce_formats::bases(data, anim)?.unwrap_or_default();
             println!("  {anim}");
+            if let Some(piece) = frames_of {
+                for (bone, _) in bones.iter().filter(|(b, _)| b.contains(piece)) {
+                    let frames = ounce_formats::fska::frames(data, anim, bone)?.unwrap_or_default();
+                    println!("    {bone}");
+                    for (i, f) in frames.iter().enumerate() {
+                        println!("      {i} R{:?} T{:?}", f.rotate, f.translate);
+                    }
+                }
+                continue;
+            }
             for (bone, b) in bones.iter().filter(|(_, b)| *b != Default::default()) {
                 println!(
                     "    {bone} S{:?} R{:?} T{:?}",
                     b.scale, b.rotate, b.translate
                 );
                 // A bone its curves move: how far each value ranges.
-                let frames = match ounce_formats::fska::frames(data, &anim, bone) {
+                let frames = match ounce_formats::fska::frames(data, anim, bone) {
                     Ok(f) => f.unwrap_or_default(),
                     Err(e) => {
                         println!("      curves unread: {e}");

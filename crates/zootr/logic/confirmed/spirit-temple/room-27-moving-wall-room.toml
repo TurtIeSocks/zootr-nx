@@ -1,0 +1,40 @@
+# Settled by playtest and both references. Overrides baseline/ by key.
+room = 27
+name = "Moving Wall Room"
+
+# Up the moving climb walls to the landing at y 151 and room 28 beyond.
+# Derive merges the door's floor (y 130) with the landing into one part,
+# so the climb is a walk to it.
+[[link]]
+to = 28
+needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+via = "walk"
+why = "from the door's floor to the landing Link climbs the lattice onto two climb walls that move once climbed, under the room's Beamos; both references ask the Longshot, Bombchus, or a stun and a shot"
+guess = true
+evidence = [
+    "playtest round 9 (a slot): past the final locked door Link stood on the floor at y 130; he climbed the lattice only to y 131.5, about 4.5 m under the first moving climb wall, jumps from it fell back, and the walls never moved in 30 s with the Beamos slain",
+    "game data: the room's graph (Spirit Temple Level Room 28 Prefab 368c) reads both moving climb walls' IsClimbed and IsMoving and drives their climb block from a sensor area",
+    "both references: Archipelago's Big Mirror Room past five keys and the Longshot, Bombchus, or (Bombs, Nuts or Din's Fire) and (Bow, Hookshot or Hammer); the rule is theirs until a playtest climbs it",
+]
+
+[[check]]
+hash = 5898541057490100836
+name = "Spirit Temple 4F Shifting Wall Pot 1"
+needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+why = "on the landing at y 151, up the moving climb walls"
+guess = true
+evidence = [
+    "game data: the pot at 16.5, 151.0, -40.0, on the landing over the door's floor (y 130)",
+    "playtest round 9 (a slot): Link never reached the landing on foot with bombs and the Bow",
+]
+
+[[check]]
+hash = 12710212233257432556
+name = "Spirit Temple 4F Shifting Wall Pot 2"
+needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+why = "on the landing at y 151, up the moving climb walls"
+guess = true
+evidence = [
+    "game data: the pot at 23.0, 151.0, -40.0, on the landing over the door's floor (y 130)",
+    "playtest round 9 (a slot): Link never reached the landing on foot with bombs and the Bow",
+]

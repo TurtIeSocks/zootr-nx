@@ -96,7 +96,7 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
 
 /// Whether texture `name` is an albedo: `…_Alb`, or a numbered variant of
 /// one (`…_Alb.00`).
-pub(super) fn is_albedo(name: &str) -> bool {
+pub(crate) fn is_albedo(name: &str) -> bool {
     let base = name
         .rsplit_once('.')
         .filter(|(_, n)| n.bytes().all(|b| b.is_ascii_digit()));

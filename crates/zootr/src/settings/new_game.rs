@@ -154,6 +154,8 @@ pub struct NewGame {
     pub colors: crate::colors::Colors,
     /// The songs the seed plays.
     pub audio: crate::audio::Audio,
+    /// The folder of custom files written over the seed last.
+    pub overlay: Option<std::path::PathBuf>,
 }
 
 impl NewGame {
@@ -334,6 +336,7 @@ impl NewGame {
             players: Default::default(),
             given_hints: None,
             colors: Default::default(),
+            overlay: None,
             audio: Default::default(),
         })
     }
@@ -621,6 +624,7 @@ mod tests {
                 players: Default::default(),
                 given_hints: None,
                 colors: Default::default(),
+                overlay: None,
                 audio: Default::default(),
                 logic: Logic::Glitchless,
                 on: toggles_on(&Settings::new()),

@@ -699,7 +699,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         hints: true,
         ..Default::default()
     };
-    shuffle(
+    let report = shuffle(
         &romfs,
         &dir.join("a"),
         7,
@@ -709,6 +709,16 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     )
     .unwrap();
     let read = stones(&dir.join("a")).unwrap();
+    // The report keeps each stone's hint, by name, as the stones read them.
+    let names = hints::names(&romfs).unwrap();
+    let kept: Vec<&String> = report.stones.iter().map(|s| &s.name).collect();
+    assert_eq!(kept, names.iter().collect::<Vec<_>>());
+    let line = |s: &crate::generate::StoneHint| {
+        format!("They say that {}\nhides {}.", s.area_name, s.item_name)
+    };
+    let mut want: Vec<String> = report.stones.iter().map(line).collect();
+    want.sort();
+    assert_eq!(read, want);
     assert_eq!(read.len(), hints::STONES);
     assert!(
         read.iter().all(|l| l.starts_with("They say that ")),
@@ -719,7 +729,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         .join("a/romfs")
         .join(crate::flows::rel(flow::GOSSIP_STONE));
     assert!(flow.is_file());
-    shuffle(
+    let report = shuffle(
         &romfs,
         &dir.join("b"),
         7,
@@ -728,6 +738,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         &Run::silent(),
     )
     .unwrap();
+    assert!(report.stones.is_empty(), "no stones with hints off");
     let vanilla = stones(&dir.join("b")).unwrap_or_default();
     assert!(!vanilla.iter().any(|l| l.starts_with("They say that ")));
     // An AP seed's stones name only the hints it was given.
@@ -736,7 +747,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
             given_hints: Some(hints),
             ..on.clone()
         };
-        shuffle(
+        let report = shuffle(
             &romfs,
             &dir.join(out),
             7,
@@ -745,18 +756,27 @@ fn hints_fill_every_stone_only_with_the_option_on() {
             &Run::silent(),
         )
         .unwrap();
-        stones(&dir.join(out)).unwrap_or_default()
+        let read = stones(&dir.join(out)).unwrap_or_default();
+        (read, report.stones)
     };
     let words = hints::Place::Words("Fake Pot 3 (Fake Player)".into());
     let hint = hints::Hint {
         place: words,
         item: item::HAMMER.to_string(),
+        hash: None,
     };
-    let read = given(vec![hint], "c");
+    let (read, kept) = given(vec![hint], "c");
     assert_eq!(read.len(), hints::STONES);
+    // One hint, repeated on every stone.
+    assert_eq!(kept.len(), hints::STONES);
+    assert!(
+        kept.iter()
+            .all(|s| s.area_name == "Fake Pot 3 (Fake Player)" && s.hash.is_none())
+    );
     let line = "They say that Fake Pot 3 (Fake Player)\nhides Megaton Hammer.";
     assert!(read.iter().all(|l| l == line), "{read:?}");
-    let none = given(vec![], "d");
+    let (none, kept) = given(vec![], "d");
+    assert!(kept.is_empty());
     assert!(!none.iter().any(|l| l.starts_with("They say that ")));
 }
 

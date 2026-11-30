@@ -201,6 +201,15 @@ pub fn shuffle(
     }
     run.step(Step::Writing)?;
     let written = write_mod(romfs, mod_dir, &drops, new_game, &hints, run)?;
+    let stones = match hints.is_empty() {
+        true => vec![],
+        false => hints::on_stones(
+            &hints::names(romfs)?,
+            &hints,
+            |a| names.area(a),
+            |i| names.dealt(i),
+        ),
+    };
     for (of, stand_in) in &written.stand_ins {
         let spot = spots.iter_mut().filter(|s| s.hash == *of);
         spot.for_each(|s| s.taken.push(crate::pickups::taken::flag(stand_in)));
@@ -216,6 +225,7 @@ pub fn shuffle(
         start: start(&have, new_game, &names, &started),
         entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
+        stones,
         return_to: crate::return_start::spoiler(),
     })
 }
@@ -400,6 +410,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         random_age,
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
+        overlay: extras.overlay.clone(),
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &extras.defaults)?
     };

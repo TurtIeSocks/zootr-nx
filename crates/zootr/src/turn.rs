@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 
+pub mod build;
 pub mod queue;
 pub mod remote;
 pub mod serve;
@@ -241,7 +242,7 @@ fn holds_played(here: &str, session: &str, held: Option<&str>) -> Result<()> {
 }
 
 /// Whether `e` is the service not answering, rather than refusing.
-fn unreachable(e: &anyhow::Error) -> bool {
+pub(crate) fn unreachable(e: &anyhow::Error) -> bool {
     e.chain()
         .any(|c| c.downcast_ref::<std::io::Error>().is_some())
 }

@@ -22,6 +22,7 @@ mod bntx;
 pub mod bwav;
 mod byml_doc;
 mod crc32;
+mod dds;
 mod evfl;
 pub mod fska;
 pub mod layout;
@@ -46,10 +47,11 @@ mod xlink;
 mod zs;
 
 pub use bfres::{
-    Affine, AnimParam, Attribute, Lod, Shape, Skeleton, Vertex, attribute, attributes,
-    bone_visibility, bones, edit_vertices, hide_shape, lods, material_anim, model_vertices, pack,
-    pointers, positions, replace_mesh, replace_mesh_like, shape_names, shapes_of, skeleton,
-    triangles, unpack, vertices, weights,
+    Affine, AnimParam, Attribute, Lod, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
+    attribute, attributes, bone_visibility, bones, edit_vertices, hide_shape, invert, lods,
+    material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers, positions,
+    replace_mesh, replace_mesh_like, replace_mesh_skinned, shape_names, shapes_of, skeleton,
+    skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,
@@ -57,6 +59,7 @@ pub use bntx::{
 };
 pub use byml_doc::BymlDoc;
 pub use crc32::crc32;
+pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
 pub use fska::{Base, bases, names as animation_names};
 pub use material::{

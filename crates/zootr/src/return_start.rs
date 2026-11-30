@@ -1,4 +1,4 @@
-//! Return to Start (N64): from the System page, Link goes back to his age's
+//! Return to Start, shown to players as Warp (N64): from the System page, Link goes back to his age's
 //! start, or to the entrance of the dungeon he's in. The hook picks where
 //! from the table's starts ([`starts`]), then starts [`RETURN_EVENT`] in the
 //! map change flow, which asks first ([`branch`]).
@@ -8,10 +8,10 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
 use zootr_hook::starts::{Arrival, From, StartSpec};
-use zootr_hook::{ARG_WARP, RETURN_EVENT};
+use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::DUNGEONS;
-use crate::flows::{self, Model, Rewrites, events, set, string, switch};
+use crate::flows::{self, Model, Rewrites, events, set, switch};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::rsdb;
 use crate::spawn::ADULT_START;
@@ -20,8 +20,8 @@ use crate::text::{Copies, CopyLine, Says};
 
 /// The child start: Link's bed, where a new file wakes.
 const CHILD_START: (&Name, &Name) = (map::KOKIRI_FOREST_CHILD, field::RETURN_FROM_DREAM_WORLD);
-/// Each age's start as the spoiler names it.
-const NAMED: [(&str, &str); 2] = [("Child", "Link's House"), ("Adult", "Temple of Time")];
+/// Each age's start as the prompt and the spoiler name it.
+const NAMED: [(&str, &str); 2] = [("Child", "Link's house"), ("Adult", "the Temple of Time")];
 /// Where the warp songs boot Link in, which a warp to a start does too.
 const WARP_ARRIVE: &Name = scene::OCARINA_WARP_ARRIVE;
 /// Where an exit boots Link in, as the dev teleport does.
@@ -39,7 +39,24 @@ const WARP: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC
 pub(crate) static TEXT: LazyLock<String> =
     LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
 const PROMPT: &str = "Rando_ReturnToStart";
-const ASKS: &str = "Return to where Link started?";
+/// Each start's prompt, naming where it goes, in [`starts`]' order: its
+/// line's label, its message ID and what it says.
+static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
+    let dungeon = |label: &str| {
+        let the = if label.contains("'s ") { "" } else { "the " };
+        format!("the entrance of {the}{label}")
+    };
+    let ages = NAMED.map(|(_, place)| place.to_string());
+    let places = ages
+        .into_iter()
+        .chain(DUNGEONS.iter().map(|d| dungeon(d.label)));
+    let prompt = |(i, place)| {
+        let label = format!("{PROMPT}_{i:02}");
+        let id = format!("{}:{label}", *TEXT);
+        (label, id, format!("Return to {place}?"))
+    };
+    places.enumerate().map(prompt).collect()
+});
 /// Yes and No, as numbered lines the prompt's choices name, copied from the
 /// file's own Warp and Cancel.
 const YES: (i32, &str, &str) = (91, "Yes.", "0002");
@@ -47,27 +64,30 @@ const NO: (i32, &str, &str) = (92, "No.", "0001");
 /// The System page's guide for the warp's button.
 const GUIDE_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 pub(crate) const GUIDE: &str = "Guide_";
-const LABEL: &str = "Return to Start (N64)";
+const LABEL: &str = "Warp (N64)";
 
 /// The vanilla starts: each age's, then each dungeon's entrance inside, and
 /// the maps that refuse. Placeholders until spawns shuffle: a shuffled start
 /// changes this list alone.
 pub fn starts() -> Vec<StartSpec<'static>> {
-    let warp = |(map, spot): (&'static Name, &'static Name)| Arrival {
+    let ask = |i: usize| PROMPTS[i].1.as_str();
+    let warp = |(map, spot): (&'static Name, &'static Name), i| Arrival {
         map: map.get(),
         spot: spot.get(),
         boot: WARP_ARRIVE.get(),
+        ask: ask(i),
         warp: true,
     };
     let ages = [
-        (From::Child, Some(warp(CHILD_START))),
-        (From::Adult, Some(warp(ADULT_START))),
+        (From::Child, Some(warp(CHILD_START, 0))),
+        (From::Adult, Some(warp(ADULT_START, 1))),
     ];
-    let dungeons = DUNGEONS.iter().map(|d| {
+    let dungeons = DUNGEONS.iter().enumerate().map(|(i, d)| {
         let to = Arrival {
             map: d.node.get(),
             spot: d.inside.get(),
             boot: EXIT_ARRIVE.get(),
+            ask: ask(ages.len() + i),
             warp: false,
         };
         (From::Map(d.node.get()), Some(to))
@@ -110,12 +130,10 @@ pub fn captions() -> [Copies<'static>; 2] {
     [
         Copies {
             file: &TEXT,
-            new: vec![
-                line(PROMPT.into(), "Talk_07", ASKS),
-                choice(YES),
-                choice(NO),
-                crate::rescue::caption(),
-            ],
+            new: (PROMPTS.iter())
+                .map(|(label, _, says)| line(label.clone(), "Talk_07", says))
+                .chain([choice(YES), choice(NO), crate::rescue::caption()])
+                .collect(),
         },
         Copies {
             file: GUIDE_TEXT,
@@ -205,7 +223,7 @@ fn add(flow: &mut Flowchart, models: &Models) -> Result<()> {
     set(
         &mut params,
         field::MESSAGE_ID,
-        string(&format!("{}:{PROMPT}", *TEXT)),
+        Value::Argument(arg(ARG_ASK)),
     )?;
     set(&mut params, field::CHOICE_LABEL1, Value::Int(vec![YES.0]))?;
     set(&mut params, field::CHOICE_LABEL2, Value::Int(vec![NO.0]))?;
@@ -279,7 +297,7 @@ mod tests {
         let told = entry(TOLD);
         assert_eq!(
             value(&flow, told, field::MESSAGE_ID),
-            &string(&format!("{}:Rando_Rescued", *TEXT))
+            &flows::string(&format!("{}:Rando_Rescued", *TEXT))
         );
         assert_eq!(
             value(&flow, told, field::CHOICE_NUMBER),
@@ -306,7 +324,8 @@ mod tests {
         let talk = entry(&arg(RETURN_EVENT));
         assert_eq!(
             value(&flow, talk, field::MESSAGE_ID),
-            &string(&format!("{}:{PROMPT}", *TEXT))
+            &Value::Argument(arg(ARG_ASK)),
+            "the hook names the prompt"
         );
         let EventKind::Action {
             next: Some(choice), ..
@@ -351,11 +370,11 @@ mod tests {
     #[test]
     fn each_age_warps_to_its_vanilla_start() {
         let bytes = bytes(&starts());
-        let child = find(&bytes, map::HYRULE_FIELD_CHILD.get().as_bytes(), true).unwrap();
+        let (_, child) = find(&bytes, map::HYRULE_FIELD_CHILD.get().as_bytes(), true).unwrap();
         assert_eq!(child.map, map::KOKIRI_FOREST_CHILD.get().as_bytes());
         assert_eq!(child.spot, field::RETURN_FROM_DREAM_WORLD.get().as_bytes());
         assert!(child.warp);
-        let adult = find(&bytes, map::HYRULE_FIELD_ADULT.get().as_bytes(), false).unwrap();
+        let (_, adult) = find(&bytes, map::HYRULE_FIELD_ADULT.get().as_bytes(), false).unwrap();
         assert_eq!(adult.map, ADULT_START.0.get().as_bytes());
         assert_eq!(adult.spot, ADULT_START.1.get().as_bytes());
         assert_eq!(adult.boot, WARP_ARRIVE.get().as_bytes());
@@ -367,7 +386,7 @@ mod tests {
         for d in &DUNGEONS {
             let map = d.node.get().as_bytes();
             for child in [true, false] {
-                let to = find(&bytes, map, child).unwrap();
+                let (_, to) = find(&bytes, map, child).unwrap();
                 assert_eq!(
                     (to.map, to.spot),
                     (map, d.inside.get().as_bytes()),
@@ -377,6 +396,31 @@ mod tests {
                 assert_eq!(to.boot, EXIT_ARRIVE.get().as_bytes());
                 assert!(!to.warp);
             }
+        }
+    }
+
+    #[test]
+    fn each_prompt_names_where_it_goes_and_fits_a_request() {
+        let bytes = bytes(&starts());
+        let says = |map: &Name, child| {
+            let (asks, to) = find(&bytes, map.get().as_bytes(), child).unwrap();
+            let ask = [asks, to.ask].concat();
+            let p = PROMPTS.iter().find(|p| p.1.as_bytes() == ask).unwrap();
+            p.2.as_str()
+        };
+        assert_eq!(
+            says(map::HYRULE_FIELD_CHILD, true),
+            "Return to Link's house?"
+        );
+        assert_eq!(
+            says(map::HYRULE_FIELD_ADULT, false),
+            "Return to the Temple of Time?"
+        );
+        let [deku, dodongo] = [0, 1].map(|i| says(DUNGEONS[i].node, true));
+        assert_eq!(deku, "Return to the entrance of the Deku Tree?");
+        assert_eq!(dodongo, "Return to the entrance of Dodongo's Cavern?");
+        for (_, id, _) in PROMPTS.iter() {
+            assert!(id.len() < zootr_hook::NAME, "{id} fits the request's text");
         }
     }
 

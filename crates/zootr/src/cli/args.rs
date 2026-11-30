@@ -137,6 +137,10 @@ pub(super) struct TurnArgs {
     /// machine's name (`other`) takes any of its slots (`other-2`).
     #[arg(long, default_value = "")]
     pub on: String,
+    /// `build`'s command, after `--`: run once the machine named with
+    /// `--on` has room, counting as one of its games while it runs.
+    #[arg(last = true)]
+    pub run: Vec<String>,
 }
 
 #[derive(Subcommand)]
@@ -144,7 +148,8 @@ pub(super) enum Command {
     /// Whose turn it is on the game. Naming `claude`, `maintainer` or
     /// `free` hands it over. With a queue in the config's `turn`: `join`
     /// the line, `wait` for a game, `free` it, `reserve` one, `maintainer`
-    /// to play this machine's, or `serve` the queue itself.
+    /// to play this machine's, `build` to run a heavy command as one of a
+    /// machine's games, or `serve` the queue itself.
     #[command(hide = true)]
     Turn(TurnArgs),
     /// Start the game on a kept save or a new file and press A through the
@@ -164,6 +169,9 @@ pub(super) enum Command {
     Extract,
     /// List every placed actor that drops an item.
     Census,
+    /// A model of the game's out to glTF, for editing outside it.
+    #[command(subcommand)]
+    Model(super::ModelCommand),
     /// List every scene exit: from node, era, to node, arrival point.
     Exits,
     /// Every `MAP/SPOT` that `shuffle --spawn` can start a new game at. An
@@ -540,6 +548,10 @@ pub(super) struct Shuffle {
     /// every check keeps its own item.
     #[arg(long)]
     vanilla: bool,
+    /// A folder of custom files in romfs layout (`model import` writes
+    /// one), written over the seed last.
+    #[arg(long, value_name = "DIR")]
+    overlay: Option<PathBuf>,
     /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
     /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
     /// plus `@start` where two share their maps) or a dungeon's id for its
@@ -844,6 +856,7 @@ impl Shuffle {
             doors: self.door.clone(),
             release: self.release,
             vanilla: self.vanilla,
+            overlay: self.overlay.clone(),
             ..Default::default()
         }
     }

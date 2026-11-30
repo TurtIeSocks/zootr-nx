@@ -1,7 +1,8 @@
 import { ExternalLink } from "lucide-react";
 import { useMemo, useRef } from "react";
-import { commands, type MapState, type Row } from "@/bindings";
+import { commands, type MapState, type Row, type Stone } from "@/bindings";
 import { type Filter, keeps } from "@/checks/rows";
+import { stoneKey, stoneOf } from "@/checks/stones";
 import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import { forAge, offMap, rowsOn } from "@/map/levels";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
+import { StoneCard } from "@/map/stone-card";
 import { useCard } from "@/map/use-card";
 import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
@@ -50,6 +52,7 @@ export function MapPanel({
   const [all] = useChecks.usePath("rows");
   const [doors] = useChecks.usePath("doors");
   const [picked] = useChecks.usePath("picked");
+  const [stones] = useChecks.usePath("stones");
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
   const popping = useRequestState();
@@ -58,6 +61,11 @@ export function MapPanel({
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
   const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
+  const pickStone = (s: Stone) => useChecks.setPath("picked", stoneKey(s.name));
+  const hoverStone = (s: Stone | null) =>
+    s ? card.enter(stoneKey(s.name)) : card.leave();
+  const stoneAt = (key: string | null) =>
+    stones.find((s) => s.name === stoneOf(key));
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
@@ -76,6 +84,9 @@ export function MapPanel({
           picked={picked}
           onPick={pick}
           onHover={hover}
+          stones={stones}
+          onPickStone={pickStone}
+          onHoverStone={hoverStone}
           link={follow.link}
           following={follow.following}
           onMove={follow.moved}
@@ -130,6 +141,18 @@ export function MapPanel({
         row={rowOf(card.hovered.hash)}
         anchor={card.hovered.anchor}
         pinned={false}
+        onClose={card.unhover}
+        onEnter={card.stay}
+        onLeave={card.leave}
+      />
+      <StoneCard
+        stone={stoneAt(card.picked.hash)}
+        anchor={card.picked.anchor}
+        onClose={card.unpick}
+      />
+      <StoneCard
+        stone={stoneAt(card.hovered.hash)}
+        anchor={card.hovered.anchor}
         onClose={card.unhover}
         onEnter={card.stay}
         onLeave={card.leave}

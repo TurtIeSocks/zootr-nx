@@ -1,5 +1,5 @@
-//! Return to Start (N64) in the game: the System page's guide shows
-//! `Y: Return to Start (N64)`, its update says when it's up, and once Y
+//! Return to Start in the game: the System page's guide shows
+//! `Y: Warp (N64)`, its update says when it's up, and once Y
 //! has shut the menu (`ui::start`), Link's update asks the map change flow
 //! for [`RETURN_EVENT`] to the start the table names for his map and age.
 
@@ -10,7 +10,7 @@ use super::{func, shared};
 use crate::starts::find;
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -89,15 +89,27 @@ pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
 /// no start for them (a refused map), or GameData can't say.
 unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let (texts, warp) = unsafe { here(main, table)? };
-    Some(unsafe { go(main, table.offsets, actor, RETURN_EVENT, &texts, warp) })
+    let o = table.offsets;
+    let [map, spot, boot, air] = map_change();
+    let args = [
+        map,
+        spot,
+        boot,
+        air,
+        Arg::Text(ARG_ASK, 3),
+        Arg::Bool(ARG_WARP, warp),
+    ];
+    let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
+    Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
 }
 
 /// The start the table names for Link's map and age, as a map change's
-/// texts, and whether it lands as a warp song does.
+/// texts (the map, the spot, the boot event, the prompt), and whether it
+/// lands as a warp song does.
 ///
 /// # Safety
 /// The table's offsets are this build's.
-pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 3], bool)> {
+pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 4], bool)> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
@@ -105,8 +117,12 @@ pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 3]
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
     let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
     let banc = banc.split(|&b| b == 0).next().unwrap_or(banc);
-    let to = find(table.starts, banc, child)?;
-    Some(([to.map, to.spot, to.boot].map(text), to.warp))
+    let (asks, to) = find(table.starts, banc, child)?;
+    let mut texts = [to.map, to.spot, to.boot, asks].map(text);
+    // The prompt's end after its shared beginning, kept short of the 0.
+    let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());
+    after.zip(to.ask).for_each(|(at, &b)| *at = b);
+    Some((texts, to.warp))
 }
 
 /// Request `event`, a map change in the map change flow, to `texts` (the

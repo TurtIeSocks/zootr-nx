@@ -3,7 +3,7 @@
 //! `superpowers/specs/2026-11-24-colors-design.md`.
 
 mod catalog;
-mod files;
+pub(crate) mod files;
 pub(crate) use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
@@ -565,17 +565,31 @@ pub(crate) fn name(path: &str) -> &str {
 /// metal map's `_Mtl`) made `mark`: a copy's name, as long as the
 /// texture's, as a rename needs.
 pub(crate) fn marked(name: &str, mark: u8) -> Result<String> {
-    let at = name.len().checked_sub(5).context("too short")?;
+    let kind = name.rsplit_once('_').map(|(_, k)| k);
     ensure!(
-        matches!(&name[at + 1..], "_Alb" | "_Gn0" | "_Mtl"),
+        matches!(kind, Some("Alb" | "Gn0" | "Mtl")),
         "{name} isn't an albedo, a gradient or a metal map"
     );
-    Ok(format!(
-        "{}{}{}",
-        &name[..at],
-        mark as char,
-        &name[at + 1..]
-    ))
+    marked_kind(name, mark)
+}
+
+/// `name` with the letter before its last `_` (its kind: `_Rgh`, `_AO`)
+/// made `mark`, as long as the texture's name, as a rename needs. Refuses
+/// a mark that only changes that letter's case: a case-blind file system
+/// (the Mac's) reads the copy as the game's own file.
+pub(crate) fn marked_kind(name: &str, mark: u8) -> Result<String> {
+    let under = name.rfind('_').context("no kind")?;
+    let at = under.checked_sub(1).context("too short")?;
+    ensure!(
+        name.is_char_boundary(at),
+        "{name}: not a letter before its kind"
+    );
+    ensure!(
+        !name.as_bytes()[at].eq_ignore_ascii_case(&mark),
+        "{name}: marking it {} changes only a letter's case",
+        mark as char
+    );
+    Ok(format!("{}{}{}", &name[..at], mark as char, &name[under..]))
 }
 
 #[cfg(test)]
@@ -609,6 +623,13 @@ mod tests {
         for &(follower, leader) in catalog::FOLLOWS {
             assert!(palette(follower).is_ok() && palette(leader).is_ok());
         }
+    }
+
+    #[test]
+    fn a_mark_that_only_changes_case_is_refused() {
+        assert_eq!(marked_kind("Fake_Goron_AO", b'X').unwrap(), "Fake_GoroX_AO");
+        // A case-blind file system reads Fake_GoroN_AO as the game's own file.
+        assert!(marked_kind("Fake_Goron_AO", b'N').is_err());
     }
 
     #[test]

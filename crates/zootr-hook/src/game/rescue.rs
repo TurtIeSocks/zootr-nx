@@ -147,9 +147,11 @@ unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option
         unsafe { go(main, o, actor, EVENT, &texts, false) }
     } else if stage == Stage::Start as u32 {
         match unsafe { here(main, table) } {
-            // The flow's own map change, never the warp song's landing,
-            // which hangs from a stuck arrival (live, 2026-11-30).
-            Some((texts, _)) => unsafe { go(main, o, actor, EVENT, &texts, false) },
+            // As Warp (N64) lands there: a warp song's landing for Link's
+            // house and the Temple of Time.
+            Some(([map, spot, boot, _], warp)) => unsafe {
+                go(main, o, actor, EVENT, &[map, spot, boot], warp)
+            },
             None => Outcome::NoAge,
         }
     } else if stage == Stage::Tell as u32 {
