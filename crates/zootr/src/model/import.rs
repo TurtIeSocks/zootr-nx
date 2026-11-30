@@ -11,7 +11,7 @@ use gltf::buffer::Source;
 use ounce_formats::{Romfs, SkinnedLod, SkinnedVertex};
 use serde::Deserialize;
 
-use super::{path, read_all};
+use super::{path, plain, read_all};
 use crate::colors::marked_kind;
 
 /// The map file: which glTF mesh replaces which shape, the textures that
@@ -85,6 +85,11 @@ pub fn import(
     let map_file: Map =
         toml::from_str(&text).with_context(|| format!("reading {}", map.display()))?;
     let beside = map.parent().unwrap_or(Path::new("."));
+    // Each name becomes a file name under `out`.
+    for t in &map_file.texture {
+        plain(&t.replaces)?;
+        plain(&t.to)?;
+    }
     let rel = path(base);
     let mut data = read_all(romfs, dump, std::slice::from_ref(&rel))?
         .remove(&rel)
@@ -615,6 +620,8 @@ mod tests {
             format!("[[texture]]\nimage = \"tiny.png\"\nreplaces = \"{albedo}\"\nas = \"{to}\"\n")
         };
         assert!(error(&texture("Fake")).contains("must be as long"));
+        let outside = format!("../{}", &albedo[3..]);
+        assert!(error(&texture(&outside)).contains("not a plain file name"));
         let same_length = crate::colors::marked(&albedo, b'Q').unwrap();
         assert!(error(&texture(&same_length)).contains("resize it to"));
 
