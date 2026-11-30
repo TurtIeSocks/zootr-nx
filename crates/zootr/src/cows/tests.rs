@@ -394,7 +394,7 @@ fn every_placement_of_a_plain_cow_is_swapped_to_its_clone() {
 #[test]
 fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
     let Some((romfs, cows)) = cows() else { return };
-    let dir = std::env::temp_dir().join(format!("zootr-cows-{}", std::process::id()));
+    let dir = scratch::dir("zootr-cows");
     let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
     let mut tables = Tables::load(&romfs).unwrap();
     let mut events = rsdb::Events::load(&romfs).unwrap();

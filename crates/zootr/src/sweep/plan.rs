@@ -541,7 +541,7 @@ mod tests {
             let settings = crate::settings::favorites::randomizer_and(
                 ids.map(|id| (id.into(), true.into())).into(),
             );
-            let dir = std::env::temp_dir().join(format!("zootr-sweep-plan-{}", std::process::id()));
+            let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(
                 &romfs,
                 &dir,

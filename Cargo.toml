@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/zbic", "crates/zootr", "crates/zootr-hook"]
+members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-hook"]
 
 [workspace.package]
 version = "0.20.0"
@@ -31,6 +31,7 @@ gltf = { version = "1.4", default-features = false, features = ["utils", "names"
 nup-format = { path = "crates/nup-format" }
 ounce-formats = { path = "crates/ounce-formats" }
 zbic = { path = "crates/zbic" }
+scratch = { path = "crates/scratch" }
 zootr = { path = "crates/zootr" }
 zootr-hook = { path = "crates/zootr-hook" }
 # Pinned exact: tauri-specta is still a release candidate and

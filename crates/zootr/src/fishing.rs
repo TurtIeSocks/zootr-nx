@@ -186,7 +186,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-fishing-{}", std::process::id()));
+        let dir = scratch::dir("zootr-fishing");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         write_fast(&mut builder).unwrap();
         builder.finish().unwrap();

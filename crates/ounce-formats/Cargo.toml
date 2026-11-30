@@ -14,3 +14,6 @@ texture2ddecoder.workspace = true
 
 [features]
 fixture = []
+
+[dev-dependencies]
+scratch.workspace = true

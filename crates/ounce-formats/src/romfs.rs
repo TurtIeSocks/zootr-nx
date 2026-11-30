@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn a_stamped_name_finds_the_file_under_its_own_stamp() {
-        let root = std::env::temp_dir().join(format!("ounce-stamp-{}", std::process::id()));
+        let root = scratch::dir("ounce-stamp");
         std::fs::create_dir_all(root.join("Mals")).unwrap();
         for f in [
             "USen.Product.100.sarc.zs",
@@ -516,7 +516,7 @@ mod tests {
 
     #[test]
     fn clear_only_deletes_our_folders() {
-        let base = std::env::temp_dir().join(format!("ounce-clear-{}", std::process::id()));
+        let base = scratch::dir("ounce-clear");
         let (theirs, ours) = (base.join("theirs"), base.join("ours"));
         for dir in [&theirs, &ours] {
             std::fs::create_dir_all(dir).unwrap();
@@ -532,7 +532,7 @@ mod tests {
 
     #[test]
     fn a_delete_cut_short_leaves_the_folder_ours() {
-        let base = std::env::temp_dir().join(format!("ounce-cut-{}", std::process::id()));
+        let base = scratch::dir("ounce-cut");
         let ours = base.join("ours");
         std::fs::create_dir_all(&ours).unwrap();
         std::fs::write(ours.join(MARKER), b"").unwrap();
@@ -561,7 +561,7 @@ mod tests {
 
     #[test]
     fn copy_mod_leaves_a_foreign_folder_where_it_is() {
-        let base = std::env::temp_dir().join(format!("ounce-copy-{}", std::process::id()));
+        let base = scratch::dir("ounce-copy");
         let (from, to) = (base.join("from"), base.join("theirs"));
         for dir in [&from, &to] {
             std::fs::create_dir_all(dir).unwrap();
@@ -577,7 +577,7 @@ mod tests {
 
     #[test]
     fn a_failed_swap_puts_the_old_mod_back() {
-        let base = std::env::temp_dir().join(format!("ounce-swap-{}", std::process::id()));
+        let base = scratch::dir("ounce-swap");
         let mod_dir = base.join("mod");
         std::fs::create_dir_all(&mod_dir).unwrap();
         std::fs::write(mod_dir.join(MARKER), b"").unwrap();

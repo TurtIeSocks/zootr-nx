@@ -21,7 +21,7 @@ fn breakables_and_their_twins_respawn_on_load_only_with_the_setting() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("breakables-respawn");
+    let dir = scratch::dir("breakables-respawn");
     let build = |respawn: bool, to: &str| {
         let settings = favorites::randomizer_and(Settings::from([
             (POTS.into(), true.into()),

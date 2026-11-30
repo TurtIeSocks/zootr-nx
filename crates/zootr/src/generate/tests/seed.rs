@@ -2,11 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{
     events::Flows,
-    generate::{
-        Extras, Spot, generate, shuffle,
-        tests::{Scratch, tree},
-        write::flows_alone,
-    },
+    generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
     gifts, icons,
     known::{actor, flag, flow, item, scene},
     progress::Run,
@@ -20,7 +16,7 @@ fn same_seed_and_settings_give_the_same_mod() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("gen");
+    let dir = scratch::dir("gen");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         "open-forest".into(),
         true.into(),
@@ -47,7 +43,7 @@ fn every_seed_can_call_navi_without_the_deku_tree() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("navi");
+    let dir = scratch::dir("navi");
     let report = generate(
         &romfs,
         &dir,
@@ -96,7 +92,7 @@ fn a_bad_quest_step_stops_the_seed_before_anything_is_written() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("steps-bad");
+    let dir = scratch::dir("steps-bad");
     let extras = Extras {
         progress: vec![format!("{}=Step99", flow::SAGE_OF_SPIRIT)],
         ..Default::default()
@@ -115,7 +111,7 @@ fn a_logic_seed_keeps_each_spots_round_hero_and_rule() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("logic");
+    let dir = scratch::dir("logic");
     // The game's own bridge and Bombchus' default cap (for the Spirit
     // trial), which a hand-built new game holds no word for.
     let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
@@ -150,7 +146,7 @@ fn a_logic_seed_lists_what_link_starts_with() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("start");
+    let dir = scratch::dir("start");
     let sword = item::SWORD_KOKIRI.get();
     let new_game = NewGame {
         start: starting::Start::of(&["kokiri-sword"]),
@@ -185,7 +181,7 @@ fn a_seed_with_every_starter_bag_writes() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("bags");
+    let dir = scratch::dir("bags");
     let carpet = (gifts::GIFTS.iter())
         .find(|g| g.flow == actor::NPC_HYLIA_044_ADULT)
         .unwrap();
@@ -216,7 +212,7 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
         return;
     };
     use crate::settings::{MAGIC_WITH_FIRST_ITEM, MET_ZELDA, NPC_GIFTS, SONGS, Settings};
-    let dir = Scratch::new("met-zelda");
+    let dir = scratch::dir("met-zelda");
     // Magic with the first item adds nothing to a pool with no junk.
     let on = [MET_ZELDA, NPC_GIFTS, SONGS, MAGIC_WITH_FIRST_ITEM];
     let settings = Settings::from(on.map(|id| (id.into(), true.into())));

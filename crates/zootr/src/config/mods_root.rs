@@ -78,9 +78,7 @@ mod tests {
 
     #[test]
     fn an_older_install_in_the_root_is_named() {
-        let dir = std::env::temp_dir()
-            .join(format!("zootr-mods-root-{}", std::process::id()))
-            .join("0400486024DEC000");
+        let dir = scratch::dir("zootr-mods-root").join("0400486024DEC000");
         std::fs::create_dir_all(dir.join("romfs")).unwrap();
         let mut config = Config {
             targets: vec![target(&dir), target(Path::new("/m/mods"))],

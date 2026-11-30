@@ -327,7 +327,6 @@ pub fn echo(event: &StepEvent) {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
     #[cfg(unix)]
     use std::sync::Arc;
 
@@ -407,8 +406,8 @@ mod tests {
     }
 
     /// A game folder holding `mods/zootr`, emptied.
-    fn game(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-build-{}-{name}", std::process::id()));
+    fn game(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-build-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("mods/zootr")).unwrap();
         dir
@@ -556,10 +555,10 @@ mod tests {
     #[test]
     fn a_game_of_another_build_on_the_socket_doesnt_block_this_rebuild() {
         let (one, two) = (game("shared-one"), game("shared-two"));
-        let (socket, proc) = (one.join("control.sock"), one.join("proc"));
+        let (socket, proc) = (scratch::short("zootr-build-sock"), one.join("proc"));
         std::fs::create_dir_all(proc.join("7")).unwrap();
         let on_socket = |t: Target| Target {
-            bridge: Some(socket.clone()),
+            bridge: Some(socket.to_path_buf()),
             ..t
         };
         let marker = two.join("ran");

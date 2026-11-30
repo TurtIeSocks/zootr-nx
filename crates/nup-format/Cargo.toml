@@ -18,3 +18,4 @@ fixture = []
 
 [dev-dependencies]
 nup-format = { path = ".", features = ["fixture"] }
+scratch.workspace = true

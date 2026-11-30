@@ -395,7 +395,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
         (HF_BOMBS, STONE),
         (KOKIRI, item::HAMMER),
     ];
-    let dir = std::env::temp_dir().join(format!("zootr-plain-scrubs-{}", std::process::id()));
+    let dir = scratch::dir("zootr-plain-scrubs");
     let new_game = crate::settings::NewGame {
         scrubs: true,
         ..Default::default()

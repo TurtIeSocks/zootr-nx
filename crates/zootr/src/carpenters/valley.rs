@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn the_other_valley_files_read_the_carpenters() {
         let Some(romfs) = dump() else { return };
-        let dir = std::env::temp_dir().join(format!("zootr-valley-{}", std::process::id()));
+        let dir = scratch::dir("zootr-valley");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         write(&romfs, &mut builder).unwrap();
         // The module, the navmesh, the head carpenter, the map and the size

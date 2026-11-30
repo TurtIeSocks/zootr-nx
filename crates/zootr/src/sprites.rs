@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn a_folder_counts_as_built_only_for_the_same_icons() {
-        let dir = std::env::temp_dir().join(format!("zootr-manifest-{}", std::process::id()));
+        let dir = scratch::dir("zootr-manifest");
         std::fs::create_dir_all(&dir).unwrap();
         // Built before the manifest, or for an older grid: rebuild.
         assert!(!built_for(&dir, &manifest()));
@@ -285,7 +285,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let out = std::env::temp_dir().join(format!("zootr-icons-{}", std::process::id()));
+        let out = scratch::dir("zootr-icons");
         build(&romfs, Path::new(game::DEV_DUMP), &out).unwrap();
         let missing: Vec<_> = inventory::icons()
             .filter(|i| !out.join(format!("{i}.png")).exists())

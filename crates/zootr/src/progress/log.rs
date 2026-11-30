@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn a_log_hides_the_home_folder_and_keeps_the_newest_of_its_kind() {
-        let dir = std::env::temp_dir().join(format!("zootr-genlog-{}", std::process::id()));
+        let dir = scratch::dir("zootr-genlog");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let home = dir.join("home");

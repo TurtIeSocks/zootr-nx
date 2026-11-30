@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn a_refused_settle_leaves_no_out_folder() {
         let (_, mut hands) = sim::start([0.0; 3], 0.0);
-        let out = std::env::temp_dir().join(format!("zootr-settle-{}", std::process::id()));
+        let out = scratch::dir("zootr-settle");
         let steps = [Step::parse("A").unwrap()];
         let err = trace(&sim::dev(), &mut hands, &steps, f32::NAN, Some(&out)).unwrap_err();
         assert!(err.to_string().starts_with("--settle"), "{err}");

@@ -240,7 +240,7 @@ fn an_underscored_word_is_found_whole_and_a_fixture_is_not_a_hit() {
     assert_eq!(underscored_words(&line), [name("Map", "FakeReal")]);
     let has = |n: &str| n == name("Map", "FakeReal");
     let hits = |text: &str| {
-        let dir = std::env::temp_dir().join(format!("guard-{}", std::process::id()));
+        let dir = scratch::dir("guard");
         let _ = std::fs::create_dir_all(dir.join("crates"));
         std::fs::write(dir.join("crates/t.rs"), text).unwrap();
         let found = catalog_offenders(&dir, has);

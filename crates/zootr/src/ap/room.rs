@@ -517,7 +517,7 @@ mod tests {
 
     #[test]
     fn the_room_round_trips_through_its_file() {
-        let home = std::env::temp_dir().join(format!("zootr-room-{}", std::process::id()));
+        let home = scratch::dir("zootr-room");
         std::fs::create_dir_all(&home).unwrap();
         assert_eq!(Room::load(&home).unwrap(), None);
         let room = Room {
@@ -557,7 +557,7 @@ mod tests {
 
     #[test]
     fn a_generation_s_files_are_found_by_slot() {
-        let out = std::env::temp_dir().join(format!("zootr-gen-{}", std::process::id()));
+        let out = scratch::dir("zootr-gen");
         std::fs::create_dir_all(&out).unwrap();
         for f in [
             "AP_5.archipelago",

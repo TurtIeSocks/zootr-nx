@@ -41,6 +41,11 @@ fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
 pub fn throwaway<T>(write: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
     static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Tests keep it beside the build, where a killed run's leftovers (it
+    // and the `.part` beside it) are swept, not in a RAM-backed temp folder.
+    #[cfg(test)]
+    let dir = scratch::dir(&format!("zootr-unplaced-{run}"));
+    #[cfg(not(test))]
     let dir = std::env::temp_dir().join(format!("zootr-unplaced-{}-{run}", std::process::id()));
     let out = write(&dir);
     std::fs::remove_dir_all(&dir).ok();
@@ -235,7 +240,6 @@ fn gone(removed: std::io::Result<()>, path: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use crate::config::SettingsFile;
-    use crate::generate::tests::Scratch;
 
     /// A seed's table with the progressive lines and nothing else.
     fn climbing() -> crate::patch::SeedTable<'static> {
@@ -248,7 +252,7 @@ mod tests {
     #[test]
     fn uninstalling_takes_the_romfs_cheat_and_mod_settings_lines_off_every_target() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("uninstall");
+        let dir = scratch::dir("uninstall");
         let mod_dir = dir.join("mod");
         std::fs::create_dir_all(mod_dir.join("romfs/Pack")).unwrap();
         std::fs::write(mod_dir.join(crate::generate::SPOILER), "").unwrap();
@@ -287,7 +291,7 @@ mod tests {
     #[test]
     fn install_writes_one_folder_copies_it_to_the_rest_then_every_settings_line() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("install");
+        let dir = scratch::dir("install");
         let target = |name: &str, mod_dir: &str, line: bool| Target {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
@@ -330,7 +334,7 @@ mod tests {
     #[test]
     fn a_stamped_seed_refreshes_until_another_seed_or_uninstall_replaces_it() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("stamp");
+        let dir = scratch::dir("stamp");
         let target = |name: &str| Target {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
@@ -380,7 +384,7 @@ mod tests {
     #[test]
     fn a_target_of_another_build_is_skipped_and_none_taking_it_is_an_error() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("builds");
+        let dir = scratch::dir("builds");
         let target = |name: &str, release| Target {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
@@ -420,7 +424,7 @@ mod tests {
     #[test]
     fn the_cheat_stays_only_where_a_target_reads_it() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("cheat");
+        let dir = scratch::dir("cheat");
         let target = |mod_dir: &str, line: &str| Target {
             name: mod_dir.into(),
             app: "/nowhere/zootr-test.app".into(),
@@ -488,7 +492,7 @@ mod tests {
     #[test]
     fn a_stop_or_failure_once_a_folder_is_replaced_takes_the_mod_off_every_target() {
         let _turn = INSTALLS.lock().unwrap();
-        let dir = Scratch::new("stop");
+        let dir = scratch::dir("stop");
         let target = |name: &str| Target {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),

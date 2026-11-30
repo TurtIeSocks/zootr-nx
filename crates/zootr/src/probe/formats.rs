@@ -452,7 +452,7 @@ mod tests {
 
     #[test]
     fn an_archive_member_lands_in_a_folder_named_for_its_archive() {
-        let out = std::env::temp_dir().join(format!("zootr-unpack-{}", std::process::id()));
+        let out = scratch::dir("zootr-unpack");
         write_under(&out, "Pack/Actor/FakeActor.pack.zs/AI/Fake.ainb", b"ai").unwrap();
         write_under(&out, "Banc/FakeMap.bcett.byml.zs", b"map").unwrap();
         let read = |p: &str| std::fs::read(out.join(p)).unwrap();

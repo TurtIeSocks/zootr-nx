@@ -567,10 +567,10 @@ pub(crate) mod tests {
             report(9),
         );
         history.installed = Some(ours);
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign");
         std::fs::create_dir_all(&dir).unwrap();
         let target = Target {
-            mod_dir: dir.clone(),
+            mod_dir: dir.to_path_buf(),
             ..crate::config::tests::target("FakeTarget", None)
         };
         let spoiler = |seed: u64| {
@@ -631,9 +631,9 @@ pub(crate) mod tests {
         assert_eq!(history.installed, None);
         history.installed = Some(second);
         let dir = store::tests::temp("round-trip");
-        history.dir = Some(dir.clone());
+        history.dir = Some(dir.to_path_buf());
         history.save().unwrap();
-        let back = History::load_from(dir).unwrap();
+        let back = History::load_from(dir.to_path_buf()).unwrap();
         assert_eq!(back.entries, history.entries);
         assert_eq!(back.installed, history.installed);
         assert_eq!(back.report(second).unwrap(), store::tests::filled(7));
@@ -648,7 +648,7 @@ pub(crate) mod tests {
     #[test]
     fn saving_writes_new_reports_but_not_a_removed_seeds() {
         let dir = store::tests::temp("save-reports");
-        let mut history = History::load_from(dir.clone()).unwrap();
+        let mut history = History::load_from(dir.to_path_buf()).unwrap();
         for seed in [5, 6] {
             history.add(
                 Settings::new(),
@@ -661,7 +661,7 @@ pub(crate) mod tests {
         history.save().unwrap();
         assert!(!dir.join("reports/1.json.zst").exists());
         assert!(dir.join("reports/2.json.zst").exists());
-        let back = History::load_from(dir).unwrap();
+        let back = History::load_from(dir.to_path_buf()).unwrap();
         assert_eq!(back.report(2).unwrap().seed, 6);
         assert!(back.report(1).is_err(), "gone with its entry");
         assert!(History::default().save().is_err(), "only in memory");

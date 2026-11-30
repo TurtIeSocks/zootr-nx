@@ -358,8 +358,8 @@ pub(crate) mod tests {
     }
 
     /// A fresh empty folder under the system temp dir.
-    pub(super) fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-test-{}-{name}", std::process::id()));
+    pub(super) fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-test-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::PathBuf;
 
 use nup_format::fixture::{self, Package};
 use nup_format::{Error, Kind, Node, Nup};
@@ -17,15 +16,16 @@ fn base(files: &[(&str, &[u8])]) -> Vec<u8> {
     }])
 }
 
-fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nup-test-{}-{name}", std::process::id()));
+fn temp(name: &str) -> scratch::Scratch {
+    let dir = scratch::dir(&format!("nup-test-{name}"));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
 fn open(name: &str, bytes: &[u8]) -> nup_format::Result<Nup> {
-    let path = temp(name).join("t.nup");
+    let dir = temp(name);
+    let path = dir.join("t.nup");
     fs::write(&path, bytes).unwrap();
     Nup::open(&path)
 }

@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn appending_writes_the_header_once() {
-        let file = std::env::temp_dir().join(format!("zootr-bench-{}.tsv", std::process::id()));
+        let file = scratch::dir("zootr-bench.tsv");
         std::fs::remove_file(&file).ok();
         append(&file, &[row("open", 1.0)]).unwrap();
         append(&file, &[row("open", 2.0)]).unwrap();

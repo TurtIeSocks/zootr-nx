@@ -37,6 +37,7 @@ nup-format = { workspace = true, features = ["fixture"] }
 ounce-formats = { workspace = true, features = ["fixture"] }
 yaxpeax-arch.workspace = true
 yaxpeax-arm.workspace = true
+scratch.workspace = true
 
 [features]
 # `specta::Type` on the API types, for the app's generated TypeScript

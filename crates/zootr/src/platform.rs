@@ -295,8 +295,8 @@ mod tests {
 
     /// A fake process list: `cwds` and `cmdlines` by pid.
     #[cfg(unix)]
-    fn procs(name: &str, cwds: &[(u32, &Path)], cmdlines: &[(u32, &[&str])]) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("zootr-proc-{}-{name}", std::process::id()));
+    fn procs(name: &str, cwds: &[(u32, &Path)], cmdlines: &[(u32, &[&str])]) -> scratch::Scratch {
+        let root = scratch::dir(&format!("zootr-proc-{name}"));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("self")).unwrap();
         for (pid, cwd) in cwds {
@@ -348,7 +348,7 @@ mod tests {
     fn running_is_the_app_not_a_mention_of_it() {
         use std::os::unix::fs::PermissionsExt;
         use std::process::Command;
-        let dir = std::env::temp_dir().join(format!("zootr-running-{}", std::process::id()));
+        let dir = scratch::dir("zootr-running");
         std::fs::create_dir_all(&dir).unwrap();
         let app = dir.join("Fake App.sh");
         std::fs::write(&app, "#!/bin/sh\nsleep 5\n").unwrap();
@@ -379,7 +379,7 @@ mod tests {
     #[test]
     fn open_app_passes_env_to_what_it_starts() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("zootr-open-env-{}", std::process::id()));
+        let dir = scratch::dir("zootr-open-env");
         std::fs::create_dir_all(&dir).unwrap();
         let app = dir.join("target.sh");
         let out = dir.join("out.txt");
@@ -401,7 +401,7 @@ mod tests {
 
     #[test]
     fn a_start_empties_the_control_file_and_creates_none() {
-        let dir = std::env::temp_dir().join(format!("zootr-fresh-ctl-{}", std::process::id()));
+        let dir = scratch::dir("zootr-fresh-ctl");
         std::fs::create_dir_all(&dir).unwrap();
         let (app, control) = (dir.join("none.app"), dir.join("input.txt"));
         std::fs::write(&control, "A\nLUp~1.5\n").unwrap();

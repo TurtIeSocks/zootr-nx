@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_patch_carries_its_table_until_it_is_split() {
-        let dir = std::env::temp_dir().join(format!("zootr-carries-{}", std::process::id()));
+        let dir = scratch::dir("zootr-carries");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!carries_table(&dir).unwrap(), "no patch at all");
         install(&dir, Release::V111, &SeedTable::default()).unwrap();
@@ -502,7 +502,7 @@ mod tests {
 
     #[test]
     fn install_writes_and_remove_takes_away_only_ours() {
-        let dir = std::env::temp_dir().join(format!("zootr-patch-{}", std::process::id()));
+        let dir = scratch::dir("zootr-patch");
         let other = dir.join("cheats/OTHER.txt");
         std::fs::create_dir_all(other.parent().unwrap()).unwrap();
         std::fs::write(&other, "").unwrap();
@@ -557,7 +557,7 @@ mod tests {
 
     #[test]
     fn the_split_leaves_the_code_to_the_exefs_patch_and_the_table_to_the_cheat() {
-        let dir = std::env::temp_dir().join(format!("zootr-split-{}", std::process::id()));
+        let dir = scratch::dir("zootr-split");
         for h in Hook::all() {
             let r = &h.build.regions;
             let lines = progressive::Lines::climbing();
@@ -597,7 +597,7 @@ mod tests {
 
     #[test]
     fn a_patch_the_split_cant_read_is_an_error() {
-        let dir = std::env::temp_dir().join(format!("zootr-unread-{}", std::process::id()));
+        let dir = scratch::dir("zootr-unread");
         std::fs::create_dir_all(exefs(&dir).parent().unwrap()).unwrap();
         std::fs::write(exefs(&dir), [0xFF, 0xFE]).unwrap();
         assert!(split(&dir).is_err(), "not text isn't no patch");

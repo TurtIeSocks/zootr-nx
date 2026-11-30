@@ -584,7 +584,7 @@ mod tests {
     /// What `extras` installs from `seed` with the fixture's settings.
     fn installed(romfs: &Romfs, seed: u64, extras: &Extras) -> crate::generate::Report {
         let settings = two_slots().full_settings();
-        let dir = std::env::temp_dir().join(format!("zootr-ap-{}-{seed}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-ap-{seed}"));
         let report = generate(romfs, &dir, seed, &settings, extras, &Run::silent()).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         report
@@ -643,7 +643,7 @@ mod tests {
         let ap = two_slots();
         let mut settings = ap.full_settings();
         settings.insert(id.into(), value.into());
-        let dir = std::env::temp_dir().join(format!("zootr-ap-{id}-{}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-ap-{id}"));
         let refused = generate(
             romfs,
             &dir,

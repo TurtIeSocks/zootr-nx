@@ -73,7 +73,7 @@ mod tests {
 
     #[test]
     fn user_labels_win_and_can_be_removed() {
-        let dir = std::env::temp_dir().join(format!("zootr-labels-{}", std::process::id()));
+        let dir = scratch::dir("zootr-labels");
         let user = dir.join("labels.txt");
         let _ = std::fs::remove_dir_all(&dir);
         set(&user, 0xc66e58f2, "hud rupees").unwrap();
@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_kept_and_a_label_stays_one_line() {
-        let dir = std::env::temp_dir().join(format!("zootr-labels-keep-{}", std::process::id()));
+        let dir = scratch::dir("zootr-labels-keep");
         let user = dir.join("labels.txt");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn saves_at_once_each_land_whole() {
-        let dir = std::env::temp_dir().join(format!("zootr-known-keep-{}", std::process::id()));
+        let dir = scratch::dir("zootr-known-keep");
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("kept.json");
         let texts: Vec<String> = (0..16).map(|i| i.to_string().repeat(4096)).collect();

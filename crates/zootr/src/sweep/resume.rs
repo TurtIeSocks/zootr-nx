@@ -172,7 +172,7 @@ mod tests {
 
     #[test]
     fn a_saved_round_loads_back_and_clears() {
-        let dir = std::env::temp_dir().join(format!("zootr-test-{}-resume", std::process::id()));
+        let dir = scratch::dir("zootr-test-resume");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(Resume::load(&dir), None);
