@@ -43,7 +43,7 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
     let tex = |name: &str| format!("Tex/{name}.bntx.zs");
     let albedos: Vec<String> = (ounce_formats::materials(&data)?.iter())
         .filter_map(|m| m.textures.iter().find(|t| is_albedo(t)))
-        .map(|t| plain(t).map(|t| tex(t)))
+        .map(|t| plain(t).map(tex))
         .collect::<Result<_>>()?;
     let found = read_all(romfs, dump, &albedos)?;
     let dir = out.parent().unwrap_or(Path::new("."));
