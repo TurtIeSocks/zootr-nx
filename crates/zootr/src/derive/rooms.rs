@@ -957,7 +957,7 @@ mod tests {
         #[ignore = "not LIVE"] water_temple_rooms_match_a_fresh_derive: "water-temple",
         #[ignore = "not LIVE"] shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
         #[ignore = "not LIVE"] spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
-        #[ignore = "not LIVE"] bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
+        bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
         ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
         #[ignore = "not LIVE"] gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
         #[ignore = "not LIVE"] ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
