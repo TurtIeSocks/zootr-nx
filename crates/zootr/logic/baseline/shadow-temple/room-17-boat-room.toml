@@ -42,8 +42,8 @@ why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 [[check]]
 hash = 8823884712433934372
 name = "Boat Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "6.0 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "6.0 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 11721675795691289040

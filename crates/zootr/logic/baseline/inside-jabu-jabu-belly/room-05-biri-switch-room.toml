@@ -29,9 +29,8 @@ why = "level gap 2.2 m: within a running jump (2.7 m)"
 [[check]]
 hash = 15983944335296207002
 name = "Biri Switch Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "2.1 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "boomerang or hookshot"
+why = "2.1 m from its room's floor: its token stays there, in each one's range"
 
 [[flag]]
 hash = 0x695a1137
