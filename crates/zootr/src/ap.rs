@@ -198,6 +198,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     ("shuffle-overworld-entrances", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
     ("decoupled-entrances", Later(RULES)),
+    ("shuffle-swim", Later(BRONZE_SCALE)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -207,6 +208,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
+/// The Bronze Scale item and its logic word, still to come.
+const BRONZE_SCALE: &str = "the Bronze Scale item";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
