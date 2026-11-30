@@ -1,0 +1,38 @@
+# The Haunted Wasteland. The fortress's gate opens on the river of sand,
+# which only the Longshot or the Hover Boots cross. Past it lies the middle
+# (the merchant, the chest's ruin and its pots), and from there the Lens of
+# Truth shows the way to the Colossus. Each end is a region of its own,
+# which its exit leaves from and its way in lands in.
+
+[[region]]
+name = "haunted-wasteland-fortress-side"
+map = "haunted-wasteland"
+arrivals = ["hounted-wasteland-from-gerudo-fortress"]
+
+[[region.link]]
+to = "haunted-wasteland"
+needs = "longshot or hover-boots"
+
+# Requiem brings child Link to the Colossus, but walking the Wasteland back
+# from there is too hard to ask of him (maintainer, 2026-11-28). The crate
+# near the Colossus stands on that walk, so it stays with the middle.
+[[region]]
+name = "haunted-wasteland-colossus-side"
+map = "haunted-wasteland"
+arrivals = ["hounted-wasteland-from-desert-colossus"]
+
+[[region.link]]
+to = "haunted-wasteland"
+needs = "adult and lens"
+
+[[region]]
+name = "haunted-wasteland"
+map = "haunted-wasteland"
+
+[[region.link]]
+to = "haunted-wasteland-fortress-side"
+needs = "longshot or hover-boots"
+
+[[region.link]]
+to = "haunted-wasteland-colossus-side"
+needs = "lens"

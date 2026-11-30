@@ -44,6 +44,10 @@ pub(super) const FILES: &[(&str, &str)] = &[
         include_str!("../../logic/death-mountain-crater.toml"),
     ),
     (
+        "haunted-wasteland.toml",
+        include_str!("../../logic/haunted-wasteland.toml"),
+    ),
+    (
         "desert-colossus.toml",
         include_str!("../../logic/desert-colossus.toml"),
     ),

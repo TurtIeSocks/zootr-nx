@@ -256,34 +256,10 @@ needs = "item:gerudo-card and wallet"
 [[exit]]
 from = "gerudo-fortress-adult"
 to = "haunted-wasteland-adult"
-needs = "item:gerudo-card and (longshot or hover-boots)"
+needs = "item:gerudo-card"
 
-[[exit]]
-from = "haunted-wasteland-adult"
-to = "gerudo-fortress-adult"
-needs = "longshot or hover-boots"
-
-[[exit]]
-from = "haunted-wasteland-child"
-to = "desert-colossus-child"
-needs = "lens"
-
-[[exit]]
-from = "haunted-wasteland-adult"
-to = "desert-colossus-adult"
-needs = "lens"
-
-[[exit]]
-from = "desert-colossus-adult"
-to = "haunted-wasteland-adult"
-needs = "lens"
-
-# Requiem brings child Link to the Colossus, but walking the Wasteland
-# back from there is too hard to ask of him (maintainer, 2026-11-28).
-[[exit]]
-from = "desert-colossus-child"
-to = "haunted-wasteland-child"
-needs = "never"
+# The Wasteland's sand river and its Lens of Truth stretch are its
+# regions' links (haunted-wasteland.toml).
 
 # Boss doors. Boss keys are `always`, like small keys. Each rule is the
 # stricter of Ship's route through the dungeon and the maintainer's notes
