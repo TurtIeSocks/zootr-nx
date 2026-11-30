@@ -88,28 +88,6 @@ pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
 /// Request the warp from Link's map and age. `None` where the table names
 /// no start for them (a refused map), or GameData can't say.
 unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
-    let (texts, warp) = unsafe { here(main, table)? };
-    let o = table.offsets;
-    let [map, spot, boot, air] = map_change();
-    let args = [
-        map,
-        spot,
-        boot,
-        air,
-        Arg::Text(ARG_ASK, 3),
-        Arg::Bool(ARG_WARP, warp),
-    ];
-    let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
-    Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
-}
-
-/// The start the table names for Link's map and age, as a map change's
-/// texts (the map, the spot, the boot event, the prompt), and whether it
-/// lands as a warp song does.
-///
-/// # Safety
-/// The table's offsets are this build's.
-pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 4], bool)> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
@@ -122,7 +100,17 @@ pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 4]
     // The prompt's end after its shared beginning, kept short of the 0.
     let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());
     after.zip(to.ask).for_each(|(at, &b)| *at = b);
-    Some((texts, to.warp))
+    let [map, spot, boot, air] = map_change();
+    let args = [
+        map,
+        spot,
+        boot,
+        air,
+        Arg::Text(ARG_ASK, 3),
+        Arg::Bool(ARG_WARP, to.warp),
+    ];
+    let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
+    Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
 }
 
 /// Request `event`, a map change in the map change flow, to `texts` (the
@@ -130,6 +118,7 @@ pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 4]
 ///
 /// # Safety
 /// `actor` is Link, the offsets this build's.
+#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn go(
     main: usize,
     o: &Offsets,

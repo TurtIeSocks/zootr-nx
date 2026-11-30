@@ -17,11 +17,11 @@ use core::sync::atomic::Ordering::Relaxed;
 use super::dev::{self, CHILD, LOADING, PLAYING, get_bool, request_event, single};
 use super::refill::entry;
 use super::rt::memcpy;
-use super::start::{go, here};
+use super::start::go;
 use super::{at, shared};
 use crate::rescue::{
-    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE, Seen,
-    Stage, TOLD, Target, decide, target,
+    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE,
+    STARTS, Seen, Stage, TOLD, Target, decide, target,
 };
 use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
@@ -137,23 +137,23 @@ unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option
     let state = &shared(main).rescue;
     let o = table.offsets;
     let stage = state.stage.load(Relaxed);
-    let outcome = if stage == Stage::Last as u32 {
+    let outcome = if stage == Stage::Last as u32 || stage == Stage::Start as u32 {
+        let to = match stage == Stage::Last as u32 {
+            true => &LAST,
+            false => match unsafe { get_bool(main, o, gd, CHILD) } {
+                Some(child) => &STARTS[usize::from(!child)],
+                None => return,
+            },
+        };
         let mut texts = [[0u8; NAME]; 3];
-        for (t, &hash) in texts.iter_mut().zip(&LAST) {
+        for (t, &hash) in texts.iter_mut().zip(to) {
             if let Some(from) = unsafe { text(gd, hash) } {
                 unsafe { memcpy(t.as_mut_ptr(), from, STRING64_SIZE.min(NAME - 1)) };
             }
         }
+        // The flow's own map change: a warp song's landing hangs from a
+        // stuck arrival (live, 2026-11-30).
         unsafe { go(main, o, actor, EVENT, &texts, false) }
-    } else if stage == Stage::Start as u32 {
-        match unsafe { here(main, table) } {
-            // As Warp (N64) lands there: a warp song's landing for Link's
-            // house and the Temple of Time.
-            Some(([map, spot, boot, _], warp)) => unsafe {
-                go(main, o, actor, EVENT, &[map, spot, boot], warp)
-            },
-            None => Outcome::NoAge,
-        }
     } else if stage == Stage::Tell as u32 {
         unsafe { request_event(main, o, actor, TOLD, &[], &[]) }
     } else {

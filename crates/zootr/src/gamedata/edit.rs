@@ -79,18 +79,34 @@ pub fn add_ints(root: &mut Byml, names: &[String]) -> Result<()> {
 pub fn add_valued_ints(root: &mut Byml, ints: &[(String, i64)]) -> Result<()> {
     let names: Vec<String> = ints.iter().map(|(n, _)| n.clone()).collect();
     add_ints(root, &names)?;
-    let entries = table(root, "Int")?;
     for (name, value) in ints {
-        let hash = murmur3(name.as_bytes());
-        let entry = (entries.iter_mut().rev())
-            .find(|e| has_hash(e, hash))
-            .with_context(|| format!("no Int {name}"))?
-            .as_mut_map()?;
+        let entry = added(root, "Int", name)?;
         let key = field::DEFAULT_VALUE.to_string();
         let default = like(entry.get(&*key).context("an Int with no default")?, *value)?;
         entry.insert(key.into(), default);
     }
     Ok(())
+}
+
+/// [`add_string64s`], each `(name, text)` starting as its text.
+pub fn add_valued_string64s(root: &mut Byml, texts: &[(String, &str)]) -> Result<()> {
+    let names: Vec<String> = texts.iter().map(|(n, _)| n.clone()).collect();
+    add_string64s(root, &names)?;
+    for (name, text) in texts {
+        let entry = added(root, STRING64, name)?;
+        let key = field::DEFAULT_VALUE.to_string();
+        entry.insert(key.into(), Byml::String((*text).into()));
+    }
+    Ok(())
+}
+
+/// The entry named `name` last added to table `kind`.
+fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlMap> {
+    let hash = murmur3(name.as_bytes());
+    let entry = (table(root, kind)?.iter_mut().rev())
+        .find(|e| has_hash(e, hash))
+        .with_context(|| format!("no {kind} {name}"))?;
+    Ok(entry.as_mut_map()?)
 }
 
 /// Append an unsaved `UInt64` for each `(hash, value)`, a copy of the

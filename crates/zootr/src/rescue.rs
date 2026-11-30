@@ -8,7 +8,7 @@ use zootr_hook::rescue::{EVENT, TOLD};
 
 use crate::flows::set;
 use crate::gamedata;
-use crate::known::field;
+use crate::known::{Name, field, map, scene};
 use crate::return_start::{Models, TEXT};
 use crate::rsdb;
 use crate::steps::{BANC, arg};
@@ -30,6 +30,30 @@ const STRINGS: [&str; 8] = [
     "FailedBanc",
     "FailedStartPos",
 ];
+/// Where a rescue sends Link when the last good arrival won't do: an
+/// exit's arrival in his age's start map, by the plain map change (a warp
+/// song's landing hangs from a stuck arrival). Child, then adult, each the
+/// map, the spot and the boot event, in the hook's order.
+const STARTS: [(&str, [&Name; 3]); 2] = [
+    (
+        "Child",
+        [
+            map::KOKIRI_FOREST_CHILD,
+            field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD,
+            scene::SY_BANC_CHANGE_ARRIVE,
+        ],
+    ),
+    (
+        "Adult",
+        [
+            map::MARKET_ADULT,
+            field::MARKET_ENTRANCE,
+            scene::SY_BANC_CHANGE_ARRIVE,
+        ],
+    ),
+];
+/// Each start's String64s, after its age.
+const START: [&str; 3] = ["StartBanc", "StartPos", "StartBootEvent"];
 const COUNT: &str = "Count";
 const CHILD: &str = "Child";
 
@@ -40,6 +64,13 @@ fn named(name: &str) -> String {
 /// Add every entry the hook reads.
 pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::add_string64s(root, &STRINGS.map(named))?;
+    let starts: Vec<_> = (STARTS.iter())
+        .flat_map(|(age, names)| {
+            (START.iter().zip(names))
+                .map(move |(what, n)| (named(&format!("{age}{what}")), n.get()))
+        })
+        .collect();
+    gamedata::add_valued_string64s(root, &starts)?;
     gamedata::add_ints(root, &[named(COUNT)])?;
     gamedata::add_bools(root, &[named(CHILD)])
 }
@@ -98,6 +129,10 @@ mod tests {
         let strings: Vec<u32> = STRINGS.iter().map(|n| hash(n)).collect();
         let want: Vec<u32> = [&hook::PENDING[..], &hook::LAST, &hook::FAILED].concat();
         assert_eq!(strings, want);
+        let starts: Vec<Vec<u32>> = (STARTS.iter())
+            .map(|(age, _)| START.iter().map(|w| hash(&format!("{age}{w}"))).collect())
+            .collect();
+        assert_eq!(starts, hook::STARTS.map(Vec::from));
         assert_eq!(hash(COUNT), hook::COUNT);
         assert_eq!(hash(CHILD), hook::CHILD);
     }

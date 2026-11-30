@@ -13,6 +13,13 @@ pub const PENDING: [u32; 3] = [0xe801_bdce, 0xb55a_a763, 0xeda5_92c0];
 pub const LAST: [u32; 3] = [0x336b_af04, 0xbf74_024c, 0x276d_667c];
 /// The map and arrival point of the last rescue's stuck arrival.
 pub const FAILED: [u32; 2] = [0x2263_c227, 0x95cb_8414];
+/// Where a rescue sends Link when the last good arrival won't do, child
+/// then adult: an exit's arrival in the age's start map (the map, the
+/// spot, the boot event), as the seed wrote it.
+pub const STARTS: [[u32; 3]; 2] = [
+    [0x5ed1_37bf, 0xeb32_730b, 0x3bed_f1cd],
+    [0x28aa_dfb1, 0x181f_7667, 0x2906_5dd7],
+];
 /// An Int: the rescues in this file.
 pub const COUNT: u32 = 0x5e00_7fa4;
 /// A Bool: Link was a child at the last rescue.
@@ -89,7 +96,7 @@ pub fn decide(c: &mut Clock, s: Seen, now: u64) -> Act {
 pub enum Target {
     /// The last good arrival.
     Last,
-    /// The age's start.
+    /// The age's start map, at an exit's arrival.
     Start,
     /// Rescues keep failing: stop, so it can't loop.
     GiveUp,
@@ -112,7 +119,7 @@ pub enum Stage {
     None = 0,
     /// Send Link to the last good arrival.
     Last = 1,
-    /// Send Link to his age's start.
+    /// Send Link to his age's start map.
     Start = 2,
     /// Sent: tell him once he's back.
     Sent = 3,

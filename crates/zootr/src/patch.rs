@@ -373,23 +373,6 @@ impl Hook {
     }
 }
 
-/// The guide Return to Start shows: the guide name table's entry
-/// [`WARP_GUIDE`], which nothing asks for, pointed at the `Warp` in the
-/// game's `CannotWarp`, so the guide reads its `Warp` line. One data word,
-/// the same in every seed.
-fn warp_guide(b: &Build) -> Patch {
-    let at = b.funcs.guide_base + GUIDE_NAMES + 4 * zootr_hook::WARP_GUIDE;
-    Patch {
-        at,
-        bytes: WARP_NAME.to_le_bytes().to_vec(),
-    }
-}
-
-/// From the guide names: their table, and the `Warp` in `CannotWarp`. The
-/// same in every build (`the_guide_names_lie_alike_in_every_build`).
-const GUIDE_NAMES: u32 = 0x68;
-const WARP_NAME: u32 = 0x920;
-
 /// What the port checks another build's rooms against: 1.1.1's hook and
 /// far code, and the table a seed with every flag and the progressive
 /// lines writes (a seed's credits and ammo lines come on top, which
@@ -414,6 +397,8 @@ pub(crate) fn needs() -> crate::port::Needs {
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+mod guide;
+use guide::warp_guide;
 
 #[cfg(test)]
 mod tests {
@@ -423,34 +408,6 @@ mod tests {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
-
-    #[test]
-    fn the_guide_names_lie_alike_in_every_build() {
-        for release in [Release::V111, Release::V100] {
-            let Some((_, bytes)) = crate::game::dumped_main(release) else {
-                return;
-            };
-            let base = Hook::of(release).build.funcs.guide_base as usize;
-            let name = |at: usize| {
-                let s = &bytes[base + at..];
-                std::str::from_utf8(&s[..s.iter().position(|&b| b == 0).unwrap()]).unwrap()
-            };
-            let entry = |i: usize| {
-                let at = base + GUIDE_NAMES as usize + 4 * i;
-                u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
-            };
-            assert_eq!(
-                [entry(0), entry(1)].map(name),
-                ["Back", "Select"],
-                "{release:?}"
-            );
-            assert_eq!(
-                name(WARP_NAME as usize - "Cannot".len()),
-                "CannotWarp",
-                "{release:?}"
-            );
-        }
-    }
 
     /// Every flag that adds a site.
     pub(super) const ALL: u32 = BUNNY_HOOD | MENU_CYCLE;
@@ -837,16 +794,16 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x3f16_2032_2893_3b6a),
-            ("far", 0x2143_ca7a_d00a_bc4e),
-            ("far2", 0x27c1_3c3d_5469_8ea2),
-            ("far3", 0xa615_495c_1852_3125),
-            ("code", 0x51b9_c703_7052_fed7),
+            ("hook", 0x5436_c75f_8b7c_0c27),
+            ("far", 0x8b97_8712_33a4_1794),
+            ("far2", 0xd363_cc11_b1d5_4c39),
+            ("far3", 0x9021_cb38_dcde_2814),
+            ("code", 0x9e2c_fb6c_6840_69f2),
             ("sites", 0x717a_2121_e140_4cd6),
-            ("patches", 0xb640_7570_6bbf_f234),
-            ("pchtxt", 0xa2c0_a552_c990_4d35),
-            ("ips", 0x0555_7523_c283_7e9b),
-            ("cheat", 0x9b58_a6cd_4095_1d3b),
+            ("patches", 0xe45a_ddcf_50f2_7d79),
+            ("pchtxt", 0x3804_fd68_48b5_198a),
+            ("ips", 0x3e5f_440d_377b_0d4d),
+            ("cheat", 0xd54f_b885_6e49_5f21),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -857,16 +814,16 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0x5865_efeb_34e3_276a),
-            ("far", 0x720f_e1d4_03a5_8c12),
-            ("far2", 0x10dc_3ae3_ed6e_9844),
-            ("far3", 0x6154_b11b_a297_5f8d),
-            ("code", 0xf50c_0146_1b2c_e43b),
+            ("hook", 0xa6b4_8899_33f6_c40b),
+            ("far", 0x01ad_2775_229c_1650),
+            ("far2", 0x7c22_8559_4d85_cb93),
+            ("far3", 0xedc2_731a_03ae_f62c),
+            ("code", 0xaa6f_c915_e655_fe86),
             ("sites", 0x21a4_08ae_3276_6d21),
-            ("patches", 0xde22_e5d9_e91f_5d0c),
-            ("pchtxt", 0x76e1_f9ac_b285_e83e),
-            ("ips", 0xb43e_b0bc_a8a1_9cd3),
-            ("cheat", 0x24e3_1d1d_7a40_9602),
+            ("patches", 0x3169_45b5_5022_c9e1),
+            ("pchtxt", 0xe80b_492f_cb2b_3284),
+            ("ips", 0x78c9_361d_c50f_6a25),
+            ("cheat", 0x9b91_5ecd_6163_5cf9),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
