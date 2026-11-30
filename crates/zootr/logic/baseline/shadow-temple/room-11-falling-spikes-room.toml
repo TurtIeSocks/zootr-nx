@@ -3,7 +3,7 @@ room = 11
 name = "Falling Spikes Room"
 
 [[link]]
-to = 9
+to = "9d"
 needs = "always"
 via = "walk"
 why = "walk, 6 edges"
