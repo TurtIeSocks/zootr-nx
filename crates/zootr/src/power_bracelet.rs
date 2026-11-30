@@ -19,6 +19,7 @@ use crate::standins::{
 use crate::text::{CopyLine, Says};
 
 mod look;
+mod push;
 pub use look::FILES;
 use look::ICON;
 
@@ -155,9 +156,9 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     Ok(())
 }
 
-/// Its model, icon, pack and rows, and its row in the pause menu's
-/// strength slot. Every seed has it, as the Magic Meter, so starting with
-/// it works either way.
+/// Its model, icon, pack and rows, its row in the pause menu's strength
+/// slot, and the block pushes it gates. Every seed has it, as the Magic
+/// Meter, so starting with it works either way.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
@@ -172,7 +173,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let t = painted(&data)?;
     builder
         .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
-        .context("the Power Bracelet's icon")
+        .context("the Power Bracelet's icon")?;
+    push::write(builder)
 }
 
 /// Its pause menu caption, which the Goron Bracelet's would get wrong.

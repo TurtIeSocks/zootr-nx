@@ -283,6 +283,7 @@ pub const OBJ_WELL_GLASS_TRUTH_A_01: &Name = &n!(0x967122327c70a761);
 pub const OCARINA_POINT_MINI_GAME_FROG_TENORS: &Name = &n!(0x9bb91d56e6065334);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ADULT: &Name = &n!(0xbb99778f6c7d0697);
+pub const PLAYER_BASE: &Name = &n!(0xacce811d83f9f9a0);
 pub const PLAYER_CHILD: &Name = &n!(0x97089bd5ecd54fc5);
 pub const PLAYER_EVENT: &Name = &n!(0xba78a4f01d1912a7);
 pub const POUCH_BOMBCHU: &Name = &n!(0xd208315fb48c1849);

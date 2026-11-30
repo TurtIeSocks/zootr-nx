@@ -55,6 +55,27 @@ impl File {
             .collect()
     }
 
+    /// The words each of `node`'s child plugs carries past its target and
+    /// name: a selector's case, for one.
+    pub fn child_extras(&self, node: usize) -> Result<Vec<Vec<u32>>> {
+        Ok(self.node(node)?.plugs[CHILD]
+            .iter()
+            .map(|r| extras(r))
+            .collect())
+    }
+
+    /// The words each of `node`'s plugs past its children carries past its
+    /// target and name, in [`Self::links`]' order.
+    pub fn link_extras(&self, node: usize) -> Result<Vec<Vec<u32>>> {
+        let plugs = &self.node(node)?.plugs;
+        Ok(plugs
+            .iter()
+            .skip(CHILD + 1)
+            .flatten()
+            .map(|r| extras(r))
+            .collect())
+    }
+
     /// `node`'s plugs past its children (kind 3 and up), by kind and the
     /// node each points at.
     pub fn links(&self, node: usize) -> Result<Vec<(usize, i32)>> {
@@ -74,4 +95,12 @@ impl File {
                     .then(|| (n, self.str(word(r, 4)).unwrap_or("?").into()))
             })
     }
+}
+
+/// A plug record's words past its target and name.
+fn extras(record: &[u8]) -> Vec<u32> {
+    (8..record.len())
+        .step_by(4)
+        .map(|at| word(record, at))
+        .collect()
 }
