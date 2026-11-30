@@ -284,6 +284,14 @@ impl Shown {
         model_file(&self.project, &self.fmdb)
     }
 
+    /// Whether the seed makes the model (a key's tinted copy, the Power
+    /// Bracelet, a silver pouch), as only our own names say `_Rando_`. A
+    /// seed reads it from the mod, made from files its maker lists for the
+    /// extract, so the dump has none of it and the look list needs none.
+    pub(crate) fn made(&self) -> bool {
+        self.project.contains("_Rando_")
+    }
+
     /// Every file a look of it reads beside the model: each archive its
     /// variations play from, and each map its materials sample.
     pub(crate) fn files(&self, read: Read) -> Result<BTreeSet<String>> {
@@ -339,6 +347,11 @@ pub(crate) fn items(romfs: &Romfs) -> Result<Vec<String>> {
         .map(|c| c.item)
         .collect();
     items.extend(RUPEES.map(|r| r.to_string()));
+    // What settings add (masks, bottle contents) and the copies a seed
+    // makes (keys, maps, silver pouches): no check holds them as its own.
+    // A trap shows the item it passes for, never itself.
+    let held = crate::ap::names::named().filter(|i| *i != crate::ice_traps::POOLED);
+    items.extend(held.map(str::to_owned));
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
     items.retain(|i| medallions::medallion(i).is_none());
@@ -632,7 +645,9 @@ mod tests {
         let mut want: BTreeSet<String> = [BASS, LOACH].iter().flat_map(|h| h.files()).collect();
         for item in items(&romfs).unwrap() {
             let shown = Shown::of_item(&romfs, &item, &new_game).unwrap();
-            want.extend(shown.files(&read).unwrap());
+            if !shown.made() {
+                want.extend(shown.files(&read).unwrap());
+            }
         }
         let have: BTreeSet<u64> = super::super::FILES.into_iter().collect();
         let wanted: BTreeSet<u64> = want.iter().map(|f| crate::known::hash(f)).collect();
@@ -644,6 +659,21 @@ mod tests {
             .filter(|f| !f.starts_with("Tex/") || romfs.read(f).is_ok())
             .collect();
         assert!(missing.is_empty(), "rerun `zootr probe looks`: {missing:?}");
+    }
+
+    /// A mask joins the pool by its setting, no check holds one: a seed
+    /// dealing one to a fish failed for want of its model in the cache.
+    /// Every item a seed can hold has a look, but a medallion (a song's)
+    /// and a trap (the item it passes for).
+    #[test]
+    fn every_item_a_seed_can_hold_has_a_look() {
+        let Some(romfs) = dev_dump() else { return };
+        let items = items(&romfs).unwrap();
+        let missing: Vec<&str> = (crate::ap::names::named())
+            .filter(|i| medallions::medallion(i).is_none() && *i != crate::ice_traps::POOLED)
+            .filter(|i| !items.iter().any(|have| have == i))
+            .collect();
+        assert!(missing.is_empty(), "no look for {missing:?}");
     }
 
     /// A boss's heart is a pickup and a shop's wares are slots, neither in
