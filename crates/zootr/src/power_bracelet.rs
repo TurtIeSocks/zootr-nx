@@ -152,6 +152,13 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     Ok(())
 }
 
+/// The pause menu's table at `bytes` with the copy's row after the Goron
+/// Bracelet's: a slot shows the first actor it lists that Link owns, and
+/// the game lists its gauntlets strongest first.
+fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
+    copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))
+}
+
 /// Its model, icon, pack and rows, its row in the pause menu's strength
 /// slot, and the block pushes it gates. Every seed has it, as the Magic
 /// Meter, so starting with it works either way.
@@ -161,7 +168,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
-    let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW))?;
+    let table = menu_row(&table)?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
     let like = actor::POUCH_GAUNTLET_GORON;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
@@ -260,12 +267,15 @@ mod tests {
     }
 
     #[test]
-    fn the_pause_menu_lists_the_copy_before_the_goron_bracelet() {
+    /// A slot shows the first actor in its list that Link owns, and the
+    /// game lists its gauntlets strongest first: the copy goes after the
+    /// Goron Bracelet, so the Goron Bracelet shows once Link has it.
+    fn the_pause_menu_lists_the_copy_after_the_goron_bracelet() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let table = romfs.read(crate::game::POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW)).unwrap();
+        let table = menu_row(&table).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
@@ -273,7 +283,7 @@ mod tests {
             .filter_map(|r| crate::ageless::name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
-        assert_eq!(names[at + 1], WORN.get());
+        assert_eq!(names[at - 1], WORN.get());
         // Its menu model is its own, not the Goron Bracelet's.
         let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());
         assert_eq!(
