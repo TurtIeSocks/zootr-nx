@@ -1,0 +1,24 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 17
+name = "Map Room"
+
+[[link]]
+to = 25
+needs = "zeldas-lullaby and (explosives or hammer)"
+via = "walk"
+why = "the cracked wall to the shell blade alcove: a bomb or the hammer breaks it, and the alcove lies under the high water until the Lullaby lowers it"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5 takes full damage from bombs and the hammer (kinds.toml); the alcove under the main water volume (Water Plane A 01 12541865752730803128)",
+    "both references: Ship's Side Tower 2F to Cracked Wall on the low or middle water level and explosives; Archipelago's Cracked Wall region from Middle Water Level, itself past the Lullaby",
+    "playtest round 6 (a slot): at the high water the alcove is flooded, Link swimming at y 115.5 with the Gold Skulltula 4.8 m below him; round 5 broke the crack with a bomb set down in front of it",
+]
+
+[[flag]]
+hash = 0x4b9c4e36
+name = "Water Temple Room17 Cleared"
+needs = "zeldas-lullaby and (sticks or fire)"
+why = "the two candles that open the spike pit stand on the room's floor, under the high water until the Lullaby lowers it; then a flame lights them"
+evidence = [
+    "playtest round 6 (a slot): at the high water the candle sat 8.6 m under swimming Link; with the room's water level written low the floor was dry, Din's Fire lit both candles and the flag went 00 to 01",
+    "game data: candles 9007828650575639763 (32.0, 100.0, -8.3) and 12722396972096441373 (32.0, 100.0, -0.7) at the floor, y 100.0",
+]

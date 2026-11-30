@@ -426,6 +426,7 @@ pub const LIVE: &[&str] = &[
     "gerudo-training-ground",
     "shadow-temple",
     "spirit-temple",
+    "water-temple",
 ];
 
 /// One room, its confirmed entries laid over its baseline.

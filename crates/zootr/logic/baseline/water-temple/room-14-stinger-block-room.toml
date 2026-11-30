@@ -7,3 +7,10 @@ to = 12
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = 15
+needs = "iron-boots and (hover-boots or (explosives and goron-bracelet)) and longshot"
+via = "swim"
+why = "confirmed: from the pool's step switch east to room 15's north ledge: the switch takes the Iron Boots or the block behind the middle cracked wall, and the way up to the ledge is the references' ledge jump or the block"
+guess = true

@@ -31,7 +31,7 @@ guess = true
 
 [[check]]
 hash = 11682974908842171598
-name = ""
+name = "Water Temple B1 Central Pillar Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true

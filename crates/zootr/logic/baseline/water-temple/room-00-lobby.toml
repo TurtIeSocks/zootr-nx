@@ -45,6 +45,13 @@ via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
+to = 8
+needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+via = "walk"
+why = "confirmed: the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+guess = true
+
+[[link]]
 to = 10
 needs = "always"
 via = "walk"
@@ -61,6 +68,12 @@ to = 11
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = 12
+needs = "always"
+via = "swim"
+why = "confirmed: inside the north chain door, the hall's current carries Link down the river to the north platform in room 12"
 
 [[link]]
 to = 17
@@ -85,6 +98,12 @@ to = 20
 needs = "always"
 via = "drop"
 why = "drop 12.8 to 12.9 m into water"
+
+[[link]]
+to = 24
+needs = "always"
+via = "jump"
+why = "gap 1.0 to 2.2 m, falling up to 4.0 m: within a running jump off the edge (4.2 m for that fall)"
 
 [[check]]
 hash = 1279554567131519582

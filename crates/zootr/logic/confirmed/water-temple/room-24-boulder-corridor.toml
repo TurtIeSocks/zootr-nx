@@ -1,0 +1,14 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 24
+name = "Boulder Corridor"
+
+[[check]]
+hash = 186694424287048567
+name = "Boulder Corridor Gold Skulltula"
+needs = "boomerang or hookshot"
+why = "the Gold Skulltula hangs 5.4 m over the floor: any shot kills it, but its token stays where it hung, so it has to be fetched"
+guess = true
+evidence = [
+    "playtest 2026-11-29 (Bottom of the Well, Like-Like and Skulltula cells): a Gold Skulltula's token stays at its hang spot, and only the Boomerang or the Hookshot fetched it",
+    "both references take this one with the Longshot",
+]
