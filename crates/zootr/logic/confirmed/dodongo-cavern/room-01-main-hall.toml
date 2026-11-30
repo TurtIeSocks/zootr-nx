@@ -77,3 +77,79 @@ evidence = [
     "Archipelago: Before Boss (GS Back Room) is entered from the Far Bridge with explosives, and that region from the Climb on the gear in the next line",
     "Archipelago's gear for it: the Hover Boots or the Longshot",
 ]
+
+# Upper-level scraps labelled room 1 and left in its main part: no walk
+# joins them to the hall floor, so each link out of main to the upper
+# level is one the hall's floor cannot take.
+[[link]]
+to = "b"
+needs = "never"
+via = "drop"
+why = "the main part's 2-face scrap on room 13's landing (wf at 25.6, 114.84, -10.5) is above the walkway, not part of the hall floor"
+evidence = [
+    "game data: navmesh faces 48929 (25.6, 114.84, -10.5) and 49709 (26.2, 114.48, -10.7) are room 1's, 0.6 m over the walkway face 49565 (26.7, 113.88, -11.6) and walk to room 13's landing faces 14874 (25.6, 114.4, -9.9) and 14873 (27.2, 114.55, -10.0)",
+    "game data: from every lower face (rooms 0-9, 11, 19-22, the hall floor) no walk, step, drop or climb arc reaches a face at y 105 or more; the hall floor is 17 m under",
+    "both references reach the climb only up the staircase (Archipelago Staircase Room to Climb, Ship Stairs Lower to Stairs Upper)",
+]
+
+[[link]]
+to = "b"
+needs = "never"
+via = "jump"
+why = "as the drop: the jumps start on the same scraps (48929, the skull head's step 32558 at -2.7, 112.37, -38.0, the pocket's shards)"
+evidence = ["game data: as the drop link; none of these floors joins the hall floor"]
+
+[[link]]
+to = "b"
+needs = "never"
+via = "walk"
+why = "as the drop: the walks cross Wall Crack 1823997448213534774 and 17959350160153264456 from one-face scraps in their footprints, which the label gave room 1's main part"
+evidence = [
+    "game data: shards 15272 (19.0, 113.4, -41.7), 5470 (19.1, 113.4, -41.6), 5104 (22.1, 113.4, -41.5) by Wall Crack 1823997448213534774 (20.5, 113.3, -44.0); 17101 (-17.6, 113.4, -35.3), 17110 (-17.8, 113.4, -36.8) and 14 more by Wall Crack 17959350160153264456 (-19.8, 113.3, -36.5); each is its own one-face walk floor",
+]
+
+[[link]]
+to = "10b"
+needs = "never"
+via = "jump"
+why = "the pocket behind Wall Crack 17959350160153264456 is upper level: its west edge (-25.0, 113.06, -33.0) drops 3 m onto the staircase's top floor (-26.3, 110.01, -32.9), but the pocket is reached only from the walkway"
+evidence = ["game data: pocket wf 8864 (76 faces, x -25.0..-18.5, y 113.1..113.5) joins the rest of room 1 only through the crack's one-face shards"]
+
+[[link]]
+to = 12
+needs = "never"
+via = "walk"
+why = "the scrap at the armos room's east door is no hall floor"
+evidence = ["game data: face 17720 (-39.2, 111.43, -8.2), room 1's own one-face walk floor, under the shutters (-39.6, 111.4, -8.0); its only arcs are into room 12 and the walkway"]
+
+[[link]]
+to = 13
+needs = "never"
+via = "walk"
+why = "the scrap on room 13's landing (48929) is no hall floor"
+evidence = ["game data: faces 48929 and 49709 walk to room 13's faces 14874 and 14873"]
+
+[[link]]
+to = 18
+needs = "never"
+via = "walk"
+why = "the cracked wall into the back room is crossed from the walkway's side, not from the hall floor"
+evidence = ["game data: face 15272 (19.0, 113.4, -41.7) walks to room 18's 5394 (19.6, 113.3, -42.7) through Wall Crack 1823997448213534774; it is a one-face scrap, y 113.4"]
+
+[[link]]
+to = 18
+needs = "never"
+via = "hover"
+why = "as the walk: the hover starts on the same scraps"
+evidence = ["game data: as the walk link"]
+
+# The pocket's chest is on the upper walkway's side of the crack.
+[[check]]
+hash = 7524527082521156886
+name = "Dodongo's Cavern Upper Deku Shield Chest"
+needs = "explosives or hammer"
+part = "b"
+why = "the chest stands in the pocket behind Wall Crack 17959350160153264456, reached from the upper walkway"
+evidence = [
+    "game data: Treasure Box A 06 7524527082521156886 at -20.8, 113.3, -36.5; Wall Crack 17959350160153264456 at -19.8, 113.3, -36.5 between it and the walkway (face 8703 at -17.0, 113.4, -35.7)",
+]
