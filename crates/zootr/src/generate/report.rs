@@ -257,9 +257,13 @@ pub struct Door {
 }
 
 impl Door {
-    /// `Area, Dungeon door`.
+    /// `Area, Dungeon door` for a dungeon door, `Area to Where` for any
+    /// other way.
     pub fn name(&self) -> String {
-        format!("{}, {} door", self.area, self.vanilla)
+        match self.kind {
+            DoorKind::Dungeon => format!("{}, {} door", self.area, self.vanilla),
+            DoorKind::Overworld => format!("{} to {}", self.area, self.vanilla),
+        }
     }
 }
 

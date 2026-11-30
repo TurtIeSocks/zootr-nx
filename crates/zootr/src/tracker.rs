@@ -16,7 +16,7 @@ use serde::Serialize;
 use crate::ap::client::RoomHint;
 use crate::entrances::{DUNGEONS, reveal};
 use crate::gamedata::GameData;
-use crate::generate::{Door, Report, Spot};
+use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
 use crate::savefile::Change;
@@ -94,12 +94,15 @@ pub struct Flips {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct DoorRow {
-    /// The door, by `--door`'s id: the dungeon behind it in vanilla. The
-    /// doors' ids are also every dungeon a door can lead to.
+    /// The exit, by `--door`'s id: a dungeon door by the dungeon behind it
+    /// in vanilla. The rows' ids are also every target an exit can take.
     pub id: String,
     pub name: String,
-    /// The dungeon behind it in vanilla, by name, labelling `id`.
+    /// Where it leads in vanilla, by name.
     pub vanilla: String,
+    /// `id` as a target, by name: the dungeon, or the arrival and its map.
+    pub label: String,
+    pub kind: DoorKind,
     /// The dungeon behind it by id, once Link has been through.
     pub found: Option<String>,
     /// The player's guess, by id, until the door is revealed.
@@ -279,12 +282,19 @@ impl Tracker {
 
     /// The Checks tab's door rows for a seed's history entry and report.
     pub fn door_rows(&self, entry: &Entry, report: &Report) -> Vec<DoorRow> {
+        // Each target is one row's, and the row taking it names it.
+        let label = |id: &str| {
+            let taker = report.entrances.iter().find(|d| d.dungeon == id);
+            taker.map_or_else(|| id.to_owned(), |d| d.dungeon_name.clone())
+        };
         let row = |d: &Door| {
             let found = self.revealed.contains(&d.id).then(|| d.dungeon.clone());
             DoorRow {
                 id: d.id.clone(),
                 name: d.name(),
                 vanilla: d.vanilla.clone(),
+                label: label(&d.id),
+                kind: d.kind,
                 // A revealed door ignores its pick.
                 pick: (found.is_none())
                     .then(|| entry.picks.get(&d.id).cloned())
