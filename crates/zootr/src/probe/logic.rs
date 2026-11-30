@@ -213,6 +213,7 @@ pub(super) fn entrances(
     settings: &[(String, serde_json::Value)],
     why: bool,
     ids: bool,
+    placed: bool,
 ) -> Result<()> {
     use crate::entrances::{Entrances, Shuffle, Table};
     use crate::settings::{self, NewGame, Settings};
@@ -259,7 +260,30 @@ pub(super) fn entrances(
     let mut times = Vec::new();
     for _ in 0..rolls {
         let at = std::time::Instant::now();
-        let entrances = Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?;
+        let entrances = match placed {
+            false => Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?,
+            true => {
+                let beatable = |entrances: &Entrances| {
+                    let new_game = NewGame {
+                        entrances: entrances.clone(),
+                        ..new_game.clone()
+                    };
+                    let ctx = crate::rules::Ctx::new(&new_game);
+                    let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+                    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+                    Ok(crate::fill::beatable(&world, &checks, &deal, &start))
+                };
+                let pins = &new_game.door_pins;
+                match Entrances::place(&table, shuffle, pins, &mut rng, beatable)? {
+                    Some(placed) => placed,
+                    // No placement kept: count it as a layout logic can't beat.
+                    None => {
+                        times.push(at.elapsed());
+                        continue;
+                    }
+                }
+            }
+        };
         let new_game = NewGame {
             entrances,
             ..new_game.clone()

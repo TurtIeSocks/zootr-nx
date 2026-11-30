@@ -390,6 +390,10 @@ pub enum Probe {
         /// events (next, then first time), then stop.
         #[arg(long)]
         ids: bool,
+        /// Place each layout's exits one at a time, as a seed does once
+        /// its blind rolls run out, instead of rolling it blind.
+        #[arg(long)]
+        placed: bool,
     },
     /// Each check's sphere at each era: the round a playthrough from a new
     /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
@@ -829,7 +833,8 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             settings,
             why,
             ids,
-        } => entrances(romfs, rolls, &settings, why, ids),
+            placed,
+        } => entrances(romfs, rolls, &settings, why, ids, placed),
         Probe::Spheres {
             seeds,
             favorite,
