@@ -61,15 +61,25 @@ pub fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, STEEL);
 }
 
-/// The copy's icon, decoded: the Goron Bracelet's in steel.
+/// The copy's icon, decoded: the Goron Bracelet's in steel, its red
+/// emblem kept, as the model keeps it.
 pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
 fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
     let mut t = top_level(data)?;
-    paint(&mut t.rgba);
+    (t.rgba.chunks_mut(4))
+        .filter(|px| !emblem(px))
+        .for_each(paint);
     Ok(t)
+}
+
+/// Whether an icon texel is the Goron emblem's: a red or pink, where the
+/// bracelet is gold.
+fn emblem(px: &[u8]) -> bool {
+    let (hue, s, _) = paint::hsv([px[0], px[1], px[2]]);
+    s > 0.3 && !(0.05..0.9).contains(&hue)
 }
 
 fn icon_path() -> String {
@@ -306,6 +316,35 @@ mod tests {
             let kind = texture.rsplit('_').next().unwrap();
             assert!(LOOK.kinds.contains(&kind), "{texture}");
         }
+    }
+
+    /// The icon turns steel, and the Goron emblem on it keeps its red, as
+    /// it does on the model.
+    #[test]
+    fn the_icon_keeps_the_red_emblem() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let before = top_level(&romfs.read(ICON).unwrap()).unwrap();
+        let after = icon(&romfs).unwrap();
+        let (mut red, mut steel) = (0, 0);
+        for (b, a) in before.rgba.chunks(4).zip(after.rgba.chunks(4)) {
+            if b[3] == 0 {
+                continue;
+            }
+            match emblem(b) {
+                true => {
+                    assert_eq!(a, b);
+                    red += 1;
+                }
+                false => {
+                    let (_, s, _) = paint::hsv([a[0], a[1], a[2]]);
+                    assert!(s < 0.2, "{a:?}");
+                    steel += 1;
+                }
+            }
+        }
+        assert!(red > 0 && steel > red, "{red} red, {steel} steel");
     }
 
     #[test]
