@@ -50,15 +50,45 @@ pub fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, BRONZE);
 }
 
-/// The copy's icon, decoded: the Silver Scale's in bronze.
+/// The copy's icon, decoded: the Silver Scale's with its scale in bronze,
+/// in the same water drop.
 pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
 fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
     let mut t = top_level(data)?;
-    paint(&mut t.rgba);
+    for i in scale(&t) {
+        paint(&mut t.rgba[i * 4..i * 4 + 4]);
+    }
     Ok(t)
+}
+
+/// The icon's scale, its texels by index: those on the scale (opaque, and
+/// pale or bright) joined to the icon's centre. A ring of the drop's water,
+/// a deep saturated teal, keeps out the bright water and grey rim past it.
+fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
+    let (w, h) = (t.width as usize, t.height as usize);
+    let on = |i: usize| {
+        let px = &t.rgba[i * 4..i * 4 + 4];
+        let (_, s, v) = paint::hsv([px[0], px[1], px[2]]);
+        px[3] > 200 && (s < 0.3 || v > 0.65)
+    };
+    let mut seen = vec![false; w * h];
+    let (mut todo, mut found) = (vec![h / 2 * w + w / 2], vec![]);
+    while let Some(i) = todo.pop() {
+        if seen[i] || !on(i) {
+            continue;
+        }
+        seen[i] = true;
+        found.push(i);
+        let (x, y) = (i % w, i / w);
+        todo.extend((x > 0).then(|| i - 1));
+        todo.extend((x + 1 < w).then(|| i + 1));
+        todo.extend((y > 0).then(|| i - w));
+        todo.extend((y + 1 < h).then(|| i + w));
+    }
+    found
 }
 
 fn icon_path() -> String {
@@ -323,6 +353,39 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// The icon's scale turns bronze, and the water drop around it keeps
+    /// its teal and its rim (nothing past the scale's reach is painted).
+    #[test]
+    fn the_icon_paints_only_the_scale() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let before = top_level(&romfs.read(ICON).unwrap()).unwrap();
+        let after = icon(&romfs).unwrap();
+        let w = before.width as usize;
+        let (mut kept, mut warm, mut rim) = (0, 0, true);
+        let texels = before.rgba.chunks(4).zip(after.rgba.chunks(4));
+        for (i, (b, a)) in texels.enumerate() {
+            match b == a {
+                true => kept += 1,
+                false => {
+                    warm += (a[0] >= a[2]) as usize;
+                    let h = before.height as usize;
+                    let at = |p: usize, n: usize| (p as f32 + 0.5) / n as f32 * 2.0 - 1.0;
+                    let (dx, dy) = (at(i % w, w), at(i / w, h));
+                    rim &= dx * dx + dy * dy < 0.75 * 0.75;
+                }
+            }
+        }
+        let painted = before.rgba.len() / 4 - kept;
+        assert!(rim, "a texel past the scale's disc was painted");
+        assert_eq!(warm, painted);
+        assert!(
+            painted > 0 && kept > painted,
+            "{painted} painted, {kept} kept"
+        );
     }
 
     #[test]
