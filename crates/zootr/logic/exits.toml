@@ -104,7 +104,7 @@ from = "kakariko-village-adult-alternative"
 to = "bottom-of-the-well"
 needs = "child"
 
-# The door is up by the Nocturne pad, behind torches.
+# The door is up by the Nocturne pad (graveyard.toml), behind torches.
 [[exit]]
 from = "graveyard-child"
 to = "shadow-temple"
@@ -113,7 +113,7 @@ needs = "adult"
 [[exit]]
 from = "graveyard-adult"
 to = "shadow-temple"
-needs = "fire and ocarina and item:nocturne-of-shadow"
+needs = "fire"
 
 # Death Mountain
 
@@ -127,15 +127,7 @@ from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
 needs = "explosives or goron-bracelet or hammer"
 
-[[exit]]
-from = "death-mountain-trail-child"
-to = "death-mountain-crater-child"
-needs = "explosives or hammer"
-
-[[exit]]
-from = "death-mountain-trail-adult"
-to = "death-mountain-crater-adult"
-needs = "explosives or hammer"
+# The boulder below the summit is a link (death-mountain-trail.toml).
 
 # Darunia's door is a link into his chamber (goron-city.toml).
 
@@ -187,12 +179,7 @@ from = "zora-domain-adult-alternative"
 to = "hyrule-field-adult"
 needs = "silver-scale"
 
-# King Zora moves for Ruto's letter. Only the child map walls him off: the
-# adult map has nothing at his spot, so adult walks by with or without it.
-[[exit]]
-from = "zora-domain-child"
-to = "zora-fountain-child"
-needs = "setting:king-zora-moved or item:rutos-letter"
+# King Zora is a link to the region behind him (zora-domain.toml).
 
 # Jabu-Jabu opens for a fish.
 [[exit]]
@@ -224,11 +211,7 @@ from = "gerudo-fortress-adult"
 to = "gerudo-training-ground"
 needs = "item:gerudo-card and wallet"
 
-[[exit]]
-from = "gerudo-fortress-adult"
-to = "haunted-wasteland-adult"
-needs = "item:gerudo-card"
-
+# The fortress's gate to the Wasteland is a link (gerudo-fortress.toml).
 # The Wasteland's sand river and its Lens of Truth stretch are its
 # regions' links (haunted-wasteland.toml).
 

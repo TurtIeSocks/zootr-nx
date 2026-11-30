@@ -1,0 +1,22 @@
+# Zora's Domain. King Zora sits before the way to the fountain: in the
+# child map he moves for Ruto's Letter, and the adult map has nothing at
+# his spot, so adult walks by with or without it. Behind him, where the
+# fountain's way in lands, is a region, and Link walks out past him from
+# there.
+
+[[region]]
+name = "zora-domain-behind-king"
+map = "zora-domain"
+arrivals = ["zora-domain-from-zora-fountain"]
+
+[[region.link]]
+to = "zora-domain"
+needs = "always"
+
+[[region]]
+name = "zora-domain"
+map = "zora-domain"
+
+[[region.link]]
+to = "zora-domain-behind-king"
+needs = "adult or setting:king-zora-moved or item:rutos-letter"

@@ -823,17 +823,29 @@ mod tests {
         let biggoron = crate::gifts::GIFTS.iter().find(|g| g.giver == "Biggoron");
         let sword = &book.check(biggoron.unwrap().hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
-        let check: [&str; 2] = [item::CLAIM_CHECK, item::BOMB_BAG_SMALL];
-        assert!(sword.met(&have(&check), Era::Adult));
-        assert!(!sword.met(&have(&check[1..]), Era::Adult));
-        let chain = book.sources.iter().find(|s| s.name == "Claim Check");
-        let chain = book.need(&chain.unwrap().expr, &c).unwrap();
-        let all: [&str; 5] = [
+        assert!(sword.met(&have(&[item::CLAIM_CHECK]), Era::Adult));
+        assert!(!sword.met(&have(&[]), Era::Adult));
+        // Both stand at the summit, whose boulder is a link.
+        let summit = Some("death-mountain-trail-summit");
+        assert_eq!(
+            book.check(biggoron.unwrap().hash())
+                .unwrap()
+                .region
+                .as_deref(),
+            summit
+        );
+        let chain = book
+            .sources
+            .iter()
+            .find(|s| s.name == "Claim Check")
+            .unwrap();
+        assert_eq!(chain.region.as_deref(), summit);
+        let chain = book.need(&chain.expr, &c).unwrap();
+        let all: [&str; 4] = [
             item::OCARINA_FAIRY,
             item::MELODY_ZELDA_LULLABY,
             item::BOTTLE,
             item::LONGSHOT,
-            item::BOMB_BAG_SMALL,
         ];
         assert!(chain.met(&have(&all), Era::Adult));
         for (i, left) in all.iter().enumerate() {
@@ -843,7 +855,7 @@ mod tests {
         }
         // The lake's tunnel into the domain, and Morpha thawing the King.
         let morpha = beat("morpha");
-        let other: [&str; 4] = [item::SCALE_SILVER, &morpha, item::LONGSHOT, item::HAMMER];
+        let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
     }
 
@@ -867,15 +879,23 @@ mod tests {
     fn each_zora_preset_opens_its_way_without_the_item() {
         needs_names!();
         let book = Book::load().unwrap();
-        let exit = |from: &str, to: &str| {
-            let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
-            book.exits.iter().find(|e| e.from == from && e.to == to)
+        // A region's link, or else the exit between two places.
+        let rule = |from: &str, to: &str| {
+            let links = book.regions.iter().filter(|r| r.name == from);
+            match links.flat_map(|r| &r.link).find(|l| l.to == to) {
+                Some(link) => &link.expr,
+                None => {
+                    let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
+                    let exit = book.exits.iter().find(|e| e.from == from && e.to == to);
+                    &exit.unwrap().expr
+                }
+            }
         };
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
         let ways: [(&str, &str, &str, &[&str], Era); 4] = [
             (
-                "zora-domain-child",
-                "zora-fountain-child",
+                "zora-domain",
+                "zora-domain-behind-king",
                 "king-zora-moved",
                 &[item::BOTTLE_LETTER],
                 Era::Child,
@@ -903,18 +923,18 @@ mod tests {
             ),
         ];
         for (from, to, setting, item, era) in ways {
-            let expr = &exit(from, to).unwrap().expr;
+            let expr = rule(from, to);
             let need = |on: &[&str]| book.need(expr, &ctx(true, on)).unwrap();
             assert!(need(&[setting]).met(&have(&[]), era), "{setting}");
             assert!(!need(&[]).met(&have(&[]), era), "{from} without {setting}");
             assert!(need(&[]).met(&have(item), era), "{from} with {item:?}");
         }
         // Only the child map walls King Zora off.
-        let fountain = map::ZORA_FOUNTAIN_ADULT.get();
-        assert!(
-            !book.exits.iter().any(|e| e.to == fountain),
-            "adult fountain"
+        let king = book.need(
+            rule("zora-domain", "zora-domain-behind-king"),
+            &ctx(true, &[]),
         );
+        assert!(king.unwrap().met(&have(&[]), Era::Adult), "adult fountain");
     }
 
     #[test]

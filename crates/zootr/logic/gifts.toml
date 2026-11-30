@@ -614,7 +614,8 @@ hash = 17580352713807808478
 name = "Biggoron"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:claim-check and (explosives or hammer)"
+needs = "item:claim-check"
+region = "death-mountain-trail-summit"
 
 # The adult trade chain, dealt only with trade-chain on. Each giver
 # trades whatever order Link finds the items in.
@@ -677,7 +678,8 @@ hash = 1215836471142643217
 name = "Biggoron: Broken Sword"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:broken-sword and (explosives or hammer)"
+needs = "item:broken-sword"
+region = "death-mountain-trail-summit"
 
 # King Zora, thawed, shown the Prescription. Frozen, he can't be shown
 # anything.
@@ -702,7 +704,8 @@ hash = 8480443483483791996
 name = "Biggoron: Eye Drops"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:eye-drops and (explosives or hammer)"
+needs = "item:eye-drops"
+region = "death-mountain-trail-summit"
 
 # People who sell one thing, dealt only with merchants on. Medigoron's wall
 # in Goron City needs a blast. The Giant's Knife costs 200 rupees, which

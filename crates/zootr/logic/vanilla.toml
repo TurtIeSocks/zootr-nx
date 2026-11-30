@@ -382,14 +382,15 @@ needs = "courtyard"
 # The adult trade chain, which ends with the Claim Check at the summit. A
 # rule can't say "reach each stop", so it asks for what the stops need: a
 # way into Zora's Domain, King Zora thawed (frozen, he takes nothing), a
-# way across Gerudo Valley's bridge for the carpenter, and a way up to the
-# summit.
+# way across Gerudo Valley's bridge for the carpenter. It stands at the
+# summit, Biggoron's.
 [[source]]
 name = "Claim Check"
 place = "death-mountain-trail-adult"
 era = "adult"
+region = "death-mountain-trail-summit"
 item = "item:claim-check"
-needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side and (explosives or hammer)"
+needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side"
 
 # The bean seller, past the boulders at the river's mouth.
 [[source]]
