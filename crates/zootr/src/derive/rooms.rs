@@ -926,7 +926,7 @@ mod tests {
         fire_temple_rooms_match_a_fresh_derive: "fire-temple",
         #[ignore = "not LIVE"] water_temple_rooms_match_a_fresh_derive: "water-temple",
         shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
-        #[ignore = "not LIVE"] spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
+        spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
         bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
         ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
         gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
