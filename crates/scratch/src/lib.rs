@@ -151,7 +151,7 @@ mod tests {
         let stale_json = held.join(format!("zootr-history-{DEAD}.json.bak"));
         std::fs::write(&stale_json, b"x").unwrap();
         std::fs::write(&other, b"x").unwrap();
-        sweep(&held, alive);
+        sweep(&held, |p| p != DEAD);
         assert!(!stale.exists() && !stale_part.exists() && !stale_json.exists());
         assert!(live.exists() && other.exists());
     }
