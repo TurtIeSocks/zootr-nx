@@ -181,7 +181,7 @@ pub fn import(
     for name in &neutral {
         let file = template(name)?;
         let top = ounce_formats::top_level(file)?;
-        let flat = flat(name).repeat(top.width * top.height);
+        let flat = flat(name, &top.rgba).repeat(top.width * top.height);
         let drawn = ounce_formats::redraw(file, &flat, |_, _| false)?;
         let to = marked_kind(name, NEUTRAL_MARK)?;
         files.insert(tex(&to), ounce_formats::rename(&drawn, name, &to)?);
@@ -229,14 +229,20 @@ fn neutral_sources(data: &[u8], shapes: &[&str], kinds: &[String]) -> Result<Vec
     Ok(out)
 }
 
-/// The texel a flat map of `name`'s kind holds: a flat normal, full
-/// ambient light, no metal, and the middle of the range for the rest.
-fn flat(name: &str) -> [u8; 4] {
+/// The texel a flat map of `name`'s kind holds: full ambient light, no
+/// metal, and for the rest the median of each channel of `rgba`, the map
+/// it replaces. A normal map's median is flat in whatever channels its
+/// format keeps x and y (ASTC ones: RGB and alpha), and a mid grey made
+/// skin glow in daylight.
+fn flat(name: &str, rgba: &[u8]) -> [u8; 4] {
     match name.rsplit_once('_').map(|(_, k)| k) {
-        Some("Nrm") => [128, 128, 255, 255],
         Some("AO") => [255, 255, 255, 255],
         Some("Mtl") => [0, 0, 0, 255],
-        _ => [128, 128, 128, 255],
+        _ => std::array::from_fn(|c| {
+            let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
+            let mid = channel.len() / 2;
+            channel.select_nth_unstable(mid).1.to_owned()
+        }),
     }
 }
 
@@ -699,10 +705,20 @@ mod tests {
     }
 
     #[test]
-    fn flat_maps_hold_a_flat_normal_and_full_light() {
-        assert_eq!(flat("Fake_Body_Nrm"), [128, 128, 255, 255]);
-        assert_eq!(flat("Fake_Body_AO"), [255; 4]);
-        assert_eq!(flat("Fake_Body_Rgh"), [128, 128, 128, 255]);
+    fn flat_maps_keep_their_neutrals_or_the_replaced_maps_median() {
+        let map = [[10, 200, 0, 255], [20, 220, 0, 255], [250, 0, 0, 255]].concat();
+        // A normal map keeping x in RGB and y in alpha, as the game's ASTC
+        // ones do: a flat normal there is 127 in all four.
+        let normals = [
+            [127, 127, 127, 127],
+            [127, 127, 127, 127],
+            [90, 90, 90, 200],
+        ]
+        .concat();
+        assert_eq!(flat("Fake_Body_Nrm", &normals), [127; 4]);
+        assert_eq!(flat("Fake_Body_AO", &map), [255; 4]);
+        assert_eq!(flat("Fake_Body_Mtl", &map), [0, 0, 0, 255]);
+        assert_eq!(flat("Fake_Body_Rgh", &map), [20, 200, 0, 255]);
     }
 
     #[test]
