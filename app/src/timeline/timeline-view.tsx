@@ -1,4 +1,4 @@
-import { Globe, Snowflake } from "lucide-react";
+import { ArrowRight, Globe, Snowflake } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands, events, type Got, type Moment } from "@/bindings";
 import { InlineError } from "@/components/callout";
@@ -98,7 +98,7 @@ function Timeline({ id, live }: TimelineProps) {
               Nothing yet. Checks show here as Link gets them.
             </p>
           )}
-          <ol>
+          <ol className="divide-y divide-line">
             {laid.rows.map((line) => (
               <li key={lineKey(line)}>
                 <Row line={line} />
@@ -163,7 +163,7 @@ function Untimed({ moments }: UntimedProps) {
 function Row({ line }: { line: Line }) {
   if (line.kind === "break") {
     return (
-      <div className="flex items-center gap-3 px-4 py-1.5 text-ink-faint text-xs">
+      <div className="flex items-center gap-3 px-5 py-3 text-ink-faint text-xs">
         <hr className="flex-1 border-line" />
         <span>Break, {span(line.seconds)}</span>
         <hr className="flex-1 border-line" />
@@ -187,43 +187,47 @@ interface MomentRowProps {
   elapsed?: number;
 }
 
-/** A check, with the art of what it gave, or an area load, thin and muted. */
+/** A check, with the art of what it gave and where on a second line, or
+ * an area load, muted. The clock and the time since the start each get a
+ * column of their own, so neither wraps. */
 function MomentRow({ moment, elapsed: since }: MomentRowProps) {
   const { time, what } = moment;
   const area = what.kind === "area";
   return (
     <div
       className={cn(
-        "flex items-center gap-3 px-4",
-        area ? "py-1 text-ink-muted text-xs" : "py-2 text-[13px]",
+        "grid grid-cols-[6rem_4.5rem_minmax(0,1fr)] items-center gap-x-4 px-5",
+        area ? "py-2.5" : "py-3.5",
       )}
     >
-      <span className="w-28 shrink-0 font-mono text-ink-faint text-xs tabular-nums">
-        {time !== null && (
-          <>
-            {clock(time)}
-            {since !== undefined && (
-              <span className="ml-2 text-ink-muted">{elapsed(since)}</span>
-            )}
-          </>
-        )}
+      <span className="whitespace-nowrap font-mono text-ink-faint text-xs tabular-nums">
+        {time !== null && clock(time)}
       </span>
-      {what.kind === "check" ? (
-        <>
-          <span className="flex size-6 shrink-0 items-center justify-center">
+      <span className="whitespace-nowrap font-mono text-ink-muted text-xs tabular-nums">
+        {since !== undefined && elapsed(since)}
+      </span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center">
+          {what.kind === "check" ? (
             <Art got={what.got} />
-          </span>
-          <span className="min-w-0 truncate font-medium">{what.item_name}</span>
-          <span className="min-w-0 truncate text-ink-muted text-xs">
-            {what.name} · {what.area_name}
-          </span>
-        </>
-      ) : (
-        <span className="min-w-0 truncate">
-          → {what.area_name}
-          {what.age && ` (${what.age.toLowerCase()})`}
+          ) : (
+            <ArrowRight aria-hidden className="size-4 text-ink-faint" />
+          )}
         </span>
-      )}
+        {what.kind === "check" ? (
+          <div className="min-w-0">
+            <p className="truncate font-medium text-sm">{what.item_name}</p>
+            <p className="truncate text-ink-muted text-xs">
+              {what.name} · {what.area_name}
+            </p>
+          </div>
+        ) : (
+          <span className="min-w-0 truncate text-[13px] text-ink-muted">
+            {what.area_name}
+            {what.age && ` (${what.age.toLowerCase()})`}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

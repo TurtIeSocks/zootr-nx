@@ -86,12 +86,12 @@ test("checks and area loads read in order, each with its time since the first", 
   await screen.findByText("Fake Item A");
   const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
   expect(rows).toHaveLength(3);
-  expect(rows[0]).toContain("→ Fake Hill (child)");
+  expect(rows[0]).toContain("Fake Hill (child)");
   expect(rows[0]).toContain("0:00:00");
   expect(rows[1]).toContain("Fake Item A");
   expect(rows[1]).toContain("Fake Chest · Fake Area");
   expect(rows[1]).toContain("0:01:30");
-  expect(rows[2]).toContain("→ Fake Dungeon");
+  expect(rows[2]).toContain("Fake Dungeon");
   expect(rows[2]).not.toContain("(");
   expect(screen.getByText(/1 check/)).toBeTruthy();
   expect(screen.getByText(/0:01:40 played/)).toBeTruthy();
