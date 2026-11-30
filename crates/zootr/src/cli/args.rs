@@ -752,12 +752,14 @@ impl ModDir {
     }
 
     /// `write` into `--mod-dir`, or install a seed for `release` to every
-    /// target that takes it, like the app. Also returns whether it went to
-    /// the targets.
+    /// target that takes it, like the app, stamped with `stamp`
+    /// ([`generate::install_stamped`]). Also returns whether it went to the
+    /// targets.
     pub(super) fn write<T>(
         self,
         release: crate::game::Release,
         run: &Run,
+        stamp: Option<&str>,
         mut write: impl FnMut(&Path) -> Result<T>,
     ) -> Result<(T, bool)> {
         let mut each = |d: &Path| {
@@ -780,7 +782,10 @@ impl ModDir {
         }
         match self.mod_dir {
             Some(d) if owners.is_empty() => Ok((each(&d)?, false)),
-            _ => Ok((generate::install(&owners, release, run, each)?, true)),
+            _ => Ok((
+                generate::install_stamped(&owners, release, run, stamp, each)?,
+                true,
+            )),
         }
     }
 }

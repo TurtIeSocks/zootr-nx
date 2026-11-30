@@ -208,7 +208,7 @@ pub fn run() -> Result<()> {
             let (drops, new_game) = (HashMap::from([(hash, item.into())]), new_game.resolve()?);
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
-            let (written, _) = out.write(release, &run, |d| {
+            let (written, _) = out.write(release, &run, None, |d| {
                 generate::write_mod(&romfs, d, &drops, &new_game, &[], &run)
             })?;
             print_written(&written);
