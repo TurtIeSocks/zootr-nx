@@ -30,6 +30,13 @@ pub struct NewGame {
     pub scrubs: bool,
     /// Rupees every scrub asks for its check.
     pub scrub_price: i32,
+    /// Whether the bean seller's first sale is a check.
+    pub beans: Beans,
+    /// Every soil is planted for Link: with the pack, or at the start when
+    /// he starts with beans. Off while neither can be.
+    pub plant_beans: bool,
+    /// Rupees every merchant check asks, or none for each one's own.
+    pub merchant_price: Option<i32>,
     /// Slots per shop that are checks, 0 for none.
     pub shop_slots: usize,
     /// Freestanding heart pieces are checks.
@@ -202,6 +209,7 @@ impl NewGame {
         };
         let bridge = chosen::<Bridge>(settings, BRIDGE);
         let trials = chosen::<Trials>(settings, TRIALS);
+        let beans = chosen::<Beans>(settings, BEANS);
         let mut start = starting::Start::from_settings(settings)?;
         for word in super::forced(&schema, settings).1 {
             if !start.holds(word) {
@@ -210,6 +218,8 @@ impl NewGame {
         }
         crate::gifts::egg::start_hatched(&mut start, on(super::NPC_GIFTS))?;
         crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
+        // With nothing to plant from, Plant Beans does nothing.
+        let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));
         let defaults = [
             choice_edits(
                 keys,
@@ -248,6 +258,9 @@ impl NewGame {
             open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
             scrubs: on(SCRUBS),
             scrub_price: chosen::<ScrubPrice>(settings, SCRUB_PRICE).rupees(),
+            beans,
+            plant_beans,
+            merchant_price: chosen::<MerchantPrice>(settings, MERCHANT_PRICE).rupees(),
             freestanding: on(FREESTANDING),
             loose_items: on(LOOSE_ITEMS),
             skulltulas: on(SKULLTULAS),
@@ -540,6 +553,9 @@ mod tests {
                 open_door: false,
                 scrubs: false,
                 scrub_price: ScrubPrice::default().rupees(),
+                beans: Beans::default(),
+                plant_beans: false,
+                merchant_price: None,
                 shop_slots: 0,
                 freestanding: false,
                 loose_items: false,

@@ -21,9 +21,9 @@ mod new_game;
 mod schema;
 mod upgrade;
 pub use choices::{
-    AdultJabu, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ScrubPrice, ShopSlots, SilverRupees,
-    StartingAge, Trials,
+    AdultJabu, Beans, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
+    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, MerchantPrice, ScrubPrice, ShopSlots,
+    SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
@@ -362,6 +362,16 @@ pub(crate) const ICE_TRAPS: &str = "ice-traps";
 pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub(crate) const MERCHANTS: &str = "merchants";
+pub(crate) const BEANS: &str = "beans";
+/// The rule word for [`BEANS`] Shuffled ([`value_word`]), which deals the
+/// bean seller's check.
+pub(crate) const BEANS_SHUFFLED: &str = "beans=shuffled";
+/// Beans Vanilla's pick, which greys out what needs a shuffled bean.
+const BEANS_VANILLA_PICK: &str = "vanilla";
+pub(crate) const PLANT_BEANS: &str = "plant-beans";
+/// The starting inventory's word for Magic Beans.
+pub(crate) const MAGIC_BEANS: &str = "magic-beans";
+pub(crate) const MERCHANT_PRICE: &str = "merchant-price";
 pub(crate) const TRADE_CHAIN: &str = "trade-chain";
 pub(crate) const RUNNING_RACE: &str = "running-race";
 pub(crate) const MASTER_SWORD: &str = "master-sword-shuffle";
@@ -595,6 +605,7 @@ mod tests {
             .flat_map(|d| d.requires.iter().map(|r| (d.id.as_str(), *r)))
             .collect();
         let freed = choice_id(GerudoFortress::Freed);
+        let vanilla = choice_id(Beans::Vanilla);
         assert_eq!(
             needs,
             [
@@ -602,13 +613,20 @@ mod tests {
                 (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
+                (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
+                (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
+                (MERCHANT_PRICE, Requires::on(MERCHANTS)),
+                (MERCHANT_PRICE, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
             ]
         );
-        assert_eq!(freed, FORTRESS_FREED_PICK);
+        assert_eq!(
+            (freed.as_str(), vanilla.as_str()),
+            (FORTRESS_FREED_PICK, BEANS_VANILLA_PICK)
+        );
         for (_, r) in needs {
             match (r.not, r.holds, &def(r.id).kind) {
                 (None, None, Kind::Toggle { .. }) => {}

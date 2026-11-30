@@ -904,7 +904,7 @@ pub(crate) mod tests {
             report(7),
         );
         let mut json = serde_json::to_value(&history).unwrap();
-        assert_eq!(json["settings_version"], 3);
+        assert_eq!(json["settings_version"], 4);
         let current = History::parse(json.to_string().as_bytes()).unwrap();
         assert_eq!(current.entries[0].settings, Settings::new());
         json.as_object_mut().unwrap().remove("settings_version");

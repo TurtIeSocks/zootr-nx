@@ -217,7 +217,39 @@ fn check_defs() -> Vec<SettingDef> {
             MERCHANTS,
             place::CHECKS,
             "Merchants",
-            "People who sell one thing sell a check once, for the price of the thing: Medigoron's Giant's Knife, the carpet merchant's Bombchus, and the bean seller's first bean. Bombchus and beans stay on sale after that",
+            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+        ),
+        choice(
+            BEANS,
+            place::CHECKS,
+            "Beans",
+            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+            Beans::label,
+        ),
+        any_of(
+            &[
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::holds(MAGIC_BEANS),
+            ],
+            toggle(
+                PLANT_BEANS,
+                place::CHECKS,
+                "Plant Beans",
+                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+            ),
+        ),
+        any_of(
+            &[
+                Requires::on(MERCHANTS),
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+            ],
+            choice(
+                MERCHANT_PRICE,
+                place::CHECKS,
+                "Merchant Price",
+                "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
+                MerchantPrice::label,
+            ),
         ),
         toggle(
             TRADE_CHAIN,

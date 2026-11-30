@@ -22,6 +22,15 @@ pub struct Shared {
     pub settings: Settings,
     #[serde(default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
+    /// Which defaults `settings` were saved under. `ZR2-` codes from before
+    /// it was written are [`SettingsVersion::SHUFFLED`].
+    #[serde(default = "unwritten")]
+    pub settings_version: SettingsVersion,
+}
+
+/// What a `ZR2-` code that names no version was saved under.
+fn unwritten() -> SettingsVersion {
+    SettingsVersion::SHUFFLED
 }
 
 /// Whether `text` looks like a share code rather than a seed number.
@@ -41,6 +50,7 @@ pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
             release: None,
             ..extras.cosmetic_free()
         },
+        settings_version: SettingsVersion::CURRENT,
     };
     let json = serde_json::to_vec(&shared).expect("plain data serializes");
     let packed = zstd::bulk::compress(&json, 19).expect("compressing to memory works");
@@ -49,18 +59,23 @@ pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
 
 pub fn decode(code: &str) -> Result<Shared> {
     let code = code.trim();
-    let (body, from) = match code.strip_prefix(PREFIX) {
-        Some(body) => (body, SettingsVersion::CURRENT),
+    let (body, old) = match code.strip_prefix(PREFIX) {
+        Some(body) => (body, false),
         None => (
             code.strip_prefix(OLD_PREFIX).context("not a share code")?,
-            SettingsVersion::RANDOMIZER,
+            true,
         ),
     };
     let packed = from_base64(body).context("a share code got cut or changed")?;
     let json = zstd::bulk::decompress(&packed, MAX_JSON).context("a share code got cut")?;
     let mut shared: Shared =
         serde_json::from_slice(&json).context("a share code from another version")?;
+    let from = match old {
+        true => SettingsVersion::RANDOMIZER,
+        false => shared.settings_version,
+    };
     shared.extras.vanilla |= crate::settings::upgrade(&mut shared.settings, from);
+    shared.settings_version = SettingsVersion::CURRENT;
     // Codes from before [`encode`] left the build out.
     shared.extras.release = None;
     Ok(shared)
@@ -153,6 +168,7 @@ mod tests {
             seed: 7,
             settings: Settings::new(),
             extras,
+            settings_version: SettingsVersion::SHUFFLED,
         };
         let packed = zstd::bulk::compress(&serde_json::to_vec(&old).unwrap(), 19).unwrap();
         let old = decode(&format!("{PREFIX}{}", to_base64(&packed))).unwrap();
@@ -170,6 +186,19 @@ mod tests {
         let mut want = crate::settings::favorites::randomizer();
         want.insert("chests".into(), false.into());
         assert_eq!(decode(&old).unwrap().settings, want);
+    }
+
+    #[test]
+    fn a_code_from_before_beans_keeps_its_bean_seller_check() {
+        let settings = Settings::from([("merchants".into(), true.into())]);
+        let code = encode(7, &settings, &Extras::default());
+        assert_eq!(decode(&code).unwrap().settings, settings);
+        // A `ZR2-` code that names no version is from before Beans.
+        let mut json = serde_json::to_value(decode(&code).unwrap()).unwrap();
+        json.as_object_mut().unwrap().remove("settings_version");
+        let packed = zstd::bulk::compress(json.to_string().as_bytes(), 19).unwrap();
+        let old = decode(&format!("{PREFIX}{}", to_base64(&packed))).unwrap();
+        assert_eq!(old.settings["beans"], "shuffled");
     }
 
     #[test]
