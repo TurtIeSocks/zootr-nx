@@ -1,23 +1,25 @@
 //! The exits between places: the data's, each with its rule, the rule
 //! files' added ones, and the dungeon doors once they shuffle.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{Edge, Scan, eras_of};
-use crate::entrances::{self, DUNGEONS, Role};
+use crate::entrances::{DUNGEONS, Table};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
 use crate::{adult_jabu, keys, silver};
 
 /// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn edges(
     book: &Book,
     ctx: &Ctx,
     scan: &Scan,
     alternatives: &BTreeMap<String, String>,
     exits: &BTreeSet<world::Exit>,
+    table: &Table,
     rooms: &super::rooms::RoomPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<Vec<Edge>> {
@@ -32,36 +34,38 @@ pub(super) fn edges(
     {
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
-    let role = |e: &world::Exit| entrances::role(&e.from, [e.to.as_str()], &e.to_start);
-    // Where each dungeon's front exit leads in vanilla, per era.
-    let out_to: HashMap<(usize, Era), &str> = (exits.iter())
-        .filter_map(|e| match role(e)? {
-            Role::OutOf(d) => Some(((d, e.era), e.to.as_str())),
-            Role::Into(_) => None,
-        })
-        .collect();
     let adult_jabu = adult_jabu::door();
     for e in exits.iter().chain([&adult_jabu]) {
-        // A moved door leads into the dungeon behind it, and that
-        // dungeon's front exit back out of it. Each keeps the rule of
-        // the vanilla exit it stands in, and a door adds what the dungeon
-        // behind it needs inside, which its own door's rule had covered.
-        let into = |dungeon: usize| -> Result<_> {
-            let node = &**DUNGEONS[dungeon].node;
-            Ok((node, Some(book.inside(node, ctx)?)))
-        };
-        let (to_node, inside) = match (&ctx.doors, role(e)) {
-            (Some(doors), Some(Role::Into(door))) => into(doors.behind(door))?,
-            // No rule of the adult fountain's copied door ever covered
-            // Jabu's inside, so it adds it with doors in place too.
-            (None, Some(Role::Into(door))) if std::ptr::eq(e, &adult_jabu) => into(door)?,
-            (Some(doors), Some(Role::OutOf(dungeon))) => {
-                match out_to.get(&(doors.door_of(dungeon), e.era)) {
-                    Some(to) => (*to, None),
-                    None => continue,
-                }
+        // A moved exit leads where the exit it stands in for did, keeping
+        // its own rule. While anything shuffles, an exit into a dungeon adds
+        // what that dungeon needs inside, which its own door's rule had
+        // covered.
+        let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
+        let target = match (&ctx.entrances, exit) {
+            (Some(moved), Some(x)) => {
+                let id = &table.exit(x).id;
+                let t = table.index(moved.target(id));
+                Some((t.context("a target not in the table")?, moved.hidden(id)))
             }
-            _ => (e.to.as_str(), None),
+            // No rule of the adult fountain's copied door ever covered
+            // Jabu's inside, so it adds it with nothing shuffled too.
+            (None, Some(x)) if std::ptr::eq(e, &adult_jabu) => Some((x, false)),
+            _ => None,
+        };
+        let (to_node, inside, hidden) = match target {
+            Some((t, hidden)) => {
+                let t = table.exit(t);
+                let Some(to) = t.map(e.era) else {
+                    // The target's map has no copy for this era.
+                    continue;
+                };
+                let inside = match t.dungeon_inside() {
+                    Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
+                    None => None,
+                };
+                (to, inside, hidden)
+            }
+            None => (e.to.as_str(), None, false),
         };
         let mut need = match &e.presence {
             Some(p) if !p.negated => Need::Flag(p.flag.clone()),
@@ -76,9 +80,7 @@ pub(super) fn edges(
         if let Some(inside) = inside {
             need = Need::All(vec![need, inside]);
         }
-        if let (Some(doors), Some(Role::Into(door))) = (&ctx.doors, role(e))
-            && doors.hidden(door)
-        {
+        if hidden {
             need = Need::Never;
         }
         // An exit behind a silver rupee door asks for the puzzle's rupees.
@@ -158,7 +160,7 @@ pub(super) mod tests {
 
     use super::super::World;
     use crate::checks;
-    use crate::entrances::Doors;
+    use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
     use crate::presets::JABU_OPEN;
     use crate::rules::{Ctx, Have};
@@ -166,10 +168,10 @@ pub(super) mod tests {
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
-    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Doors, on: &[&str]) -> World {
+    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[&str]) -> World {
         let new_game = crate::settings::NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            doors,
+            entrances: doors,
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()
         };
@@ -194,8 +196,12 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let vanilla = shuffled(&romfs, Doors::default(), &[]);
-        let moved = shuffled(&romfs, Doors::swapped("deku-tree", "fire-temple"), &[]);
+        let vanilla = shuffled(&romfs, Entrances::default(), &[]);
+        let moved = shuffled(
+            &romfs,
+            Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "fire-temple"),
+            &[],
+        );
         let kokiri = (map::KOKIRI_FOREST_CHILD, Era::Child);
         let deku = (map::INSIDE_THE_DEKU_TREE, Era::Child);
         let fire = (map::FIRE_TEMPLE, Era::Child);
@@ -235,12 +241,12 @@ pub(super) mod tests {
     /// open (so the Zora's Sapphire inside Jabu never holds adult back), and
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
-    fn jabu_seed(doors: Doors, adult_jabu: AdultJabu) -> NewGame {
+    fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
         let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
         let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            doors,
+            entrances: doors,
             adult_jabu,
             on: [JABU_OPEN.into(), DOOR_OPEN.into(), bridge, chus].into(),
             ..Default::default()
@@ -254,8 +260,16 @@ pub(super) mod tests {
         };
         // Jabu-Jabu stays child Link's, behind Dodongo's Cavern's door, so
         // his Barinade still gives the Song of Time its third stone.
-        let water = || Doors::cycled(&["jabu-jabu", "water-temple", "dodongos-cavern"]);
-        assert!(beaten(&romfs, &jabu_seed(Doors::default(), AdultJabu::Off)));
+        let water = || {
+            Entrances::cycled(
+                &Table::read(&romfs).unwrap(),
+                &["jabu-jabu", "water-temple", "dodongos-cavern"],
+            )
+        };
+        assert!(beaten(
+            &romfs,
+            &jabu_seed(Entrances::default(), AdultJabu::Off)
+        ));
         assert!(!beaten(&romfs, &jabu_seed(water(), AdultJabu::Off)));
         assert!(beaten(&romfs, &jabu_seed(water(), AdultJabu::Always)));
         // Morpha waits in the Water Temple, behind the door he'd open.
@@ -269,7 +283,7 @@ pub(super) mod tests {
         };
         let new_game = NewGame {
             dungeon_entrances: DungeonEntrances::Off,
-            ..jabu_seed(Doors::default(), AdultJabu::Always)
+            ..jabu_seed(Entrances::default(), AdultJabu::Always)
         };
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
@@ -288,7 +302,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doors = Doors::swapped("deku-tree", "water-temple");
+        let doors = Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "water-temple");
         let world = shuffled(&romfs, doors, &[crate::presets::ADULT_DEKU_TREE]);
         let place =
             |node: &Name, era| (world.places.iter()).position(|p| *p == (node.to_string(), era));

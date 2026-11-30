@@ -7,7 +7,7 @@ use anyhow::{Result, ensure};
 use ounce_formats::Romfs;
 
 use super::{Door, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::Doors;
+use crate::entrances::{Entrances, Shuffle, Table};
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -36,10 +36,12 @@ pub fn shuffle(
     run: &Run,
 ) -> Result<Report> {
     let mut doors = Rng::new(seed.rotate_left(29));
-    let roll = |rng: &mut Rng| Doors::roll(new_game.dungeon_entrances, &new_game.door_pins, rng);
+    let table = Table::read(romfs)?;
+    let shuffles = Shuffle::of(new_game);
+    let roll = |rng: &mut Rng| Entrances::roll(&table, shuffles, &new_game.door_pins, rng);
     let mut new_game = NewGame {
         seed,
-        doors: roll(&mut doors)?,
+        entrances: roll(&mut doors)?,
         ..new_game.clone()
     };
     run.step(Step::Checks)?;
@@ -48,7 +50,7 @@ pub fn shuffle(
     let (mut placements, filled, started, kept) = match logic {
         true => {
             let book = Book::load()?;
-            let shuffles = new_game.dungeon_entrances != DungeonEntrances::Off;
+            let shuffles = shuffles.any();
             let start = fill::start(&new_game);
             let mut data = Data::read(romfs, &checks)?;
             let mut build = |new_game: &NewGame| {
@@ -65,7 +67,7 @@ pub fn shuffle(
                 let mut reroll = shuffles && !fill::beatable(&world, &checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = NewGame {
-                        doors: Doors::default(),
+                        entrances: Entrances::default(),
                         ..new_game.clone()
                     };
                     let (world, deal) = build(&doors)?;
@@ -102,7 +104,7 @@ pub fn shuffle(
                 );
                 run.check()?;
                 tries += 1;
-                new_game.doors = roll(&mut doors)?;
+                new_game.entrances = roll(&mut doors)?;
             }
         }
         false => {
@@ -188,7 +190,7 @@ pub fn shuffle(
         playthrough: vec![],
         unprovable,
         start: start(&have, new_game, &names, &started),
-        entrances: entrances(new_game),
+        entrances: entrances(&table, new_game)?,
         key_rings: key_rings(new_game, &names),
     })
 }
@@ -205,9 +207,12 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
 }
 
 /// Each door the seed shuffles, with the dungeon behind it.
-fn entrances(new_game: &NewGame) -> Vec<Door> {
-    let doors = new_game.doors.shuffled(new_game.dungeon_entrances);
-    doors
+fn entrances(table: &Table, new_game: &NewGame) -> Result<Vec<Door>> {
+    let doors = new_game
+        .entrances
+        .doors(table, new_game.dungeon_entrances)?;
+    Ok(doors
+        .into_iter()
         .map(|(door, dungeon)| Door {
             id: door.id.into(),
             area: door.door.into(),
@@ -215,7 +220,7 @@ fn entrances(new_game: &NewGame) -> Vec<Door> {
             dungeon: dungeon.id.into(),
             dungeon_name: dungeon.label.into(),
         })
-        .collect()
+        .collect())
 }
 
 /// What logic starts Link with, named: `have`'s items, each with where
@@ -418,7 +423,7 @@ pub(crate) fn known_world(
         seed,
         ..new_game(settings, extras, seed)?
     };
-    new_game.doors = Doors::known(new_game.dungeon_entrances, known);
+    new_game.entrances = Entrances::known(&Table::read(romfs)?, new_game.dungeon_entrances, known)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;

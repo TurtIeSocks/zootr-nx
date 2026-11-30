@@ -174,7 +174,12 @@ pub fn door() -> world::Exit {
         to_start: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN
             .get()
             .into(),
-        name: None,
+        // The child door's name, which the copy keeps.
+        name: Some(
+            field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY
+                .get()
+                .into(),
+        ),
         presence: None,
     }
 }

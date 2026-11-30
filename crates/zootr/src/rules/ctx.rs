@@ -6,10 +6,10 @@ use anyhow::Result;
 use clap::ValueEnum;
 
 use super::Need;
-use crate::entrances::Doors;
+use crate::entrances::{Entrances, Shuffle};
 use crate::settings::{
-    AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET,
-    SilverRupees, choice_id, value_word,
+    AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
+    value_word,
 };
 use crate::world::Era;
 
@@ -28,7 +28,7 @@ pub struct Ctx {
     /// never. Only the Archipelago export opens any.
     pub open: BTreeSet<String>,
     /// Where each dungeon door leads, while dungeon entrances shuffle.
-    pub doors: Option<Doors>,
+    pub entrances: Option<Entrances>,
     /// Link's age on a new file.
     pub age: Era,
     /// When Jabu-Jabu waits in the adult fountain, read by the word
@@ -59,8 +59,9 @@ impl Ctx {
             seed: new_game.seed,
             keys: new_game.key_modes(),
             open: BTreeSet::new(),
-            doors: (new_game.dungeon_entrances != DungeonEntrances::Off)
-                .then(|| new_game.doors.clone()),
+            entrances: Shuffle::of(new_game)
+                .any()
+                .then(|| new_game.entrances.clone()),
             age: new_game.age,
             adult_jabu: new_game.adult_jabu,
             silver: new_game.silver_rupees,
@@ -77,7 +78,7 @@ impl Ctx {
             seed: 0,
             keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
             open: BTreeSet::new(),
-            doors: None,
+            entrances: None,
             age: Era::Child,
             adult_jabu: AdultJabu::Off,
             silver: SilverRupees::Vanilla,

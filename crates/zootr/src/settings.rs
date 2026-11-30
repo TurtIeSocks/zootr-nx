@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::cutscenes::{AREAS, Skips};
-use crate::entrances::Doors;
+use crate::entrances::Entrances;
 use crate::keys;
 use crate::presets::{self, PRESETS};
 use crate::starting;

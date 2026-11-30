@@ -226,14 +226,13 @@ pub(super) fn doors(
     let fixed = crate::shuffle::Fixed::new();
     let mut rng = crate::rng::Rng::new(1);
     let mut beaten = 0;
+    let table = crate::entrances::Table::read(romfs)?;
+    let shuffle = crate::entrances::Shuffle::of(&new_game);
     for _ in 0..rolls {
-        let doors = crate::entrances::Doors::roll(
-            new_game.dungeon_entrances,
-            &new_game.door_pins,
-            &mut rng,
-        )?;
+        let entrances =
+            crate::entrances::Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?;
         let new_game = NewGame {
-            doors,
+            entrances,
             ..new_game.clone()
         };
         let ctx = crate::rules::Ctx::new(&new_game);
