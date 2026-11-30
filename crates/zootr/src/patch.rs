@@ -788,14 +788,16 @@ mod tests {
             ("far", fingerprint(h.far)),
             ("far2", fingerprint(h.far2)),
             ("far3", fingerprint(h.far3)),
-            ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("sites", fingerprint(&flat(&sites))),
+            // From here on the patch holds game names (the fixed starts'),
+            // which only the dump has.
+            ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("patches", fingerprint(&flat(&seed))),
             ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
         ];
-        let pinned = if crate::game::no_names() { 6 } else { 10 };
+        let pinned = if crate::game::no_names() { 5 } else { 10 };
         (got, pinned)
     }
 
@@ -812,8 +814,8 @@ mod tests {
             ("far", 0x6413_e64a_ad84_accc),
             ("far2", 0x1781_7328_9939_84e0),
             ("far3", 0x0ae0_d484_871b_c4b6),
-            ("code", 0xc288_5f5e_2138_7ad5),
             ("sites", 0x717a_2121_e140_4cd6),
+            ("code", 0xc288_5f5e_2138_7ad5),
             ("patches", 0xdbde_ce7d_e1ac_c9ce),
             ("pchtxt", 0x9b7a_9ccc_21df_3e42),
             ("ips", 0x869c_b1ff_4617_2e94),
@@ -832,8 +834,8 @@ mod tests {
             ("far", 0xf2d8_2953_2ba9_dc33),
             ("far2", 0x6515_a7fa_36ed_44f5),
             ("far3", 0x0ae0_d484_871b_c4b6),
-            ("code", 0x2d60_aa6f_40f5_9ec1),
             ("sites", 0x21a4_08ae_3276_6d21),
+            ("code", 0x2d60_aa6f_40f5_9ec1),
             ("patches", 0xf998_3711_71d7_669e),
             ("pchtxt", 0x1ac7_3e92_e79a_59f7),
             ("ips", 0xaf7a_509d_12c8_6770),
