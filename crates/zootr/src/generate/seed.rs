@@ -221,34 +221,39 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
         Some(pair) => names.area(&pair.from),
         None => names.area(e.leads_to().unwrap_or_default()),
     };
+    // A dungeon's front door goes by its dungeon, as an exit and as a
+    // target. Any other exit goes by its id, and as a target by where it
+    // leads.
     let row = |i: usize| -> Result<Door> {
         let exit = table.exit(i);
         let t = (table.index(new_game.entrances.target(&exit.id)))
             .context("a target not in the table")?;
         let target = table.exit(t);
-        let flag = reveal::flag_of(table, t);
-        Ok(match (exit.kind, target.kind) {
-            (Kind::Dungeon(Role::Into(d)), Kind::Dungeon(Role::Into(behind))) => Door {
-                id: DUNGEONS[d].id.into(),
-                area: DUNGEONS[d].door.into(),
-                vanilla: DUNGEONS[d].label.into(),
-                dungeon: DUNGEONS[behind].id.into(),
-                dungeon_name: DUNGEONS[behind].label.into(),
-                kind: DoorKind::Dungeon,
-                flag,
+        let (id, area, vanilla) = match exit.kind {
+            Kind::Dungeon(Role::Into(d)) => {
+                let d = &DUNGEONS[d];
+                (d.id.into(), d.door.into(), d.label.into())
+            }
+            _ => (exit.id.clone(), names.area(&exit.from), leads(exit)),
+        };
+        let (dungeon, dungeon_name) = match target.kind {
+            Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
+            _ => (
+                target.id.clone(),
+                format!("{} from {}", leads(target), names.area(&target.from)),
+            ),
+        };
+        Ok(Door {
+            id,
+            area,
+            vanilla,
+            dungeon,
+            dungeon_name,
+            kind: match exit.kind {
+                Kind::Overworld => DoorKind::Overworld,
+                _ => DoorKind::Dungeon,
             },
-            (kind, _) => Door {
-                id: exit.id.clone(),
-                area: names.area(&exit.from),
-                vanilla: leads(exit),
-                dungeon: target.id.clone(),
-                dungeon_name: format!("{} from {}", leads(target), names.area(&target.from)),
-                kind: match kind {
-                    Kind::Overworld => DoorKind::Overworld,
-                    _ => DoorKind::Dungeon,
-                },
-                flag,
-            },
+            flag: reveal::flag_of(table, t),
         })
     };
     (Shuffle::of(new_game).listed(table)?.into_iter())
