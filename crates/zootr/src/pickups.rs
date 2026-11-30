@@ -119,7 +119,7 @@ pub const POTS: Kind = Kind {
     ],
     item: None,
     field: DROP,
-    needs: Some("lift"),
+    needs: Some("pot"),
     named: None,
 };
 

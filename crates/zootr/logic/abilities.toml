@@ -21,6 +21,9 @@ lift = "item:power-bracelet or setting:shuffle-lift=off"
 # A small rock: lifted, or broken by a blast or the hammer, the only
 # damage its table takes.
 small-rock = "lift or explosives or hammer"
+# A pot: lifted, or broken by a blow (a slash broke one without the
+# bracelet, live), a blast or the hammer.
+pot = "lift or melee or explosives or hammer"
 goron-bracelet = "item:goron-bracelet"
 silver-gauntlets = "adult and item:silver-gauntlets"
 gold-gauntlets = "adult and item:golden-gauntlets"

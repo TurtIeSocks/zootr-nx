@@ -492,6 +492,7 @@ pub const PLAY_OCARINA_FREE: &Name = &n!(0x8613491154352262);
 pub const POSE_COMMON: &Name = &n!(0x607bb7f4faa48ed8);
 pub const POSE_SHOP: &Name = &n!(0x8dbad5186b7c126d);
 pub const POUCH_ACTOR: &Name = &n!(0x897700827d97acdd);
+pub const POUCH_ACTOR_SHORT: &Name = &n!(0x5e79dc84eec42a3d);
 pub const POUCH_CATEGORY: &Name = &n!(0xd34c1de11ec04b3c);
 pub const POUCH_CONTENT: &Name = &n!(0x929215dda58aab51);
 pub const POUCH_CONTENT_PARAM: &Name = &n!(0x3887cfb82d4eba8e);

@@ -24,6 +24,8 @@ use look::ICON;
 
 pub const NAME: &str = "Item_Rando_PowerBracelet";
 pub const BRACELET: &Name = &Name(hash(NAME));
+/// Its pause menu model, the Goron Bracelet's showing the copy's.
+const PREVIEW: &str = "Pouch_Rando_PowerBracelet";
 
 /// The bracelet whose pack, rows and model the copy takes.
 const LIKE: &Name = item::GAUNTLET_GORON;
@@ -162,8 +164,9 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
-    let table = copies::with_menu_row(&table, WORN.get(), NAME, false)?;
+    let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW))?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
+    copies::write_preview(romfs, builder, actor::POUCH_GAUNTLET_GORON, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;
     builder
@@ -252,7 +255,7 @@ mod tests {
             return;
         };
         let table = romfs.read(crate::game::POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, WORN.get(), NAME, false).unwrap();
+        let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW)).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
@@ -261,6 +264,12 @@ mod tests {
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
         assert_eq!(names[at + 1], WORN.get());
+        // Its menu model is its own, not the Goron Bracelet's.
+        let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());
+        assert_eq!(
+            preview.and_then(|p| p.as_string().ok()).map(|s| s.as_str()),
+            Some(PREVIEW)
+        );
     }
 
     #[test]

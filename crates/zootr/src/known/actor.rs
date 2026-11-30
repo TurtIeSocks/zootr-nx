@@ -288,6 +288,7 @@ pub const PLAYER_EVENT: &Name = &n!(0xba78a4f01d1912a7);
 pub const POUCH_BOMBCHU: &Name = &n!(0xd208315fb48c1849);
 pub const POUCH_DEKU_NUT: &Name = &n!(0x3ed07dab3b5c99d1);
 pub const POUCH_DEKU_STICK: &Name = &n!(0x39edcabddf6008a6);
+pub const POUCH_GAUNTLET_GORON: &Name = &n!(0x3c40d29e9a060625);
 pub const POUCH_PLAYER_CHILD: &Name = &n!(0x0388eaccb20b8ad8);
 pub const POUCH_RANGE_BOW_AND_ARROW_FIRE: &Name = &n!(0x857f26d7fe8cc4d4);
 pub const POUCH_RANGE_BOW_AND_ARROW_ICE: &Name = &n!(0xa5a8d6cd5a7eff57);

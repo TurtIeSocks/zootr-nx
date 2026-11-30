@@ -166,7 +166,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let medium = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &medium, NAME, files(&medium)?)?;
     rows(tables)?;
-    let table = copies::with_menu_row(&builder.read(POUCH_TABLE)?, SHOWS.get(), NAME, true)?;
+    let table = copies::with_menu_row(&builder.read(POUCH_TABLE)?, SHOWS.get(), NAME, true, None)?;
     builder.write(POUCH_TABLE, &table)?;
     let [like, own] = icons();
     builder
@@ -252,7 +252,7 @@ mod tests {
             return;
         };
         let table = romfs.read(POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, SHOWS.get(), NAME, true).unwrap();
+        let table = copies::with_menu_row(&table, SHOWS.get(), NAME, true, None).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
