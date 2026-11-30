@@ -22,6 +22,7 @@ mod bntx;
 pub mod bwav;
 mod byml_doc;
 mod crc32;
+mod dds;
 mod evfl;
 pub mod fska;
 pub mod layout;
@@ -58,6 +59,7 @@ pub use bntx::{
 };
 pub use byml_doc::BymlDoc;
 pub use crc32::crc32;
+pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
 pub use fska::{Base, bases, names as animation_names};
 pub use material::{
