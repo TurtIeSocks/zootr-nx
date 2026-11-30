@@ -15,6 +15,7 @@ use zootr::savefile::Change;
 
 use crate::checks::{Checks, now};
 use crate::items::Items;
+use crate::timeline::VisitEvent;
 use crate::{Res, cached, edit_history, romfs, text};
 
 /// Every Live tab event, to whichever page is listening.
@@ -43,7 +44,7 @@ impl Live {
                         Event::Row { change, .. } => {
                             app.state::<Checks>().change(&app, change);
                             app.state::<Items>().change(&app, change);
-                            visited(change);
+                            visited(&app, change);
                         }
                         Event::Status { status } => log_status(status),
                         _ => {}
@@ -106,18 +107,21 @@ fn arrived(change: &Change, map: u32) -> Option<&str> {
     (!map.is_empty()).then_some(map)
 }
 
-/// Keeps a visit to the map `change` arrived in, in the installed seed.
-fn visited(change: &Change) {
+/// Keeps a visit to the map `change` arrived in, in the installed seed,
+/// and tells the Timeline page when it's a new one.
+fn visited(app: &AppHandle, change: &Change) {
     let Some(map) = arrived(change, *MAP) else {
         return;
     };
     let at = now();
     let kept = edit_history(|h| match h.installed().id {
-        Some(id) => h.visit(id, map, at).map(drop),
-        None => Ok(()),
+        Some(id) => h.visit(id, map, at),
+        None => Ok(false),
     });
-    if let Err(e) = kept {
-        eprintln!("zootr-app: no visit to {map}: {e}");
+    match kept {
+        Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
+        Ok(false) => {}
+        Err(e) => eprintln!("zootr-app: no visit to {map}: {e}"),
     }
 }
 

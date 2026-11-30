@@ -1,6 +1,6 @@
 import { Globe, Snowflake } from "lucide-react";
-import { useMemo, useState } from "react";
-import { commands, type Got, type Moment } from "@/bindings";
+import { useEffect, useMemo, useState } from "react";
+import { commands, events, type Got, type Moment } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Loading } from "@/components/load-gate";
@@ -18,11 +18,13 @@ import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { elapsed, type Line, lay, span } from "@/timeline/layout";
 
-/** Which seed's timeline to load, and a count that moves when its checks
- * do, so the page loads again as the installed seed's grows. */
+/** Which seed's timeline to load, and counts that move when its checks
+ * and area loads do, so the page loads again as the installed seed's
+ * grows. */
 interface Key {
   id: number;
   done: number;
+  visits: number;
 }
 
 /** Loads a seed's timeline. */
@@ -48,11 +50,13 @@ interface TimelineProps {
   live: boolean;
 }
 
-/** Seed `id`'s timeline, loaded again as the installed seed's checks move. */
+/** Seed `id`'s timeline, loaded again as the installed seed's checks and
+ * area loads move. */
 function Timeline({ id, live }: TimelineProps) {
   const [done] = useChecks.usePath("done");
+  const visits = useVisits(live);
   const n = live ? done : 0;
-  const key = useMemo(() => ({ id, done: n }), [id, n]);
+  const key = useMemo(() => ({ id, done: n, visits }), [id, n, visits]);
   const loaded = useLoad(loadTimeline, key, true);
   const [areas, setAreas] = useUi.usePath("timeline.areas");
   const name = useSeeds((s) => {
@@ -116,6 +120,20 @@ const lineKey = (line: Line) =>
 /** Props for {@link Untimed}. */
 interface UntimedProps {
   moments: Moment[];
+}
+
+/** How many area loads the app has kept since the page opened, while
+ * `live`: the page loads again on each. */
+function useVisits(live: boolean) {
+  const [visits, setVisits] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    const unlisten = events.visitEvent.listen(() => setVisits((n) => n + 1));
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [live]);
+  return visits;
 }
 
 /** The checks with no time, folded above the list. */

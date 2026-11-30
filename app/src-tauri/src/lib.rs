@@ -744,6 +744,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::StandingEvent,
             checks::StoneReadEvent,
             items::ItemsEvent,
+            timeline::VisitEvent,
             archipelago::ApEvent,
             ui::UiShared
         ])

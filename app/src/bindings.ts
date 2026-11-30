@@ -254,6 +254,7 @@ export const events = {
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
+	visitEvent: makeEvent<VisitEvent, VisitEvent>("visit-event"),
 };
 
 /* Constants */
@@ -1861,6 +1862,9 @@ export type View = {
 	/**  Newest first. */
 	entries: Summary[],
 };
+
+/**  Link arrived in a map the installed seed's timeline hadn't just had. */
+export type VisitEvent = string;
 
 /**  A hand exit into an area, or (no `from`) what being inside it needs. */
 export type WayIn = {

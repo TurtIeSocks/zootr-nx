@@ -1,5 +1,7 @@
 //! The run timeline: any history entry's checks and area loads, in order.
 
+use serde::Serialize;
+use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::history::History;
@@ -7,6 +9,14 @@ use zootr::timeline::{self, Timeline};
 
 use crate::checks::Checks;
 use crate::{Res, blocking, romfs};
+
+/// Link arrived in a map the installed seed's timeline hadn't just had.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct VisitEvent(pub(crate) String);
+
+impl tauri_specta::Event for VisitEvent {
+    const NAME: &'static str = "visit-event";
+}
 
 /// Seed `id`'s timeline. The installed seed's counts every check its
 /// tracker has, those done before the app watched too.

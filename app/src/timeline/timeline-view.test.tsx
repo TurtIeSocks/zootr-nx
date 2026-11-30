@@ -37,10 +37,20 @@ const area = (
 const backend = {
   timeline: { untimed: [], moments: [] } as Timeline,
   asked: [] as number[],
+  visit: undefined as (() => void) | undefined,
 };
 
 vi.mock("@/bindings", () => ({
-  events: {},
+  events: {
+    visitEvent: {
+      listen: (heard: () => void) => {
+        backend.visit = heard;
+        return Promise.resolve(() => {
+          backend.visit = undefined;
+        });
+      },
+    },
+  },
   commands: {
     timeline: (id: number) => {
       backend.asked.push(id);
@@ -152,4 +162,12 @@ test("the page loads again when a check comes in", async () => {
   await screen.findByText("Fake Item A");
   expect(backend.asked).toEqual([7, 7]);
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
+});
+
+test("the page loads again when Link arrives in a new area", async () => {
+  await show({ untimed: [], moments: [] });
+  backend.timeline = { untimed: [], moments: [area(5, "Fake Hill")] };
+  act(() => backend.visit?.());
+  await screen.findByText(/Fake Hill/);
+  expect(backend.asked).toEqual([7, 7]);
 });
