@@ -121,13 +121,11 @@ pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &'a Fixed, new_game: &NewGame) -
     let mut placed = d.plando()?;
     d.pin_story(&mut placed)?;
     let (kept, free, mut pool) = d.pool(&placed)?;
-    let added: Vec<_> = (starter_bags::added(new_game).into_iter())
-        .map(|i| d.level(i))
-        .collect();
+    let (added, owned) = d.added();
     let traded = starter_bags::swap_in(&mut pool.items, &added)?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
-    let (started, items) = d.finish(kept, pool, &mut placed)?;
+    let (started, items) = d.finish(kept, pool, owned, &mut placed)?;
     Ok(Deal {
         placed,
         free,
@@ -259,7 +257,38 @@ impl<'a> Dealer<'a, '_> {
         Ok((kept, free, pool))
     }
 
-    /// Take the starting items out of `pool` and the `kept` checks' own
+    /// What Link owns from the start.
+    fn owned(&self) -> Vec<&'static str> {
+        let mut owned = self.new_game.start.owned();
+        if self.new_game.on.contains(MET_ZELDA) {
+            // Met Zelda leaves nothing for the cucco to wake.
+            owned.push(item::ALARM_CUCCO.get());
+        }
+        owned
+    }
+
+    /// What settings add to the pool (`starter_bags::added`), at the level
+    /// the pool holds each, less what Link starts with, and what Link
+    /// starts with less those. An added item Link owns never joins the
+    /// pool, so it takes no junk rupee's slot.
+    fn added(&self) -> (Vec<&'a str>, Vec<&'static str>) {
+        let mut added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
+            .map(|i| self.level(i))
+            .collect();
+        let owned = self.owned();
+        let slots = starting::swap_out(&mut added, &owned, |i| self.level(i));
+        let added = (added.into_iter().enumerate())
+            .filter(|(at, _)| !slots.contains(&Some(*at)))
+            .map(|(_, i)| i)
+            .collect();
+        let owned = (owned.into_iter().zip(slots))
+            .filter(|(_, at)| at.is_none())
+            .map(|(i, _)| i)
+            .collect();
+        (added, owned)
+    }
+
+    /// Take `owned` (the starting items `added` left) out of `pool` and the `kept` checks' own
     /// items, deal the letter as its bottle once King Zora has moved, and
     /// place the kept checks. Then deal the pool's bottles (`bottles`) and
     /// its key copies. Returns each starting item with the check whose slot it
@@ -268,6 +297,7 @@ impl<'a> Dealer<'a, '_> {
         &self,
         kept: Checks<'a>,
         pool: Pool<'a>,
+        owned: Vec<&'static str>,
         placed: &mut Vec<Placement<'a>>,
     ) -> Result<(Started<'a>, Vec<&'a str>)> {
         let new_game = self.new_game;
@@ -275,11 +305,6 @@ impl<'a> Dealer<'a, '_> {
         let mut all = Pool::of(&kept, |c| self.own(c));
         all.items.extend(pool.items);
         all.from.extend(pool.from);
-        let mut owned = new_game.start.owned();
-        if new_game.on.contains(MET_ZELDA) {
-            // Met Zelda leaves nothing for the cucco to wake.
-            owned.push(item::ALARM_CUCCO.get());
-        }
         let slots = starting::swap_out(&mut all.items, &owned, |i| self.level(i));
         let started = (owned.into_iter().zip(slots))
             .filter_map(|(item, at)| Some((item, all.from[at?])))
@@ -894,6 +919,33 @@ mod tests {
         let roomy = [chest(1, "Item_A"), chest(2, starter_bags::JUNK[0].get())];
         let dealt = deal(&roomy, &none, &magic).unwrap();
         assert_eq!(dealt.traded.len(), 1);
+    }
+
+    #[test]
+    fn an_added_item_link_starts_with_needs_no_junk() {
+        needs_names!();
+        let none = Fixed::new();
+        let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let chus = NewGame {
+            bombchus: settings::Bombchus::Bag,
+            start: starting::Start::of(&["magic-meter", "bombchu-bag", "big-bombchu-bag"]),
+            ..Default::default()
+        };
+        let err = deal(&bare, &none, &chus).err().unwrap();
+        assert!(err.to_string().contains("for Bombchu Bag Large:"), "{err}");
+        let all = NewGame {
+            start: starting::Start::of(&[
+                "magic-meter",
+                "bombchu-bag",
+                "big-bombchu-bag",
+                "biggest-bombchu-bag",
+            ]),
+            ..chus
+        };
+        let dealt = deal(&bare, &none, &all).unwrap();
+        assert!(dealt.added.is_empty() && dealt.traded.is_empty());
+        assert_eq!(dealt.items, ["Item_A", "Item_B"]);
+        assert!(dealt.started.is_empty());
     }
 
     #[test]
