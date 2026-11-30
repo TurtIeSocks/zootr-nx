@@ -28,6 +28,13 @@ via = "hover"
 why = "level gap 2.8 to 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
+[[link]]
+to = "7d"
+needs = "hookshot and mirror-shield and explosives and goron-bracelet"
+via = "hookshot"
+why = "confirmed: the mirrors pushed and lit lower the platform out of this hall, and from it the Hookshot reaches the target over the statue's head, the platform before the Nabooru room's door"
+guess = true
+
 [[check]]
 hash = 936538740926387889
 name = "Spirit Temple 4F Big Mirror Flying Pot 3"
