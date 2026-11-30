@@ -3,6 +3,8 @@
 
 use core::sync::atomic::{AtomicU32, AtomicU64};
 
+use crate::{LIST, Shared};
+
 /// GameData name hashes, which every seed adds (`zootr::rescue` names
 /// them). String64s: the map change loading now, copied from the game's
 /// reserved one (the map, the arrival point, the arrival event), and the
@@ -115,6 +117,10 @@ pub enum Stage {
     /// Back: show the message.
     Tell = 4,
 }
+
+/// Where the watch's stage word sits in `main`.
+pub const STAGE: u32 =
+    LIST + (core::mem::offset_of!(Shared, rescue) + core::mem::offset_of!(Watch, stage)) as u32;
 
 /// What the hook keeps between Link's updates, all zeros at boot.
 #[repr(C)]

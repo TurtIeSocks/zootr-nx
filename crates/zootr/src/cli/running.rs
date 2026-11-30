@@ -189,7 +189,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let age = if s.child { "child" } else { "adult" };
             let busy = [(s.loading, ", loading"), (s.event, ", event playing")];
             let busy: String = busy.iter().filter(|b| b.0).map(|b| b.1).collect();
-            format!("{} as {age}{busy}", s.map)
+            let rescue = game.rescue()?.map(|r| format!("\n{r}")).unwrap_or_default();
+            format!("{} as {age}{busy}{rescue}", s.map)
         }
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Teleport { place, near, side } => {

@@ -23,6 +23,7 @@ use crate::patch;
 mod here;
 mod hide;
 mod place;
+mod rescue;
 mod setup;
 mod slay;
 
