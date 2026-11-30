@@ -36,7 +36,8 @@ const TALK: (&Name, &Name) = (field::SYSTEM_TEXT_NPC, flow::EVENT_TALK);
 const CHOICE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_TALK_CHOICE2);
 const WARP: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 /// The prompt's file, and its line and choices there.
-static TEXT: LazyLock<String> = LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
+pub(crate) static TEXT: LazyLock<String> =
+    LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
 const PROMPT: &str = "Rando_ReturnToStart";
 const ASKS: &str = "Return to where Link started?";
 /// Yes and No, as numbered lines the prompt's choices name, copied from the
@@ -94,7 +95,8 @@ pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// [`branch`]'s event row: the map change's own.
 pub fn event(events: &mut rsdb::Events) -> Result<()> {
-    events.copy(&arg(RETURN_EVENT), BANC)
+    events.copy(&arg(RETURN_EVENT), BANC)?;
+    crate::rescue::events(events)
 }
 
 /// The prompt's lines and the System page's guide, in every language.
@@ -112,6 +114,7 @@ pub fn captions() -> [Copies<'static>; 2] {
                 line(PROMPT.into(), "Talk_07", ASKS),
                 choice(YES),
                 choice(NO),
+                crate::rescue::caption(),
             ],
         },
         Copies {
@@ -122,8 +125,10 @@ pub fn captions() -> [Copies<'static>; 2] {
 }
 
 /// The warp songs' events the branch copies.
-struct Models {
+pub(crate) struct Models {
     talk: Model,
+    /// A talk with no choice, waiting for A.
+    pub(crate) plain: Model,
     choice: Model,
     warp: Model,
 }
@@ -141,8 +146,18 @@ impl Models {
             |(_, p): &(u16, &Params)| holds(p, field::IS_ITEM_WARP, Value::Bool(vec![true]));
         let warp = events(ocarina, WARP).into_iter().find(items);
         let warp = warp.with_context(|| format!("{OCARINA} has no warp"))?.0;
+        let plain = |(_, p): &(u16, &Params)| {
+            holds(p, field::CHOICE_NUMBER, Value::Int(vec![0]))
+                && holds(p, field::IS_WAIT_END, Value::Bool(vec![true]))
+                && holds(p, field::IS_OVERRIDE_STYLE, Value::Bool(vec![false]))
+        };
+        let plain = events(ocarina, TALK).into_iter().find(plain);
+        let plain = plain
+            .with_context(|| format!("{OCARINA} has no plain talk"))?
+            .0;
         Ok(Self {
             talk: flows::model(ocarina, TALK, talk)?,
+            plain: flows::model(ocarina, TALK, plain)?,
             choice: flows::model(ocarina, CHOICE, choice)?,
             warp: flows::model(ocarina, WARP, warp)?,
         })
@@ -177,6 +192,7 @@ fn add(flow: &mut Flowchart, models: &Models) -> Result<()> {
         params,
     });
     let go = when(flow, &asks, ARG_WARP, warp, entry)?;
+    crate::rescue::entries(flow, go, models)?;
     // Case 0 is the first choice, Yes. No has no case, so it ends the event.
     let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
     let choice = flow.push(EventKind::Switch {
@@ -235,6 +251,48 @@ mod tests {
             .find(|(k, _)| k == key.get())
             .unwrap()
             .1
+    }
+
+    #[test]
+    fn the_rescue_skips_the_prompt_then_tells_link_once_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let flow = branched(&romfs);
+        let entry = |name: &[u8]| {
+            let e = flow.entry_points.iter().find(|e| e.name == arg(name));
+            e.and_then(|e| e.main).unwrap()
+        };
+        let talk = entry(RETURN_EVENT);
+        let EventKind::Action {
+            next: Some(choice), ..
+        } = flow.events[talk as usize].kind
+        else {
+            panic!("the prompt goes on to its choice")
+        };
+        let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
+            panic!("the choice is a switch")
+        };
+        let [(0, go)] = cases[..] else {
+            panic!("{cases:?}")
+        };
+        use zootr_hook::rescue::{EVENT, TOLD};
+        assert_eq!(entry(EVENT), go, "the rescue starts at Yes");
+        let told = entry(TOLD);
+        assert_eq!(
+            value(&flow, told, field::MESSAGE_ID),
+            &string(&format!("{}:Rando_Rescued", *TEXT))
+        );
+        assert_eq!(
+            value(&flow, told, field::CHOICE_NUMBER),
+            &Value::Int(vec![0])
+        );
+        assert_eq!(
+            value(&flow, told, field::IS_WAIT_END),
+            &Value::Bool(vec![true])
+        );
+        let EventKind::Action { next, .. } = flow.events[told as usize].kind else {
+            panic!("the message is a talk")
+        };
+        assert_eq!(next, None, "the message ends the event");
     }
 
     #[test]

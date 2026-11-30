@@ -10,7 +10,7 @@ use super::{func, shared};
 use crate::starts::find;
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_WARP, NAME, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -88,6 +88,16 @@ pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
 /// Request the warp from Link's map and age. `None` where the table names
 /// no start for them (a refused map), or GameData can't say.
 unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
+    let (texts, warp) = unsafe { here(main, table)? };
+    Some(unsafe { go(main, table.offsets, actor, RETURN_EVENT, &texts, warp) })
+}
+
+/// The start the table names for Link's map and age, as a map change's
+/// texts, and whether it lands as a warp song does.
+///
+/// # Safety
+/// The table's offsets are this build's.
+pub(super) unsafe fn here(main: usize, table: &Table) -> Option<([[u8; NAME]; 3], bool)> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
@@ -96,11 +106,26 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
     let banc = banc.split(|&b| b == 0).next().unwrap_or(banc);
     let to = find(table.starts, banc, child)?;
-    let texts = [to.map, to.spot, to.boot].map(text);
+    Some(([to.map, to.spot, to.boot].map(text), to.warp))
+}
+
+/// Request `event`, a map change in the map change flow, to `texts` (the
+/// map, the spot, the boot event), as a warp song lands with `warp`.
+///
+/// # Safety
+/// `actor` is Link, the offsets this build's.
+pub(super) unsafe fn go(
+    main: usize,
+    o: &Offsets,
+    actor: usize,
+    event: &[u8],
+    texts: &[[u8; NAME]; 3],
+    warp: bool,
+) -> Outcome {
     let [map, spot, boot, air] = map_change();
-    let args = [map, spot, boot, air, Arg::Bool(ARG_WARP, to.warp)];
+    let args = [map, spot, boot, air, Arg::Bool(ARG_WARP, warp)];
     let texts = [&texts[0], &texts[1], &texts[2]];
-    Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })
+    unsafe { request_event(main, o, actor, event, &texts, &args) }
 }
 
 /// `name` as a request's text: NUL padded, cut to fit.

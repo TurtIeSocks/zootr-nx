@@ -16,10 +16,11 @@ use core::sync::atomic::Ordering::Relaxed;
 use super::dev::{self, CHILD, LOADING, PLAYING, get_bool, request_event, single};
 use super::refill::entry;
 use super::rt::memcpy;
+use super::start::{go, here};
 use super::{at, shared};
 use crate::rescue::{
-    Act, CHILD as WAS_CHILD, COUNT, Clock, FAILED, LAST, PENDING, RESERVED as CHANGE, Seen, Target,
-    decide, target,
+    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE, Seen,
+    Stage, TOLD, Target, decide, target,
 };
 use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
@@ -27,7 +28,7 @@ use crate::{NAME, Offsets, Outcome, Table};
 /// Where the event manager keeps a pointer to the reserved arrival event's
 /// name, empty once it starts.
 const RESERVED: usize = 0xc0;
-/// Times the rescue's teleport may go unanswered before it stops.
+/// Times a rescue's request may go unanswered before it stops.
 const ATTEMPTS: u32 = 30;
 
 /// A String64's saved copy, past its current text.
@@ -88,6 +89,9 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
                 copy(gd, &PENDING, &LAST);
                 clear(gd, PENDING[0]);
                 state.tries.store(0, Relaxed);
+                if state.stage.load(Relaxed) == Stage::Sent as u32 {
+                    state.stage.store(Stage::Tell as u32, Relaxed);
+                }
             }
             Act::Rescue => {
                 let tries = state.tries.load(Relaxed);
@@ -96,45 +100,62 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
                 if let Some(p) = name {
                     *p = 0;
                 }
-                let go = target(tries, whole(gd, LAST[0]));
-                // The age's start comes with Return to Start's table.
-                let due = (go == Target::Last) as u32;
-                state.due.store(due, Relaxed);
+                let stage = match target(tries, whole(gd, LAST[0])) {
+                    Target::Last => Stage::Last,
+                    Target::Start => Stage::Start,
+                    Target::GiveUp => Stage::None,
+                };
+                state.stage.store(stage as u32, Relaxed);
                 state.attempts.store(0, Relaxed);
             }
         }
-        if state.due.load(Relaxed) != 0 {
-            send(main, o, gd, actor, name);
-        }
+        send(main, table, gd, actor, name);
     }
 }
 
-/// Ask for the teleport to the last good arrival, until it's taken. A
-/// short event may play after the reservation is cleared: asked again.
+/// Ask for what the rescue's stage wants, until it's taken: the map
+/// change back (a short event may play after the reservation is cleared,
+/// and the event manager may refuse while it's set again), then once Link
+/// is back, the message.
 #[unsafe(link_section = ".far2")]
-unsafe fn send(main: usize, o: &Offsets, gd: usize, actor: usize, name: Option<*mut u8>) {
+unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option<*mut u8>) {
     let state = &shared(main).rescue;
-    let mut texts = [[0u8; NAME]; 3];
-    for (t, &hash) in texts.iter_mut().zip(&LAST) {
-        if let Some(from) = unsafe { text(gd, hash) } {
-            unsafe { memcpy(t.as_mut_ptr(), from, STRING64_SIZE.min(NAME - 1)) };
+    let o = table.offsets;
+    let stage = state.stage.load(Relaxed);
+    let outcome = if stage == Stage::Last as u32 {
+        let mut texts = [[0u8; NAME]; 3];
+        for (t, &hash) in texts.iter_mut().zip(&LAST) {
+            if let Some(from) = unsafe { text(gd, hash) } {
+                unsafe { memcpy(t.as_mut_ptr(), from, STRING64_SIZE.min(NAME - 1)) };
+            }
         }
-    }
-    let texts = [&texts[0], &texts[1], &texts[2]];
-    let outcome = unsafe { request_event(main, o, actor, dev::EVENT, &texts, &dev::map_change()) };
+        unsafe { go(main, o, actor, EVENT, &texts, false) }
+    } else if stage == Stage::Start as u32 {
+        match unsafe { here(main, table) } {
+            Some((texts, warp)) => unsafe { go(main, o, actor, EVENT, &texts, warp) },
+            None => Outcome::NoAge,
+        }
+    } else if stage == Stage::Tell as u32 {
+        unsafe { request_event(main, o, actor, TOLD, &[], &[]) }
+    } else {
+        return;
+    };
     let attempts = state.attempts.load(Relaxed);
-    match outcome {
-        Outcome::Done => state.due.store(0, Relaxed),
+    let next = match outcome {
+        Outcome::Done if stage == Stage::Tell as u32 => Stage::None,
+        Outcome::Done => Stage::Sent,
         // Asked again once the event ends or the game is up.
-        Outcome::Event | Outcome::Loading | Outcome::NoGame => {}
+        Outcome::Event | Outcome::Loading | Outcome::NoGame => return,
         Outcome::Unanswered if attempts < ATTEMPTS => {
             state.attempts.store(attempts + 1, Relaxed);
             if let Some(p) = name {
                 unsafe { *p = 0 };
             }
+            return;
         }
-        _ => state.due.store(0, Relaxed),
-    }
+        _ => Stage::None,
+    };
+    state.stage.store(next as u32, Relaxed);
 }
 
 /// Keep the failed change, Link's age and one more rescue in GameData.

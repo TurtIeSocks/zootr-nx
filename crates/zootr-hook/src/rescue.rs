@@ -19,6 +19,11 @@ pub const CHILD: u32 = 0x0d19_2e68;
 /// and empties once used.
 pub const RESERVED: [u32; 3] = [0xee27_bf71, 0x0b57_0ab2, 0xa242_ccc2];
 
+/// The seed's events in the map change flow: the rescue's map change
+/// (Return to Start's, with no prompt), and the message once Link is back.
+pub const EVENT: &[u8] = b"Rando_Rescue\0";
+pub const TOLD: &[u8] = b"Rando_Rescued\0";
+
 /// How long a reservation may outlive the load: a good arrival starts its
 /// event within a frame or two.
 pub const STUCK_MS: u64 = 2000;
@@ -96,6 +101,21 @@ pub fn target(tries: u32, has_last: bool) -> Target {
     }
 }
 
+/// Where a rescue is.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Stage {
+    None = 0,
+    /// Send Link to the last good arrival.
+    Last = 1,
+    /// Send Link to his age's start.
+    Start = 2,
+    /// Sent: tell him once he's back.
+    Sent = 3,
+    /// Back: show the message.
+    Tell = 4,
+}
+
 /// What the hook keeps between Link's updates, all zeros at boot.
 #[repr(C)]
 #[derive(Default)]
@@ -106,9 +126,9 @@ pub struct Watch {
     pub armed: AtomicU32,
     /// Rescues since the last good arrival.
     pub tries: AtomicU32,
-    /// 1 while the rescue's teleport is still to be taken.
-    pub due: AtomicU32,
-    /// Requests the rescue's teleport has made.
+    /// Where the rescue is, a [`Stage`].
+    pub stage: AtomicU32,
+    /// Requests of this stage the event manager refused.
     pub attempts: AtomicU32,
 }
 
