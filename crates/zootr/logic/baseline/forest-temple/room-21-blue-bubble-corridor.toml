@@ -3,7 +3,7 @@ room = 21
 name = "Blue Bubble Corridor"
 
 [[link]]
-to = 12
+to = "12d"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"

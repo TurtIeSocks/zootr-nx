@@ -32,6 +32,13 @@ why = "as the drop: the ladders run down under water"
 guess = true
 evidence = ["both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots"]
 
+# The upper ledge along the courtyard's west side, at y 107.
+[[part]]
+key = "d"
+at = "-49.70,107.00,-17.5"
+why = "the courtyard's upper ledge: the Floormaster room's door, the shutter to the lamp elevator room and the drops to the courtyard"
+evidence = ["game data: walk floor 1285 at y 107 (face 1365 at -49.7, 107.0, -17.5) holds the doors to rooms 21 and 22; derive joined it to the courtyard floor 7.9 m below as one part"]
+
 # The high ledge over the west courtyard that holds the well's drain switch.
 [[part]]
 key = "c"
@@ -65,3 +72,13 @@ evidence = [
     "both references reach the northwest courtyard from the main hall only through the Song of Time block room",
 ]
 
+[[link]]
+to = "d"
+needs = "never"
+via = "walk"
+why = "up from the courtyard floor to its upper ledge, 7.9 m higher: no stair or ivy is known to join them"
+guess = true
+evidence = [
+    "Archipelago: the Outside Upper Ledge drops to the NW Outdoors (True) but has no way back up; it's reached from the Straightened Hall or, on Hover Boots, the Block Push Room",
+    "game data: the ledge's walk floor 1285 lies at y 107, the courtyard's floor at y 99.1",
+]
