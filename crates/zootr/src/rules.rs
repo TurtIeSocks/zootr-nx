@@ -216,7 +216,7 @@ impl Book {
                 Some(("silver", slug)) => {
                     let (nn, _) = (crate::silver::by_slug(slug))
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
-                    crate::silver::need(nn, ctx.silver)
+                    crate::silver::need(nn, ctx)
                 }
                 Some(("flag", hash)) if hash.starts_with('#') => {
                     let hex = &hash[1..];

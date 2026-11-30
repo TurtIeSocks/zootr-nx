@@ -6,13 +6,7 @@ name = "Fire Trial Core"
 to = 10
 needs = "always"
 via = "walk"
-why = "walk, 15 edges"
-
-[[link]]
-to = 10
-needs = "always"
-via = "drop"
-why = "drop 0.7 to 3.1 m"
+why = "walk, 1 edges"
 
 [[link]]
 to = 10

@@ -416,6 +416,21 @@ export type Change = {
 	change: string,
 };
 
+/**  What holds a check, as the map draws it. */
+export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "hive" | "cow" | "scrub" | "shop" | 
+/**  A heart piece lying in the world. */
+"heart" | "boss-heart" | "skulltula" | "silver-rupee" | 
+/**  A small key lying in the world, or a thief's. */
+"key" | "song" | 
+/**  A dungeon's reward: a stone or a medallion. */
+"reward" | 
+/**  A minigame's prize. */
+"prize" | 
+/**  Something someone gives. */
+"gift" | 
+/**  Anything else lying in the world. */
+"item";
+
 /**  A check's standing. */
 export type CheckStatus = "done" | "in_logic" | "out_of_logic" | 
 /**  Logic has it, but nothing reaches it at either age. */
@@ -1360,6 +1375,11 @@ export type Spot = {
 	 *  hook (`pickups::taken`).
 	 */
 	taken?: string[],
+	/**
+	 *  What holds it, for the map's icon. `None` in seeds from before it
+	 *  was kept.
+	 */
+	kind?: CheckKind | null,
 };
 
 /**

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/tooltip";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { KindIcon } from "@/map/check-icons";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
 
@@ -33,7 +34,10 @@ interface CheckPinProps {
   onHover?: (row: Row | null) => void;
 }
 
-/** One check, in its status's colour. */
+/** How wide a pin's icon is, against its disc's radius. */
+const ICON = 1.35;
+
+/** One check: its kind's icon on a disc in its status's colour. */
 export function CheckPin({
   row,
   x,
@@ -44,6 +48,8 @@ export function CheckPin({
   onHover,
 }: CheckPinProps) {
   const status = statusOf(row);
+  const size = picked ? r * 1.5 : r;
+  const kind = row.spot.kind;
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g
@@ -63,11 +69,16 @@ export function CheckPin({
       <circle
         cx={x}
         cy={z}
-        r={picked ? r * 1.5 : r}
+        r={size}
         fill="currentColor"
         stroke="var(--color-surface)"
         strokeWidth={r * 0.3}
       />
+      {kind && (
+        <g color="white">
+          <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
+        </g>
+      )}
     </g>
   );
 }

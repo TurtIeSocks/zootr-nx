@@ -15,26 +15,6 @@ evidence = [
 [[link]]
 to = 11
 needs = "flag:#7a447d5e and longshot and goron-tunic"
-via = "drop"
-why = "the core is past the silver rupees' shutter; the 'drop' lands on lava, which the navmesh counts as floor"
-evidence = [
-    "game data: Inside Ganon Castle Abyss Lava A 01 9533392720410218922 (-30.9, 100.9, -74.9) and Eldin Hard Lava Plane 12850423266779566636 (-36.2, 100.2, -73.6) cover the pit derive draws as room 10 floor",
-    "both references: the core only past the silver door, reached with the Longshot (Ship: to the barred door on CanUse(RG_LONGSHOT); Archipelago: Longshot)",
-]
-
-[[link]]
-to = 11
-needs = "flag:#7a447d5e and longshot and goron-tunic"
-via = "step"
-why = "the step up to the core starts on lava, not floor"
-evidence = [
-    "game data: Abyss Lava A 01 9533392720410218922 under the room's pit; the core's only door is the silver rupee shutter (Switch Shutter A 02 7136719779249418971)",
-    "both references: Longshot to the barred door",
-]
-
-[[link]]
-to = 11
-needs = "flag:#7a447d5e and longshot and goron-tunic"
 via = "walk"
 why = "the walk to the core's shutter crosses the lava pit"
 evidence = [

@@ -12,6 +12,7 @@ use super::climb::Climb;
 use super::crawl::Crawl;
 use super::floors::Grid;
 use super::kinds;
+use super::lava::on_lava;
 use super::limits::limits;
 use super::mesh::Wall;
 use super::shape::Solid;
@@ -199,6 +200,9 @@ pub struct Graph<'a> {
     pub shores: Vec<Shore>,
     /// How deep water is before Link floats in it, at his age.
     pub float: f32,
+    /// Of its faces, which stand on lava ([`super::lava::on_lava`]): no
+    /// floor, in no arc and off the cells, their edges the mesh's border.
+    pub lava: Vec<bool>,
     /// The highest ledge it steps up, or jumps a gap onto, in m.
     step_up: f32,
     /// The faces, by the cells their corners' bounds touch.
@@ -213,6 +217,16 @@ impl<'a> Graph<'a> {
     /// The graph of `mesh`, with a door link for each door in `placed` and
     /// a step up link for each ledge up to `step_up` high.
     pub fn build(mesh: &'a NavMesh, placed: &[Placement], step_up: f32) -> Self {
+        Self::build_with_lava(mesh, placed, step_up, &[])
+    }
+
+    /// [`Graph::build`], each face standing on one of `lava` left out.
+    pub fn build_with_lava(
+        mesh: &'a NavMesh,
+        placed: &[Placement],
+        step_up: f32,
+        lava: &[Water],
+    ) -> Self {
         let centers: Vec<[f32; 3]> = (0..mesh.faces.len())
             .map(|f| {
                 let ring = mesh.ring(f);
@@ -223,6 +237,12 @@ impl<'a> Graph<'a> {
                 sum.map(|c| c / ring.len().max(1) as f32)
             })
             .collect();
+        let lava: Vec<bool> = (centers.iter()).map(|&c| on_lava(lava, c)).collect();
+        // A face on lava has no corners in the grid, so no cell holds it.
+        let corners = (0..mesh.faces.len()).map(|f| {
+            let ring = if lava[f] { &[][..] } else { mesh.ring(f) };
+            ring.iter().map(|e| &mesh.vertices[e.a])
+        });
         let mut graph = Self {
             mesh,
             solids: &[],
@@ -234,7 +254,8 @@ impl<'a> Graph<'a> {
             shores: vec![],
             float: super::water::float(false),
             step_up,
-            cells: Grid::faces(mesh, CELL),
+            cells: Grid::of(CELL, corners),
+            lava,
             centers,
         };
         graph.edge_arcs();
@@ -404,7 +425,10 @@ impl<'a> Graph<'a> {
         let mesh = self.mesh;
         for f in 0..mesh.faces.len() {
             for e in mesh.ring(f) {
-                let Some(to) = e.across.filter(|&to| to != f) else {
+                let Some(to) = e
+                    .across
+                    .filter(|&to| to != f && !self.lava[f] && !self.lava[to])
+                else {
                     continue;
                 };
                 self.arcs[f].push(Arc {

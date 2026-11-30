@@ -22,12 +22,18 @@ why = "walk, 15 edges"
 
 [[link]]
 to = 8
-needs = "always"
+needs = "hover-boots"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; by hover across the room: hover-boots"
 
 [[link]]
 to = 9
 needs = "always"
 via = "walk"
-why = "walk, 8 edges"
+why = "walk, 3 edges"
+
+[[link]]
+to = 9
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 8694101920403089044 from 16.0 to 18.5 m, within its reach (20 m)"
