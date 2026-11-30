@@ -1,5 +1,3 @@
-import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -10,7 +8,7 @@ import {
   type Spot,
   type Term,
 } from "@/bindings";
-import { bugUrl } from "@/checks/report";
+import { bugUrl, openIssue } from "@/checks/report";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
 import { Terms } from "@/checks/terms";
@@ -123,10 +121,7 @@ interface ReportBugProps {
 /** Opens a new issue about the check in the browser, filled in from the
  * detail. */
 function ReportBug({ row, details }: ReportBugProps) {
-  const report = async () => {
-    const version = await getVersion().catch(() => "unknown");
-    await openUrl(bugUrl(row, details, version));
-  };
+  const report = () => openIssue((v) => bugUrl(row, details, v));
   return (
     <p className="mt-2 text-xs">
       <button

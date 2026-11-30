@@ -15,6 +15,7 @@ use zootr::savefile::Change;
 
 use crate::checks::{Checks, now};
 use crate::items::Items;
+use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;
 use crate::{Res, cached, edit_history, romfs, text};
 
@@ -45,6 +46,7 @@ impl Live {
                             app.state::<Checks>().change(&app, change);
                             app.state::<Items>().change(&app, change);
                             visited(&app, change);
+                            app.state::<Rescues>().change(&app, change);
                         }
                         Event::Status { status } => log_status(status),
                         _ => {}

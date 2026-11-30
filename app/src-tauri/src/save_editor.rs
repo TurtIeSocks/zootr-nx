@@ -19,6 +19,9 @@ use zootr::savefile::Edit;
 use zootr::settings::{NewGame, Settings};
 use zootr::starting::{self, Start};
 
+use zootr::rescue::record::Record;
+
+use crate::rescue::SaveRescue;
 use crate::{Live, Res, blocking, cached, romfs};
 
 /// The grid with no save loaded, and the pouch table.
@@ -213,6 +216,21 @@ pub(crate) async fn save_flags(
             &r.opened.staged(&r.gd),
             &query,
         ))
+    })
+    .await
+}
+
+/// The slot's last black screen rescue, `None` when it had none.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn save_rescue(
+    app: AppHandle,
+    slot: u8,
+    pending: Pending,
+) -> Res<Option<SaveRescue>> {
+    blocking(move || {
+        let r = ready(&app, slot, &pending)?;
+        Ok(Record::read(&r.opened.edited).map(|r| SaveRescue::of(&r)))
     })
     .await
 }

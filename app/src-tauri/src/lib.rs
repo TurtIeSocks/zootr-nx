@@ -38,6 +38,7 @@ mod generating;
 mod items;
 mod live_tab;
 mod map;
+mod rescue;
 mod save_editor;
 mod targets;
 mod timeline;
@@ -678,6 +679,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             save_editor::start_click,
             save_editor::save_stage,
             save_editor::save_flags,
+            save_editor::save_rescue,
             save_editor::save_write,
             live_tab::live_state,
             live_tab::live_label,
@@ -814,6 +816,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(items::Items::default());
             app.manage(Generating::default());
             app.manage(save_editor::Layout::default());
+            app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());

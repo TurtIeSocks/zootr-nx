@@ -135,7 +135,7 @@ pub struct Entry {
 
 impl Entry {
     /// `#id`, and its name when it has one.
-    fn called(&self) -> String {
+    pub fn called(&self) -> String {
         match self.label.name.as_str() {
             "" => format!("#{}", self.id),
             name => format!("#{} \"{name}\"", self.id),

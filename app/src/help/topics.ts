@@ -193,6 +193,7 @@ export const TOPICS = {
     body: [
       "Close the game first: it writes over its saves as it plays.",
       "On Items, click raises, right-click or Backspace lowers. Presets wait for Save.",
+      "If the game brought Link back from a black screen, Items says where he got stuck, with a link to report it.",
     ],
   },
 } satisfies Record<string, Topic>;
