@@ -261,6 +261,19 @@ impl<'a> ModBuilder<'a> {
         self.floor(rel, like, like_size, contents.len())
     }
 
+    /// Write a file the game ships but this romfs doesn't hold, so its old
+    /// size is unknown: its RESTBL entry is raised to what a new file of
+    /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
+    pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
+        let rel = self.romfs.resolve(rel).into_owned();
+        let like_size = self.read(like)?.len();
+        let size = self.restbl.like(like, like_size, contents.len())?;
+        self.restbl.raise(&rel, size)?;
+        self.put(&rel, contents)?;
+        self.written.push(rel);
+        Ok(())
+    }
+
     /// Write a file the game doesn't ship, its RESTBL entry sized from
     /// `like`, a file of the same type the game ships or this mod adds.
     pub fn add(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
