@@ -533,6 +533,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                 println!();
             }
         }
+        MemCommand::Swim => println!("{}", live::swim::swim(&game, main)?),
         MemCommand::Keys => {
             for key in live::keys(&game, game.global())? {
                 println!("{key}");

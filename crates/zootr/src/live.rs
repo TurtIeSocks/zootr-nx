@@ -403,6 +403,7 @@ mod mach;
 mod pipe;
 mod poll;
 pub mod snap;
+pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, GONE, PATIENCE, Refused};
 pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
