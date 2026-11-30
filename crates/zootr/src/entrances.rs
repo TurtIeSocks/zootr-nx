@@ -224,9 +224,7 @@ pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) 
 /// blocks (the writer's copy, its arrival events renamed by the reveal).
 /// Returns how many changed.
 pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table) -> Result<usize> {
-    let (node, eras) = node_of(file);
-    // A map with no era, a dungeon's, takes the child copy.
-    let era = eras.first().copied().unwrap_or_default();
+    let (node, _) = node_of(file);
     let mut moved = 0;
     for actor in actors_mut(root)? {
         let Some(dynamic) = door_of_actor(actor) else {
@@ -237,7 +235,7 @@ pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table
         };
         let target = entrances.target(&table.exit(exit).id);
         let target = table.index(target).context("a target not in the table")?;
-        let block = table.exit(target).block(era);
+        let block = table.exit(target).landing(table.exit(exit).copy_in(&node));
         if block_of(dynamic) == *block {
             continue;
         }
@@ -292,6 +290,41 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn a_door_into_gerudo_fortress_lands_child_in_the_valley() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let into = |start: &Name| {
+            table
+                .exits()
+                .iter()
+                .find(|e| e.start() == start.get())
+                .unwrap()
+        };
+        let gate = into(field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY);
+        let way = (table.exits().iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = Entrances::led(&table, &[(way.id.as_str(), gate.id.as_str())]);
+        let starts = |node: &Name| -> Vec<String> {
+            let doors = doors_in(&romfs, node, &led, &table);
+            doors.into_iter().map(|d| d[2].clone()).collect()
+        };
+        let child = starts(map::KAKARIKO_VILLAGE_CHILD);
+        assert!(
+            child.contains(&field::GERUDO_VALLEY_ENTRANCE.to_string()),
+            "{child:?}"
+        );
+        let adult = starts(map::KAKARIKO_VILLAGE_ADULT);
+        assert!(
+            adult.contains(&field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY.to_string()),
+            "{adult:?}"
+        );
+        assert!(!child.contains(&field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY.to_string()));
     }
 
     #[test]

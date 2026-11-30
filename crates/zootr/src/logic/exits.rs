@@ -18,16 +18,18 @@ pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(&str, &str)> {
         .collect()
 }
 
-/// The map an exit taking target `t`'s destination lands in at `era`, or
-/// None when that era's map has no copy, or no such arrival: an adult-only
-/// door still names a child map, the Gerudo Valley gate's Hyrule Field.
+/// The map and arrival point `era`'s Link lands at through an exit's
+/// `copy` that takes target `t`, or None when that era's map has no copy,
+/// or no such arrival: a door in a map with no era writes the child's
+/// landing, which an adult-only target's adult map may lack.
 pub(super) fn arrival<'a>(
     t: &'a crate::entrances::Exit,
+    copy: Era,
     era: Era,
     arrivals: &HashSet<(&str, &str)>,
-) -> Option<&'a str> {
-    let to = t.map(era)?;
-    arrivals.contains(&(to, t.start())).then_some(to)
+) -> Option<(&'a str, &'a str)> {
+    let to = t.lands_at(copy, era)?;
+    arrivals.contains(&to).then_some(to)
 }
 
 /// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
@@ -67,6 +69,8 @@ pub(super) fn edges(
         // what that dungeon needs inside, which its own door's rule had
         // covered.
         let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
+        // The copy the writer writes in this map, whose landing Link takes.
+        let copy = exit.map_or(e.era, |x| table.exit(x).copy_in(&e.from));
         // An exit not placed yet might lead to any target left: an edge each.
         let targets: Vec<Option<(usize, bool)>> = match (&ctx.entrances, exit) {
             (Some(moved), Some(x)) => {
@@ -97,14 +101,14 @@ pub(super) fn edges(
             let (to_node, to_start, inside, hidden) = match target {
                 Some((t, hidden)) => {
                     let t = table.exit(t);
-                    let Some(to) = arrival(t, e.era, &arrivals) else {
+                    let Some((to, start)) = arrival(t, copy, e.era, &arrivals) else {
                         continue;
                     };
                     let inside = match t.dungeon_inside() {
                         Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
                         None => None,
                     };
-                    (to, t.start(), inside, hidden)
+                    (to, start, inside, hidden)
                 }
                 None => (e.to.as_str(), e.to_start.as_str(), None, false),
             };
@@ -424,7 +428,7 @@ pub(super) mod tests {
     /// child nowhere: the Gerudo Valley gate's block names a child map, the
     /// field, which has no such arrival.
     #[test]
-    fn an_arrival_only_one_era_has_takes_only_that_era() {
+    fn an_arrival_only_one_era_has_lands_the_other_at_its_counterpart() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -454,9 +458,15 @@ pub(super) mod tests {
         let child = needs(
             &world,
             (kakariko(Era::Child), Era::Child),
+            (map::GERUDO_VALLEY_CHILD, Era::Child),
+        );
+        assert!(!child.is_empty(), "child lands in the valley");
+        let field = needs(
+            &world,
+            (kakariko(Era::Child), Era::Child),
             (map::HYRULE_FIELD_CHILD, Era::Child),
         );
-        assert!(child.is_empty(), "child goes nowhere: {child:?}");
+        assert!(field.is_empty(), "the field's way moved: {field:?}");
     }
 
     /// Rolled overworld layouts build a world in every mix: a rule whose

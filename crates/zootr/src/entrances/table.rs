@@ -13,11 +13,30 @@ use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::world::{Era, node_of};
 
+mod by_age;
+
 /// A door's destination, a value or nothing for each of [`BLOCK`].
 pub type Block = [Option<Byml>; BLOCK.len()];
 
 pub(super) fn block_of(dynamic: &Byml) -> Block {
     BLOCK.map(|key| dynamic.as_map().ok()?.get(&**key).cloned())
+}
+
+/// `block`'s field `key`, if it names one.
+fn field_of<'a>(block: &'a Block, key: &Name) -> Option<&'a str> {
+    let at = BLOCK.iter().position(|k| *k == key)?;
+    block[at].as_ref()?.as_string().ok().map(|s| s.as_str())
+}
+
+/// The map `era`'s Link loads through `block`.
+fn map_of(block: &Block, era: Era) -> Option<&str> {
+    field_of(
+        block,
+        match era {
+            Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,
+            Era::Adult => field::NEXT_BANC_PARAM_NAME_ADULT,
+        },
+    )
 }
 
 /// What an exit is to the shuffle.
@@ -47,6 +66,14 @@ pub struct Exit {
     /// Where it leads, the child copy's then the adult's: the copies can
     /// name different arrival events.
     blocks: [Block; 2],
+    /// Where the adult copy stands (folder, name) when it isn't beside the
+    /// child's: the castle's merged exits.
+    adult_door: Option<(String, String)>,
+    /// Where each era lands through an exit that takes this one's target:
+    /// its own block, or a counterpart's for an era its maps lack.
+    lands: [Block; 2],
+    /// The exit each era's landing is borrowed from, by id.
+    lent: [Option<String>; 2],
     pub kind: Kind,
     /// The exit that lands beside this one, and beside which this one lands.
     pub pair: Option<usize>,
@@ -59,7 +86,10 @@ impl Exit {
             id,
             from: String::new(),
             name: String::new(),
+            lands: blocks.clone(),
             blocks,
+            adult_door: None,
+            lent: [None, None],
             kind: Kind::Fixed,
             pair: None,
         }
@@ -78,25 +108,61 @@ impl Exit {
     }
 
     fn field(&self, key: &Name) -> Option<&str> {
-        let at = BLOCK.iter().position(|k| *k == key)?;
-        self.blocks[0][at]
-            .as_ref()?
-            .as_string()
-            .ok()
-            .map(|s| s.as_str())
+        field_of(&self.blocks[0], key)
     }
 
-    /// The map it leads to for `era`, if that era goes anywhere.
+    /// The map its `era` copy leads `era`'s Link to, if that era goes
+    /// anywhere.
     pub fn map(&self, era: Era) -> Option<&str> {
-        self.field(match era {
-            Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,
-            Era::Adult => field::NEXT_BANC_PARAM_NAME_ADULT,
-        })
+        map_of(self.block(era), era)
     }
 
-    /// The arrival point it lands at.
+    /// The arrival point its child copy lands at.
     pub fn start(&self) -> &str {
-        self.field(field::NEXT_START_POS_NAME).unwrap_or_default()
+        self.start_of(Era::Child)
+    }
+
+    /// The arrival point its `era` copy lands at.
+    pub fn start_of(&self, era: Era) -> &str {
+        field_of(self.block(era), field::NEXT_START_POS_NAME).unwrap_or_default()
+    }
+
+    /// Where its `era` copy stands: its folder and its name.
+    pub fn door(&self, era: Era) -> (&str, &str) {
+        match (era, &self.adult_door) {
+            (Era::Adult, Some((from, name))) => (from, name),
+            _ => (&self.from, &self.name),
+        }
+    }
+
+    /// Which copy stands in map `node`, which is the one the writer
+    /// writes there: a map with no era holds the child's, unless only the
+    /// adult's stands in its folder.
+    pub fn copy_in(&self, node: &str) -> Era {
+        let (_, eras) = node_of(node);
+        (eras.into_iter())
+            .find(|&era| self.door(era).0 == folder(node))
+            .unwrap_or_default()
+    }
+
+    /// The block an exit's `copy` takes when it takes this exit's target.
+    pub fn landing(&self, copy: Era) -> &Block {
+        &self.lands[copy as usize]
+    }
+
+    /// Where `era`'s Link lands through an exit's `copy` that takes this
+    /// exit's target: the map, then the arrival point.
+    pub fn lands_at(&self, copy: Era, era: Era) -> Option<(&str, &str)> {
+        let block = self.landing(copy);
+        Some((
+            map_of(block, era)?,
+            field_of(block, field::NEXT_START_POS_NAME).unwrap_or_default(),
+        ))
+    }
+
+    /// The exit `era`'s landing is borrowed from, by id, if it is.
+    pub fn lent(&self, era: Era) -> Option<&str> {
+        self.lent[era as usize].as_deref()
     }
 
     fn maps(&self) -> impl Iterator<Item = &str> {
@@ -184,7 +250,7 @@ impl Table {
                 };
                 (from, node, name, [child, adult])
             });
-        Self::new(exits.collect())
+        Self::new(exits.collect())?.by_age()
     }
 
     /// The table of `exits`: each one's folder, a map node it stands in,
@@ -339,7 +405,11 @@ impl Table {
         let from = folder(node);
         let name = name.unwrap_or_default();
         (self.exits.iter()).position(|e| {
-            e.from == from && e.name == name && e.start() == start && e.map(era) == Some(to)
+            Era::BOTH.into_iter().any(|copy| {
+                e.door(copy) == (from, name)
+                    && e.start_of(copy) == start
+                    && map_of(e.block(copy), era) == Some(to)
+            })
         })
     }
 
@@ -352,16 +422,18 @@ impl Table {
         let name = str_field(actor, "Name").unwrap_or_default();
         let from = folder(node);
         (self.exits.iter()).position(|e| {
-            e.from == from
-                && e.name == name
-                && e.start() == door.start()
-                && Era::BOTH.iter().all(|&era| e.map(era) == door.map(era))
+            Era::BOTH.into_iter().any(|copy| {
+                e.door(copy) == (from, name)
+                    && e.start_of(copy) == door.start()
+                    && (Era::BOTH.iter()).all(|&era| map_of(e.block(copy), era) == door.map(era))
+            })
         })
     }
 
-    /// Exit `i`'s blocks, for the writer's copy to rename arrival events in.
-    pub(super) fn blocks_mut(&mut self, i: usize) -> &mut [Block; 2] {
-        &mut self.exits[i].blocks
+    /// Exit `i`'s landings, for the writer's copy to rename arrival events
+    /// in.
+    pub(super) fn lands_mut(&mut self, i: usize) -> &mut [Block; 2] {
+        &mut self.exits[i].lands
     }
 
     /// Each exit of `kind`.

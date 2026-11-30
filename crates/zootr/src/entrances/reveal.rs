@@ -55,14 +55,17 @@ pub struct Arrival {
 }
 
 /// Each arrival event of `targets`, once per target. An event any other
-/// exit of the table names too is shared.
+/// exit of the table names too is shared, and so is one a target borrows
+/// for an era its maps lack: its counterpart keeps its own.
 pub fn plan(table: &Table, targets: &[usize]) -> Result<Vec<Arrival>> {
-    // Each arrival event either era's copy names, and whether it's a next
-    // event (rather than only a first-time one).
-    let named = |i: usize| -> BTreeMap<String, bool> {
+    // Each arrival event either era lands with (its landing, or its own
+    // block), and whether it's a next event (rather than only a first-time
+    // one).
+    let named_in = |i: usize, own: bool| -> BTreeMap<String, bool> {
         let mut out = BTreeMap::new();
         for era in Era::BOTH {
-            let block = table.exit(i).block(era);
+            let e = table.exit(i);
+            let block = if own { e.block(era) } else { e.landing(era) };
             for (k, v) in BLOCK.iter().zip(block) {
                 let Some(name) = v.as_ref().and_then(|v| v.as_string().ok()) else {
                     continue;
@@ -74,10 +77,11 @@ pub fn plan(table: &Table, targets: &[usize]) -> Result<Vec<Arrival>> {
         }
         out
     };
-    let events = |i: usize| -> BTreeSet<String> { named(i).into_keys().collect() };
+    let named = |i: usize| named_in(i, false);
+    let own = |i: usize| -> BTreeSet<String> { named_in(i, true).into_keys().collect() };
     let mut users: BTreeMap<String, usize> = BTreeMap::new();
     for i in 0..table.exits().len() {
-        for e in events(i) {
+        for e in own(i) {
             *users.entry(e).or_default() += 1;
         }
     }
@@ -87,15 +91,26 @@ pub fn plan(table: &Table, targets: &[usize]) -> Result<Vec<Arrival>> {
     Ok((targets.iter())
         .flat_map(|&target| {
             let flag = flag_of(table, target);
-            let shared = |e: &String| users[e] > 1;
+            let mine = own(target);
+            let shared = |e: &String| users[e] > 1 || !mine.contains(e);
+            // A copy per shared event: a target lands both ages with one
+            // at most but for a borrowed landing beside a shared own one.
+            let mut copies = 0;
             (named(target).into_iter())
-                .filter(move |(e, next)| *next || !shared(e))
-                .map(move |(event, _)| Arrival {
+                .filter(|(e, next)| *next || !shared(e))
+                .map(|(event, _)| Arrival {
                     target,
-                    copy: shared(&event).then(|| format!("{flag}_Arrive")),
+                    copy: shared(&event).then(|| {
+                        copies += 1;
+                        match copies {
+                            1 => format!("{flag}_Arrive"),
+                            n => format!("{flag}_Arrive_{n}"),
+                        }
+                    }),
                     flag: flag.clone(),
                     event,
                 })
+                .collect::<Vec<_>>()
         })
         .collect())
 }
@@ -107,7 +122,7 @@ pub fn retarget(table: &mut Table, plan: &[Arrival]) -> Result<()> {
     let at = at.context("no next event in a door's block")?;
     for a in plan {
         let Some(copy) = &a.copy else { continue };
-        for block in table.blocks_mut(a.target) {
+        for block in table.lands_mut(a.target) {
             let slot = &mut block[at];
             if slot
                 .as_ref()
@@ -269,6 +284,40 @@ mod tests {
     }
 
     #[test]
+    fn a_borrowed_landing_gets_a_copy_and_its_counterpart_keeps_its_own() {
+        let Some(romfs) = dev_dump() else { return };
+        let (table, targets, plan) = arrivals(&romfs);
+        let of = |t: usize| plan.iter().filter(move |a| a.target == t);
+        let mut checked = 0;
+        for &t in &targets {
+            let e = table.exit(t);
+            let Some(by) = e.lent(Era::Child) else {
+                continue;
+            };
+            let by = table.index(by).unwrap();
+            let [event, _] = table.exit(by).events();
+            assert!(
+                of(t).any(|a| a.event == event && a.copy.is_some()),
+                "{}",
+                e.id
+            );
+            // Its counterpart's own event, named by no other door, stays.
+            if (table.exits().iter())
+                .filter(|o| o.events()[0] == event)
+                .count()
+                == 1
+            {
+                assert!(
+                    of(by).all(|a| a.event != event || a.copy.is_none()),
+                    "{event}"
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked > 0);
+    }
+
+    #[test]
     fn an_unmoved_door_names_its_targets_copy_too() {
         let Some(romfs) = dev_dump() else { return };
         let (mut table, targets, plan) = arrivals(&romfs);
@@ -289,8 +338,15 @@ mod tests {
             }
         }
         // Each name a copied target's doors show sets its Bool: its copy,
-        // or the other era's own event, set in place.
-        for a in plan.iter().filter(|a| a.copy.is_some()) {
+        // or the other era's own event, set in place. A landing borrowed
+        // for an era the target has no door for shows on no unmoved door.
+        let borrowed = |a: &&Arrival| {
+            let t = vanilla.exit(a.target);
+            !(Era::BOTH.iter()).any(|&era| {
+                (t.block(era).iter().flatten()).any(|v| v.as_string().is_ok_and(|s| **s == a.event))
+            })
+        };
+        for a in plan.iter().filter(|a| a.copy.is_some() && !borrowed(a)) {
             let sets = |name: &String| {
                 (plan.iter().filter(|b| b.target == a.target)).any(|b| {
                     b.copy.as_ref() == Some(name) || (b.copy.is_none() && b.event == *name)
