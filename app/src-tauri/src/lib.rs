@@ -740,6 +740,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::DoorsEvent,
             checks::RoomHintsEvent,
             checks::StandingEvent,
+            checks::StoneReadEvent,
             items::ItemsEvent,
             archipelago::ApEvent,
             ui::UiShared

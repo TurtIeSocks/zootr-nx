@@ -247,6 +247,7 @@ export const events = {
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
+	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
 };
 
@@ -1577,6 +1578,8 @@ export type Stone = {
 	/**  Where it stands, by its maps' area names. */
 	map: string,
 	read: boolean,
+	/**  Read in the game: its Bool is set, which the app can't take back. */
+	game: boolean,
 	/**
 	 *  What it reads, once read. None until then, so an unread hint never
 	 *  reaches the page.
@@ -1605,6 +1608,12 @@ export type StoneRead = {
 	item: string,
 	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
 	hash: string | null,
+};
+
+/**  A gossip stone of the installed seed read in the game, and its hint. */
+export type StoneReadEvent = {
+	name: string,
+	hint: StoneRead,
 };
 
 /**  An entry without its spots, for lists. */

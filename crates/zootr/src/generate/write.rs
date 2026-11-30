@@ -51,6 +51,9 @@ pub(super) struct Reads {
         Vec<String>,
         Vec<entrances::reveal::Arrival>,
     )>,
+    /// With hints on, the stones in the order the read flow takes them,
+    /// each setting its read Bool (`hints::cases`).
+    stones: Vec<String>,
 }
 
 impl Reads {
@@ -85,6 +88,10 @@ impl Reads {
             levels: levels(romfs, drops, new_game, &twins)?,
             twins,
             doors,
+            stones: match new_game.hints {
+                true => hints::cases(romfs)?,
+                false => Vec::new(),
+            },
         })
     }
 }
@@ -98,7 +105,7 @@ pub(super) fn flows(
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<(Rewrites, Vec<String>)> {
-    let (mut rewrites, flags) = opening(romfs, all, new_game)?;
+    let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
     deals(romfs, all, &mut rewrites, new_game, drops, reads)?;
     Ok((rewrites, flags))
 }
@@ -116,8 +123,13 @@ pub(super) fn flows_alone(
 }
 
 /// The flows the skips, the starting items and the boot rewrite make, and
-/// the GameData edits they need.
-fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, Vec<String>)> {
+/// the GameData edits they need. `stones` are the read flow's cases.
+fn opening(
+    romfs: &Romfs,
+    all: &Flows,
+    new_game: &NewGame,
+    stones: &[String],
+) -> Result<(Rewrites, Vec<String>)> {
     // The opening movie and Navi's wake-up play in Kokiri Forest only.
     let skips = cutscenes::Skips {
         intro: new_game.skips.intro || boot(new_game).is_some(),
@@ -132,7 +144,7 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
         flags.push(bridge::start());
     }
     if new_game.hints {
-        hints::quiet(romfs, &mut rewrites)?;
+        hints::quiet(romfs, &mut rewrites, stones)?;
     }
     if !new_game.magic_with_first_item {
         crate::magic::quiet(romfs, &mut rewrites)?;
@@ -519,6 +531,7 @@ impl<'a> Parts<'a> {
         if new_game.scrubs {
             bools.extend(scrubs::flags(self.drops));
         }
+        bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
         bools
     }
 

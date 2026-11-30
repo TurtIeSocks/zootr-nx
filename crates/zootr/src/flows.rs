@@ -213,6 +213,24 @@ pub(crate) fn set_after(
     flow.link(Link::Next(at), Some(after))
 }
 
+/// Push a set of Bool `name` to true, then `next`, modelled on the flow's
+/// first Bool set.
+pub(crate) fn set_true(flow: &mut Flowchart, name: &str, next: Option<u16>) -> Result<u16> {
+    let sets = (running(flow, SET_BOOL).first().copied())
+        .with_context(|| format!("{} sets no Bool", flow.name))?;
+    let sets = model(flow, SET_BOOL, sets)?;
+    let mut params = sets.params;
+    set(&mut params, GAME_DATA, string(name))?;
+    set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
+    let (actor, action) = flow.action(&sets.actor, sets.name);
+    Ok(flow.push(EventKind::Action {
+        next,
+        actor,
+        action,
+        params,
+    }))
+}
+
 /// A one-string param value.
 pub(crate) fn string(s: &str) -> Value {
     Value::String(vec![s.into()])

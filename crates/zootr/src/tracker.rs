@@ -69,6 +69,10 @@ pub struct Tracker {
     doors: Vec<(String, u32)>,
     /// Doors Link has been through.
     revealed: BTreeSet<String>,
+    /// Each gossip stone, by name, and the Bool set once it's read.
+    stones: Vec<(String, u32)>,
+    /// Stones read in the game.
+    read: BTreeSet<String>,
     /// Spots an Archipelago room marked checked, which no flag in the game
     /// shows (another player's `!collect`, our `!release`).
     room: BTreeSet<u64>,
@@ -90,6 +94,8 @@ pub struct Flips {
     pub doors: bool,
     /// Already checked by the room or by hand, now by the game too.
     pub claimed: Vec<u64>,
+    /// Gossip stones read in the game.
+    pub stones: Vec<String>,
 }
 
 /// One shuffled door on the Checks tab.
@@ -215,8 +221,12 @@ impl Tracker {
     /// Every flag it watches.
     pub fn flags(&self) -> impl Iterator<Item = Flag> + '_ {
         let doors = self.doors.iter().map(|(_, f)| Flag::Bool(*f));
+        let stones = self.stones.iter().map(|(_, f)| Flag::Bool(*f));
         let taken = self.taken.iter().map(|(_, f)| *f);
-        self.flags.values().copied().chain(taken).chain(doors)
+        (self.flags.values().copied())
+            .chain(taken)
+            .chain(doors)
+            .chain(stones)
     }
 
     /// What's set once spot `hash` is checked, if known.
@@ -270,15 +280,21 @@ impl Tracker {
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(d, _)| d.clone())
             .collect();
+        let read: BTreeSet<String> = (self.stones.iter())
+            .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
+            .map(|(s, _)| s.clone())
+            .collect();
         let flips = Flips {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
             doors: revealed != self.revealed,
             claimed,
+            stones: read.difference(&self.read).cloned().collect(),
         };
         self.game = game;
         self.checked = now;
         self.revealed = revealed;
+        self.read = read;
         flips
     }
 

@@ -60,6 +60,17 @@ impl tauri_specta::Event for DoorsEvent {
     const NAME: &'static str = "doors-event";
 }
 
+/// A gossip stone of the installed seed read in the game, and its hint.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct StoneReadEvent {
+    name: String,
+    hint: StoneRead,
+}
+
+impl tauri_specta::Event for StoneReadEvent {
+    const NAME: &'static str = "stone-read-event";
+}
+
 /// Checks of the installed seed whose standing in logic changed.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct StandingEvent {
@@ -204,7 +215,9 @@ impl Checks {
                 report = history.report(id)?;
             }
             let gd = app.state::<Live>().gamedata(&config)?;
-            let mut tracker = Tracker::new(&gd, &report.spots)?.with_doors(&report.entrances);
+            let mut tracker = (Tracker::new(&gd, &report.spots)?)
+                .with_doors(&report.entrances)
+                .with_stones(&report.stones);
             // Only a save played since this seed went in: an older one
             // holds another seed's checks.
             let since = history.installed().at;
@@ -255,7 +268,7 @@ impl Checks {
             }),
             doors: s.tracker.door_rows(entry, &s.report),
             start: s.report.start.items.clone(),
-            stones: stones::stones(&s.report, &entry.read, &s.stands),
+            stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             elsewhere,
         })
     }
@@ -278,6 +291,16 @@ impl Checks {
         }
         let at = s.tick(&flips);
         send(app, &flips, None, at);
+        for name in &flips.stones {
+            let hint = s.report.stones.iter().find(|h| &h.name == name);
+            if let Some(hint) = hint {
+                let _ = StoneReadEvent {
+                    name: name.clone(),
+                    hint: hint.into(),
+                }
+                .emit(app);
+            }
+        }
         if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
             s.update(app);
         }

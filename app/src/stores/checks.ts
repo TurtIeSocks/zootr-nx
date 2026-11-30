@@ -13,6 +13,7 @@ import {
   type Stone,
 } from "@/bindings";
 import { flip, isDone, rehint, restand, update } from "@/checks/rows";
+import { readInGame } from "@/checks/stones";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
 import { useSeeds } from "@/stores/seeds";
@@ -131,6 +132,9 @@ const started = once(async () => {
       useChecks.setPath("elsewhere", payload.elsewhere);
     }),
   );
+  const unlistenStones = await events.stoneReadEvent.listen(({ payload }) =>
+    take(() => useChecks.setPath("stones", (s) => readInGame(s, payload))),
+  );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
     if (early) earlyDoors = payload.doors;
     else useChecks.setPath("doors", payload.doors);
@@ -143,6 +147,7 @@ const started = once(async () => {
     unlisten();
     unlistenStanding();
     unlistenHints();
+    unlistenStones();
     unlistenDoors();
     unsubscribe();
     early = undefined;

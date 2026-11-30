@@ -128,6 +128,7 @@ vi.mock("@/bindings", () => ({
         return Promise.resolve(() => {});
       },
     },
+    stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
     checksState: () => checksState(),
