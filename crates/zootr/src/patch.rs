@@ -373,23 +373,6 @@ impl Hook {
     }
 }
 
-/// The guide Return to Start shows: the guide name table's entry
-/// [`WARP_GUIDE`], which nothing asks for, pointed at the `Warp` in the
-/// game's `CannotWarp`, so the guide reads its `Warp` line. One data word,
-/// the same in every seed.
-fn warp_guide(b: &Build) -> Patch {
-    let at = b.funcs.guide_base + GUIDE_NAMES + 4 * zootr_hook::WARP_GUIDE;
-    Patch {
-        at,
-        bytes: WARP_NAME.to_le_bytes().to_vec(),
-    }
-}
-
-/// From the guide names: their table, and the `Warp` in `CannotWarp`. The
-/// same in every build (`the_guide_names_lie_alike_in_every_build`).
-const GUIDE_NAMES: u32 = 0x68;
-const WARP_NAME: u32 = 0x920;
-
 /// What the port checks another build's rooms against: 1.1.1's hook and
 /// far code, and the table a seed with every flag and the progressive
 /// lines writes (a seed's credits and ammo lines come on top, which
@@ -414,6 +397,8 @@ pub(crate) fn needs() -> crate::port::Needs {
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+mod guide;
+use guide::warp_guide;
 
 #[cfg(test)]
 mod tests {
@@ -423,34 +408,6 @@ mod tests {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
-
-    #[test]
-    fn the_guide_names_lie_alike_in_every_build() {
-        for release in [Release::V111, Release::V100] {
-            let Some((_, bytes)) = crate::game::dumped_main(release) else {
-                return;
-            };
-            let base = Hook::of(release).build.funcs.guide_base as usize;
-            let name = |at: usize| {
-                let s = &bytes[base + at..];
-                std::str::from_utf8(&s[..s.iter().position(|&b| b == 0).unwrap()]).unwrap()
-            };
-            let entry = |i: usize| {
-                let at = base + GUIDE_NAMES as usize + 4 * i;
-                u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
-            };
-            assert_eq!(
-                [entry(0), entry(1)].map(name),
-                ["Back", "Select"],
-                "{release:?}"
-            );
-            assert_eq!(
-                name(WARP_NAME as usize - "Cannot".len()),
-                "CannotWarp",
-                "{release:?}"
-            );
-        }
-    }
 
     /// Every flag that adds a site.
     pub(super) const ALL: u32 = BUNNY_HOOD | MENU_CYCLE;
