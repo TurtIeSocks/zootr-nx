@@ -61,15 +61,25 @@ pub fn paint(rgba: &mut [u8]) {
     paint::tint(rgba, STEEL);
 }
 
-/// The copy's icon, decoded: the Goron Bracelet's in steel.
+/// The copy's icon, decoded: the Goron Bracelet's in steel, its red
+/// emblem kept, as the model keeps it.
 pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
 fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
     let mut t = top_level(data)?;
-    paint(&mut t.rgba);
+    (t.rgba.chunks_mut(4))
+        .filter(|px| !emblem(px))
+        .for_each(paint);
     Ok(t)
+}
+
+/// Whether an icon texel is the Goron emblem's: a red or pink, where the
+/// bracelet is gold.
+fn emblem(px: &[u8]) -> bool {
+    let (hue, s, _) = paint::hsv([px[0], px[1], px[2]]);
+    s > 0.3 && !(0.05..0.9).contains(&hue)
 }
 
 fn icon_path() -> String {
@@ -152,6 +162,13 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     Ok(())
 }
 
+/// The pause menu's table at `bytes` with the copy's row after the Goron
+/// Bracelet's: a slot shows the first actor it lists that Link owns, and
+/// the game lists its gauntlets strongest first.
+fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
+    copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))
+}
+
 /// Its model, icon, pack and rows, its row in the pause menu's strength
 /// slot, and the block pushes it gates. Every seed has it, as the Magic
 /// Meter, so starting with it works either way.
@@ -161,7 +178,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
     rows(tables)?;
     let table = builder.read(crate::game::POUCH_TABLE)?;
-    let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW))?;
+    let table = menu_row(&table)?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
     let like = actor::POUCH_GAUNTLET_GORON;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
@@ -260,12 +277,15 @@ mod tests {
     }
 
     #[test]
-    fn the_pause_menu_lists_the_copy_before_the_goron_bracelet() {
+    /// A slot shows the first actor in its list that Link owns, and the
+    /// game lists its gauntlets strongest first: the copy goes after the
+    /// Goron Bracelet, so the Goron Bracelet shows once Link has it.
+    fn the_pause_menu_lists_the_copy_after_the_goron_bracelet() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let table = romfs.read(crate::game::POUCH_TABLE).unwrap();
-        let table = copies::with_menu_row(&table, WORN.get(), NAME, false, Some(PREVIEW)).unwrap();
+        let table = menu_row(&table).unwrap();
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
@@ -273,7 +293,7 @@ mod tests {
             .filter_map(|r| crate::ageless::name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
-        assert_eq!(names[at + 1], WORN.get());
+        assert_eq!(names[at - 1], WORN.get());
         // Its menu model is its own, not the Goron Bracelet's.
         let preview = rows[at].get(field::POUCH_ACTOR_SHORT.get());
         assert_eq!(
@@ -296,6 +316,35 @@ mod tests {
             let kind = texture.rsplit('_').next().unwrap();
             assert!(LOOK.kinds.contains(&kind), "{texture}");
         }
+    }
+
+    /// The icon turns steel, and the Goron emblem on it keeps its red, as
+    /// it does on the model.
+    #[test]
+    fn the_icon_keeps_the_red_emblem() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let before = top_level(&romfs.read(ICON).unwrap()).unwrap();
+        let after = icon(&romfs).unwrap();
+        let (mut red, mut steel) = (0, 0);
+        for (b, a) in before.rgba.chunks(4).zip(after.rgba.chunks(4)) {
+            if b[3] == 0 {
+                continue;
+            }
+            match emblem(b) {
+                true => {
+                    assert_eq!(a, b);
+                    red += 1;
+                }
+                false => {
+                    let (_, s, _) = paint::hsv([a[0], a[1], a[2]]);
+                    assert!(s < 0.2, "{a:?}");
+                    steel += 1;
+                }
+            }
+        }
+        assert!(red > 0 && steel > red, "{red} red, {steel} steel");
     }
 
     #[test]
