@@ -1,5 +1,5 @@
 //! What the player keeps on a seed's checks: marks, door guesses, when
-//! each check ticked, and the gossip stones read.
+//! each check ticked, the maps Link arrived in, and the gossip stones read.
 
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,15 @@ pub enum Mark {
     /// Got by hand: checked, for logic too, though no flag in the game
     /// shows it.
     Got,
+}
+
+/// A map Link arrived in, and when.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Visit {
+    /// Unix seconds.
+    pub time: u32,
+    /// The map Link arrived in.
+    pub map: String,
 }
 
 impl History {
@@ -70,6 +79,21 @@ impl History {
             ticks.remove(s);
         }
         Ok(())
+    }
+
+    /// Keeps that Link arrived in `map` at `at`, in Unix seconds. The map
+    /// name empties during a load and comes back, so no map, or the one
+    /// last kept again, is no visit. Whether it kept one.
+    pub fn visit(&mut self, id: u32, map: &str, at: u32) -> Result<bool> {
+        let visits = &mut self.get_mut(id)?.visits;
+        if map.is_empty() || visits.last().is_some_and(|v| v.map == map) {
+            return Ok(false);
+        }
+        visits.push(Visit {
+            time: at,
+            map: map.into(),
+        });
+        Ok(true)
     }
 }
 
@@ -133,6 +157,35 @@ mod tests {
         assert!(history.tick(2, &[1], &[], 1).is_err());
         let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
         assert_eq!(back.entries[0].ticks, BTreeMap::from([(1, 100), (3, 200)]));
+    }
+
+    #[test]
+    fn a_visit_is_kept_for_a_new_map_only() {
+        let mut history = History::default();
+        let none = (Settings::new(), Extras::default(), Label::default());
+        history.add(none.0, none.1, none.2, report(7));
+        let json = serde_json::to_value(&history).unwrap();
+        assert!(json["entries"][0].get("visits").is_none());
+        assert!(history.visit(1, "FakeHill_Child", 100).unwrap());
+        // The name empties during a load, and a load can return where it was.
+        assert!(!history.visit(1, "", 110).unwrap());
+        assert!(!history.visit(1, "FakeHill_Child", 120).unwrap());
+        assert!(history.visit(1, "FakeDale_Child", 130).unwrap());
+        assert!(history.visit(1, "FakeHill_Child", 140).unwrap());
+        assert!(history.visit(2, "FakeHill_Child", 1).is_err());
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        let at = |time, map: &str| Visit {
+            time,
+            map: map.into(),
+        };
+        assert_eq!(
+            back.entries[0].visits,
+            [
+                at(100, "FakeHill_Child"),
+                at(130, "FakeDale_Child"),
+                at(140, "FakeHill_Child")
+            ]
+        );
     }
 
     #[test]

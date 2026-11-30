@@ -22,7 +22,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useLive } from "@/stores/live";
 import { useGroupDrifted, useSeeds } from "@/stores/seeds";
-import { openDev, openSettings } from "@/stores/shell";
+import { closeTimeline, openDev, openSettings } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { ChangelogButton } from "@/update/changelog";
 import { CheckButton } from "@/update/check-button";
@@ -94,7 +94,11 @@ function TabItem({ tab, icon }: TabItemProps) {
       icon={icon}
       label={tabLabel(tab)}
       current={current === tab}
-      onClick={() => setTab(tab)}
+      onClick={() => {
+        // The sidebar's page is the installed seed's.
+        if (tab === "Timeline") closeTimeline();
+        setTab(tab);
+      }}
     >
       {tab === "Checks" && <ChecksCount />}
       {tab === "Live" && <LiveState />}

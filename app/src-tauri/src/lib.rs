@@ -40,6 +40,7 @@ mod live_tab;
 mod map;
 mod save_editor;
 mod targets;
+mod timeline;
 mod ui;
 
 /// Where the bindings are written, from this crate's folder.
@@ -700,6 +701,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_pick,
             checks::checks_read_stone,
             checks::checks_details,
+            timeline::timeline,
             items::items_state,
             items::items_options,
             items_icons,

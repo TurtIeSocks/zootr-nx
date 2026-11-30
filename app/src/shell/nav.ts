@@ -1,6 +1,7 @@
 import {
   Activity,
   Backpack,
+  Clock,
   FileText,
   FlaskConical,
   Gamepad2,
@@ -36,6 +37,7 @@ export type Tab =
   | "Checks"
   | "Map"
   | "Items"
+  | "Timeline"
   | "Live"
   | "Spoiler";
 
@@ -70,6 +72,7 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Checks", ListChecks],
   ["Map", MapIcon],
   ["Items", Backpack],
+  ["Timeline", Clock],
   ["Live", Activity],
   ["Spoiler", ScrollText],
 ];

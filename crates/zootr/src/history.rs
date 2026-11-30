@@ -5,7 +5,7 @@ mod marks;
 mod store;
 mod view;
 
-pub use marks::Mark;
+pub use marks::{Mark, Visit};
 pub use view::{Summary, View, view};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -118,6 +118,9 @@ pub struct Entry {
     /// seconds. Spots checked before tracking have none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub ticks: BTreeMap<u64, u32>,
+    /// The maps Link arrived in while the app watched, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visits: Vec<Visit>,
     /// The gossip stones the player has read, by name.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub read: BTreeSet<String>,
@@ -310,6 +313,7 @@ impl History {
             marks: BTreeMap::new(),
             picks: BTreeMap::new(),
             ticks: BTreeMap::new(),
+            visits: Vec::new(),
             read: BTreeSet::new(),
             starred: false,
         });

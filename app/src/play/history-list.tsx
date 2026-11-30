@@ -1,5 +1,6 @@
 import {
   CircleCheck,
+  Clock,
   Download,
   Loader2,
   Pencil,
@@ -39,7 +40,7 @@ import {
   useDiffCount,
   useSeeds,
 } from "@/stores/seeds";
-import { openLabel, openSpoiler, useShell } from "@/stores/shell";
+import { openLabel, openSpoiler, openTimeline, useShell } from "@/stores/shell";
 import { type HistoryFilter, useUi } from "@/stores/ui";
 
 /** Deletes every seed but the installed and starred ones, on a second
@@ -351,6 +352,14 @@ const HistoryRow = memo(function HistoryRow({
               onClick={() => openSpoiler(e)}
             >
               <ScrollText />
+            </TipButton>
+            <TipButton
+              label="Timeline"
+              tip="Timeline: its checks and areas in order"
+              variant="ghost"
+              onClick={() => openTimeline(e.id)}
+            >
+              <Clock />
             </TipButton>
             {!e.ap_slot && (
               <CopySeed entry={e} variant="ghost" size="icon-sm" />

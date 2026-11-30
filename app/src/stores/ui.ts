@@ -117,6 +117,8 @@ export interface Ui {
   play: { tab: PlayTab | null; history: HistoryFilter };
   /** Each Archipelago seed's server and password, by history id. */
   ap: { rooms: Record<number, { server: string; password: string }> };
+  /** The Timeline lists the areas Link loaded between its checks. */
+  timeline: { areas: boolean };
   /** The Items tab's banner about zootr-nx's own icons was dismissed. */
   items: { bannerDismissed: boolean };
   /** The first-launch welcome screen was finished or skipped. */
@@ -214,6 +216,7 @@ const INITIAL: Ui = {
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
   ap: { rooms: {} },
+  timeline: { areas: true },
   items: { bannerDismissed: false },
   welcome: { done: false },
   getStarted: { dismissed: false },
