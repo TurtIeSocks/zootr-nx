@@ -3,16 +3,21 @@
 //! its room, a Gold Skulltula by day) resets its Life as it wakes, or sits
 //! at 0 and never dies, so the write repeats on a reset and gives up after
 //! a while, putting the Life back (`research/enemy-life.md`).
+//!
+//! A boss reads its Life only as a hit lands, so a 0 written there never
+//! ends it (Bongo Bongo and Twinrova, 2026-11-30). One whose pack names a
+//! death event gets that event played instead: what its own death starts.
 
 use std::fmt;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_formats::{ActorPack, BymlMap, Romfs};
 use serde::Serialize;
 
-use super::Dev;
+use super::{Dev, Request};
 use crate::enemies::ENEMY;
+use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::warp;
@@ -25,6 +30,9 @@ const DYING: Duration = Duration::from_secs(40);
 const TICK: Duration = Duration::from_millis(250);
 /// How far an enemy goes from where it stood at the write to count as moving.
 const STIRRED: f32 = 0.1;
+/// How long a boss gets to start its own death event before `slay` plays
+/// it: one that does (a mini-boss) mustn't get it twice.
+const GRACE: Duration = Duration::from_secs(2);
 
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
@@ -71,6 +79,15 @@ pub enum Fate {
     Died,
     /// Its Life stayed at 0 and it never died, so it's back at full.
     NeverWoke,
+    /// A boss: its death event, named in its pack, was played.
+    Felled,
+}
+
+impl Fate {
+    /// Whether the enemy is down, by its own death or its death event.
+    pub fn beaten(self) -> bool {
+        self != Self::NeverWoke
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -113,6 +130,7 @@ impl fmt::Display for Slain {
         let fate = match self.fate {
             Fate::Died => "died",
             Fate::NeverWoke => "never woke, life put back",
+            Fate::Felled => "its death event played",
         };
         write!(f, "{} {:.1} m: {fate}", self.name, self.distance)
     }
@@ -198,6 +216,7 @@ impl<M: Memory> Dev<M> {
                 .into_iter()
                 .collect(),
         };
+        let death = death_event(romfs, &name)?;
         let mut lives = Vec::new();
         for a in picked {
             if let Some(life) = a.life(&self.game, self.main)? {
@@ -212,17 +231,21 @@ impl<M: Memory> Dev<M> {
             Ok(Slain {
                 name: a.name.clone(),
                 distance: distance(link, a.pos),
-                fate: self.beat(a, life)?,
+                fate: self.beat(a, life, death.as_deref())?,
             })
         });
         Ok(Lines(slain.collect::<Result<_>>()?))
     }
 
-    /// Write 0 to `a`'s Life until it dies, again on each reset. One that
-    /// never dies gets its Life back, so it isn't left alive at 0, and so
-    /// does one whose fight ends on an error while it's still in the table.
-    fn beat(&self, a: &Actor, mut life: Life) -> Result<Fate> {
-        let fight = self.fight(a, &mut life);
+    /// Write 0 to `a`'s Life until it dies, again on each reset, or for a
+    /// boss with a `death` event, play it. One that never dies gets its
+    /// Life back, so it isn't left alive at 0, and so does one whose fight
+    /// ends on an error while it's still in the table.
+    fn beat(&self, a: &Actor, mut life: Life, death: Option<&str>) -> Result<Fate> {
+        let fight = match death {
+            Some(event) => self.fell(a, &life, event),
+            None => self.fight(a, &mut life),
+        };
         kept(
             fight,
             || Ok(self.whereabouts(a)?.is_some()),
@@ -235,6 +258,21 @@ impl<M: Memory> Dev<M> {
         let table = actors::actors(&self.game, self.main)?;
         let now = table.iter().find(|b| b.at == a.at && b.name == a.name);
         Ok(now.map(|b| b.pos))
+    }
+
+    /// A boss's Life at 0, then its `event` unless its own death starts it
+    /// within [`GRACE`].
+    fn fell(&self, a: &Actor, life: &Life, event: &str) -> Result<Fate> {
+        self.game.write(life.left_at(), &0_i32.to_le_bytes())?;
+        let start = Instant::now();
+        while start.elapsed() < GRACE {
+            std::thread::sleep(TICK);
+            if self.whereabouts(a)?.is_none() || self.event()? {
+                return Ok(Fate::Died);
+            }
+        }
+        self.ask(&Request::Play(event.to_owned()))?;
+        Ok(Fate::Felled)
     }
 
     /// `beat` without the Life put back: `life` follows each reset.
@@ -274,7 +312,7 @@ fn kept(
     put_back: impl FnOnce() -> Result<()>,
 ) -> Result<Fate> {
     match fight {
-        Ok(Fate::Died) => Ok(Fate::Died),
+        Ok(fate @ (Fate::Died | Fate::Felled)) => Ok(fate),
         Ok(Fate::NeverWoke) => put_back().map(|()| Fate::NeverWoke),
         Err(e) => match there().and_then(|there| if there { put_back() } else { Ok(()) }) {
             Ok(()) => Err(e),
@@ -283,9 +321,39 @@ fn kept(
     }
 }
 
+/// The event `actor`'s death starts, by the pack's boss parameters
+/// (`EventStartParameters.Die`), if it names one: every dungeon boss's.
+pub(crate) fn death_event(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
+    let pack = ActorPack::load(romfs, actor)?;
+    let folder = format!("Game/{}/{actor}.", field::DUNGEON_BOSS_COMMON_PARAM.get());
+    let Some(file) = pack.files().into_iter().find(|f| f.starts_with(&folder)) else {
+        return Ok(None);
+    };
+    Ok(pack.resolve(&file)?.as_ref().and_then(died))
+}
+
+/// `map`'s entry for `key`, matched by hash: the dump's name tables don't
+/// spell every key out (`Die` reads back as its hash).
+fn entry<'a>(map: &'a BymlMap, key: &Name) -> Option<&'a ounce_formats::Byml> {
+    map.iter()
+        .find(|(k, _)| crate::known::hash(k) == key.0)
+        .map(|(_, v)| v)
+}
+
+/// The event a boss parameter file's `Die` entry names, by its file's stem:
+/// `Work/Event/EventSetting/NAME.engine__….gyml` is `NAME`.
+fn died(param: &BymlMap) -> Option<String> {
+    let at = |map: &BymlMap, key: &Name| entry(map, key)?.as_map().ok().cloned();
+    let die = at(&at(param, field::EVENT_START_PARAMETERS)?, field::DIE)?;
+    let path = entry(&die, flow::EVENT_NAME)?.as_string().ok()?;
+    let file = path.rsplit('/').next()?;
+    Some(file.split('.').next()?.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::actor;
 
     #[test]
     fn lines_end_without_a_blank_one() {
@@ -297,6 +365,21 @@ mod tests {
         let both = Lines(vec![slain(Fate::Died), slain(Fate::NeverWoke)]);
         let want = "Enemy_FakeBat 2.0 m: died\nEnemy_FakeBat 2.0 m: never woke, life put back";
         assert_eq!(both.to_string(), want);
+    }
+
+    #[test]
+    fn a_boss_dies_by_the_event_its_pack_names_and_a_plain_enemy_by_none() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let bongo = death_event(&romfs, actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO.get()).unwrap();
+        // Bongo Bongo's death plays the Shadow Temple's boss win.
+        let win = crate::known::hash(&bongo.unwrap());
+        assert_eq!(win, 0x6889_67dc_90ee_725a);
+        assert_eq!(
+            death_event(&romfs, actor::ENEMY_DEKUBABA.get()).unwrap(),
+            None
+        );
     }
 
     #[test]

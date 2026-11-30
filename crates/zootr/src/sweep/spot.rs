@@ -16,7 +16,7 @@ use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::carpenters::guards;
-use crate::dev::{Dev, Fate, Place, Request, Target};
+use crate::dev::{Dev, Place, Request, Target};
 use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::{Name, flag};
@@ -386,7 +386,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 .dev
                 .slay(self.romfs, &Target::Placement(foe), FOES_WITHIN)
             {
-                Ok(slain) => died &= slain.0.iter().all(|s| s.fate == Fate::Died),
+                Ok(slain) => died &= slain.0.iter().all(|s| s.fate.beaten()),
                 Err(e) if gone(&e) => return Err(e),
                 Err(_) => died = false,
             }
