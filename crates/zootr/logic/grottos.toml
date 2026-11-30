@@ -2,7 +2,7 @@
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
 # the Song of Storms clears. Inside, the chest appears once Link clears
 # the room, so each rule names the cover and what clears the room.
-# Ship's kill rules: a blade beats a ReDead, a Dinolfos or a Wolfos, and
+# Their enemies fall to whatever their damage tables take (`hurt`), and
 # only explosives beat a Beamos (here also its laser off the Mirror
 # Shield, the maintainer, 2026-11-30). Rules on the playtest list.
 
@@ -10,27 +10,27 @@
 [[check]]
 hash = 5755485285664292988
 name = "Northeast Purple Rupee"
-needs = "song-of-storms and melee"
+needs = "song-of-storms and hurt"
 
 # Death Mountain Crater's upper ledge: under a breakable rock, two
 # Dinolfos.
 [[check]]
 hash = 9128916506605227251
 name = "West Purple Rupee"
-needs = "(explosives or hammer) and melee"
+needs = "(explosives or hammer) and hurt"
 
 # Desert Colossus: under a rock only the Silver Gauntlets lift, a Beamos
 # and five Skullwalltulas.
 [[check]]
 hash = 1186167733408299582
 name = "Desert Colossus Northwest Purple Rupee"
-needs = "silver-gauntlets and (explosives or mirror-shield) and melee"
+needs = "silver-gauntlets and (explosives or mirror-shield) and hurt"
 
 # Sacred Forest Meadow: under storm grass, two Wolfos.
 [[check]]
 hash = 7995233962349162969
 name = "Sacred Forest Meadow South Purple Rupee"
-needs = "song-of-storms and melee"
+needs = "song-of-storms and hurt"
 
 # Kokiri Forest: under storm grass, the three Deku Scrub Brothers. Once
 # their nuts come back off the shield in the right order, the one Link
