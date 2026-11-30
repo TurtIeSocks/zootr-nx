@@ -396,10 +396,15 @@ pub(crate) fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
 }
 
 /// The ways into each node the check `hash` stands at, from [`ways_by_node`].
+/// A room or region (`map#part`) without ways of its own takes its map's.
 pub(crate) fn ways_in(world: &World, ways: &BTreeMap<&str, Vec<WayIn>>, hash: u64) -> Vec<WayIn> {
     let nodes: BTreeSet<&str> = (world.locations.iter())
         .filter(|l| l.hash == hash)
         .map(|l| world.places[l.place].0.as_str())
+        .map(|n| match n.split_once('#') {
+            Some((map, _)) if !ways.contains_key(n) => map,
+            _ => n,
+        })
         .collect();
     (nodes.iter())
         .flat_map(|n| ways.get(n).into_iter().flatten().cloned())
