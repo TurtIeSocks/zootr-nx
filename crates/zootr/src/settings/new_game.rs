@@ -75,6 +75,12 @@ pub struct NewGame {
     pub ice_traps: IceTraps,
     /// Which dungeon doors swap.
     pub dungeon_entrances: DungeonEntrances,
+    /// The ways between overworld areas swap.
+    pub overworld_entrances: bool,
+    /// Every shuffled kind of entrance in one pool.
+    pub mixed_entrances: bool,
+    /// Each shuffled entrance rolls on its own, not with its way back.
+    pub decoupled_entrances: bool,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
     /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
@@ -280,6 +286,9 @@ impl NewGame {
             silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
             gerudo_fortress,
             dungeon_entrances,
+            overworld_entrances: on(OVERWORLD_ENTRANCES),
+            mixed_entrances: on(MIXED_ENTRANCES),
+            decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             entrances: Entrances::default(),
@@ -578,6 +587,9 @@ mod tests {
                 gerudo_fortress: GerudoFortress::Normal,
                 ice_traps: IceTraps::Off,
                 dungeon_entrances: DungeonEntrances::Off,
+                overworld_entrances: false,
+                mixed_entrances: false,
+                decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
                 entrances: Entrances::default(),

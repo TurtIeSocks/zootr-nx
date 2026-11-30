@@ -38,7 +38,7 @@ impl History {
         let known = |i: &str| entrances.iter().any(|d| d.id == i);
         ensure!(known(door), "{door} isn't a shuffled door of seed {id}");
         if let Some(d) = dungeon {
-            ensure!(known(d), "{d} isn't a shuffled dungeon of seed {id}");
+            ensure!(known(d), "{d} isn't a target of seed {id}");
         }
         let entry = self.get_mut(id)?;
         match dungeon {
@@ -131,6 +131,7 @@ mod tests {
             vanilla: "Deku Tree".into(),
             dungeon: "deku-tree".into(),
             dungeon_name: "Deku Tree".into(),
+            ..Default::default()
         };
         let report = Report {
             entrances: vec![door],

@@ -18,7 +18,7 @@ mod table;
 
 pub use roll::{Entrances, Shuffle};
 use table::block_of;
-pub use table::{Kind, Table, folder, kebab};
+pub use table::{Exit, Kind, Table, folder, kebab};
 
 const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
@@ -164,6 +164,7 @@ pub const DUNGEONS: [Dungeon; 12] = [
 ];
 
 /// The dungeon `id` names, by its index in [`DUNGEONS`].
+#[cfg(test)]
 fn index(id: &str) -> Result<usize> {
     DUNGEONS.iter().position(|d| d.id == id).with_context(|| {
         let ids: Vec<&str> = DUNGEONS.iter().map(|d| d.id).collect();

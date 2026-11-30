@@ -213,6 +213,7 @@ function SettingRowFrame({ def }: SettingRowProps) {
       id={controlId(def)}
       label={def.label}
       description={def.description}
+      experimental={def.experimental}
       changed={changed}
       locked={parent !== undefined || needs !== undefined}
       archipelago={def.archipelago}

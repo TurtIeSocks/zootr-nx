@@ -23,7 +23,7 @@ use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
 use crate::settings::{Bombchus, Bridge};
-use crate::settings::{DungeonEntrances, NewGame, TRADE_CHAIN};
+use crate::settings::{NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -44,9 +44,13 @@ pub(super) struct Reads {
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
-    /// With shuffled doors, each dungeon's front door and the arrivals
-    /// that mark it.
-    doors: Option<(entrances::Table, Vec<entrances::reveal::Arrival>)>,
+    /// With shuffled entrances: the table, the Bool each listed target
+    /// sets, and the arrivals that set them.
+    doors: Option<(
+        entrances::Table,
+        Vec<String>,
+        Vec<entrances::reveal::Arrival>,
+    )>,
 }
 
 impl Reads {
@@ -55,12 +59,16 @@ impl Reads {
         drops: &HashMap<u64, Drop>,
         new_game: &NewGame,
     ) -> Result<Self> {
-        let doors = match new_game.dungeon_entrances {
-            DungeonEntrances::Off => None,
-            mode => {
+        // Any shuffle rewrites doors, and each target it lists reveals.
+        let shuffle = entrances::Shuffle::of(new_game);
+        let doors = match shuffle.any() {
+            false => None,
+            true => {
                 let blocks = entrances::Table::read(romfs)?;
-                let arrivals = entrances::reveal::plan(&blocks, mode)?;
-                Some((blocks, arrivals))
+                let targets = shuffle.listed(&blocks)?;
+                let flags = entrances::reveal::flags(&blocks, &targets);
+                let arrivals = entrances::reveal::plan(&blocks, &targets)?;
+                Some((blocks, flags, arrivals))
             }
         };
         let twins = chest_twins::Twins::load(romfs)?;
@@ -218,7 +226,7 @@ fn deals(
     if new_game.on.contains(presets::ADULT_DEKU_TREE) {
         blue_warps::keep_age(romfs, rewrites)?;
     }
-    if let Some((_, arrivals)) = &reads.doors {
+    if let Some((_, _, arrivals)) = &reads.doors {
         entrances::reveal::flows(romfs, rewrites, &rsdb::events(romfs)?, arrivals)?;
     }
     reads.twins.write_pointed(romfs, rewrites)?;
@@ -501,7 +509,9 @@ impl<'a> Parts<'a> {
         if new_game.fortress_keys.moved() {
             bools.extend(carpenters::keys::flags());
         }
-        bools.extend(entrances::reveal::flags(new_game.dungeon_entrances));
+        if let Some((_, flags, _)) = &self.reads.doors {
+            bools.extend(flags.iter().cloned());
+        }
         if new_game.scrubs {
             bools.extend(scrubs::flags(self.drops));
         }
@@ -618,7 +628,7 @@ impl<'a> Parts<'a> {
         } else {
             None
         };
-        if let Some((blocks, arrivals)) = &mut self.reads.doors {
+        if let Some((blocks, _, arrivals)) = &mut self.reads.doors {
             entrances::reveal::events(arrivals, &mut events)?;
             entrances::reveal::retarget(blocks, arrivals)?;
         }

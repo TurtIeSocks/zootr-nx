@@ -1,6 +1,6 @@
 import { Circle, CircleCheck, Ellipsis } from "lucide-react";
 import type { DoorRow } from "@/bindings";
-import { dungeonName } from "@/checks/doors";
+import { KINDS, targetName } from "@/checks/doors";
 import { AreaHeading } from "@/checks/table";
 import { RequestError } from "@/components/request-error";
 import { cellClass } from "@/components/styles";
@@ -9,6 +9,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useRequest } from "@/lib/request";
@@ -22,11 +25,21 @@ interface DoorProps {
   doors: DoorRow[];
 }
 
-/** Guess the dungeon behind a door, or clear the guess. */
+/** Guess where a door leads, or clear the guess. With more than one kind
+ * shuffled, each kind's targets sit in a submenu of their own. */
 function PickMenu({ door, doors }: DoorProps) {
   const picking = useRequest();
-  const choose = (dungeon: string | null) =>
-    picking.run(() => pick(door.id, dungeon));
+  const choose = (target: string | null) =>
+    picking.run(() => pick(door.id, target));
+  const items = (of: DoorRow[]) =>
+    of.map((d) => (
+      <DropdownMenuItem key={d.id} onSelect={() => choose(d.id)}>
+        {d.label}
+      </DropdownMenuItem>
+    ));
+  const kinds = KINDS.map(
+    ([kind, name]) => [name, doors.filter((d) => d.kind === kind)] as const,
+  ).filter(([, of]) => of.length > 0);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -35,11 +48,16 @@ function PickMenu({ door, doors }: DoorProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {doors.map((d) => (
-          <DropdownMenuItem key={d.id} onSelect={() => choose(d.id)}>
-            {d.vanilla}
-          </DropdownMenuItem>
-        ))}
+        {kinds.length === 1
+          ? items(doors)
+          : kinds.map(([name, of]) => (
+              <DropdownMenuSub key={name}>
+                <DropdownMenuSubTrigger>{name}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-96 overflow-y-auto">
+                  {items(of)}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ))}
         {door.pick && (
           <DropdownMenuItem onSelect={() => choose(null)}>
             Clear Pick
@@ -52,11 +70,11 @@ function PickMenu({ door, doors }: DoorProps) {
 
 /** Where a door leads: found, guessed, or `?`. */
 function Behind({ door, doors }: DoorProps) {
-  if (door.found) return <>{dungeonName(doors, door.found)}</>;
+  if (door.found) return <>{targetName(doors, door.found)}</>;
   if (door.pick)
     return (
       <span className="text-ink-muted italic">
-        {dungeonName(doors, door.pick)}
+        {targetName(doors, door.pick)}
       </span>
     );
   return <span className="text-ink-faint">?</span>;
@@ -90,17 +108,21 @@ function EntranceRow({ door, doors }: DoorProps) {
   );
 }
 
-/** The seed's shuffled doors, above the checks. Nothing when none shuffle. */
+/** The seed's shuffled ways, above the checks, a group per kind.
+ * Nothing when none shuffle. */
 export function EntranceRows() {
   const [doors] = useChecks.usePath("doors");
-  if (doors.length === 0) return null;
-  const found = doors.filter((d) => d.found).length;
-  return (
-    <tbody className="group/area">
-      <AreaHeading name="Entrances" done={found} total={doors.length} />
-      {doors.map((d) => (
-        <EntranceRow key={d.id} door={d} doors={doors} />
-      ))}
-    </tbody>
-  );
+  return KINDS.map(([kind, name]) => {
+    const of = doors.filter((d) => d.kind === kind);
+    if (of.length === 0) return null;
+    const found = of.filter((d) => d.found).length;
+    return (
+      <tbody key={kind} className="group/area">
+        <AreaHeading name={name} done={found} total={of.length} />
+        {of.map((d) => (
+          <EntranceRow key={d.id} door={d} doors={doors} />
+        ))}
+      </tbody>
+    );
+  });
 }
