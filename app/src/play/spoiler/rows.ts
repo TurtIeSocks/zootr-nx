@@ -7,8 +7,11 @@ export type SpoilerTab = "spheres" | "hero" | "checks" | "entrances";
  * ids only satisfy types. */
 export const areaOf = (s: Spot) => s.area_name || s.area;
 
-/** A door by where it stands and the dungeon behind it in vanilla. */
-export const doorName = (d: Door) => `${d.area}, ${d.vanilla} door`;
+/** A way by where it stands and where it leads in vanilla. */
+export const doorName = (d: Door) =>
+  d.kind === "overworld"
+    ? `${d.area} to ${d.vanilla}`
+    : `${d.area}, ${d.vanilla} door`;
 /** A spot's hand-written name, or its place, or its chest's, or its
  * vanilla id. */
 export const placeOf = (s: Spot) =>
