@@ -11,6 +11,7 @@
 //! adds, so a Continue keeps them, and so does the record of the last
 //! rescue (`docs/research/black-screen-rescue.md`).
 
+use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::dev::{self, CHILD, LOADING, PLAYING, get_bool, request_event, single};
@@ -41,7 +42,7 @@ const SAVED: usize = 0x50;
 #[inline(never)]
 #[unsafe(link_section = ".far3")]
 pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
-    shared(main).rescue.loaded.store(1, Relaxed);
+    shared(main).rescue.armed.store(1, Relaxed);
     if let Some(gd) = unsafe { single(main, o.gamedata) } {
         unsafe { keep(gd) };
     }
@@ -76,15 +77,26 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             loading: get_bool(main, o, gd, LOADING) == Some(true),
             playing: at(events, PLAYING).is_some(),
             pending: whole(gd, PENDING[0]),
-            loaded: state.loaded.swap(0, Relaxed) != 0,
         };
-        let mut clock = Clock {
-            since: state.since.load(Relaxed),
-            armed: state.armed.load(Relaxed) != 0,
-        };
+        let since = state.since.load(Relaxed);
+        let armed = state.armed.load(Relaxed) != 0;
+        let mut clock = Clock { since, armed };
         let act = decide(&mut clock, seen, super::songbook::now());
-        state.since.store(clock.since, Relaxed);
-        state.armed.store(clock.armed as u32, Relaxed);
+        // Link's update may run on two threads at once: only the one that
+        // takes the clock or the load acts on it.
+        let took =
+            |was: bool, now: bool, word: &AtomicU32| !was || now || word.swap(0, Relaxed) == 1;
+        let ours = match act {
+            Act::Rescue => state
+                .since
+                .compare_exchange(since, 0, Relaxed, Relaxed)
+                .is_ok(),
+            _ => {
+                state.since.store(clock.since, Relaxed);
+                took(armed, clock.armed, &state.armed)
+            }
+        };
+        let act = if ours { act } else { Act::Wait };
         match act {
             Act::Wait => {}
             Act::Promote => {
@@ -96,6 +108,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
                 }
             }
             Act::Rescue => {
+                state.armed.store(0, Relaxed);
                 let tries = state.tries.load(Relaxed);
                 state.tries.store(tries + 1, Relaxed);
                 record(main, o, gd);
