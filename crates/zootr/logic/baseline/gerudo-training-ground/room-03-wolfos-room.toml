@@ -2,6 +2,11 @@
 room = 3
 name = "Wolfos Room"
 
+[[part]]
+key = "b"
+at = "-29.2,105.98,-82.5"
+why = "confirmed: the y 106 ledge at the statue room's west door, across a gap from the octagon floor (y 104)"
+
 [[link]]
 to = 2
 needs = "always"
@@ -21,19 +26,6 @@ via = "hover"
 why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-to = 4
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
-to = 4
-needs = "(longshot) and (scarecrow)"
-via = "longshot"
-why = "longshot to target 6572899987226388103 from 16.3 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
-guess = true
-
-[[link]]
 to = 10
 needs = "(flag:#9961be86) and (silver-gauntlets)"
 via = "walk"
@@ -46,6 +38,12 @@ needs = "(flag:#9961be86) and (silver-gauntlets)"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 3824068294818258154 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86; Movable Box A 04 4134330786473270162 on the way across the room: silver-gauntlets"
 guess = true
+
+[[link]]
+to = "b"
+needs = "lens and hookshot"
+via = "hookshot"
+why = "confirmed: a Glass Truth floor bridges the gap and a hookshot target stands on the ledge"
 
 [[check]]
 hash = 4519534997122863169
@@ -65,3 +63,32 @@ hash = 0x9961be86
 name = "Gerudo Training Ground Dungeon Room03 Step Switch"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "Eye Switch Glass Truth A 02 sets it (1): slingshot or bow or boomerang or hookshot"
+
+[[link]]
+from = "b"
+to = 3
+needs = "always"
+via = "drop"
+why = "confirmed: down from the ledge to the octagon floor, 2 m below"
+
+[[link]]
+from = "b"
+to = 3
+needs = "always"
+via = "jump"
+why = "gap 1.0 m, falling up to 2.0 m: within a running jump off the edge (3.6 m for that fall)"
+
+[[link]]
+from = "b"
+to = 4
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
+[[link]]
+from = "b"
+to = 4
+needs = "(longshot) and (scarecrow)"
+via = "longshot"
+why = "longshot to target 6572899987226388103 from 16.3 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
+guess = true
