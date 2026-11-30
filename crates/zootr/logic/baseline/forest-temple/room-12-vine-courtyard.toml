@@ -2,6 +2,16 @@
 room = 12
 name = "Vine Courtyard"
 
+[[part]]
+key = "b"
+at = "-28.5,86.84,-42.2"
+why = "confirmed: the floor of the west courtyard's flooded well, 12 m under the courtyard and under water, where the sewer runs east"
+
+[[part]]
+key = "c"
+at = "-31.9,113.93,-48"
+why = "confirmed: the high ledge over the west courtyard with the step switch that drains the sewer"
+
 [[link]]
 to = 2
 needs = "song-of-time"
@@ -22,24 +32,6 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
-to = 15
-needs = "always"
-via = "walk"
-why = "walk, 4 edges"
-
-[[link]]
-to = 15
-needs = "always"
-via = "drop"
-why = "drop 0.9 m"
-
-[[link]]
-to = 15
-needs = "always"
-via = "jump"
-why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
-
-[[link]]
 to = 21
 needs = "always"
 via = "walk"
@@ -50,6 +42,18 @@ to = 22
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 13.2 to 13.5 m into water"
+
+[[link]]
+to = "b"
+needs = "always"
+via = "climb"
+why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
 
 [[check]]
 hash = 10970805784153267902
@@ -62,3 +66,38 @@ hash = 0xaa9dc048
 name = "Forest Temple Level Room 08 IN"
 needs = "always"
 why = "Forest Temple Switch Shutter A 03 sets it (1): always"
+
+[[flag]]
+hash = 0xeb6e7c9e
+name = "Forest Temple Room 12 Sewer Drained"
+needs = "always"
+why = "confirmed: stepping on the ledge's switch plays the water-level drop and removes the sewer's water plane 4365440801167259198 (the plane's presence is the negated state the switch sets)"
+guess = true
+
+[[link]]
+from = "b"
+to = 12
+needs = "always"
+via = "climb"
+why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
+
+[[link]]
+from = "b"
+to = 15
+needs = "always"
+via = "walk"
+why = "walk, 4 edges"
+
+[[link]]
+from = "b"
+to = 15
+needs = "always"
+via = "drop"
+why = "drop 0.9 m"
+
+[[link]]
+from = "b"
+to = 15
+needs = "always"
+via = "jump"
+why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
