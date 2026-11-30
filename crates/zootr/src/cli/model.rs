@@ -17,6 +17,20 @@ pub(super) enum ModelCommand {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Write a model with a glTF's meshes in place of its shapes, as MAP
+    /// (TOML) says, into a folder in romfs layout: the model, and each
+    /// texture the map draws. Shapes the map doesn't name are hidden.
+    Import {
+        /// The model the meshes go into: a name, or a path in the romfs.
+        #[arg(long)]
+        base: String,
+        #[arg(long)]
+        gltf: PathBuf,
+        #[arg(long)]
+        map: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
 }
 
 pub(super) fn model_command(romfs: &Romfs, dump: &Path, cmd: ModelCommand) -> Result<()> {
@@ -32,6 +46,26 @@ pub(super) fn model_command(romfs: &Romfs, dump: &Path, cmd: ModelCommand) -> Re
             );
             for name in e.missing {
                 eprintln!("no texture file for albedo {name}");
+            }
+            Ok(())
+        }
+        ModelCommand::Import {
+            base,
+            gltf,
+            map,
+            out,
+        } => {
+            let i = crate::model::import(romfs, dump, &base, &gltf, &map, &out)?;
+            println!(
+                "wrote {}: {} meshes, {} shapes hidden, {} textures, {} flat maps",
+                out.display(),
+                i.meshes,
+                i.hidden,
+                i.textures,
+                i.neutral
+            );
+            for file in i.files {
+                println!("  {file}");
             }
             Ok(())
         }

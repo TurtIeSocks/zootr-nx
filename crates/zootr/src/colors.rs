@@ -565,17 +565,24 @@ pub(crate) fn name(path: &str) -> &str {
 /// metal map's `_Mtl`) made `mark`: a copy's name, as long as the
 /// texture's, as a rename needs.
 pub(crate) fn marked(name: &str, mark: u8) -> Result<String> {
-    let at = name.len().checked_sub(5).context("too short")?;
+    let kind = name.rsplit_once('_').map(|(_, k)| k);
     ensure!(
-        matches!(&name[at + 1..], "_Alb" | "_Gn0" | "_Mtl"),
+        matches!(kind, Some("Alb" | "Gn0" | "Mtl")),
         "{name} isn't an albedo, a gradient or a metal map"
     );
-    Ok(format!(
-        "{}{}{}",
-        &name[..at],
-        mark as char,
-        &name[at + 1..]
-    ))
+    marked_kind(name, mark)
+}
+
+/// `name` with the letter before its last `_` (its kind: `_Rgh`, `_AO`)
+/// made `mark`, as long as the texture's name, as a rename needs.
+pub(crate) fn marked_kind(name: &str, mark: u8) -> Result<String> {
+    let under = name.rfind('_').context("no kind")?;
+    let at = under.checked_sub(1).context("too short")?;
+    ensure!(
+        name.is_char_boundary(at),
+        "{name}: not a letter before its kind"
+    );
+    Ok(format!("{}{}{}", &name[..at], mark as char, &name[under..]))
 }
 
 #[cfg(test)]

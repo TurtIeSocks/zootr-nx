@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 
 use crate::colors::model::is_albedo;
 
+mod import;
+pub use import::{Imported, Map, import};
+
 /// What [`export`] wrote.
 #[derive(Debug, PartialEq)]
 pub struct Exported {
