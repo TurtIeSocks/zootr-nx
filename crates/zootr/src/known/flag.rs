@@ -209,6 +209,7 @@ pub const PLAYER_STATUS_EQUIP_WEAPON: &Name = &n!(0xae8b4cbc151f0704);
 pub const RED_ICE: &Name = &n!(0xf2a885c541d4e653);
 pub const ROLL_ATTACK: &Name = &n!(0x6806b40f1113d15a);
 pub const ROYAL_FAMILY_TOMB_MELODY_GET_CLEAR: &Name = &n!(0x9b0255735d25796b);
+pub const SAGE_OF_FIRE_GENERATE_DARUNIA_JR: &Name = &n!(0x560f2241ffb3dcf4);
 pub const SAGE_OF_FIRE_NAVI_CRATER_TALK: &Name = &n!(0xd687953b062f5438);
 pub const SAGE_OF_FIRE_STEP02_DARUNIA_JR_FIRST_TALKED: &Name = &n!(0x1a40a7cacd50248a);
 pub const SAGE_OF_FOREST_IS_AFTER_STEP01_EXP: &Name = &n!(0x8a8c45489e94dad8);

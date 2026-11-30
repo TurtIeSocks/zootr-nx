@@ -13,7 +13,7 @@ use crate::checks::{DYNAMIC, actors_mut, hash_of};
 use crate::cutscenes::played_set;
 use crate::events::Flows;
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flow, scene};
+use crate::known::{Name, field, flag, flow, scene};
 use crate::steps;
 
 /// The door in each age's trail map.
@@ -74,12 +74,14 @@ pub fn plain_copy(actor: &Byml) -> Result<Option<Byml>> {
     Ok(Some(copy))
 }
 
-/// The new-game flags: both scenes played, and the city visited, as the
-/// child's scene opened its banner.
+/// The new-game flags: both scenes played, Darunia's son spawned as the
+/// adult's scene does, and the city visited, as the child's scene opened
+/// its banner.
 pub fn flags(all: &Flows) -> Vec<String> {
     let mut flags = vec![
         played_set(scene::GORON_0000),
         played_set(flow::SAGE_OF_FIRE_CITY_IN),
+        format!("{}=true", flag::SAGE_OF_FIRE_GENERATE_DARUNIA_JR),
     ];
     flags.extend(arrivals::visits(all, [scene::GORON_0000.get()]));
     flags
@@ -135,10 +137,11 @@ pub(crate) mod tests {
     /// Whether `flags` hold the new-game flags.
     pub(crate) fn flags_land(flags: &[String]) -> bool {
         let visit = format!("{}.{}=true", field::IS_VISIT_LOCATION, flag::GORON_CITY);
+        let son = format!("{}=true", flag::SAGE_OF_FIRE_GENERATE_DARUNIA_JR);
         [scene::GORON_0000, flow::SAGE_OF_FIRE_CITY_IN]
             .iter()
             .map(|s| played_set(s))
-            .chain([visit])
+            .chain([visit, son])
             .all(|f| flags.contains(&f))
     }
 
