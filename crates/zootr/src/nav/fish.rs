@@ -101,7 +101,8 @@ struct Water {
 }
 
 /// Fish for placement `hash` until one is landed or `budget` runs out.
-/// Rents the rod first when a cast leaves no lure.
+/// Rents the rod first when a cast leaves no lure. Stops at once when
+/// `lost` says the turn is gone.
 pub fn fish<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -109,6 +110,7 @@ pub fn fish<M: Memory, I: Input>(
     game: &Path,
     hash: u64,
     budget: Duration,
+    lost: &dyn Fn() -> bool,
 ) -> Result<Fished> {
     let pond = crate::fish::find(romfs)?;
     let flags = (pond.iter())
@@ -138,6 +140,7 @@ pub fn fish<M: Memory, I: Input>(
     let start = Instant::now();
     let (mut casts, mut hooked, mut rented) = (0, false, false);
     while start.elapsed() < budget {
+        held(lost)?;
         if !through(dev, input)? {
             return Ok(Fished::Event);
         }
@@ -158,9 +161,9 @@ pub fn fish<M: Memory, I: Input>(
             continue;
         }
         casts += 1;
-        if work(dev, input, hash)? {
+        if work(dev, input, hash, lost)? {
             hooked = true;
-            if let Some(done) = reel(dev, input, &landed, casts)? {
+            if let Some(done) = reel(dev, input, &landed, casts, lost)? {
                 return Ok(done);
             }
         }
@@ -169,6 +172,12 @@ pub fn fish<M: Memory, I: Input>(
         true => Fished::Escaped { casts },
         false => Fished::NoBite { casts },
     })
+}
+
+/// Refuse to go on once the turn is lost: the game is someone else's.
+fn held(lost: &dyn Fn() -> bool) -> Result<()> {
+    anyhow::ensure!(!lost(), "lost the turn: stopped");
+    Ok(())
 }
 
 /// The live fish of placement `hash`, the lure and Link.
@@ -262,10 +271,16 @@ fn rent<M: Memory, I: Input>(
 
 /// Work one cast: steer the lure onto the fish, let it bite, strike.
 /// Whether a fish was hooked.
-fn work<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, hash: u64) -> Result<bool> {
+fn work<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    hash: u64,
+    lost: &dyn Fn() -> bool,
+) -> Result<bool> {
     let end = Instant::now() + CAST;
     let mut on: Option<Instant> = None;
     while Instant::now() < end {
+        held(lost)?;
         through(dev, input)?;
         let w = water(dev, hash)?;
         let (Some(fish), Some(lure)) = (w.fish, w.lure) else {
@@ -309,9 +324,11 @@ fn reel<M: Memory, I: Input>(
     input: &mut I,
     landed: &impl Fn(u32) -> Result<Option<Fished>>,
     casts: u32,
+    lost: &dyn Fn() -> bool,
 ) -> Result<Option<Fished>> {
     let end = Instant::now() + FIGHT;
     while Instant::now() < end {
+        held(lost)?;
         if let Some(done) = landed(casts)? {
             return Ok(Some(done));
         }

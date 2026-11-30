@@ -318,8 +318,19 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         }
         DevCommand::Fish { hash, budget, json } => {
             let budget = std::time::Duration::from_secs(budget);
-            let fished =
-                crate::nav::fish::fish(&game, &mut input()?, romfs, game_path, hash, budget)?;
+            // A run can outlast the queue's lease: renew it, and stop once a
+            // renewal is refused.
+            let stop = crate::turn::kept(crate::turn::session(), RENEW);
+            let lost = || crate::turn::lost(&stop);
+            let fished = crate::nav::fish::fish(
+                &game,
+                &mut input()?,
+                romfs,
+                game_path,
+                hash,
+                budget,
+                &lost,
+            )?;
             said(&fished, json)?
         }
         DevCommand::Use { hash, json } => said(
