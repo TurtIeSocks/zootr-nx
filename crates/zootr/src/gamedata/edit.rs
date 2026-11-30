@@ -383,14 +383,7 @@ pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
 /// way. The Struct of ammo caps holds one saved Int per pouch slot, and a
 /// slot without one keeps no cap.
 pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str) -> Result<()> {
-    let members = table(root, "Struct")?
-        .iter_mut()
-        .find(|s| has_hash(s, of))
-        .with_context(|| format!("no Struct {of:#010x}"))?
-        .as_mut_map()?
-        .get_mut(field::DEFAULT_VALUE.get())
-        .context("a Struct with no members")?
-        .as_mut_array()?;
+    let members = members_mut(root, of)?;
     let mut member = (members.iter())
         .find(|m| has_hash(m, murmur3(like.as_bytes())))
         .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
@@ -405,6 +398,30 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
     member.insert("Value".into(), typed(member.get("Value"), hash)?);
     members.push(Byml::Map(member));
     copy_entry(root, was, value)
+}
+
+/// Point every member of Struct `of` at entry `at`, so each reads and
+/// writes that one. Returns how many members it holds.
+pub fn point_members(root: &mut Byml, of: u32, at: u32) -> Result<usize> {
+    let members = members_mut(root, of)?;
+    for member in members.iter_mut() {
+        let member = member.as_mut_map()?;
+        let value = typed(member.get("Value"), at)?;
+        member.insert("Value".into(), value);
+    }
+    Ok(members.len())
+}
+
+/// Struct `of`'s members.
+fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
+    Ok(table(root, "Struct")?
+        .iter_mut()
+        .find(|s| has_hash(s, of))
+        .with_context(|| format!("no Struct {of:#010x}"))?
+        .as_mut_map()?
+        .get_mut(field::DEFAULT_VALUE.get())
+        .context("a Struct with no members")?
+        .as_mut_array()?)
 }
 
 /// Copy entry `was` as `name`. A Struct's copy points at copies of its

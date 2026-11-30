@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{
-    BOMBCHUS, BRIDGE, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, GERUDO_FORTRESS, GerudoFortress,
-    MET_ZELDA, Settings, TRIALS, Trials, choice_id,
+    BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, GERUDO_FORTRESS,
+    GerudoFortress, MERCHANTS, MET_ZELDA, Settings, TRIALS, Trials, choice_id,
 };
 use crate::starting::{self, Start};
 
@@ -207,7 +207,9 @@ impl SettingsVersion {
     pub const VANILLA: Self = Self(2);
     /// Items always shuffle: [`SHUFFLE_ITEMS`] is gone.
     pub const SHUFFLED: Self = Self(3);
-    pub const CURRENT: Self = Self::SHUFFLED;
+    /// The bean seller left [`MERCHANTS`] for [`BEANS`].
+    pub const BEANS: Self = Self(4);
+    pub const CURRENT: Self = Self::BEANS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -274,6 +276,10 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         let value = serde_json::to_value(start).expect("a map");
         settings.insert(starting::SETTING.into(), value);
     }
+    // Merchants dealt the bean seller's check too.
+    if from < SettingsVersion::BEANS && settings.get(MERCHANTS) == Some(&true.into()) {
+        (settings.entry(BEANS.into())).or_insert(choice_id(Beans::Shuffled).into());
+    }
     // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
         for (id, value) in super::favorites::randomizer() {
@@ -320,6 +326,23 @@ mod tests {
         let kept = up(&[(SPLIT[2].0, true), ("both-ages-goron-tunic", false)]);
         assert_eq!(kept["both-ages-goron-tunic"], false);
         assert_eq!(kept["both-ages-zora-tunic"], true);
+    }
+
+    /// Merchants on from before Beans deals the bean seller's check still,
+    /// and a newer Merchants on doesn't.
+    #[test]
+    fn old_merchants_shuffle_the_beans_too() {
+        let saved = |from| {
+            let mut s = Settings::from([(MERCHANTS.to_owned(), true.into())]);
+            upgrade(&mut s, from);
+            s.get(BEANS).cloned()
+        };
+        let shuffled = Some(choice_id(Beans::Shuffled).into());
+        assert_eq!(saved(SettingsVersion::SHUFFLED), shuffled);
+        assert_eq!(saved(SettingsVersion::BEANS), None);
+        let mut off = Settings::from([(MERCHANTS.to_owned(), false.into())]);
+        upgrade(&mut off, SettingsVersion::SHUFFLED);
+        assert_eq!(off.get(BEANS), None);
     }
 
     /// Every word an old starting toggle became is one `--start` takes.

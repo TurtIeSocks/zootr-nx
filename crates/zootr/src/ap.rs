@@ -61,6 +61,9 @@ pub const OPTIONS: &[&str] = &[
     "boss-rush-chests",
     "trade-chain",
     "merchants",
+    "beans",
+    "plant-beans",
+    "merchant-price",
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
@@ -239,8 +242,9 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// what each changes alone, so the export builds each group's
 /// combinations whole: NPC Gifts with Met Zelda (Zelda's Letter ✅ stays
 /// put, no Weird Egg), with Gerudo Fortress (Freed keeps the membership
-/// card's check, and leaves Fortress Keys nothing to deal), with Cows (the gifts' bottles fill the pouch's five,
-/// so the cows' milk deals as rupees) and with King Zora Moved (either
+/// card's check, and leaves Fortress Keys nothing to deal), with Cows and
+/// Merchants (the gifts' bottles and Granny's fill the pouch's five, so
+/// the cows' milk deals as rupees) and with King Zora Moved (either
 /// makes Ruto's Letter ✅ a check). And Progressive Items with the
 /// settings that start a line a level lower (a starter bag shuffled, the
 /// Magic Meter pooled): which levels a line's name stands for depends on
@@ -252,6 +256,7 @@ pub const JOINT: &[&[&str]] = &[
         "gerudo-fortress",
         "fortress-keys",
         "cows",
+        "merchants",
         "king-zora-moved",
     ],
     &[

@@ -724,15 +724,28 @@ era = "adult"
 needs = "hover-boots and wallet"
 setting = "merchants"
 
-# The bean seller's first sale, 10 rupees. Beans stay on sale after it.
-# He sits past the boulders at the river's mouth.
+# Granny's first sale, at Merchant Price (100 rupees vanilla), with no
+# bottle needed. With Merchants on her shop opens from the start: her talk
+# never moves the trade chain. She sits in her potion shop.
+[[check]]
+hash = 1333489285124955016
+name = "Granny"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "wallet"
+setting = "merchants"
+quest-gate-ok = "the seed opens her shop from the start: her talk goes straight to it (gifts/granny.rs)"
+
+# The bean seller's first sale, at Merchant Price (10 rupees vanilla),
+# dealt with Beans shuffled. He's sold out after it. He sits past the
+# boulders at the river's mouth.
 [[check]]
 hash = 2613616008539497854
 name = "Bean seller"
 place = "zora-river-child"
 era = "child"
 needs = "zora-river and wallet"
-setting = "merchants"
+setting = "beans=shuffled"
 
 # The running man's Purple Rupee, for Link's first win, dealt only with
 # running-race on. He stands in Gerudo Valley and offers the race once all

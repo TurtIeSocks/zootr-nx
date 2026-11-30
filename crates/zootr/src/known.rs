@@ -83,7 +83,8 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 5] = [
+const OURS: [&str; 6] = [
+    crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],
     crate::bombchu_bags::BAGS[2],

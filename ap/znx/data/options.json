@@ -124,10 +124,76 @@
   },
   {
     "default": false,
-    "description": "People who sell one thing sell a check once, for the price of the thing: Medigoron's Giant's Knife, the carpet merchant's Bombchus, and the bean seller's first bean. Bombchus and beans stay on sale after that",
+    "description": "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
     "id": "merchants",
+    "joint": 0,
     "kind": "toggle",
     "label": "Merchants"
+  },
+  {
+    "default": "vanilla",
+    "description": "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+    "id": "beans",
+    "kind": "choice",
+    "label": "Beans",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "shuffled",
+        "label": "Shuffled"
+      }
+    ]
+  },
+  {
+    "default": false,
+    "description": "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+    "id": "plant-beans",
+    "kind": "toggle",
+    "label": "Plant Beans"
+  },
+  {
+    "default": "vanilla",
+    "description": "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
+    "id": "merchant-price",
+    "kind": "choice",
+    "label": "Merchant Price",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "10",
+        "label": "10 rupees"
+      },
+      {
+        "forces": [],
+        "id": "20",
+        "label": "20 rupees"
+      },
+      {
+        "forces": [],
+        "id": "40",
+        "label": "40 rupees"
+      },
+      {
+        "forces": [],
+        "id": "60",
+        "label": "60 rupees"
+      },
+      {
+        "forces": [],
+        "id": "90",
+        "label": "90 rupees"
+      }
+    ]
   },
   {
     "default": false,

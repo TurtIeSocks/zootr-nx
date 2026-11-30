@@ -4691,6 +4691,16 @@
           {
             "all": [
               {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "merchants"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
                 "setting": "met-zelda"
               },
               {
@@ -4702,12 +4712,74 @@
       }
     },
     {
-      "count": 37,
+      "count": 1,
+      "item": "Blue Rupee (5)",
+      "junk": true,
+      "trappable": true,
+      "when": {
+        "any": [
+          {
+            "setting": "fishsanity"
+          },
+          {
+            "all": [
+              {
+                "setting": "met-zelda"
+              },
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "merchants"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "count": 36,
       "item": "Blue Rupee (5)",
       "junk": true,
       "trappable": true,
       "when": {
         "setting": "fishsanity"
+      }
+    },
+    {
+      "count": 1,
+      "item": "Blue Rupee (5)",
+      "junk": true,
+      "trappable": true,
+      "when": {
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "merchants"
+              },
+              {
+                "setting": "fishsanity"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "met-zelda"
+              },
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "fishsanity"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -4722,6 +4794,9 @@
           },
           {
             "setting": "npc-gifts"
+          },
+          {
+            "setting": "merchants"
           },
           {
             "setting": "fishsanity"
@@ -5435,7 +5510,21 @@
       "count": 1,
       "item": "Bottle with Blue Fire",
       "when": {
-        "setting": "npc-gifts"
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "merchants"
+              },
+              {
+                "setting": "king-zora-moved"
+              }
+            ]
+          },
+          {
+            "setting": "npc-gifts"
+          }
+        ]
       }
     },
     {
@@ -5445,6 +5534,9 @@
         "any": [
           {
             "setting": "king-zora-moved"
+          },
+          {
+            "setting": "merchants"
           },
           {
             "setting": "npc-gifts"
@@ -7733,7 +7825,7 @@
       "count": 1,
       "item": "Magic Bean",
       "when": {
-        "setting": "merchants"
+        "setting": "beans=shuffled"
       }
     },
     {

@@ -18,7 +18,8 @@ use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
-    SHUFFLE_KOKIRI_WALLET, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, Settings, schema, value_word,
+    SHUFFLE_KOKIRI_WALLET, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SettingDef, Settings, schema,
+    value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -330,7 +331,7 @@ pub(super) fn values() -> Result<Vec<Settings>> {
     let mut out = Vec::new();
     for d in domains()? {
         let def = defs.iter().find(|x| x.id == d.id);
-        let parent = def.and_then(|x| x.requires).and_then(|r| r.toggle());
+        let parent = def.and_then(SettingDef::needed_toggle);
         for value in d.values.into_iter().skip(1) {
             let mut overlay = Settings::from([(d.id.clone(), value)]);
             if let Some(p) = parent {
@@ -414,9 +415,7 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
     }
     let joint = |id: &str| JOINT.iter().any(|g| g.contains(&id));
     for d in domains.iter().filter(|d| !joint(&d.id)) {
-        let parent = (defs.iter().find(|x| x.id == d.id))
-            .and_then(|x| x.requires)
-            .and_then(|r| r.toggle());
+        let parent = (defs.iter().find(|x| x.id == d.id)).and_then(SettingDef::needed_toggle);
         for value in d.values.iter().skip(1) {
             let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
             let mut key = overlay.clone();

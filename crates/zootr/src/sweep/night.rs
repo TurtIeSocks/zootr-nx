@@ -109,6 +109,8 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::HIVES,
             settings::COWS,
             settings::MERCHANTS,
+            settings::BEANS_SHUFFLED,
+            settings::PLANT_BEANS,
             "keys=start",
             "fortress-keys=start",
         ],

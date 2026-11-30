@@ -19,6 +19,7 @@ pub mod ap;
 pub mod around;
 mod arrivals;
 pub mod audio;
+mod beans;
 mod blue_warps;
 mod bombchu_bags;
 mod bombchus;

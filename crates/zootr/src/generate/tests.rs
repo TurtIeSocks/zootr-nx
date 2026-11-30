@@ -513,14 +513,14 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
 }
 
 #[test]
-fn the_merchants_sell_their_checks_only_with_merchants_on() {
+fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::MERCHANTS;
+    use crate::settings::{BEANS_SHUFFLED, Beans, MERCHANTS};
     let dir = Scratch::new("merchants-gen");
     let sales: Vec<_> = gifts::GIFTS.iter().filter(|g| g.is_sale()).collect();
-    assert_eq!(sales.len(), 3);
+    assert_eq!(sales.len(), 4);
     let fixed: Fixed = sales
         .iter()
         .map(|g| (g.hash(), item::HOOKSHOT.to_string()))
@@ -535,14 +535,16 @@ fn the_merchants_sell_their_checks_only_with_merchants_on() {
         sales[0].flow,
         sales[1].flow,
         sales[2].flow,
+        sales[3].flow,
     ]
     .map(crate::flows::rel);
     let on = NewGame {
-        on: [MERCHANTS.into()].into(),
+        on: [MERCHANTS.into(), BEANS_SHUFFLED.into()].into(),
+        beans: Beans::Shuffled,
         ..Default::default()
     };
     let report = shuffle(&romfs, &dir.join("on"), 7, &fixed, &on, &Run::silent()).unwrap();
-    assert_eq!(held(&report), 3);
+    assert_eq!(held(&report), 4);
     assert!(rels.iter().all(|r| written(&dir.join("on"), r)));
     assert!(written(&dir.join("on"), crate::gamedata::PATH));
     let off = shuffle(

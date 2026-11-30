@@ -4,6 +4,7 @@ mod cucco;
 mod cutscene;
 pub(crate) mod egg;
 mod found;
+mod granny;
 mod later;
 pub(crate) mod levels;
 mod lines;
@@ -50,8 +51,8 @@ use crate::flows::{
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::settings::{
-    DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE,
-    SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS,
+    MerchantPrice, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -112,6 +113,11 @@ pub enum How {
         gate: Option<Edit>,
         shop: Edit,
     },
+    /// Granny's shop (`granny`): open from the start, her first sale the
+    /// dealt item at Merchant Price with no bottle needed. Like every sale,
+    /// edited whenever dealt, her own item too, since her shop is shut
+    /// until then.
+    Shop,
 }
 
 /// Scenes with a grant that a cutscene skip can cut, and the flow that starts
@@ -345,7 +351,7 @@ impl Gift {
 
     /// Whether it's a sale, which keeps selling what it sold.
     pub fn is_sale(&self) -> bool {
-        matches!(self.how, How::Sale { .. })
+        matches!(self.how, How::Sale { .. } | How::Shop)
     }
 }
 
@@ -392,6 +398,7 @@ pub fn give_all(
     on: &BTreeSet<String>,
 ) -> Result<()> {
     let mut marks = found::Marks::default();
+    let price = MerchantPrice::of(on).rupees();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
     let mut by_level = BTreeSet::new();
@@ -425,9 +432,10 @@ pub fn give_all(
         };
         let given = item != gift.item
             || matches!(gift.how, How::Cut { .. })
+            || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
-            (true, _) => give(romfs, flows, rewrites, gift, item, mine, placement)
+            (true, _) => give(romfs, flows, rewrites, gift, item, mine, placement, price)
                 .with_context(|| format!("{} giving {item}", gift.giver))?,
             (false, How::Calls { call, .. }) => {
                 let flow = flows::current(romfs, rewrites, gift.flow)?;
@@ -440,7 +448,7 @@ pub fn give_all(
         // A sale that isn't a check this seed sells the game's own goods,
         // and its pouch question holds ammo without a bag like a full
         // pouch (the carpet merchant's Bombchus).
-        let shop = matches!(gift.how, How::Sale { .. }) && !drops.contains_key(&gift.hash());
+        let shop = gift.is_sale() && !drops.contains_key(&gift.hash());
         if leveled && !pocket && !shop {
             // The grant moved to the caller when its scene can't play.
             let at = given.then(|| gift.moved_to(placement)).flatten();
@@ -510,6 +518,7 @@ enum Placement {
 
 /// Rewrite `gift` to give `item`, leaving alone the events of its flow
 /// another gift has `taken`. Returns the events of its flow that give it.
+#[allow(clippy::too_many_arguments)]
 fn give(
     romfs: &Romfs,
     flows: &Flows,
@@ -518,7 +527,9 @@ fn give(
     item: &str,
     taken: &BTreeSet<u16>,
     placement: Placement,
+    merchant: Option<i32>,
 ) -> Result<Vec<u16>> {
+    let kept = gift.found();
     let mut back = None;
     let mut took = Vec::new();
     // A scene that never plays has nothing to cut or silence.
@@ -542,7 +553,13 @@ fn give(
                 gate,
                 ..
             } => {
-                sell(flow, call, sold, price, item).and_then(|()| gate.map_or(Ok(()), |g| g(flow)))
+                sell(flow, call, sold, price, item)?;
+                gate.map_or(Ok(()), |g| g(flow))?;
+                let to = merchant.unwrap_or(price);
+                sales::reprice(flow, item, price, to, kept.as_deref())
+            }
+            How::Shop => {
+                granny::open(flow, flows, item, merchant.unwrap_or(granny::PRICE)).map(|t| took = t)
             }
         })?;
         if let How::Sale { shop, .. } = gift.how {
