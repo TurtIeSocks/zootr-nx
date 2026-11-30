@@ -3529,20 +3529,34 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 248
+            "all": [
+              {
+                "ref": 283
+              },
+              {
+                "ref": 32
+              }
+            ]
           }
         },
         {
           "place": "sacred-forest-meadow-child",
           "rule": {
-            "ref": 32
+            "all": [
+              {
+                "ref": 255
+              },
+              {
+                "ref": 32
+              }
+            ]
           }
         }
       ],
       "forbid": [],
       "hash": "1764383515296652106",
       "id": 135,
-      "name": "SFM Storms Grotto Chest",
+      "name": "SFM Near FT Grotto Chest",
       "unprovable": false
     },
     {
