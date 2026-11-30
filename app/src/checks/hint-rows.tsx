@@ -11,14 +11,14 @@ import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { readStone, useChecks } from "@/stores/checks";
 
-/** A section's sticky heading over the areas, its title a button when it
+/** A section's sticky heading over the areas, its text a button when it
  * folds. */
 function Heading({
-  title,
+  text,
   folded,
   onFold,
 }: {
-  title: string;
+  text: string;
   folded?: boolean;
   onFold?: () => void;
 }) {
@@ -37,10 +37,10 @@ function Heading({
             onClick={onFold}
           >
             <Chevron className="size-4" aria-hidden />
-            {title}
+            {text}
           </button>
         ) : (
-          <span className="font-semibold text-[13.5px]">{title}</span>
+          <span className="font-semibold text-[13.5px]">{text}</span>
         )}
       </th>
     </tr>
@@ -106,7 +106,7 @@ export function StoneRows() {
   return (
     <tbody className="group/area">
       <Heading
-        title={`Gossip stones (${read} of ${stones.length} read)`}
+        text={`Gossip stones (${read} of ${stones.length} read)`}
         folded={folded}
         onFold={() => setFolded(!folded)}
       />
@@ -156,7 +156,7 @@ export function ElsewhereRows() {
   return (
     <tbody className="group/area">
       <Heading
-        title={`Your items elsewhere (${found} of ${elsewhere.length} found)`}
+        text={`Your items elsewhere (${found} of ${elsewhere.length} found)`}
       />
       {unfoundFirst(elsewhere).map((e) => (
         <ElsewhereRow key={`${e.player} ${e.location}`} row={e} />
