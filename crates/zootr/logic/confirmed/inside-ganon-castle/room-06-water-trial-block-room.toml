@@ -1,4 +1,4 @@
-# Settled by game data. Overrides baseline/ by key.
+# Settled by game data and a playtest. Overrides baseline/ by key.
 room = 6
 name = "Water Trial Block Room"
 
@@ -10,4 +10,14 @@ why = "the hammer switch is frozen in red ice: melt it, then the hammer"
 evidence = [
     "game data: Hammer Switch A 01 12580589054915362592 at 78.8, 102.8, -38.4 inside Red Ice A 04 5592929323455584189 (79.0, 102.1, -38.6)",
     "Ship: the rusted switch on BlueFire and the Megaton Hammer; Archipelago: Water Trial Ending on Blue Fire and Hammer",
+]
+
+[[check]]
+hash = 9187095075410950305
+name = "Ganons Castle Water Trial Block Room Pot"
+needs = "always"
+why = "the pot stands on the block room's floor: once blue fire melts the red ice into the room, nothing else is in the way"
+evidence = [
+    "playtest round 2: blue fire melted the red ice at 61.1, 99.5, -20.9 between the entry room and the block room; Link opened the door, walked to 0.7 m from the pot and broke it with the sword, no Megaton Hammer given",
+    "Archipelago: Water Trial Pot 1 on Blue Fire and the Hammer, which is the rusted switch's need further in (this file's flag), not the pot's",
 ]
