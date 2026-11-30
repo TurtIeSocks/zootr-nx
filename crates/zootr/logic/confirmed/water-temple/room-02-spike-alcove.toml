@@ -1,0 +1,15 @@
+# Settled by both references. Overrides baseline/ by key.
+room = 2
+name = "Spike Alcove"
+
+[[check]]
+hash = 16157272130665282352
+name = ""
+needs = "zeldas-lullaby and hookshot and explosives and (adult-sword or hammer)"
+why = "the token behind the cage: low water, the cracked wall at the cage's steps, the Hookshot across, and a blade on the cage's switch"
+guess = true
+evidence = [
+    "game data: cage switch 1008148824362712952 at 2.0, 90.5, -4.5 in front of the cage's shutter at x 6.2 (10993538903737952825 and 14177778306488671729), cracked wall 8886778375471620346 at -4.5, 100.0, 11.6",
+    "Ship: GS Behind Gate in the GS Cage region, low water, explosives at the cage's steps, the Hookshot or Hover Boots across, a blade or hammer on the cage switch",
+    "Archipelago: South Basement on lowered water, explosives, Iron Boots or a dive, and the Hookshot or Hover Boots",
+]
