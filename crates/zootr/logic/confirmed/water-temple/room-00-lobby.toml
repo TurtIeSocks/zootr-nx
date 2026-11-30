@@ -42,3 +42,14 @@ guess = true
 evidence = [
     "game data: as the walk; the drop lands past Crack Wall 16397907331581633827",
 ]
+
+[[link]]
+to = 24
+needs = "never"
+via = "jump"
+why = "the jump lands on the hall's river bed, not in the Boulder Corridor: derive gives that floor to room 24 only since the hall's flowing water plane is read"
+evidence = [
+    "game data: the jump's far end -0.2, 96.0, -64.5 is walk floor 121 (y 96.0), 4 m under the hall's water (surface 99.6 to 100.0, plane 1422046250980934076); the corridor is walk floor 39 at y 101.5 to 102.5, and no walk arc joins them",
+    "game data: the corridor's pool (plane 13229780761695054046, surface 101.8) drains west over Water Fall A 05 at 5.7, 101.8, -65.7 into the hall, 2.2 m lower; swims cross it downhill only",
+    "game data: rooms 15 and 24 are entered only through room 14's step-switch pocket (confirmed room 14 link to 15)",
+]
