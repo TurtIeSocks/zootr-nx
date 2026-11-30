@@ -91,6 +91,9 @@ fn reads(b: &Build, callee: u32) -> Reads {
         // The effect placer: (handle, &direction, &position) and the scale
         // in s0. The shelf doesn't read its result.
         c if c == f.place_effect => Reads(3, 1, 0),
+        // The ZR setter: (manager, age, kind, reason, flag), no result
+        // read.
+        c if c == f.zr_set => Reads(5, 0, 0),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -537,3 +540,22 @@ mod arrows;
 mod progressive_pickups;
 mod swap;
 mod weapon_bags;
+
+// #636: a child's first item was the Hammer, on ZR for good.
+#[test]
+fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
+    for mut m in machines() {
+        let b = m.h.build;
+        let header = encode(0, &[], &[], &[], &[], &[], None);
+        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        for site in [b.calls.zr_first1, b.calls.zr_first2] {
+            let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());
+            let set = m.set_registers();
+            assert_eq!(m.next_call(at(site)), Some(b.funcs.zr_set), "{what}");
+            let kept = [R::X0, R::X1, R::X3, R::X4];
+            assert_eq!(m.changed(&set, &kept), [""; 0], "{what}");
+            let kind = m.uc.reg_read(R::X2).unwrap() as u32;
+            assert_eq!(kind, u32::MAX, "{what}: kind -1");
+        }
+    }
+}

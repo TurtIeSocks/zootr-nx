@@ -22,6 +22,7 @@ mod rt;
 mod songbook;
 mod swap;
 mod weapon_bags;
+mod zr;
 
 use chests::{Count, drop_value, level_for, owned, record, recreate, rewrite};
 
@@ -160,6 +161,7 @@ global_asm!(
     "b pickup_count",
     "b shop_select",
     "b fish_size",
+    "b zr_first",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",

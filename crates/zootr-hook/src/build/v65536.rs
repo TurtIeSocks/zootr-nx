@@ -58,6 +58,7 @@ pub const V65536: Build = Build {
         release_pause: 0xd5_d480,
         place_effect: 0x36d_bfd0,
         fish_size: 0x2cb_72d0,
+        zr_set: 0xa0_1f40,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -83,6 +84,8 @@ pub const V65536: Build = Build {
         pickup_count: 0x2f_125c,
         shop_select: 0x283_8400,
         fish_size: 0x2f4_be64,
+        zr_first1: 0x113_a4c0,
+        zr_first2: 0x113_c5c0,
     },
     branches: Branches {
         gate: 0x178_fcbc,

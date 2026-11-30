@@ -144,6 +144,7 @@ rows! {
         release_pause: Code,
         place_effect: Code,
         fish_size: Code,
+        zr_set: Code,
     }
     calls: Calls {
         content1: Code,
@@ -169,6 +170,8 @@ rows! {
         pickup_count: Code,
         shop_select: Code,
         fish_size: Code,
+        zr_first1: Code,
+        zr_first2: Code,
     }
     branches: Branches {
         gate: Code,
