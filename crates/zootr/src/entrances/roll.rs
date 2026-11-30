@@ -586,7 +586,7 @@ pub(super) mod tests {
             .collect();
         // A dungeon's own map has no era.
         for x in &mut exits {
-            if DUNGEONS.iter().any(|d| *d.node == *x.0) {
+            if DUNGEONS.iter().any(|d| d.node.get() == x.0) {
                 x.1 = x.0.clone();
             }
         }

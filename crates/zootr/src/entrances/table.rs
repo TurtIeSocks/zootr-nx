@@ -239,7 +239,8 @@ impl Table {
                 (exits[back].0.start() == e.name).then_some(back)
             })
             .collect();
-        let dungeon = |name: &str| DUNGEONS.iter().any(|d| *d.node == *name);
+        // By string: a test without the dump names them by placeholder.
+        let dungeon = |name: &str| DUNGEONS.iter().any(|d| d.node.get() == name);
         for (i, (e, node)) in exits.iter_mut().enumerate() {
             e.pair = pairs[i];
             e.kind = match role(node, e.maps(), e.start()) {
