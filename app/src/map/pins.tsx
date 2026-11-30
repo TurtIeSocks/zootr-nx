@@ -141,7 +141,7 @@ export function StoneMark({
       onKeyDown={(e) => e.key === "Enter" && onPick(stone)}
     >
       <path
-        d={`M ${x - s} ${z - s * 0.8} H ${x + s} V ${z + s * 0.4} H ${x - s * 0.1} L ${x - s * 0.6} ${z + s} V ${z + s * 0.4} H ${x - s} Z`}
+        d={`M ${x - s} ${z - s * 1.4} H ${x + s} V ${z + s * 0.4} H ${x - s * 0.1} L ${x - s * 0.6} ${z + s} V ${z + s * 0.4} H ${x - s} Z`}
         fill={stone.read ? "var(--color-ap-ink)" : "var(--color-ink-faint)"}
         stroke="var(--color-surface)"
         strokeWidth={r * 0.25}
@@ -150,8 +150,8 @@ export function StoneMark({
       {!stone.read && (
         <text
           x={x}
-          y={z - s * 0.2}
-          fontSize={s * 1.1}
+          y={z - s * 0.5}
+          fontSize={s * 1.4}
           textAnchor="middle"
           dominantBaseline="central"
           fill="white"
