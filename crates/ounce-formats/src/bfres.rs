@@ -67,7 +67,8 @@ const VERTEX_COUNT: usize = 0x50;
 /// An attribute record's size.
 const ATTRIBUTE_SIZE: usize = 16;
 /// The attribute formats the game's models use: three and two floats,
-/// four and two halves, two 16-bit unorms or snorms, and 10:10:10:2 snorms.
+/// four and two halves, two 16-bit unorms or snorms, 10:10:10:2 snorms,
+/// and four 8-bit unorms (colours).
 const FLOAT3: u32 = 0x1805;
 const FLOAT2: u32 = 0x1705;
 const HALF4: u32 = 0x1505;
@@ -75,6 +76,7 @@ const HALF2: u32 = 0x1205;
 const UNORM16X2: u32 = 0x1201;
 const SNORM16X2: u32 = 0x1202;
 const SNORM10X3_2: u32 = 0xe02;
+const UNORM8X4: u32 = 0xb01;
 /// The attributes edited, by name and the one format each is read in. A
 /// normal and a tangent are kept as stored.
 const POSITION: (&str, &[u32]) = ("_p0", &[HALF4, FLOAT3]);
@@ -167,7 +169,8 @@ fn attr_records(data: &[u8], v: usize) -> Result<impl Iterator<Item = AttrRecord
 /// Every vertex's value of attribute `name` (`_p0`, `_u0`, `_n0`) in the
 /// shape named `shape`, whichever of its buffers holds it, as up to four
 /// floats (missing ones 0). Reads the formats the game's models use for
-/// them: floats, halves, 16-bit unorms and snorms, and 10:10:10:2 snorms.
+/// them: floats, halves, 16-bit unorms and snorms, 10:10:10:2 snorms and
+/// 8-bit unorms.
 pub fn attribute(data: &[u8], shape: &str, name: &str) -> Result<Vec<[f32; 4]>> {
     let r = Reader(data);
     let at = shape_at(data, shape)?;
@@ -207,6 +210,7 @@ pub fn attribute(data: &[u8], shape: &str, name: &str) -> Result<Vec<[f32; 4]>> 
                 UNORM16X2 => [unorm(0)?, unorm(1)?, 0.0, 0.0],
                 SNORM16X2 => [snorm(0)?, snorm(1)?, 0.0, 0.0],
                 SNORM10X3_2 => unpack(r.u32(at)?),
+                UNORM8X4 => r.u32(at)?.to_le_bytes().map(|b| b as f32 / 255.0),
                 other => bail!("{shape}: {name} in format {other:#x}"),
             })
         })

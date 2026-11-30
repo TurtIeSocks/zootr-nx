@@ -506,6 +506,27 @@ mod tests {
                     );
                 }
             }
+            // What the glTF doesn't carry, like vertex colours, comes back too,
+            // but for twins: vertices alike but for colour can swap theirs.
+            for a in ounce_formats::attributes(&data, name).unwrap() {
+                if !a.name.starts_with("_c") {
+                    continue;
+                }
+                let colors = |d: &[u8]| ounce_formats::attribute(d, name, &a.name).unwrap();
+                let n = before.vertices.len();
+                let (x, y) = (colors(&data), colors(&out));
+                let alike = |p: &SkinnedVertex, q: &SkinnedVertex| {
+                    (p.position, p.uv, p.normal) == (q.position, q.uv, q.normal)
+                };
+                let vs = &before.vertices;
+                for i in (0..n).filter(|&i| x[i] != y[i]) {
+                    assert!(
+                        (0..n).any(|j| j != i && alike(&vs[i], &vs[j]) && x[j] == y[i]),
+                        "{name}: {} of vertex {i}",
+                        a.name
+                    );
+                }
+            }
         }
     }
 
