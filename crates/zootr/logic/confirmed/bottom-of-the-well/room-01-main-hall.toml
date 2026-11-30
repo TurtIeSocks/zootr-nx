@@ -113,6 +113,17 @@ evidence = [
 ]
 
 [[check]]
+hash = 12988877782812797760
+name = "Lower Blue Rupee 1"
+needs = "zeldas-lullaby"
+why = "under the moat's water until Zelda's Lullaby drains it"
+evidence = [
+    "game data: the chest stands at 19.9, 97.8, -18.6, about 2.1 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m); derive found no floor of its room within reach and guessed always",
+    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
+    "the hand rule and its test (the_well_drains_with_zeldas_lullaby) want Zelda's Lullaby for both Lower Blue Rupee chests, as Lower Blue Rupee 2's pin does",
+]
+
+[[check]]
 hash = 5429815628949128345
 name = "Lower Blue Rupee 2"
 needs = "zeldas-lullaby"
@@ -175,4 +186,27 @@ why = "cage bars close the Like Like cell to the main hall's water"
 evidence = [
     "playtest 2026-11-29, a slot: child Link swam from the ledge at 17.7, 100.0, -14.6 toward the cell floor at 21.8, 100.0, -17.1 and was stopped at 20.1, 99.0, -17.0, 1.7 m short, with bars to the north and a stone wall to the east",
     "both references reach the Like Like cell only past the locked doors with the Lens (Archipelago: Bottom of the Well Behind Locked Doors; Ship: Bottom of the Well Locked Cage), the same as the derive's other way in, from room 6 with the Lens",
+]
+
+# The walk derive finds into the west inner room crosses a stone wall and
+# a 12.8 m drop it reads as a swim; three playtests found no way on foot.
+[[link]]
+to = 5
+needs = "lens"
+via = "walk"
+why = "the west inner room's locked door is reached over the pit's invisible path: no walk from the hall reaches it"
+evidence = [
+    "playtests rounds 6 to 8, a slot: from the hall Link stopped at -5.9, 100.2, -5.8 before a stone wall with a 12.8 m drop beside it, and at the west dead end (-13.3, 100.0, -23.4) behind a wall, 3.2 m from the lock; the planner's swim over Well Water Plane A 02 4655344047118288161 is that drop, never a surface",
+    "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
+    "not walked with the Lens either: round 8 with the Lens on met the same wall, and the four Well Glass Truth floors (A 05, A 07, A 10, A 11) read as no live actor there",
+]
+
+[[link]]
+to = 5
+needs = "lens"
+via = "climb"
+why = "the climb (Air Wall Climb Player 5884419986860465233 at -14.4, 97.3, -15.3) tops out at the west dead end, still behind the wall before the lock"
+evidence = [
+    "playtest round 7, a slot: after the climb Link stood at -13.3, 100.0, -23.4, 3.2 m from the lock behind a wall; a hand move west walked him off the mesh",
+    "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
 ]
