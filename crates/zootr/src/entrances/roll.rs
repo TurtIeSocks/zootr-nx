@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Table, index, pool};
+use super::{DUNGEONS, Dungeon, Kind, Table, pool};
 use crate::rng::Rng;
 use crate::settings::{DungeonEntrances, NewGame};
 
@@ -229,28 +229,43 @@ impl Entrances {
         };
     }
 
-    /// The dungeon doors `mode` shuffles as far as the player knows them:
-    /// each of `known` (door and dungeon, by dungeon id) where it leads,
-    /// every other door and its dungeon's front exit hidden. A pick that
-    /// clashes with an earlier one stays hidden.
-    pub fn known(table: &Table, mode: DungeonEntrances, known: &[(&str, &str)]) -> Result<Self> {
+    /// The exits `shuffle` shuffles as far as the player knows them: each
+    /// of `known` (exit and target, by spoiler row id: a dungeon's for its
+    /// front door) where it leads, with its way back when exits couple,
+    /// every other shuffled exit hidden. A pick that clashes with an
+    /// earlier one stays hidden.
+    pub fn known(table: &Table, shuffle: &Shuffle, known: &[(&str, &str)]) -> Result<Self> {
         let mut out = Self::default();
-        let mut doors: Vec<usize> = pool(mode).collect();
-        let mut dungeons = doors.clone();
-        for (door, dungeon) in known {
-            let (Ok(door), Ok(dungeon)) = (index(door), index(dungeon)) else {
+        let mut open: Vec<usize> = shuffle.shuffled(table)?;
+        let mut targets = open.clone();
+        for (exit, target) in known {
+            let (Ok(exit), Ok(target)) = (table.resolve(exit), table.resolve(target)) else {
                 continue;
             };
-            if take(&mut doors, door) && (take(&mut dungeons, dungeon) || put(&mut doors, door)) {
-                let (into, out_of) = (table.front_of(door)?, table.out_of(dungeon)?);
-                out.land(table, into, out_of);
-                out.land(table, out_of, into);
+            // The exit leads beside the target's way back, and coupled, that
+            // way back leads beside the exit.
+            let back = table.exit(target).pair.unwrap_or(target);
+            let ways = match shuffle.decoupled {
+                true => vec![(exit, back)],
+                false => vec![(exit, back), (back, exit)],
+            };
+            let free = |open: &[usize], targets: &[usize]| {
+                (ways.iter()).all(|&(e, b)| {
+                    let t = table.exit(b).pair.unwrap_or(b);
+                    open.contains(&e) && targets.contains(&t)
+                })
+            };
+            if exit == back && !shuffle.decoupled || !free(&open, &targets) {
+                continue;
+            }
+            for &(e, b) in &ways {
+                take(&mut open, e);
+                take(&mut targets, table.exit(b).pair.unwrap_or(b));
+                out.land(table, e, b);
             }
         }
-        let unknown = (doors.iter().map(|&d| table.front_of(d)))
-            .chain(dungeons.iter().map(|&d| table.out_of(d)));
-        for exit in unknown {
-            out.hidden.insert(table.exit(exit?).id.clone());
+        for exit in open {
+            out.hidden.insert(table.exit(exit).id.clone());
         }
         Ok(out)
     }
@@ -317,7 +332,7 @@ impl Entrances {
     #[cfg(test)]
     pub(crate) fn cycled(table: &Table, dungeons: &[&str]) -> Self {
         let mut out = Self::default();
-        let ring: Vec<usize> = dungeons.iter().map(|d| index(d).unwrap()).collect();
+        let ring: Vec<usize> = dungeons.iter().map(|d| super::index(d).unwrap()).collect();
         for (i, &door) in ring.iter().enumerate() {
             let (into, out_of) = (
                 table.front_of(door).unwrap(),
@@ -430,11 +445,14 @@ pub(super) mod tests {
         let (deku, well) = (DUNGEONS[0].id, DUNGEONS[DUNGEONS.len() - 2].id);
         let doors = Entrances::known(
             &table,
-            DungeonEntrances::On,
-            &[(deku, well), ("fake-door", deku)],
+            &dungeons(DungeonEntrances::On),
+            &[(deku, well), ("fake-door", deku), (id(2), well)],
         )
         .unwrap();
-        let (deku, well) = (index(deku).unwrap(), index(well).unwrap());
+        let (deku, well) = (
+            super::super::index(deku).unwrap(),
+            super::super::index(well).unwrap(),
+        );
         assert_eq!(doors.behind(&table, deku).unwrap(), Some(well));
         let id_of = |exit: Result<usize>| table.exit(exit.unwrap()).id.clone();
         assert!(!doors.hidden(&id_of(table.front_of(deku))));
@@ -555,6 +573,32 @@ pub(super) mod tests {
             overworld: true,
             decoupled,
             ..Shuffle::default()
+        }
+    }
+
+    #[test]
+    fn a_known_way_leads_back_only_while_coupled_and_a_clash_stays_hidden() {
+        let table = hills();
+        let id = |i: usize| table.exit(i).id.as_str();
+        let pair = |i: usize| table.exit(i).pair.unwrap();
+        let (a, b) = (0, 2);
+        // Any exit apart from those two ways: it can't take b too.
+        let c = (0..table.exits().len())
+            .find(|&i| ![a, b, pair(a), pair(b)].contains(&i))
+            .unwrap();
+        let known = [(id(a), id(b)), (id(c), id(b))];
+        let shuffled = overworld(false).shuffled(&table).unwrap();
+        for decoupled in [false, true] {
+            let e = Entrances::known(&table, &overworld(decoupled), &known).unwrap();
+            assert_eq!(e.target(id(a)), id(b));
+            assert!(!e.hidden(id(a)));
+            assert_eq!(e.hidden(id(pair(b))), decoupled, "the way back");
+            if !decoupled {
+                assert_eq!(e.target(id(pair(b))), id(pair(a)));
+            }
+            assert!(e.hidden(id(c)), "{} clashes, so it hides", id(c));
+            let open = shuffled.iter().filter(|&&i| !e.hidden(id(i))).count();
+            assert_eq!(open, if decoupled { 1 } else { 2 });
         }
     }
 

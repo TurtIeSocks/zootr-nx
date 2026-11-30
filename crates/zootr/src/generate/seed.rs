@@ -461,7 +461,7 @@ pub(crate) fn known_world(
         seed,
         ..new_game(settings, extras, seed)?
     };
-    new_game.entrances = Entrances::known(&Table::read(romfs)?, new_game.dungeon_entrances, known)?;
+    new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;

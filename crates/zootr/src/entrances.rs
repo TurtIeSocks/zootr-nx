@@ -164,6 +164,7 @@ pub const DUNGEONS: [Dungeon; 12] = [
 ];
 
 /// The dungeon `id` names, by its index in [`DUNGEONS`].
+#[cfg(test)]
 fn index(id: &str) -> Result<usize> {
     DUNGEONS.iter().position(|d| d.id == id).with_context(|| {
         let ids: Vec<&str> = DUNGEONS.iter().map(|d| d.id).collect();
