@@ -96,15 +96,18 @@ impl Lane {
     fn land(&mut self, table: &Table, out: &mut Entrances, exit: usize, beside: usize) {
         let back = match self {
             Lane::OneWay { from, to } => {
-                (take(from, exit), take(to, beside));
+                take(from, exit);
+                take(to, beside);
                 false
             }
             Lane::TwoWay { from, to } => {
-                (take(from, exit), take(to, beside));
+                take(from, exit);
+                take(to, beside);
                 true
             }
             Lane::Pairs(exits) => {
-                (take(exits, exit), take(exits, beside));
+                take(exits, exit);
+                take(exits, beside);
                 true
             }
         };
