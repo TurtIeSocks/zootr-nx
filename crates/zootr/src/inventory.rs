@@ -960,6 +960,10 @@ pub(super) mod tests {
 
     #[test]
     fn art_is_the_cell_an_actor_fills() {
+        // Matching an actor to its cell needs the game's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let art_of = |icon: &Name| Some((icon.get(), Glyph::of(icon)));
         assert_eq!(art(item::HOOKSHOT), art_of(item::HOOKSHOT));
         assert_eq!(art(item::BOTTLE_MILK), art_of(item::BOTTLE));

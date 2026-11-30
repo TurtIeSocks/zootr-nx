@@ -680,6 +680,10 @@ mod tests {
 
     #[test]
     fn rows_say_what_link_got_checked_or_not() {
+        // Matching an actor to its cell needs the game's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let t = mido();
         let trap = format!("{}001", crate::ice_traps::POOLED);
         let items = [
