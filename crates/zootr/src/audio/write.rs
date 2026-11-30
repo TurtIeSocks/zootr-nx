@@ -260,7 +260,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-audio-{}", std::process::id()));
+        let dir = scratch::dir("zootr-audio");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([
             ("kokiri-forest".into(), "goron-city".into()),
@@ -295,7 +295,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-ocarina-{}", std::process::id()));
+        let dir = scratch::dir("zootr-ocarina");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([
             ("played-eponas-song".into(), "played-suns-song".into()),
@@ -328,7 +328,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-voice-{}", std::process::id()));
+        let dir = scratch::dir("zootr-voice");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([("child-sword-light".into(), "child-death".into())]);
         write(&mut builder, &audio, 0).unwrap();
@@ -359,7 +359,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-sfx-{}", std::process::id()));
+        let dir = scratch::dir("zootr-sfx");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([("bomb-explosion".into(), "moo".into())]);
         write(&mut builder, &audio, 0).unwrap();
@@ -400,7 +400,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-trot-{}", std::process::id()));
+        let dir = scratch::dir("zootr-trot");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([
             ("horse-trot".into(), "moo".into()),
@@ -435,7 +435,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-refuse-{}", std::process::id()));
+        let dir = scratch::dir("zootr-refuse");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut refused = |slot: &str, donor: &str| {
             let audio = Audio::from([(slot.into(), donor.into())]);

@@ -566,8 +566,8 @@ impl Drop for Recorder {
 mod tests {
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-rec-{}-{name}", std::process::id()));
+    fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-rec-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

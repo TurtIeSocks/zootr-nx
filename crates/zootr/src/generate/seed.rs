@@ -514,7 +514,6 @@ pub fn time_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generate::tests::Scratch;
 
     #[test]
     fn extra_fields_join_the_presets_fields() {
@@ -546,7 +545,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = Scratch::new("doors");
+        let dir = scratch::dir("doors");
         let settings = crate::settings::Settings::from([
             ("shuffle-dungeon-entrances".into(), "on".into()),
             ("open-forest".into(), true.into()),
@@ -574,7 +573,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = Scratch::new("overworld");
+        let dir = scratch::dir("overworld");
         let settings = crate::settings::Settings::from([
             (settings::OVERWORLD_ENTRANCES.into(), true.into()),
             ("open-forest".into(), true.into()),

@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn a_run_resumes_from_its_lines_and_a_later_line_wins() {
-        let dir = std::env::temp_dir().join(format!("zootr-photo-{}", std::process::id()));
+        let dir = scratch::dir("zootr-photo");
         std::fs::create_dir_all(&dir).unwrap();
         let line = |hash: &str, verdict| Line {
             hash: hash.into(),

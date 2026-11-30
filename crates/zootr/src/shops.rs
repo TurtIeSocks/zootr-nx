@@ -732,7 +732,7 @@ mod tests {
         let drops: HashMap<_, _> = (slots.iter().filter(|s| s.number == 1))
             .map(|s| (s.hash(), Drop::from(item::HOOKSHOT.to_string())))
             .collect();
-        let dir = std::env::temp_dir().join(format!("zootr-shops-{}", std::process::id()));
+        let dir = scratch::dir("zootr-shops");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
@@ -919,7 +919,7 @@ mod tests {
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
         let drops = HashMap::from([(slot.hash(), Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
-        let dir = std::env::temp_dir().join(format!("zootr-signs-{}", std::process::id()));
+        let dir = scratch::dir("zootr-signs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let gd = GameData::load(&romfs).unwrap();

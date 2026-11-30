@@ -174,7 +174,8 @@ mod tests {
 
     #[test]
     fn settings_line_creates_a_missing_file() {
-        let file = scratch("new").join("sub/env.txt");
+        let dir = scratch("new");
+        let file = dir.join("sub/env.txt");
         let line = SettingsFile {
             file: file.clone(),
             lines: vec!["K=v".into()],

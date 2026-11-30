@@ -245,7 +245,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-drills-{}", std::process::id()));
+        let dir = scratch::dir("zootr-drills");
         let report = generate(
             &romfs,
             &dir,

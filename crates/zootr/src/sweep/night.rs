@@ -692,7 +692,7 @@ mod tests {
             return;
         };
         let _turn = crate::generate::INSTALLS.lock().unwrap();
-        let dir = std::env::temp_dir().join(format!("zootr-sweep-patch-{}", std::process::id()));
+        let dir = scratch::dir("zootr-sweep-patch");
         let _ = std::fs::remove_dir_all(&dir);
         let target = Target {
             name: "FakeNative".into(),

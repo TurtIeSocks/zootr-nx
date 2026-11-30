@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn rows_put_the_newest_first_and_mark_it_as_continue() {
-        let dir = std::env::temp_dir().join(format!("zootr-slot-rows-{}", std::process::id()));
+        let dir = scratch::dir("zootr-slot-rows");
         // Each slot written a minute after the last, so the order doesn't
         // hang on the filesystem's clock.
         let start = std::time::SystemTime::now() - std::time::Duration::from_secs(600);

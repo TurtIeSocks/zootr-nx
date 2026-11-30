@@ -140,16 +140,17 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_shared_socket_runs_only_the_build_a_process_is_in() {
-        let root = std::env::temp_dir().join(format!("zootr-shared-{}", std::process::id()));
+        let root = scratch::dir("zootr-shared");
         let _ = std::fs::remove_dir_all(&root);
-        let (proc, socket) = (root.join("proc"), root.join("control.sock"));
+        let proc = root.join("proc");
+        let socket = scratch::short("zootr-shared-sock");
         let build = |name: &str| {
             std::fs::create_dir_all(root.join(name).join("mods/zootr")).unwrap();
             Target {
                 name: name.into(),
                 app: root.join("launcher"),
                 mod_dir: root.join(name).join("mods/zootr"),
-                bridge: Some(socket.clone()),
+                bridge: Some(socket.to_path_buf()),
                 ..Target::import_at(r#"{"name": "a", "app": "/a", "mod_dir": "/m"}"#, None).unwrap()
             }
         };

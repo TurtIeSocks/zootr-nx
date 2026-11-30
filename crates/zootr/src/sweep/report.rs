@@ -587,7 +587,7 @@ mod tests {
 
     #[test]
     fn a_sweep_folder_reads_its_own_rows_or_each_nights() {
-        let dir = std::env::temp_dir().join(format!("zootr-report-{}", std::process::id()));
+        let dir = scratch::dir("zootr-report");
         for night in ["night-b", "night-a"] {
             std::fs::create_dir_all(dir.join(night)).unwrap();
             std::fs::write(dir.join(night).join(RESULTS), format!("{night}\n")).unwrap();

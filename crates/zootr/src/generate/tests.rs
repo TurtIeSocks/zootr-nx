@@ -20,39 +20,6 @@ mod game_data;
 mod seed;
 mod silver;
 
-/// A test's own scratch folder, emptied when made and gone when dropped
-/// (after a failed assert too), so no two tests share one or leave it.
-/// Each test passes its own `tag`.
-pub(crate) struct Scratch(PathBuf);
-
-impl Scratch {
-    pub(crate) fn new(tag: &str) -> Self {
-        let name = format!("zootr-generate-{tag}-{}", std::process::id());
-        let dir = std::env::temp_dir().join(name);
-        let _ = std::fs::remove_dir_all(&dir);
-        Self(dir)
-    }
-}
-
-impl std::ops::Deref for Scratch {
-    type Target = Path;
-    fn deref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl AsRef<Path> for Scratch {
-    fn as_ref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl std::ops::Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
 /// Every file under `dir`, by its path there, with its bytes.
 fn tree(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut files = BTreeMap::new();
@@ -85,7 +52,7 @@ fn a_run_reports_every_step_in_order() {
         }
     });
     let romfs = crate::game::prepare(path, None, &run).unwrap();
-    let dir = Scratch::new("steps-run");
+    let dir = scratch::dir("steps-run");
     let settings = crate::settings::favorites::randomizer();
     generate(&romfs, &dir, 7, &settings, &Extras::default(), &run).unwrap();
     use Step::*;
@@ -182,7 +149,7 @@ fn scrubs_are_checks_only_with_the_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("scrubs");
+    let dir = scratch::dir("scrubs");
     let flow = crate::flows::rel(scrubs::FLOW);
     let scrubs = |r: &Report| {
         let of = |s: &&Spot| s.holder.starts_with(scrubs::HOLDER);
@@ -220,7 +187,7 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("cows-gen");
+    let dir = scratch::dir("cows-gen");
     let flow = crate::flows::rel(actor::ANIMAL_COW);
     let cows = |r: &Report| {
         r.spots
@@ -277,7 +244,7 @@ fn fish_are_checks_bools_and_spots_only_with_fishsanity_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("fish-gen");
+    let dir = scratch::dir("fish-gen");
     let flow = crate::flows::rel(flow::MINI_GAME_FISHING);
     let fish = |r: &Report| {
         (r.spots.iter())
@@ -329,7 +296,7 @@ fn shop_slots_are_checks_with_shopsanity_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("shops-gen");
+    let dir = scratch::dir("shops-gen");
     let shops = |r: &Report| -> Vec<Spot> {
         let of = |s: &&Spot| shops::is_holder(&s.holder);
         r.spots.iter().filter(of).cloned().collect()
@@ -385,7 +352,7 @@ fn pickups_are_checks_with_their_options_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("pickups-gen");
+    let dir = scratch::dir("pickups-gen");
     let of = |r: &Report, kind: &pickups::Kind| -> HashSet<u64> {
         let checks = kind.checks(&romfs).unwrap();
         let held = |s: &&Spot| checks.iter().any(|c| c.hash == s.hash);
@@ -441,7 +408,7 @@ fn a_freestanding_gold_skulltula_token_clears_the_floor() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("freestanding-token");
+    let dir = scratch::dir("freestanding-token");
     let check = pickups::FREESTANDING
         .checks(&romfs)
         .unwrap()
@@ -481,7 +448,7 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
         return;
     };
     use crate::settings::NPC_GIFTS;
-    let dir = Scratch::new("lake-gen");
+    let dir = scratch::dir("lake-gen");
     let held = |r: &Report| -> usize {
         let hashes = [&pickups::FIRE_ARROWS, &pickups::RUTOS_LETTER]
             .map(|k| k.checks(&romfs).unwrap()[0].hash);
@@ -518,7 +485,7 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
         return;
     };
     use crate::settings::{BEANS_SHUFFLED, Beans, MERCHANTS};
-    let dir = Scratch::new("merchants-gen");
+    let dir = scratch::dir("merchants-gen");
     let sales: Vec<_> = gifts::GIFTS.iter().filter(|g| g.is_sale()).collect();
     assert_eq!(sales.len(), 4);
     let fixed: Fixed = sales
@@ -565,7 +532,7 @@ fn gift_flows_are_written_when_they_give_something() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("gift");
+    let dir = scratch::dir("gift");
     let [saria, zelda] = [0, 1].map(|i| crate::flows::rel(gifts::GIFTS[i].flow));
     let written = |dir: &Path, rel: &str| dir.join("romfs").join(rel).is_file();
     let hook = Fixed::from([(gifts::GIFTS[0].hash(), item::HOOKSHOT.to_string())]);
@@ -608,7 +575,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     };
     use crate::settings::{DUNGEON_REWARDS, HUNDRED_TOKENS, NPC_GIFTS, SONGS, TRADE_CHAIN};
     // With every option off, one seed answers for each setting.
-    let off_dir = Scratch::new("gifts-off");
+    let off_dir = scratch::dir("gifts-off");
     let off = shuffle(
         &romfs,
         &off_dir,
@@ -621,7 +588,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     // Each setting's seed builds on its own, so they build at once.
     let settings = [NPC_GIFTS, DUNGEON_REWARDS, SONGS, TRADE_CHAIN];
     ounce_formats::par_map(&settings, |&setting| {
-        let dir = Scratch::new(&format!("gifts-{setting}"));
+        let dir = scratch::dir(&format!("gifts-{setting}"));
         let ours: Vec<&gifts::Gift> = gifts::GIFTS
             .iter()
             .filter(|g| g.setting == Some(setting))
@@ -650,7 +617,7 @@ fn the_medallion_bridge_starts_armed_and_keeps_its_step() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("bridge-gen");
+    let dir = scratch::dir("bridge-gen");
     let on = NewGame {
         bridge: crate::settings::Bridge::SixMedallions,
         ..Default::default()
@@ -679,7 +646,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("hints");
+    let dir = scratch::dir("hints");
     let stones = |dir: &Path| {
         let rel = crate::names::TEXT;
         let raw = std::fs::read(dir.join("romfs").join(rel)).ok()?;
@@ -801,7 +768,7 @@ fn line_chests_hold_their_first_level_and_no_swap() {
     };
     use crate::progressive::in_line;
     let checks = checks::scan(&romfs).unwrap();
-    let dir = Scratch::new("prog");
+    let dir = scratch::dir("prog");
     let new_game = NewGame {
         vanilla: true,
         progressive: true,
@@ -843,7 +810,7 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("standin");
+    let dir = scratch::dir("standin");
     // Free bombchus edit the pouch table too, and once wrote it over the
     // stand-ins' rows: the get window opened, but nothing reached the pouch
     // (Mac, 2026-11-15).

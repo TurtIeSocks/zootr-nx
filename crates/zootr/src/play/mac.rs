@@ -251,8 +251,8 @@ mod tests {
         assert_eq!(crash_lines("[dm] frame\n"), None);
     }
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-play-{}-{name}", std::process::id()));
+    fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-play-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

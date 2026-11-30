@@ -274,7 +274,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-twins-{}", std::process::id()));
+        let dir = scratch::dir("zootr-twins");
         let hives = NewGame {
             hives: true,
             ..NewGame::default()

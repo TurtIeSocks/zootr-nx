@@ -212,9 +212,8 @@ mod tests {
     use ounce_formats::murmur3;
 
     /// A save folder holding slot 0 with Bool 11 false and Int 22 at 5.
-    fn folder(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("zootr-save-editor-{name}-{}", std::process::id()));
+    fn folder(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-save-editor-{name}"));
         let path = savefile::slot_file(&dir, 0);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, Save::fixture(&[(0, 0), (11, 0), (0, 2), (22, 5)])).unwrap();

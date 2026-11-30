@@ -179,7 +179,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-chus-{}", std::process::id()));
+        let dir = scratch::dir("zootr-chus");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         write(&mut builder, &mut tables, Bombchus::Free).unwrap();
@@ -229,7 +229,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-chus-rows-{}", std::process::id()));
+        let dir = scratch::dir("zootr-chus-rows");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         assert_eq!(recap_rows(&mut tables, cap).unwrap(), 2);

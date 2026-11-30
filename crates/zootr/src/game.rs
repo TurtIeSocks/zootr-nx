@@ -576,15 +576,15 @@ mod tests {
 
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-game-{}-{name}", std::process::id()));
+    fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-game-{name}"));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
     }
 
     /// A dump with a base and an update, in a fresh folder.
-    fn dump(name: &str, version: u32) -> (PathBuf, PathBuf) {
+    fn dump(name: &str, version: u32) -> (scratch::Scratch, PathBuf, PathBuf) {
         let mut update: Vec<(String, &[u8])> = SUBTREES
             .iter()
             .map(|s| (format!("romfs/{s}/new.bin"), &b"update"[..]))
@@ -613,12 +613,15 @@ mod tests {
         let dir = scratch(name);
         let path = dir.join("oot.nup");
         fs::write(&path, bytes).unwrap();
-        (path, dir.join("cache"))
+        {
+            let cache = dir.join("cache");
+            (dir, path, cache)
+        }
     }
 
     #[test]
     fn extracts_the_update_subtrees_only() {
-        let (path, cache) = dump("update", UPDATE);
+        let (_dir, path, cache) = dump("update", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         for sub in SUBTREES {
             assert_eq!(fs::read(out.join(sub).join("new.bin")).unwrap(), b"update");
@@ -633,7 +636,7 @@ mod tests {
 
     #[test]
     fn refuses_other_versions() {
-        let (path, cache) = dump("version", UPDATE + 1);
+        let (_dir, path, cache) = dump("version", UPDATE + 1);
         let err = extract(&path, None, &cache, &Run::silent())
             .unwrap_err()
             .to_string();
@@ -681,7 +684,7 @@ mod tests {
         let base = dir.join("base.nup");
         fs::write(&base, build(&[package(0, TITLE)])).unwrap();
         assert_eq!(kind(&base), Some(BadDump::NoUpdate.words()));
-        let (newer, _) = dump("newer", UPDATE + 1);
+        let (_dir, newer, _) = dump("newer", UPDATE + 1);
         assert_eq!(kind(&newer), Some(BadDump::NoUpdate.words()));
 
         let romfs = dir.join("romfs");
@@ -693,7 +696,7 @@ mod tests {
 
     #[test]
     fn reuses_a_finished_cache_and_rebuilds_a_partial_one() {
-        let (path, cache) = dump("cache", UPDATE);
+        let (_dir, path, cache) = dump("cache", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         fs::write(out.join("Banc/new.bin"), b"edited").unwrap();
         assert_eq!(extract(&path, None, &cache, &Run::silent()).unwrap(), out);
@@ -710,7 +713,7 @@ mod tests {
 
     /// A dump with a 1.0.0 base, its single files stamped `Product.100`,
     /// and with `update` an update too.
-    fn base_dump(name: &str, update: bool) -> (PathBuf, PathBuf) {
+    fn base_dump(name: &str, update: bool) -> (scratch::Scratch, PathBuf, PathBuf) {
         let stamp = |f: &str| {
             f.replace(".Product.110.", ".Product.100.")
                 .replace(".Product.111.", ".Product.100.")
@@ -742,12 +745,15 @@ mod tests {
         let dir = scratch(name);
         let path = dir.join("oot.nup");
         fs::write(&path, build(&packages)).unwrap();
-        (path, dir.join("cache"))
+        {
+            let cache = dir.join("cache");
+            (dir, path, cache)
+        }
     }
 
     #[test]
     fn a_dump_without_an_update_reads_the_base_under_its_own_stamps() {
-        let (path, cache) = base_dump("base-only", false);
+        let (_dir, path, cache) = base_dump("base-only", false);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         assert!(
             out.to_string_lossy().ends_with("-v65536"),
@@ -769,21 +775,21 @@ mod tests {
 
     #[test]
     fn a_dump_with_both_reads_the_update_unless_asked_for_the_base() {
-        let (path, cache) = base_dump("both", true);
+        let (_dir, path, cache) = base_dump("both", true);
         let base = extract(&path, Some(Release::V100), &cache, &Run::silent()).unwrap();
         assert_eq!(fs::read(base.join("Banc/new.bin")).unwrap(), b"base");
         assert_eq!(Release::of(&base), Release::V100);
         let err = extract(&path, None, &cache, &Run::silent()).unwrap_err();
         // The fixture's update holds one file, so the update is what it read.
         assert!(format!("{err:#}").contains("1.1.1 romfs has no"), "{err:#}");
-        let (only, cache) = base_dump("base-asked", false);
+        let (_dir, only, cache) = base_dump("base-asked", false);
         let err = extract(&only, Some(Release::V111), &cache, &Run::silent()).unwrap_err();
         assert!(format!("{err:#}").contains("1.1.1"), "{err:#}");
     }
 
     #[test]
     fn fills_in_a_subtree_an_older_cache_lacks() {
-        let (path, cache) = dump("stale", UPDATE);
+        let (_dir, path, cache) = dump("stale", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         fs::write(out.join("Banc/new.bin"), b"edited").unwrap();
         fs::remove_dir_all(out.join("Logic")).unwrap();

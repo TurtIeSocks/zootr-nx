@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn the_prompt_carries_the_playbook_and_the_newest_lessons() {
-        let dir = std::env::temp_dir().join(format!("zootr-judge-{}", std::process::id()));
+        let dir = scratch::dir("zootr-judge");
         std::fs::create_dir_all(&dir).unwrap();
         let (playbook, lessons) = (dir.join("playbook.md"), dir.join("lessons.md"));
         std::fs::write(&playbook, "Press ZL to recenter the camera.").unwrap();

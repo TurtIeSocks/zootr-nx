@@ -458,7 +458,7 @@ mod tests {
 
     #[test]
     fn a_probe_of_a_black_game_hangs_and_keeps_its_frame() {
-        let dir = std::env::temp_dir().join(format!("zootr-hang-{}", std::process::id()));
+        let dir = scratch::dir("zootr-hang");
         _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let shot = dir.join("hang.png");
@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn a_shot_that_fails_keeps_the_last_frame_and_leaves_no_other() {
-        let dir = std::env::temp_dir().join(format!("zootr-shoot-{}", std::process::id()));
+        let dir = scratch::dir("zootr-shoot");
         _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let to = dir.join("frame.png");

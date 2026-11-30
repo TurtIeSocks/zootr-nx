@@ -157,11 +157,8 @@ pub(crate) mod tests {
     use crate::history::tests::report;
 
     /// An empty folder for one test, `name` keeping tests apart.
-    pub(crate) fn temp(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("zootr-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        root.join("history")
+    pub(crate) fn temp(name: &str) -> scratch::Scratch {
+        scratch::dir(&format!("zootr-{name}-history"))
     }
 
     /// [`report`] as reading it back gives it: its names filled.
@@ -216,7 +213,7 @@ pub(crate) mod tests {
         std::fs::write(old_file(&dir), old.to_string()).unwrap();
         let moves: Vec<_> = (0..8)
             .map(|_| {
-                let dir = dir.clone();
+                let dir = dir.to_path_buf();
                 std::thread::spawn(move || move_old(&dir).map_err(|e| format!("{e:#}")))
             })
             .collect();

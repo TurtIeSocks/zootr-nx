@@ -871,7 +871,7 @@ mod tests {
 
     #[test]
     fn a_mod_dir_that_is_a_targets_own_counts_as_an_install() {
-        let dir = std::env::temp_dir().join(format!("zootr-moddir-{}", std::process::id()));
+        let dir = scratch::dir("zootr-moddir");
         let (ours, scratch) = (dir.join("mods/zootr"), dir.join("scratch"));
         std::fs::create_dir_all(&ours).unwrap();
         std::fs::create_dir_all(&scratch).unwrap();

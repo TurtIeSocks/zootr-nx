@@ -2721,6 +2721,7 @@ name = "nup-format"
 version = "0.20.0"
 dependencies = [
  "nup-format",
+ "scratch",
  "sha2",
  "thiserror 2.0.21",
  "zbic",
@@ -3007,6 +3008,7 @@ version = "0.20.0"
 dependencies = [
  "anyhow",
  "roead",
+ "scratch",
  "texture2ddecoder",
  "zstd",
 ]
@@ -3814,6 +3816,10 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "scratch"
+version = "0.20.0"
 
 [[package]]
 name = "security-framework"
@@ -6382,6 +6388,7 @@ dependencies = [
  "png",
  "roead",
  "rustls",
+ "scratch",
  "serde",
  "serde_json",
  "specta",

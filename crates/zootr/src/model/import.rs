@@ -459,8 +459,8 @@ mod tests {
     use serde_json::{Value, json};
 
     /// A folder of its own for one test, emptied.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-import-{}-{name}", std::process::id()));
+    fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-import-{name}"));
         _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

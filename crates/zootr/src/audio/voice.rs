@@ -217,7 +217,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-npc-voice-{}", std::process::id()));
+        let dir = scratch::dir("zootr-npc-voice");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([
             ("npc-navi".into(), "npc-darunia".into()),
@@ -263,7 +263,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-chaos-{}", std::process::id()));
+        let dir = scratch::dir("zootr-chaos");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio: Audio = (TRACKS.iter().filter(|t| t.via == Via::Voice))
             .map(|t| (t.id.to_owned(), CHAOS.to_owned()))

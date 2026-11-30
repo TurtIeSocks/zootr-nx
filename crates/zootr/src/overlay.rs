@@ -111,7 +111,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let root = std::env::temp_dir().join(format!("zootr-overlay-{}", std::process::id()));
+        let root = scratch::dir("zootr-overlay");
         _ = std::fs::remove_dir_all(&root);
         let (dir, mod_dir) = (root.join("overlay"), root.join("mod"));
         let put = |rel: &str, contents: &[u8]| {
@@ -147,7 +147,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_link_in_the_overlay_is_refused() {
-        let dir = std::env::temp_dir().join(format!("zootr-overlay-link-{}", std::process::id()));
+        let dir = scratch::dir("zootr-overlay-link");
         _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Tex")).unwrap();
         std::os::unix::fs::symlink("/etc/hosts", dir.join("Tex/Fake.bntx.zs")).unwrap();

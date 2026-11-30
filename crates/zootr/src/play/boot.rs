@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn a_stale_target_with_no_command_refuses_before_launch() {
-        let dir = std::env::temp_dir().join(format!("zootr-boot-stale-{}", std::process::id()));
+        let dir = scratch::dir("zootr-boot-stale");
         let mod_dir = dir.join("mods/zootr");
         std::fs::create_dir_all(mod_dir.join("exefs")).unwrap();
         std::fs::write(mod_dir.join("exefs/zootr.pchtxt"), "@stop\n").unwrap();
@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn a_run_shares_the_shader_cache_and_pruning_it_keeps_the_cache() {
-        let dir = std::env::temp_dir().join(format!("zootr-cache-{}", std::process::id()));
+        let dir = scratch::dir("zootr-cache");
         let (shared, run) = (dir.join("shared"), dir.join("boot").join("run"));
         std::fs::create_dir_all(shared.join(SHADER_CACHE[0])).unwrap();
         std::fs::write(shared.join(SHADER_CACHE[0]).join("a.keys"), "k").unwrap();
@@ -443,7 +443,7 @@ mod tests {
         // A kept save holds the slots at its top, and so does the profile
         // folder a target's save folder names: an autosave left beside
         // them was what Continue loaded (other machine, 2026-11-17).
-        let root = std::env::temp_dir().join(format!("zootr-profile-{}", std::process::id()));
+        let root = scratch::dir("zootr-profile");
         let (kept, saves) = (root.join("kept"), root.join("profile"));
         let write = |path: PathBuf, text: &str| {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn a_restore_drops_autosaves_the_kept_save_never_had() {
-        let root = std::env::temp_dir().join(format!("zootr-restore-{}", std::process::id()));
+        let root = scratch::dir("zootr-restore");
         let (kept, saves) = (root.join("kept"), root.join("data"));
         let write = |path: PathBuf, text: &str| {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();

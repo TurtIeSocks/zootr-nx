@@ -482,7 +482,7 @@ mod tests {
 
     #[test]
     fn a_save_counts_from_the_install_on() {
-        let dir = std::env::temp_dir().join(format!("zootr-since-{}", std::process::id()));
+        let dir = scratch::dir("zootr-since");
         std::fs::create_dir_all(&dir).unwrap();
         let save = dir.join("progress.sav");
         std::fs::write(&save, b"save").unwrap();
@@ -496,7 +496,7 @@ mod tests {
 
     #[test]
     fn the_newest_save_counts_only_once_played_since_the_install() {
-        let dir = std::env::temp_dir().join(format!("zootr-newest-{}", std::process::id()));
+        let dir = scratch::dir("zootr-newest");
         let save = slot_file(&dir, 1);
         std::fs::create_dir_all(save.parent().unwrap()).unwrap();
         std::fs::write(&save, b"save").unwrap();
@@ -509,7 +509,7 @@ mod tests {
 
     #[test]
     fn two_writes_in_one_second_keep_the_first_backup() {
-        let dir = std::env::temp_dir().join(format!("zootr-backup-{}", std::process::id()));
+        let dir = scratch::dir("zootr-backup");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("progress.sav");
@@ -607,7 +607,7 @@ mod tests {
 
     #[test]
     fn a_watched_save_reports_each_write() {
-        let dir = std::env::temp_dir().join(format!("zootr-test-{}-watch", std::process::id()));
+        let dir = scratch::dir("zootr-test-watch");
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("progress.sav");
         let paths = [file.clone()];
@@ -652,7 +652,7 @@ mod tests {
 
     #[test]
     fn slots_are_the_folders_holding_a_save() {
-        let dir = std::env::temp_dir().join(format!("zootr-test-{}-slots", std::process::id()));
+        let dir = scratch::dir("zootr-test-slots");
         let _ = std::fs::remove_dir_all(&dir);
         for n in [2, 0] {
             let file = slot_file(&dir, n);

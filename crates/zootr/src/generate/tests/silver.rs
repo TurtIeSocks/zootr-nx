@@ -12,7 +12,7 @@ fn silver_rupees_deal_as_their_mode_says_and_never_behind_their_door() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("silver-gen");
+    let dir = scratch::dir("silver-gen");
     let spots: HashSet<u64> = spots(&romfs).unwrap().into_iter().map(|s| s.2).collect();
     for (mode, each) in [
         (SilverRupees::Shuffled, PER_PUZZLE),

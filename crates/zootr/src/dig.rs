@@ -126,7 +126,7 @@ mod tests {
     /// wrote.
     fn written(romfs: &Romfs) -> (Vec<u8>, Vec<String>) {
         let gift = GIFTS.iter().find(|g| g.flow == DAMPE).unwrap();
-        let dir = std::env::temp_dir().join(format!("zootr-dig-{}", std::process::id()));
+        let dir = scratch::dir("zootr-dig");
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE.to_string()))]);
         write(romfs, &mut builder, &drops, &NewGame::rings()).unwrap();
@@ -177,7 +177,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-dig-vanilla-{}", std::process::id()));
+        let dir = scratch::dir("zootr-dig-vanilla");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         write(&romfs, &mut builder, &HashMap::new(), &NewGame::rings()).unwrap();
         assert_eq!(builder.finish().unwrap().len(), 1);

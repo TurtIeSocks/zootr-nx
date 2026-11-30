@@ -437,7 +437,7 @@ mod tests {
         let mut copy = hookshot_for("Player2");
         copy.model = Some(class_model("useful"));
         let foreign = [copy];
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-class-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign-class");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         write(
@@ -496,7 +496,7 @@ mod tests {
     fn a_copy_shows_its_item_gives_nothing_and_answers_to_itself() {
         let Some(romfs) = dev_dump() else { return };
         let foreign = [hookshot_for("Player2")];
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         write(
@@ -546,7 +546,7 @@ mod tests {
                 ..hookshot_for("Player2")
             })
             .collect();
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-made-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign-made");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         crate::magic::meter::write(&romfs, &mut builder, &mut tables).unwrap();

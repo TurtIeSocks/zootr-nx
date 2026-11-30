@@ -816,8 +816,7 @@ mod tests {
             KeyModes::fixed(DungeonKeys::Rings),
             KeyModes::fixed(DungeonKeys::Singles),
         ] {
-            let dir = std::env::temp_dir()
-                .join(format!("zootr-copy-pack-{}-{keys:?}", std::process::id()));
+            let dir = scratch::dir(&format!("zootr-copy-pack-{keys:?}"));
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
             write(&romfs, &mut builder, &mut tables, true, &keys, true).unwrap();
@@ -848,8 +847,7 @@ mod tests {
     }
 
     fn shows_own_models(romfs: &Romfs, keys: &KeyModes) {
-        let dir =
-            std::env::temp_dir().join(format!("zootr-key-tints-{}-{keys:?}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-key-tints-{keys:?}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables, true, keys, false).unwrap();

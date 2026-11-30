@@ -249,7 +249,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = SKULLTULAS.checks(&romfs).unwrap();
         let hash = 17067594426901953848;
-        let dir = std::env::temp_dir().join(format!("zootr-hover-{}", std::process::id()));
+        let dir = scratch::dir("zootr-hover");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let drops = HashMap::from([(hash, Drop::from(actor::OBJ_HEART.to_string()))]);
@@ -327,7 +327,7 @@ mod tests {
         assert_eq!(item(river), actor::OBJ_DEKU_STICK.get());
         assert_eq!(item(range), actor::OBJ_ARROW_BUNDLE_SMALL.get());
         assert_eq!(item(supply), actor::OBJ_HEART.get());
-        let dir = std::env::temp_dir().join(format!("zootr-own-{}", std::process::id()));
+        let dir = scratch::dir("zootr-own");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let none = HashMap::new();
@@ -359,7 +359,7 @@ mod tests {
         let check = checks.iter().find(|c| c.hash == shrub).unwrap();
         assert_eq!(check.item, actor::OBJ_HEART.get());
         assert!(checks.iter().all(|c| !c.item.starts_with(ANIMAL)));
-        let dir = std::env::temp_dir().join(format!("zootr-bugs-{}", std::process::id()));
+        let dir = scratch::dir("zootr-bugs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let none = HashMap::new();
@@ -384,7 +384,7 @@ mod tests {
         let [arrows, letter] = [&checks[0], &checks[1]].map(|c| c.hash);
         assert_eq!(checks.len(), 2);
         assert_eq!((arrows, letter), (4598657944866228526, 474136620438465634));
-        let dir = std::env::temp_dir().join(format!("zootr-lake-{}", std::process::id()));
+        let dir = scratch::dir("zootr-lake");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let moved = |drops: &HashMap<u64, Drop>, builder: &mut ModBuilder, tables: &mut Tables| {
@@ -446,7 +446,7 @@ mod tests {
             (green, Drop::from(item::HOOKSHOT.to_string())),
             (blue, Drop::from(actor::OBJ_RUPEE_GREEN.to_string())),
         ]);
-        let dir = std::env::temp_dir().join(format!("zootr-loose-{}", std::process::id()));
+        let dir = scratch::dir("zootr-loose");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let fields = write(
@@ -497,7 +497,7 @@ mod tests {
             (pot, Drop::from(item::BOOMERANG.to_string())),
             (centred, Drop::from(item::HOOKSHOT.to_string())),
         ]);
-        let dir = std::env::temp_dir().join(format!("zootr-free-{}", std::process::id()));
+        let dir = scratch::dir("zootr-free");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let fields = write(

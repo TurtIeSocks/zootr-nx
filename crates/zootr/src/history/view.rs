@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn a_kept_view_is_read_again_only_once_the_file_changes() {
-        let path = std::env::temp_dir().join(format!("zootr-kept-{}", std::process::id()));
+        let path = scratch::dir("zootr-kept");
         std::fs::write(&path, "a").unwrap();
         let (slot, loads) = (Mutex::new(None), Cell::new(0));
         let load = || {

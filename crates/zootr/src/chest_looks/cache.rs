@@ -92,7 +92,6 @@ fn keep(dir: &Path, key: &str, files: &[Added]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generate::tests::Scratch;
 
     fn files() -> Vec<Added> {
         let mut clone = Added::file(
@@ -115,7 +114,7 @@ mod tests {
 
     #[test]
     fn kept_files_read_back_as_they_were() {
-        let dir = Scratch::new("chest-looks-kept");
+        let dir = scratch::dir("chest-looks-kept");
         let at = dir.join("looks");
         keep(&at, "build a", &files()).unwrap();
         assert_eq!(read(&at, "build a").unwrap(), files());
@@ -127,7 +126,7 @@ mod tests {
 
     #[test]
     fn another_key_or_a_cut_short_file_reads_as_nothing_kept() {
-        let dir = Scratch::new("chest-looks-stale");
+        let dir = scratch::dir("chest-looks-stale");
         let at = dir.join("looks");
         assert!(read(&at, "build a").is_err(), "nothing kept yet");
         keep(&at, "build a", &files()).unwrap();
@@ -145,7 +144,7 @@ mod tests {
         };
         let fresh = super::super::paint_all(&romfs).unwrap();
         assert_eq!(*painted(&romfs).unwrap(), fresh);
-        let dir = Scratch::new("chest-looks-dump");
+        let dir = scratch::dir("chest-looks-dump");
         keep(&dir.join("looks"), "k", &fresh).unwrap();
         assert_eq!(read(&dir.join("looks"), "k").unwrap(), fresh);
     }

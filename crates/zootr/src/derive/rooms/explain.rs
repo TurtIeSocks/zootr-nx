@@ -284,7 +284,7 @@ mod tests {
             .iter()
             .find(|d| d.id == "deku-tree")
             .unwrap();
-        let dir = std::env::temp_dir().join(format!("explain-{}", std::process::id()));
+        let dir = scratch::dir("explain");
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("door.png");
         let ask = Ask {

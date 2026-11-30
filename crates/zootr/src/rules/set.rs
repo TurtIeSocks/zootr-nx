@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn a_need_that_doesnt_parse_is_refused_and_nothing_written() {
         needs_names!();
-        let dir = std::env::temp_dir().join(format!("zootr-logic-set-{}", std::process::id()));
+        let dir = scratch::dir("zootr-logic-set");
         fs::create_dir_all(&dir).unwrap();
         for (name, text) in FILES {
             fs::write(dir.join(name), text).unwrap();
