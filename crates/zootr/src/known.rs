@@ -452,9 +452,11 @@ mod tests {
             ("scene", include_str!("known/scene.rs")),
             ("texture", include_str!("known/texture.rs")),
         ];
-        // Animation names, read by `probe heights` from model archives that
-        // stay in the .nup: the extracted romfs never holds them.
-        let packed = ["field::POSE_COMMON", "field::POSE_SHOP"];
+        // Names the tables can't hold. Animation names, read by `probe
+        // heights` from model archives that stay in the .nup: the extracted
+        // romfs never holds them. And keys under the loader's 4-byte floor,
+        // like a boss parameter file's `Die`.
+        let unseen = ["field::POSE_COMMON", "field::POSE_SHOP", "field::DIE"];
         let mut lost = Vec::new();
         for (kind, text) in kinds {
             for item in text.split("pub const ").skip(1) {
@@ -468,7 +470,7 @@ mod tests {
                     .unwrap();
                 let name = format!("{kind}::{ident}");
                 let missing = lookup(u64::from_str_radix(hex, 16).unwrap()).is_none();
-                if missing && !packed.contains(&name.as_str()) {
+                if missing && !unseen.contains(&name.as_str()) {
                     lost.push(name);
                 }
             }
