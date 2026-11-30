@@ -105,3 +105,14 @@ evidence = [
     "Ship: Lower Huge Pit to its Door Ledge on the Lens",
     "playtest 2026-11-30 (Shadow round 6, a slot): the way is one way. From the ledge no floor, seen or hidden, spans back to the rim 4 m higher: Link walked off at z about 54.6 and voided out back onto the ledge, and the Hover Boots floated him 12.25 m before the same fall. Derive has no arc back, so no link says so",
 ]
+
+[[link]]
+from = "99.0,61.41,97.0"
+to = "66.8,56.39,86.8"
+needs = "hover-boots"
+via = "walk"
+why = "down from the hall's end to the pit floor over the moving floors: a run-up hovers Link onto the first, a hover west lands on the second, and from the second he hangs on the pit floor's east lip and pulls up"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 7, a slot): with Hover Boots and the Lens on, a run-up from the hall's east end (99.0 to 88) hovered Link onto Move Floor 1 (14620830784059596683); a hover west landed on Move Floor 2 (15761795567447555414, 3 tries in 8); from floor 2 he hung on the pit floor's east lip (67.2, 54.4, 86.8) and pulled up to 66.8, 56.4, 86.8, no warp. He broke both pit floor pots there",
+    "playtest 2026-11-30 (Shadow round 9, a slot): without the Lens, from Move Floor 2 (set up by a warp onto it) Link hung on the pit floor's lip and pulled up to 66.6, 56.4, 88.8 in 2 tries of 12; with the Lens on, 0 of 4. The moving floors are seen without it, so the Lens leaves the rule",
+]

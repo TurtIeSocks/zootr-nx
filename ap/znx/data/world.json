@@ -47196,6 +47196,16 @@
           "Hover Boots"
         ]
       },
+      "to": "place-cd44d121-adult"
+    },
+    {
+      "from": "place-ff02fe0c-adult",
+      "rule": {
+        "count": 1,
+        "items": [
+          "Hover Boots"
+        ]
+      },
       "to": "place-cd44d321-adult"
     },
     {
