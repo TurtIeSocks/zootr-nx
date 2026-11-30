@@ -96,8 +96,12 @@ const fn skips(b: &Build) -> [(u32, u32); 3] {
 /// middle. The catch's size read, which hands over the landed fish, goes
 /// to `fish_size`, so fishsanity knows which fish it was. The pouch add's
 /// first picks for an empty ZR go to `zr_first`, so it takes an item
-/// Link's age can use. The gear sites are [`gear::sites`].
-const fn calls(b: &Build) -> [(u32, u32); 10] {
+/// Link's age can use. The two can-lift checks' reads of the target's
+/// grade go to `lift_target`, so a bag bomb lifts without the Power
+/// Bracelet. The equip request's read of whether Link has the Goron
+/// Bracelet goes to `bracelet_worn`, so a child keeps the Power Bracelet on
+/// his wrist. The gear sites are [`gear::sites`].
+const fn calls(b: &Build) -> [(u32, u32); 13] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
@@ -109,6 +113,9 @@ const fn calls(b: &Build) -> [(u32, u32); 10] {
         (b.calls.fish_size, entry::FISH_SIZE),
         (b.calls.zr_first1, entry::ZR_FIRST),
         (b.calls.zr_first2, entry::ZR_FIRST),
+        (b.calls.lift_target1, entry::LIFT_TARGET),
+        (b.calls.lift_target2, entry::LIFT_TARGET),
+        (b.calls.bracelet_worn, entry::BRACELET_WORN),
     ]
 }
 /// The run node's call to the speed setter and the hook entry it goes to,
@@ -141,7 +148,7 @@ const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-const fn hooks(b: &Build) -> [(u32, u32); 16] {
+const fn hooks(b: &Build) -> [(u32, u32); 17] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -160,6 +167,7 @@ const fn hooks(b: &Build) -> [(u32, u32); 16] {
         (e.resident_create, entry::RESIDENT_MADE),
         (e.ocarina_input, entry::OCARINA_INPUT),
         (e.select_drops, entry::SELECT_DROPS),
+        (e.lift_grade, entry::LIFT_GRADE),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
@@ -626,8 +634,9 @@ mod tests {
     #[test]
     fn page_relative_addresses_land_in_the_hook() {
         for h in Hook::all() {
-            let hook =
-                pieces(h).map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64);
+            let hook: Vec<_> = (pieces(h).into_iter())
+                .map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64)
+                .collect();
             for (base, bytes, code) in pieces(h) {
                 page_relative_addresses_land_in(&hook, base, bytes, code);
             }
@@ -754,15 +763,15 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x46bd_1384_afa2_866e),
-            ("far", 0x2505_d606_207d_2a04),
-            ("far2", 0x4e10_216e_8c7a_130f),
-            ("code", 0x7d49_bb92_a9d0_8781),
-            ("sites", 0x6ffa_e151_2cd4_4d66),
-            ("patches", 0xa57a_75ed_02b6_b457),
-            ("pchtxt", 0xa02a_2380_fc17_a928),
-            ("ips", 0x2e4e_0026_a342_b85a),
-            ("cheat", 0xe073_b602_e025_e717),
+            ("hook", 0x4ee9_ec9a_6d1b_9a7a),
+            ("far", 0x8cfb_083f_db27_5097),
+            ("far2", 0x03bd_626b_0354_96e4),
+            ("code", 0x97ec_198d_e50c_0f2c),
+            ("sites", 0x6f78_efa4_ef8c_e488),
+            ("patches", 0x5680_367a_61b3_82c3),
+            ("pchtxt", 0x0d0a_092b_9a23_66b6),
+            ("ips", 0x20a6_c936_21a1_fdf6),
+            ("cheat", 0x30a3_a796_2dff_c8dc),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -773,15 +782,15 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0x4808_1a5a_503c_97b1),
-            ("far", 0xdc52_334e_5cc9_cc30),
-            ("far2", 0x166e_50c9_a936_f707),
-            ("code", 0x2d0b_265b_a5d9_33a4),
-            ("sites", 0x891e_3ff1_351e_81f6),
-            ("patches", 0x78a6_e076_158d_df6e),
-            ("pchtxt", 0x326e_58b0_ae43_1803),
-            ("ips", 0x93fc_06c5_0cfc_27a3),
-            ("cheat", 0x9dd8_2b44_753c_a42f),
+            ("hook", 0x4b24_28a0_5ec0_c03d),
+            ("far", 0x7e37_f166_d474_3825),
+            ("far2", 0x939a_86a6_0143_5e71),
+            ("code", 0x1a80_dc70_8a5c_f53a),
+            ("sites", 0x6486_8bc9_c2cb_f0f0),
+            ("patches", 0x2f77_62a0_d285_5f2d),
+            ("pchtxt", 0x899e_357a_1878_b5e4),
+            ("ips", 0x53cc_8b59_bc34_50f0),
+            ("cheat", 0x8aa8_fb08_72d3_d11e),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -838,6 +847,9 @@ mod tests {
             f.fish_size,
             f.zr_set,
             f.zr_set,
+            f.lift_target,
+            f.lift_target,
+            f.member_bool,
             f.run_setter,
         ];
         for ((at, _), to) in calls(b).into_iter().chain([run_call(b)]).zip(callees) {

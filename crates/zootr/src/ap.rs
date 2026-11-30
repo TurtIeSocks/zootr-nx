@@ -99,6 +99,7 @@ pub const OPTIONS: &[&str] = &[
     "shuffle-nut-bag",
     "shuffle-stick-bag",
     "shuffle-kokiri-wallet",
+    "shuffle-lift",
     "magic-with-first-item",
     "logic",
     "starting-age",
@@ -264,6 +265,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-nut-bag",
         "shuffle-stick-bag",
         "shuffle-kokiri-wallet",
+        "shuffle-lift",
         "magic-with-first-item",
     ],
 ];

@@ -349,6 +349,12 @@ fn pool_defs() -> Vec<SettingDef> {
             "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
         toggle(
+            SHUFFLE_LIFT,
+            place::ITEM_POOL,
+            "Shuffle lifting (Power Bracelet)",
+            "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
+        ),
+        toggle(
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",

@@ -5,11 +5,11 @@ name = "Water Trial Block Room"
 [[flag]]
 hash = 0x79c94a4f
 name = "Inside Ganon Castle Dungeon Room06 Hmmer Switch"
-needs = "blue-fire and hammer"
-why = "the hammer switch is frozen in red ice: melt it, then the hammer"
+needs = "push and blue-fire and hammer"
+why = "the hammer switch is frozen in red ice past the room's block: push it, melt the ice, then the hammer"
 evidence = [
     "game data: Hammer Switch A 01 12580589054915362592 at 78.8, 102.8, -38.4 inside Red Ice A 04 5592929323455584189 (79.0, 102.1, -38.6)",
-    "Ship: the rusted switch on BlueFire and the Megaton Hammer; Archipelago: Water Trial Ending on Blue Fire and Hammer",
+    "Ship: the switch's ledge on adult and the Power Bracelet, the rusted switch on BlueFire and the Megaton Hammer; Archipelago: Water Trial Ending on Blue Fire and Hammer",
 ]
 
 [[check]]

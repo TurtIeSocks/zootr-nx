@@ -36,6 +36,9 @@ pub const ONE_TAP_SONGS: u32 = 128;
 /// The seed shuffles these bags, so a Baba's ammo needs its bag first.
 pub const SHUFFLED_NUT_BAG: u32 = 256;
 pub const SHUFFLED_STICK_BAG: u32 = 512;
+/// The seed shuffles lifting: Link lifts nothing until he owns a level
+/// of the strength line, the Power Bracelet first.
+pub const SHUFFLED_LIFT: u32 = 1024;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

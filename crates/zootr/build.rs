@@ -1,6 +1,6 @@
 //! Builds `zootr-hook` for the game's CPU and keeps only its code, which a
 //! seed's cheat file writes into `main`: the cave's, `hook.bin`, and the
-//! far code, `far.bin`. The code has to run where it lands, so the build
+//! far code's two rooms, `far.bin` and `far2.bin`. The code has to run where it lands, so the build
 //! fails on anything that would need relocating. It builds once for each
 //! build of the game, each against its own offsets, into a folder of its
 //! own.

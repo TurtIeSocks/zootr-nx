@@ -36,10 +36,15 @@ pub(super) const UNLINKED: i16 = -1;
 // Plug kinds.
 pub(super) const GENERIC: usize = 0;
 const CHILD: usize = 2;
+/// Where an int selector's child plug keeps the value it matches.
+const CASE: usize = 0x0c;
 const STRINGS: usize = 4;
+/// The plug kind an int selector's linked input hangs on.
+const INT_SELECTOR_INPUT: usize = 5;
 
 // Node kinds.
 const USER: u16 = 0;
+const INT_SELECTOR: u16 = 1;
 const SEQUENCE: u16 = 2;
 const SIMULTANEOUS: u16 = 3;
 const STRING_SELECTOR: u16 = 5;
@@ -239,6 +244,15 @@ impl File {
                     shared: false,
                 }
             }
+            // An int selector's input, as the game's files hang it.
+            ParamType::Int if r == INT_SELECTOR => Plug {
+                holder: reader,
+                kind: INT_SELECTOR_INPUT,
+                name: input,
+                target: source,
+                len: 16,
+                shared: false,
+            },
             ParamType::Int | ParamType::Vec3 => bail!("{ty:?} links follow no one rule"),
         })
     }
@@ -273,6 +287,31 @@ impl File {
             0,
             to as u32,
         );
+        Ok(())
+    }
+
+    /// Points `parent`'s child plug `index` at `child`. An int selector's
+    /// plug matches `case` when given (its last plug is the default).
+    pub fn point_case(
+        &mut self,
+        parent: usize,
+        index: usize,
+        child: usize,
+        case: Option<i32>,
+    ) -> Result<()> {
+        self.node(child)?;
+        self.node(parent)?;
+        let plugs = &mut self.nodes[parent].plugs[CHILD];
+        let plug =
+            (plugs.get_mut(index)).with_context(|| format!("#{parent} has no plug {index}"))?;
+        set_word(plug, 0, child as u32);
+        if let Some(case) = case {
+            ensure!(
+                plug.len() >= CASE + 4,
+                "#{parent}'s plug {index} holds no case"
+            );
+            set_word(plug, CASE, case as u32);
+        }
         Ok(())
     }
 

@@ -347,13 +347,13 @@ era = "child"
 item = "item:deku-shield-chest"
 needs = "always"
 
-# Anju's cuccos.
+# Anju's cuccos, carried back to her pen.
 [[source]]
 name = "Bottle"
 place = "kakariko-village-child"
 era = "child"
 item = "item:bottle"
-needs = "always"
+needs = "lift"
 
 # At the bottom of Lake Hylia.
 [[source]]

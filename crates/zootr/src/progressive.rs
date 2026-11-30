@@ -22,6 +22,7 @@ use crate::settings::{Bombchus, NewGame};
 pub const LINES: [&[(&Name, &Name)]; 12] = [
     &[same(item::HOOKSHOT), same(item::LONGSHOT)],
     &[
+        same(crate::power_bracelet::BRACELET),
         (item::GAUNTLET_GORON, actor::ARMOR_CHILD_GAUNTLET_GORON),
         (item::GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_SILVER),
         (item::GAUNTLET_GOLD, actor::ARMOR_ADULT_GAUNTLET_GOLD),
@@ -84,7 +85,8 @@ pub fn worn(level: &str) -> Option<&'static Name> {
 
 /// The levels a seed's lines hold: [`LINES`] less the small nut or stick
 /// bag the first nut or stick brings, less the Kokiri Wallet a new game
-/// holds, less the Bombchu Bags in a seed
+/// holds, less the Power Bracelet where Link lifts from the start, less
+/// the Bombchu Bags in a seed
 /// without them, and less the Magic Meter where magic comes with the first
 /// magic item and progressive items are off. With `progressive` on, a
 /// holder of any level gives the next one Link doesn't have.
@@ -93,6 +95,7 @@ pub struct Lines {
     pub nut_bag: bool,
     pub stick_bag: bool,
     pub kokiri_wallet: bool,
+    pub power_bracelet: bool,
     /// What caps Bombchus: Bombchu Bags make a line of their own, and
     /// whatever caps them holds Bombchus back ([`crate::bombchus::fires`]).
     pub bombchus: Bombchus,
@@ -117,6 +120,7 @@ impl Lines {
             nut_bag: new_game.shuffle_nut_bag,
             stick_bag: new_game.shuffle_stick_bag,
             kokiri_wallet: new_game.shuffle_kokiri_wallet,
+            power_bracelet: new_game.shuffle_lift,
             bombchus: new_game.bombchus,
             magic_meter: !new_game.magic_with_first_item || new_game.progressive,
             progressive: new_game.progressive,
@@ -130,6 +134,7 @@ impl Lines {
             nut_bag: true,
             stick_bag: true,
             kokiri_wallet: true,
+            power_bracelet: true,
             bombchus: Bombchus::Bag,
             magic_meter: true,
             progressive,
@@ -150,9 +155,11 @@ impl Lines {
         LINES.into_iter().filter_map(move |l| self.trim(l))
     }
 
-    /// Whether a new game holds `actor`: the Kokiri Wallet, unshuffled.
+    /// Whether a new game holds `actor`: the Kokiri Wallet or the Power
+    /// Bracelet (lifting), unshuffled.
     pub fn held_from_start(self, actor: &str) -> bool {
-        actor == crate::starter_bags::WALLET.get() && !self.kokiri_wallet
+        (actor == crate::starter_bags::WALLET.get() && !self.kokiri_wallet)
+            || (actor == crate::power_bracelet::BRACELET.get() && !self.power_bracelet)
     }
 
     /// `line` as this seed has it, or none.
@@ -161,6 +168,7 @@ impl Lines {
         let unshuffled = (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
             || (first == crate::starter_bags::WALLET && !self.kokiri_wallet)
+            || (first == crate::power_bracelet::BRACELET && !self.power_bracelet)
             || (first == meter::METER && !self.magic_meter);
         let gone = first == bombchu_bags::SMALL && self.bombchus != Bombchus::Bag;
         (!gone).then_some(&line[usize::from(unshuffled)..])
@@ -227,7 +235,7 @@ pub fn levels(actor: &str) -> Vec<&'static str> {
 /// where its first level's name would mislead: the Bracelet's line holds
 /// both gauntlets.
 pub fn label(actor: &str) -> Option<&'static str> {
-    (first(actor) == item::GAUNTLET_GORON.get()).then_some("Strength")
+    (first(actor) == crate::power_bracelet::BRACELET.get()).then_some("Strength")
 }
 
 /// Whether `actor` is a level of some line.
@@ -293,6 +301,7 @@ mod tests {
     fn every_strength_level_is_strength_and_no_other_line_is() {
         needs_names!();
         for strength in [
+            crate::power_bracelet::BRACELET,
             item::GAUNTLET_GORON,
             item::GAUNTLET_SILVER,
             item::GAUNTLET_GOLD,

@@ -14,8 +14,8 @@ to = "graveyard"
 needs = "always"
 
 # Under a grave Link pulls, at either age. The maintainer checked it on
-# vanilla (2026-11-18): nothing else is needed.
+# vanilla (2026-11-18): nothing else is needed but the pull.
 [[check]]
 hash = 9622128545943056087
 name = "South Piece of Heart (big)"
-needs = "always"
+needs = "push"
