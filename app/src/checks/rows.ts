@@ -110,12 +110,14 @@ export function restand(rows: Row[], statuses: StatusOf[]) {
 }
 
 /** `rows` with the check an event names ticked or unticked. A checked row
- * drops its hint, and one the room checked says so. */
-export const flip = (rows: Row[], { hash, checked, room }: ChecksEvent) =>
+ * drops its hint, and says who checked it when the game didn't. */
+export const flip = (rows: Row[], { hash, checked, by, ticked }: ChecksEvent) =>
   update(rows, hash, {
     checked,
+    by,
+    // A spot the game takes over keeps the time it ticked.
+    ...((ticked !== null || !checked) && { ticked }),
     ...(checked && { hint: null }),
-    ...(room && { room }),
   });
 
 /** `rows` with the room's hints, the whole list: each row not done takes

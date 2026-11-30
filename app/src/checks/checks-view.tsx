@@ -131,8 +131,8 @@ interface RowProps {
   row: Row;
 }
 
-/** Skip, note, rename or clear a check's mark, through the row's request.
- * Note and Rename open the text dialog. */
+/** Skip, get by hand, note, rename or clear a check's mark, through the
+ * row's request. Note and Rename open the text dialog. */
 function MarkMenu({ row }: RowProps) {
   const marking = useRequest();
   const edit = (e: Edit) => openCheckText(row.spot.hash, e);
@@ -153,6 +153,9 @@ function MarkMenu({ row }: RowProps) {
         <DropdownMenuItem onSelect={() => setMark({ kind: "Skipped" })}>
           Skip
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setMark({ kind: "Got" })}>
+          Got it
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => edit("Note")}>Note…</DropdownMenuItem>
         {row.flag !== null && (
           <DropdownMenuItem onSelect={() => edit("Name")}>
@@ -166,6 +169,30 @@ function MarkMenu({ row }: RowProps) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** The row's status icon. While the game hasn't ticked the check, a
+ * button that marks it got by hand, or clears that, through the row's
+ * request. */
+function GotToggle({ row }: RowProps) {
+  const marking = useRequest();
+  if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
+  const got = row.mark?.kind === "Got";
+  return (
+    <Tip tip={got ? "Clear got by hand" : "Got it"}>
+      <button
+        type="button"
+        className="flex cursor-pointer rounded-full"
+        aria-label={`Got ${nameOf(row)}`}
+        aria-pressed={got}
+        onClick={() =>
+          marking.run(() => mark(row.spot.hash, got ? null : { kind: "Got" }))
+        }
+      >
+        <StatusIcon row={row} />
+      </button>
+    </Tip>
   );
 }
 
@@ -201,7 +228,7 @@ function CheckRow({ row }: RowProps) {
         )}
       >
         <td className={cn(cellClass, "w-10 pr-0")}>
-          <StatusIcon row={row} />
+          <GotToggle row={row} />
         </td>
         <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
           <td
@@ -221,7 +248,7 @@ function CheckRow({ row }: RowProps) {
               >
                 {nameOf(row)}
               </button>
-              <AgeBadge age={row.age} />
+              <AgeBadge age={row.age} first={row.first} />
               <RoomBadges row={row} />
             </span>
             <HintLine row={row} />
@@ -235,11 +262,10 @@ function CheckRow({ row }: RowProps) {
           )}
         </td>
         <td className={cn(cellClass, "text-ink-muted")}>
-          {row.mark?.kind === "Skipped" ? (
+          {row.mark?.kind === "Skipped" && (
             <Badge shape="square">Skipped</Badge>
-          ) : (
-            row.mark?.text
           )}
+          {row.mark?.kind === "Note" && row.mark.text}
           {row.spot.given && !row.mark && (
             <Badge shape="square">Given at Start</Badge>
           )}

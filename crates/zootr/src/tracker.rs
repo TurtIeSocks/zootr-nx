@@ -70,6 +70,10 @@ pub struct Tracker {
     /// Spots an Archipelago room marked checked, which no flag in the game
     /// shows (another player's `!collect`, our `!release`).
     room: BTreeSet<u64>,
+    /// Spots the player marked got by hand ([`Mark::Got`]).
+    hand: BTreeSet<u64>,
+    /// Spots a flag in the game has checked.
+    game: BTreeSet<u64>,
     /// The room's hints at our spots.
     hints: HashMap<u64, RoomHint>,
 }
@@ -82,6 +86,8 @@ pub struct Flips {
     pub unchecked: Vec<u64>,
     /// Whether a door was revealed, or hidden again.
     pub doors: bool,
+    /// Already checked by the room or by hand, now by the game too.
+    pub claimed: Vec<u64>,
 }
 
 /// One shuffled door on the Checks tab.
@@ -98,6 +104,16 @@ pub struct DoorRow {
     pub found: Option<String>,
     /// The player's guess, by id, until the door is revealed.
     pub pick: Option<String>,
+}
+
+/// Who checked a spot the game hasn't.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum By {
+    /// An Archipelago room.
+    Room,
+    /// The player, marking it got.
+    Hand,
 }
 
 /// One row of the Checks tab.
@@ -118,8 +134,12 @@ pub struct Row {
     pub status: CheckStatus,
     /// The one age that can get it, when only one can.
     pub age: Option<Age>,
-    /// Checked by an Archipelago room, not in Link's game.
-    pub room: bool,
+    /// The other age, when Link must do something as that age first.
+    pub first: Option<Age>,
+    /// Who checked it, when Link's game hasn't.
+    pub by: Option<By>,
+    /// When the app first saw it checked, in Unix seconds.
+    pub ticked: Option<u32>,
     /// The room's hint at it, until it's checked.
     pub hint: Option<RoomHint>,
 }
@@ -225,12 +245,18 @@ impl Tracker {
     }
 
     fn flips(&mut self) -> Flips {
-        let mut now: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
+        let game: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
             .chain(self.taken.iter().copied())
             .filter(|(_, f)| self.on.contains(f))
             .map(|(s, _)| s)
             .collect();
+        let claimed = (game.difference(&self.game))
+            .filter(|s| self.checked.contains(s))
+            .copied()
+            .collect();
+        let mut now = game.clone();
         now.extend(&self.room);
+        now.extend(&self.hand);
         let revealed: BTreeSet<String> = (self.doors.iter())
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(d, _)| d.clone())
@@ -239,7 +265,9 @@ impl Tracker {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
             doors: revealed != self.revealed,
+            claimed,
         };
+        self.game = game;
         self.checked = now;
         self.revealed = revealed;
         flips
@@ -292,7 +320,9 @@ impl Tracker {
                     None => CheckStatus::Unknown,
                 },
                 age: standing.and_then(|s| s.age(spot.hash)),
-                room: self.room.contains(&spot.hash) && !self.in_game(spot.hash),
+                first: standing.and_then(|s| s.first(spot.hash)),
+                by: self.by(spot.hash),
+                ticked: entry.ticks.get(&spot.hash).copied(),
                 hint: (!checked)
                     .then(|| self.hints.get(&spot.hash).cloned())
                     .flatten(),
@@ -312,6 +342,31 @@ impl Tracker {
         self.flips()
     }
 
+    /// Takes spots got by hand, or drops them when not `got`.
+    pub fn hand(&mut self, spots: impl IntoIterator<Item = u64>, got: bool) -> Flips {
+        for spot in spots {
+            if got {
+                self.hand.insert(spot);
+            } else {
+                self.hand.remove(&spot);
+            }
+        }
+        self.flips()
+    }
+
+    /// Who checked `spot` when the game hasn't: the room before the player.
+    fn by(&self, spot: u64) -> Option<By> {
+        if self.in_game(spot) {
+            None
+        } else if self.room.contains(&spot) {
+            Some(By::Room)
+        } else if self.hand.contains(&spot) {
+            Some(By::Hand)
+        } else {
+            None
+        }
+    }
+
     /// Takes the room's hints, the whole list.
     pub fn hints(&mut self, hints: impl IntoIterator<Item = RoomHint>) {
         self.hints = hints.into_iter().map(|h| (h.hash, h)).collect();
@@ -319,9 +374,7 @@ impl Tracker {
 
     /// Whether a flag in the game has `spot` checked.
     fn in_game(&self, spot: u64) -> bool {
-        let on = |f: &Flag| self.on.contains(f);
-        self.flags.get(&spot).is_some_and(on)
-            || (self.taken.iter()).any(|(s, f)| *s == spot && on(f))
+        self.game.contains(&spot)
     }
 }
 
@@ -562,16 +615,41 @@ mod tests {
         let (history, report) = one_entry(vec![spot(MIDO[2].0), spot(1), spot(9)]);
         let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
         let got: Vec<_> = (rows.iter())
-            .map(|r| (r.checked, r.room, r.hint.as_ref().map(|h| h.item.as_str())))
+            .map(|r| (r.checked, r.by, r.hint.as_ref().map(|h| h.item.as_str())))
             .collect();
         assert_eq!(
             got,
             [
-                (true, false, None),
-                (true, true, None),
-                (false, false, Some("Bow"))
+                (true, None, None),
+                (true, Some(By::Room), None),
+                (false, None, Some("Bow"))
             ]
         );
+    }
+
+    #[test]
+    fn a_got_check_counts_once_and_says_so_until_the_game_has_it() {
+        let mut t = mido();
+        assert_eq!(t.hand([MIDO[2].0], true).checked, [MIDO[2].0]);
+        assert!(t.hand([MIDO[2].0], true).checked.is_empty());
+        // A save without it keeps it got.
+        assert!(t.load(|_| false).unchecked.is_empty());
+        let (mut history, report) = one_entry(vec![spot(MIDO[2].0)]);
+        history.tick(1, &[MIDO[2].0], &[], 100).unwrap();
+        let row = |t: &Tracker| {
+            let r = &t.rows(history.get(1).unwrap(), &report, None, |_| None)[0];
+            (r.by, r.ticked)
+        };
+        assert_eq!(row(&t), (Some(By::Hand), Some(100)));
+        let flips = t.change(&bool_(MIDO[2].1, "false -> true"));
+        assert!(flips.checked.is_empty());
+        // The page hears the game took it over, so its tag goes.
+        assert_eq!(flips.claimed, [MIDO[2].0]);
+        assert_eq!(row(&t), (None, Some(100)));
+        // Dropped while the game has it, it stays checked; then it goes.
+        assert!(t.hand([MIDO[2].0], false).unchecked.is_empty());
+        let flips = t.change(&bool_(MIDO[2].1, "true -> false"));
+        assert_eq!(flips.unchecked, [MIDO[2].0]);
     }
 
     #[test]

@@ -1,3 +1,5 @@
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -8,11 +10,14 @@ import {
   type Spot,
   type Term,
 } from "@/bindings";
+import { bugUrl } from "@/checks/report";
 import { nameOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
 import { Terms } from "@/checks/terms";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
+import { tickedAt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Needs } from "@/play/spoiler/needs";
 import {
   itemOf,
@@ -109,6 +114,32 @@ function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
     .flatMap((p, i) => (i === 0 ? [p] : [{ text: " · " }, p]));
 }
 
+/** Props for {@link ReportBug}. */
+interface ReportBugProps {
+  row: Row;
+  details: Details | null;
+}
+
+/** Opens a new issue about the check in the browser, filled in from the
+ * detail. */
+function ReportBug({ row, details }: ReportBugProps) {
+  const report = async () => {
+    const version = await getVersion().catch(() => "unknown");
+    await openUrl(bugUrl(row, details, version));
+  };
+  return (
+    <p className="mt-2 text-xs">
+      <button
+        type="button"
+        className={cn(link, "font-normal text-ink-muted")}
+        onClick={() => void report()}
+      >
+        Report a bug
+      </button>
+    </p>
+  );
+}
+
 /** The picked check at the tab's foot, as {@link CheckInfo} tells it. */
 export function CheckDetail() {
   const row = useChecks((s) => s.rows.find((r) => r.spot.hash === s.picked));
@@ -164,7 +195,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
     <>
       <div className="flex items-center gap-2 font-medium">
         <span>{nameOf(row)}</span>
-        <AgeBadge age={row.age} />
+        <AgeBadge age={row.age} first={row.first} />
         <RoomBadges row={row} />
         {label && <span className="text-ink-muted text-xs">{label}</span>}
         {onClose && (
@@ -183,10 +214,18 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
       </div>
       <HintLine row={row} className="mt-1" />
       {row.checked ? (
-        <p className="mt-1 text-ink-muted">
-          <span className="text-ink-faint">Received: </span>
-          <span className="font-medium text-ink">{itemOf(spot)}</span>
-        </p>
+        <>
+          <p className="mt-1 text-ink-muted">
+            <span className="text-ink-faint">Received: </span>
+            <span className="font-medium text-ink">{itemOf(spot)}</span>
+          </p>
+          {row.ticked != null && (
+            <p className="mt-1 text-ink-muted">
+              <span className="text-ink-faint">Ticked </span>
+              {tickedAt(row.ticked)}
+            </p>
+          )}
+        </>
       ) : (
         <>
           {details && details.needs.length > 0 ? (
@@ -216,6 +255,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
           )}
         </>
       )}
+      <ReportBug row={row} details={details} />
     </>
   );
 }

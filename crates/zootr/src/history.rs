@@ -1,9 +1,11 @@
 //! Every seed the app generated, kept in the `history` folder beside the
 //! config ([`store`]).
 
+mod marks;
 mod store;
 mod view;
 
+pub use marks::Mark;
 pub use view::{Summary, View, view};
 
 use std::collections::BTreeMap;
@@ -112,6 +114,10 @@ pub struct Entry {
     /// the report's entrances name them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub picks: BTreeMap<String, String>,
+    /// When the app first saw each spot checked while running, in Unix
+    /// seconds. Spots checked before tracking have none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ticks: BTreeMap<u64, u32>,
     /// The player keeps it: trimming and Clear pass it by.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub starred: bool,
@@ -125,15 +131,6 @@ impl Entry {
             name => format!("#{} \"{name}\"", self.id),
         }
     }
-}
-
-/// A check the player set aside, or a note on it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "kind")]
-pub enum Mark {
-    Skipped,
-    Note { text: String },
 }
 
 /// What a seed is for, in the player's words. Both may be blank.
@@ -309,6 +306,7 @@ impl History {
             brief: Brief::from(&report),
             marks: BTreeMap::new(),
             picks: BTreeMap::new(),
+            ticks: BTreeMap::new(),
             starred: false,
         });
         self.unsaved.insert(id, report);
@@ -357,33 +355,6 @@ impl History {
         }
         crate::generate::kind::fill(romfs, &mut report.spots)?;
         self.unsaved.insert(id, report);
-        Ok(())
-    }
-
-    /// Mark a spot, or clear its mark with `None`.
-    pub fn mark(&mut self, id: u32, spot: u64, mark: Option<Mark>) -> Result<()> {
-        let entry = self.get_mut(id)?;
-        match mark {
-            Some(m) => entry.marks.insert(spot, m),
-            None => entry.marks.remove(&spot),
-        };
-        Ok(())
-    }
-
-    /// Guess the dungeon behind a seed's shuffled door, or clear the guess
-    /// with `None`. Both are ids from the seed's entrances.
-    pub fn pick(&mut self, id: u32, door: &str, dungeon: Option<&str>) -> Result<()> {
-        let entrances = self.report(id)?.entrances;
-        let known = |i: &str| entrances.iter().any(|d| d.id == i);
-        ensure!(known(door), "{door} isn't a shuffled door of seed {id}");
-        if let Some(d) = dungeon {
-            ensure!(known(d), "{d} isn't a shuffled dungeon of seed {id}");
-        }
-        let entry = self.get_mut(id)?;
-        match dungeon {
-            Some(d) => entry.picks.insert(door.into(), d.into()),
-            None => entry.picks.remove(door),
-        };
         Ok(())
     }
 
@@ -688,55 +659,6 @@ pub(crate) mod tests {
         assert_eq!(back.report(2).unwrap().seed, 6);
         assert!(back.report(1).is_err(), "gone with its entry");
         assert!(History::default().save().is_err(), "only in memory");
-    }
-
-    #[test]
-    fn marks_are_kept_per_spot_and_cleared() {
-        let mut history = History::default();
-        history.add(
-            Settings::new(),
-            Extras::default(),
-            Label::default(),
-            report(7),
-        );
-        let json = serde_json::to_value(&history).unwrap();
-        assert!(json["entries"][0].get("marks").is_none());
-        let note = Mark::Note {
-            text: "later".into(),
-        };
-        history.mark(1, 1, Some(note.clone())).unwrap();
-        history.mark(1, 2, Some(Mark::Skipped)).unwrap();
-        history.mark(1, 2, None).unwrap();
-        assert!(history.mark(2, 1, None).is_err());
-        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
-        assert_eq!(back.entries[0].marks, BTreeMap::from([(1, note)]));
-    }
-
-    #[test]
-    fn a_pick_names_a_shuffled_door_and_dungeon_and_clears() {
-        let mut history = History::default();
-        let door = crate::generate::Door {
-            id: "deku-tree".into(),
-            area: "FakeArea".into(),
-            vanilla: "Deku Tree".into(),
-            dungeon: "deku-tree".into(),
-            dungeon_name: "Deku Tree".into(),
-        };
-        let report = Report {
-            entrances: vec![door],
-            ..report(7)
-        };
-        history.add(Settings::new(), Extras::default(), Label::default(), report);
-        let json = serde_json::to_value(&history).unwrap();
-        assert!(json["entries"][0].get("picks").is_none());
-        assert!(history.pick(1, "fire-temple", Some("deku-tree")).is_err());
-        assert!(history.pick(1, "deku-tree", Some("fire-temple")).is_err());
-        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
-        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
-        let picked = BTreeMap::from([("deku-tree".to_string(), "deku-tree".to_string())]);
-        assert_eq!(back.entries[0].picks, picked);
-        history.pick(1, "deku-tree", None).unwrap();
-        assert!(history.get(1).unwrap().picks.is_empty());
     }
 
     #[test]

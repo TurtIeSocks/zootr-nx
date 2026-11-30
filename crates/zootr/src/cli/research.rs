@@ -288,7 +288,7 @@ pub(super) fn logic_sample(
                 line.insert(era.to_string(), serde_json::json!([]));
                 continue;
             };
-            let play = world.play_in(from, &inside, &have, &HashMap::new());
+            let play = world.play_in(from, &inside, &|_| true, &have, &HashMap::new());
             let mut got: Vec<u64> = (play.reached.into_iter())
                 .filter(|h| rooms.contains_key(h))
                 .collect();

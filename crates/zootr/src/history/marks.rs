@@ -1,0 +1,151 @@
+//! What the player keeps on a seed's checks: marks, door guesses, and when
+//! each check ticked.
+
+use anyhow::{Result, ensure};
+use serde::{Deserialize, Serialize};
+
+use super::History;
+
+/// A check the player set aside, got by hand, or a note on it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind")]
+pub enum Mark {
+    Skipped,
+    Note {
+        text: String,
+    },
+    /// Got by hand: checked, for logic too, though no flag in the game
+    /// shows it.
+    Got,
+}
+
+impl History {
+    /// Mark a spot, or clear its mark with `None`.
+    pub fn mark(&mut self, id: u32, spot: u64, mark: Option<Mark>) -> Result<()> {
+        let entry = self.get_mut(id)?;
+        match mark {
+            Some(m) => entry.marks.insert(spot, m),
+            None => entry.marks.remove(&spot),
+        };
+        Ok(())
+    }
+
+    /// Guess the dungeon behind a seed's shuffled door, or clear the guess
+    /// with `None`. Both are ids from the seed's entrances.
+    pub fn pick(&mut self, id: u32, door: &str, dungeon: Option<&str>) -> Result<()> {
+        let entrances = self.report(id)?.entrances;
+        let known = |i: &str| entrances.iter().any(|d| d.id == i);
+        ensure!(known(door), "{door} isn't a shuffled door of seed {id}");
+        if let Some(d) = dungeon {
+            ensure!(known(d), "{d} isn't a shuffled dungeon of seed {id}");
+        }
+        let entry = self.get_mut(id)?;
+        match dungeon {
+            Some(d) => entry.picks.insert(door.into(), d.into()),
+            None => entry.picks.remove(door),
+        };
+        Ok(())
+    }
+
+    /// Times the spots `checked` ticked `at`, in Unix seconds, and drops
+    /// the times of those `unchecked`.
+    pub fn tick(&mut self, id: u32, checked: &[u64], unchecked: &[u64], at: u32) -> Result<()> {
+        let ticks = &mut self.get_mut(id)?.ticks;
+        ticks.extend(checked.iter().map(|&s| (s, at)));
+        for s in unchecked {
+            ticks.remove(s);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::generate::{Extras, Report};
+    use crate::history::Label;
+    use crate::history::tests::report;
+    use crate::settings::Settings;
+
+    #[test]
+    fn marks_are_kept_per_spot_and_cleared() {
+        let mut history = History::default();
+        history.add(
+            Settings::new(),
+            Extras::default(),
+            Label::default(),
+            report(7),
+        );
+        let json = serde_json::to_value(&history).unwrap();
+        assert!(json["entries"][0].get("marks").is_none());
+        let note = Mark::Note {
+            text: "later".into(),
+        };
+        history.mark(1, 1, Some(note.clone())).unwrap();
+        history.mark(1, 2, Some(Mark::Skipped)).unwrap();
+        history.mark(1, 2, None).unwrap();
+        assert!(history.mark(2, 1, None).is_err());
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        assert_eq!(back.entries[0].marks, BTreeMap::from([(1, note)]));
+    }
+
+    #[test]
+    fn got_round_trips_and_replaces_a_note() {
+        let mut history = History::default();
+        let none = (Settings::new(), Extras::default(), Label::default());
+        history.add(none.0, none.1, none.2, report(7));
+        let note = Mark::Note {
+            text: "later".into(),
+        };
+        history.mark(1, 1, Some(note)).unwrap();
+        history.mark(1, 1, Some(Mark::Got)).unwrap();
+        let json = serde_json::to_value(&history).unwrap();
+        assert_eq!(json["entries"][0]["marks"]["1"]["kind"], "Got");
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        assert_eq!(back.entries[0].marks, BTreeMap::from([(1, Mark::Got)]));
+    }
+
+    #[test]
+    fn ticks_are_kept_per_spot_and_dropped_on_uncheck() {
+        let mut history = History::default();
+        let none = (Settings::new(), Extras::default(), Label::default());
+        history.add(none.0, none.1, none.2, report(7));
+        let json = serde_json::to_value(&history).unwrap();
+        assert!(json["entries"][0].get("ticks").is_none());
+        history.tick(1, &[1, 2], &[], 100).unwrap();
+        history.tick(1, &[3], &[2], 200).unwrap();
+        assert!(history.tick(2, &[1], &[], 1).is_err());
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        assert_eq!(back.entries[0].ticks, BTreeMap::from([(1, 100), (3, 200)]));
+    }
+
+    #[test]
+    fn a_pick_names_a_shuffled_door_and_dungeon_and_clears() {
+        let mut history = History::default();
+        let door = crate::generate::Door {
+            id: "deku-tree".into(),
+            area: "FakeArea".into(),
+            vanilla: "Deku Tree".into(),
+            dungeon: "deku-tree".into(),
+            dungeon_name: "Deku Tree".into(),
+        };
+        let report = Report {
+            entrances: vec![door],
+            ..report(7)
+        };
+        history.add(Settings::new(), Extras::default(), Label::default(), report);
+        let json = serde_json::to_value(&history).unwrap();
+        assert!(json["entries"][0].get("picks").is_none());
+        assert!(history.pick(1, "fire-temple", Some("deku-tree")).is_err());
+        assert!(history.pick(1, "deku-tree", Some("fire-temple")).is_err());
+        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        let picked = BTreeMap::from([("deku-tree".to_string(), "deku-tree".to_string())]);
+        assert_eq!(back.entries[0].picks, picked);
+        history.pick(1, "deku-tree", None).unwrap();
+        assert!(history.get(1).unwrap().picks.is_empty());
+    }
+}
