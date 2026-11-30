@@ -60,6 +60,7 @@ pub const V65536: Build = Build {
         place_effect: 0x36d_bfd0,
         fish_size: 0x2cb_72d0,
         zr_set: 0xa0_1f40,
+        lift_target: 0x2cb_8980,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -87,6 +88,8 @@ pub const V65536: Build = Build {
         fish_size: 0x2f4_be64,
         zr_first1: 0x113_a4c0,
         zr_first2: 0x113_c5c0,
+        lift_target1: 0x2df_d0d8,
+        lift_target2: 0x2df_bde4,
     },
     branches: Branches {
         gate: 0x178_fcbc,

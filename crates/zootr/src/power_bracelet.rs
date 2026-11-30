@@ -3,7 +3,8 @@
 //! level. It's the Goron Bracelet's pack and rows in steel grey, with no
 //! lift grade of its own: the hook lets a grade of `None` lift once Link
 //! owns it (`zootr_hook`'s `lift_grade`), so bomb flowers still want the
-//! Goron Bracelet.
+//! Goron Bracelet. A bag bomb lifts without it (`lift_target`), as Ship
+//! has it.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, murmur3, redraw, top_level};

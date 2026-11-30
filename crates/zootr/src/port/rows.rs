@@ -146,6 +146,7 @@ rows! {
         place_effect: Code,
         fish_size: Code,
         zr_set: Code,
+        lift_target: Code,
     }
     calls: Calls {
         content1: Code,
@@ -173,6 +174,8 @@ rows! {
         fish_size: Code,
         zr_first1: Code,
         zr_first2: Code,
+        lift_target1: Code,
+        lift_target2: Code,
     }
     branches: Branches {
         gate: Code,

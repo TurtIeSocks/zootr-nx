@@ -56,13 +56,16 @@ pub const FISH_SIZE: u32 = 124;
 pub const ZR_FIRST: u32 = 128;
 /// Link's lift grade getter, which a seed without a lift lowers.
 pub const LIFT_GRADE: u32 = 132;
+/// The can-lift checks' reads of the target's grade, which a bag bomb
+/// passes without the bracelet.
+pub const LIFT_TARGET: u32 = 136;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 34] = [
+    const ENTRIES: [(&str, u32); 35] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -97,6 +100,7 @@ mod tests {
         ("fish_size", FISH_SIZE),
         ("zr_first", ZR_FIRST),
         ("lift_grade_entry", LIFT_GRADE),
+        ("lift_target", LIFT_TARGET),
     ];
 
     #[test]

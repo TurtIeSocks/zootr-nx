@@ -168,6 +168,7 @@ global_asm!(
     "b fish_size",
     "b zr_first",
     "b lift_grade_entry",
+    "b lift_target",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -850,7 +851,8 @@ unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
     Some(unsafe { slice::from_raw_parts_mut(at as *mut u8, count * keys::KEY_STRIDE) })
 }
 
-/// The pickup a pouch content belongs to.
+/// A component's actor: the pickup a pouch content belongs to, the
+/// liftable a liftable component belongs to.
 const OWNER: usize = 0x18;
 /// An actor's name.
 const ACTOR_NAME: usize = 0x260;
@@ -918,6 +920,39 @@ unsafe extern "C" fn lift_grade(grade: i32, _lifter: usize) -> i32 {
     match unsafe { owned(main, table.offsets) } {
         Some(owns) if !owns(POWER_BRACELET) => -1,
         _ => grade,
+    }
+}
+
+/// A bag bomb's name: the bomb Link draws from his bag, which Ship lets
+/// him lift without the Power Bracelet.
+const BAG_BOMB: u32 = 0x5ef3_1893;
+
+/// The target grade read: a pointer to the liftable's component, its
+/// grade.
+type Grade = unsafe extern "C" fn(*const usize) -> i32;
+
+/// Called in place of the can-lift checks' read of the target's grade
+/// (both checks, each comparing it with Link's), with its argument. In a
+/// seed with [`crate::SHUFFLED_LIFT`] a bag bomb answers -1, the grade
+/// [`lift_grade`] gives Link without the bracelet, so he lifts it as Ship
+/// lets him. A bomb flower keeps its grade and still asks the Goron
+/// Bracelet. Every other target answers the game's own grade.
+///
+/// # Safety
+/// Only the game calls this, from the rewritten call sites, with
+/// `component` pointing at the target's liftable component.
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".far2")]
+unsafe extern "C" fn lift_target(component: *const usize) -> i32 {
+    unsafe {
+        let grade: Grade = func(main(), crate::OFFSETS.funcs.lift_target);
+        let grade = grade(component);
+        let shuffled = table().is_some_and(|(_, t)| t.flags & crate::SHUFFLED_LIFT != 0);
+        let bomb = at(*component, OWNER)
+            .and_then(|actor| at(actor, ACTOR_NAME))
+            .and_then(|p| name(p as *const u8))
+            .is_some_and(|n| fnv(n) == BAG_BOMB);
+        if shuffled && bomb { -1 } else { grade }
     }
 }
 
