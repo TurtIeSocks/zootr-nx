@@ -16,7 +16,7 @@ why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 
 guess = true
 
 [[link]]
-to = 13
+to = "13b"
 needs = "always"
 via = "walk"
 why = "walk, 16 edges"
