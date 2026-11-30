@@ -4,7 +4,7 @@ name = "Tektite Hall"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 25.0 to 26.8 m into water"
 
@@ -17,7 +17,7 @@ guess = true
 
 [[link]]
 to = 0
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
@@ -29,13 +29,13 @@ why = "walk, 2 edges; by longshot across the room: longshot"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
 to = 11
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
@@ -59,7 +59,7 @@ why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 to = 22
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 

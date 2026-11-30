@@ -16,13 +16,13 @@ why = "longshot to target 16717503271093479163 from 10.0 to 10.3 m, within its r
 
 [[link]]
 to = 2
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 14.3 to 14.4 m into water"
 
 [[link]]
 to = 3
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 12145817428333806707, 13937421458905101070"
 
@@ -40,7 +40,7 @@ why = "drop 1.8 m"
 
 [[link]]
 to = 6
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
@@ -89,13 +89,13 @@ why = "level gap 0.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 17
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 12541865752730803128"
 
 [[link]]
 to = 20
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 12.8 to 12.9 m into water"
 

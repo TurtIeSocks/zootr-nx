@@ -97,13 +97,15 @@ pub(super) fn link(
             .join(", ")
     };
     let blind = s.count > 0 && s.floorless == s.count;
+    // Only water breaks a fall past the safe drop: Link lands swimming.
+    let into_water = via == rooms::Via::Drop && s.most > limits().drop();
     let mut why = match via {
         rooms::Via::Walk if blind => format!(
             "walk across a gap {} the navmesh leaves out, with no collision under it to read",
             span("m")
         ),
         rooms::Via::Walk => format!("walk, {} edges", s.count),
-        rooms::Via::Drop if s.most > limits().drop() => format!("drop {} into water", span("m")),
+        rooms::Via::Drop if into_water => format!("drop {} into water", span("m")),
         rooms::Via::Drop => format!("drop {}", span("m")),
         rooms::Via::Step => format!("step up {}", span("m")),
         rooms::Via::Jump if s.fall > 0.0 => format!(
@@ -142,6 +144,12 @@ pub(super) fn link(
     let mut guess = blind || via == rooms::Via::Ride;
     let mut needs: Vec<String> = vec![];
     needs.extend(via.tool().map(str::to_owned));
+    needs.extend(
+        into_water
+            .then(|| rooms::Via::Swim.tool())
+            .flatten()
+            .map(str::to_owned),
+    );
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
@@ -326,6 +334,21 @@ mod tests {
         s.add(0.0, None, at, false);
         let (_, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
+    }
+
+    /// A drop past the safe height lands in water, so Link swims out of it.
+    #[test]
+    fn a_drop_into_water_swims() {
+        let deep = limits().drop() + 5.0;
+        let mut s = Seen::default();
+        s.add(deep, None, ([0.0; 3], [0.0, -deep, 0.0]), false);
+        let (needs, why, _) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "swim");
+        assert!(why.ends_with("into water"), "{why}");
+        let mut s = Seen::default();
+        s.add(1.0, None, ([0.0; 3], [0.0, -1.0, 0.0]), false);
+        let (needs, ..) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "always");
     }
 
     /// A shutter free by kind but locked by a flag, standing on the way

@@ -10,25 +10,25 @@ why = "walk, 2 edges"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 9.2 m into water"
 
 [[link]]
 to = 6
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 13982504798975760579"
 
 [[link]]
 to = 22
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 

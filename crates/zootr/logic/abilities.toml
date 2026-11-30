@@ -19,6 +19,10 @@ hammer = "adult and item:megaton-hammer"
 # the start; the setting word keeps that for the Archipelago export, which
 # opens it.
 lift = "item:power-bracelet or setting:shuffle-lift=off"
+# Link swims (stays in deep water) with the Bronze Scale or any scale
+# above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims
+# from the start.
+swim = "item:bronze-scale or setting:shuffle-swim=off"
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
 push = "lift"
