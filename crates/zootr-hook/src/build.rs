@@ -329,7 +329,8 @@ pub struct Vtables {
 /// code goes over Havok's physics trace recorder, which a patch keeps from
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
 /// a function only the recorder's dispatcher calls, dead with it, more far
-/// code (`.far2`) over a dead stretch past it, the table
+/// code (`.far2`) over a dead stretch past it, and more (`.far3`) over a
+/// function only the far function calls, the table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -348,6 +349,11 @@ pub struct Regions {
     /// reaches, and where it ends.
     pub far2: u32,
     pub far2_end: u32,
+    /// The third far room (link section `.far3`), what the second has no
+    /// room for, over a function only the far function calls, and where
+    /// it ends.
+    pub far3: u32,
+    pub far3_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -592,6 +598,8 @@ pub const V131072: Build = Build {
         far_end: 0x17f_8a1c,
         far2: 0x17f_8d68,
         far2_end: 0x17f_9e24,
+        far3: 0x18c_e23c,
+        far3_end: 0x18c_fa20,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

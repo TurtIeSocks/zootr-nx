@@ -29,10 +29,11 @@ pub struct Hook {
     /// out, the exefs patch's `@nsobid`, so a build these offsets weren't
     /// found in never loads either.
     pub id: [u8; 32],
-    /// The cave's code and the far code, in its two rooms.
+    /// The cave's code and the far code, in its three rooms.
     code: &'static [u8],
     far: &'static [u8],
     far2: &'static [u8],
+    far3: &'static [u8],
     /// How many of the cave's bytes are code, before its strings.
     #[cfg(test)]
     code_end: &'static str,
@@ -50,6 +51,7 @@ static HOOKS: [Hook; 2] = [
         code: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/hook.bin")),
         far: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far.bin")),
         far2: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far2.bin")),
+        far3: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far3.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V65536"),
     },
@@ -63,6 +65,7 @@ static HOOKS: [Hook; 2] = [
         code: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/hook.bin")),
         far: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far.bin")),
         far2: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far2.bin")),
+        far3: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far3.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V131072"),
     },
@@ -314,7 +317,14 @@ impl Hook {
             self.release,
             "second far room",
         )?;
-        Ok(skips.into_iter().chain([code, far, far2]).collect())
+        let far3 = fit(
+            r.far3,
+            self.far3.to_vec(),
+            r.far3_end,
+            self.release,
+            "third far room",
+        )?;
+        Ok(skips.into_iter().chain([code, far, far2, far3]).collect())
     }
 
     /// The skips, the hook, its far code and every call site: the same for
@@ -363,23 +373,6 @@ impl Hook {
     }
 }
 
-/// The guide Return to Start shows: the guide name table's entry
-/// [`WARP_GUIDE`], which nothing asks for, pointed at the `Warp` in the
-/// game's `CannotWarp`, so the guide reads its `Warp` line. One data word,
-/// the same in every seed.
-fn warp_guide(b: &Build) -> Patch {
-    let at = b.funcs.guide_base + GUIDE_NAMES + 4 * zootr_hook::WARP_GUIDE;
-    Patch {
-        at,
-        bytes: WARP_NAME.to_le_bytes().to_vec(),
-    }
-}
-
-/// From the guide names: their table, and the `Warp` in `CannotWarp`. The
-/// same in every build (`the_guide_names_lie_alike_in_every_build`).
-const GUIDE_NAMES: u32 = 0x68;
-const WARP_NAME: u32 = 0x920;
-
 /// What the port checks another build's rooms against: 1.1.1's hook and
 /// far code, and the table a seed with every flag and the progressive
 /// lines writes (a seed's credits and ammo lines come on top, which
@@ -396,6 +389,7 @@ pub(crate) fn needs() -> crate::port::Needs {
         cave: h.hook_code().len() as u32,
         far: h.far.len() as u32,
         far2: h.far2.len() as u32,
+        far3: h.far3.len() as u32,
         table: table.map(|p| p.bytes.len() as u32).sum(),
     }
 }
@@ -403,6 +397,8 @@ pub(crate) fn needs() -> crate::port::Needs {
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+mod guide;
+use guide::warp_guide;
 
 #[cfg(test)]
 mod tests {
@@ -412,34 +408,6 @@ mod tests {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
-
-    #[test]
-    fn the_guide_names_lie_alike_in_every_build() {
-        for release in [Release::V111, Release::V100] {
-            let Some((_, bytes)) = crate::game::dumped_main(release) else {
-                return;
-            };
-            let base = Hook::of(release).build.funcs.guide_base as usize;
-            let name = |at: usize| {
-                let s = &bytes[base + at..];
-                std::str::from_utf8(&s[..s.iter().position(|&b| b == 0).unwrap()]).unwrap()
-            };
-            let entry = |i: usize| {
-                let at = base + GUIDE_NAMES as usize + 4 * i;
-                u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
-            };
-            assert_eq!(
-                [entry(0), entry(1)].map(name),
-                ["Back", "Select"],
-                "{release:?}"
-            );
-            assert_eq!(
-                name(WARP_NAME as usize - "Cannot".len()),
-                "CannotWarp",
-                "{release:?}"
-            );
-        }
-    }
 
     /// Every flag that adds a site.
     pub(super) const ALL: u32 = BUNNY_HOOD | MENU_CYCLE;
@@ -535,7 +503,7 @@ mod tests {
 
     /// Where the table's two writes start in `patches`: after the skips,
     /// the hook and its far code.
-    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 3;
+    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 4;
     /// Where the sites start in `patches`, after the table.
     pub(super) const SITES_AT: usize = TABLE_AT + 2;
 
@@ -579,12 +547,13 @@ mod tests {
             let p = h
                 .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
                 .unwrap();
-            let [code, far, far2, body, magic, ..] = &p[TABLE_AT - 3..] else {
+            let [code, far, far2, far3, body, magic, ..] = &p[TABLE_AT - 4..] else {
                 panic!("patches")
             };
             assert_eq!((code.at, code.bytes.len()), (r.cave, h.code.len()));
             assert_eq!((far.at, &far.bytes[..h.far.len()]), (r.far, h.far));
             assert_eq!((far2.at, &far2.bytes[..h.far2.len()]), (r.far2, h.far2));
+            assert_eq!((far3.at, &far3.bytes[..h.far3.len()]), (r.far3, h.far3));
             assert_eq!((magic.at, &magic.bytes[..]), (r.table, &MAGIC[..]));
             assert_eq!(magic.at % 8, 0, "the header is read in place");
             assert_eq!(body.at, r.table + 4);
@@ -681,13 +650,14 @@ mod tests {
 
     /// Each piece of `h`: where it goes, its bytes, and how many of them
     /// are code. The cave's strings follow its code.
-    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 3] {
+    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 4] {
         let code: usize = h.code_end.parse().unwrap();
         let r = &h.build.regions;
         [
             (r.cave, h.code, code),
             (r.far, h.far, h.far.len()),
             (r.far2, h.far2, h.far2.len()),
+            (r.far3, h.far3, h.far3.len()),
         ]
     }
 
@@ -780,7 +750,7 @@ mod tests {
     /// lines), and how many of them hold without the dump: the seed's
     /// outputs carry game names, which only the dump gives, so without it
     /// they hold stand-ins and only the code is pinned.
-    fn pins(h: &Hook) -> ([(&'static str, u64); 9], usize) {
+    fn pins(h: &Hook) -> ([(&'static str, u64); 10], usize) {
         let credits = [
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
@@ -803,6 +773,7 @@ mod tests {
             ("hook", fingerprint(h.code)),
             ("far", fingerprint(h.far)),
             ("far2", fingerprint(h.far2)),
+            ("far3", fingerprint(h.far3)),
             ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("sites", fingerprint(&flat(&sites))),
             ("patches", fingerprint(&flat(&seed))),
@@ -810,7 +781,7 @@ mod tests {
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
         ];
-        let pinned = if crate::game::no_names() { 5 } else { 9 };
+        let pinned = if crate::game::no_names() { 6 } else { 10 };
         (got, pinned)
     }
 
@@ -826,9 +797,10 @@ mod tests {
             ("hook", 0x3b07_4ebf_a617_b92c),
             ("far", 0x61d5_ad8a_3243_4612),
             ("far2", 0xc45e_7ecb_3840_f6e0),
-            ("code", 0xd23f_e649_e7ab_5e36),
+            ("far3", 0xcbf2_9ce4_8422_2325),
+            ("code", 0x2a06_56bc_91e2_7277),
             ("sites", 0x717a_2121_e140_4cd6),
-            ("patches", 0xd638_920c_01cb_51d5),
+            ("patches", 0x02db_3c9d_da0c_5ad4),
             ("pchtxt", 0x7107_d2c1_d39c_746f),
             ("ips", 0xb6ce_0f5d_9a45_f4b3),
             ("cheat", 0x95c3_5684_dab6_60be),
@@ -845,9 +817,10 @@ mod tests {
             ("hook", 0x5886_653f_013e_3338),
             ("far", 0xe04a_734c_8e35_9785),
             ("far2", 0xd4cd_490e_6b83_e9f2),
-            ("code", 0xad36_1e1c_e147_a5d4),
+            ("far3", 0xcbf2_9ce4_8422_2325),
+            ("code", 0xf3c1_ffad_de04_a780),
             ("sites", 0x21a4_08ae_3276_6d21),
-            ("patches", 0x90bd_4fb5_9275_d7db),
+            ("patches", 0x6ed5_1e16_8abc_adef),
             ("pchtxt", 0x8ce2_f749_4e0a_c442),
             ("ips", 0xbc37_2da1_f288_1bc1),
             ("cheat", 0x7033_ed0e_c43d_5b18),
@@ -936,6 +909,10 @@ mod tests {
             r.far2_end - r.far2 >= h.far2.len() as u32,
             "the second far room"
         );
+        assert!(
+            r.far3_end - r.far3 >= h.far3.len() as u32,
+            "the third far room"
+        );
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
     }
@@ -958,6 +935,11 @@ mod tests {
             0x8965_61e0,
             "the second far room"
         );
+        assert_eq!(
+            fnv(room(r.far3, r.far3_end)),
+            0x3200_cb1a,
+            "the third far room"
+        );
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
@@ -965,7 +947,7 @@ mod tests {
             .chain(hooks(b));
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain([run_call(b).0, warp_guide(b).at])
-            .chain([r.cave, r.far, r.far2, r.table, r.table + 4])
+            .chain([r.cave, r.far, r.far2, r.far3, r.table, r.table + 4])
             .collect();
         for p in h
             .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])

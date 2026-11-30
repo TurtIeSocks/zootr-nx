@@ -225,6 +225,8 @@ rows! {
         far_end: Code,
         far2: Code,
         far2_end: Code,
+        far3: Code,
+        far3_end: Code,
         table: Header(Rule::RodataEnd),
         table_end: Header(Rule::DataStart),
         bss_end: Header(Rule::BssEnd),
