@@ -134,6 +134,8 @@ pub const V65536: Build = Build {
         far_end: 0x17b_2d1c,
         far2: 0x17b_3068,
         far2_end: 0x17b_4124,
+        far3: 0x188_89dc,
+        far3_end: 0x188_a1c0,
         table: 0x47e_8258,
         table_end: 0x47e_9000,
         bss_end: 0x4e2_a070,
