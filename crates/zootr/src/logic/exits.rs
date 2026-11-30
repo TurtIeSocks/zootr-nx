@@ -410,11 +410,13 @@ pub(super) mod tests {
             "the field's way in lands on the fortress side"
         );
         let mut have = Have::default();
-        let seen = world.seen_in(side, &|_| true, &have);
+        // Return to Start aside: it lands in the market, a walk from the field.
+        let walking = |p: usize| !world.places[p].0.starts_with(map::MARKET_ADULT.get());
+        let seen = world.seen_in(side, &walking, &have);
         assert!(seen[fortress], "the fortress's door stands on its side");
         assert!(!seen[valley] && !seen[field], "the bridge stands between");
         have.add(&crate::rules::vocab::id("item:longshot").unwrap());
-        let seen = world.seen_in(side, &|_| true, &have);
+        let seen = world.seen_in(side, &walking, &have);
         assert!(seen[valley] && seen[field], "the Longshot crosses");
     }
 
