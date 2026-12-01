@@ -7,7 +7,7 @@ use super::{NEAR, confirmed};
 use crate::known::{field, flag};
 use crate::nav::Level;
 use crate::nav::graph::Graph;
-use crate::nav::graph::dist;
+use crate::nav::graph::{Cross, dist};
 use crate::rules::rooms;
 
 /// The faces a walk with nothing on it needs to be a part of its own.
@@ -59,6 +59,7 @@ pub(super) fn cut(
         by_room.entry(r).or_default().push((size, w, first));
     }
     let (mut keys, mut parts, mut dropped) = (HashMap::new(), BTreeMap::new(), BTreeSet::new());
+    let mut small = BTreeSet::new();
     for (r, mut walks) in by_room {
         walks.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
         // A scrap of floor with nothing on it would be a part no rule needs.
@@ -66,6 +67,11 @@ pub(super) fn cut(
         let (parts_of, scraps): (Vec<_>, Vec<_>) =
             (rest.iter()).partition(|(size, w, _)| *size >= BIG_WALK || kept.contains(w));
         dropped.extend(scraps.into_iter().map(|&(_, w, _)| (r, w)));
+        small.extend(
+            (parts_of.iter())
+                .filter(|(size, ..)| *size < BIG_WALK)
+                .map(|&&(_, w, _)| (r, w)),
+        );
         for (k, &(size, w, first)) in main.iter().chain(parts_of).enumerate().skip(1) {
             let key = rooms::Key(u16::try_from(k).unwrap_or(u16::MAX));
             keys.insert((r, w), key);
@@ -76,6 +82,7 @@ pub(super) fn cut(
             );
         }
     }
+    absorb(graph, labels, &small, &dropped);
     for (r, w) in labels.room.iter_mut().zip(&labels.walk) {
         if r.is_some_and(|n| dropped.contains(&(n, *w))) {
             *r = None;
@@ -83,4 +90,76 @@ pub(super) fn cut(
     }
     labels.room = confirmed::cut(&labels.room, &labels.walk, &keys);
     parts
+}
+
+/// Each small kept walk takes the dropped scraps its faces touch, and
+/// theirs: an obstacle shatters the floor under it into a walk per face,
+/// and the one holding its check would stand cut off from the rest.
+fn absorb(
+    graph: &Graph,
+    labels: &mut Labels,
+    small: &BTreeSet<(u32, usize)>,
+    dropped: &BTreeSet<(u32, usize)>,
+) {
+    let of = |labels: &Labels, f: usize| labels.room[f].map(|r| (r, labels.walk[f]));
+    let mut near: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (a, arcs) in graph.arcs.iter().enumerate() {
+        for arc in arcs
+            .iter()
+            .filter(|arc| matches!(arc.cross, Cross::Edge(_)))
+        {
+            let b = arc.to;
+            let touch = |x, y| {
+                of(labels, x).is_some_and(|k| small.contains(&k) || dropped.contains(&k))
+                    && of(labels, y).is_some_and(|k| dropped.contains(&k))
+            };
+            if touch(a, b) || touch(b, a) {
+                near.entry(a).or_default().push(b);
+                near.entry(b).or_default().push(a);
+            }
+        }
+    }
+    let mut stack: Vec<usize> = (0..labels.walk.len())
+        .filter(|&f| of(labels, f).is_some_and(|k| small.contains(&k)))
+        .collect();
+    while let Some(f) = stack.pop() {
+        let (room, walk) = (labels.room[f], labels.walk[f]);
+        for &g in near.get(&f).into_iter().flatten() {
+            if labels.room[g] == room && of(labels, g).is_some_and(|k| dropped.contains(&k)) {
+                labels.walk[g] = walk;
+                stack.push(g);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nav::fixture::{mesh, quad};
+    use crate::nav::graph::step_up;
+
+    /// The floor under a rock shatters into walks of a face each, and only
+    /// the one holding the rock's check is kept: it takes the scraps it
+    /// touches, so the floor round the rock still reaches it.
+    #[test]
+    fn a_kept_scrap_takes_the_scraps_it_touches() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(2.0, 0.0, 4.0, 2.0, 0.0),
+            quad(4.0, 0.0, 6.0, 2.0, 0.0),
+            quad(6.0, 0.0, 8.0, 2.0, 0.0),
+            quad(20.0, 0.0, 22.0, 2.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let mut labels = Labels {
+            room: vec![Some(1); 5],
+            part: (0..5).collect(),
+            walk: (0..5).collect(),
+        };
+        let parts = cut(&g, &mut labels, &[[5.0, 0.0, 1.0]]);
+        let b = confirmed::node(1, rooms::Key(1));
+        assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [b]);
+        assert_eq!(labels.room, [Some(1), Some(b), Some(b), Some(b), None]);
+    }
 }
