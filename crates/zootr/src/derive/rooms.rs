@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3, par_join, par_map};
+use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
@@ -203,10 +203,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
-    // A map's floor hangs on no other map's, and the flag map on none of
-    // them: all are read at once, over the cores.
-    let floor = |(map, seed): &(String, Option<u32>)| Floor::of(romfs, game, map, *seed, &kind_of);
-    let (flagmap, floors) = par_join(flagmap, || par_map(&scope.maps, floor));
+    // The flag map hangs on no map's floor: both are built at once.
+    let (flagmap, floors) = par_join(flagmap, || Floor::each(romfs, game, &scope.maps, &kind_of));
     let flagmap = flagmap?;
     let flagmap: &crate::flagmap::Graph = flagmap.borrow();
     for ((map, seed), floor) in scope.maps.iter().zip(floors) {
