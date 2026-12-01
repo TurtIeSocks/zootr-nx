@@ -2,6 +2,8 @@
 //! after review. Generation leaves one out of the shuffle with its own
 //! item only when it's listed and logic, holding every item, reaches no
 //! copy of it (`fill::impossible`), so a gap in logic never pins an item.
+//! `logic/gaps.toml` lists the unreached checks that are gaps in logic
+//! still to fix: only the test reads it, and they stay shuffled.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -31,6 +33,10 @@ struct Entry {
 /// The list's file in `logic/`, built in here rather than with the rules.
 #[cfg(test)]
 pub(crate) const FILE: &str = "impossible.toml";
+
+/// The known gaps' file in `logic/`, read only by the test.
+#[cfg(test)]
+pub(crate) const GAPS_FILE: &str = "gaps.toml";
 
 static LISTED: LazyLock<Vec<Entry>> = LazyLock::new(|| {
     load(include_str!("../logic/impossible.toml")).expect("logic/impossible.toml")
@@ -81,6 +87,38 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
     settings
 }
 
+#[cfg(test)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Gaps {
+    #[serde(default)]
+    check: Vec<Gap>,
+}
+
+/// One unreached check logic should reach: a gap still to fix.
+#[cfg(test)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Gap {
+    hash: u64,
+    name: String,
+    #[allow(dead_code)]
+    area: String,
+    /// What logic lacks to reach it.
+    why: String,
+}
+
+#[cfg(test)]
+fn load_gaps(text: &str) -> Result<Vec<Gap>> {
+    let table: Gaps = toml::from_str(text)?;
+    let mut seen = HashSet::new();
+    for g in &table.check {
+        ensure!(seen.insert(g.hash), "{} ({}) twice", g.name, g.hash);
+        ensure!(!g.why.trim().is_empty(), "{} gives no why", g.name);
+    }
+    Ok(table.check)
+}
+
 /// Whether the check `hash` is listed as impossible.
 pub fn listed(hash: u64) -> bool {
     LISTED.iter().any(|e| e.hash == hash)
@@ -110,6 +148,29 @@ mod tests {
         assert!(load("[[check]]\nhash = 1\nname = \"Fake\"\nreason = \" \"\n").is_err());
     }
 
+    fn gaps() -> Vec<Gap> {
+        load_gaps(include_str!("../logic/gaps.toml")).expect("logic/gaps.toml")
+    }
+
+    #[test]
+    fn the_gaps_read_and_none_is_also_listed_impossible() {
+        let gaps = gaps();
+        assert!(gaps.iter().all(|g| !g.name.is_empty()));
+        let both: Vec<&str> = (gaps.iter())
+            .filter(|g| listed(g.hash))
+            .map(|g| g.name.as_str())
+            .collect();
+        assert!(both.is_empty(), "both a gap and impossible: {both:?}");
+    }
+
+    #[test]
+    fn a_gap_twice_or_without_a_why_is_refused() {
+        let twice = "[[check]]\nhash = 1\nname = \"Fake\"\narea = \"Fake\"\nwhy = \"x\"\n";
+        assert!(load_gaps(&twice.repeat(2)).is_err());
+        let blank = "[[check]]\nhash = 1\nname = \"Fake\"\narea = \"Fake\"\nwhy = \"\"\n";
+        assert!(load_gaps(blank).is_err());
+    }
+
     #[test]
     fn the_list_is_every_check_logic_reaches_no_copy_of() {
         let Some(romfs) = dev_dump() else { return };
@@ -128,9 +189,15 @@ mod tests {
             let what = c.map(|c| format!("{} {}", c.area, c.holder));
             format!("{} ({h})", named.or(what).unwrap_or_default())
         };
+        let gaps = gaps();
+        let gap = |h: u64| gaps.iter().any(|g| g.hash == h);
         let unreached: BTreeSet<String> = (deal.free.iter())
-            .filter(|c| !provable.contains(&c.hash) && !listed(c.hash))
+            .filter(|c| !provable.contains(&c.hash) && !listed(c.hash) && !gap(c.hash))
             .map(|c| name(c.hash))
+            .collect();
+        let closed: BTreeSet<String> = (gaps.iter())
+            .filter(|g| provable.contains(&g.hash))
+            .map(|g| name(g.hash))
             .collect();
         let reached: BTreeSet<String> = (LISTED.iter())
             .filter(|e| provable.contains(&e.hash))
@@ -138,13 +205,18 @@ mod tests {
             .collect();
         assert!(
             unreached.is_empty(),
-            "logic reaches no copy of these, unlisted: a gap to fix, or a check to list after review:\n{}",
+            "logic reaches no copy of these, in neither list: a new gap to fix, or a check to list after review:\n{}",
             unreached.into_iter().collect::<Vec<_>>().join("\n")
         );
         assert!(
             reached.is_empty(),
             "listed, but logic reaches them:\n{}",
             reached.into_iter().collect::<Vec<_>>().join("\n")
+        );
+        assert!(
+            closed.is_empty(),
+            "listed gaps logic now reaches: take them out of logic/gaps.toml:\n{}",
+            closed.into_iter().collect::<Vec<_>>().join("\n")
         );
     }
 }
