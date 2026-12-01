@@ -106,6 +106,8 @@ pub struct NewGame {
     pub shuffle_lift: bool,
     /// The Bronze Scale is in the pool, and swimming needs a scale.
     pub shuffle_swim: bool,
+    /// Roc's Feather is in the pool, and X's jump needs it.
+    pub shuffle_jump: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
     pub magic_with_first_item: bool,
@@ -313,6 +315,7 @@ impl NewGame {
             shuffle_kokiri_wallet: on(SHUFFLE_KOKIRI_WALLET),
             shuffle_lift: on(SHUFFLE_LIFT),
             shuffle_swim: on(SHUFFLE_SWIM),
+            shuffle_jump: on(SHUFFLE_JUMP),
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
             quiet_enemies: on(QUIET_ENEMIES),
@@ -608,6 +611,7 @@ mod tests {
                 shuffle_kokiri_wallet: false,
                 shuffle_lift: false,
                 shuffle_swim: false,
+                shuffle_jump: false,
                 magic_with_first_item: false,
                 quiet_navi: false,
                 quiet_enemies: false,
