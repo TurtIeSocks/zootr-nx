@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn a_kept_copy_lasts_until_the_stamp_changes() {
-        let dir = std::env::temp_dir().join(format!("zootr-kept-{}", std::process::id()));
+        let dir = scratch::dir("zootr-kept");
         let file = dir.join("FakeData.json");
         let builds = Cell::new(0);
         let build = |v: u8| {
@@ -134,6 +134,5 @@ mod tests {
         std::fs::write(&file, "not json").unwrap();
         assert_eq!(kept_at(&file, "b", || build(4)).unwrap(), 4);
         assert_eq!(builds.get(), 3, "a new stamp or a broken copy builds again");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }
