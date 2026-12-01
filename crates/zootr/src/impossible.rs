@@ -28,6 +28,10 @@ struct Entry {
     reason: String,
 }
 
+/// The list's file in `logic/`, built in here rather than with the rules.
+#[cfg(test)]
+pub(crate) const FILE: &str = "impossible.toml";
+
 static LISTED: LazyLock<Vec<Entry>> = LazyLock::new(|| {
     load(include_str!("../logic/impossible.toml")).expect("logic/impossible.toml")
 });
