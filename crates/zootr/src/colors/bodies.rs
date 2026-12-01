@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::{ActorPack, ModBuilder, ModelMaterial, Romfs, materials, redraw, top_level};
 
 use super::files::{self, Tex};
@@ -40,6 +40,10 @@ pub fn model(read: Read, actor: &str, vanilla: &str) -> String {
     let named = || -> Result<String> {
         let pack = ActorPack::from_bytes(actor, read(&ounce_formats::pack_file(actor))?)?;
         let shows = Shows::actor(&pack)?;
+        ensure!(
+            plain(&shows.project) && plain(&shows.fmdb),
+            "{actor} names a model outside Model/"
+        );
         let path = format!("Model/{}.{}.bfres.zs", shows.project, shows.fmdb);
         read(&path)?;
         Ok(path)
@@ -149,11 +153,18 @@ fn lands(write: &Write, link: &[ModelMaterial], theirs: &[ModelMaterial]) -> Vec
         };
         let theirs = theirs.iter().find(|m| m.name == mine.name);
         let found = theirs.and_then(|m| m.textures.iter().find(|t| role(t) == role(sampled)));
-        if let Some(found) = found.filter(|f| !out.contains(*f)) {
+        // A mod's name becomes a file path: only a plain file name lands.
+        if let Some(found) = found.filter(|f| plain(f) && !out.contains(*f)) {
             out.push(found.clone());
         }
     }
     out
+}
+
+/// Whether a name a mod's file gives (a texture, a model) is a plain file
+/// name, so the path made from it stays in its folder.
+fn plain(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', '\0'])
 }
 
 /// A texture's role, its name's last part (`Alb`, `Gn0`, `Nrm`), with a
@@ -336,6 +347,29 @@ mod tests {
     /// The name child Link's models sample Link's hair by.
     fn child_hair() -> &'static str {
         HAIR.copy.as_ref().unwrap().aliases[0].0
+    }
+
+    #[test]
+    fn only_a_plain_name_makes_a_path() {
+        assert!(plain("FakeCloth_Alb.01"));
+        for name in [
+            "",
+            "../FakeCloth_Alb",
+            "Fake/FakeCloth_Alb",
+            "Fake\\FakeCloth_Alb",
+            ".FakeCloth_Alb",
+        ] {
+            assert!(!plain(name), "{name}");
+        }
+        let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path)])];
+        let theirs = [material("Mt_FakeCloth", &["../../FakeCloth_Alb"])];
+        let writes = palette("kokiri-tunic").unwrap().writes.iter();
+        assert!(
+            writes
+                .flat_map(|w| lands(w, &link, &theirs))
+                .next()
+                .is_none()
+        );
     }
 
     #[test]
