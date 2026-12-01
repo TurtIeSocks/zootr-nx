@@ -112,10 +112,24 @@ pub struct Deal<'a> {
 
 /// `fixed` placements, and the free checks with the items to deal them.
 pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &'a Fixed, new_game: &NewGame) -> Result<Deal<'a>> {
+    deal_keeping(checks, fixed, new_game, &HashSet::new())
+}
+
+/// [`deal`], with the checks `left` (by hash) out of the shuffle the way a
+/// check kind turned off is: each keeps its own item, and that item leaves
+/// the pool with it. Generation leaves the checks impossible on its seed
+/// (`fill::impossible`).
+pub fn deal_keeping<'a>(
+    checks: &'a [ItemCheck],
+    fixed: &'a Fixed,
+    new_game: &NewGame,
+    left: &HashSet<u64>,
+) -> Result<Deal<'a>> {
     let d = Dealer {
         checks,
         fixed,
         new_game,
+        left,
         lines: Lines::of(new_game),
         open: Let::of(new_game),
     };
@@ -152,6 +166,8 @@ struct Dealer<'a, 'n> {
     checks: &'a [ItemCheck],
     fixed: &'a Fixed,
     new_game: &'n NewGame,
+    /// Checks left out of the shuffle, holding their own item.
+    left: &'n HashSet<u64>,
     lines: Lines,
     open: Let,
 }
@@ -194,7 +210,7 @@ impl<'a> Dealer<'a, '_> {
                 Some(g) if g.setting.is_none() => new_game.keep_gifts || chest_kept,
                 _ => chest_kept,
             };
-            own && !occupied.contains(&c.hash)
+            (own || self.left.contains(&c.hash)) && !occupied.contains(&c.hash)
         };
         // Kept checks hold their own item, placed like plando's.
         let (kept, chests): (Vec<_>, Vec<_>) =

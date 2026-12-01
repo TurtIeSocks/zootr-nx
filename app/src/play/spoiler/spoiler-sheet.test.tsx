@@ -220,6 +220,19 @@ test("All Checks marks a check the opening gives", async () => {
   expect(within(map).queryByText("(given at start)")).toBeNull();
 });
 
+test("All Checks lists the checks left vanilla as impossible", async () => {
+  const left = seed();
+  left.spots = left.spots.map((s) =>
+    s.chest_name === "Bridge" ? { ...s, impossible: true } : s,
+  );
+  const sheet = await open(left);
+  await sheet.findByText("Round 4");
+  fireEvent.click(tab("All Checks"));
+  expect(sheet.getByText("Left vanilla: impossible on this seed")).toBeTruthy();
+  expect(sheet.getByText("Lost Woods: Bridge")).toBeTruthy();
+  expect(sheet.queryByText("Lost Woods: Stump")).toBeNull();
+});
+
 test("a seed from before the logic fields shows only its checks, with a note", async () => {
   const sheet = await open(oldSeed());
   await sheet.findByText(/predates/);

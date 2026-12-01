@@ -142,6 +142,45 @@ fn a_logic_seed_keeps_each_spots_round_hero_and_rule() {
 }
 
 #[test]
+fn a_check_no_item_reaches_stays_vanilla_and_the_report_says_so() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    // Gerudo Valley's rock past the big bridge in the child's map: only an
+    // adult crosses the bridge.
+    const CHILD_ROCK: u64 = 239101719535991464;
+    let dir = scratch::dir("impossible");
+    let settings = crate::settings::favorites::randomizer_and(Settings::from([(
+        crate::settings::ROCKS.into(),
+        true.into(),
+    )]));
+    let report = generate(
+        &romfs,
+        &dir,
+        7,
+        &settings,
+        &Extras::default(),
+        &Run::silent(),
+    )
+    .unwrap();
+    let rock = (report.spots.iter())
+        .find(|s| s.hash == CHILD_ROCK)
+        .expect("a spot");
+    assert!(rock.impossible && rock.kept, "{rock:?}");
+    assert_eq!(rock.item, rock.vanilla);
+    assert!(
+        (report.spots.iter()).any(|s| !s.impossible && s.item != s.vanilla),
+        "the rest still shuffle"
+    );
+    let text = report.spoiler(&[]);
+    let (_, left) = (text.split_once(crate::generate::IMPOSSIBLE)).expect("the spoiler lists them");
+    assert!(
+        left.contains(&format!("{}: {}", rock.area_name, rock.name())),
+        "{left}"
+    );
+}
+
+#[test]
 fn a_logic_seed_lists_what_link_starts_with() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;

@@ -132,5 +132,5 @@ test("the map's rows draw the draft: pinned with its art, free, or needing a set
   });
   expect(by("2")).toMatchObject({ status: "done", got: null });
   expect(by("3")).toMatchObject({ status: "in_logic", got: null });
-  expect(by("4")).toMatchObject({ status: "never" });
+  expect(by("4")).toMatchObject({ status: "unknown" });
 });

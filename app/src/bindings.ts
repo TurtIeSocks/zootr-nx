@@ -459,10 +459,18 @@ export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "hive" | 
 "item";
 
 /**  A check's standing. */
-export type CheckStatus = "done" | "in_logic" | "out_of_logic" | 
-/**  Logic has it, but nothing reaches it at either age. */
-"never" | 
-/**  No seed's logic to ask, or logic has no copy of it. */
+export type CheckStatus = "done" | "in_logic" | 
+/**
+ *  The fewest items found that get Link to it and get it, from what he
+ *  holds: each item actor, once per copy (`logic::Fewest`).
+ */
+{ needs: {
+	items: string[],
+} } | 
+/**
+ *  No seed's logic to ask, logic has no copy of it, no items get Link
+ *  to it, or generation left it out as impossible.
+ */
 "unknown";
 
 /**  A spot checked or unchecked in the installed seed. */
@@ -1595,6 +1603,12 @@ export type Spot = {
 	 *  seed is vanilla (`shuffle::Deal::kept`).
 	 */
 	kept?: boolean,
+	/**
+	 *  Impossible on its seed: `logic/impossible.toml` lists it, and logic
+	 *  holding every item in the pool reaches no copy of it. It keeps its
+	 *  own item, out of the shuffle and the tracker (`fill::impossible`).
+	 */
+	impossible?: boolean,
 	/**
 	 *  The Bools its stand-ins set once taken, which tick it without the
 	 *  hook (`pickups::taken`).

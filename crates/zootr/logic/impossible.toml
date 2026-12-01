@@ -1,0 +1,56 @@
+# Checks no age can ever get, reviewed by hand. Logic holding every item
+# in the pool reaches no copy of them, and each reason says why that's the
+# game and not a gap in the logic. Generation leaves a listed check it
+# finds unreachable out of the shuffle with its own item, and the tracker
+# shows none (needs-n-items spec, maintainer 2026-12-01). A test fails
+# when logic finds an unreachable check neither this nor gaps.toml lists,
+# or a listed one it reaches, on a seed with every check kind dealt.
+
+# Gerudo Valley past the big bridge, in the child's map. Each rule is
+# `always` or the grotto's song, but the bridge's region link needs
+# `valley-crossing`, adult only.
+
+[[check]]
+hash = 239101719535991464
+name = "GV Near Bridge Child Rock"
+reason = "A child-map rock at the big bridge's far end. Child Link never crosses the bridge: a guard turns him back, and only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 2810966902921961370
+name = "GV Near Tent Child Rock 1"
+reason = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 5968807343188866308
+name = "GV Near Tent Child Rock 2"
+reason = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 8621559146002641352
+name = "GV Near Tent Child Rock 3"
+reason = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 6205043616869463865
+name = "GV Storms Grotto Child Invisible Chest"
+reason = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 9231973890535833762
+name = "GV Storms Grotto Child Pot 1"
+reason = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 13179280208744162657
+name = "GV Storms Grotto Child Pot 2"
+reason = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 946934829814115422
+name = "GV Storms Grotto Child Pot 3"
+reason = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 14928885472468269852
+name = "GV Storms Grotto Child Pot 4"
+reason = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."

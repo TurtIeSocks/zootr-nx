@@ -22,7 +22,7 @@ pub(crate) use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, seed_key, throwaway, uninstall};
 pub(crate) use report::u64_text;
 pub use report::{
-    Door, DoorKind, Held, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,
+    Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,
 };
 pub(crate) use seed::known_world;
 pub use seed::{generate, shuffle, time_seed};

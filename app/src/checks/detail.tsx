@@ -9,7 +9,7 @@ import {
   type Term,
 } from "@/bindings";
 import { bugUrl, openIssue } from "@/checks/report";
-import { nameOf, statusLabel } from "@/checks/rows";
+import { kindOf, nameOf, needsOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
 import { Terms } from "@/checks/terms";
 import { Button } from "@/components/ui/button";
@@ -59,14 +59,10 @@ interface LacksProps {
   start: Held[];
 }
 
-/** What Link still needs for an out-of-logic check: what its rule lacks
- * where he stands, or the ways into a place he can't reach. */
+/** What Link still lacks for a check that needs items: what its rule
+ * lacks where he stands, or the ways into a place he can't reach. */
 function Lacks({ row, details, spots, start }: LacksProps) {
-  if (row.status === "never")
-    return (
-      <p className="mt-1 text-ink-muted">No item gets Link to it at this age</p>
-    );
-  if (row.status !== "out_of_logic" || !details) return null;
+  if (kindOf(row.status) !== "needs" || !details) return null;
   // Lacking all it needs, Needs already says it.
   if (details.missing.length > 0 && sameTerms(details.missing, details.needs))
     return null;
@@ -92,6 +88,44 @@ function Lacks({ row, details, spots, start }: LacksProps) {
           >
             {w.from ? `from ${w.from}: ` : "inside: "}
             <span className="font-medium text-ink">{w.needs}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Props for {@link ToFind}. */
+interface ToFindProps {
+  row: Row;
+  spots: Spot[];
+  start: Held[];
+}
+
+/** The items a check needs, in words, as many as its status counts. An
+ * item needed twice reads once, with its count. */
+function ToFind({ row, spots, start }: ToFindProps) {
+  const items = needsOf(row.status);
+  if (items.length === 0) return null;
+  const counts = new Map<string, number>();
+  for (const id of items) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const name = (id: string) => {
+    const [p] = parts(id, [id], spots, start, false);
+    return p && "name" in p ? p.name : id;
+  };
+  return (
+    <div className="mt-1 text-ink-muted">
+      <span className="text-ink-faint">To find: </span>
+      <ul className="inline">
+        {[...counts].map(([id, n]) => (
+          <li
+            key={id}
+            className="inline after:px-1.5 after:content-['·'] last:after:content-none"
+          >
+            <span className="font-medium text-ink">
+              {name(id)}
+              {n > 1 && ` ×${n}`}
+            </span>
           </li>
         ))}
       </ul>
@@ -166,10 +200,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
   const details = useDetails(row);
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
-  const lacking = row.status === "out_of_logic" ? details?.missing.length : 0;
-  const label = lacking
-    ? `Needs ${lacking} item${lacking === 1 ? "" : "s"}`
-    : statusLabel(row.checked ? "done" : row.status);
+  const label = statusLabel(row.checked ? "done" : row.status);
   const pick = (hash: string) => useChecks.setPath("picked", hash);
   const giver = (p: Named & { giver: Spot }) => (
     <button type="button" className={link} onClick={() => pick(p.giver.hash)}>
@@ -183,7 +214,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
     </button>
   );
   const found =
-    spoilers && row.status === "out_of_logic" && details
+    spoilers && kindOf(row.status) === "needs" && details
       ? where(details.missing, spots, start)
       : [];
   return (
@@ -238,6 +269,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
               giver={giver}
             />
           )}
+          <ToFind row={row} spots={spots} start={start} />
           <Lacks row={row} details={details} spots={spots} start={start} />
           {found.length > 0 && (
             <Needs label="Where" parts={found} empty={null} giver={giver} />
