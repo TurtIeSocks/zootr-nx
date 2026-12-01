@@ -2,8 +2,8 @@
 //! The part Link enters by keeps the dungeon's place, so every door into
 //! the dungeon still lands there; each other part is a place named after
 //! its room and part, joined by the room files' links. A live area's map
-//! is one room, and the part an age's start, or else an exit, lands in
-//! keeps the map's place.
+//! is one room, and the part an age's start, or else an exit (another
+//! area's before a dungeon's), lands in keeps the map's place.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -75,11 +75,19 @@ impl RoomPlaces {
                 .filter_map(|s| s.to)
                 .filter(|to| to.map == node)
                 .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
+            // Else an exit's, from another area before a dungeon's front
+            // exit, which lands on its doorstep: the Forest Temple's ledge,
+            // not the meadow Saria and Sheik stand in.
+            let mut ins: Vec<_> = (exits.iter())
+                .filter(|e| e.to == node && e.from != node)
+                .collect();
+            ins.sort_by_key(|e| {
+                let role = crate::entrances::role(&e.from, [e.to.as_str()], &e.to_start);
+                matches!(role, Some(crate::entrances::Role::OutOf(_)))
+            });
             let entrance = (front.or(start))
                 .or_else(|| {
-                    (exits.iter())
-                        .filter(|e| e.to == node && e.from != node)
-                        .find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
+                    (ins.into_iter()).find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
                 })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
             let every = (rooms.iter())
@@ -270,6 +278,33 @@ mod tests {
         // room though her stage's way back lands there too.
         let map = (world.locations.iter()).find(|l| l.hash == 8579518566955184384);
         assert_eq!(name(map.unwrap().place), deku);
+    }
+
+    #[test]
+    fn a_live_areas_place_is_where_the_area_next_door_lands_not_a_dungeons_doorstep() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let exits = world::exits(&romfs).unwrap();
+        let places = RoomPlaces::new(&book.rooms, &exits).unwrap();
+        let temple = crate::known::map::FOREST_TEMPLE.get();
+        let ledge = crate::known::field::OUTSIDE_OF_FOREST_TEMPLE.get();
+        // Saria and Sheik wait in the meadow, which the Lost Woods' way in
+        // reaches by walking: the Forest Temple's way out lands on its
+        // ledge, a hookshot over it.
+        for meadow in [
+            crate::known::map::SACRED_FOREST_MEADOW_CHILD,
+            crate::known::map::SACRED_FOREST_MEADOW_ADULT,
+        ] {
+            let meadow = meadow.get();
+            assert_ne!(places.arrive(meadow, ledge).unwrap(), meadow);
+            let woods = (exits.iter())
+                .filter(|e| e.to == meadow && e.from != temple && e.from != meadow)
+                .map(|e| places.arrive(meadow, &e.to_start).unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(woods, [meadow]);
+        }
     }
 
     #[test]
