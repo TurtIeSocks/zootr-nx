@@ -21,12 +21,16 @@ export function SettingsView() {
   const [section] = useUi.usePath("section");
   if (section === "logs") return <LogsView />;
   return (
-    <Page>
+    <Page wide={WIDE.has(section)}>
       {PANES[section] ?? <Group group={section} />}
       <DriftBar />
     </Page>
   );
 }
+
+/** Panes that take the window's whole width: the plando map and its
+ * drawer want the room. */
+const WIDE = new Set(["plando"]);
 
 /** The app's own panes, by section. Any other section is a schema group. */
 const PANES: Partial<Record<string, ReactNode>> = {

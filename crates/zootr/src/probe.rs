@@ -452,7 +452,8 @@ pub enum Probe {
         settings: Vec<(String, serde_json::Value)>,
     },
     /// What the app's Plando page offers with a favorite's settings and
-    /// each `--setting`: its items (`item`, actor, name), then its checks
+    /// each `--setting`: its items (`item`, section, actor, name, art), the items
+    /// outside its pool (`outside`, section, actor, name, why, art), then its checks
     /// (`check`, hash, area, place, vanilla item, the setting that deals
     /// it when these don't).
     Plando {

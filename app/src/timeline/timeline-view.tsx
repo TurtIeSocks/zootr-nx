@@ -1,12 +1,12 @@
-import { ArrowRight, Globe, Snowflake } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { commands, events, type Got, type Moment } from "@/bindings";
+import { commands, events, type Moment } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Loading } from "@/components/load-gate";
 import { NoSeed } from "@/components/no-seed";
 import { SwitchField } from "@/components/toggle-field";
-import { ItemIcon } from "@/items/tile";
+import { GotArt } from "@/items/got-art";
 import { call } from "@/lib/api";
 import { count, nameOf } from "@/lib/format";
 import { useLoad } from "@/lib/use-load";
@@ -209,7 +209,7 @@ function MomentRow({ moment, elapsed: since }: MomentRowProps) {
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center">
           {what.kind === "check" ? (
-            <Art got={what.got} />
+            <GotArt got={what.got} />
           ) : (
             <ArrowRight aria-hidden className="size-4 text-ink-faint" />
           )}
@@ -230,21 +230,4 @@ function MomentRow({ moment, elapsed: since }: MomentRowProps) {
       </div>
     </div>
   );
-}
-
-/** What Link found: the Items grid's art, the snowflake for a trap, the
- * globe for another player's item. */
-function Art({ got }: { got: Got }) {
-  if (got.kind === "trap") {
-    return <Snowflake aria-label="Ice trap" className="size-4 text-ink" />;
-  }
-  if (got.kind === "elsewhere") {
-    return (
-      <Globe
-        aria-label="Another player's item"
-        className="size-4 text-ap-ink"
-      />
-    );
-  }
-  return <ItemIcon icon={got.icon} glyph={got.glyph} ink="text-ink" />;
 }

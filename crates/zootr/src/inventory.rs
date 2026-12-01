@@ -15,9 +15,12 @@ use crate::keys;
 use crate::known::{Name, actor, field, flag, flow, item};
 use crate::savefile::Change;
 
+mod art;
 mod edit;
 mod glyph;
 mod layout;
+pub mod pickups;
+pub use art::{art, icons, place};
 pub use edit::{Intent, Pouch};
 pub use glyph::Glyph;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
@@ -266,40 +269,6 @@ const FORTRESS: (&Name, &str, &str) = (keys::FORTRESS.name, "Gerudo Fortress", "
 
 /// Rows in the Dungeons section.
 const ROWS: usize = DUNGEONS.len() + 1;
-
-/// Every icon name a cell can carry, for UIs that draw their own.
-pub fn icons() -> impl Iterator<Item = &'static str> {
-    let grid = GRID.iter().flat_map(|s| match &s.icon {
-        Some(icon) => std::slice::from_ref(icon),
-        None => s.tiers,
-    });
-    grid.copied()
-        .chain(KEPT.map(|k| k.1))
-        .chain(crate::save_editor::STATS.map(|s| s.1))
-        .map(|icon| icon.get())
-}
-
-/// The grid's art for what `actor` gives: the icon and glyph of the cell
-/// it fills, a dungeon's copy taking its kind's. None for what the grid
-/// doesn't draw.
-pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
-    let dungeon = match actor {
-        a if keys::is_small(a) => Some(keys::SMALL),
-        a if keys::is_boss(a) => Some(keys::BOSS),
-        a => {
-            (crate::map_copies::template(a)).or_else(|| KEPT.iter().map(|k| k.1).find(|&k| k == a))
-        }
-    };
-    let cell = || {
-        GRID.iter().find_map(|s| {
-            let tier = s.tiers.iter().find(|&&t| t == actor)?;
-            Some(s.icon.unwrap_or(tier))
-        })
-    };
-    let bottle = || crate::bottles::is_bottle(actor).then_some(item::BOTTLE);
-    let icon = dungeon.or_else(cell).or_else(bottle)?;
-    Some((icon.get(), Glyph::of(icon)))
-}
 
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
@@ -948,31 +917,5 @@ pub(super) mod tests {
         ] {
             assert_eq!(has(row), expected, "{row}");
         }
-    }
-
-    #[test]
-    fn the_dungeon_icons_are_built() {
-        let icons: Vec<_> = icons().collect();
-        for (_, item, _) in KEPT.iter() {
-            assert!(icons.contains(&item.get()), "{item}");
-        }
-    }
-
-    #[test]
-    fn art_is_the_cell_an_actor_fills() {
-        // Matching an actor to its cell needs the game's names.
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        let art_of = |icon: &Name| Some((icon.get(), Glyph::of(icon)));
-        assert_eq!(art(item::HOOKSHOT), art_of(item::HOOKSHOT));
-        assert_eq!(art(item::BOTTLE_MILK), art_of(item::BOTTLE));
-        assert_eq!(art(&crate::key_tints::ring(1)), art_of(keys::SMALL));
-        assert_eq!(art(&crate::key_tints::boss(4)), art_of(keys::BOSS));
-        let copy = crate::map_copies::copies().next().unwrap();
-        assert_eq!(art(&copy), art_of(item::DUNGEON_MAP));
-        assert_eq!(art(actor::OBJ_HEART_PIECE), art_of(actor::OBJ_HEART_PIECE));
-        assert_eq!(art(actor::OBJ_RUPEE_GREEN), None);
-        assert_eq!(art(item::DEKU_STICK), None);
     }
 }

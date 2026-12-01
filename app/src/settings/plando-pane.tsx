@@ -1,8 +1,9 @@
-import { Loader2, X } from "lucide-react";
+import { Loader2, Map as MapIcon, Table2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands, type PlandoCheck, type PlandoOptions } from "@/bindings";
-import { Card, CardNote } from "@/components/card";
+import { CardHeader, CardNote } from "@/components/card";
 import { DataTable } from "@/components/data-table";
+import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
 import { RequestError } from "@/components/request-error";
@@ -21,10 +22,14 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { PlandoMap } from "@/settings/plando-map";
+import { NeedsSetting } from "@/settings/plando-parts";
 import { PaneResetButton } from "@/settings/reset-button";
 import { useSaveConfig } from "@/settings/use-save-config";
+import { useSettingLabel } from "@/settings/use-setting-label";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig, useDevTools } from "@/stores/config";
+import { useUi } from "@/stores/ui";
 
 /** The plando draft the next seed gets, and the saved plandos to load into
  * it or keep it as. */
@@ -52,37 +57,6 @@ export function PlandoPane() {
       <Draft />
       <RequestError />
     </RequestProvider>
-  );
-}
-
-/** The label of the setting `id`, from the schema. */
-const useSettingLabel = () => {
-  const schema = useConfig((s) => s.schema);
-  return (id: string) => schema.find((d) => d.id === id)?.label ?? id;
-};
-
-/** Props for {@link TurnOn}. */
-interface TurnOnProps {
-  /** The toggle's id. */
-  setting: string;
-}
-
-/** Turns a setting on, so the checks it deals can be pinned. */
-function TurnOn({ setting }: TurnOnProps) {
-  const label = useSettingLabel();
-  const store = useSaveConfig();
-  const { busy } = useRequest();
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      disabled={busy}
-      onClick={() =>
-        store((c) => ({ settings: { ...c.settings, [setting]: true } }))
-      }
-    >
-      Turn on {label(setting)}
-    </Button>
   );
 }
 
@@ -118,19 +92,47 @@ function useOptions(plando: Plando) {
   return { options, error, loading };
 }
 
-/** The draft: a row to pin an item, the deal's error, and what it pins. */
+/** The draft: its pins as a table with a row to pin an item, or on the
+ * map, in folders, and the deal's error over both. */
 function Draft() {
   const pins = usePins();
   const { options, error, loading } = useOptions(pins);
+  const [view, setView] = useUi.usePath("plando.view");
+  const n = Object.keys(pins).length;
   return (
     <>
-      <Card>
-        <div className="p-4">
-          <AddRow options={options} loading={loading} />
-        </div>
-      </Card>
       <DumpError error={error ?? options?.error ?? undefined} />
-      <Placements plando={pins} options={options} />
+      <FolderTabs
+        label="Show pins as"
+        value={view}
+        onValueChange={setView}
+        tabs={[
+          {
+            id: "table",
+            label: "Table",
+            icon: Table2,
+            meta: n > 0 && <FolderCount n={n} />,
+            panel: (
+              <>
+                <div className="p-4">
+                  <AddRow options={options} loading={loading} />
+                </div>
+                <Placements plando={pins} options={options} />
+              </>
+            ),
+          },
+          {
+            id: "map",
+            label: "Map",
+            icon: MapIcon,
+            panel: (
+              <div className="p-4">
+                <PlandoMap plando={pins} options={options} />
+              </div>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }
@@ -197,10 +199,7 @@ function AddRow({ options, loading }: AddRowProps) {
         </Button>
       </div>
       {needs ? (
-        <div className="flex items-center gap-2 text-ink-muted text-xs">
-          Your settings don't deal this check. {label(needs)} does
-          <TurnOn setting={needs} />
-        </div>
+        <NeedsSetting setting={needs} />
       ) : (
         <p className="text-ink-muted text-xs">
           {check.trim() && !hash
@@ -242,7 +241,8 @@ function Placements({ plando, options }: PlacementsProps) {
     .sort((a, b) => sortKey(a.check).localeCompare(sortKey(b.check)));
 
   return (
-    <Card title="Pinned" meta={count(rows.length, "check")}>
+    <section className="border-line border-t">
+      <CardHeader title="Pinned" meta={count(rows.length, "check")} />
       {rows.length === 0 ? (
         <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
       ) : (
@@ -296,6 +296,6 @@ function Placements({ plando, options }: PlacementsProps) {
           })}
         </DataTable>
       )}
-    </Card>
+    </section>
   );
 }

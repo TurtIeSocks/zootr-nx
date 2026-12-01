@@ -29,7 +29,7 @@ static LOOK: Look = Look {
     copy: "Item_Rando_Sil_",
     matte: false,
 };
-const SILVER: Color = [228, 232, 242];
+pub(crate) const SILVER: Color = [228, 232, 242];
 
 /// The copies `mode` makes, each with its puzzle's number and whether
 /// it's the pouch.

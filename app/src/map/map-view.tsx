@@ -74,6 +74,8 @@ interface MapViewProps {
   /** Areas, by name, drawn without their pictures: the pause map would
    * leave them out. */
   hidden?: Set<string>;
+  /** Draws what each done check gave whatever the map's setting says. */
+  art?: boolean;
 }
 
 /** The level as an SVG over its pictures, its controls over its corners:
@@ -92,6 +94,7 @@ export function MapView({
   following,
   onMove,
   hidden,
+  art,
   corner,
   follow,
   onHover,
@@ -301,6 +304,7 @@ export function MapView({
                 picked={picked === p.hash}
                 onPick={onPick}
                 onHover={onHover}
+                art={art}
               />
             );
           })}

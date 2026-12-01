@@ -38,6 +38,8 @@ interface CheckPinProps {
   onPick: (row: Row) => void;
   /** The pointer or focus came onto it, or left. */
   onHover?: (row: Row | null) => void;
+  /** Draws what a done check gave whatever the map's setting says. */
+  art?: boolean;
 }
 
 /** How wide a pin's icon is, against its disc's radius. */
@@ -53,12 +55,13 @@ export function CheckPin({
   picked,
   onPick,
   onHover,
+  art,
 }: CheckPinProps) {
   const status = statusOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
   const [showFound] = useUi.usePath("mapFound");
-  const got = status === "done" && showFound ? row.got : null;
+  const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element

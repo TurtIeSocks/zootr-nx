@@ -206,12 +206,24 @@ const EQUIPPED: [&Name; 2] = [item::SWORD_KOKIRI, actor::T_BOX_SHIELD_DEKU];
 /// game's own pickup adds but a quiet grant doesn't.
 const WITH: [(&Name, &Name); 1] = [(item::RANGE_SLING_SHOT, item::BULLET_BAG_SMALL)];
 
+/// Each grid actor and the chest item that stands for it.
+fn stand_ins() -> impl Iterator<Item = (&'static Name, &'static Name)> {
+    let lines = (progressive::LINES.iter().flat_map(|l| l.iter())).map(|&(d, p)| (p, d));
+    lines.chain(DROPS.iter().copied())
+}
+
 /// The chest item a grid actor stands for.
 pub fn chest_item(actor: &'static Name) -> &'static Name {
-    let lines = (progressive::LINES.iter().flat_map(|l| l.iter())).map(|&(d, p)| (p, d));
-    (lines.chain(DROPS.iter().copied()))
+    stand_ins()
         .find(|&(pouch, _)| pouch == actor)
         .map_or(actor, |(_, d)| d)
+}
+
+/// The grid actor chest item `item` stands for, if it's another name.
+pub fn grid_actor(item: &str) -> Option<&'static Name> {
+    stand_ins()
+        .find(|&(_, d)| d == item)
+        .map(|(pouch, _)| pouch)
 }
 
 /// One grant in the opening.

@@ -1,4 +1,4 @@
-import { FolderTabs } from "@/components/folder-tabs";
+import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { ArchipelagoPanel } from "@/play/archipelago-panel";
 import { FavoritesList } from "@/play/favorites-list";
 import { HistoryList } from "@/play/history-list";
@@ -50,23 +50,16 @@ export function PlayTabs() {
         {
           id: "history",
           ...PLAY_FOLDERS.history,
-          meta: n > 0 && <Count n={n} />,
+          meta: n > 0 && <FolderCount n={n} />,
           panel: <HistoryList />,
         },
         {
           id: "favorites",
           ...PLAY_FOLDERS.favorites,
-          meta: favorites > 0 && <Count n={favorites} />,
+          meta: favorites > 0 && <FolderCount n={favorites} />,
           panel: <FavoritesList />,
         },
       ]}
     />
-  );
-}
-
-/** A folder tab's count. */
-function Count({ n }: { n: number }) {
-  return (
-    <span className="font-[450] text-ink-faint text-xs tabular-nums">{n}</span>
   );
 }

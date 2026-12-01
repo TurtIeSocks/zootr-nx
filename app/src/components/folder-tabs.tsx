@@ -67,3 +67,10 @@ export function FolderTabs<T extends string>({
     </Tabs.Root>
   );
 }
+
+/** A folder tab's count. */
+export function FolderCount({ n }: { n: number }) {
+  return (
+    <span className="font-[450] text-ink-faint text-xs tabular-nums">{n}</span>
+  );
+}

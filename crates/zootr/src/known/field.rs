@@ -295,6 +295,7 @@ pub const HAMMER_GROUND_HIT_CHOICE: &Name = &n!(0x74afd292a96ced2d);
 pub const HASH: &Name = &n!(0x58cb9fd8758aebf1);
 pub const HEAD_SHORTCUT: &Name = &n!(0xbd1179c2da0e7d51);
 pub const HEART_W_00_ASTC4X4: &Name = &n!(0x5f64b009e1c6f94d);
+pub const HUD_NAVI_ICON_BODY_00: &Name = &n!(0xc889693737096ca9);
 pub const HIDDEN_MATERIAL_GROUP_LIST: &Name = &n!(0x31176ded42e9260f);
 pub const HIDE_MATERIAL_GROUP_NAME_LIST: &Name = &n!(0xc567748d628ea468);
 pub const HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER: &Name = &n!(0xd3e544f815f45b1c);

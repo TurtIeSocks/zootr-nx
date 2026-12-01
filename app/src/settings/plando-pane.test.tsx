@@ -11,6 +11,7 @@ import { type FullConfig, full } from "@/lib/config";
 import { PlandoPane } from "@/settings/plando-pane";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
+import { useUi } from "@/stores/ui";
 import { toggleDef } from "@/test/fixtures";
 
 const setConfig = vi.fn((_c: FullConfig) =>
@@ -42,9 +43,10 @@ const OPTIONS: PlandoOptions = {
     },
   ],
   items: [
-    { actor: "Item_A", name: "Hookshot" },
-    { actor: "Item_B", name: "Bombs" },
+    { actor: "Item_A", name: "Hookshot", got: null, section: null },
+    { actor: "Item_B", name: "Bombs", got: null, section: null },
   ],
+  outside: [],
   error: null,
 };
 const plandoOptions = vi.fn(async () => ({
@@ -55,6 +57,8 @@ const plandoOptions = vi.fn(async () => ({
 vi.mock("@/bindings", () => ({
   commands: {
     plandoOptions: () => plandoOptions(),
+    mapState: () => new Promise(() => {}),
+    plandoPins: () => new Promise(() => {}),
     setConfig: (c: FullConfig) => setConfig(c),
   },
 }));
@@ -223,4 +227,14 @@ test("a check the settings leave out says which setting deals it", async () => {
   expect(screen.getByText(/Your settings don't deal this check/)).toBeTruthy();
   fireEvent.click(button("Turn on NPC gifts"));
   await waitFor(() => expect(saved()?.settings).toEqual({ "npc-gifts": true }));
+});
+
+test("the switch shows the pins on the map, and keeps the choice", async () => {
+  show(full({}));
+  await waitFor(() => expect(plandoOptions).toHaveBeenCalled());
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Map" }));
+  await waitFor(() => expect(screen.queryByLabelText("Check")).toBeNull());
+  expect(useUi.getState().plando.view).toBe("map");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /^Table/ }));
+  expect(await screen.findByLabelText("Check")).toBeTruthy();
 });

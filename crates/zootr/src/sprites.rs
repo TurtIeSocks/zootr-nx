@@ -21,7 +21,7 @@ pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.
 /// Holds what `ICONS` lacks: the songbook and file select art.
 pub(crate) const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
 /// Layout textures and the grid icon each one is, matched by eye.
-const RENAMES: [(&Name, &Name); 23] = [
+const RENAMES: [(&Name, &Name); 24] = [
     (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),
     (field::OCARINA_MELODY_ICON_01, item::MELODY_EPONA_SONG),
     (field::OCARINA_MELODY_ICON_02, item::MELODY_SARIA_SONG),
@@ -45,6 +45,8 @@ const RENAMES: [(&Name, &Name); 23] = [
     (field::DATA_FILE_IMPORTANT_ICON_08, item::MEDAL_SHADOW),
     (field::COLLECT_HEART_PIECE_00, actor::OBJ_HEART_PIECE),
     (field::HEART_W_00_ASTC4X4, actor::OBJ_HEART_CONTAINER),
+    // Navi, in the HUD: the dump's only fairy drawn alone.
+    (field::HUD_NAVI_ICON_BODY_00, actor::OBJ_FAIRY),
 ];
 
 /// Each song's songbook icon number, `NN` of `OcarinaMelodyIcon_NN`, and
@@ -117,7 +119,12 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         let name = name.trim_end_matches(".bntx.zs");
         if wanted.contains(name) {
             let data = romfs.dicts().decompress(&path, &data)?;
-            write(part, name, decode(&data).first())?;
+            let icon = decode(&data).into_iter().next();
+            write(part, name, icon.as_ref())?;
+            let painted = icon.and_then(|t| inventory::pickups::painted(name, &t));
+            if let Some((to, t)) = painted.filter(|(to, _)| wanted.contains(to)) {
+                write(part, to, Some(&t))?;
+            }
         }
     }
     // The Magic Meter and the Bombchu Bags are ours: their icons are
