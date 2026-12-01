@@ -21,25 +21,8 @@ pub(in crate::ap) struct Namer {
 impl Namer {
     pub(super) fn new(romfs: &Romfs, seeds: &[&Seed]) -> Result<Self> {
         let seed = seeds[0];
-        // A node's name: its place word, with the era where the word lacks
-        // one at its end, `kakariko-village-adult-alternative-adult`.
-        let named = |node: &str, era: Era| match vocab::place_word(node) {
-            Some(w) if w.ends_with("-child") || w.ends_with("-adult") => w.to_owned(),
-            Some(w) => format!("{w}-{era}"),
-            None => format!("place-{:08x}-{era}", crate::known::hash(node) >> 32),
-        };
         let places = (seed.world.places.iter())
-            .map(|(node, era)| match crate::logic::regions::split(node) {
-                // An overworld region, `{node}#{region}`: the region, then
-                // its copy's era and kind, `gerudo-valley-fortress-side-adult`.
-                Some((node, region)) => {
-                    let name = named(node, *era);
-                    let copy = (name.find("-adult").or_else(|| name.find("-child")))
-                        .map_or(name.as_str(), |at| &name[at..]);
-                    format!("{region}{copy}")
-                }
-                None => named(node, *era),
-            })
+            .map(|(node, era)| place_name(node, *era))
             .collect();
         Ok(Self {
             places,
@@ -75,5 +58,78 @@ impl Namer {
     pub fn location(&self, hash: u64) -> Result<&str> {
         let name = self.locations.get(&hash).map(String::as_str);
         name.with_context(|| format!("no name for check {hash}"))
+    }
+}
+
+/// A node's name: its place word, or else its name spelled in kebab case,
+/// with the era where that lacks one at its end,
+/// `kakariko-village-adult-alternative-adult`.
+fn named(node: &str, era: Era) -> String {
+    let word = (vocab::place_word(node).map(str::to_owned))
+        .unwrap_or_else(|| crate::logic::regions::spelled(node));
+    if word.ends_with("-child") || word.ends_with("-adult") {
+        word
+    } else {
+        format!("{word}-{era}")
+    }
+}
+
+/// `name` with `part` put before its copy's era and kind, where its
+/// `-adult` or `-child` starts.
+fn before_copy(name: &str, part: &str) -> String {
+    let at = (name.find("-adult").or_else(|| name.find("-child"))).unwrap_or(name.len());
+    format!("{}{part}{}", &name[..at], &name[at..])
+}
+
+/// A place's name. An overworld region, `{node}#{region}`, is the region,
+/// then its copy's era and kind, `gerudo-valley-fortress-side-adult`. A
+/// live room's part, `{node}#NN` or `{node}#NNb`, is its map's name with
+/// the room and part before the era, `goron-city-room-01-adult`.
+fn place_name(place: &str, era: Era) -> String {
+    match crate::logic::regions::split(place) {
+        Some((node, region)) => {
+            let name = named(node, era);
+            let copy = (name.find("-adult").or_else(|| name.find("-child")))
+                .map_or(name.as_str(), |at| &name[at..]);
+            format!("{region}{copy}")
+        }
+        None => match place.split_once('#') {
+            Some((node, room)) => before_copy(&named(node, era), &format!("-room-{room}")),
+            None => named(place, era),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::known::map;
+
+    #[test]
+    fn a_live_rooms_part_is_named_after_its_map_room_and_part() {
+        // The maps' names are read from the dump.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let goron = map::GORON_CITY_ADULT.get();
+        let name = |node: String, era| place_name(&node, era);
+        assert_eq!(name(goron.into(), Era::Adult), "goron-city-adult");
+        assert_eq!(
+            name(format!("{goron}#01"), Era::Adult),
+            "goron-city-room-01-adult"
+        );
+        assert_eq!(
+            name(format!("{goron}#01b"), Era::Adult),
+            "goron-city-room-01b-adult"
+        );
+        // A map with no place word goes by its name.
+        let valley = map::GERUDO_VALLEY_CHILD.get();
+        assert_eq!(name(valley.into(), Era::Child), "gerudo-valley-child");
+        // A dungeon has no era in its word: the copy's goes last.
+        let water = map::WATER_TEMPLE.get();
+        assert_eq!(
+            name(format!("{water}#08"), Era::Adult),
+            "water-temple-room-08-adult"
+        );
     }
 }

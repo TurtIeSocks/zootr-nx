@@ -904,6 +904,16 @@ mod tests {
         assert!(read > 0, "no export in {}", dir.display());
     }
 
+    /// A place the export has no name for goes by a hash, `place-1a2b3c4d`.
+    #[test]
+    fn the_committed_world_names_every_place() {
+        let text = std::fs::read_to_string(super::super::data_dir().join("world.json")).unwrap();
+        assert!(
+            !text.contains("\"place-"),
+            "a place has only a hash for a name"
+        );
+    }
+
     #[test]
     fn an_internal_id_is_found_and_a_name_is_not() {
         let id = format!("{}_{}", "Item", "Fake");
