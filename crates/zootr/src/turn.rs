@@ -16,6 +16,7 @@ pub mod build;
 pub mod queue;
 pub mod remote;
 pub mod serve;
+pub mod sweep;
 
 pub use remote::{Ask, TurnConfig};
 
