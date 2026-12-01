@@ -6,13 +6,16 @@
 //! [`filter`]: super::filter
 
 use std::collections::{HashMap, HashSet};
+use std::ops::{Deref, DerefMut};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use anyhow::Result;
 use ounce_formats::vec3::{cross, dot, sub};
 use ounce_formats::{ActorPack, BymlMap, Romfs, ShapeMesh};
 
 use super::filter::{Filter, Touch};
+use super::near::Near;
 use super::shape::{
     BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
     physics_of, place, text,
@@ -78,10 +81,10 @@ impl Wall {
         }
     }
 
-    /// Whether the segment from `a` to `b` passes through any triangle.
-    pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
-        let apart = (0..3).any(|i| a[i].max(b[i]) < self.lo[i] || a[i].min(b[i]) > self.hi[i]);
-        !apart && self.triangles.iter().any(|t| through(a, b, t))
+    /// Whether the segment from `a` to `b` stays clear of its bounds, so
+    /// passes through none of its triangles.
+    fn apart(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        (0..3).any(|i| a[i].max(b[i]) < self.lo[i] || a[i].min(b[i]) > self.hi[i])
     }
 
     /// The heights of its floor straight under or over `(x, z)`: the
@@ -243,13 +246,102 @@ fn mesh_name(path: &str) -> Option<&str> {
     path.strip_prefix(MESHES)?.split('.').next()
 }
 
+/// Walls of one kind, their triangles found by where they lie.
+#[derive(Clone, Debug, Default)]
+pub struct WallSet {
+    walls: Vec<Wall>,
+    /// Built by the first line tested, and again after any change.
+    found: OnceLock<Found>,
+}
+
+/// A wall set's triangles, wall after wall, in a tree, and the count of
+/// them up to the end of each wall.
+#[derive(Clone, Debug)]
+struct Found {
+    near: Near,
+    ends: Vec<usize>,
+}
+
+impl WallSet {
+    /// No walls: a graph's before it's given any.
+    pub fn none() -> &'static Self {
+        static NONE: WallSet = WallSet {
+            walls: vec![],
+            found: OnceLock::new(),
+        };
+        &NONE
+    }
+
+    fn found(&self) -> &Found {
+        self.found.get_or_init(|| {
+            let each = self.walls.iter().flat_map(|w| w.triangles.iter().copied());
+            let ends = self.walls.iter().scan(0, |n, w| {
+                *n += w.triangles.len();
+                Some(*n)
+            });
+            Found {
+                near: Near::of(each),
+                ends: ends.collect(),
+            }
+        })
+    }
+
+    /// Its triangles in a tree, each by its place among them all, wall
+    /// after wall.
+    pub fn near(&self) -> &Near {
+        &self.found().near
+    }
+
+    /// Whether the segment from `a` to `b` passes through a triangle of
+    /// any wall whose bounds it reaches.
+    pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let found = self.found();
+        let apart = |i: usize| self.walls[found.ends.partition_point(|&end| end <= i)].apart(a, b);
+        found.near.any(a, b, |i, t| through(a, b, t) && !apart(i))
+    }
+}
+
+impl Deref for WallSet {
+    type Target = Vec<Wall>;
+
+    fn deref(&self) -> &Vec<Wall> {
+        &self.walls
+    }
+}
+
+impl DerefMut for WallSet {
+    /// The walls to change, which drops the tree built of them.
+    fn deref_mut(&mut self) -> &mut Vec<Wall> {
+        self.found = OnceLock::new();
+        &mut self.walls
+    }
+}
+
+impl From<Vec<Wall>> for WallSet {
+    fn from(walls: Vec<Wall>) -> Self {
+        Self {
+            walls,
+            found: OnceLock::new(),
+        }
+    }
+}
+
+impl<'a> IntoIterator for &'a WallSet {
+    type Item = &'a Wall;
+    type IntoIter = std::slice::Iter<'a, Wall>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.walls.iter()
+    }
+}
+
 /// A level's collision meshes, each posed by its placement.
 #[derive(Clone, Debug, Default)]
 pub struct Walls {
     /// The invisible walls, which the navmesh runs through.
-    pub air: Vec<Wall>,
+    pub air: WallSet,
     /// The walls and floors Link sees, which the navmesh keeps off.
-    pub solid: Vec<Wall>,
+    pub solid: WallSet,
     /// The footprints of placed pieces whose collision mesh the dump
     /// lacks: an elastic body's, which the game builds as it runs.
     pub unread: Vec<Solid>,
@@ -260,7 +352,7 @@ impl Walls {
     #[cfg(test)]
     pub fn solid_only(solid: Vec<Wall>) -> Self {
         Self {
-            solid,
+            solid: solid.into(),
             ..Self::default()
         }
     }

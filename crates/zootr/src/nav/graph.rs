@@ -14,7 +14,7 @@ use super::floors::Grid;
 use super::kinds;
 use super::lava::on_lava;
 use super::limits::limits;
-use super::mesh::Wall;
+use super::mesh::WallSet;
 use super::shape::Solid;
 use super::water::{Shore, Water};
 use crate::warp::{self, Placement, Side};
@@ -188,9 +188,9 @@ pub struct Graph<'a> {
     /// The placed solids the mesh doesn't know, which a route goes round.
     pub solids: &'a [Solid],
     /// The invisible walls the mesh runs through, which Link stops at.
-    pub walls: &'a [Wall],
+    pub walls: &'a WallSet,
     /// The walls and floors Link sees, which a jump or a fall hits.
-    pub solid: &'a [Wall],
+    pub solid: &'a WallSet,
     /// Where placed pieces stand whose collision the dump lacks.
     pub unread: &'a [Solid],
     pub centers: Vec<[f32; 3]>,
@@ -246,8 +246,8 @@ impl<'a> Graph<'a> {
         let mut graph = Self {
             mesh,
             solids: &[],
-            walls: &[],
-            solid: &[],
+            walls: WallSet::none(),
+            solid: WallSet::none(),
             unread: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],

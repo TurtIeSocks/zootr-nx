@@ -7,12 +7,13 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::{cross, dot, sub};
+use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs};
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_hits};
 use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
+use super::near::Near;
 use super::shape::Solid;
 use super::water::Water;
 use crate::known::{actor, field};
@@ -81,14 +82,9 @@ impl Grid {
             cells: HashMap::new(),
         };
         for (i, corners) in each.enumerate() {
-            let (lo, hi) = corners.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), v| {
-                (
-                    [lo[0].min(v[0]), lo[1].min(v[2])],
-                    [hi[0].max(v[0]), hi[1].max(v[2])],
-                )
-            });
-            for cx in grid.cell(lo[0])..=grid.cell(hi[0]) {
-                for cz in grid.cell(lo[1])..=grid.cell(hi[1]) {
+            let [xs, zs] = spans(size, corners);
+            for cx in xs {
+                for cz in zs.clone() {
                     grid.cells.entry((cx, cz)).or_default().push(i);
                 }
             }
@@ -105,7 +101,7 @@ impl Grid {
     }
 
     fn cell(&self, v: f32) -> i32 {
-        (v / self.size).floor() as i32
+        cell(self.size, v)
     }
 
     fn at(&self, x: f32, z: f32) -> &[usize] {
@@ -121,16 +117,39 @@ impl Grid {
             .flatten();
         sorted(found.copied())
     }
+}
 
-    /// The things in the cells at `steps` even steps from `from` by `by`,
-    /// both ends in, each once, in order.
-    fn along(&self, from: [f32; 3], by: [f32; 3], steps: usize) -> Vec<usize> {
-        let found = (0..=steps).flat_map(|k| {
-            let f = k as f32 / steps.max(1) as f32;
-            self.at(from[0] + by[0] * f, from[2] + by[2] * f)
-        });
-        sorted(found.copied())
-    }
+/// The cell of a grid of `size` m cells that `v` falls in, along one axis.
+fn cell(size: f32, v: f32) -> i32 {
+    (v / size).floor() as i32
+}
+
+/// The cells of a grid of `size` m cells that the bounds of `corners`
+/// touch, along x and along z.
+fn spans<'p>(
+    size: f32,
+    corners: impl Iterator<Item = &'p [f32; 3]>,
+) -> [std::ops::RangeInclusive<i32>; 2] {
+    let (lo, hi) = corners.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), v| {
+        (
+            [lo[0].min(v[0]), lo[1].min(v[2])],
+            [hi[0].max(v[0]), hi[1].max(v[2])],
+        )
+    });
+    [0, 1].map(|i| cell(size, lo[i])..=cell(size, hi[i]))
+}
+
+/// Whether triangle `t` touches a [`CELL`] cell that one of `steps` even
+/// steps from `from` by `by` lands in, both ends in. A line counts only
+/// the walls in the cells it samples, so a wall it clips between two
+/// samples, in a cell neither is in, is none to it.
+fn sampled(t: &Tri, from: [f32; 3], by: [f32; 3], steps: usize) -> bool {
+    let [xs, zs] = spans(CELL, t.iter());
+    (0..=steps).any(|k| {
+        let f = k as f32 / steps.max(1) as f32;
+        xs.contains(&cell(CELL, from[0] + by[0] * f))
+            && zs.contains(&cell(CELL, from[2] + by[2] * f))
+    })
 }
 
 fn sorted(each: impl Iterator<Item = usize>) -> Vec<usize> {
@@ -168,15 +187,14 @@ fn key(v: [f32; 3]) -> [i64; 3] {
 /// The solid walls round a spot, to tell whether it is inside one: a
 /// floor runs on under the walls stood on it, with no ceiling there.
 pub struct Round<'w> {
-    solid: Vec<&'w Tri>,
-    grid: Grid,
+    solid: &'w Near,
 }
 
 impl<'w> Round<'w> {
     pub fn of(walls: &'w Walls) -> Self {
-        let solid: Vec<_> = walls.solid.iter().flat_map(|w| &w.triangles).collect();
-        let grid = Grid::of(CELL, solid.iter().map(|t| t.iter()));
-        Self { solid, grid }
+        Self {
+            solid: walls.solid.near(),
+        }
     }
 
     /// What each of [`RAYS`] rays round floor `p` at Link's waist meets
@@ -187,11 +205,20 @@ impl<'w> Round<'w> {
             .map(|i| {
                 let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
                 let d = [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND];
-                (self.grid.along(o, d, RAY_STEPS).into_iter())
-                    .filter_map(|j| ray_hit(o, d, self.solid[j]))
-                    .filter(|(t, _)| *t <= 1.0)
-                    .min_by(|a, b| a.0.total_cmp(&b.0))
-                    .map(|(t, back)| (t * LOOK_ROUND, back))
+                // The nearest, and of two as near, the first among the walls.
+                let mut first: Option<(f32, usize, bool)> = None;
+                self.solid.any(o, add(o, d), |j, tri| {
+                    if let Some((t, back)) = ray_hit(o, d, tri)
+                        && t <= 1.0
+                        && first
+                            .is_none_or(|(best, i, _)| t.total_cmp(&best).then(j.cmp(&i)).is_lt())
+                        && sampled(tri, o, d, RAY_STEPS)
+                    {
+                        first = Some((t, j, back));
+                    }
+                    false
+                });
+                first.map(|(t, _, back)| (t * LOOK_ROUND, back))
             })
             .collect()
     }
@@ -199,7 +226,8 @@ impl<'w> Round<'w> {
     /// Whether the line from `a` to `b` passes through a solid wall.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
         let steps = ((a[0] - b[0]).hypot(a[2] - b[2]) / (CELL / 2.0)).ceil() as usize;
-        (self.grid.along(a, sub(b, a), steps).into_iter()).any(|j| through(a, b, self.solid[j]))
+        let by = sub(b, a);
+        (self.solid).any(a, b, |_, t| through(a, b, t) && sampled(t, a, by, steps))
     }
 
     /// Whether floor `p` is inside a wall: most rays round it that meet
@@ -536,7 +564,8 @@ mod tests {
                     ground.clone(),
                 ),
                 wall("FakePiece__Physical", piece.clone()),
-            ],
+            ]
+            .into(),
             ..Walls::default()
         };
         // Its corners in another order are the same triangle.

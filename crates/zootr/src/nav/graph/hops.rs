@@ -151,7 +151,7 @@ impl<'a> Graph<'a> {
         let sees = |from: [f32; 3]| {
             let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
             let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
-            !self.solid.iter().any(|w| w.crosses(from, end))
+            !self.solid.crosses(from, end)
         };
         let mesh = self.mesh;
         let mut spots: Vec<(f32, usize, [f32; 3])> = (self.faces_near(at[0], at[2], reach))
@@ -198,7 +198,7 @@ impl<'a> Graph<'a> {
         }
         let unknown = |p: [f32; 3]| {
             let (top, deep) = ([p[0], p[1] + LOOK, p[2]], [p[0], p[1] - BLIND_DEPTH, p[2]]);
-            !self.solid.iter().any(|w| w.crosses(top, deep))
+            !self.solid.crosses(top, deep)
                 && (self.unread.iter())
                     .any(|s| s.holds([p[0], p[2]]) && p[1] >= s.low - LOOK && p[1] <= s.high + LOOK)
         };
@@ -415,7 +415,7 @@ mod tests {
                 quad(far, 0.0, far + 2.0, 2.0, rise),
             ]);
             let walls = Walls {
-                solid,
+                solid: solid.into(),
                 unread,
                 ..Walls::default()
             };

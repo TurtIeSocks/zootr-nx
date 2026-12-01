@@ -1,7 +1,7 @@
 //! A graph's walls: which walks, jumps and falls an invisible or solid wall
 //! stops, and where a fall starts from a ledge.
 
-use super::super::mesh::{Wall, Walls};
+use super::super::mesh::{WallSet, Walls};
 use super::{Arc, BODY, Cross, DROP_MIN, Graph, RADIUS, Via, body_hits};
 
 /// The height above the floor a jump or fall is tested against solid
@@ -21,8 +21,8 @@ const HEAD: f32 = 0.3;
 const SHORE_OFF: f32 = 1.0;
 
 /// [`body_hits`] against `walls`.
-fn walls_hit(walls: &[Wall], path: &[[f32; 3]], heights: &[f32]) -> bool {
-    body_hits(path, heights, |a, b| walls.iter().any(|w| w.crosses(a, b)))
+fn walls_hit(walls: &WallSet, path: &[[f32; 3]], heights: &[f32]) -> bool {
+    body_hits(path, heights, |a, b| walls.crosses(a, b))
 }
 
 impl<'a> Graph<'a> {
@@ -103,7 +103,7 @@ impl<'a> Graph<'a> {
             ]
         };
         let (s, e) = (at(SHORE_OFF / len), at(1.0 - SHORE_OFF / len));
-        (self.walls.iter().chain(self.solid)).any(|wall| wall.crosses(s, e))
+        self.walls.crosses(s, e) || self.solid.crosses(s, e)
     }
 
     /// Whether an invisible wall stands on the way from floor `a` to floor
@@ -149,6 +149,6 @@ impl<'a> Graph<'a> {
     /// over or under it.
     pub(super) fn solid_under(&self, p: [f32; 3]) -> bool {
         let (top, foot) = ([p[0], p[1] + LIP, p[2]], [p[0], p[1] - LIP, p[2]]);
-        self.solid.iter().any(|w| w.crosses(top, foot))
+        self.solid.crosses(top, foot)
     }
 }
