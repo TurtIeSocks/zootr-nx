@@ -3,10 +3,12 @@
 //! `Pack/ZsDic.pack.zs` is a plain zstd frame holding a SARC of four
 //! dictionaries. Which one a file uses follows from its name.
 
+use std::io::Read;
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow};
 use roead::sarc::Sarc;
+use zstd::dict::DecoderDictionary;
 
 /// zstd level for files we write. The game only needs a valid frame with
 /// the right dictionary, so the level trades generation time for mod size.
@@ -22,11 +24,23 @@ pub fn frame_dict_id(frame: &[u8]) -> u32 {
 }
 
 pub struct Dicts {
-    zs: Vec<u8>,
-    bcett: Vec<u8>,
-    pack: Vec<u8>,
-    bkprb: Vec<u8>,
+    zs: Dict,
+    bcett: Dict,
+    pack: Dict,
+    bkprb: Dict,
 }
+
+/// One dictionary: its bytes, which each compression loads, and the same
+/// made ready once for every decompression, which then skips copying it
+/// and building its tables for each file.
+struct Dict {
+    bytes: Vec<u8>,
+    decoder: DecoderDictionary<'static>,
+}
+
+/// The most bytes a zstd frame's header takes: enough of a file to learn
+/// its decompressed size.
+const HEADER_MAX: u64 = 18;
 
 impl Dicts {
     pub fn load(romfs_root: &Path) -> Result<Self> {
@@ -34,9 +48,12 @@ impl Dicts {
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         let sarc = Sarc::new(zstd::decode_all(raw.as_slice())?)?;
         let get = |name: &str| {
-            sarc.get_data(name)
-                .map(<[u8]>::to_vec)
-                .ok_or_else(|| anyhow!("{name} missing from ZsDic.pack.zs"))
+            let bytes = (sarc.get_data(name))
+                .ok_or_else(|| anyhow!("{name} missing from ZsDic.pack.zs"))?;
+            Ok::<_, anyhow::Error>(Dict {
+                bytes: bytes.to_vec(),
+                decoder: DecoderDictionary::copy(bytes),
+            })
         };
         Ok(Self {
             zs: get("zs.zsdic")?,
@@ -54,7 +71,7 @@ impl Dicts {
         // Read before the dictionaries are loaded, so shipped without one.
         // A dictionary frame here hangs the game on boot.
         if NO_DICT.iter().any(|s| name.ends_with(s)) {
-            return Codec::Zstd(&[]);
+            return Codec::Zstd(None);
         }
         let dict = if name.ends_with(".bcett.byml.zs") {
             &self.bcett
@@ -65,7 +82,7 @@ impl Dicts {
         } else {
             &self.zs
         };
-        Codec::Zstd(dict)
+        Codec::Zstd(Some(dict))
     }
 
     /// Decompress `data` if `name` says it is zstd; otherwise return it as is.
@@ -73,12 +90,26 @@ impl Dicts {
         let Codec::Zstd(dict) = self.for_name(name) else {
             return Ok(data.to_vec());
         };
-        let size = zstd::zstd_safe::get_frame_content_size(data)
-            .map_err(|e| anyhow!("{name}: bad zstd frame header: {e:?}"))?
-            .ok_or_else(|| anyhow!("{name}: zstd frame has no content size"))?;
-        let mut d = zstd::bulk::Decompressor::with_dictionary(dict)?;
-        d.decompress(data, size as usize)
+        let size = content_size(name, data)?;
+        let mut d = match dict {
+            Some(dict) => zstd::bulk::Decompressor::with_prepared_dictionary(&dict.decoder)?,
+            None => zstd::bulk::Decompressor::new()?,
+        };
+        d.decompress(data, size)
             .with_context(|| format!("decompressing {name}"))
+    }
+
+    /// How many bytes the file at `path`, stored as `name` says, would
+    /// [`Self::decompress`] to, read from its first bytes alone.
+    pub fn size_at(&self, name: &str, path: &Path) -> Result<usize> {
+        let reading = || format!("reading {}", path.display());
+        let file = std::fs::File::open(path).with_context(reading)?;
+        if let Codec::Plain = self.for_name(name) {
+            return Ok(file.metadata().with_context(reading)?.len() as usize);
+        }
+        let mut head = Vec::new();
+        (file.take(HEADER_MAX).read_to_end(&mut head)).with_context(reading)?;
+        content_size(name, &head)
     }
 
     /// Compress `data` the way the game expects for `name`. Bulk compression
@@ -87,15 +118,22 @@ impl Dicts {
         let Codec::Zstd(dict) = self.for_name(name) else {
             return Ok(data.to_vec());
         };
-        compress_with(dict, data)
+        compress_with(dict.map_or(&[], |d| &d.bytes), data)
     }
 }
 
-/// How a romfs file is stored: as is, or zstd with a dictionary (empty
-/// for none).
+/// How a romfs file is stored: as is, or zstd, with a dictionary or none.
 enum Codec<'a> {
     Plain,
-    Zstd(&'a [u8]),
+    Zstd(Option<&'a Dict>),
+}
+
+/// The decompressed size the zstd frame starting `data` gives for `name`.
+fn content_size(name: &str, data: &[u8]) -> Result<usize> {
+    let size = zstd::zstd_safe::get_frame_content_size(data)
+        .map_err(|e| anyhow!("{name}: bad zstd frame header: {e:?}"))?
+        .ok_or_else(|| anyhow!("{name}: zstd frame has no content size"))?;
+    Ok(size as usize)
 }
 
 /// zstd treats a source that starts exactly where its dictionary's copy ends

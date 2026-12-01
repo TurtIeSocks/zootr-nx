@@ -69,12 +69,16 @@ impl Romfs {
     /// A file's contents, decompressed when it is zstd. A stamped name
     /// reads this romfs's file under its own stamp ([`stamped`]).
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
-        let dir = self.layer_of(rel).unwrap_or(&self.root);
         let rel = self.resolve(rel);
-        let rel = rel.as_ref();
-        let path = dir.join(rel);
+        let path = self.path(&rel);
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        self.dicts.decompress(rel, &raw)
+        self.dicts.decompress(&rel, &raw)
+    }
+
+    /// Where `rel`, already resolved, is read from: the first layer that
+    /// has it, else the game's folder.
+    fn path(&self, rel: &str) -> PathBuf {
+        self.layer_of(rel).unwrap_or(&self.root).join(rel)
     }
 
     /// The RESTBL file's romfs-relative path. The game ships exactly one.
@@ -242,16 +246,37 @@ impl<'a> ModBuilder<'a> {
     /// whichever order they run.
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
         let rel = self.romfs.resolve(rel);
-        let rel = rel.as_ref();
+        match self.held(&rel) {
+            Ok(contents) => Ok(contents.to_vec()),
+            Err(path) => {
+                let reading = || format!("reading {}", path.display());
+                let raw = std::fs::read(&path).with_context(reading)?;
+                self.romfs.dicts().decompress(&rel, &raw)
+            }
+        }
+    }
+
+    /// How many bytes [`Self::read`] gives for `rel`, already resolved,
+    /// learnt from the start of its file: a write asks every file's old
+    /// size, and reading each one whole for it was a tenth of the writes.
+    fn size(&self, rel: &str) -> Result<usize> {
+        match self.held(rel) {
+            Ok(contents) => Ok(contents.len()),
+            Err(path) => self.romfs.dicts().size_at(rel, &path),
+        }
+    }
+
+    /// `rel`'s contents, already resolved, as this mod has them so far:
+    /// the bytes waiting to be written, else the file they're in, the
+    /// mod's when it wrote one, else the game's.
+    fn held(&self, rel: &str) -> Result<&[u8], PathBuf> {
         if let Some((_, contents)) = self.pending.iter().rev().find(|(r, _)| r == rel) {
-            return Ok(contents.clone());
+            return Ok(contents);
         }
-        if !self.written.iter().any(|w| w == rel) {
-            return self.romfs.read(rel);
-        }
-        let path = self.staging.join("romfs").join(rel);
-        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        self.romfs.dicts().decompress(rel, &raw)
+        Err(match self.written.iter().any(|w| w == rel) {
+            true => self.staging.join("romfs").join(rel),
+            false => self.romfs.path(rel),
+        })
     }
 
     /// The romfs this builds over.
@@ -270,7 +295,7 @@ impl<'a> ModBuilder<'a> {
     pub fn write(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         let rel = self.romfs.resolve(rel);
         let rel = rel.as_ref();
-        let old_size = self.read(rel)?.len();
+        let old_size = self.size(rel)?;
         self.restbl.resize(rel, old_size, contents.len())?;
         self.put(rel, contents)?;
         self.written.push(rel.to_owned());
@@ -296,7 +321,7 @@ impl<'a> ModBuilder<'a> {
     /// size is unknown: its RESTBL entry is raised to what a new file of
     /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
     pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let like_size = self.read(like)?.len();
+        let like_size = self.size(&self.romfs.resolve(like))?;
         self.write_unread_sized(rel, contents, like, like_size)
     }
 
@@ -320,7 +345,7 @@ impl<'a> ModBuilder<'a> {
     /// Write a file the game doesn't ship, its RESTBL entry sized from
     /// `like`, a file of the same type the game ships or this mod adds.
     pub fn add(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let like_size = self.read(like)?.len();
+        let like_size = self.size(&self.romfs.resolve(like))?;
         self.add_sized(rel, contents, like, like_size)
     }
 
