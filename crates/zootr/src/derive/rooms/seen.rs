@@ -190,6 +190,13 @@ pub(super) fn link(
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
         pay(h, k, " on the way across the room", &mut needs);
     }
+    // A bean plant grows once the child plants its soil.
+    if via == rooms::Via::Ride {
+        for (h, soil) in s.by.iter().filter_map(|h| Some((h, traced.plants.get(h)?))) {
+            write!(why, "; bean plant {h} grows from soil {soil}").unwrap();
+            needs.push(format!("{}{soil}", rooms::BEAN));
+        }
+    }
     // A moving floor waits on what starts it, as a shutter on what opens it.
     if via == rooms::Via::Ride {
         for h in &s.by {

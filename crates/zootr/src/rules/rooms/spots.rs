@@ -34,6 +34,8 @@ pub(super) struct RawFile {
     part: Vec<Part>,
     #[serde(default)]
     wall: Vec<Wall>,
+    #[serde(default)]
+    bean: Vec<super::Bean>,
 }
 
 /// One part of a room past its main one (room parts spec, parts by
@@ -169,6 +171,7 @@ impl TryFrom<RawFile> for RoomFile {
             floor: raw.floor,
             part: raw.part,
             wall: raw.wall,
+            bean: raw.bean,
         })
     }
 }

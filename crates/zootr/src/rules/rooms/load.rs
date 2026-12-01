@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{
-    Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, areas, folder, part_of,
+    BEAN, Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, areas, folder, part_of,
 };
 use crate::entrances::DUNGEONS;
 use crate::rules::{parse, vocab};
@@ -117,6 +117,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
         );
         let named = (file.check.iter().map(|c| (c.key(), c.part)))
             .chain(file.flag.iter().map(|f| (f.key(), f.part)))
+            .chain(file.bean.iter().map(|b| (b.key(), b.part)))
             .chain(
                 file.exit
                     .iter()
@@ -196,6 +197,7 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.check)?;
     unique(&file.flag)?;
     unique(&file.knowledge)?;
+    unique(&file.bean)?;
     for k in &file.knowledge {
         k.shaped().with_context(|| k.key())?;
     }
@@ -210,6 +212,9 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for f in &mut file.flag {
         f.expr = rule(&f.needs).with_context(|| f.key())?;
+    }
+    for b in &mut file.bean {
+        b.expr = rule(&b.needs).with_context(|| b.key())?;
     }
     Ok(())
 }
@@ -228,6 +233,37 @@ fn check_named(
             set,
             "{what} needs flag #{hash:08x}, which no [[flag]] in its dungeon sets"
         );
+    }
+    Ok(())
+}
+
+/// The `bean:` words `expr` names.
+fn beans_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
+    match expr {
+        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| beans_named(e, out)),
+        Expr::Word(w) if w.starts_with(BEAN) => out.push(w),
+        Expr::Word(_) => {}
+    }
+}
+
+/// Each ride a link names grows from a soil some `[[bean]]` plants: the
+/// soil in the child's map, the ride in the adult's.
+fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
+    let planted: BTreeSet<String> = (rooms.values())
+        .flat_map(|(file, _)| file.bean.iter().map(super::Bean::word))
+        .collect();
+    for ((node, n), (file, _)) in rooms {
+        for l in &file.link {
+            let mut named = vec![];
+            beans_named(&l.expr, &mut named);
+            for word in named {
+                ensure!(
+                    planted.contains(word),
+                    "{node} room {n}: {} needs {word}, which no [[bean]] plants",
+                    l.key()
+                );
+            }
+        }
     }
     Ok(())
 }
@@ -331,6 +367,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
             overlay(&mut base.flag, file.flag)?;
+            overlay(&mut base.bean, file.bean)?;
             add(&mut base.knowledge, file.knowledge)?;
             overlay(&mut base.exit, file.exit)?;
             overlay(&mut base.arrival, file.arrival)
@@ -338,6 +375,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
         lay().with_context(at)?;
     }
     check_named(&rooms, named)?;
+    check_beans(&rooms)?;
     check_parts(&rooms)?;
     let rooms: Vec<Room> = (rooms.into_iter())
         .map(|((node, _), (file, spots))| {
@@ -747,6 +785,29 @@ mod tests {
         let err = load(&[(&at("baseline"), BASE), (&at("confirmed"), &other)]).unwrap_err();
         assert!(format!("{err:#}").contains("no baseline room"), "{err:#}");
         assert!(load(&[(&format!("baseline/{area}/map-fake-vale.toml"), BASE)]).is_err());
+    }
+
+    /// A ride's `bean:<soil>` needs a soil some room plants, and the book
+    /// reads it as the flag that planting gives.
+    #[test]
+    fn a_bean_ride_needs_its_soil_planted() {
+        let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:77\"");
+        let err = load(&[(&at("baseline"), &ride)]).unwrap_err();
+        assert!(format!("{err:#}").contains("no [[bean]] plants"), "{err:#}");
+        let planted = format!(
+            "{ride}\n[[bean]]\nsoil = 77\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
+        );
+        let rooms = load(&[(&at("baseline"), &planted)]).unwrap();
+        let bean = &rooms[0].file.bean[0];
+        assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
+        needs_names!();
+        let book = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
+        let ctx = crate::rules::Ctx::for_checks();
+        assert_eq!(
+            book.resolve("bean:77", &ctx).unwrap(),
+            crate::rules::Need::Flag("bean:77".into())
+        );
+        assert!(book.resolve("bean:soil", &ctx).is_err());
     }
 
     #[test]

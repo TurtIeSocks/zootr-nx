@@ -230,6 +230,8 @@ impl Book {
                     Need::Flag(hash.to_ascii_lowercase())
                 }
                 Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
+                // A soil's bean, planted: a room file's `[[bean]]` gives it.
+                Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
                 // Something logic can't read yet, or a GameData enum it
                 // doesn't track (a race's prize), so nothing proves it.
                 Some(("todo" | "enum", what)) if !what.is_empty() => Need::Never,

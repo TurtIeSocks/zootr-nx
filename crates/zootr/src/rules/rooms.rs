@@ -94,6 +94,8 @@ pub struct RoomFile {
     pub part: Vec<Part>,
     /// Walls the collision misses (confirmed walls spec).
     pub wall: Vec<Wall>,
+    /// The soils the child plants a bean in here.
+    pub bean: Vec<Bean>,
 }
 
 impl RoomFile {
@@ -233,6 +235,37 @@ impl Flag {
         format!("#{:08x}", self.hash)
     }
 }
+
+/// A soft soil the child plants a bean in, once he reaches it and meets
+/// `needs`: what `bean:<soil>` names, the adult's ride from that soil
+/// (overworld reach spec, decision 5).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bean {
+    /// The soil's placement, the same in both age maps.
+    pub soil: u64,
+    pub needs: String,
+    #[expect(dead_code, reason = "for people: logic reads its needs")]
+    pub why: String,
+    #[serde(default)]
+    pub guess: bool,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+    /// The part of the room it's in, when not [`MAIN`].
+    pub part: Option<Key>,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+}
+
+impl Bean {
+    /// How rules name its ride: `bean:<soil>`.
+    pub fn word(&self) -> String {
+        format!("{BEAN}{}", self.soil)
+    }
+}
+
+/// The prefix of a bean's word.
+pub const BEAN: &str = "bean:";
 
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
@@ -380,6 +413,22 @@ impl Entry for Flag {
     }
     fn key(&self) -> String {
         format!("flag {}", self.word())
+    }
+    fn evidence(&self) -> &[String] {
+        &self.evidence
+    }
+    fn adopt(&mut self, base: &Self) {
+        self.part = self.part.or(base.part);
+    }
+}
+
+impl Entry for Bean {
+    fn unproven(&mut self) -> Result<()> {
+        self.guess = true;
+        Ok(())
+    }
+    fn key(&self) -> String {
+        format!("bean {}", self.soil)
     }
     fn evidence(&self) -> &[String] {
         &self.evidence

@@ -642,6 +642,7 @@ fn derive(
             gated.len(),
             d.quest_gates
         );
+        println!("{} bean ride links", d.bean_links);
         for g in &gated {
             let held = if g.check { " (a check)" } else { "" };
             let word = g.word.unwrap_or("no word");

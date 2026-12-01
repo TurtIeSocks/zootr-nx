@@ -34,6 +34,9 @@ pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
     NAMES.get(folder)?.get(&room).map(String::as_str)
 }
 
+/// The ability word for holding a bean to plant.
+const MAGIC_BEANS: &str = "magic-beans";
+
 /// The file in `logic/` the names come from, for the built-in files test.
 #[cfg(test)]
 pub(crate) const NAMES_FILE: &str = "room-names.toml";
@@ -68,6 +71,10 @@ pub(super) struct Traced<'k> {
     pub parts: BTreeMap<u32, (rooms::Point, String)>,
     /// The quest step gating each placement a rule word promises.
     pub gates: HashMap<u64, super::quests::Gate>,
+    /// The soils the child plants a bean in, by node.
+    pub beans: BTreeMap<u32, BTreeSet<u64>>,
+    /// Each bean plant's soil, by the plant: its ride needs the bean.
+    pub plants: HashMap<u64, u64>,
 }
 
 /// The room files of `numbered` rooms under `baseline/{folder}/`, by path,
@@ -200,6 +207,20 @@ pub(super) fn room_files(
                 ];
                 fields.extend(f.part.map(|k| ("part", quote(&k.to_string()))));
                 entry("flag", &fields, f.guess);
+            }
+            for soil in traced.beans.get(&node).into_iter().flatten() {
+                let mut fields = vec![
+                    ("soil", soil.to_string()),
+                    ("needs", quote(MAGIC_BEANS)),
+                    (
+                        "why",
+                        quote(&format!(
+                            "the child plants a bean in soil {soil}: its plant carries the adult"
+                        )),
+                    ),
+                ];
+                in_part(&mut fields);
+                entry("bean", &fields, false);
             }
             for table in ["exit", "arrival"] {
                 for (hash, name) in traced.spots.get(&(node, table)).into_iter().flatten() {
