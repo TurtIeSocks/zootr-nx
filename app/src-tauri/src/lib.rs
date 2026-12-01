@@ -38,6 +38,7 @@ mod generating;
 mod items;
 mod live_tab;
 mod map;
+mod rescue;
 mod save_editor;
 mod targets;
 mod timeline;
@@ -814,6 +815,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(items::Items::default());
             app.manage(Generating::default());
             app.manage(save_editor::Layout::default());
+            app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());

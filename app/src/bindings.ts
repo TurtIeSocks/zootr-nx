@@ -1311,6 +1311,19 @@ export type Requires = {
 	holds: string | null,
 };
 
+/**  A new issue's title and body. The app adds its version. */
+export type RescueIssue = {
+	title: string,
+	body: string,
+};
+
+/**  A kept rescue as the app shows it. */
+export type RescueNote = {
+	time: number,
+	says: string,
+	issue: RescueIssue,
+};
+
 /**  A room hint at one of our checks: who the item there is for. */
 export type RoomHint = {
 	hash: string,
@@ -1744,6 +1757,8 @@ export type Summary = {
 	place: { [key in string]: string },
 	/**  The player keeps it from trimming and Clear. */
 	starred: boolean,
+	/**  The black screen rescues the app saw on it, oldest first. */
+	rescues: RescueNote[],
 	/**  What its mods lost to the seed or each other. */
 	custom_files: string[],
 };

@@ -69,6 +69,13 @@ export function ExtrasBadges({ entry }: SeedProps) {
           tip="Built with a test setup: a spawn, items or new-game flags"
         />
       )}
+      {entry.rescues.length > 0 && (
+        <TipBadge
+          icon={TriangleAlert}
+          label="Black screen"
+          tip={`The game brought Link back from a black screen ${entry.rescues.length === 1 ? "once" : `${entry.rescues.length} times`}. Installed, the seed says where, with a link to report it.`}
+        />
+      )}
       {entry.release === "1.0.0" && (
         <TipBadge
           icon={TriangleAlert}

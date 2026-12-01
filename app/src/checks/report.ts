@@ -1,3 +1,5 @@
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Details, Row } from "@/bindings";
 import { areaOf, nameOf, statusLabel } from "@/checks/rows";
 
@@ -30,15 +32,21 @@ export function bugUrl(row: Row, details: Details | null, version: string) {
     `Age: ${ageText(row)}`,
     details?.needs.length ? `Needs: ${terms(details.needs)}` : null,
     lacks ? `Lacks: ${lacks}` : null,
-    `App version: ${version}`,
-    "",
-    "What happened:",
-    "",
   ];
   const body = lines.filter((l) => l !== null);
-  const query = new URLSearchParams({
-    title: `Check: ${nameOf(row)}`,
-    body: body.join("\n"),
-  });
+  return issueUrl(`Check: ${nameOf(row)}`, body, version);
+}
+
+/** A new issue's link: `lines`, then the app's version and room to say
+ * what happened. */
+export function issueUrl(title: string, lines: string[], version: string) {
+  const body = [...lines, `App version: ${version}`, "", "What happened:", ""];
+  const query = new URLSearchParams({ title, body: body.join("\n") });
   return `${ISSUES}?${query}`;
+}
+
+/** Opens the issue `url` builds for the app's version in the browser. */
+export async function openIssue(url: (version: string) => string) {
+  const version = await getVersion().catch(() => "unknown");
+  await openUrl(url(version));
 }

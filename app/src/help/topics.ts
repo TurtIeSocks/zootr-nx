@@ -42,6 +42,7 @@ export const TOPICS = {
     at: { tab: "Play" },
     body: [
       "The seed in the game now. The meter counts the chests this seed gave a different item.",
+      "If the game brought Link back from a black screen, it says where he got stuck, with a link to report it. The app has to be open when it happens.",
     ],
   },
   history: {
