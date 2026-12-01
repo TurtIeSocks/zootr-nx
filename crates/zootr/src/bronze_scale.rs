@@ -37,6 +37,7 @@ static LOOK: Look = Look {
     copy: "Item_Rando_Brz_",
     matte: false,
     glows: true,
+    flat: false,
 };
 
 /// Bronze: the albedo's brightness in a warm brown.

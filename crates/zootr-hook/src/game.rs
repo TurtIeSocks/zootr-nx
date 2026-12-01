@@ -14,6 +14,7 @@ mod bunny;
 mod chests;
 mod cursor;
 mod dev;
+mod feather;
 mod fish;
 mod freeze;
 mod landing;

@@ -195,6 +195,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
+    ("shuffle-jump", Later(ROCS_FEATHER)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
@@ -208,6 +209,9 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
+/// Roc's Feather's logic word, once every overworld area's jumps ask for
+/// it.
+const ROCS_FEATHER: &str = "Roc's Feather";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)

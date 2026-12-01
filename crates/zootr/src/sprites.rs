@@ -152,6 +152,10 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         let icon = crate::bronze_scale::icon(romfs)?;
         write(part, crate::bronze_scale::NAME, Some(&icon))?;
     }
+    if wanted.contains(crate::rocs_feather::NAME) {
+        let icon = crate::rocs_feather::icon(romfs)?;
+        write(part, crate::rocs_feather::NAME, Some(&icon))?;
+    }
     for (at, bag) in crate::bombchu_bags::BAGS.iter().enumerate() {
         if wanted.contains(bag) {
             write(part, bag, Some(&crate::bombchu_bags::icon(romfs, at)?))?;

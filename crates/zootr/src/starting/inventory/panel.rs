@@ -29,6 +29,7 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
         (meter::copied_from(hash))
             .or_else(|| crate::power_bracelet::copied_from(hash))
             .or_else(|| crate::bronze_scale::copied_from(hash))
+            .or_else(|| crate::rocs_feather::copied_from(hash))
             .or_else(bag)
     };
     let mut seen = HashSet::new();

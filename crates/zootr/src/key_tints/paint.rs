@@ -33,6 +33,10 @@ pub(crate) struct Look {
     /// host's glow carries its color (the Silver Scale's sheen showed
     /// silver over a bronze albedo, live).
     pub(crate) glows: bool,
+    /// Every map but the albedo made flat ([`crate::model::flat`]): the
+    /// copy's shapes carry another mesh, whose UVs the host's maps don't
+    /// fit (Roc's Feather's quill on the Stone of Agony).
+    pub(crate) flat: bool,
 }
 
 impl Look {
@@ -90,6 +94,13 @@ impl Host {
     /// names that the look doesn't copy keeps the host's name: renamed, no
     /// file answers it, and the game never makes the copy (the Silver
     /// Scale's metal and emissive mask, which the dump has no file for).
+    /// The host albedo's width and height.
+    pub(crate) fn albedo_size(&self) -> (usize, usize) {
+        (self.textures.iter())
+            .find(|(kind, ..)| *kind == ALBEDO)
+            .map_or((0, 0), |(_, _, _, t)| (t.width, t.height))
+    }
+
     pub(crate) fn renamed(&self, model: &[u8], name: &str) -> Result<Vec<u8>> {
         let host = self.look.host.get();
         let copied = self.look.textures(host);
@@ -153,15 +164,15 @@ impl Host {
         for ((kind, like, data, top), path) in self.textures.iter().zip(copies) {
             let matte = look.matte && *kind == METAL;
             let painted = *kind == ALBEDO || (look.glows && kind.ends_with(GLOW));
-            let data = texture(
-                &rename(data, host, name)?,
-                top,
-                kind,
-                painted,
-                albedo,
-                ring,
-                matte,
-            )?;
+            let renamed = rename(data, host, name)?;
+            let data = if look.flat && *kind != ALBEDO {
+                let texel = crate::model::flat(kind, &top.rgba);
+                redraw(&renamed, &texel.repeat(top.width * top.height), |_, _| {
+                    false
+                })?
+            } else {
+                texture(&renamed, top, kind, painted, albedo, ring, matte)?
+            };
             builder.add(&path, &data, like)?;
         }
         Ok(())

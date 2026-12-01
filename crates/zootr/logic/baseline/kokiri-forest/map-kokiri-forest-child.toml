@@ -95,13 +95,13 @@ why = "drop 4.4 to 4.6 m"
 
 [[link]]
 to = "e"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 2.7 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
 
 [[link]]
 to = "i"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
@@ -113,13 +113,13 @@ why = "drop 3.8 to 4.9 m"
 
 [[link]]
 to = "k"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 2.0 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
 to = "l"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.5 to 2.7 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
 
@@ -131,7 +131,7 @@ why = "drop 2.0 to 3.8 m"
 
 [[link]]
 to = "o"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.8 to 2.3 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
 
@@ -580,7 +580,7 @@ why = "climb 4649860258164824655, 6580587912793423146"
 [[link]]
 from = "d"
 to = "c"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 3.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
@@ -608,7 +608,7 @@ why = "drop 1.6 to 2.9 m"
 [[link]]
 from = "d"
 to = "p"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.2 m, falling up to 3.0 m: within a running jump off the edge (3.9 m for that fall)"
 
@@ -637,7 +637,7 @@ part = "e"
 [[link]]
 from = "f"
 to = "c"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.8 to 3.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
@@ -694,7 +694,7 @@ guess = true
 [[link]]
 from = "k"
 to = "r"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 3.0 to 3.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
 
@@ -708,7 +708,7 @@ why = "drop 2.9 to 4.3 m"
 [[link]]
 from = "l"
 to = "c"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 3.8 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
 
@@ -729,7 +729,7 @@ why = "drop 3.2 to 4.4 m"
 [[link]]
 from = "p"
 to = "c"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.3 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
 
@@ -764,7 +764,7 @@ why = "drop 3.0 to 3.2 m"
 [[link]]
 from = "r"
 to = "g"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.3 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall)"
 
