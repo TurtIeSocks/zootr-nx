@@ -95,7 +95,7 @@ impl<'a> Graph<'a> {
         let far = l.leap(fall);
         // The highest floor under `p`, from a step over it to a fall under.
         let under = |p: [f32; 3]| {
-            (self.faces_near(p[0], p[2], 0.0).into_iter())
+            (self.faces_over(p[0], p[2]))
                 .filter_map(|f| Some((f, self.mesh.height_on(f, p[0], p[2])?)))
                 .filter(|&(_, h)| h <= p[1] + rise && h >= p[1] - fall)
                 .max_by(|a, b| a.1.total_cmp(&b.1))
@@ -263,7 +263,7 @@ impl<'a> Graph<'a> {
                 continue;
             }
             // The first floor Link meets on the way down.
-            let under = (self.faces_near(past[0], past[2], 0.0).into_iter())
+            let under = (self.faces_over(past[0], past[2]))
                 .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
                 .filter(|&(_, h)| h < mid[1] - DROP_MIN)
                 .max_by(|a, b| a.1.total_cmp(&b.1));

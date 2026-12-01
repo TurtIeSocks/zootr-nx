@@ -104,7 +104,8 @@ impl Grid {
         cell(self.size, v)
     }
 
-    fn at(&self, x: f32, z: f32) -> &[usize] {
+    /// The things in the cell (x, z) falls in, in order.
+    pub(super) fn at(&self, x: f32, z: f32) -> &[usize] {
         let key = (self.cell(x), self.cell(z));
         self.cells.get(&key).map_or(&[], Vec::as_slice)
     }
