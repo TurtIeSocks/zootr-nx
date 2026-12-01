@@ -610,7 +610,9 @@ mod tests {
             chest(3, "Item_B"),
             chest(4, green),
         ];
-        let [(silver, _), (gold, _)] = line(3);
+        // The scale line's Bronze Scale is held from the start, swimming
+        // unshuffled, so a gold one hands out the Silver Scale first.
+        let [silver, gold] = [1, 2].map(|l| progressive::LINES[3][l].0.get());
         let fixed = Fixed::from([(3, gold.into())]);
         for vanilla in [false, true] {
             let new_game = NewGame {

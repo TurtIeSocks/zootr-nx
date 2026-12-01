@@ -47,6 +47,7 @@ pub mod lava;
 pub mod leap;
 pub mod limits;
 pub mod mesh;
+mod near;
 pub mod picture;
 pub mod reach;
 pub mod route;

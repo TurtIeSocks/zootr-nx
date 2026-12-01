@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Romfs};
+use ounce_formats::{ActorPack, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
 use super::graph::{Border, Cross, Graph, Snap, Via, dist};
@@ -254,6 +254,22 @@ fn groups(n: usize, joined: impl Fn(usize, usize) -> bool) -> Vec<Vec<usize>> {
     out
 }
 
+/// The `most` of `each` that are least `far`, nearest first, and of two as
+/// far, the one that came first: what sorting them all by `far` starts
+/// with, without sorting them all.
+fn nearest<T>(each: impl Iterator<Item = T>, far: impl Fn(&T) -> f32, most: usize) -> Vec<T> {
+    let mut all: Vec<(f32, usize, T)> = (each.enumerate())
+        .map(|(came, one)| (far(&one), came, one))
+        .collect();
+    let nearer = |a: &(f32, usize, T), b: &(f32, usize, T)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+    if most > 0 && all.len() > most {
+        all.select_nth_unstable_by(most - 1, nearer);
+    }
+    all.truncate(most);
+    all.sort_unstable_by(nearer);
+    all.into_iter().map(|(_, _, one)| one).collect()
+}
+
 /// `waters` in groups that are one water ([`Water::joins`], chained), as
 /// indexes into it.
 pub fn bodies(waters: &[Water]) -> Vec<Vec<usize>> {
@@ -485,33 +501,34 @@ impl Graph<'_> {
             let stretches = groups(on.len(), |a, b| {
                 on[a].water == on[b].water && flat(on[a].at, on[b].at) <= STRETCH
             });
-            for (i, one) in stretches.iter().enumerate() {
-                for other in &stretches[i + 1..] {
-                    let mut pairs: Vec<(usize, usize)> = (one.iter())
-                        .flat_map(|&a| other.iter().map(move |&b| (a, b)))
-                        .collect();
-                    pairs.sort_by(|x, y| {
-                        dist(on[x.0].at, on[x.1].at).total_cmp(&dist(on[y.0].at, on[y.1].at))
-                    });
-                    let tried = (pairs.iter().take(TRIES))
-                        .map(|&(a, b)| (a, b, self.swims(waters, body, on[a].at, on[b].at)));
-                    let mut first = None;
-                    for (a, b, not) in tried {
-                        first = first.or(Some((a, b, not)));
-                        if not.is_none() {
-                            first = Some((a, b, None));
-                            break;
-                        }
+            // Each two stretches' swim hangs on no other's: over the cores.
+            let twos: Vec<_> = (stretches.iter().enumerate())
+                .flat_map(|(i, one)| stretches[i + 1..].iter().map(move |other| (one, other)))
+                .collect();
+            found.extend(par_map(&twos, |(one, other)| {
+                let pairs = nearest(
+                    (one.iter()).flat_map(|&a| other.iter().map(move |&b| (a, b))),
+                    |&(a, b)| dist(on[a].at, on[b].at),
+                    TRIES,
+                );
+                let tried = (pairs.iter())
+                    .map(|&(a, b)| (a, b, self.swims(waters, body, on[a].at, on[b].at)));
+                let mut first = None;
+                for (a, b, not) in tried {
+                    first = first.or(Some((a, b, not)));
+                    if not.is_none() {
+                        first = Some((a, b, None));
+                        break;
                     }
-                    let (a, b, not) = first.expect("two stretches have a pair");
-                    found.push(Crossing {
-                        body: n,
-                        from: on[a],
-                        to: on[b],
-                        not,
-                    });
                 }
-            }
+                let (a, b, not) = first.expect("two stretches have a pair");
+                Crossing {
+                    body: n,
+                    from: on[a],
+                    to: on[b],
+                    not,
+                }
+            }));
         }
         found
     }
@@ -523,6 +540,19 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::warp::Pose;
+
+    #[test]
+    fn the_nearest_few_are_what_sorting_them_all_starts_with() {
+        // Many as far as each other, so which came first matters.
+        let all: Vec<(usize, f32)> = (0..500).map(|i| (i, (i * 37 % 11) as f32)).collect();
+        for most in [0, 1, 7, 64, 499, 500, 900] {
+            let mut sorted = all.clone();
+            sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
+            sorted.truncate(most);
+            assert_eq!(nearest(all.iter().copied(), |one| one.1, most), sorted);
+        }
+        assert!(nearest(std::iter::empty::<f32>(), |f| *f, 3).is_empty());
+    }
 
     pub(crate) fn placed(at: [f32; 3], yaw: f32, scale: [f32; 3]) -> Placement {
         Placement {

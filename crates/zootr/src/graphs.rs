@@ -3,7 +3,7 @@
 //! prints a node the way `probe ainb` does.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::{Graph, Node, Patch, Value};
+use ounce_formats::ainb::{File, Graph, Node, Patch, Value};
 
 use crate::known::Name;
 
@@ -82,6 +82,36 @@ pub(crate) fn link_from(
 pub(crate) fn relink(patch: &mut Patch, from: (usize, &str), to: (usize, &str)) -> Result<()> {
     let (n, input, i) = link_from(patch.graph(), from.0, from.1)?;
     patch.relink(n, &input, i, to.0, to.1)
+}
+
+/// `module` with each dungeon entrance set in `sets` (by instance name)
+/// made always (`true`) or never (`false`), and never deleted, whatever
+/// its group had linked to them. A map change starts its arrival from the
+/// door bearing the arrival point's name, so a door a flag leaves unmade
+/// hangs the arrival on a black screen.
+pub(crate) fn entrance_sets_made(module: &[u8], sets: &[(&Name, bool)]) -> Result<Vec<u8>> {
+    use crate::known::field;
+    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE;
+    for &(set, made) in sets {
+        let at = node(&g, (class, field::INSTANCE_NAME), set)?;
+        let wants = [
+            (field::PREFAB_ALL_CREATE, made),
+            (field::PREFAB_ALL_DELETE, false),
+        ];
+        for (input, value) in wants {
+            let (name, value) = (input.get(), Value::Bool(value));
+            let linked =
+                (g.nodes[at].inputs.iter()).any(|i| i.name == name && !i.sources.is_empty());
+            if linked {
+                f.unlink(at, name, &value)?;
+            } else {
+                f.set_input(at, name, &value)?;
+            }
+        }
+    }
+    f.to_bytes()
 }
 
 #[cfg(test)]

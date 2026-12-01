@@ -4,15 +4,16 @@
 //! collision mesh holds its floor. Each patch of such floor joins the
 //! level's mesh as faces.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::{cross, dot, sub};
-use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs};
+use ounce_formats::vec3::{add, cross, dot, sub};
+use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_hits};
 use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
+use super::near::Near;
 use super::shape::Solid;
 use super::water::Water;
 use crate::known::{actor, field};
@@ -81,14 +82,9 @@ impl Grid {
             cells: HashMap::new(),
         };
         for (i, corners) in each.enumerate() {
-            let (lo, hi) = corners.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), v| {
-                (
-                    [lo[0].min(v[0]), lo[1].min(v[2])],
-                    [hi[0].max(v[0]), hi[1].max(v[2])],
-                )
-            });
-            for cx in grid.cell(lo[0])..=grid.cell(hi[0]) {
-                for cz in grid.cell(lo[1])..=grid.cell(hi[1]) {
+            let [xs, zs] = spans(size, corners);
+            for cx in xs {
+                for cz in zs.clone() {
                     grid.cells.entry((cx, cz)).or_default().push(i);
                 }
             }
@@ -105,10 +101,11 @@ impl Grid {
     }
 
     fn cell(&self, v: f32) -> i32 {
-        (v / self.size).floor() as i32
+        cell(self.size, v)
     }
 
-    fn at(&self, x: f32, z: f32) -> &[usize] {
+    /// The things in the cell (x, z) falls in, in order.
+    pub(super) fn at(&self, x: f32, z: f32) -> &[usize] {
         let key = (self.cell(x), self.cell(z));
         self.cells.get(&key).map_or(&[], Vec::as_slice)
     }
@@ -121,16 +118,39 @@ impl Grid {
             .flatten();
         sorted(found.copied())
     }
+}
 
-    /// The things in the cells at `steps` even steps from `from` by `by`,
-    /// both ends in, each once, in order.
-    fn along(&self, from: [f32; 3], by: [f32; 3], steps: usize) -> Vec<usize> {
-        let found = (0..=steps).flat_map(|k| {
-            let f = k as f32 / steps.max(1) as f32;
-            self.at(from[0] + by[0] * f, from[2] + by[2] * f)
-        });
-        sorted(found.copied())
-    }
+/// The cell of a grid of `size` m cells that `v` falls in, along one axis.
+fn cell(size: f32, v: f32) -> i32 {
+    (v / size).floor() as i32
+}
+
+/// The cells of a grid of `size` m cells that the bounds of `corners`
+/// touch, along x and along z.
+fn spans<'p>(
+    size: f32,
+    corners: impl Iterator<Item = &'p [f32; 3]>,
+) -> [std::ops::RangeInclusive<i32>; 2] {
+    let (lo, hi) = corners.fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), v| {
+        (
+            [lo[0].min(v[0]), lo[1].min(v[2])],
+            [hi[0].max(v[0]), hi[1].max(v[2])],
+        )
+    });
+    [0, 1].map(|i| cell(size, lo[i])..=cell(size, hi[i]))
+}
+
+/// Whether triangle `t` touches a [`CELL`] cell that one of `steps` even
+/// steps from `from` by `by` lands in, both ends in. A line counts only
+/// the walls in the cells it samples, so a wall it clips between two
+/// samples, in a cell neither is in, is none to it.
+fn sampled(t: &Tri, from: [f32; 3], by: [f32; 3], steps: usize) -> bool {
+    let [xs, zs] = spans(CELL, t.iter());
+    (0..=steps).any(|k| {
+        let f = k as f32 / steps.max(1) as f32;
+        xs.contains(&cell(CELL, from[0] + by[0] * f))
+            && zs.contains(&cell(CELL, from[2] + by[2] * f))
+    })
 }
 
 fn sorted(each: impl Iterator<Item = usize>) -> Vec<usize> {
@@ -168,15 +188,14 @@ fn key(v: [f32; 3]) -> [i64; 3] {
 /// The solid walls round a spot, to tell whether it is inside one: a
 /// floor runs on under the walls stood on it, with no ceiling there.
 pub struct Round<'w> {
-    solid: Vec<&'w Tri>,
-    grid: Grid,
+    solid: &'w Near,
 }
 
 impl<'w> Round<'w> {
     pub fn of(walls: &'w Walls) -> Self {
-        let solid: Vec<_> = walls.solid.iter().flat_map(|w| &w.triangles).collect();
-        let grid = Grid::of(CELL, solid.iter().map(|t| t.iter()));
-        Self { solid, grid }
+        Self {
+            solid: walls.solid.near(),
+        }
     }
 
     /// What each of [`RAYS`] rays round floor `p` at Link's waist meets
@@ -187,11 +206,20 @@ impl<'w> Round<'w> {
             .map(|i| {
                 let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
                 let d = [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND];
-                (self.grid.along(o, d, RAY_STEPS).into_iter())
-                    .filter_map(|j| ray_hit(o, d, self.solid[j]))
-                    .filter(|(t, _)| *t <= 1.0)
-                    .min_by(|a, b| a.0.total_cmp(&b.0))
-                    .map(|(t, back)| (t * LOOK_ROUND, back))
+                // The nearest, and of two as near, the first among the walls.
+                let mut first: Option<(f32, usize, bool)> = None;
+                self.solid.any(o, add(o, d), |j, tri| {
+                    if let Some((t, back)) = ray_hit(o, d, tri)
+                        && t <= 1.0
+                        && first
+                            .is_none_or(|(best, i, _)| t.total_cmp(&best).then(j.cmp(&i)).is_lt())
+                        && sampled(tri, o, d, RAY_STEPS)
+                    {
+                        first = Some((t, j, back));
+                    }
+                    false
+                });
+                first.map(|(t, _, back)| (t * LOOK_ROUND, back))
             })
             .collect()
     }
@@ -199,7 +227,8 @@ impl<'w> Round<'w> {
     /// Whether the line from `a` to `b` passes through a solid wall.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
         let steps = ((a[0] - b[0]).hypot(a[2] - b[2]) / (CELL / 2.0)).ceil() as usize;
-        (self.grid.along(a, sub(b, a), steps).into_iter()).any(|j| through(a, b, self.solid[j]))
+        let by = sub(b, a);
+        (self.solid).any(a, b, |_, t| through(a, b, t) && sampled(t, a, by, steps))
     }
 
     /// Whether floor `p` is inside a wall: most rays round it that meet
@@ -311,7 +340,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         let waist = |v: [f32; 3]| [v[0], v[1] + WAIST, v[2]];
         (0..3).any(|i| round.crosses(waist(t[i]), waist(t[(i + 1) % 3])))
     };
-    let kept: Vec<Tri> = (walls.solid.iter())
+    let flat: Vec<(Tri, bool)> = (walls.solid.iter())
         .filter(|w| w.ridable && !w.name.ends_with(&step))
         .flat_map(|w| {
             let terrain = w.name.ends_with(super::terrain::SUFFIX);
@@ -319,17 +348,21 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         })
         .filter(|(t, _)| key(t[0]) != key(t[1]) && key(t[1]) != key(t[2]) && key(t[0]) != key(t[2]))
         .filter(|(t, _)| floor_normal(t) && facing_up(t))
-        .filter(|(t, _)| !obstacles.iter().any(|o| under(o, t)))
-        .filter(|(t, terrain)| {
-            let m = middle(t);
-            !navmesh_has(m)
-                && !wet(m)
-                && !roofed(m)
-                && !round.inside(m)
-                && !(*terrain
-                    && (walled(t) || obstacles.iter().chain(shapes).any(|o| beside(o, t))))
-        })
-        .map(|(t, _)| t)
+        .collect();
+    // What's on, round and over each triangle is the slow part, and one
+    // triangle's answer hangs on no other's: over the cores.
+    let open = par_map(&flat, |(t, terrain)| {
+        let m = middle(t);
+        !obstacles.iter().any(|o| under(o, t))
+            && !navmesh_has(m)
+            && !wet(m)
+            && !roofed(m)
+            && !round.inside(m)
+            && !(*terrain && (walled(t) || obstacles.iter().chain(shapes).any(|o| beside(o, t))))
+    });
+    let kept: Vec<Tri> = (flat.into_iter().zip(open))
+        .filter(|(_, open)| *open)
+        .map(|((t, _), _)| t)
         .collect();
     // Join triangles that share a corner.
     let mut sets = DisjointSet::new(kept.len());
@@ -363,13 +396,16 @@ pub fn on_terrain(walls: &Walls, patches: &[Vec<[[f32; 3]; 3]>]) -> Vec<bool> {
         k.sort_unstable();
         k
     };
-    let terrain: HashSet<_> = (walls.solid.iter())
+    let terrain: Vec<&Tri> = (walls.solid.iter())
         .filter(|w| w.name.ends_with(super::terrain::SUFFIX))
-        .flat_map(|w| w.triangles.iter().map(corners))
+        .flat_map(|w| &w.triangles)
         .collect();
-    (patches.iter().flatten())
-        .map(|t| terrain.contains(&corners(t)))
-        .collect()
+    // Sorted, and each patch triangle looked up in them: a field's
+    // terrain is too many triangles to hash one by one.
+    let mut terrain = par_map(&terrain, |t| corners(t));
+    terrain.sort_unstable();
+    let ours: Vec<&Tri> = patches.iter().flatten().collect();
+    par_map(&ours, |t| terrain.binary_search(&corners(t)).is_ok())
 }
 
 /// Which faces Link gets to from the navmesh's (those before `first`):
@@ -396,6 +432,10 @@ pub fn reached(graph: &Graph, first: usize, jump: f32) -> Vec<bool> {
     seen
 }
 
+/// How many faces an edge rings, and the first two of them, each with its
+/// own edge of it.
+type Rings = (usize, [(usize, usize); 2]);
+
 /// `mesh` with each of `patches`' triangles added as a face, after its
 /// own and in their order. Triangles that share an edge face each other
 /// across it.
@@ -407,8 +447,8 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         ..*mesh
     };
     let mut corner: HashMap<[i64; 3], usize> = HashMap::new();
-    // Each edge by its two corners, either way round: the face it rings.
-    let mut sides: HashMap<(usize, usize), Vec<(usize, usize)>> = HashMap::new();
+    // Each edge by its two corners, either way round.
+    let mut sides: HashMap<(usize, usize), Rings> = HashMap::new();
     for t in patches.iter().flatten() {
         let ids = t.map(|v| {
             *corner.entry(key(v)).or_insert_with(|| {
@@ -424,15 +464,15 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         });
         for k in 0..3 {
             let (a, b) = (ids[k], ids[(k + 1) % 3]);
-            sides
-                .entry((a.min(b), a.max(b)))
-                .or_default()
-                .push((face, out.edges.len()));
+            let (rings, first) = sides.entry((a.min(b), a.max(b))).or_default();
+            if let Some(ring) = first.get_mut(*rings) {
+                *ring = (face, out.edges.len());
+            }
+            *rings += 1;
             out.edges.push(Edge { a, b, across: None });
         }
     }
-    for pair in sides.values().filter(|s| s.len() == 2) {
-        let [(f, e), (g, d)] = [pair[0], pair[1]];
+    for &(_, [(f, e), (g, d)]) in sides.values().filter(|(rings, _)| *rings == 2) {
         out.edges[e].across = Some(g);
         out.edges[d].across = Some(f);
     }
@@ -453,9 +493,13 @@ impl<'a> Graph<'a> {
     /// or head is cut: unlike the navmesh, a floor's triangles run on
     /// under the walls stood on them.
     pub fn with_floors(mut self, first: usize, walls: &Walls) -> Self {
-        for b in self.borders() {
+        // The floor past each edge hangs on no link, so it's found for
+        // all of them at once, over the cores, before any is linked.
+        let borders = self.borders();
+        let floors = par_map(&borders, |b| self.floor(b.at(LOOK), STEP_MIN));
+        for (b, g) in borders.iter().zip(floors) {
             let past = b.at(LOOK);
-            let Some(g) = self.floor(past, STEP_MIN) else {
+            let Some(g) = g else {
                 continue;
             };
             if g.face == b.face || (b.face < first && g.face < first) {
@@ -466,40 +510,35 @@ impl<'a> Graph<'a> {
             self.link(g.face, b.face, Via::Walk, to, b.mid);
         }
         let round = Round::of(walls);
-        for f in 0..self.arcs.len() {
-            let mut arcs = std::mem::take(&mut self.arcs[f]);
-            arcs.retain(|arc| {
-                if f < first && arc.to < first {
-                    return true;
-                }
-                let path = match arc.cross {
-                    Cross::Link {
-                        via: Via::Drop,
-                        from,
-                        to,
-                    } => {
-                        // Off the edge, then straight down: no ceiling or
-                        // floor between him and where he lands.
-                        let over = [to[0], from[1], to[2]];
-                        let fall = round.crosses(
-                            [to[0], from[1] + BODY[0], to[2]],
-                            [to[0], to[1] + CEILING_OVER, to[2]],
-                        );
-                        if fall {
-                            return false;
-                        }
-                        vec![from, over]
+        self.keeping(|graph, f, arc| {
+            if f < first && arc.to < first {
+                return true;
+            }
+            let path = match arc.cross {
+                Cross::Link {
+                    via: Via::Drop,
+                    from,
+                    to,
+                } => {
+                    // Off the edge, then straight down: no ceiling or
+                    // floor between him and where he lands.
+                    let over = [to[0], from[1], to[2]];
+                    let fall = round.crosses(
+                        [to[0], from[1] + BODY[0], to[2]],
+                        [to[0], to[1] + CEILING_OVER, to[2]],
+                    );
+                    if fall {
+                        return false;
                     }
-                    _ => match self.walk_path(f, arc) {
-                        Some(path) => path,
-                        None => return true,
-                    },
-                };
-                !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
-            });
-            self.arcs[f] = arcs;
-        }
-        self
+                    vec![from, over]
+                }
+                _ => match graph.walk_path(f, arc) {
+                    Some(path) => path,
+                    None => return true,
+                },
+            };
+            !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
+        })
     }
 }
 
@@ -536,7 +575,8 @@ mod tests {
                     ground.clone(),
                 ),
                 wall("FakePiece__Physical", piece.clone()),
-            ],
+            ]
+            .into(),
             ..Walls::default()
         };
         // Its corners in another order are the same triangle.

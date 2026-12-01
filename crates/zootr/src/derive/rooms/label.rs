@@ -4,6 +4,8 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
+use ounce_formats::par_map;
+
 use super::Segment;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
 use crate::warp::Placement;
@@ -62,9 +64,19 @@ pub(super) fn label(
     placed: &[Placement],
     rooms: &HashMap<u64, u32>,
     first_floor: usize,
-    blocked: impl Fn([f32; 3], [f32; 3]) -> bool,
+    blocked: impl Fn([f32; 3], [f32; 3]) -> bool + Sync,
 ) -> Labels {
     let n = graph.centers.len();
+    // Whether an obstacle stands on each arc's path: asked of every one
+    // at once, over the cores, since no answer hangs on another's.
+    let faces: Vec<usize> = (0..n).collect();
+    let shut = par_map(&faces, |&from| -> Vec<bool> {
+        let shut = |arc| {
+            let (a, b) = path_of(graph, from, arc);
+            blocked(a, b)
+        };
+        graph.arcs[from].iter().map(shut).collect()
+    });
     // Both ways: a ledge whose only arc is a drop off it is still its room's.
     // `near` leaves out what an obstacle stands on, `all` keeps it.
     let (mut near, mut all): (Vec<Vec<usize>>, Vec<Vec<usize>>) =
@@ -86,8 +98,8 @@ pub(super) fn label(
             walk[b].push(a);
         }
     };
-    for (from, arcs) in graph.arcs.iter().enumerate() {
-        for arc in arcs {
+    for (from, (arcs, shut)) in graph.arcs.iter().zip(shut).enumerate() {
+        for (arc, shut) in arcs.iter().zip(shut) {
             if !matches!(
                 arc.cross,
                 Cross::Link {
@@ -95,7 +107,6 @@ pub(super) fn label(
                     ..
                 }
             ) {
-                let (a, b) = path_of(graph, from, arc);
                 // A crawl may join two rooms (the basement's has a room
                 // change at each mouth), so a room crosses one only to floor
                 // no placement reached first, like floor between obstacles.
@@ -114,12 +125,14 @@ pub(super) fn label(
                             ..
                         }
                 );
-                join(from, arc.to, !crawl && !blocked(a, b), walked);
+                join(from, arc.to, !crawl && !shut, walked);
             }
         }
     }
-    for hop in graph.gaps(GAP) {
-        join(hop.from, hop.to, !blocked(hop.leave, hop.land), true);
+    let gaps = graph.gaps(GAP);
+    let shut = par_map(&gaps, |hop| blocked(hop.leave, hop.land));
+    for (hop, shut) in gaps.iter().zip(shut) {
+        join(hop.from, hop.to, !shut, true);
     }
     let mut best: Vec<Option<(f32, u32)>> = vec![None; n];
     let mut heap = BinaryHeap::new();

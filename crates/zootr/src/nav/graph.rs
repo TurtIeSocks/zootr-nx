@@ -14,7 +14,7 @@ use super::floors::Grid;
 use super::kinds;
 use super::lava::on_lava;
 use super::limits::limits;
-use super::mesh::Wall;
+use super::mesh::WallSet;
 use super::shape::Solid;
 use super::water::{Shore, Water};
 use crate::warp::{self, Placement, Side};
@@ -188,9 +188,9 @@ pub struct Graph<'a> {
     /// The placed solids the mesh doesn't know, which a route goes round.
     pub solids: &'a [Solid],
     /// The invisible walls the mesh runs through, which Link stops at.
-    pub walls: &'a [Wall],
+    pub walls: &'a WallSet,
     /// The walls and floors Link sees, which a jump or a fall hits.
-    pub solid: &'a [Wall],
+    pub solid: &'a WallSet,
     /// Where placed pieces stand whose collision the dump lacks.
     pub unread: &'a [Solid],
     pub centers: Vec<[f32; 3]>,
@@ -207,6 +207,8 @@ pub struct Graph<'a> {
     step_up: f32,
     /// The faces, by the cells their corners' bounds touch.
     cells: Grid,
+    /// Each face's [`NavMesh::span`].
+    spans: Vec<[[f32; 2]; 2]>,
 }
 
 pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -246,8 +248,8 @@ impl<'a> Graph<'a> {
         let mut graph = Self {
             mesh,
             solids: &[],
-            walls: &[],
-            solid: &[],
+            walls: WallSet::none(),
+            solid: WallSet::none(),
             unread: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
@@ -255,6 +257,7 @@ impl<'a> Graph<'a> {
             float: super::water::float(false),
             step_up,
             cells: Grid::of(CELL, corners),
+            spans: (0..mesh.faces.len()).map(|f| mesh.span(f)).collect(),
             lava,
             centers,
         };
@@ -348,6 +351,16 @@ impl<'a> Graph<'a> {
         self.cells.near(x, z, r)
     }
 
+    /// The faces that may have floor at (x, z), in order: those of its
+    /// cell whose span holds it.
+    fn faces_over(&self, x: f32, z: f32) -> impl Iterator<Item = usize> + '_ {
+        let holds = move |f: &usize| {
+            let [lo, hi] = self.spans[*f];
+            x >= lo[0] && x <= hi[0] && z >= lo[1] && z <= hi[1]
+        };
+        self.cells.at(x, z).iter().copied().filter(holds)
+    }
+
     /// The corners of the mesh's border (where a wall or a drop begins)
     /// within `r` of (x, z), measured flat.
     pub fn border_corners(&self, x: f32, z: f32, r: f32) -> Vec<[f32; 3]> {
@@ -369,7 +382,7 @@ impl<'a> Graph<'a> {
     /// The floor under `p` nearest its height, within `reach`.
     pub fn floor(&self, p: [f32; 3], reach: f32) -> Option<Footing> {
         self.mesh
-            .footing_among(self.faces_near(p[0], p[2], 0.0), p, reach)
+            .footing_among(self.faces_over(p[0], p[2]), p, reach)
     }
 
     /// The spot of the mesh's edges nearest `p` within `reach`, among
@@ -400,7 +413,7 @@ impl<'a> Graph<'a> {
         reach: f32,
         keep: impl Fn(usize) -> bool,
     ) -> Option<Snap> {
-        (self.faces_near(p[0], p[2], 0.0).into_iter())
+        (self.faces_over(p[0], p[2]))
             .filter(|&f| keep(f))
             .filter_map(|face| {
                 let height = self.mesh.height_on(face, p[0], p[2])?;
@@ -433,7 +446,7 @@ impl<'a> Graph<'a> {
 
     /// [`Graph::locate`] among the faces `keep` allows.
     pub fn locate_where(&self, p: [f32; 3], keep: impl Fn(usize) -> bool) -> Option<Snap> {
-        let near = (self.faces_near(p[0], p[2], 0.0).into_iter()).filter(|&f| keep(f));
+        let near = self.faces_over(p[0], p[2]).filter(|&f| keep(f));
         match self.mesh.footing_among(near, p, FLOOR) {
             Some(f) => Some(Snap {
                 face: f.face,
@@ -566,6 +579,37 @@ mod tests {
                 Cross::Edge(_) => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn the_faces_over_a_spot_are_all_of_its_cell_with_floor_there_in_order() {
+        // Floors side by side, one over another, and one far off.
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(2.0, 0.0, 4.0, 2.0, 0.0),
+            quad(1.0, 0.5, 3.0, 1.5, 3.0),
+            quad(0.5, 2.0, 2.5, 9.0, 1.0),
+            quad(40.0, 40.0, 47.0, 41.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let floored = |faces: Vec<usize>, x: f32, z: f32| -> Vec<usize> {
+            let on = |f: &usize| m.height_on(*f, x, z).is_some();
+            faces.into_iter().filter(on).collect()
+        };
+        let mut found = 0;
+        // Every 13 cm over the floors and past their edges, which lands on
+        // edges and corners too.
+        for (i, j) in (-10..400).flat_map(|i| (-10..400).map(move |j| (i, j))) {
+            let (x, z) = (i as f32 * 0.125, j as f32 * 0.125);
+            let over = floored(g.faces_over(x, z).collect(), x, z);
+            assert_eq!(
+                over,
+                floored(g.faces_near(x, z, 0.0), x, z),
+                "at ({x}, {z})"
+            );
+            found += over.len();
+        }
+        assert!(found > 1000, "only {found} floors found");
     }
 
     #[test]
