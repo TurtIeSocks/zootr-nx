@@ -86,15 +86,17 @@ evidence = [
 # The drain switch's ledge: a hookshot target hangs over it, but the
 # ledge's own slab hides it from the courtyard floor within the Longshot's
 # reach.
-[[link]]
-from = "-18.7,99.26,-42.2"
-to = "-31.9,113.93,-48.0"
-needs = "never"
-via = "longshot"
-why = "the hookshot target over the drain switch's ledge is out of the Longshot's reach from every courtyard spot the ledge doesn't hide it from"
-guess = true
-evidence = [
-    "game data: the hookshot target 6797531193806224441 hangs at -20.5, 119.1, -46.9, 2 m in from the ledge's east edge and 4 m in from its south edge (floor x -33.7 to -18.4, y 113.9, z -50.9 to -43.1), 20 m over the courtyard floor at 99.1; the Longshot reaches 20 m (its HookshotParam Range), so a chain that clears the ledge's edge is past its reach",
-    "playtest 2026-11-30 (Forest rounds 11 and 13, a slot): about 65 Longshot shots from 6 courtyard spots 4 to 13 m from the target; Link never left the floor, and the chain stopped on the ledge's underside (round 11 f11-h3, round 13 f13-c1)",
-    "both references reach the switch with the Longshot; the remake's ledge and target don't allow it",
-]
+# Derive, since the overworld terrain, finds no Longshot arc onto this
+# ledge, which the game agrees with. Kept as a note in case one returns:
+# [[link]]
+# from = "-18.7,99.26,-42.2"
+# to = "-31.9,113.93,-48.0"
+# needs = "never"
+# via = "longshot"
+# why = "the hookshot target over the drain switch's ledge is out of the Longshot's reach from every courtyard spot the ledge doesn't hide it from"
+# guess = true
+# evidence = [
+#     "game data: the hookshot target 6797531193806224441 hangs at -20.5, 119.1, -46.9, 2 m in from the ledge's east edge and 4 m in from its south edge (floor x -33.7 to -18.4, y 113.9, z -50.9 to -43.1), 20 m over the courtyard floor at 99.1; the Longshot reaches 20 m (its HookshotParam Range), so a chain that clears the ledge's edge is past its reach",
+#     "playtest 2026-11-30 (Forest rounds 11 and 13, a slot): about 65 Longshot shots from 6 courtyard spots 4 to 13 m from the target; Link never left the floor, and the chain stopped on the ledge's underside (round 11 f11-h3, round 13 f13-c1)",
+#     "both references reach the switch with the Longshot; the remake's ledge and target don't allow it",
+# ]

@@ -49,13 +49,6 @@ via = "climb"
 why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
 
 [[link]]
-to = "c"
-needs = "longshot"
-via = "longshot"
-why = "confirmed: the Longshot to the hookshot target over the drain switch's ledge, from the courtyard floor"
-guess = true
-
-[[link]]
 to = "d"
 needs = "always"
 via = "walk"
