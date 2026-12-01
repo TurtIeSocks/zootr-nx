@@ -219,7 +219,7 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 /// `zootr logic sample`: for each item set, the checks each age reaches
 /// as a JSON line. A dungeon's from its entrance, rooms live and every key
 /// held; an overworld area's (`kokiri-forest`) from every way into its
-/// maps, as logic stands. Neither leaves its own places. The first line
+/// maps, its map files live if it has them. Neither leaves its own places. The first line
 /// names each check: its rule file's name, its Archipelago name and the
 /// eras whose maps hold it.
 pub(super) fn logic_sample(
@@ -231,10 +231,11 @@ pub(super) fn logic_sample(
 ) -> Result<()> {
     let new_game = new_game.resolve()?;
     let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.id == id);
-    let book = match dungeon {
-        Some(d) => rules::Book::load()?.with_live(&rules::rooms::folder(d.node.get())),
-        None => rules::Book::load()?,
+    let folder = match dungeon {
+        Some(d) => rules::rooms::folder(d.node.get()),
+        None => id.to_owned(),
     };
+    let book = rules::Book::load()?.with_live(&folder);
     let mut every = checks::all(romfs)?;
     every.extend(crate::pickups::every(romfs)?);
     let ctx = rules::Ctx::new(&new_game);
@@ -447,7 +448,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 crate::derive::rooms::explain::explain(
                     romfs,
                     game,
-                    &scope_of(romfs, &dungeon)?,
+                    &crate::derive::rooms::Scope::of(romfs, &dungeon)?,
                     &ask
                 )?
             );
@@ -604,20 +605,21 @@ fn derive(
     let Some(id) = dungeon else {
         return Ok(());
     };
-    let scope = scope_of(romfs, &id)?;
+    let scope = crate::derive::rooms::Scope::of(romfs, &id)?;
+    let area = scope.is_area();
     // An overworld area's derive is a report until its area goes live.
-    let area = scope.maps.iter().any(|(_, seed)| seed.is_some());
-    let d = if area {
+    let report = area && !rules::rooms::areas::LIVE.contains(&id.as_str());
+    let d = if report {
         crate::derive::rooms::report(romfs, game, &scope, dir)?
     } else {
         crate::derive::rooms::write(romfs, game, &scope, dir)?
     };
-    if area {
+    if report {
         for (path, text) in &d.files {
             println!("# {path}\n{text}");
         }
     }
-    let verb = if area {
+    let verb = if report {
         "derived, not written,"
     } else {
         "written"
@@ -665,21 +667,6 @@ fn derive(
 fn set_way(dir: &Path, way: &rules::Way, needs: &str) -> Result<()> {
     println!("{}", rules::set_way(dir, way, needs)?.display());
     Ok(())
-}
-
-/// A dungeon by its id (`deku-tree`), or an overworld area by its Banc
-/// folder's in words with dashes (`kokiri-forest`).
-fn scope_of(romfs: &Romfs, id: &str) -> Result<crate::derive::rooms::Scope> {
-    use crate::derive::rooms::Scope;
-    if let Ok(dungeon) = dungeon_of(id) {
-        return Scope::dungeon(romfs, dungeon);
-    }
-    let files = checks::banc_files(romfs)?;
-    let area = (files.iter())
-        .filter_map(|rel| rel.strip_prefix("Banc/")?.split('/').next())
-        .find(|a| crate::rules::rooms::folder(a) == id)
-        .with_context(|| format!("no dungeon or area `{id}`"))?;
-    Scope::area(romfs, area)
 }
 
 fn dungeon_of(id: &str) -> Result<&'static crate::entrances::Dungeon> {

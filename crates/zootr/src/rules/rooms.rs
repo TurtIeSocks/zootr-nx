@@ -1,6 +1,7 @@
 //! Room files: `logic/baseline/<dungeon>/room-NN-<name>.toml`, written by
 //! `zootr logic derive`, and `logic/confirmed/<dungeon>/room-NN-<name>.toml`,
-//! written from playtests. Only NN keys a file: the name is for people. A
+//! written from playtests. Only NN keys a file: the name is for people. An
+//! overworld area's map is one room, `<tier>/<area>/map-<map>.toml`. A
 //! confirmed entry replaces the baseline entry with its key, and one whose
 //! key the baseline lacks is an error (room reach spec). One without
 //! evidence is a guess.
@@ -18,6 +19,7 @@ use serde::Deserialize;
 use super::Expr;
 use super::files::always;
 
+pub mod areas;
 mod load;
 mod spots;
 pub mod write;
@@ -433,10 +435,12 @@ pub const LIVE: &[&str] = &[
 /// One room, its confirmed entries laid over its baseline.
 #[derive(Debug)]
 pub struct Room {
-    /// The dungeon's node in the world graph.
+    /// Its node in the world graph: the dungeon's, or the area map's.
     pub node: String,
+    /// Its folder under each tier: the dungeon's, or the area's.
+    pub folder: String,
     pub file: RoomFile,
-    /// Whether its dungeon is in [`LIVE`].
+    /// Whether its dungeon is in [`LIVE`], or its area in [`areas::LIVE`].
     pub live: bool,
     /// Its confirmed entries that name a spot, for derive.
     pub spots: Spots,

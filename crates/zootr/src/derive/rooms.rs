@@ -168,7 +168,7 @@ pub fn derive(
     let check_hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
     let game_data = crate::gamedata::GameData::load(romfs)?;
     let in_game = |h: u32| game_data.entry(h).is_some();
-    let confirmed = confirmed::Confirmed::of(&book.rooms, &scope.node, in_game)?;
+    let confirmed = confirmed::Confirmed::of(&book.rooms, &folder(&scope.node), in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
     let mut roomless = vec![];
@@ -854,7 +854,10 @@ pub fn derive(
     let placed = confirmed.flags();
     traced.parts = confirmed.parts();
     traced.parts.extend(auto_parts);
-    let (files, jumps) = room_files(&folder(&scope.node), &numbered, traced, &placed);
+    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
+        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
+        .collect();
+    let (files, jumps) = room_files(&folder(&scope.node), &numbered, &maps, traced, &placed);
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,
@@ -888,7 +891,8 @@ pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<De
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or_default();
-            if name.starts_with("room-") && name.ends_with(".toml") {
+            let room = name.starts_with("room-") || name.starts_with("map-");
+            if room && name.ends_with(".toml") {
                 std::fs::remove_file(&path)?;
             }
         }
@@ -905,18 +909,16 @@ pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<De
 mod tests {
     use super::*;
 
-    /// `id`'s committed room files against a fresh derive, which it returns.
+    /// The committed room files of `id`, a dungeon or an area, against a
+    /// fresh derive, which it returns.
     fn fresh(id: &str) -> Option<Derived> {
         let romfs = crate::game::dev_dump()?;
         let game = Path::new("../../dump/oot.nup");
-        let dungeon = (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.id == id)
-            .unwrap();
         let book = crate::rules::Book::load().unwrap();
         let flagmap = crate::flagmap::Graph::dev()?;
-        let scope = Scope::dungeon(&romfs, dungeon).unwrap();
+        let scope = Scope::of(&romfs, id).unwrap();
         let fresh = derive(&romfs, game, &scope, &book, flagmap).unwrap();
-        let folder = format!("baseline/{}/", folder(dungeon.node.get()));
+        let folder = format!("baseline/{}/", folder(&scope.node));
         let committed: Vec<(String, String)> = (rooms::FILES.iter())
             .filter(|(path, _)| path.starts_with(&folder))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
@@ -952,6 +954,16 @@ mod tests {
         ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
         gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
         ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
+    }
+
+    /// Each live area's map files match a fresh derive. An area that isn't
+    /// live has none committed.
+    #[test]
+    fn live_areas_maps_match_a_fresh_derive() {
+        needs_names!();
+        for area in rooms::areas::LIVE {
+            fresh(area);
+        }
     }
 
     /// The committed Deku Tree room files match a fresh derive.

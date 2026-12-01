@@ -332,14 +332,11 @@ impl Book {
         }
     }
 
-    /// The book with the dungeon in `folder` live, as if it were in
-    /// [`rooms::LIVE`]: what `logic sample` reads.
+    /// The book with the dungeon or area in `folder` live, as if it were
+    /// in [`rooms::LIVE`] or [`rooms::areas::LIVE`]: what `logic sample`
+    /// reads.
     pub(crate) fn with_live(mut self, folder: &str) -> Self {
-        for room in self
-            .rooms
-            .iter_mut()
-            .filter(|r| rooms::folder(&r.node) == folder)
-        {
+        for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;
         }
         self.take_room_checks();

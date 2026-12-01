@@ -452,7 +452,7 @@ impl Build<'_> {
             edges.push(Edge {
                 from: None,
                 // Each pad's start position is named after its song.
-                to: self.at(&self.regions.arrive(node, song), *era)?,
+                to: self.lands_at(node, song, *era)?,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()

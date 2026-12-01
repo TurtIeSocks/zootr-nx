@@ -68,8 +68,13 @@ impl Build<'_> {
     /// The place an arrival lands at in `era`: its room in a live dungeon,
     /// its region in an overworld map.
     fn lands(&self, to: &Arrival<str>, era: Era) -> Result<usize> {
-        let node = self.rooms.arrive(to.map, to.spot)?;
-        self.at(&self.regions.arrive(&node, to.spot), era)
+        self.lands_at(to.map, to.spot, era)
+    }
+
+    /// The place an arrival at `map`'s spot `spot` lands at in `era`.
+    pub(super) fn lands_at(&self, map: &str, spot: &str, era: Era) -> Result<usize> {
+        let node = self.rooms.arrive(map, spot)?;
+        self.at(&self.regions.arrive(&node, spot), era)
     }
 }
 

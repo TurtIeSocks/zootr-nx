@@ -1,7 +1,8 @@
 //! A live dungeon's room parts as places of their own (room parts spec).
 //! The part Link enters by keeps the dungeon's place, so every door into
 //! the dungeon still lands there; each other part is a place named after
-//! its room and part, joined by the room files' links.
+//! its room and part, joined by the room files' links. A live area's map
+//! is one room, whose main part keeps the map's place.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -65,7 +66,11 @@ impl RoomPlaces {
             let front = (DUNGEONS.iter())
                 .find(|d| d.node.get() == node)
                 .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
-            let entrance = front
+            // An area map's main part keeps the map's place.
+            let main = (front.is_none() && !DUNGEONS.iter().any(|d| d.node.get() == node))
+                .then(|| rooms.first().map(|r| (r.file.room, MAIN)))
+                .flatten();
+            let entrance = (front.or(main))
                 .or_else(|| {
                     (exits.iter())
                         .filter(|e| e.to == node && e.from != node)
@@ -157,6 +162,7 @@ mod tests {
         let file: RoomFile = toml::from_str(text).unwrap();
         Room {
             node: node.into(),
+            folder: crate::rules::rooms::folder(node),
             file,
             live: true,
             spots: Default::default(),
