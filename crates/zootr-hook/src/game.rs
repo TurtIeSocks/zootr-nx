@@ -16,6 +16,7 @@ mod cursor;
 mod dev;
 mod fish;
 mod freeze;
+mod landing;
 mod look;
 mod menu;
 mod refill;
@@ -926,6 +927,7 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 #[unsafe(link_section = ".far3")]
 unsafe extern "C" fn link_update(actor: usize) {
     hooked(|main, table| unsafe {
+        landing::redirect(main, table.offsets);
         rescue::watch(main, &table, actor);
         if table.flags & DEV != 0 {
             refill::refill(main, &table, actor);

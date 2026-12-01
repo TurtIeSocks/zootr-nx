@@ -195,7 +195,7 @@ unsafe fn record(main: usize, o: &Offsets, gd: usize) {
 
 /// A String64's current text.
 #[unsafe(link_section = ".far3")]
-unsafe fn text(gd: usize, hash: u32) -> Option<*const u8> {
+pub(super) unsafe fn text(gd: usize, hash: u32) -> Option<*const u8> {
     unsafe { entry(gd, STRING64, hash) }.map(|p| p as *const u8)
 }
 
@@ -209,6 +209,17 @@ unsafe fn whole(gd: usize, hash: u32) -> bool {
 /// saved copy too.
 #[unsafe(link_section = ".far3")]
 unsafe fn copy(gd: usize, from: &[u32], to: &[u32]) {
+    unsafe { copy_texts(gd, from, to, true) }
+}
+
+/// [`copy`], the current text only: for the game's own unsaved names.
+#[unsafe(link_section = ".far3")]
+pub(super) unsafe fn overwrite(gd: usize, from: &[u32], to: &[u32]) {
+    unsafe { copy_texts(gd, from, to, false) }
+}
+
+#[unsafe(link_section = ".far3")]
+unsafe fn copy_texts(gd: usize, from: &[u32], to: &[u32], saved: bool) {
     for (&f, &t) in from.iter().zip(to) {
         let (Some(f), Some(t)) = (unsafe { text(gd, f) }, unsafe { text(gd, t) }) else {
             continue;
@@ -217,7 +228,9 @@ unsafe fn copy(gd: usize, from: &[u32], to: &[u32]) {
         unsafe {
             memcpy(t, f, STRING64_SIZE);
             *t.add(STRING64_SIZE - 1) = 0;
-            memcpy(t.add(SAVED), t, STRING64_SIZE);
+            if saved {
+                memcpy(t.add(SAVED), t, STRING64_SIZE);
+            }
         }
     }
 }

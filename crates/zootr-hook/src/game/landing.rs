@@ -1,0 +1,43 @@
+//! Landing by age, in the game: a reserved map change that boots a
+//! marker gets the landing for Link's age (`crate::landing`). The map and
+//! arrival point are read soon after the reserve and before the map load,
+//! so this runs on Link's update, ahead of the rescue's copy.
+
+use core::slice;
+
+use super::dev::{CHILD, get_bool, get_u64, single};
+use super::rescue::{overwrite, text};
+use crate::Offsets;
+use crate::landing::{Field, STARTER, event, key, slot_of};
+use crate::rescue::RESERVED;
+use crate::switches::STRING64_SIZE;
+
+/// On Link's update, every seed: one with no marked doors never reserves
+/// a marker. The marker is gone once written over, so it runs once.
+///
+/// # Safety
+/// The offsets are this build's.
+#[inline(never)]
+#[unsafe(link_section = ".far3")]
+pub(super) unsafe fn redirect(main: usize, o: &Offsets) {
+    let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
+        return;
+    };
+    let Some(boot) = (unsafe { text(gd, RESERVED[2]) }) else {
+        return;
+    };
+    let Some(slot) = slot_of(unsafe { slice::from_raw_parts(boot, STRING64_SIZE) }) else {
+        return;
+    };
+    let child = unsafe { get_bool(main, o, gd, CHILD) } != Some(false);
+    let at = |field| key(slot, child, field);
+    let has_init = unsafe { text(gd, at(Field::Init)) }.is_some_and(|t| unsafe { *t } != 0);
+    let flag = unsafe { get_u64(main, o, gd, at(Field::Flag)) }.unwrap_or(0) as u32;
+    let flag_set = match flag {
+        0 => None,
+        f => unsafe { get_bool(main, o, gd, f) },
+    };
+    let event = at(event(has_init, flag_set));
+    let from = [at(Field::Map), at(Field::Spot), event, at(Field::Spot)];
+    unsafe { overwrite(gd, &from, &[RESERVED[0], RESERVED[1], RESERVED[2], STARTER]) };
+}

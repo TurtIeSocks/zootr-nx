@@ -37,6 +37,7 @@ pub mod entry;
 mod game;
 mod gear;
 pub mod keys;
+pub mod landing;
 pub mod look;
 mod mailbox;
 pub mod rescue;
