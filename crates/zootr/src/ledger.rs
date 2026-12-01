@@ -375,24 +375,32 @@ fn room_rules(book: &Book) -> BTreeMap<u64, RoomRule> {
 /// Exits and inside rules by the node they lead into, as the rule files
 /// spell their places.
 pub(crate) fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
-    let word =
-        |node: &str| crate::rules::vocab::place_word(node).map_or(node.to_owned(), str::to_owned);
     let mut ways: BTreeMap<&str, Vec<WayIn>> = BTreeMap::new();
     for e in &book.exits {
         ways.entry(&e.to).or_default().push(WayIn {
-            from: Some(word(&e.from)),
-            to: word(&e.to),
+            from: Some(place_name(&e.from)),
+            to: place_name(&e.to),
             needs: e.needs.clone(),
         });
     }
     for i in &book.insides {
         ways.entry(&i.place).or_default().push(WayIn {
             from: None,
-            to: word(&i.place),
+            to: place_name(&i.place),
             needs: i.needs.clone(),
         });
     }
     ways
+}
+
+/// A place as rule files spell it: its map's place word, a room or
+/// region's `#part` kept (`sacred-forest-meadow-child#02f`).
+pub(crate) fn place_name(node: &str) -> String {
+    let (map, part) = node
+        .split_once('#')
+        .map_or((node, None), |(m, p)| (m, Some(p)));
+    let map = crate::rules::vocab::place_word(map).unwrap_or(map);
+    part.map_or(map.to_owned(), |p| format!("{map}#{p}"))
 }
 
 /// The ways into each node the check `hash` stands at, from [`ways_by_node`].

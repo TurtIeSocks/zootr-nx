@@ -10,8 +10,8 @@ use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
-use crate::ledger::{WayIn, ways_by_node, ways_in};
-use crate::logic::World;
+use crate::ledger::{WayIn, place_name, ways_by_node};
+use crate::logic::{Edge, World};
 use crate::rules::{Have, Need, Term, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
@@ -243,9 +243,13 @@ impl Standing {
             let ways = (self.ways.iter())
                 .map(|(n, w)| (n.as_str(), w.clone()))
                 .collect();
+            let mut ways_in = self.links_in(hash, &seen);
+            if ways_in.is_empty() {
+                ways_in = crate::ledger::ways_in(&self.world, &ways, hash);
+            }
             return Details {
                 needs,
-                ways_in: ways_in(&self.world, &ways, hash),
+                ways_in,
                 ..Details::default()
             };
         }
@@ -272,6 +276,52 @@ impl Standing {
             ways_in: vec![],
         }
     }
+
+    /// The links in the check `hash`'s map that Link must open next on
+    /// his way to it: from a place he reaches into one that leads on to the
+    /// check, needing what he doesn't hold. A live area's part has no way
+    /// in in the rule files, only its map's links.
+    fn links_in(&self, hash: u64, seen: &[bool]) -> Vec<WayIn> {
+        let places = &self.world.places;
+        let map = |p: usize| places[p].0.split('#').next();
+        let mut behind: BTreeSet<usize> = (self.world.locations.iter())
+            .filter(|l| l.hash == hash)
+            .map(|l| l.place)
+            .collect();
+        let mut into: HashMap<usize, Vec<&Edge>> = HashMap::new();
+        for e in &self.world.edges {
+            into.entry(e.to).or_default().push(e);
+        }
+        let mut todo: Vec<usize> = behind.iter().copied().collect();
+        while let Some(p) = todo.pop() {
+            for f in (into.get(&p).into_iter().flatten()).filter_map(|e| e.from) {
+                if !seen[f] && map(f) == map(p) && behind.insert(f) {
+                    todo.push(f);
+                }
+            }
+        }
+        let mut out: Vec<WayIn> = Vec::new();
+        for &p in &behind {
+            for e in into.get(&p).into_iter().flatten() {
+                let Some(from) = e.from.filter(|f| seen[*f] && map(*f) == map(p)) else {
+                    continue;
+                };
+                let (to, era) = &places[p];
+                if e.need.met(&self.have, *era) {
+                    continue;
+                }
+                let way = WayIn {
+                    from: Some(place_name(&places[from].0)),
+                    to: place_name(to),
+                    needs: self.words.texts(&[(&e.need, *era)]).0,
+                };
+                if !out.contains(&way) {
+                    out.push(way);
+                }
+            }
+        }
+        out
+    }
 }
 
 #[cfg(test)]
@@ -285,9 +335,12 @@ mod tests {
     /// The Water Temple's fourth small key chest, under water: the Iron
     /// Boots, adult only.
     const WATER: u64 = 3693930347660122883;
-    /// The Sacred Forest Meadow grotto chest past a bomb and a song: child
-    /// Link reaches its grotto with nothing.
+    /// The Sacred Forest Meadow north grotto chest, in a live area: no rule
+    /// once beside it, in a part of the meadow past a cover to blow up.
     const GROTTO: u64 = 1764383515296652106;
+    /// The Business Scrub in the Lost Woods' rock grotto: child Link walks
+    /// up to the rock but needs something to blow it up.
+    const ROCK_SCRUB: u64 = 2214083465643671502;
     /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
     const SARIA: u64 = 129299066248871900;
     /// Bottom of the Well's back left chest, behind a wall to blow up and
@@ -423,18 +476,16 @@ mod tests {
         s.update(&[], &[], &BTreeSet::new());
         assert_eq!(s.status(GROTTO, false), CheckStatus::OutOfLogic);
         let lacks = s.details(GROTTO);
-        assert!(lacks.ways_in.is_empty(), "Link stands beside it: {lacks:?}");
-        let ocarina = crate::known::item::OCARINA_FAIRY.as_ref();
         assert!(
-            (lacks.missing.iter()).any(|t| t.items.iter().any(|a| a == ocarina)),
-            "{lacks:?}"
-        );
-        assert!(
-            (lacks.needs.iter()).any(|t| !t.met),
-            "its hand rule, unmet: {lacks:?}"
+            (lacks.ways_in.iter()).any(|w| w.needs.contains("Explosives")),
+            "its part's link in, the cover unblown: {lacks:?}"
         );
         let saria = s.details(SARIA);
         assert!(!saria.missing.is_empty(), "the Deku Tree beaten");
+        assert!(
+            (saria.needs.iter()).any(|t| !t.met),
+            "its rule in a live map, unmet: {saria:?}"
+        );
         assert!(
             (saria.missing.iter()).all(|t| !t.text.to_lowercase().contains("never")),
             "a copy no item opens drops out: {saria:?}"
@@ -504,6 +555,24 @@ mod tests {
         assert!(
             lacks.missing.is_empty() && !lacks.ways_in.is_empty(),
             "{lacks:?}"
+        );
+    }
+
+    #[test]
+    fn an_unreached_part_of_a_live_area_gives_the_link_it_lacks() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let lacks = s.details(ROCK_SCRUB);
+        let [way] = &lacks.ways_in[..] else {
+            panic!("one link, from beside the rock: {lacks:?}");
+        };
+        assert_eq!(way.needs, "Explosives", "{lacks:?}");
+        assert!(
+            way.from
+                .as_ref()
+                .is_some_and(|f| f.starts_with("lost-woods"))
         );
     }
 
