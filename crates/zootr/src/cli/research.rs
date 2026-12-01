@@ -9,6 +9,7 @@ use ounce_formats::{Flowchart, Romfs};
 
 use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};
+use crate::derive::rooms as derive_rooms;
 use crate::known::{field, flag};
 use crate::rules::rooms::write;
 use crate::{
@@ -498,9 +499,15 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         }
         LogicCommand::Derive {
             kinds,
-            dungeon,
+            areas,
+            dungeons,
+            all,
+            at_once,
             dir,
-        } => derive(romfs, game, kinds, dungeon, &dir)?,
+        } => {
+            let scopes = derive_rooms::Scope::asked(romfs, &areas, dungeons, all)?;
+            derive(romfs, game, kinds, &scopes, at_once, &dir)?;
+        }
         LogicCommand::SetExit {
             from,
             to,
@@ -606,15 +613,21 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
     Ok(())
 }
 
-/// `zootr logic derive`: the object kinds, a dungeon's room files, or both.
+/// `zootr logic derive`: the object kinds, the room files of `scopes`, or
+/// both. The scopes derive in one run, `at_once` of its overworld areas at
+/// a time, and each prints its own lines whole, in `scopes`' order.
 fn derive(
     romfs: &Romfs,
     game: &Path,
     kinds: bool,
-    dungeon: Option<String>,
+    scopes: &[derive_rooms::Scope],
+    at_once: usize,
     dir: &Path,
 ) -> Result<()> {
-    anyhow::ensure!(kinds || dungeon.is_some(), "name a dungeon, or `--kinds`");
+    anyhow::ensure!(
+        kinds || !scopes.is_empty(),
+        "name a dungeon or an area, `--dungeons`, `--all` or `--kinds`"
+    );
     if kinds {
         let (count, guesses) = crate::derive::kinds(romfs, dir)?;
         println!(
@@ -622,18 +635,35 @@ fn derive(
             dir.join("baseline/kinds.toml").display()
         );
     }
-    let Some(id) = dungeon else {
+    if scopes.is_empty() {
         return Ok(());
-    };
-    let scope = crate::derive::rooms::Scope::of(romfs, &id)?;
+    }
+    let mut failed = vec![];
+    let each = derive_rooms::each(romfs, game, scopes, dir, at_once)?;
+    for (scope, derived) in scopes.iter().zip(each) {
+        match derived {
+            Ok(derived) => print_derived(romfs, scope, &derived)?,
+            // A lone scope's failure is the command's own.
+            Err(e) if scopes.len() == 1 => return Err(e),
+            Err(e) => {
+                eprintln!("{}: {e:#}", scope.label);
+                failed.push(scope.label.as_str());
+            }
+        }
+    }
+    anyhow::ensure!(failed.is_empty(), "no derive of {}", failed.join(", "));
+    Ok(())
+}
+
+/// What `scope`'s derive `d` made, in lines: its room files when they
+/// weren't written, then what it placed and what it couldn't.
+fn print_derived(
+    romfs: &Romfs,
+    scope: &derive_rooms::Scope,
+    d: &derive_rooms::Derived,
+) -> Result<()> {
     let area = scope.is_area();
-    // An overworld area's derive is a report until its area goes live.
-    let report = area && !rules::rooms::areas::LIVE.contains(&id.as_str());
-    let d = if report {
-        crate::derive::rooms::report(romfs, game, &scope, dir)?
-    } else {
-        crate::derive::rooms::write(romfs, game, &scope, dir)?
-    };
+    let report = !scope.written();
     if report {
         for (path, text) in &d.files {
             println!("# {path}\n{text}");
@@ -656,7 +686,7 @@ fn derive(
         println!("rooms with no floor: {:?}", d.floorless);
     }
     if area {
-        let gated = crate::derive::rooms::quests::gated(romfs, &scope)?;
+        let gated = derive_rooms::quests::gated(romfs, scope)?;
         println!(
             "{} placements a quest step adds or removes, {} of them paid in rules",
             gated.len(),

@@ -126,7 +126,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let scope = Scope::area(&romfs, "KokiriForest").unwrap();
+        let scope = Scope::of(&romfs, "kokiri-forest").unwrap();
         let gated = gated(&romfs, &scope).unwrap();
         let woken: Vec<_> = (gated.iter())
             .filter(|g| g.word == Some("beat:phantom-ganon"))

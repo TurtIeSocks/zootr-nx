@@ -128,9 +128,19 @@ pub(super) enum LogicCommand {
         /// The object kinds: what each needs and does, `baseline/kinds.toml`.
         #[arg(long)]
         kinds: bool,
-        /// A dungeon's room files, by its id (`deku-tree`), or an overworld
-        /// area's (`kokiri-forest`), printed and not written until it's live.
-        dungeon: Option<String>,
+        /// The dungeons, by id (`deku-tree`), and overworld areas, by
+        /// folder (`kokiri-forest`), whose room files to derive, all in one
+        /// run. An area's are printed and not written until it's live.
+        areas: Vec<String>,
+        /// Every dungeon.
+        #[arg(long)]
+        dungeons: bool,
+        /// Every dungeon and every overworld area.
+        #[arg(long)]
+        all: bool,
+        /// How many overworld areas derive at once: a big one holds 5 GB.
+        #[arg(long, default_value_t = 2)]
+        at_once: usize,
         /// The logic folder to write in: a worktree's `crates/zootr/logic`.
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
@@ -215,4 +225,48 @@ fn era(s: &str) -> Result<Era, String> {
     use serde::Deserialize;
     use serde::de::value::{Error, StrDeserializer};
     Era::deserialize(StrDeserializer::<Error>::new(s)).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::super::args::{Cli, Command};
+    use super::LogicCommand;
+
+    /// What a `zootr logic derive` line asks for: the areas it names,
+    /// `--dungeons` and `--all`.
+    fn asked(line: &str) -> (Vec<String>, bool, bool) {
+        let cli = Cli::try_parse_from(line.split(' ')).unwrap_or_else(|e| panic!("{e}"));
+        let Command::Logic { edit, .. } = cli.command else {
+            panic!("not a logic command");
+        };
+        let Some(LogicCommand::Derive {
+            areas,
+            dungeons,
+            all,
+            ..
+        }) = edit
+        else {
+            panic!("not a derive");
+        };
+        (areas, dungeons, all)
+    }
+
+    #[test]
+    fn derive_takes_several_areas() {
+        let (areas, dungeons, all) = asked("zootr logic derive fake-hall fake-vale");
+        assert_eq!(areas, ["fake-hall", "fake-vale"]);
+        assert!(!dungeons && !all);
+    }
+
+    #[test]
+    fn derive_takes_every_dungeon_or_everything_by_a_flag() {
+        assert_eq!(
+            asked("zootr logic derive --dungeons fake-vale"),
+            (vec!["fake-vale".to_owned()], true, false)
+        );
+        assert_eq!(asked("zootr logic derive --all"), (vec![], false, true));
+        assert_eq!(asked("zootr logic derive --kinds"), (vec![], false, false));
+    }
 }

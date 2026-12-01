@@ -2,27 +2,54 @@
 //! checked against a fresh derive.
 
 use std::path::Path;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, par_few, par_map};
 
 use super::{Derived, Scope, derive};
 use crate::rules::Book;
 use crate::rules::rooms::folder;
 
-/// `scope`'s room files as derive would write them, under the logic
-/// folder `dir`'s rules, without writing them.
-pub fn report(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
+/// Each of `scopes` derived under the logic folder `dir`'s rules, in
+/// their order, a written scope's files put in its folder. The rules and
+/// the flag map are read once for them all. Dungeons, which hold little
+/// each, share the cores. Overworld areas, which hold gigabytes each, go
+/// `at_once` at a time. A scope that fails takes no other with it.
+pub fn each(
+    romfs: &Romfs,
+    game: &Path,
+    scopes: &[Scope],
+    dir: &Path,
+    at_once: usize,
+) -> Result<Vec<Result<Derived>>> {
     let book = Book::load_from(dir)?;
-    derive(romfs, game, scope, &book, || {
-        crate::flagmap::Graph::build(romfs)
-    })
+    // The first derive to ask builds the flag map, and the rest wait for it.
+    let flagmap = LazyLock::new(|| crate::flagmap::Graph::build(romfs));
+    let built = || {
+        let flagmap = LazyLock::force(&flagmap).as_ref();
+        flagmap.map_err(|e| anyhow::anyhow!("{e:#}"))
+    };
+    let one = |scope: &&Scope| -> Result<Derived> {
+        let derived = derive(romfs, game, scope, &book, built)?;
+        if scope.written() {
+            put(dir, scope, &derived.files)?;
+        }
+        Ok(derived)
+    };
+    let (areas, dungeons): (Vec<&Scope>, Vec<&Scope>) = scopes.iter().partition(|s| s.is_area());
+    let mut dungeons = par_map(&dungeons, one).into_iter();
+    let mut areas = par_few(&areas, at_once, one).into_iter();
+    let derived = (scopes.iter()).filter_map(|s| match s.is_area() {
+        true => areas.next(),
+        false => dungeons.next(),
+    });
+    Ok(derived.collect())
 }
 
-/// Writes `scope`'s baseline room files under the logic folder `dir`,
-/// first clearing the old ones, so a renamed room leaves no stale file.
-pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
-    let derived = report(romfs, game, scope, dir)?;
+/// Puts `files` under the logic folder `dir` as `scope`'s room files,
+/// first clearing its old ones, so a renamed room leaves no stale file.
+fn put(dir: &Path, scope: &Scope, files: &[(String, String)]) -> Result<()> {
     let folder = dir.join("baseline").join(folder(&scope.node));
     if folder.exists() {
         for entry in std::fs::read_dir(&folder)? {
@@ -37,12 +64,12 @@ pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<De
             }
         }
     }
-    for (rel, text) in &derived.files {
+    for (rel, text) in files {
         let path = dir.join(rel);
         std::fs::create_dir_all(path.parent().context("a room file's folder")?)?;
         std::fs::write(&path, text)?;
     }
-    Ok(derived)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -105,6 +132,77 @@ mod tests {
         for area in rooms::areas::LIVE {
             fresh(area);
         }
+    }
+
+    /// A made-up dungeon, of one map the game lacks: its derive is empty.
+    fn fake_hall() -> Scope {
+        Scope {
+            node: "FakeHall".into(),
+            label: "Fake Hall".into(),
+            maps: vec![("FakeHall_Child".into(), None)],
+            boss: None,
+        }
+    }
+
+    /// The names of the files in `folder`, sorted.
+    fn names_in(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = (std::fs::read_dir(folder).unwrap())
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn putting_a_scopes_files_clears_its_old_rooms_and_maps_alone() {
+        let dir = scratch::dir("zootr-test-derive-put");
+        let folder = dir.join("baseline/fake-hall");
+        std::fs::create_dir_all(&folder).unwrap();
+        for old in ["room-01-old.toml", "map-fake-old.toml", "notes.toml"] {
+            std::fs::write(folder.join(old), "old").unwrap();
+        }
+        let new = (
+            "baseline/fake-hall/room-02-new.toml".to_owned(),
+            "new".to_owned(),
+        );
+        put(&dir, &fake_hall(), &[new]).unwrap();
+        assert_eq!(names_in(&folder), ["notes.toml", "room-02-new.toml"]);
+        let written = std::fs::read_to_string(folder.join("room-02-new.toml")).unwrap();
+        assert_eq!(written, "new");
+    }
+
+    /// Scopes derived in one call each leave what their own derive leaves,
+    /// in the order asked: a written one's files in its folder, a reported
+    /// one's nowhere, and one that fails (a file stands where its folder
+    /// goes) takes no other with it.
+    #[test]
+    fn scopes_derived_together_each_leave_their_own() {
+        needs_names!();
+        let Some(romfs) = crate::game::dev_dump().filter(|_| crate::game::after_merge()) else {
+            return;
+        };
+        let game = Path::new("../../dump/oot.nup");
+        let dir = rooms::write::tests::scratch("derive-each");
+        let written = Scope::of(&romfs, "gerudo-training-ground").unwrap();
+        let reported = Scope::of(&romfs, "sage-room").unwrap();
+        let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();
+        let alone = alone.into_iter().next().unwrap().unwrap();
+        std::fs::write(dir.join("baseline/fake-hall"), "in the way").unwrap();
+        let scopes = [fake_hall(), reported, written];
+        let mut got = each(&romfs, game, &scopes, &dir, 2).unwrap();
+        let (written, reported) = (got.pop().unwrap().unwrap(), got.pop().unwrap().unwrap());
+        assert!(got.pop().unwrap().is_err());
+        assert!(written.files == alone.files);
+        for (rel, text) in &written.files {
+            assert!(
+                std::fs::read_to_string(dir.join(rel)).unwrap() == *text,
+                "{rel}"
+            );
+        }
+        let folder = dir.join("baseline").join(folder(&scopes[2].node));
+        assert_eq!(names_in(&folder).len(), written.files.len());
+        assert_eq!(reported.files.len(), 1);
+        assert!(!dir.join(&reported.files[0].0).exists());
     }
 
     /// The committed Deku Tree room files match a fresh derive.

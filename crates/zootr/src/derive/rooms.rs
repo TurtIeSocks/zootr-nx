@@ -21,7 +21,7 @@ use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
 pub use derived::{Derived, Jump};
-pub use files::{report, write};
+pub use files::each;
 pub use inputs::Scope;
 use inputs::checks_and_names;
 
