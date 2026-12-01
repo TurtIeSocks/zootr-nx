@@ -26,6 +26,7 @@ import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
+import { useUpdate } from "@/stores/update";
 import { summary } from "@/test/fixtures";
 
 interface Ok {
@@ -98,9 +99,6 @@ const liveLabel = vi.fn((_hash: number, _label: string) =>
 );
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("@tauri-apps/api/app", () => ({
-  getVersion: () => Promise.resolve("1.2.3"),
-}));
 
 vi.mock("@/bindings", () => ({
   events: {
@@ -555,6 +553,7 @@ test("Report a bug opens a filled-in issue naming the check", async () => {
   backend.details = { needs: [song], missing: [song], ways_in: [] };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
+  useUpdate.setState({ current: "1.2.3" });
   fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
   await waitFor(() => expect(openUrl).toHaveBeenCalled());
   const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");

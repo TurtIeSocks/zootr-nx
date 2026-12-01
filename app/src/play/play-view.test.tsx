@@ -17,6 +17,7 @@ import { stop } from "@/stores/ap";
 import { useConfig } from "@/stores/config";
 import { refresh, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
+import { useUpdate } from "@/stores/update";
 import { summary, toggleDef } from "@/test/fixtures";
 
 const picked = vi.fn(async () => "/seeds/AP_1_P1_Link.apznx" as string | null);
@@ -26,9 +27,6 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("@tauri-apps/api/app", () => ({
-  getVersion: () => Promise.resolve("1.2.3"),
-}));
 
 afterEach(() => {
   cleanup();
@@ -335,6 +333,7 @@ test("a rescue on the installed seed says where Link got stuck and opens a fille
   expect(
     card("Installed").getByText(`Black screen rescue. ${says}`),
   ).toBeTruthy();
+  useUpdate.setState({ current: "1.2.3" });
   fireEvent.click(button("Report on GitHub"));
   await waitFor(() => expect(openUrl).toHaveBeenCalled());
   const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
