@@ -42,6 +42,9 @@ pub struct ServeConfig {
     pub yield_cap: i64,
     /// Where the queue is kept between restarts.
     pub state: PathBuf,
+    /// Whether a build waits for this machine's free memory. Off where
+    /// the machine's memory says nothing about the builds (tests).
+    pub check_memory: bool,
 }
 
 impl Default for ServeConfig {
@@ -51,6 +54,7 @@ impl Default for ServeConfig {
             lease: 15 * 60,
             yield_cap: 7 * 60,
             state: PathBuf::new(),
+            check_memory: true,
         }
     }
 }
