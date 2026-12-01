@@ -194,7 +194,11 @@ fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
 fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.link)?;
     unique(&file.spot_link)?;
-    unique(&file.check)?;
+    // A check may stand in several parts, once in each.
+    let mut seen = BTreeSet::new();
+    for c in &file.check {
+        ensure!(seen.insert((c.hash, c.part)), "two entries for {}", c.key());
+    }
     unique(&file.flag)?;
     unique(&file.knowledge)?;
     unique(&file.bean)?;
@@ -389,12 +393,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             }
         })
         .collect();
-    // A check both of an area's age maps place is in each map's room.
+    // A check both of an area's age maps place is in each map's room, and
+    // in each part of one it's taken from.
     let mut checks: BTreeMap<u64, &Room> = BTreeMap::new();
     for r in &rooms {
         for c in &r.file.check {
             if let Some(other) = checks.insert(c.hash, r) {
-                let maps = other.node != r.node && other.folder == r.folder;
+                let maps =
+                    other.folder == r.folder && (other.node != r.node || std::ptr::eq(other, r));
                 ensure!(maps, "check {} is in two rooms", c.hash);
             }
         }
@@ -833,6 +839,42 @@ mod tests {
         ])
         .unwrap_err();
         assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
+    }
+
+    /// A gold skulltula two parts of one map reach stands in each, under
+    /// one rule; a confirmed entry naming no part stands for every copy.
+    #[test]
+    fn a_check_in_two_parts_of_one_map_keeps_one_rule() {
+        needs_names!();
+        let child = map::KOKIRI_FOREST_CHILD.get();
+        let area = areas::area(child);
+        let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
+        let two = format!(
+            "{PARTS}\n[[check]]\nhash = 1\nname = \"Fake Chest\"\nneeds = \"always\"\nwhy = \"from below\"\n"
+        );
+        let rooms = load(&[(&at("baseline"), &two)]).unwrap();
+        let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();
+        assert_eq!(parts, [Some(k("b")), None]);
+        let book =
+            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&at("baseline"), &two)])
+                .unwrap()
+                .with_live(&area);
+        assert_eq!(book.check(1).unwrap().needs.to_string(), "always");
+        let confirmed = r#"
+            room = 4
+            name = "Room04"
+            [[check]]
+            hash = 1
+            name = "Fake Chest"
+            needs = "bombs"
+            why = "played"
+            evidence = ["fake-trace"]
+        "#;
+        let rooms = load(&[(&at("baseline"), &two), (&at("confirmed"), confirmed)]).unwrap();
+        let checks = &rooms[0].file.check;
+        assert_eq!(checks.len(), 2);
+        assert!(checks.iter().all(|c| c.needs == "bombs"), "{checks:?}");
+        assert_eq!(checks.iter().map(|c| c.part).collect::<Vec<_>>(), parts);
     }
 
     /// A ride's `bean:<soil>` needs a soil some room plants, and the book
