@@ -61,8 +61,9 @@ pub(super) struct Traced<'k> {
     /// The rooms with a bomb flower in reach of each blast obstacle, by
     /// its placement: from there, lifting the flower blasts it.
     pub flowers: HashMap<u64, BTreeSet<u32>>,
-    /// Each flag by its game name, with the kinds of what sets it.
-    pub flags: BTreeMap<String, (Lock, Vec<&'k Kind>)>,
+    /// Each flag by its game name and map, with the kinds of what sets
+    /// it: each age's map sets it with its own placements.
+    pub flags: BTreeMap<(String, String), (Lock, Vec<&'k Kind>)>,
     /// Each room's checks.
     pub checks: BTreeMap<u32, Vec<CheckOut>>,
     /// Each room's exits and arrival spots, by key, with their names.

@@ -373,7 +373,10 @@ pub fn derive(
             locks_in(&gate.expr, &mut found);
             for (name, setters) in found {
                 let (lock, kinds) = lock_of(&name, setters, side_of(p, rooms_of));
-                traced.flags.entry(name).or_insert((lock.clone(), kinds));
+                traced
+                    .flags
+                    .entry((name, map.to_owned()))
+                    .or_insert((lock.clone(), kinds));
                 traced.locks.entry(gate.hash).or_default().push(lock);
             }
         }
@@ -858,7 +861,10 @@ pub fn derive(
                     write!(why, "; its graph waits on flag #{:08x}", lock.hash()).unwrap();
                     guess |= lock.room.is_none();
                     waits.push(format!("flag:#{:08x}", lock.hash()));
-                    traced.flags.entry(name).or_insert((lock, kinds));
+                    traced
+                        .flags
+                        .entry((name, map.to_owned()))
+                        .or_insert((lock, kinds));
                 }
             }
             let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();

@@ -2,6 +2,7 @@
 //! abilities inlined, eras resolved per place and start flags folded in.
 
 mod namer;
+mod options;
 mod pool;
 mod shrink;
 
@@ -14,13 +15,13 @@ use serde_json::{Value, json};
 use super::rule::{self, Rules, all, any};
 use super::seed::{Dump, Everything, Seed, base, domains, open, paired, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
-use super::{JOINT, OPTIONS, SETS, described, ids::Ids, names, offers, rolls};
+use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::World;
 use crate::narrowing::allowed;
 use crate::rules::Need;
-use crate::settings::{Kind, NewGame, PROGRESSIVE, SettingDef, Settings, schema};
+use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
 
@@ -184,7 +185,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "pool.json",
         pretty(&pool::pool_json(pool, &levels, &kept, &names)?)?,
     );
-    out.insert("options.json", pretty(&options())?);
+    out.insert("options.json", pretty(&options::options())?);
     out.insert("golden.json", super::golden::write(&golden)?);
     out.insert("ids.json", pretty(&serde_json::to_value(&ids)?)?);
     Ok(out)
@@ -411,11 +412,17 @@ impl Ctx<'_> {
                 let at = self.at(rules, found.clone());
                 Row::add(&mut checks, hash, (n, seeds.len()), row, at)?;
             }
+            // A flag each age's map sets is one event, set at either's spots.
+            let mut by_name: BTreeMap<&str, Vec<(usize, &Need)>> = BTreeMap::new();
             let sources = seed.world.sources.iter();
             for s in sources.filter(|s| reach.sources.contains(&s.name)) {
-                let at = self.at(rules, s.places.iter().map(|&p| (p, &s.need)).collect());
-                let row = json!({ "name": s.name });
-                Row::add(&mut events, s.name.clone(), (n, seeds.len()), row, at)?;
+                let spots = s.places.iter().map(|&p| (p, &s.need));
+                by_name.entry(&s.name).or_default().extend(spots);
+            }
+            for (name, spots) in by_name {
+                let at = self.at(rules, spots);
+                let row = json!({ "name": name });
+                Row::add(&mut events, name.to_owned(), (n, seeds.len()), row, at)?;
             }
         }
         Ok((checks, events))
@@ -549,64 +556,6 @@ fn unique_free(seeds: &[&Seed]) -> Vec<ItemCheck> {
 
 fn pretty(value: &Value) -> Result<String> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
-}
-
-/// Each exposed option as AP builds it.
-fn options() -> Value {
-    let defs = schema();
-    let rows = OPTIONS
-        .iter()
-        .filter_map(|id| defs.iter().find(|d| d.id == *id));
-    let rows = rows.map(|d| {
-        let mut row = match &d.kind {
-            Kind::Toggle { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "toggle", "default": default,
-            }),
-            Kind::Choice {
-                default, options, ..
-            } => json!({
-                "id": d.id, "label": d.label, "description": described(&d.id, d.description),
-                "kind": "choice", "default": default,
-                "options": (options.iter())
-                    .filter(|o| offers(&d.id, &o.id))
-                    .map(|o| {
-                        let mut row = json!({ "id": o.id, "label": o.label, "forces": o.forces });
-                        if let Some(among) = rolls(&d.id, &o.id) {
-                            row["rolls"] = json!(among);
-                        }
-                        row
-                    })
-                    .collect::<Vec<_>>(),
-            }),
-            Kind::Inventory { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "inventory", "default": default,
-            }),
-        };
-        // The group of options whose combinations the world's tests run.
-        if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id.as_str())) {
-            row["joint"] = group.into();
-        }
-        row
-    });
-    let sets = SETS.iter().map(|set| {
-        let members = set.members();
-        let on = |d: &&SettingDef| matches!(d.kind, Kind::Toggle { default: true });
-        let mut row = json!({
-            "id": set.id, "label": set.label, "kind": "set",
-            "description": set.description,
-            "options": (members.iter())
-                .map(|d| json!({ "id": d.id, "label": d.label }))
-                .collect::<Vec<_>>(),
-            "default": members.iter().filter(on).map(|d| &d.id).collect::<Vec<_>>(),
-        });
-        if let Some(parent) = set.parent() {
-            row["parent"] = parent.into();
-        }
-        row
-    });
-    Value::Array(rows.chain(sets).collect())
 }
 
 #[cfg(test)]
@@ -914,28 +863,6 @@ mod tests {
                 "{name} is stale: run `zootr ap export` and commit it"
             );
         }
-    }
-
-    /// The world reads its joint groups from the options, not a list of
-    /// its own: each member says which group it is in.
-    #[test]
-    fn each_joint_option_names_its_group() {
-        let options = options();
-        for (n, group) in JOINT.iter().enumerate() {
-            let named = (options.as_array().unwrap().iter()).filter(|o| o["joint"] == n);
-            let mut named: Vec<&str> = named.map(|o| o["id"].as_str().unwrap()).collect();
-            let mut want = group.to_vec();
-            named.sort();
-            want.sort();
-            assert_eq!(named, want, "group {n}");
-        }
-        let members: usize = JOINT.iter().map(|g| g.len()).sum();
-        let tagged = options
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|o| o.get("joint").is_some());
-        assert_eq!(tagged.count(), members);
     }
 
     /// The first internal id in `text`: two capitalised parts joined by `_`.
