@@ -45,8 +45,7 @@ impl Crossing<'_> {
     /// The ability word its way takes, when no confirmed link says what
     /// it needs instead.
     pub fn tool(&self) -> Option<&'static str> {
-        let tool = super::seen::tool(self.via, !self.on.is_empty());
-        self.puzzle.is_none().then_some(tool).flatten()
+        self.puzzle.is_none().then(|| self.via.tool()).flatten()
     }
 
     /// How the why says its way: "through a crawl", "by hookshot".

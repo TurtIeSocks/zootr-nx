@@ -20,7 +20,6 @@ use super::Expr;
 use super::files::always;
 
 pub mod areas;
-pub mod gated;
 mod load;
 mod spots;
 pub mod write;
@@ -164,7 +163,6 @@ impl Via {
             Via::Hookshot => Some("hookshot"),
             Via::Longshot => Some("longshot"),
             Via::Swim => Some("swim"),
-            Via::Jump => Some("jump"),
             _ => None,
         }
     }

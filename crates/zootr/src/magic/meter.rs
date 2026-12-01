@@ -33,7 +33,6 @@ static LOOK: Look = Look {
     copy: "Item_Rando_MagicMeter_",
     matte: true,
     glows: false,
-    flat: false,
 };
 
 /// The gold and bark of the sigil and wreath, as hues. The leaves are

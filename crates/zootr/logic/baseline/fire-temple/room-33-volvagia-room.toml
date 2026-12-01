@@ -4,15 +4,15 @@ name = "Volvagia Room"
 
 [[link]]
 to = 2
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 2
-needs = "(hover-boots) and (jump)"
+needs = "hover-boots"
 via = "hover"
-why = "level gap 2.7 m: past a running jump, within the Hover Boots' float (4.9 m); by jump across the room: jump"
+why = "level gap 2.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[check]]
 hash = 9478330070473364248

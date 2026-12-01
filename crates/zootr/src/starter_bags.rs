@@ -224,8 +224,6 @@ pub fn write(
     crate::power_bracelet::write(romfs, builder, tables)?;
     // And the Bronze Scale, so the hook patch never differs by seed.
     crate::bronze_scale::write(romfs, builder, tables)?;
-    // And Roc's Feather.
-    crate::rocs_feather::write(romfs, builder, tables)?;
     Ok(())
 }
 
@@ -236,7 +234,7 @@ pub fn write(
 /// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
 /// get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
-const GET_TEXT: [GetText; 10] = [
+const GET_TEXT: [GetText; 9] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -283,15 +281,6 @@ const GET_TEXT: [GetText; 10] = [
         ],
     ),
     (
-        crate::rocs_feather::FEATHER,
-        crate::rocs_feather::LIKE,
-        [
-            Some("Roc's Feather"),
-            Some("You got Roc's Feather!"),
-            Some("Now you can jump with X."),
-        ],
-    ),
-    (
         bombchu_bags::SMALL,
         item::BOMB_BAG_SMALL,
         [
@@ -331,7 +320,7 @@ const GET_TEXT: [GetText; 10] = [
 
 /// The bags whose get text a seed writes.
 #[cfg(test)]
-pub const GET_TEXTS: [&Name; 10] = [
+pub const GET_TEXTS: [&Name; 9] = [
     GET_TEXT[0].0,
     GET_TEXT[1].0,
     GET_TEXT[2].0,
@@ -341,19 +330,17 @@ pub const GET_TEXTS: [&Name; 10] = [
     GET_TEXT[6].0,
     GET_TEXT[7].0,
     GET_TEXT[8].0,
-    GET_TEXT[9].0,
 ];
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
-/// Magic Meter's, Power Bracelet's, Bronze Scale's and Roc's Feather's,
-/// which every seed has.
+/// Magic Meter's, Power Bracelet's and Bronze Scale's, which every seed
+/// has.
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let added = added(new_game);
     let every = [
         crate::magic::meter::NAME,
         crate::power_bracelet::NAME,
         crate::bronze_scale::NAME,
-        crate::rocs_feather::NAME,
     ];
     let bags = GET_TEXT
         .iter()
@@ -376,11 +363,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 .into_iter()
                 .flatten(),
         )
-        .chain([
-            crate::power_bracelet::text(),
-            crate::bronze_scale::text(),
-            crate::rocs_feather::text(),
-        ])
+        .chain([crate::power_bracelet::text(), crate::bronze_scale::text()])
         .collect();
     Copies {
         file: POUCH_TEXT,
@@ -389,7 +372,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags, wallet, bracelet, scale and feather it shuffles, and the Magic Meter when magic doesn't come with
+/// the bags, wallet, bracelet and scale it shuffles, and the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
@@ -399,7 +382,6 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
     let bracelet = (new_game.shuffle_lift).then_some(crate::power_bracelet::NAME);
     let scale = (new_game.shuffle_swim).then_some(crate::bronze_scale::NAME);
-    let feather = (new_game.shuffle_jump).then_some(crate::rocs_feather::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -412,7 +394,6 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(wallet)
         .chain(bracelet)
         .chain(scale)
-        .chain(feather)
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
@@ -600,7 +581,6 @@ mod tests {
         let every = [
             crate::power_bracelet::NAME,
             crate::bronze_scale::NAME,
-            crate::rocs_feather::NAME,
             crate::magic::meter::NAME,
         ];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
@@ -609,7 +589,6 @@ mod tests {
             .collect();
         want.push(format!("{}_Caption", crate::power_bracelet::NAME));
         want.push(format!("{}_Caption", crate::bronze_scale::NAME));
-        want.push(format!("{}_Caption", crate::rocs_feather::NAME));
         assert_eq!(labels, want);
         let nuts = NewGame {
             shuffle_nut_bag: true,
@@ -625,7 +604,7 @@ mod tests {
             bombchus: Bombchus::Bag,
             ..game
         };
-        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4 + 4);
+        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4);
     }
 
     #[test]

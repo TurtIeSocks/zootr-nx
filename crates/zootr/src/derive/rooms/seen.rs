@@ -71,15 +71,6 @@ impl Seen<'_> {
     }
 }
 
-/// The ability word going `via` takes, with or without an obstacle on
-/// the way. A jump over a gap an obstacle stands on (a door, a shutter, a
-/// wall crack, a Lens floor) is the seam the navmesh leaves under it,
-/// which Link walks once the obstacle lets him: it takes no jump.
-pub(super) fn tool(via: rooms::Via, obstructed: bool) -> Option<&'static str> {
-    let seam = via == rooms::Via::Jump && obstructed;
-    via.tool().filter(|_| !seam)
-}
-
 /// A link's needs, why and whether it's a guess, from what was seen
 /// crossing from `from`.
 pub(super) fn link(
@@ -152,7 +143,7 @@ pub(super) fn link(
     };
     let mut guess = blind || via == rooms::Via::Ride;
     let mut needs: Vec<String> = vec![];
-    needs.extend(tool(via, !s.on.is_empty()).map(str::to_owned));
+    needs.extend(via.tool().map(str::to_owned));
     needs.extend(
         into_water
             .then(|| rooms::Via::Swim.tool())
@@ -427,22 +418,5 @@ mod tests {
         s.add(1.2, None, at, false);
         let (_, why, guess) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(!guess && !why.contains("terrain"), "{why}");
-    }
-
-    /// A gap with a door on it is the seam under the door: no jump word.
-    /// A bare gap is a jump, and asks for one.
-    #[test]
-    fn a_gap_a_door_stands_on_takes_no_jump() {
-        let door: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Door\"\nuses = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
-        )
-        .unwrap();
-        let mut s = Seen::default();
-        s.add(1.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
-        let (needs, ..) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "jump");
-        s.on.insert(7, &door);
-        let (needs, ..) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
-        assert!(!needs.contains("jump"), "{needs}");
     }
 }

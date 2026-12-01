@@ -443,9 +443,6 @@ pub(crate) fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<O
     if let Some(pack) = crate::bronze_scale::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
-    if let Some(pack) = crate::rocs_feather::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
     crate::magic::meter::copy_pack(romfs, item)
 }
 

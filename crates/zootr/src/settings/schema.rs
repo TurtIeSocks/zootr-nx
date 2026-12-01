@@ -391,12 +391,6 @@ fn pool_defs() -> Vec<SettingDef> {
             "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
         ),
         toggle(
-            SHUFFLE_JUMP,
-            place::ITEM_POOL,
-            "Shuffle jumping (Roc's Feather)",
-            "Roc's Feather is an item in the pool, and X doesn't jump until Link finds it. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
-        ),
-        toggle(
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",

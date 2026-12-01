@@ -70,10 +70,6 @@ pub(super) enum LogicCommand {
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
-    /// What closing every real jump costs each room file: checks Link no
-    /// longer reaches, and parts he can't leave. Takes room files or a
-    /// saved `logic derive` report of an area not yet live.
-    Gated { files: Vec<PathBuf> },
     /// Set what a hand exit needs (`exits.toml`). Refused, with nothing
     /// written, unless every file still loads.
     SetExit {

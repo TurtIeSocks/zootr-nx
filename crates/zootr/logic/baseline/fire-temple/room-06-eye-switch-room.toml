@@ -24,7 +24,7 @@ why = "walk, 32 edges; Switch Shutter A 02 6545418845981059466 shut until flag #
 
 [[link]]
 to = 16
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m)"
 

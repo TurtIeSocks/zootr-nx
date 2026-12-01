@@ -10,7 +10,7 @@ why = "walk, 14 edges; Wall Crack 15096846372281126398: explosives or hammer"
 
 [[link]]
 to = 2
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m)"
 
