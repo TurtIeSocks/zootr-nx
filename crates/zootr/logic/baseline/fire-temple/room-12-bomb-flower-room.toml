@@ -7,4 +7,3 @@ to = 13
 needs = "far-switch"
 via = "climb"
 why = "confirmed: hit the crystal switch (Switch Hit A 04 3911290811316781290) from range, then climb the fence before its flames come back"
-guess = true

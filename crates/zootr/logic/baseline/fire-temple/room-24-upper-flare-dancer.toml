@@ -13,7 +13,6 @@ to = 12
 needs = "flag:#cbcbc9b8"
 via = "ride"
 why = "confirmed: ride the rising floor (Obj Fire Temple Rise Floor A 01 3099439310041140692) up the shaft once the Flare Dancer is beaten, then climb the grating"
-guess = true
 
 [[flag]]
 hash = 0xcbcbc9b8

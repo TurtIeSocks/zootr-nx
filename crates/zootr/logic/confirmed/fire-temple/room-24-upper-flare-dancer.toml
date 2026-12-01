@@ -1,18 +1,35 @@
-# Settled by game data and both references. Overrides baseline/ by key.
+# Settled by game data, both references, a guide and a playtest. Overrides baseline/ by key.
 room = 24
 name = "Upper Flare Dancer"
 
 # Beating the Flare Dancer raises the floor it danced on, 21 m up the
 # shaft to the grating under the Bomb Flower Room. The floor is a moving
 # actor the navmesh leaves out, so derive saw no way up.
+
+# The Flare Dancer's fire has to come off before its core can be hit:
+# derive's kill rule took any weapon.
+[[flag]]
+hash = 0xcbcbc9b8
+name = "Fire Temple Room24 Event Has Played"
+needs = "hammer or hookshot or (explosives and (melee or bow or slingshot or boomerang))"
+why = "a Hookshot or a bomb strips the Flare Dancer's fire while it spins, then its core is chased down and hit; the hammer does both"
+guess = false
+evidence = [
+    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
+    "playtest 2026-12-01 (fire-hammer): Fire Temple Room24 Event Has Played read false before the Flare Dancer died and true after, set by the game",
+    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
+]
+
 [[link]]
 from = "-71.9,150.0,2.6"
 to = "-72.5,178.83,16.5"
 needs = "flag:#cbcbc9b8"
 via = "ride"
 why = "ride the rising floor (Obj Fire Temple Rise Floor A 01 3099439310041140692) up the shaft once the Flare Dancer is beaten, then climb the grating"
-guess = true
+guess = false
 evidence = [
+    "local guide (thewayfinder, Fire Temple 7.3 to 7.4): once the Flare Dancer is destroyed the central platform rises to the floor above; climb the grating to the crystal switch",
+    "playtest 2026-12-01 (fire-hammer): the floor rose 24 m once Link stepped on it after the kill (y 150.0 to 174.1) and the room read 12 at its top; the climb from its landing to the crystal ledge was not found in play",
     "game data: Fire Temple Rise Floor A 01 3099439310041140692 stands at -71.9, 171.0, 2.4, over the Flare Dancer (Enemy Middle Boss Flare Dancer 17630461387392231276 at -71.9, 150.0, 2.4), with DefaultDungeonRoomIndex 24; its graph (Gimmic Spout Lava And Float Floor) moves it on Gimmick Defeat Enemy Open Fire Temple 01, which the room's focus event sets when the Flare Dancer dies, beside Fire Temple Room24 Event Has Played",
     "game data: the crystal switch over the shaft (Switch Hit A 04 3911290811316781290 at -73.4, 178.6, 16.5) and its floor (178.8 m) are room 12's",
     "both references: Ship's Fire Temple 3F Flare Dancer leads on to Above 3F Flare Dancer once the Flare Dancer is beaten, then Switch Climb 4F",
