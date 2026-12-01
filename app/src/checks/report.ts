@@ -1,7 +1,7 @@
-import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Details, Row } from "@/bindings";
 import { areaOf, nameOf, statusLabel } from "@/checks/rows";
+import { buildLabel } from "@/stores/update";
 
 /** Where a bug report goes: a new issue on the app's repo. */
 export const ISSUES = "https://github.com/TurtIeSocks/zootr-nx/issues/new";
@@ -45,8 +45,7 @@ export function issueUrl(title: string, lines: string[], version: string) {
   return `${ISSUES}?${query}`;
 }
 
-/** Opens the issue `url` builds for the app's version in the browser. */
+/** Opens the issue `url` builds for this build in the browser. */
 export async function openIssue(url: (version: string) => string) {
-  const version = await getVersion().catch(() => "unknown");
-  await openUrl(url(version));
+  await openUrl(url(buildLabel()));
 }

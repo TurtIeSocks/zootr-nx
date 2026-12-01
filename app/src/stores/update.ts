@@ -38,6 +38,14 @@ export const useUpdate = create<Update>()(
   ),
 );
 
+/** This build as an issue names it: its version, plus the commit for a
+ * source build, whose version is only the last release's. */
+export function buildLabel(): string {
+  const { current, commit, release } = useUpdate.getState();
+  if (!current) return "unknown";
+  return release || !commit ? current : `${current} (source, ${commit})`;
+}
+
 /** How often to check again after launch. */
 const EVERY = 6 * 60 * 60 * 1000;
 
