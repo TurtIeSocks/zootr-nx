@@ -10,6 +10,7 @@ pub mod effects;
 pub mod grid;
 pub mod hang;
 pub mod loads;
+mod persist;
 pub mod report;
 pub mod script;
 
@@ -169,9 +170,23 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 let at = (r, seed.wrapping_add(LOAD_SEEDS + r as u64));
                 let ran = self.load_round(g, at, round, (&settings, &landed), &places);
                 if self.ended(g, r, ran)? {
+                    stopped = true;
                     break;
                 }
             }
+        }
+        let persists = grid::filtered(g.run.persists(), &g.holders, &g.items)?;
+        if !stopped && !persists.is_empty() {
+            let refused = refusals(self.romfs, &settings, &persists)?;
+            let (placed, refused) = split(&persists, &refused);
+            for (c, why) in refused {
+                let refused = report::Outcome::Refused(why.clone());
+                let row = json!({"gauntlet": row::PERSIST, "name": c.name(), "outcome": refused});
+                append(&self.results(), &row)?;
+            }
+            let at = seed.wrapping_add(persist::PERSIST_SEEDS);
+            let ran = self.persist_round(g, at, &placed, (&settings, &places));
+            self.ended(g, 0, ran)?;
         }
         self.stop();
         let rows = match std::fs::read_to_string(self.results()) {

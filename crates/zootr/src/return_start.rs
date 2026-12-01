@@ -135,7 +135,8 @@ pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 /// [`branch`]'s event row: the map change's own.
 pub fn event(events: &mut rsdb::Events) -> Result<()> {
     events.copy(&arg(RETURN_EVENT), BANC)?;
-    crate::rescue::events(events)
+    crate::rescue::events(events)?;
+    crate::autosave::events(events)
 }
 
 /// The prompt's lines and the System page's guide, in every language.
@@ -230,6 +231,7 @@ fn add(flow: &mut Flowchart, models: &Models) -> Result<()> {
     });
     let go = when(flow, &asks, ARG_WARP, warp, entry)?;
     crate::rescue::entries(flow, go, models)?;
+    crate::autosave::entry(flow)?;
     // Case 0 is the first choice, Yes. No has no case, so it ends the event.
     let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
     let choice = flow.push(EventKind::Switch {

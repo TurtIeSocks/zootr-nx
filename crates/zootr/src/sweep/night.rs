@@ -36,9 +36,9 @@ pub(crate) use known::holder_kind;
 use known::order;
 pub(super) use known::{Known, at_known, learn};
 
-const LOOK: Duration = Duration::from_secs(2);
+pub(super) const LOOK: Duration = Duration::from_secs(2);
 /// How long an event may hold off a give.
-const CALM: Duration = Duration::from_secs(60);
+pub(super) const CALM: Duration = Duration::from_secs(60);
 /// Heart containers given at each start, for 20 hearts: the harness stands
 /// still beside enemies while it presses through a spot and the judge
 /// thinks. The health switch refills them, and 20 outlast any one hit.
@@ -463,17 +463,40 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             None if self.fresh => Some(boot::prepare(&Start::New, "sweep")?),
             None => None,
         };
+        let live = self.boot(save)?;
+        if let Some(pristine) = &self.pristine {
+            self.loaded(&live.dev, pristine)?;
+        }
+        for _ in 0..CONTAINERS {
+            self.give(&live.dev, actor::OBJ_HEART_CONTAINER)?;
+        }
+        self.give(&live.dev, ADULT_SWORD)?;
+        Ok(live)
+    }
+
+    /// Quit, then Continue a copy of the save `live`'s game last wrote.
+    pub(super) fn resume(&mut self, live: &Live) -> Result<Live> {
+        let from = (live.save.clone()).context("the game's save folder isn't known")?;
+        self.stop();
+        let save = boot::prepare(&Start::Save(from), "sweep")?;
+        self.boot(Some(save))
+    }
+
+    /// Start the game on `save` and hold the dev switches.
+    fn boot(&mut self, save: Option<PathBuf>) -> Result<Live> {
         boot::boot(&mut self.input, self.target, save.as_deref(), boot::LIMIT)?;
         let dev = Dev::new(Game::attach(self.target)?)?;
-        if let Some(pristine) = &self.pristine {
-            self.loaded(&dev, pristine)?;
-        }
         dev.set_switches(SWITCHES)?;
-        for _ in 0..CONTAINERS {
-            self.give(&dev, actor::OBJ_HEART_CONTAINER)?;
-        }
-        self.give(&dev, ADULT_SWORD)?;
-        Ok(Live { dev, fails: 0 })
+        // A target with no `{save}` line plays in its own save folder.
+        let save = match self.target.names_save() {
+            true => save,
+            false => self.target.save_dir.clone(),
+        };
+        Ok(Live {
+            dev,
+            fails: 0,
+            save,
+        })
     }
 
     /// Refuse a game that didn't load `pristine`: one played longer than
@@ -555,6 +578,8 @@ pub(super) fn append(rows: &Path, row: &serde_json::Value) -> Result<()> {
 pub(super) struct Live {
     pub dev: Dev,
     fails: usize,
+    /// The folder the game saves to, when known.
+    pub save: Option<PathBuf>,
 }
 
 /// The round after the last one `results` records, so a night restarted

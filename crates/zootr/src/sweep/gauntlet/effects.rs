@@ -104,7 +104,7 @@ pub fn unread(e: &anyhow::Error) -> Missed {
 }
 
 /// Whether a read value says got: a flag set, or a count above 0.
-fn got(value: &str) -> bool {
+pub(super) fn got(value: &str) -> bool {
     value == "true" || value.parse::<i64>().is_ok_and(|n| n > 0)
 }
 

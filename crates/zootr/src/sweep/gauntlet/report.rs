@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::grid::{self, HOLDERS, ITEMS};
@@ -24,11 +25,15 @@ pub mod row {
     pub const REFUSED: &str = "refused";
     /// A cell whose holder the round's seed didn't plan.
     pub const UNPLANNED: &str = "unplanned";
+    /// A `holders` cell reloaded, with its outcome.
+    pub const PERSIST: &str = "persist";
+    /// The sweep's row for a persist cell's use of its holder.
+    pub const PERSIST_USE: &str = "persist-use";
     pub const ERROR: &str = "error";
 }
 
 /// How a place or cell came out.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Outcome {
     Pass,
     Fail(String),
@@ -38,6 +43,9 @@ pub enum Outcome {
     NoTrigger(String),
     /// The harness broke, not the game.
     Harness(String),
+    /// A check lost on a reload with no save since its get: listed, not
+    /// failed, until #551 decides what should happen.
+    Lost(String),
 }
 
 impl Outcome {
@@ -48,6 +56,7 @@ impl Outcome {
             Outcome::Refused(_) => "⛔",
             Outcome::NoTrigger(_) => "⏭",
             Outcome::Harness(_) => "⚠",
+            Outcome::Lost(_) => "↩",
         }
     }
 }
@@ -112,6 +121,7 @@ struct Read {
     places: BTreeMap<String, Seen>,
     cells: BTreeMap<String, Seen>,
     loads: BTreeMap<String, Seen>,
+    persist: BTreeMap<String, Seen>,
     /// Loads that hung, then landed on a retry, with each hang.
     retried: Vec<(String, Vec<String>)>,
     errors: Vec<String>,
@@ -201,6 +211,12 @@ fn read(rows: &str) -> Read {
                 let into = if load { &mut out.loads } else { &mut out.cells };
                 into.insert(name, seen_of(outcome));
             }
+            row::PERSIST => {
+                let outcome = serde_json::from_value(row["outcome"].clone())
+                    .unwrap_or_else(|e| Outcome::Harness(format!("an unreadable outcome: {e}")));
+                out.persist.insert(name, seen_of(outcome));
+            }
+            row::PERSIST_USE => {}
             row::ERROR => out
                 .errors
                 .push(row["error"].as_str().unwrap_or_default().into()),
@@ -229,6 +245,7 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
         (read.places.values())
             .chain(read.cells.values())
             .chain(read.loads.values())
+            .chain(read.persist.values())
     };
     let count = |f: fn(&Outcome) -> bool| all().filter(|s| f(&s.outcome)).count();
     let fails = count(|o| matches!(o, Outcome::Fail(_)));
@@ -237,27 +254,31 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
     let tally = |seen: &BTreeMap<String, Seen>, f: fn(&Outcome) -> bool| {
         seen.values().filter(|s| f(&s.outcome)).count()
     };
-    md += "| | Pass | Fail | Refused | No trigger | Harness |\n|---|---|---|---|---|---|\n";
+    md += "| | Pass | Fail | Refused | No trigger | Harness | Lost |\n|---|---|---|---|---|---|---|\n";
     let loads = (!read.loads.is_empty()).then_some(("Loads", &read.loads));
+    let persist = (!read.persist.is_empty()).then_some(("Persist", &read.persist));
     let tables = [("Places", &read.places), ("Cells", &read.cells)]
         .into_iter()
-        .chain(loads);
+        .chain(loads)
+        .chain(persist);
     for (label, seen) in tables {
         let _ = writeln!(
             md,
-            "| {label} | {} | {} | {} | {} | {} |",
+            "| {label} | {} | {} | {} | {} | {} | {} |",
             tally(seen, |o| *o == Outcome::Pass),
             tally(seen, |o| matches!(o, Outcome::Fail(_))),
             tally(seen, |o| matches!(o, Outcome::Refused(_))),
             tally(seen, |o| matches!(o, Outcome::NoTrigger(_))),
             tally(seen, |o| matches!(o, Outcome::Harness(_))),
+            tally(seen, |o| matches!(o, Outcome::Lost(_))),
         );
     }
     if !read.cells.is_empty() {
         grid(&mut md, &read.cells);
     }
     let section = |md: &mut String, title: &str, f: fn(&Outcome) -> Option<&String>| {
-        let items: Vec<_> = (read.places.iter().chain(&read.cells).chain(&read.loads))
+        let items: Vec<_> = (read.places.iter().chain(&read.cells))
+            .chain(read.loads.iter().chain(&read.persist))
             .filter_map(|(name, s)| Some((name, f(&s.outcome)?, &s.evidence)))
             .collect();
         if items.is_empty() {
@@ -297,6 +318,10 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
     });
     section(&mut md, "Refused (EIE debt)", |o| match o {
         Outcome::Refused(w) => Some(w),
+        _ => None,
+    });
+    section(&mut md, "Lost on reload (#551)", |o| match o {
+        Outcome::Lost(w) => Some(w),
         _ => None,
     });
     let code = match (fails, harness + untriggered) {
@@ -446,6 +471,28 @@ mod tests {
             md.contains("effect: capacity wants Item_FakeBag, read \"\""),
             "{md}"
         );
+    }
+
+    #[test]
+    fn a_check_lost_on_reload_is_listed_but_one_given_again_fails() {
+        let persist = |name: &str, outcome: Outcome| json!({"gauntlet": row::PERSIST, "name": name, "outcome": outcome});
+        let lost = persist(
+            "pot × song (reload)",
+            Outcome::Lost("lost on reload".into()),
+        );
+        let rows = lines(&[
+            lost.clone(),
+            persist("pot × song (save)", Outcome::Pass),
+            json!({"gauntlet": row::PERSIST_USE, "cell": "pot × song", "swept": {}}),
+        ]);
+        let (md, code) = render(&rows, "fake");
+        assert_eq!(code, 0, "{md}");
+        assert!(md.contains("| Persist | 1 | 0 | 0 | 0 | 0 | 1 |"), "{md}");
+        assert!(md.contains("## Lost on reload (#551)"), "{md}");
+        let again = persist("pot × song (save)", Outcome::Fail("gave again".into()));
+        let (md, code) = render(&lines(&[lost, again]), "fake");
+        assert_eq!(code, 1, "{md}");
+        assert!(md.contains("**pot × song (save)**: gave again"), "{md}");
     }
 
     #[test]
