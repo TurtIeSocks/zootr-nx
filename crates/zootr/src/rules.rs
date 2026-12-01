@@ -525,6 +525,44 @@ mod tests {
         }
     }
 
+    /// A Water Temple room's entry, by room: its links and flags, read
+    /// through the book.
+    fn water_room(book: &Book, room: u32) -> &rooms::RoomFile {
+        let room = (book.rooms.iter())
+            .find(|r| r.node == map::WATER_TEMPLE.get() && r.file.room == room)
+            .unwrap();
+        &room.file
+    }
+
+    #[test]
+    fn the_water_temples_dragon_chest_wants_low_water_boots_and_the_hookshot() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(false, &[]);
+        let all: [&str; 4] = [
+            item::OCARINA_FAIRY,
+            item::MELODY_ZELDA_LULLABY,
+            item::HEAVY_BOOT,
+            item::HOOKSHOT,
+        ];
+        let needs = book
+            .need(&book.check(2503861086004941173).unwrap().needs, &c)
+            .unwrap();
+        assert!(needs.met(&have(&all), Era::Adult));
+        for missing in all {
+            let some: Vec<_> = all.into_iter().filter(|i| *i != missing).collect();
+            assert!(!needs.met(&have(&some), Era::Adult), "without {missing}");
+        }
+        // The way in pushes the red block, and asks no shot but the Hookshot.
+        let lobby = water_room(&book, 0);
+        let way = (lobby.link.iter()).find(|l| l.to == 8).unwrap();
+        let way = book.need(&way.expr, &c).unwrap();
+        let mut with = all.to_vec();
+        assert!(!way.met(&have(&with), Era::Adult));
+        with.push(item::GAUNTLET_GORON);
+        assert!(way.met(&have(&with), Era::Adult));
+    }
+
     #[test]
     fn sheik_in_the_crater_is_past_the_gap_and_the_heat() {
         needs_names!();

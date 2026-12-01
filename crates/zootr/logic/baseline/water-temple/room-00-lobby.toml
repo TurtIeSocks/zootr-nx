@@ -46,9 +46,9 @@ why = "swim 18305078603527261656"
 
 [[link]]
 to = 8
-needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+needs = "zeldas-lullaby and goron-bracelet and iron-boots and hookshot"
 via = "walk"
-why = "confirmed: the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+why = "confirmed: the Dragon Chest's water, past the gate in the whirlpool room: off the lowered hall Link pushes the red block into its hole and sinks through the flooded passage in the Iron Boots, then on the dragon Hookshots the switch in its mouth and the target past the gate it opens; derive leaves the faces round that gate without a room, so nothing else reaches room 8"
 guess = true
 
 [[link]]

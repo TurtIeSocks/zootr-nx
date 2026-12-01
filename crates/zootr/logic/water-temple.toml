@@ -36,12 +36,6 @@ setting = "keys"
 hash = 18059711820131847165
 needs = "hookshot and adult-sword"
 
-# Room 8, the torch room: low water, a lit torch and a weapon for the shell blades.
-[[check]]
-hash = 2503861086004941173
-needs = "zeldas-lullaby and (fire or bow) and (adult-sword or hammer or explosives or hookshot or bow or dins-fire)"
-setting = "keys"
-
 # Room 15, the boss key room: the Longshot past the moat, then the block room or the Hover Boots.
 [[check]]
 hash = 10378828369334876242
