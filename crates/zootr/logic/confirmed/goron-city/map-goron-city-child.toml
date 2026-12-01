@@ -23,6 +23,17 @@ evidence = [
     "play (2026-12-01, child, gc-hops, 4 tries): a walk, a standing jump and two run-up jumps north from the low end never rise above 113.3; Link slides down the slope and ends at -21.19, 111.98, 16.58, at a wall at -20.78, 112.72, 19.39, at -20.96, 112.29, 17.76 and at -20.88, 112.54, 18.78",
 ]
 
+# The maze's south pocket: derive hops into it from the west strip.
+[[wall]]
+from = "-49.9,113.7,-8.8"
+to = "-49.9,113.7,-5.0"
+tall = 1.5
+why = "the rocks shut the maze's south pocket off from the strip along its west side"
+evidence = [
+    "play (2026-12-01, child and adult, gc-round1, 20+ tries, no items): the strip is walked from -50.1, 113.4, 5.2 to -50.0, 113.7, -8.3, but Link never gets east of x -49.8 at z -7 to -8.4, a rock wall 1.8 m short of the crate at -48.2, 113.7, -7.8",
+    "guide (death-mountain.md:195-199): bomb a route through the room packed with boulders",
+]
+
 # Darunia's chamber, where the crater's way in lands.
 [[part]]
 key = "b"
