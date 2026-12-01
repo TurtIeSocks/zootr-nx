@@ -44,16 +44,23 @@ pub(super) struct Reads {
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
-    /// With shuffled entrances: the table, the Bool each listed target
-    /// sets, and the arrivals that set them.
-    doors: Option<(
-        entrances::Table,
-        Vec<String>,
-        Vec<entrances::reveal::Arrival>,
-    )>,
+    /// With shuffled entrances.
+    doors: Option<Doors>,
     /// With hints on, the stones in the order the read flow takes them,
     /// each setting its read Bool (`hints::cases`).
     stones: Vec<String>,
+}
+
+/// What shuffled entrances write.
+struct Doors {
+    /// The writer's copy of the table, its arrival events renamed by the
+    /// reveal.
+    table: entrances::Table,
+    /// The Bool each listed target sets, and the arrivals that set them.
+    flags: Vec<String>,
+    arrivals: Vec<entrances::reveal::Arrival>,
+    /// Each landing marker and the event it stands in for.
+    fallbacks: Vec<(String, String)>,
 }
 
 impl Reads {
@@ -67,11 +74,14 @@ impl Reads {
         let doors = match shuffle.any() {
             false => None,
             true => {
-                let blocks = entrances::Table::read(romfs)?;
-                let targets = shuffle.listed(&blocks)?;
-                let flags = entrances::reveal::flags(&blocks, &targets);
-                let arrivals = entrances::reveal::plan(&blocks, &targets)?;
-                Some((blocks, flags, arrivals))
+                let table = entrances::Table::read(romfs)?;
+                let targets = shuffle.listed(&table)?;
+                Some(Doors {
+                    flags: entrances::reveal::flags(&table, &targets),
+                    arrivals: entrances::reveal::plan(&table, &targets)?,
+                    fallbacks: entrances::landing::fallbacks(&table)?,
+                    table,
+                })
             }
         };
         let twins = chest_twins::Twins::load(romfs)?;
@@ -239,8 +249,10 @@ fn deals(
     if new_game.on.contains(presets::ADULT_DEKU_TREE) {
         blue_warps::keep_age(romfs, rewrites)?;
     }
-    if let Some((_, _, arrivals)) = &reads.doors {
-        entrances::reveal::flows(romfs, rewrites, &rsdb::events(romfs)?, arrivals)?;
+    if let Some(d) = &reads.doors {
+        let runs = rsdb::events(romfs)?;
+        entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
+        entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;
     }
     reads.twins.write_pointed(romfs, rewrites)?;
     Ok(())
@@ -302,6 +314,13 @@ pub fn write_mod(
     // Last, once every holder's spot is known.
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
+    // After the reveal renames the landings' arrival events.
+    if let Some(d) = &parts.reads.doors {
+        let (texts, flags) = entrances::landing::rows(&d.table)?;
+        let texts: Vec<(u32, &str)> = texts.iter().map(|(h, t)| (*h, t.as_str())).collect();
+        gamedata::add_unsaved_string64s(&mut data.root, &texts)?;
+        gamedata::add_u64s(&mut data.root, &flags)?;
+    }
     // Every stand-in is built by now.
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
@@ -528,8 +547,8 @@ impl<'a> Parts<'a> {
         if new_game.fortress_keys.moved() {
             bools.extend(carpenters::keys::flags());
         }
-        if let Some((_, flags, _)) = &self.reads.doors {
-            bools.extend(flags.iter().cloned());
+        if let Some(d) = &self.reads.doors {
+            bools.extend(d.flags.iter().cloned());
         }
         if new_game.scrubs {
             bools.extend(scrubs::flags(self.drops));
@@ -650,9 +669,10 @@ impl<'a> Parts<'a> {
         } else {
             None
         };
-        if let Some((blocks, _, arrivals)) = &mut self.reads.doors {
-            entrances::reveal::events(arrivals, &mut events)?;
-            entrances::reveal::retarget(blocks, arrivals)?;
+        if let Some(d) = &mut self.reads.doors {
+            entrances::reveal::events(&d.arrivals, &mut events)?;
+            entrances::landing::events(&d.fallbacks, &mut events)?;
+            entrances::reveal::retarget(&mut d.table, &d.arrivals)?;
         }
         events.write(builder)?;
         let mut cursors = Vec::new();

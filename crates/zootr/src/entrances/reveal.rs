@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Romfs};
+use ounce_formats::{EntryPoint, EventKind, Flowchart, Romfs};
 
 use super::{BLOCK, Kind, Role, Table};
 use crate::flows::{self, GAME_DATA, Rewrites, SET_BOOL};
@@ -115,6 +115,15 @@ pub fn plan(table: &Table, targets: &[usize]) -> Result<Vec<Arrival>> {
         .collect())
 }
 
+/// Where an event row's `entry` starts in `flow`: the entry point it
+/// names, or the first.
+pub(super) fn entry_at(flow: &Flowchart, entry: &Option<String>) -> Option<usize> {
+    match entry {
+        Some(name) => flow.entry_points.iter().position(|e| e.name == *name),
+        None => (!flow.entry_points.is_empty()).then_some(0),
+    }
+}
+
 /// Points each target's door at its copy of a shared arrival, in the
 /// writer's copy of the table.
 pub fn retarget(table: &mut Table, plan: &[Arrival]) -> Result<()> {
@@ -164,11 +173,8 @@ pub fn flows(
         let (flow, entry) =
             (runs.get(&a.event)).with_context(|| format!("no event row for {}", a.event))?;
         flows::edit(romfs, rewrites, flow, |flow| {
-            let at = match entry {
-                Some(name) => flow.entry_points.iter().position(|e| e.name == *name),
-                None => (!flow.entry_points.is_empty()).then_some(0),
-            };
-            let at = at.with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
+            let at = entry_at(flow, entry)
+                .with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
             let (actor, action) = flow.action(&model.actor, model.name);
             let mut params = model.params.clone();
             flows::set(&mut params, GAME_DATA, flows::string(&a.flag))?;
