@@ -121,6 +121,7 @@ pub mod presets;
 mod probe;
 pub mod progress;
 pub mod progressive;
+mod prune;
 mod rails;
 pub mod recorder;
 pub mod rescue;
