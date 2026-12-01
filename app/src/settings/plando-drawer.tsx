@@ -4,7 +4,8 @@ import type { Outside, OutsideItem, PlandoItem, Section } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { GotArt } from "@/items/got-art";
-import { itemLabels } from "@/lib/plando";
+import { hasAll, words } from "@/lib/matching";
+import { itemLabels, itemText, levelsTip } from "@/lib/plando";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link ItemDrawer}. */
@@ -56,7 +57,7 @@ export function ItemDrawer({
 }: ItemDrawerProps) {
   const [query, setQuery] = useState("");
   const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const ws = words(query);
     const pool = itemLabels(items);
     const rest = itemLabels(outside.map((o) => o.item));
     const why = new Map(outside.map((o) => [o.item.actor, WHY[o.why]]));
@@ -64,7 +65,7 @@ export function ItemDrawer({
       ...pool.values(),
       ...[...rest].filter(([name]) => !pool.has(name)).map(([, i]) => i),
     ]
-      .filter((i) => i.name.toLowerCase().includes(q))
+      .filter((i) => hasAll(itemText(i), ws))
       .map((item) => ({ item, why: why.get(item.actor) }));
     return GROUPS.map(([section, heading]) => ({
       heading,
@@ -189,5 +190,6 @@ function ItemRow({ item, pressed, onClick, why }: ItemRowProps) {
       </span>
     </button>
   );
-  return why ? <Tip tip={why}>{row}</Tip> : row;
+  const tip = [levelsTip(item), why].filter(Boolean).join(". ");
+  return tip ? <Tip tip={tip}>{row}</Tip> : row;
 }

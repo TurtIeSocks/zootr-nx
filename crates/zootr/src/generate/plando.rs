@@ -11,7 +11,7 @@ use crate::checks::ItemCheck;
 use crate::inventory::Section;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
 use crate::names::Names;
-use crate::progressive::Lines;
+use crate::progressive::{self, Line, Lines};
 use crate::settings::{self, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::Got;
@@ -39,6 +39,9 @@ pub struct PlandoCheck {
 pub struct PlandoItem {
     pub actor: String,
     pub name: String,
+    /// A progressive line's levels by name, lowest first, which its row's
+    /// tip lists and a search for any of them finds. Empty outside a line.
+    pub levels: Vec<String>,
     /// The Items grid's art for it, as found pins draw it.
     pub got: Option<Got>,
     /// The Items page's section it shows in. None for a pickup (rupees,
@@ -51,7 +54,7 @@ pub struct PlandoItem {
 }
 
 impl PlandoItem {
-    fn new(actor: &str, name: String) -> Self {
+    fn new(actor: &str, name: String, levels: Vec<String>) -> Self {
         let place = crate::inventory::place(actor);
         let section = place.map(|(s, _)| s);
         let rank = |s| Section::ALL.iter().position(|&a| a == s).unwrap_or(0);
@@ -64,6 +67,7 @@ impl PlandoItem {
         Self {
             actor: actor.to_owned(),
             name,
+            levels,
             got: crate::inventory::pickups::art(actor),
             section,
             order,
@@ -130,9 +134,27 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let mut unstarted = settings.clone();
     unstarted.remove(crate::starting::SETTING);
     let unstarted = dealt_pool(romfs, &every, &unstarted)?;
+    let lines = Lines::of(&new_game);
+    // With progressive items on, a line is one item: a level outside the
+    // pool is its line's, which the pool holds or lists once outside.
+    let line = |a: &str| {
+        new_game
+            .progressive
+            .then(|| progressive::named(a))
+            .flatten()
+    };
+    let mut lined: Vec<&Line> = pool.iter().filter_map(|a| line(a)).collect();
     let outside: BTreeMap<String, Outside> =
         (dealt_pool(romfs, &every, &crate::ledger::every_shuffle())?.into_iter())
             .filter(|a| !pool.contains(a))
+            .filter(|a| match line(a) {
+                Some(l) if lined.contains(&l) => false,
+                Some(l) => {
+                    lined.push(l);
+                    true
+                }
+                None => true,
+            })
             .map(|a| {
                 let why = if unstarted.contains(&a) {
                     Outside::Started
@@ -142,13 +164,14 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
                 (a, why)
             })
             .collect();
-    let lines = Lines::of(&new_game);
-    let levels =
-        (pool.iter().filter_map(|a| lines.climbs(a)).flatten()).map(|(drop, _)| drop.get());
+    let levels = progressive::LINES
+        .iter()
+        .flat_map(|l| l.iter())
+        .map(|(d, _)| d.get());
     let actors = (listed.iter().map(|c| c.item.as_str()))
         .chain(pool.iter().chain(outside.keys()).map(String::as_str))
         .chain(levels);
-    let names = Names::load(romfs, actors)?.progressive(new_game.progressive);
+    let names = Names::load(romfs, actors)?.progressive(lines);
     let at = |c| Placement {
         check: c,
         item: keys::pooled(c),
@@ -165,8 +188,12 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         })
         .collect();
     checks.sort_by(|a, b| (&a.area, &a.place, a.hash).cmp(&(&b.area, &b.place, b.hash)));
-    let item = |actor: &str| PlandoItem::new(actor, pool_name(&names, lines, actor));
-    let mut items: Vec<PlandoItem> = pool.iter().map(|a| item(a)).collect();
+    let pooled = |actor: &str| {
+        let line = lines.climbs(actor).and_then(|_| line(actor));
+        pool_item(&names, lines, line, actor)
+    };
+    let item = |actor: &str| pool_item(&names, lines, line(actor), actor);
+    let mut items: Vec<PlandoItem> = pool.iter().map(|a| pooled(a)).collect();
     items.sort_by(|a, b| a.key().cmp(&b.key()));
     let mut outside: Vec<OutsideItem> = (outside.iter())
         .map(|(a, &why)| OutsideItem { item: item(a), why })
@@ -243,14 +270,15 @@ fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result
     )
 }
 
-/// `actor`'s name in the picker. A line progressive items climb says so
-/// and names each level it gives, so typing any level's name finds it.
-fn pool_name(names: &Names, lines: Lines, actor: &str) -> String {
-    let Some(line) = lines.climbs(actor) else {
-        return names.item(actor);
+/// `actor` in the picker: as its `line`'s label, naming each level the
+/// seed's line gives, or as itself.
+fn pool_item(names: &Names, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
+    let Some(line) = line else {
+        return PlandoItem::new(actor, names.item(actor), vec![]);
     };
-    let levels: Vec<String> = line.iter().map(|(drop, _)| names.item(drop)).collect();
-    format!("Progressive {}: {}", names.dealt(actor), levels.join(", "))
+    let levels = lines.line(actor).unwrap_or(line.levels).iter();
+    let levels = levels.map(|(drop, _)| names.item(drop)).collect();
+    PlandoItem::new(actor, line.label.to_owned(), levels)
 }
 
 /// The checks `settings` don't deal that one more setting would, by hash,
@@ -319,7 +347,7 @@ mod tests {
         let Some(_romfs) = crate::game::dev_dump() else {
             return;
         };
-        let icon = |actor: &Name| match PlandoItem::new(actor, String::new()).got {
+        let icon = |actor: &Name| match PlandoItem::new(actor, String::new(), vec![]).got {
             Some(Got::Item { icon, .. }) => icon,
             other => panic!("{actor:?}: {other:?}"),
         };
@@ -356,9 +384,17 @@ mod tests {
         };
         let mut settings = crate::settings::favorites::randomizer();
         settings.insert(settings::CHESTS.into(), true.into());
+        settings.insert(settings::PROGRESSIVE.into(), false.into());
         let start = serde_json::json!({ "hover-boots": 1 });
         settings.insert(crate::starting::SETTING.into(), start);
         let got = options(&romfs, &settings, &Fixed::new()).unwrap();
+        let rows = got.items.iter().chain(got.outside.iter().map(|o| &o.item));
+        let rows: Vec<_> = rows.collect();
+        assert!(rows.iter().all(|i| i.levels.is_empty()), "no line row");
+        assert!(
+            rows.iter().any(|i| i.actor == item::LONGSHOT),
+            "each level its own"
+        );
         let why = |actor: &Name| {
             got.outside
                 .iter()
@@ -397,10 +433,21 @@ mod tests {
             "a grid item carries its art"
         );
         let strength = got.items.iter().find(|i| i.actor == item::GAUNTLET_GORON);
+        let strength = strength.unwrap();
+        assert_eq!(strength.name, "Progressive Strength Upgrade");
         assert_eq!(
-            strength.unwrap().name,
-            "Progressive Strength: Goron Bracelet, Silver Gauntlets, Golden Gauntlets",
+            strength.levels,
+            ["Goron Bracelet", "Silver Gauntlets", "Golden Gauntlets"],
             "a progressive line names each level it gives"
+        );
+        let levels = |items: &mut dyn Iterator<Item = &PlandoItem>| {
+            items.filter(|i| i.actor == item::LONGSHOT).count()
+        };
+        let outside = &mut got.outside.iter().map(|o| &o.item);
+        assert_eq!(
+            levels(&mut got.items.iter()) + levels(outside),
+            0,
+            "no level row"
         );
         let gift = |c: &&PlandoCheck| c.needs.as_deref() == Some(settings::NPC_GIFTS);
         assert!(

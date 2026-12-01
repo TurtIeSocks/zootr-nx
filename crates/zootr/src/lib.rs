@@ -118,7 +118,7 @@ mod power_bracelet;
 pub mod presets;
 mod probe;
 pub mod progress;
-mod progressive;
+pub mod progressive;
 mod rails;
 pub mod recorder;
 pub mod rescue;

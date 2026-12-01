@@ -59,17 +59,19 @@ const OPTIONS: PlandoOptions = {
   items: [
     {
       actor: "Item_A",
-      name: "Hookshot",
+      name: "Progressive Hookshot",
+      levels: ["Hookshot", "Longshot"],
       got: { kind: "item", icon: "Hookshot", glyph: "hookshot" },
       section: "Inventory",
     },
-    { actor: "Item_B", name: "Bombs", got: null, section: null },
+    { actor: "Item_B", name: "Bombs", levels: [], got: null, section: null },
   ],
   outside: [
     {
       item: {
         actor: "Item_C",
         name: "Hover Boots",
+        levels: [],
         got: { kind: "item", icon: "HoverBoots", glyph: "hover-boots" },
         section: "Equipment",
       },
@@ -132,7 +134,7 @@ test("a pinned check's card shows its item and unpins it", async () => {
   fireEvent.click(pinOf("Near"));
   const card = await screen.findByRole("dialog", { name: "Plando check" });
   expect((within(card).getByLabelText("Item") as HTMLInputElement).value).toBe(
-    "Hookshot",
+    "Progressive Hookshot",
   );
   fireEvent.click(within(card).getByRole("button", { name: "Unpin" }));
   await waitFor(() => expect(saved()?.place).toEqual({}));
@@ -165,7 +167,9 @@ test("an item picked in the drawer pins every check clicked", async () => {
 
 test("the drawer's item frees a check that holds it, and Escape puts it down", async () => {
   await open();
-  fireEvent.click(within(drawer()).getByRole("button", { name: "Hookshot" }));
+  fireEvent.click(
+    within(drawer()).getByRole("button", { name: "Progressive Hookshot" }),
+  );
   fireEvent.click(pinOf("Near"));
   await waitFor(() => expect(saved()?.place).toEqual({}));
   fireEvent.keyDown(window, { key: "Escape" });
@@ -175,13 +179,13 @@ test("the drawer's item frees a check that holds it, and Escape puts it down", a
   ).toBeTruthy();
 });
 
-test("the drawer's search narrows the items", async () => {
+test("the drawer's search finds a progressive line by any level", async () => {
   await open();
   fireEvent.change(within(drawer()).getByLabelText("Search items"), {
-    target: { value: "hook" },
+    target: { value: "long" },
   });
   expect(
-    within(drawer()).getByRole("button", { name: "Hookshot" }),
+    within(drawer()).getByRole("button", { name: "Progressive Hookshot" }),
   ).toBeTruthy();
   expect(within(drawer()).queryByRole("button", { name: "Bombs" })).toBeNull();
 });

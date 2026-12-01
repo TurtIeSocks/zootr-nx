@@ -1224,6 +1224,11 @@ export type PlandoCheck = {
 export type PlandoItem = {
 	actor: string,
 	name: string,
+	/**
+	 *  A progressive line's levels by name, lowest first, which its row's
+	 *  tip lists and a search for any of them finds. Empty outside a line.
+	 */
+	levels: string[],
 	/**  The Items grid's art for it, as found pins draw it. */
 	got: Got | null,
 	/**

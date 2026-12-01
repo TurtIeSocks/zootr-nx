@@ -207,23 +207,29 @@ const ITEMS: &[(&Name, &str)] = &[
     (actor::WEAPON_SWORD_MASTER, "Master Sword"),
 ];
 
-/// Each upgrade line's name with progressive items on, by the level whose
-/// id the name keeps: its first before the starter bags and the Magic
-/// Meter's setting joined AP.
-const PROGRESSIVE: &[(&Name, &str)] = &[
-    (item::HOOKSHOT, "Progressive Hookshot"),
-    (item::GAUNTLET_GORON, "Progressive Strength Upgrade"),
-    (item::OCARINA_FAIRY, "Progressive Ocarina"),
-    (item::SCALE_SILVER, "Progressive Scale"),
-    (item::WALLET_MEDIUM, "Progressive Wallet"),
-    (item::BOMB_BAG_SMALL, "Progressive Bomb Bag"),
-    (item::RANGE_BOW, "Progressive Bow"),
-    (item::RANGE_SLING_SHOT, "Progressive Slingshot"),
-    (item::STICK_BAG_MEDIUM, "Progressive Deku Stick Bag"),
-    (item::NUT_BAG_MEDIUM, "Progressive Deku Nut Bag"),
-    (crate::bombchu_bags::SMALL, "Progressive Bombchu Bag"),
-    (crate::magic::meter::METER, "Progressive Magic Meter"),
+/// The level whose id each upgrade line's name keeps with progressive items
+/// on: its first before the starter bags and the Magic Meter's setting
+/// joined AP. The name is the line's label ([`crate::progressive::NAMED`]).
+const PROGRESSIVE: &[&Name] = &[
+    item::HOOKSHOT,
+    item::GAUNTLET_GORON,
+    item::OCARINA_FAIRY,
+    item::SCALE_SILVER,
+    item::WALLET_MEDIUM,
+    item::BOMB_BAG_SMALL,
+    item::RANGE_BOW,
+    item::RANGE_SLING_SHOT,
+    item::STICK_BAG_MEDIUM,
+    item::NUT_BAG_MEDIUM,
+    crate::bombchu_bags::SMALL,
+    crate::magic::meter::METER,
 ];
+
+/// The label of the line [`PROGRESSIVE`] keys by `id`.
+fn line_label(id: &str) -> Option<&'static str> {
+    let key = PROGRESSIVE.iter().find(|n| n.get() == id)?;
+    crate::progressive::named(key.get()).map(|l| l.label)
+}
 
 fn find(table: &[(&Name, &'static str)], id: &str) -> Option<&'static str> {
     table.iter().find(|(n, _)| n.get() == id).map(|(_, w)| *w)
@@ -327,7 +333,8 @@ pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'stati
 
 /// Every actor the world names: any of ours another slot's seed can hold.
 pub fn named() -> impl Iterator<Item = &'static str> {
-    let tables = ITEMS.iter().chain(PROGRESSIVE).map(|(n, _)| n.get());
+    let tables = ITEMS.iter().map(|(n, _)| n.get());
+    let tables = tables.chain(PROGRESSIVE.iter().map(|n| n.get()));
     let trap = std::iter::once(ice_traps::POOLED);
     tables.chain(COPIES.keys().map(String::as_str)).chain(trap)
 }
@@ -344,7 +351,7 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
         return Ok(ice_traps::NAME);
     }
     let name = match progressive.then(|| key(actor)).flatten() {
-        Some(key) => find(PROGRESSIVE, key),
+        Some(key) => line_label(key),
         None => find(ITEMS, actor),
     };
     name.with_context(|| format!("no Archipelago name for item {actor}"))
@@ -355,7 +362,7 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
 fn key(actor: &str) -> Option<&'static str> {
     let line = lines().find(|l| l.iter().any(|level| level.0.get() == actor))?;
     let mut levels = line.iter().map(|level| level.0.get());
-    levels.find(|a| find(PROGRESSIVE, a).is_some())
+    levels.find(|a| line_label(a).is_some())
 }
 
 /// The upgrade lines AP names, at their longest: both starter bags, the

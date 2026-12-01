@@ -29,7 +29,9 @@ const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<String, String>,
-    progressive: bool,
+    /// The seed's lines, with progressive items on: [`Self::dealt`] names
+    /// a level of a line they climb by its line.
+    progressive: Option<crate::progressive::Lines>,
     /// How the seed deals each dungeon's keys, which names its ring copy.
     keys: KeyModes,
 }
@@ -60,15 +62,15 @@ impl Names {
         Ok(Self {
             areas,
             items,
-            progressive: false,
+            progressive: None,
             keys: rings(),
         })
     }
 
-    /// Name dealt items as a seed with progressive items deals them.
-    pub fn progressive(self, progressive: bool) -> Self {
+    /// Name dealt items as a seed with `lines` deals them.
+    pub fn progressive(self, lines: crate::progressive::Lines) -> Self {
         Self {
-            progressive,
+            progressive: lines.progressive.then_some(lines),
             ..self
         }
     }
@@ -99,13 +101,13 @@ impl Names {
             .unwrap_or_else(|| pretty(actor))
     }
 
-    /// What a check gives, as the seed deals it: a line's [label] with
-    /// progressive items on, else [`Self::item`].
-    ///
-    /// [label]: crate::progressive::label
+    /// What a check gives, as the seed deals it: with progressive items
+    /// on, a level of a line they climb by its line's label
+    /// (`Progressive Hookshot`), else [`Self::item`].
     pub fn dealt(&self, actor: &str) -> String {
-        let label = crate::progressive::label(actor).filter(|_| self.progressive);
-        label.map_or_else(|| self.item(actor), str::to_owned)
+        let climbs = self.progressive.and_then(|l| l.climbs(actor));
+        let line = climbs.and_then(|_| crate::progressive::named(actor));
+        line.map_or_else(|| self.item(actor), |l| l.label.to_owned())
     }
 }
 

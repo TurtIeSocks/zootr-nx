@@ -43,8 +43,14 @@ const OPTIONS: PlandoOptions = {
     },
   ],
   items: [
-    { actor: "Item_A", name: "Hookshot", got: null, section: null },
-    { actor: "Item_B", name: "Bombs", got: null, section: null },
+    {
+      actor: "Item_A",
+      name: "Progressive Hookshot",
+      levels: ["Hookshot", "Longshot"],
+      got: null,
+      section: null,
+    },
+    { actor: "Item_B", name: "Bombs", levels: [], got: null, section: null },
   ],
   outside: [],
   error: null,
@@ -103,7 +109,7 @@ test("pins a check into the draft, names it in the table, and removes it", async
   show(full({}));
   await waitFor(() => expect(plandoOptions).toHaveBeenCalled());
   type("Check", "Lost Woods: Target");
-  type("Item", "Hookshot");
+  type("Item", "Progressive Hookshot");
   await waitFor(() => expect(button("Pin").disabled).toBe(false));
   fireEvent.click(button("Pin"));
   await waitFor(() => expect(saved()?.place).toEqual({ 22: "Item_A" }));
@@ -118,7 +124,7 @@ test("an unknown check or item can't be pinned", async () => {
   show(full({}));
   await waitFor(() => expect(plandoOptions).toHaveBeenCalled());
   type("Check", "Nowhere");
-  type("Item", "Hookshot");
+  type("Item", "Progressive Hookshot");
   expect(screen.getByText(/Not a check the game has/)).toBeTruthy();
   expect(button("Pin").disabled).toBe(true);
 });
@@ -222,7 +228,7 @@ test("a check the settings leave out says which setting deals it", async () => {
   type("Check", "goron");
   expect(screen.getByText("needs NPC gifts")).toBeTruthy();
   type("Check", "Goron City: Bigger Bomb Bag (Rolling Goron)");
-  type("Item", "Hookshot");
+  type("Item", "Progressive Hookshot");
   expect(button("Pin").disabled).toBe(true);
   expect(screen.getByText(/Your settings don't deal this check/)).toBeTruthy();
   fireEvent.click(button("Turn on NPC gifts"));
