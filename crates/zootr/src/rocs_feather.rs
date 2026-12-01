@@ -1,7 +1,7 @@
 //! Roc's Feather (Roc's Feather spec): with jumping shuffled, X doesn't
 //! jump until Link finds it (`zootr_hook`'s `feather`). The game has no
 //! feather item, so it's the Stone of Agony's pack and rows under its own
-//! name, worn by the Graveyard house's quill in Ship's colors (`model`).
+//! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, redraw, top_level};
@@ -17,7 +17,7 @@ mod look;
 mod model;
 mod outline;
 pub use look::FILES;
-use look::{ICON, QUILL_MODEL, QUILL_TEXTURE};
+use look::{FEATHER_TEXTURE, ICON};
 
 pub const NAME: &str = "Item_Rando_RocsFeather";
 pub const FEATHER: &Name = &Name(hash(NAME));
@@ -27,7 +27,7 @@ pub const FEATHER: &Name = &Name(hash(NAME));
 pub(crate) const LIKE: &Name = item::AGONY_STONE;
 
 /// The copy's model: the Stone of Agony's, named as long, its maps made
-/// flat (the quill's UVs don't fit them).
+/// flat (the feather's UVs don't fit them).
 static LOOK: Look = Look {
     host: LIKE,
     material: None,
@@ -47,11 +47,11 @@ fn icon_path() -> String {
     format!("{}{NAME}.bntx.zs", crate::sprites::ICONS)
 }
 
-/// The copy's icon, decoded: the quill on the Stone of Agony's canvas.
+/// The copy's icon, decoded: the feather on the Stone of Agony's canvas.
 pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
-    let quill = top_level(&romfs.read(QUILL_TEXTURE)?)?;
+    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
     let mut t = top_level(&romfs.read(ICON)?)?;
-    model::icon(&quill, &mut t);
+    model::icon(&feather, &mut t);
     Ok(t)
 }
 
@@ -91,11 +91,11 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 /// Scale, so starting with it works either way.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
-    let quill = top_level(&romfs.read(QUILL_TEXTURE)?)?;
-    let mesh = model::mesh(&romfs.read(QUILL_MODEL)?, &quill, &host.model)?;
+    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
+    let mesh = model::mesh(&feather, &host.model)?;
     let albedo = |rgba: &mut [u8]| {
         let (w, h) = host.albedo_size();
-        rgba.copy_from_slice(&model::albedo(&quill, w, h));
+        rgba.copy_from_slice(&model::albedo(&feather, w, h));
     };
     let name = model_name();
     host.write_with(builder, &name, &mesh, &albedo, false)?;
@@ -143,16 +143,15 @@ mod tests {
     /// place, and
     /// the icon shows the feather in its colors on a clear canvas.
     #[test]
-    fn the_quill_takes_the_stones_place() {
+    fn the_feather_takes_the_stones_place() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let host = romfs.read(FILES[0]).unwrap();
-        let quill = top_level(&romfs.read(QUILL_TEXTURE).unwrap()).unwrap();
-        let card = romfs.read(QUILL_MODEL).unwrap();
-        let built = model::mesh(&card, &quill, &host).unwrap();
+        let feather = top_level(&romfs.read(FEATHER_TEXTURE).unwrap()).unwrap();
+        let built = model::mesh(&feather, &host).unwrap();
         let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();
-        // The feather's outline, not the card's 12 vertices, on each face.
+        // The feather's outline, on each face.
         let n = lods[0].vertices.len();
         assert!(n.is_multiple_of(2) && n > 200, "{n} vertices");
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
