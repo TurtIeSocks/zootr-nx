@@ -1,8 +1,8 @@
 # Releasing
 
 A `v*` tag runs `.github/workflows/release.yml`. It makes a draft GitHub
-release and attaches the app and the CLI for each platform. Nothing is
-public until you publish the draft.
+release, attaches the app and the CLI for each platform, and publishes it
+once every build passed. A failed build leaves it a draft.
 
 ## What a release contains
 
@@ -40,11 +40,13 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    through `workflow_dispatch`.
 3. Merge the release PR when it's time for a release. The workflow tags
    `vX.Y.Z` and calls `release.yml` with the tag, which builds every
-   platform and makes the draft with the changelog section as its notes.
+   platform into a draft with the changelog section as its notes.
 4. Each platform builds on its own, and a failed one doesn't stop the
    others.
-5. Open the draft on the Releases page. Check every asset in the table above
-   is there, then publish.
+5. Once every build passed, the Publish job checks that `latest.json`
+   lists every platform at the tag's version
+   (`.github/scripts/draft-ready.sh`) and publishes the draft as the
+   latest release. Nothing to do by hand.
 6. Refresh `crates/zootr/src/ap/testdata/released.json`, which the
    `ap::released` test holds the world's ids to: each check's name from
    `world.json` and each item's name and class from `items.json`, as the
@@ -77,10 +79,11 @@ git cliff --unreleased --tag "$(git cliff --bumped-version)"
 
 ## When something goes wrong
 
-- A failed build: fix it on `main`, then rerun the failed job from the
-  Actions page. The rerun finds the draft the first run made and replaces
-  the assets it uploads.
-- A bad tag: delete the draft, then the tag. The next push to `main` tags
+- A failed build: the release stays a draft. Fix it on `main`, then
+  rerun the failed jobs from the Actions page. The rerun finds the draft
+  the first run made, replaces the assets it uploads, and publishes it
+  once every build passed.
+- A bad tag: delete the release, then the tag. The next push to `main` tags
   the version again, since it has no tag.
 
   ```sh

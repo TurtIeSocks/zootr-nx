@@ -1,8 +1,8 @@
 name: Release
 
 # A `v*` tag builds the app and the CLI for each platform and attaches them
-# to a draft release. Publishing the draft is a manual step. See
-# .github/RELEASING.md.
+# to a draft release, then publishes it once every build passed. A failed
+# build leaves the draft for a rerun. See .github/RELEASING.md.
 #
 # release-pr.yml calls this with the tag it just made: a tag pushed with
 # GITHUB_TOKEN starts no workflow of its own. A tag pushed by hand still
@@ -14,7 +14,8 @@ name: Release
 # Unused caches go after 7 days, hence weekly.
 #
 # nightly.yml calls this with `version` too: a nightly's version, built in
-# place of Cargo.toml's into the draft prerelease nightly.yml made.
+# place of Cargo.toml's into the draft prerelease nightly.yml made. That
+# draft is nightly.yml's to publish.
 
 on:
   push:
@@ -300,3 +301,24 @@ jobs:
             tar -czf "$archive" zootr
           fi
           gh release upload "$TAG" "$archive" --repo "$GITHUB_REPOSITORY" --clobber
+
+  # Only once every build passed, so a stable copy never sees a release
+  # missing its platform. A failed build leaves the draft: rerunning the
+  # failed jobs runs this one too.
+  publish:
+    name: Publish
+    needs: [draft, build]
+    if: (inputs.tag != '' || startsWith(github.ref, 'refs/tags/')) && inputs.version == ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ needs.draft.outputs.id }}
+        run: |
+          id=$(.github/scripts/draft-ready.sh "$TAG" "${TAG#v}")
+          test "$id" = "$DRAFT_ID"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" \
+            -F draft=false -f make_latest=true --jq .html_url
