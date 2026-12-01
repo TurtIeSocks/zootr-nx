@@ -11,10 +11,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 
+pub mod baked;
 pub mod build;
 pub mod queue;
 pub mod remote;
 pub mod serve;
+pub mod sweep;
 
 pub use remote::{Ask, TurnConfig};
 

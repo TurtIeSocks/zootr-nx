@@ -9,6 +9,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use crate::config::Config;
+
+use super::baked::{self, Bake};
 use super::queue::Queue;
 use super::remote::{Answer, Ask, QUICK, Request, ServeConfig, TurnConfig};
 
@@ -21,6 +24,8 @@ struct Shared {
     changed: Condvar,
     serve: ServeConfig,
     key: String,
+    /// Where each game's build lists the patches it baked in.
+    bakes: Vec<Bake>,
 }
 
 /// The memory this machine has available, in kB, read where the queue
@@ -57,6 +62,7 @@ impl Shared {
 
     /// Lapse, grant and save, then wake every waiter to look again.
     fn tick(&self, q: &mut Queue) {
+        q.set_baked(&baked::read(&self.bakes));
         for g in q.tick(now(), self.serve.lease, self.serve.yield_cap) {
             println!("{} gets {}", g.session, g.game);
         }
@@ -75,8 +81,17 @@ impl Shared {
                 urgent,
                 both,
                 on,
+                patch,
             } => {
-                answer.place = Some(q.join(&session, &note, urgent, both, on.as_deref(), now())?)
+                answer.place = Some(q.join_patch(
+                    &session,
+                    &note,
+                    urgent,
+                    both,
+                    on.as_deref(),
+                    patch.as_deref(),
+                    now(),
+                )?)
             }
             Ask::Wait { session } => loop {
                 let held: Vec<_> = q.holds(&session).map(|g| g.name.as_str()).collect();
@@ -175,10 +190,14 @@ pub fn serve(turn: &TurnConfig) -> Result<()> {
         serve.listen,
         turn.games.join(", ")
     );
-    serve_on(listener, turn)
+    // Without a readable config the queue still runs, with no preference.
+    let bakes = Config::load_all()
+        .map(|c| baked::bakes(&c.targets, &turn.here))
+        .unwrap_or_default();
+    serve_on(listener, turn, bakes)
 }
 
-fn serve_on(listener: TcpListener, turn: &TurnConfig) -> Result<()> {
+fn serve_on(listener: TcpListener, turn: &TurnConfig, bakes: Vec<Bake>) -> Result<()> {
     let serve = turn
         .serve
         .clone()
@@ -198,6 +217,7 @@ fn serve_on(listener: TcpListener, turn: &TurnConfig) -> Result<()> {
         changed: Condvar::new(),
         serve,
         key: turn.key()?,
+        bakes,
     });
     let ticker = Arc::clone(&shared);
     std::thread::spawn(move || {
@@ -247,7 +267,7 @@ mod tests {
             }),
         };
         let run = turn.clone();
-        std::thread::spawn(move || serve_on(listener, &run));
+        std::thread::spawn(move || serve_on(listener, &run, Vec::new()));
         (turn, dir)
     }
 
@@ -258,6 +278,7 @@ mod tests {
             urgent: false,
             both: false,
             on: None,
+            patch: None,
         };
         turn.ask(ask).unwrap()
     }
@@ -334,6 +355,7 @@ mod tests {
             urgent: false,
             both: true,
             on: None,
+            patch: None,
         };
         turn.ask(ask).unwrap();
         let wait = turn.ask(Ask::Wait {
@@ -356,6 +378,7 @@ mod tests {
             Ask::Join {
                 both: false,
                 on: None,
+                patch: None,
                 ..
             }
         ));
@@ -373,7 +396,7 @@ mod tests {
         std::fs::create_dir_all(&state).unwrap();
         blocked.serve.as_mut().unwrap().state = state;
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let err = serve_on(listener, &blocked).unwrap_err();
+        let err = serve_on(listener, &blocked, Vec::new()).unwrap_err();
         assert!(err.to_string().contains("reading"), "{err:#}");
     }
 
