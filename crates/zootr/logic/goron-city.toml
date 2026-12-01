@@ -6,7 +6,7 @@
 # door each way, whatever the rock's state). Darunia's chamber,
 # where the crater's way in lands, opens to the city from inside; from the
 # city, child Link opens his door with Zelda's Lullaby and adult Link by
-# stopping the rolling Goron, whom only explosives stop.
+# stopping the rolling Goron with explosives or a bomb flower.
 
 [[region]]
 name = "goron-city-woods-tunnel"
