@@ -5,15 +5,22 @@ import {
   type TrackView,
 } from "@/bindings";
 import { call } from "@/lib/api";
+import { onMods } from "@/settings/mods";
+import { useConfig } from "@/stores/config";
 
-/** Each palette catalog read, by {@link paletteKey}. Reading checks every
+/** Each palette catalog read, by {@link usePaletteKey}. Reading checks every
  * palette against the dump, which takes a while, so it's read once and
  * kept until the app quits. */
 export const palettes = new Map<string, PaletteView[]>();
 
-/** The palettes' key: the dump and game assets setting they're read with. */
-export const paletteKey = (game: string | null, art: unknown) =>
-  `${game}\n${art}`;
+/** The palettes' key: the dump, game assets setting and on mods they're
+ * read with. */
+export function usePaletteKey() {
+  const [game] = useConfig.usePath("config.game");
+  const [art] = useConfig.usePath("config.game_assets");
+  const [mods] = useConfig.usePath("config.overlays");
+  return `${game}\n${art}\n${onMods(mods)}`;
+}
 
 /** The palettes for `key`, read once. Kept even when no one waits on it
  * any more. */

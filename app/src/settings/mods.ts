@@ -7,6 +7,22 @@ export function modName(path: string): string {
   return last === "romfs" ? (parts.pop() ?? last) : last;
 }
 
+/** The on mods, top first, as one string: what previews draw with.
+ * Empty with none. */
+export const onMods = (mods: Overlay[]) =>
+  mods
+    .filter((m) => m.on)
+    .map((m) => m.path)
+    .join("\n");
+
+/** A short tag for `on` ({@link onMods}), or null for none. */
+export function modsTag(on: string): string | null {
+  if (!on) return null;
+  let hash = 5381;
+  for (const c of on) hash = ((hash * 33) ^ c.charCodeAt(0)) >>> 0;
+  return hash.toString(36);
+}
+
 /** What a mod shares with the mods above it. */
 export interface Overlap {
   /** How many of its files an on mod above it also has. */

@@ -13,13 +13,38 @@ use crate::{Dicts, Restbl, files_with_suffix, pack_file, par_map};
 pub struct Romfs {
     root: PathBuf,
     dicts: Arc<Dicts>,
+    /// Folders laid out like it that [`Romfs::read`] tries first, top
+    /// first: mods, for a preview. Empty for the game itself.
+    layers: Arc<[PathBuf]>,
 }
 
 impl Romfs {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
         let dicts = Arc::new(Dicts::load(&root)?);
-        Ok(Self { root, dicts })
+        let layers = Arc::new([]);
+        Ok(Self {
+            root,
+            dicts,
+            layers,
+        })
+    }
+
+    /// This romfs read through `layers` first, top first. Only a preview
+    /// wants one: a seed's build compares against the game itself.
+    pub fn layered(&self, layers: Vec<PathBuf>) -> Self {
+        let layers = layers.into();
+        Self {
+            layers,
+            ..self.clone()
+        }
+    }
+
+    /// The layer `rel` reads from, if one has it.
+    pub fn layer_of(&self, rel: &str) -> Option<&Path> {
+        let rel = self.resolve(rel);
+        let has = |dir: &&PathBuf| dir.join(rel.as_ref()).is_file();
+        self.layers.iter().find(has).map(PathBuf::as_path)
     }
 
     pub fn root(&self) -> &Path {
@@ -44,9 +69,10 @@ impl Romfs {
     /// A file's contents, decompressed when it is zstd. A stamped name
     /// reads this romfs's file under its own stamp ([`stamped`]).
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
+        let dir = self.layer_of(rel).unwrap_or(&self.root);
         let rel = self.resolve(rel);
         let rel = rel.as_ref();
-        let path = self.root.join(rel);
+        let path = dir.join(rel);
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         self.dicts.decompress(rel, &raw)
     }

@@ -2,6 +2,8 @@ import type { PaletteView, Pick, Picked } from "@/bindings";
 import type { FullConfig } from "@/lib/config";
 import { schemeUrl } from "@/lib/platform";
 import { type Change, without } from "@/lib/saved-sets";
+import { modsTag, onMods } from "@/settings/mods";
+import { useConfig } from "@/stores/config";
 
 /** The picker's preset swatches: plain colors with names, not a mode. */
 export const PRESETS: readonly [name: string, hex: string][] = [
@@ -87,8 +89,16 @@ export interface PreviewOf {
 
 const digits = (hex: string) => hex.replace(/^#/, "");
 
-/** A path on the backend's colors scheme, as this platform reaches it. */
-const colorsUrl = (path: string) => schemeUrl("zootr-colors", path);
+/** A path on the backend's colors scheme, as this platform reaches it,
+ * tagged with the on mods it's drawn through, so the webview never shows
+ * another set's cached render. */
+function colorsUrl(path: string) {
+  const tag = modsTag(onMods(useConfig.getState().config.overlays));
+  const tagged = tag
+    ? `${path}${path.includes("?") ? "&" : "?"}m=${tag}`
+    : path;
+  return schemeUrl("zootr-colors", tagged);
+}
 
 /** `query` with `picked`'s colors, for a render painted with them. */
 function withColors(query: URLSearchParams, picked: Picked | null) {

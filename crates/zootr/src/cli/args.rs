@@ -637,6 +637,14 @@ pub(super) enum ColorsCommand {
         /// Grey every texel the palette leaves alone.
         #[arg(long)]
         changes: bool,
+        /// Write the Model tab's view number N instead (`colors::model::mesh`),
+        /// drawing each albedo it names.
+        #[arg(long, value_name = "N")]
+        view: Option<usize>,
+        /// A mod to read through, as `shuffle --overlay` takes it: repeat
+        /// it, the first on top.
+        #[arg(long, value_name = "DIR")]
+        overlay: Vec<PathBuf>,
     },
 }
 

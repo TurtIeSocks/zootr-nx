@@ -307,7 +307,9 @@ pass `shuffle --overlay DIR` once for each, the first on top.
   file, and text line by line: each mod adds what nothing above it
   changed.
 - Your Colors and Audio apply on top of the mods: a tunic color paints the
-  mod's tunic, a song swap moves the mod's songs.
+  mod's tunic, a song swap moves the mod's songs. The Colors previews show
+  the on mods too, and a palette says which of a mod's files it can't paint
+  (`zootr colors preview --overlay DIR` does the same).
 - After each seed, the app lists what each mod lost and to whom (the CLI
   prints a `mods:` line each).
 - A file at a new path is added, sized from a file like it in the same
