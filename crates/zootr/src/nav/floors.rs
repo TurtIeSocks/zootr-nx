@@ -4,7 +4,7 @@
 //! collision mesh holds its floor. Each patch of such floor joins the
 //! level's mesh as faces.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{add, cross, dot, sub};
@@ -396,13 +396,16 @@ pub fn on_terrain(walls: &Walls, patches: &[Vec<[[f32; 3]; 3]>]) -> Vec<bool> {
         k.sort_unstable();
         k
     };
-    let terrain: HashSet<_> = (walls.solid.iter())
+    let terrain: Vec<&Tri> = (walls.solid.iter())
         .filter(|w| w.name.ends_with(super::terrain::SUFFIX))
-        .flat_map(|w| w.triangles.iter().map(corners))
+        .flat_map(|w| &w.triangles)
         .collect();
-    (patches.iter().flatten())
-        .map(|t| terrain.contains(&corners(t)))
-        .collect()
+    // Sorted, and each patch triangle looked up in them: a field's
+    // terrain is too many triangles to hash one by one.
+    let mut terrain = par_map(&terrain, |t| corners(t));
+    terrain.sort_unstable();
+    let ours: Vec<&Tri> = patches.iter().flatten().collect();
+    par_map(&ours, |t| terrain.binary_search(&corners(t)).is_ok())
 }
 
 /// Which faces Link gets to from the navmesh's (those before `first`):
@@ -440,8 +443,9 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         ..*mesh
     };
     let mut corner: HashMap<[i64; 3], usize> = HashMap::new();
-    // Each edge by its two corners, either way round: the face it rings.
-    let mut sides: HashMap<(usize, usize), Vec<(usize, usize)>> = HashMap::new();
+    // Each edge by its two corners, either way round: how many faces it
+    // rings, and the first two with their own edge of it.
+    let mut sides: HashMap<(usize, usize), (usize, [(usize, usize); 2])> = HashMap::new();
     for t in patches.iter().flatten() {
         let ids = t.map(|v| {
             *corner.entry(key(v)).or_insert_with(|| {
@@ -457,15 +461,15 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         });
         for k in 0..3 {
             let (a, b) = (ids[k], ids[(k + 1) % 3]);
-            sides
-                .entry((a.min(b), a.max(b)))
-                .or_default()
-                .push((face, out.edges.len()));
+            let (rings, first) = sides.entry((a.min(b), a.max(b))).or_default();
+            if let Some(ring) = first.get_mut(*rings) {
+                *ring = (face, out.edges.len());
+            }
+            *rings += 1;
             out.edges.push(Edge { a, b, across: None });
         }
     }
-    for pair in sides.values().filter(|s| s.len() == 2) {
-        let [(f, e), (g, d)] = [pair[0], pair[1]];
+    for &(_, [(f, e), (g, d)]) in sides.values().filter(|(rings, _)| *rings == 2) {
         out.edges[e].across = Some(g);
         out.edges[d].across = Some(f);
     }

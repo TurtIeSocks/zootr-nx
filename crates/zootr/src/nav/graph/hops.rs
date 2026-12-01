@@ -41,8 +41,9 @@ impl<'a> Graph<'a> {
     /// back across the same line.
     pub fn gaps(&self, reach: f32) -> Vec<Hop> {
         let mut found = self.gaps_out(reach);
+        let ways: HashSet<(usize, usize)> = found.iter().map(|h| (h.from, h.to)).collect();
         let back: Vec<Hop> = (found.iter())
-            .filter(|h| !found.iter().any(|o| o.from == h.to && o.to == h.from))
+            .filter(|h| !ways.contains(&(h.to, h.from)))
             .map(|h| Hop {
                 from: h.to,
                 to: h.from,

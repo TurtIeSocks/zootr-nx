@@ -819,7 +819,9 @@ pub fn derive(
             }
             let nearest = (0..room.len())
                 .filter(|&f| room[f] == Some(r) && main(r, labels.part[f]))
-                .min_by(|&a, &b| dist(graph.centers[a], at).total_cmp(&dist(graph.centers[b], at)));
+                .map(|f| (dist(graph.centers[f], at), f))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, f)| f);
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
