@@ -282,7 +282,7 @@ impl Level {
         // Swims first: a climb out of water starts from the swim sheet.
         graph
             .with_swims(&self.waters, self.child)
-            .with_climbs(&self.climbs)
+            .with_climbs(&self.climbs, self.floors)
             .with_crawls(if self.child { &self.crawls } else { &[] })
             .with_walls(&self.walls)
             .with_solids(&self.solids)

@@ -248,9 +248,16 @@ pub(super) mod tests {
             Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "fire-temple"),
             &[],
         );
-        let kokiri = (map::KOKIRI_FOREST_CHILD, Era::Child);
         let deku = (map::INSIDE_THE_DEKU_TREE, Era::Child);
         let fire = (map::FIRE_TEMPLE, Era::Child);
+        // The forest's part the door stands in, not where Link lands.
+        let forest = |n: &str| n.split('#').next() == Some(map::KOKIRI_FOREST_CHILD.get());
+        let door = (vanilla.edges.iter())
+            .filter(|e| vanilla.places[e.to] == (deku.0.to_string(), Era::Child))
+            .filter_map(|e| e.from.map(|f| &vanilla.places[f].0))
+            .find(|n| forest(n))
+            .expect("a forest part leads into the Deku Tree");
+        let kokiri = (door.as_str(), Era::Child);
         let rule = needs(&vanilla, kokiri, deku);
         assert_eq!(rule.len(), 1);
         // The Deku Tree's door rule, then the Fire Temple's heat.
@@ -263,7 +270,12 @@ pub(super) mod tests {
             "{fire_door}"
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
-        assert!(!needs(&moved, fire, kokiri).is_empty());
+        let fire_place = (fire.0.to_string(), Era::Child);
+        assert!((moved.edges.iter()).any(|e| {
+            e.from.is_some_and(|f| moved.places[f] == fire_place)
+                && forest(&moved.places[e.to].0)
+                && moved.places[e.to].1 == Era::Child
+        }));
         // The temple's door stands on the crater floor, a region of its own.
         let floor = format!(
             "{}#death-mountain-crater-floor",

@@ -6547,6 +6547,55 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x7c6ae260
+name = "Land Gerudo Hiding Hole Cover A 02"
+uses = "song-of-storms"
+sets = "opens"
+why = "a grotto cover on the storm cover's base"
+
+[[kind]]
+hash = 0xcb4fc776
+name = "Land Hrl Field Hiding Hole Cover A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x632ed051
+name = "Land Hrl Field Hiding Hole Cover A 02"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0xa7a6b1fa
+name = "Land Kakariko Hiding Hole Cover A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x4acb52eb
+name = "Land Kokiri Hiding Hole Cover A 01"
+uses = "song-of-storms"
+sets = "opens"
+why = "a grotto cover on the storm cover's base"
+
+[[kind]]
+hash = 0x6fc1e917
+name = "Land Sacred Forest Hiding Hole Cover A 02"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x83835f40
+name = "Land Zora Hiding Hole Cover A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
 hash = 0x19adb125
 name = "Lift Rock A 01"
 uses = "lift"

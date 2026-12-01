@@ -29,6 +29,7 @@ mod entries;
 pub mod explain;
 mod files;
 mod floor;
+mod grotto;
 mod hand;
 mod inputs;
 mod label;
@@ -45,7 +46,7 @@ use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
 use locks::{Lock, locks_in, room_in_name, side_of};
-use reach::{REACH_MAX, Reach, loose_reach, skulltula_reach, switch_reach};
+use reach::{REACH_MAX, Reach, loose_reach, skulltula_part, skulltula_reach, switch_reach};
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
@@ -543,6 +544,20 @@ pub fn derive(
                 height,
             );
         }
+        // A grotto's hole drops Link to its floor, past the hole's cover.
+        for hop in grotto::holes(&graph, &level.placed, |f| room[f].is_some()) {
+            let (path, height) = ((hop.leave, hop.land), hop.leave[1] - hop.land[1]);
+            note(
+                hop.from,
+                hop.to,
+                rooms::Via::Fall,
+                height,
+                None,
+                path,
+                height,
+            );
+            crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
+        }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));
         for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
@@ -782,6 +797,13 @@ pub fn derive(
                 };
                 walled = Some(r);
                 r = near;
+            }
+            // An area's gold skulltula over floor in no room (a roof) is
+            // hit from its map's nearest part. Dungeons keep their rules.
+            let area = scope.is_area();
+            if area && skulltula && walled.is_none() && floor_at(holder).is_none() {
+                let room_of = confirmed::split(r).0;
+                r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
             let nearest = (0..room.len())
                 .filter(|&f| room[f] == Some(r) && main(r, labels.part[f]))

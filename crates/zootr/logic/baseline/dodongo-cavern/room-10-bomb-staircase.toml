@@ -28,9 +28,9 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
 
 [[check]]
 hash = 8470399761714006011
@@ -42,15 +42,14 @@ why = "16.6 m from its room's floor: its token stays there, in each one's range"
 hash = 12253889300578348965
 name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
 needs = "explosives or hammer"
-why = "0.6 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
-guess = true
+why = "0.6 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 13980282214128670992 in front: explosives or hammer"
 
 [[link]]
 from = "b"
 to = 10
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
 
 [[link]]
 from = "b"

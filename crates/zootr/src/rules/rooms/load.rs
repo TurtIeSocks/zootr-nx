@@ -771,7 +771,7 @@ mod tests {
     #[test]
     fn a_map_check_waits_for_its_area_to_go_live() {
         needs_names!();
-        let child = map::KOKIRI_FOREST_CHILD.get();
+        let child = map::GORON_CITY_CHILD.get();
         let area = areas::area(child);
         let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
         let book =
@@ -779,7 +779,7 @@ mod tests {
                 .unwrap();
         let room = &book.rooms[0];
         assert_eq!((room.node.as_str(), room.file.room), (child, 4));
-        assert!(!room.live, "no area is live yet");
+        assert!(!room.live, "Goron City isn't live yet");
         let hand = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),

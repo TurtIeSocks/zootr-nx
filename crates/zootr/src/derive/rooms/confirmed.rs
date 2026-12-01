@@ -9,7 +9,7 @@
 //! of its own, numbered by [`node`], and writes it as that part.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use anyhow::{Result, bail, ensure};
 
@@ -297,8 +297,12 @@ impl<'b> Confirmed<'b> {
             rooms: HashMap::new(),
             parts: HashMap::new(),
         };
+        let on_map: HashSet<u32> = labels.room.iter().flatten().map(|&n| split(n).0).collect();
         for (i, e) in self.links.iter().enumerate() {
             let l = e.it;
+            if !on_map.contains(&e.room) {
+                continue;
+            }
             let Some(from) = floor_at(graph, l.from) else {
                 continue;
             };
@@ -635,6 +639,18 @@ mod tests {
         assert!(err(nowhere).contains("in any map"));
         let one_part = locate(room(2, &link("5,0,1", "7,0,1", "always", "walk")));
         assert!(err(one_part).contains("one part"));
+    }
+
+    /// An area's maps share their ground: a link stands only on the map
+    /// that holds its file's room.
+    #[test]
+    fn a_link_skips_a_map_without_its_room() {
+        let (m, labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let rooms = [room(3, &link("1,0,1", "5,0,1", "always", "walk"))];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        assert!(c.locate(&g, &labels).unwrap().links.is_empty());
+        assert!(err(c.finish()).contains("in any map"));
     }
 
     #[test]
