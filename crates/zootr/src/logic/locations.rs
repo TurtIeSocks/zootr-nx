@@ -13,6 +13,12 @@ use crate::world::node_of;
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 impl Build<'_> {
+    /// The place of hand region `region` in `node`'s map: once its area is
+    /// live, the part that stands for it.
+    pub(super) fn in_region(&self, node: &str, region: &str) -> Result<String> {
+        (self.rooms.region(node, region)).map_or_else(|| self.regions.check(node, region), Ok)
+    }
+
     /// Every check at each of its places, with what it needs there. Fails
     /// on a check with no place, and on a rule naming a check none has.
     pub(super) fn locations(
@@ -93,13 +99,7 @@ impl Build<'_> {
         // A check its rule puts in a region of its map stands there.
         let region = |where_: Vec<Place>| match rule.and_then(|r| r.region.as_deref()) {
             Some(region) if !pocketed => (where_.into_iter())
-                .map(|(node, era)| {
-                    let part = self.rooms.region(&node, region);
-                    Ok((
-                        part.map_or_else(|| self.regions.check(&node, region), Ok)?,
-                        era,
-                    ))
-                })
+                .map(|(node, era)| Ok((self.in_region(&node, region)?, era)))
                 .collect::<Result<Vec<Place>>>(),
             _ => Ok(where_),
         };

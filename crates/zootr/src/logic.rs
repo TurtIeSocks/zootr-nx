@@ -507,7 +507,7 @@ impl Build<'_> {
                 continue;
             }
             let place = match &s.region {
-                Some(region) => self.regions.check(&s.place, region)?,
+                Some(region) => self.in_region(&s.place, region)?,
                 None => s.place.clone(),
             };
             let places = (self.pinned(&s.place, s.era).into_iter())
