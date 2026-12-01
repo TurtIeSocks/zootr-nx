@@ -113,6 +113,9 @@ pub struct Derived {
     pub jumps: Vec<Jump>,
     /// What a confirmed entry and the level disagree on, short of an error.
     pub warnings: Vec<String>,
+    /// The quest-gated placements derive paid a word for: checks, and
+    /// obstacles a link may meet.
+    pub quest_gates: usize,
 }
 
 /// A jump or hover link at its narrowest gap.
@@ -171,6 +174,14 @@ pub fn derive(
     let confirmed = confirmed::Confirmed::of(&book.rooms, &folder(&scope.node), in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
+    // An area's quest steps add and take away placements (overworld reach
+    // spec, decision 13).
+    let gated = match scope.is_area() {
+        true => quests::gated(romfs, scope)?,
+        false => vec![],
+    };
+    traced.gates = quests::gates(&gated);
+    let mut gates_paid = BTreeSet::new();
     let mut roomless = vec![];
     let exits = crate::world::exits(romfs)?;
     let mut exitless = vec![];
@@ -181,6 +192,8 @@ pub fn derive(
     for (map, seed) in &scope.maps {
         let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kind_of)?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
+        let gated = obstacles.iter().map(|(h, ..)| *h);
+        gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
         let mut graph = level.graph();
         confirmed.wall(&mut graph);
         let graph = graph;
@@ -791,6 +804,16 @@ pub fn derive(
             let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
+            if let Some(g) = traced.gates.get(&check.hash).copied() {
+                gates_paid.insert(check.hash);
+                match g.negated {
+                    false => {
+                        uses.push(g.word);
+                        write!(why, "; it appears once {}", g.word).unwrap();
+                    }
+                    true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
+                }
+            }
             let reach =
                 skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
             if let Some(reach) = &reach {
@@ -868,6 +891,7 @@ pub fn derive(
         exitless,
         jumps,
         warnings,
+        quest_gates: gates_paid.len(),
     })
 }
 

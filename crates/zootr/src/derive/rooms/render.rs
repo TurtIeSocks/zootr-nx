@@ -66,6 +66,8 @@ pub(super) struct Traced<'k> {
     pub spots: BTreeMap<(u32, &'static str), BTreeMap<u32, String>>,
     /// Each confirmed part's node, with its spot and why.
     pub parts: BTreeMap<u32, (rooms::Point, String)>,
+    /// The quest step gating each placement a rule word promises.
+    pub gates: HashMap<u64, super::quests::Gate>,
 }
 
 /// The room files of `numbered` rooms under `baseline/{folder}/`, by path,

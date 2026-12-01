@@ -2,7 +2,7 @@
 //! their doors once the Forest Sage wakes, its people come and go by the
 //! sage quest's steps. Derive lists them per map so none goes unseen.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -24,6 +24,29 @@ pub struct Gated {
     pub word: Option<&'static str>,
     /// It holds a check.
     pub check: bool,
+}
+
+/// A quest step's gate on a placement, as derive pays it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Gate {
+    /// The rule word that promises the step.
+    pub word: &'static str,
+    /// It stands until the step, rather than once it's done.
+    pub negated: bool,
+}
+
+/// The gates of `gated` whose step a rule word promises, by placement.
+/// A step with no word stays in the report only.
+pub(super) fn gates(gated: &[Gated]) -> HashMap<u64, Gate> {
+    (gated.iter())
+        .filter_map(|g| {
+            let gate = Gate {
+                word: g.word?,
+                negated: g.presence.negated,
+            };
+            Some((g.hash, gate))
+        })
+        .collect()
 }
 
 /// The quest and step a presence flag names: the forest sage's

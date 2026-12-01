@@ -637,7 +637,11 @@ fn derive(
     }
     if area {
         let gated = crate::derive::rooms::quests::gated(romfs, &scope)?;
-        println!("{} placements a quest step adds or removes", gated.len());
+        println!(
+            "{} placements a quest step adds or removes, {} of them paid in rules",
+            gated.len(),
+            d.quest_gates
+        );
         for g in &gated {
             let held = if g.check { " (a check)" } else { "" };
             let word = g.word.unwrap_or("no word");

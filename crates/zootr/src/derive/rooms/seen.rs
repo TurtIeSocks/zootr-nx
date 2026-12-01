@@ -143,7 +143,7 @@ pub(super) fn link(
     let mut needs: Vec<String> = vec![];
     needs.extend(via.tool().map(str::to_owned));
     // An obstacle's needs: its kind's, or the flags its locks wait on.
-    let mut pay = |h: &u64, k: &Kind, across: &str| {
+    let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
         if flower && k.uses.split(' ').any(|w| w == EXPLOSIVES) {
             let uses = match k.uses.contains(" and ") {
@@ -160,27 +160,35 @@ pub(super) fn link(
             needs.push(uses);
             return;
         }
+        // A quest step that brings it never holds the way before: logic
+        // keeps the state before. One that takes it away opens the way.
+        let gate = traced.gates.get(h);
+        if let Some(g) = gate.filter(|g| !g.negated) {
+            write!(why, "; {} {h}{across} stands only once {}", k.name, g.word).unwrap();
+            return;
+        }
+        let before = needs.len();
         if k.uses != ALWAYS {
             write!(why, "; {} {h}{across}: {}", k.name, k.uses).unwrap();
             guess |= k.guess;
             needs.push(k.uses.clone());
-            return;
+        } else {
+            let what = format!("{} {h}{across} shut", k.name);
+            wait_on(locks, *h, &what, (from, to), (&mut why, needs, &mut guess));
         }
-        let what = format!("{} {h}{across} shut", k.name);
-        wait_on(
-            locks,
-            *h,
-            &what,
-            (from, to),
-            (&mut why, &mut needs, &mut guess),
-        );
+        if let Some(g) = gate.filter(|_| needs.len() > before) {
+            let paid = needs.split_off(before);
+            let paid: Vec<&str> = paid.iter().map(String::as_str).collect();
+            write!(why, ", or gone once {}", g.word).unwrap();
+            needs.push(format!("({}) or {}", all_of(&paid), g.word));
+        }
     };
     for (h, k) in &s.on {
-        pay(h, k, "");
+        pay(h, k, "", &mut needs);
     }
     let inside = &s.inside;
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
-        pay(h, k, " on the way across the room");
+        pay(h, k, " on the way across the room", &mut needs);
     }
     // A moving floor waits on what starts it, as a shutter on what opens it.
     if via == rooms::Via::Ride {
@@ -267,6 +275,37 @@ mod tests {
         assert!(guess && why.contains("bomb flower"), "{why}");
         let (far, ..) = link(rooms::Via::Walk, (2, 1), &s, &traced);
         assert_eq!(far, "explosives or hammer");
+    }
+
+    /// A rock a quest step takes away is paid for, or the step's word; one
+    /// it brings never stands in the way before it (overworld reach spec,
+    /// decision 13).
+    #[test]
+    fn a_quest_gated_obstacle_pays_its_step() {
+        use super::super::quests::Gate;
+        let kind: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Rock\"\nuses = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.on.insert(7, &kind);
+        let gated = |negated| Traced {
+            gates: HashMap::from([(
+                7,
+                Gate {
+                    word: "beat:fake-boss",
+                    negated,
+                },
+            )]),
+            ..Traced::default()
+        };
+        let (until, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(true));
+        assert_eq!(until, "(explosives or hammer) or beat:fake-boss");
+        assert!(why.contains("gone once beat:fake-boss"), "{why}");
+        let (once, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(false));
+        assert_eq!(once, "always");
+        assert!(why.contains("stands only once"), "{why}");
     }
 
     #[test]
