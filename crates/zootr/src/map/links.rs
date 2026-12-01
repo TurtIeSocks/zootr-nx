@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::art::drawn;
 use super::pins::Floors;
@@ -18,7 +18,7 @@ use crate::warp::Placement;
 const ONE_ENTRANCE: f32 = 40.0;
 
 /// A way out of a map into another, where it stands.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Link {
     /// The map it stands in, and the map it leads to.

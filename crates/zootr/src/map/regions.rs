@@ -28,7 +28,7 @@ const HALF: f32 = 0.5;
 const RADIUS: f32 = 1.0;
 
 /// One area's volume.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 struct Region {
     name: String,
     solids: Vec<Solid>,
@@ -37,7 +37,7 @@ struct Region {
 }
 
 /// Where one area opens into another on the same map.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Crossing {
     pub from: String,
     pub to: String,
@@ -46,7 +46,7 @@ pub struct Crossing {
 }
 
 /// One map's areas, the smallest first, and where they meet.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Regions {
     regions: Vec<Region>,
     pub crossings: Vec<Crossing>,

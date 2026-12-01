@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
@@ -18,7 +18,7 @@ use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
 use zootr::map::sketch;
 
-use crate::baked::{Bake, Baked};
+use crate::baked::{Bake, Baked, kept};
 use crate::{Res, blocking, icon_dump, romfs};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
@@ -56,7 +56,8 @@ pub(crate) struct MapState {
 /// A seed's checks and stones where they stand.
 type Pins = (Vec<Pin>, Vec<StonePin>);
 
-/// What a dump gives the map, read once.
+/// What a dump gives the map, read once and kept on disk.
+#[derive(Serialize, Deserialize)]
 struct Dump {
     areas: Vec<Area>,
     floors: BTreeMap<String, Vec<Floor>>,
@@ -80,39 +81,9 @@ impl Maps {
     fn dump(&self, app: &AppHandle) -> anyhow::Result<Arc<Dump>> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let mut kept = self.dump.lock().unwrap();
-        if let Some((had, dump)) = kept.as_ref()
-            && *had == game
-        {
-            return Ok(dump.clone());
-        }
-        let romfs = romfs(&config)?;
-        let names = art::names(&app.state::<Pictures>().folder()?)?;
-        let mut areas = art::areas(&romfs, &game)?;
-        areas.extend(sketch::areas(&romfs, &game)?);
-        let floors = (areas.iter())
-            .filter(|a| a.pictures[0] == a.pictures[1])
-            .map(|a| {
-                (
-                    a.pictures[0].clone(),
-                    art::floors(&a.pictures[0], names.iter().map(String::as_str)),
-                )
-            })
-            .filter(|(_, f)| !f.is_empty())
-            .collect();
-        let heights = pins::floors(&romfs, &game)?;
-        let regions = Regions::all(&romfs)?;
-        let links = zootr::map::links::links(&romfs, &heights, &regions)?;
-        let dump = Arc::new(Dump {
-            areas,
-            floors,
-            doors: pins::doors(&links),
-            links,
-            heights,
-            regions,
-        });
-        *kept = Some((game, dump.clone()));
-        Ok(dump)
+        held(&self.dump, game.clone(), || {
+            kept(&game, "map", || Dump::read(app, &config, &game))
+        })
     }
 
     fn state(&self, app: &AppHandle) -> anyhow::Result<MapState> {
@@ -136,18 +107,15 @@ impl Maps {
         })
     }
 
-    fn plando(&self) -> anyhow::Result<Arc<PlandoPins>> {
+    fn plando(&self, app: &AppHandle) -> anyhow::Result<Arc<PlandoPins>> {
+        let dump = self.dump(app)?;
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let mut kept = self.plando.lock().unwrap();
-        if let Some((had, pins)) = kept.as_ref()
-            && *had == game
-        {
-            return Ok(pins.clone());
-        }
-        let pins = Arc::new(plando::pins(&romfs(&config)?, &game)?);
-        *kept = Some((game, pins.clone()));
-        Ok(pins)
+        held(&self.plando, game.clone(), || {
+            kept(&game, "plando", || {
+                plando::pins(&romfs(&config)?, &dump.heights)
+            })
+        })
     }
 
     fn pins(
@@ -156,24 +124,69 @@ impl Maps {
         history: &History,
         heights: &HashMap<String, Floors>,
     ) -> anyhow::Result<Arc<Pins>> {
-        let mut kept = self.pins.lock().unwrap();
-        if let Some((had, pins)) = kept.as_ref()
-            && *had == id
-        {
-            return Ok(pins.clone());
-        }
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let report = history.report(id)?;
-        let romfs = romfs(&config)?;
-        let stones = match report.stones.is_empty() {
-            true => vec![],
-            false => pins::stones(&romfs, heights)?,
-        };
-        let pins = Arc::new((pins::pins(&romfs, &game, &report.spots)?, stones));
-        *kept = Some((id, pins.clone()));
-        Ok(pins)
+        held(&self.pins, id, || {
+            let report = history.report(id)?;
+            let romfs = romfs(&Config::load()?)?;
+            let stones = match report.stones.is_empty() {
+                true => vec![],
+                false => pins::stones(&romfs, heights)?,
+            };
+            Ok((pins::pins_on(&romfs, heights, &report.spots)?, stones))
+        })
     }
+
+    /// Reads the dump's map and plando pins ahead of the first look.
+    pub(crate) fn warm(&self, app: &AppHandle) -> anyhow::Result<()> {
+        self.plando(app).map(drop)
+    }
+}
+
+impl Dump {
+    fn read(app: &AppHandle, config: &Config, game: &Path) -> anyhow::Result<Self> {
+        let romfs = romfs(config)?;
+        let names = art::names(&app.state::<Pictures>().folder()?)?;
+        let mut areas = art::areas(&romfs, game)?;
+        areas.extend(sketch::areas(&romfs, game)?);
+        let floors = (areas.iter())
+            .filter(|a| a.pictures[0] == a.pictures[1])
+            .map(|a| {
+                (
+                    a.pictures[0].clone(),
+                    art::floors(&a.pictures[0], names.iter().map(String::as_str)),
+                )
+            })
+            .filter(|(_, f)| !f.is_empty())
+            .collect();
+        let heights = pins::floors(&romfs, game)?;
+        let regions = Regions::all(&romfs)?;
+        let links = zootr::map::links::links(&romfs, &heights, &regions)?;
+        Ok(Dump {
+            areas,
+            floors,
+            doors: pins::doors(&links),
+            links,
+            heights,
+            regions,
+        })
+    }
+}
+
+/// What `slot` holds for `key`, loaded into it by `load` when it holds
+/// nothing or another key's.
+fn held<K: PartialEq, T>(
+    slot: &Mutex<Option<(K, Arc<T>)>>,
+    key: K,
+    load: impl FnOnce() -> anyhow::Result<T>,
+) -> anyhow::Result<Arc<T>> {
+    let mut slot = slot.lock().unwrap();
+    if let Some((had, kept)) = slot.as_ref()
+        && *had == key
+    {
+        return Ok(kept.clone());
+    }
+    let loaded = Arc::new(load()?);
+    *slot = Some((key, loaded.clone()));
+    Ok(loaded)
 }
 
 /// The map's pictures, pins and doors for the installed seed.
@@ -187,7 +200,7 @@ pub(crate) async fn map_state(app: AppHandle) -> Res<MapState> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
-    blocking(move || Ok(app.state::<Maps>().plando()?.as_ref().clone())).await
+    blocking(move || Ok(app.state::<Maps>().plando(&app)?.as_ref().clone())).await
 }
 
 /// Where Link is, as the map shows it.

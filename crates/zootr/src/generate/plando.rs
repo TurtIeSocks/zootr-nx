@@ -1,16 +1,15 @@
 //! What a plando can pin, for the app's Plando page.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Spot;
 use crate::checks::ItemCheck;
 use crate::inventory::Section;
-use crate::map::pins::{self, LEFT_OUT, Pin};
+use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
 use crate::names::Names;
 use crate::progressive::Lines;
 use crate::settings::{self, NewGame, Settings, group};
@@ -184,7 +183,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
 
 /// Every check any settings deal, as a report's spots, and where each
 /// stands on the map: the Plando page's map, built once from the dump.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct PlandoPins {
     pub spots: Vec<Spot>,
@@ -193,8 +192,8 @@ pub struct PlandoPins {
 }
 
 /// [`PlandoPins`] from the dump: every check [`options`] picks from, for
-/// any settings.
-pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
+/// any settings, on the dungeon `floors` the caller already read.
+pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPins> {
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
     let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
@@ -216,7 +215,7 @@ pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
         })
         .collect();
     places::fill(romfs, &mut spots)?;
-    let mut pins = pins::pins(romfs, game, &spots)?;
+    let mut pins = pins::pins_on(romfs, floors, &spots)?;
     pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
     Ok(PlandoPins { spots, pins })
 }
@@ -425,8 +424,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let got = pins(&romfs, game).unwrap();
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let got = pins(&romfs, &crate::map::pins::floors(&romfs, game).unwrap()).unwrap();
+        let json = serde_json::to_vec(&got).unwrap();
+        let back: PlandoPins = serde_json::from_slice(&json).unwrap();
+        assert_eq!(back, got, "the app's disk cache gives back what it kept");
         let settings = crate::settings::favorites::randomizer();
         let listed = options(&romfs, &settings, &Fixed::new()).unwrap().checks;
         let spots: BTreeSet<u64> = got.spots.iter().map(|s| s.hash).collect();
