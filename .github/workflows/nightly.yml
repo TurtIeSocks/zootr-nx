@@ -111,24 +111,15 @@ jobs:
     needs: [prep, release]
     runs-on: ubuntu-24.04
     steps:
-      # tauri-action merges latest.json by read, modify, write, so two
-      # builds finishing together could drop a platform.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Check latest.json has every platform
         id: draft
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prep.outputs.version }}
         run: |
-          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-            --jq ".[] | select(.draft and .tag_name == \"$DRAFT\") | .id" | head -n 1)
-          test -n "$id"
-          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" \
-            --jq '.[] | select(.name == "latest.json") | .id')
-          test -n "$asset"
-          gh api -H "Accept: application/octet-stream" \
-            "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > latest.json
-          jq -e --arg v "$VERSION" '.version == $v and (.platforms
-            | has("darwin-aarch64") and has("windows-x86_64") and has("linux-x86_64"))' latest.json
+          id=$(.github/scripts/draft-ready.sh "$DRAFT" "$VERSION")
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
       - name: Replace last night's release

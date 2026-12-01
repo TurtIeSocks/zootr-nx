@@ -2,7 +2,7 @@ name: Release PR
 
 # On every push to main, two things, in this order:
 #   - main's version has no tag yet (a release PR was just merged): tag it
-#     and build its draft through release.yml.
+#     and build and publish its release through release.yml.
 #   - commits since the last tag that the changelog keeps: open or update
 #     the release PR, which bumps the version and prepends CHANGELOG.md.
 # cliff.toml decides the next version and what the changelog keeps. See
@@ -49,8 +49,8 @@ jobs:
           git push origin "refs/tags/$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  # A tag pushed with GITHUB_TOKEN starts no workflow, so the draft is built
-  # by calling release.yml here.
+  # A tag pushed with GITHUB_TOKEN starts no workflow, so the release is
+  # built and published by calling release.yml here.
   release:
     name: Release
     needs: tag
@@ -111,7 +111,7 @@ jobs:
           NEXT: ${{ steps.bump.outputs.next }}
         run: |
           {
-            echo "Merging this tags $NEXT and builds its draft release."
+            echo "Merging this tags $NEXT, builds it, and publishes the release once every platform built."
             echo
             cat "$RUNNER_TEMP/notes.md"
           } > "$RUNNER_TEMP/body.md"
