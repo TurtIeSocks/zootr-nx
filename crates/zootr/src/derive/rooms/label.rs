@@ -64,7 +64,7 @@ pub(super) fn label(
     placed: &[Placement],
     rooms: &HashMap<u64, u32>,
     first_floor: usize,
-    blocked: impl Fn([f32; 3], [f32; 3]) -> bool + Sync,
+    blocked: impl Fn(&[[f32; 3]]) -> bool + Sync,
 ) -> Labels {
     let n = graph.centers.len();
     // Whether an obstacle stands on each arc's path: asked of every one
@@ -73,7 +73,7 @@ pub(super) fn label(
     let shut = par_map(&faces, |&from| -> Vec<bool> {
         let shut = |arc| {
             let (a, b) = path_of(graph, from, arc);
-            blocked(a, b)
+            blocked(&[graph.centers[from], a, b, graph.centers[arc.to]])
         };
         graph.arcs[from].iter().map(shut).collect()
     });
@@ -130,7 +130,7 @@ pub(super) fn label(
         }
     }
     let gaps = graph.gaps(GAP);
-    let shut = par_map(&gaps, |hop| blocked(hop.leave, hop.land));
+    let shut = par_map(&gaps, |hop| blocked(&[hop.leave, hop.land]));
     for (hop, shut) in gaps.iter().zip(shut) {
         join(hop.from, hop.to, !shut, true);
     }
@@ -182,7 +182,7 @@ pub(super) fn label(
     let mut pools: HashMap<usize, BTreeSet<u32>> = HashMap::new();
     for hop in graph.plunges() {
         if let (Some(r), None) = (room[hop.from], room[hop.to])
-            && !blocked(hop.leave, hop.land)
+            && !blocked(&[hop.leave, hop.land])
         {
             pools.entry(part[hop.to]).or_default().insert(r);
         }
@@ -359,7 +359,7 @@ mod tests {
     fn each_floor_takes_the_room_of_the_nearest_tag_by_walking() {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
-        let labels = label(&g, &placed, &rooms, usize::MAX, |_, _| false).room;
+        let labels = label(&g, &placed, &rooms, usize::MAX, |_| false).room;
         assert_eq!(labels, [Some(1), Some(1), Some(2), Some(2), None]);
     }
 
@@ -368,7 +368,7 @@ mod tests {
     fn a_room_stops_at_an_obstacle() {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
-        let at_two = |a: [f32; 3], b: [f32; 3]| (a[0] - 2.0) * (b[0] - 2.0) < 0.0;
+        let at_two = |w: &[[f32; 3]]| (w[0][0] - 2.0) * (w[w.len() - 1][0] - 2.0) < 0.0;
         let labels = label(&g, &placed, &rooms, usize::MAX, at_two).room;
         assert_eq!(labels, [Some(1), Some(2), Some(2), Some(2), None]);
     }
@@ -378,8 +378,10 @@ mod tests {
     fn the_floor_between_two_obstacles_joins_a_room() {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
-        let between =
-            |a: [f32; 3], b: [f32; 3]| [2.0, 6.0].iter().any(|x| (a[0] - x) * (b[0] - x) < 0.0);
+        let between = |w: &[[f32; 3]]| {
+            let (a, b) = (w[0], w[w.len() - 1]);
+            [2.0, 6.0].iter().any(|x| (a[0] - x) * (b[0] - x) < 0.0)
+        };
         let labels = label(&g, &placed, &rooms, usize::MAX, between).room;
         assert!(labels[1].is_some() && labels[2].is_some(), "{labels:?}");
     }

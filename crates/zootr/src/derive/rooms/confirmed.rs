@@ -8,8 +8,8 @@
 //! its room (room parts spec, parts by hand): derive takes it for a room
 //! of its own, numbered by [`node`], and writes it as that part.
 
-use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use anyhow::{Result, bail, ensure};
 
@@ -69,11 +69,11 @@ fn never(link: &SpotLink) -> bool {
 struct Entry<'b, T> {
     room: u32,
     it: &'b T,
-    found: Cell<bool>,
+    found: AtomicBool,
     /// Set by `Here::takes_room_arc` and `takes_parts_arc` when the
     /// entry's link stands in for a derived arc: `finish` needs it for a
     /// removal.
-    hit: Cell<bool>,
+    hit: AtomicBool,
 }
 
 impl<'b, T> Entry<'b, T> {
@@ -81,8 +81,8 @@ impl<'b, T> Entry<'b, T> {
         Self {
             room,
             it,
-            found: Cell::new(false),
-            hit: Cell::new(false),
+            found: AtomicBool::new(false),
+            hit: AtomicBool::new(false),
         }
     }
 }
@@ -126,7 +126,8 @@ pub(super) struct Here<'c, 'b> {
 
 impl Here<'_, '_> {
     fn replaced(&self, i: Option<&usize>) -> bool {
-        i.inspect(|&&i| self.of.links[i].hit.set(true)).is_some()
+        i.inspect(|&&i| self.of.links[i].hit.store(true, Relaxed))
+            .is_some()
     }
 
     /// Whether a confirmed link stands in for a derived arc from room `a`
@@ -194,7 +195,7 @@ impl<'b> Confirmed<'b> {
             let Some(snap) = floor_at(graph, e.it.at) else {
                 continue;
             };
-            e.found.set(true);
+            e.found.store(true, Relaxed);
             if let Some(r) = labels.room[snap.face] {
                 bail!(
                     "confirmed room {}: floor at {} is room {r}'s already: [[floor]] claims floor in no room",
@@ -244,7 +245,7 @@ impl<'b> Confirmed<'b> {
                 let mut kept = true;
                 for e in &self.walls {
                     if walls_off_way(&way, e.it.from.0, e.it.to.0, e.it.tall) {
-                        e.found.set(true);
+                        e.found.store(true, Relaxed);
                         kept = false;
                     }
                 }
@@ -275,7 +276,7 @@ impl<'b> Confirmed<'b> {
                 e.it.key,
                 e.it.at
             );
-            e.found.set(true);
+            e.found.store(true, Relaxed);
             keys.insert((e.room, labels.walk[snap.face]), e.it.key);
         }
         labels.room = cut(&labels.room, &labels.walk, &keys);
@@ -342,7 +343,7 @@ impl<'b> Confirmed<'b> {
                 e.what(),
                 l.via.word()
             );
-            e.found.set(true);
+            e.found.store(true, Relaxed);
             if !never(l) {
                 here.links.push(Placed {
                     link: l,
@@ -369,7 +370,7 @@ impl<'b> Confirmed<'b> {
                 e.room,
                 e.it.word()
             );
-            e.found.set(true);
+            e.found.store(true, Relaxed);
         }
         Ok(())
     }
@@ -415,12 +416,12 @@ impl<'b> Confirmed<'b> {
         for e in &self.links {
             let l = e.it;
             ensure!(
-                e.found.get(),
+                e.found.load(Relaxed),
                 "{}: `from` has no floor within {BELOW} m under it in any map",
                 e.what()
             );
             ensure!(
-                !never(l) || e.hit.get(),
+                !never(l) || e.hit.load(Relaxed),
                 "{}: needs \"never\", but derive has no arc there by {} to remove",
                 e.what(),
                 l.via.word()
@@ -428,7 +429,7 @@ impl<'b> Confirmed<'b> {
         }
         for e in &self.flags {
             ensure!(
-                e.found.get(),
+                e.found.load(Relaxed),
                 "confirmed room {}: flag {}: `at` has no floor within {BELOW} m under it in any map",
                 e.room,
                 e.it.word()
@@ -436,7 +437,7 @@ impl<'b> Confirmed<'b> {
         }
         for e in &self.parts {
             ensure!(
-                e.found.get(),
+                e.found.load(Relaxed),
                 "confirmed room {}: part {} at {} has no floor within {BELOW} m under it in any map",
                 e.room,
                 e.it.key,
@@ -445,7 +446,7 @@ impl<'b> Confirmed<'b> {
         }
         for e in &self.floors {
             ensure!(
-                e.found.get(),
+                e.found.load(Relaxed),
                 "confirmed room {}: [[floor]] at {} has no floor within {BELOW} m under it in any map",
                 e.room,
                 e.it.at
@@ -453,7 +454,7 @@ impl<'b> Confirmed<'b> {
         }
         for e in &self.walls {
             ensure!(
-                e.found.get(),
+                e.found.load(Relaxed),
                 "confirmed room {}: [[wall]] from {} to {} ({}) cuts no walk in any map",
                 e.room,
                 e.it.from,
@@ -728,15 +729,15 @@ mod tests {
     fn a_wall_parts_floor_a_jump_across_it_would_join() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
         let g = Graph::build(&m, &[], graph::step_up());
-        let part = |blocked: &dyn Fn([f32; 3], [f32; 3]) -> bool| {
+        let part = |blocked: &(dyn Fn(&[[f32; 3]]) -> bool + Sync)| {
             super::super::label::label(&g, &[], &HashMap::new(), usize::MAX, blocked).part
         };
-        let open = part(&|_, _| false);
+        let open = part(&|_| false);
         assert_eq!(open[0], open[1], "a jump joins them");
         let wall = "[[wall]]\nfrom = \"2.5,0,-1\"\nto = \"2.5,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
         let rooms = [room(2, wall)];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
-        let walled = part(&|a, b| c.cuts(&[a, b]));
+        let walled = part(&|w| c.cuts(w));
         assert_ne!(walled[0], walled[1]);
     }
 

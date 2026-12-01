@@ -440,7 +440,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             (own && !here.takes_parts_arc(pa, pb, via)).then(|| hand::Crossing {
                 from: pa,
                 to: pb,
-                on: on(path.0, path.1),
+                on: floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]),
                 via,
                 puzzle: None,
                 blind: false,
@@ -492,7 +492,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
-                s.on.extend(on(path.0, path.1));
+                s.on.extend(floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]));
                 s.on.extend(by.and_then(|h| paid.get(&h)).copied());
             }
         };

@@ -9,6 +9,7 @@ use ounce_formats::{Romfs, murmur3, par_map};
 
 use super::label::{self, label};
 use crate::nav::Level;
+use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, parts_of};
 use crate::rules::kinds::{Kind, Sets};
 
@@ -28,6 +29,18 @@ const ROUND: f32 = 0.5;
 fn blocks(solid: &Solid, a: [f32; 3], b: [f32; 3], area: bool) -> bool {
     let within = |p: [f32; 3]| solid.holds([p[0], p[2]]);
     meets(solid, a, b) && !(area && within(a) && within(b))
+}
+
+/// Whether `solid` stands on `way`: a link's leg from its face's center,
+/// its two spots, and its leg on, or a hop's two spots. On an overworld's
+/// open floor each leg counts, as the faces round a rock are cut fine; a
+/// dungeon reads the two spots alone.
+fn blocks_way(solid: &Solid, way: &[[f32; 3]], area: bool) -> bool {
+    match (area, way) {
+        (true, _) => way.windows(2).any(|w| blocks(solid, w[0], w[1], true)),
+        (false, [_, a, b, _] | [a, b]) => meets(solid, *a, *b),
+        (false, _) => false,
+    }
 }
 
 /// Whether face corners `c` lie round `solid`, flat and in height.
@@ -107,7 +120,7 @@ impl<'k> Floor<'k> {
             // the navmesh keeps him from a wall.
             let girth = level.mesh.erosion;
             for s in obstacles.iter_mut().flat_map(|(_, _, s)| s.iter_mut()) {
-                s.ring = crate::nav::clear::grown(&s.ring, girth);
+                s.ring = grown(&s.ring, girth);
             }
             let solids: Vec<&Solid> = obstacles.iter().flat_map(|(_, _, s)| s).collect();
             level = level.refined(|c| solids.iter().any(|s| round(s, c)), FINE);
@@ -134,8 +147,13 @@ impl<'k> Floor<'k> {
 
     /// The obstacles standing on the way from `a` to `b`.
     pub fn on(&self, a: [f32; 3], b: [f32; 3]) -> Vec<(u64, &'k Kind)> {
+        self.on_way(&[a, b])
+    }
+
+    /// The obstacles standing on `way` ([`blocks_way`]).
+    pub fn on_way(&self, way: &[[f32; 3]]) -> Vec<(u64, &'k Kind)> {
         (self.obstacles.iter())
-            .filter(|(_, _, solids)| solids.iter().any(|s| blocks(s, a, b, self.area)))
+            .filter(|(_, _, solids)| solids.iter().any(|s| blocks_way(s, way, self.area)))
             .map(|(h, k, _)| (*h, *k))
             .collect()
     }
@@ -145,11 +163,11 @@ impl<'k> Floor<'k> {
     pub fn labels(
         &self,
         graph: &crate::nav::graph::Graph,
-        walled: impl Fn(&[[f32; 3]]) -> bool,
+        walled: impl Fn(&[[f32; 3]]) -> bool + Sync,
     ) -> label::Labels {
         let first = self.level.floors.unwrap_or(usize::MAX);
-        label(graph, &self.level.placed, &self.rooms_of, first, |a, b| {
-            !self.on(a, b).is_empty() || walled(&[a, b])
+        label(graph, &self.level.placed, &self.rooms_of, first, |way| {
+            !self.on_way(way).is_empty() || walled(way)
         })
     }
 }
@@ -176,6 +194,50 @@ mod tests {
     /// On an overworld's open floor a path within a rock stands in it: the
     /// floor under it is the rock's own part, and only a path in or out
     /// passes through it.
+    /// A link's way runs from its face's center to the spot it leaves
+    /// from, across, and on to the far face's center: on open floor a way
+    /// whose spots lie just within a rock still enters it from outside.
+    #[test]
+    fn a_way_into_a_rock_from_outside_meets_it_though_its_spots_are_within() {
+        let rock = Solid {
+            name: "Obj_FakeRock".into(),
+            hash: Some(4),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 0.0,
+            high: 1.5,
+        };
+        let way = [
+            [-2.0, 0.0, 0.0],
+            [-0.9, 0.0, 0.0],
+            [-0.5, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+        ];
+        assert!(blocks_way(&rock, &way, true));
+        let inside = [
+            [-0.8, 0.0, 0.0],
+            [-0.6, 0.0, 0.0],
+            [-0.4, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+        ];
+        assert!(!blocks_way(&rock, &inside, true));
+        let past = [
+            [-2.0, 0.0, 3.0],
+            [-0.5, 0.0, 3.0],
+            [0.5, 0.0, 3.0],
+            [2.0, 0.0, 3.0],
+        ];
+        assert!(!blocks_way(&rock, &past, true));
+        // A dungeon reads the link's two spots alone, as before.
+        let outside_in = [
+            [-2.0, 0.0, 0.0],
+            [-3.0, 0.0, 0.0],
+            [-2.5, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+        ];
+        assert!(!blocks_way(&rock, &outside_in, false));
+        assert!(blocks_way(&rock, &way, false));
+    }
+
     #[test]
     fn a_path_within_a_rock_stands_in_it_on_open_floor() {
         let rock = Solid {
