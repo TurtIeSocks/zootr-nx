@@ -107,6 +107,10 @@ mod tests {
 
     #[test]
     fn a_live_rooms_part_is_named_after_its_map_room_and_part() {
+        // The maps' names are read from the dump.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let goron = map::GORON_CITY_ADULT.get();
         let name = |node: String, era| place_name(&node, era);
         assert_eq!(name(goron.into(), Era::Adult), "goron-city-adult");
