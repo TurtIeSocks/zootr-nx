@@ -1,0 +1,131 @@
+//! Plando's placements: what a plando and the settings pin before the
+//! deal, each at the level the pool holds it.
+
+use std::collections::HashSet;
+
+use anyhow::{Context, Result, bail};
+
+use super::{Dealer, Placement};
+use crate::narrowing::{asks_at, shuffleable};
+use crate::{gifts, progressive};
+
+impl<'a> Dealer<'a, '_> {
+    /// A pinned item at the level the pool holds it. A line's id
+    /// (`Rando_Progressive_Hookshot`) pins the line, which only a seed with
+    /// progressive items deals.
+    fn pinned(&self, item: &'a str) -> Result<&'a str> {
+        let Some(line) = progressive::by_id(item) else {
+            return Ok(self.level(item));
+        };
+        if !self.new_game.progressive {
+            let levels: Vec<_> = line.levels.iter().map(|(d, _)| d.get()).collect();
+            bail!(
+                "{item} needs progressive items on: pin one level instead ({})",
+                levels.join(", ")
+            );
+        }
+        let levels = self.lines.climbs(line.top());
+        let levels = levels.with_context(|| format!("this seed has no {}", line.label))?;
+        Ok(levels[0].0.get())
+    }
+
+    /// Plando's placements, each at the level the pool holds it.
+    pub(super) fn plando(&self) -> Result<Vec<Placement<'a>>> {
+        let mut placed = Vec::new();
+        let mut seen = HashSet::new();
+        for (&hash, item) in self.fixed {
+            let main = crate::pickups::variants::canonical(hash);
+            let check = self.checks.iter().find(|c| c.hash == main);
+            let check = check.with_context(|| format!("no check with hash {hash}"))?;
+            let item = self.pinned(item)?;
+            if !seen.insert(main) {
+                bail!("check {main} has more than one fixed placement");
+            }
+            let progressive = self.new_game.progressive;
+            if let Some(gift) = gifts::of(check).filter(|_| asks_at(check, item, progressive)) {
+                bail!(
+                    "{} can't give {item}: what it gives depends on what Link has, and a gift can't check",
+                    gift.giver
+                );
+            }
+            placed.push(Placement { check, item });
+        }
+        Ok(placed)
+    }
+
+    /// Place the story items a setting starts Link with at their checks,
+    /// so the pool holds no second.
+    pub(super) fn pin_story(&self, placed: &mut Vec<Placement<'a>>) -> Result<()> {
+        for (hash, item) in gifts::pinned(&self.new_game.on) {
+            match self.fixed.get(&hash) {
+                Some(own) if own == item => continue,
+                Some(own) => {
+                    bail!("check {hash} holds {item} with this game's settings, not {own}")
+                }
+                None => {}
+            }
+            let check = (self.checks.iter()).find(|c| c.hash == hash && shuffleable(c, self.open));
+            if let Some(check) = check {
+                placed.push(Placement { check, item });
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{game, holding};
+    use super::super::{Fixed, shuffle};
+    use crate::known::item;
+    use crate::narrowing::tests::chest;
+    use crate::settings::NewGame;
+    use crate::{progressive, starter_bags};
+
+    #[test]
+    fn plando_takes_its_item_out_of_the_pool() {
+        needs_names!();
+        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
+        let fixed = Fixed::from([(1, "Item_C".into())]);
+        let p = shuffle(&checks, 7, &fixed, &game(false, &[])).unwrap();
+        assert_eq!(p.len(), 3);
+        assert_eq!(holding(&p, 1), "Item_C");
+        let mut rest = [holding(&p, 2), holding(&p, 3)];
+        rest.sort();
+        assert_eq!(rest, ["Item_A", "Item_B"]);
+    }
+
+    #[test]
+    fn a_lines_id_pins_its_first_level_with_progressive_items_alone() {
+        needs_names!();
+        // A rupee for the Magic Meter progressive items add.
+        let green = starter_bags::JUNK[0].get();
+        let checks = [chest(1, "Item_A"), chest(2, green)];
+        let hookshot = progressive::named(item::HOOKSHOT.get()).unwrap();
+        let fixed = Fixed::from([(1, hookshot.id())]);
+        let on = NewGame {
+            progressive: true,
+            ..game(false, &[])
+        };
+        let p = shuffle(&checks, 7, &fixed, &on).unwrap();
+        assert_eq!(holding(&p, 1), &**item::HOOKSHOT);
+        let Err(off) = shuffle(&checks, 7, &fixed, &game(false, &[])) else {
+            panic!("a line's id pinned with progressive items off");
+        };
+        assert!(
+            off.to_string().contains("needs progressive items on"),
+            "{off}"
+        );
+    }
+
+    #[test]
+    fn plando_still_places_a_starting_item() {
+        needs_names!();
+        let sword = item::SWORD_KOKIRI.get();
+        let checks = [chest(1, sword), chest(2, "Item_B")];
+        let fixed = Fixed::from([(2, sword.to_string())]);
+        let p = shuffle(&checks, 7, &fixed, &game(false, &["kokiri-sword"])).unwrap();
+        assert_eq!(holding(&p, 2), sword);
+        assert_eq!(holding(&p, 1), "Item_B");
+    }
+}
