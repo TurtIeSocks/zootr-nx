@@ -19,6 +19,7 @@ mod copies;
 mod game_data;
 mod seed;
 mod silver;
+mod skips;
 
 /// Every file under `dir`, by its path there, with its bytes.
 fn tree(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {

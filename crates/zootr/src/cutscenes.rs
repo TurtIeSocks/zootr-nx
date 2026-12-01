@@ -287,6 +287,19 @@ impl Skips {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+
+    /// Every skip on.
+    #[cfg(test)]
+    pub(crate) fn every() -> Skips {
+        Skips {
+            intro: true,
+            saria: true,
+            owl: true,
+            great_deku: true,
+            arrivals: true,
+            areas: AREAS.iter().map(|a| a.0).collect(),
+        }
+    }
 }
 
 /// Every string in a Banc actor, nested ones included.
@@ -523,24 +536,13 @@ mod tests {
     use super::*;
     use crate::known::{field, flag, flow, scene};
 
-    pub(super) fn every() -> Skips {
-        Skips {
-            intro: true,
-            saria: true,
-            owl: true,
-            great_deku: true,
-            arrivals: true,
-            areas: AREAS.iter().map(|a| a.0).collect(),
-        }
-    }
-
     #[test]
     fn a_skipped_banner_still_marks_its_area_visited() {
         // The map and minimap show only visited areas (Mac, 2026-11-15).
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &every()).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
         for area in [
             flag::KOKIRI_FOREST,
             flag::DEATH_MOUNTAIN_TRAIL,
@@ -628,7 +630,7 @@ mod tests {
         let caller = flow::GOTO_HYRULE_CASTLE;
         let puts_away = |f: &Flowchart| flows::render(f).contains(&**flow::EVENT_DELETE_SHOW_ITEM);
         assert!(!puts_away(&flows::load(&romfs, caller).unwrap().unwrap()));
-        let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &every()).unwrap();
+        let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
         let wake = Flowchart::parse(&out[&flows::rel(caller)])
             .unwrap()
             .unwrap();
@@ -643,7 +645,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let skips = every();
+        let skips = Skips::every();
         let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
         let rendered = |flow: &str| {
             let f = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
@@ -747,7 +749,7 @@ mod tests {
         // The arrival skip sets some of the same flags.
         let skips = Skips {
             arrivals: false,
-            ..every()
+            ..Skips::every()
         };
         let (out, flags) = skip(&romfs, &all, &skips).unwrap();
         let cuts = catalogue.cut(&skips, &all);
@@ -879,7 +881,7 @@ mod tests {
         let stair = catalogue.get(scene::DODONGO_CAVE_0010).unwrap();
         assert!(stair.graph && stair.flows.is_empty());
         let all = Flows::load(&romfs).unwrap();
-        let (_, flags) = skip(&romfs, &all, &every()).unwrap();
+        let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
         assert!(!flags.contains(&played_set(scene::DODONGO_CAVE_0010)));
     }
 }

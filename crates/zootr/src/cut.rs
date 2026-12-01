@@ -42,7 +42,7 @@ const WINDOW: &Name = flow::EVENT_TRIGGER_SET_FOR_GET_WINDOW;
 const LESSON: &Name = scene::SY_OCARINA;
 /// What a switch on Link's pick from a menu asks. The others read the game's
 /// state, and the effects past them are copied whichever way they went.
-const CHOICE: &str = "Choice";
+pub(crate) const CHOICE: &str = "Choice";
 
 const EXIT: &str =
     "an exit whose warp may be what puts Link where the banc change after it sends him";

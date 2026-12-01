@@ -37,6 +37,13 @@ pub fn rel(name: &str) -> String {
     format!("{DIR}/{name}{SUFFIX}")
 }
 
+/// The flowchart a romfs path `rel` names, the inverse of [`rel`].
+pub fn name_of(rel: &str) -> Option<&str> {
+    rel.strip_prefix(DIR)?
+        .strip_prefix('/')?
+        .strip_suffix(SUFFIX)
+}
+
 /// Where a rewrite of `rel` goes: `rel` itself, plus the `.110` copy the
 /// update ships beside 13 flows, like a cutscene's `NAME.110`. Which of
 /// the two the game loads isn't known, so both get the rewrite.

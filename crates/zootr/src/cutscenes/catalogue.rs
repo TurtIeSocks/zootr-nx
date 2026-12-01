@@ -231,7 +231,7 @@ impl Catalogue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::tests::every;
+    use crate::cutscenes::Skips;
     use crate::known::scene;
 
     fn names_of<'a>(picked: &[&'a Cutscene]) -> BTreeSet<&'a str> {
@@ -247,7 +247,7 @@ mod tests {
         for n in INTRO.iter().chain(&OWL).chain(&SARIA) {
             assert!(catalogue.get(n).is_some(), "{n} isn't a cutscene");
         }
-        let picked = catalogue.picked(&every());
+        let picked = catalogue.picked(&Skips::every());
         let named: BTreeSet<&str> = INTRO
             .iter()
             .chain(&OWL)
