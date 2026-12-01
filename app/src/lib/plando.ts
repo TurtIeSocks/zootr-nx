@@ -67,7 +67,7 @@ export const unplace =
 
 /** The map's rows for the draft `plando`, one per check `options` lists
  * that has a spot: a pinned check done, with its item's art, a free one in
- * logic, and one the settings don't deal never. Each takes its picker's
+ * logic, and one the settings don't deal unknown to logic. Each takes its picker's
  * place name. */
 export function plandoRows(
   spots: Spot[],
@@ -82,7 +82,7 @@ export function plandoRows(
     const actor = plando[check.hash];
     const item = actor === undefined ? undefined : items.get(actor);
     const status: CheckStatus =
-      actor !== undefined ? "done" : check.needs ? "never" : "in_logic";
+      actor !== undefined ? "done" : check.needs ? "unknown" : "in_logic";
     const pinned =
       actor === undefined
         ? {}

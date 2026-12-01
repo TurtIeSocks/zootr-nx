@@ -7,6 +7,7 @@ import type {
   Row,
   StonePin,
 } from "@/bindings";
+import { kindOf, type StatusKind } from "@/checks/rows";
 
 /** What the map shows: the world (no area), an area at one age, or a
  * dungeon's floor. */
@@ -184,11 +185,11 @@ export function levelFor(
 export const statusOf = (r: Row): CheckStatus =>
   r.checked ? "done" : r.status;
 
-/** How many of `rows` stand at each status. */
-export function tally(rows: Row[]): Partial<Record<CheckStatus, number>> {
-  const out: Partial<Record<CheckStatus, number>> = {};
+/** How many of `rows` stand at each status's kind. */
+export function tally(rows: Row[]): Partial<Record<StatusKind, number>> {
+  const out: Partial<Record<StatusKind, number>> = {};
   for (const r of rows) {
-    const s = statusOf(r);
+    const s = kindOf(statusOf(r));
     out[s] = (out[s] ?? 0) + 1;
   }
   return out;

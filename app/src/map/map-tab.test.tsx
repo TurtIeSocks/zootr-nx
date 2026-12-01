@@ -61,7 +61,9 @@ async function open() {
     id: 7,
     rows: [
       row("1", "Fake Field", "Near", { status: "in_logic" }),
-      row("2", "Fake Field", "Far", { status: "out_of_logic" }),
+      row("2", "Fake Field", "Far", {
+        status: { needs: { items: ["Item_FakeSong"] } },
+      }),
       row("3", "Fake Field", "Gift"),
     ],
   });
@@ -76,7 +78,7 @@ test("pins take the Checks tab's status colours", async () => {
   const colour = (name: string) =>
     screen.getByRole("button", { name }).getAttribute("class");
   expect(colour("Near, Available")).toContain("text-info-ink");
-  expect(colour("Far, Unavailable")).toContain("text-danger");
+  expect(colour("Far, Needs 1 item")).toContain("text-danger");
 });
 
 /** Opens the map's settings. */

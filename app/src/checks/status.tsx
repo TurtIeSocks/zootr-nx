@@ -1,5 +1,5 @@
 import type { Age, Row } from "@/bindings";
-import { hintText, statusLabel } from "@/checks/rows";
+import { hintText, kindOf, statusLabel } from "@/checks/rows";
 import { LOOKS } from "@/checks/status-looks";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ interface StatusIconProps {
  * last said. */
 export function StatusIcon({ row }: StatusIconProps) {
   const status = row.checked ? "done" : row.status;
-  const { icon: Icon, className } = LOOKS[status];
+  const { icon: Icon, className } = LOOKS[kindOf(status)];
   const label = statusLabel(status);
   return label ? (
     <Icon className={cn("size-4", className)} aria-label={label} />

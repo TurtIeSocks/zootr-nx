@@ -140,6 +140,11 @@ vi.mock("@/bindings", () => ({
 }));
 
 /** A missing song, as standing words it. */
+/** A check one item away: the song. */
+const oneAway = { needs: { items: ["Item_FakeSong"] } };
+/** A check two items away: the song and the boots. */
+const twoAway = { needs: { items: ["Item_FakeSong", "Item_FakeBoots"] } };
+
 const song = {
   text: "Item_FakeSong",
   met: false,
@@ -435,25 +440,53 @@ test("with no seed installed, it points to Play", async () => {
   expect(useUi.getState().tab).toBe("Play");
 });
 
-test("each status shows as its own circle and name", async () => {
+test("each check reads Available or Needs N items, never Unavailable", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
-    row("2", "Kokiri Forest", "Locked", { status: "out_of_logic" }),
-    row("3", "Kokiri Forest", "Shut", { status: "never" }),
+    row("2", "Kokiri Forest", "Locked", { status: twoAway }),
+    row("3", "Kokiri Forest", "Shut", { status: oneAway }),
     row("4", "Kokiri Forest", "Got", { status: "done", checked: true }),
     row("5", "Kokiri Forest", "Unasked"),
   ];
   await show();
   await screen.findByText("Kokiri Forest");
-  for (const name of ["Available", "Unavailable", "Never available", "Done"])
+  for (const name of ["Available", "Needs 2 items", "Needs 1 item", "Done"])
     expect(screen.getByLabelText(name)).toBeTruthy();
+  for (const gone of ["Unavailable", "Never available"])
+    expect(screen.queryByLabelText(gone)).toBeNull();
   expect(screen.getByText("1 available")).toBeTruthy();
+});
+
+test("a Needs check's detail lists the items to find", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Locked", { status: twoAway }),
+    row("2", "Kokiri Forest", "Stump", {
+      spot: {
+        ...row("2", "Kokiri Forest", "Stump").spot,
+        item: "Item_FakeSong",
+        item_name: "Song of Storms",
+      },
+    }),
+    row("3", "Kokiri Forest", "Ledge", {
+      spot: {
+        ...row("3", "Kokiri Forest", "Ledge").spot,
+        item: "Item_FakeBoots",
+        item_name: "Hover Boots",
+      },
+    }),
+  ];
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Locked" }));
+  const detail = await screen.findByLabelText("Check detail");
+  expect(detail.textContent).toContain("Needs 2 items");
+  expect(detail.textContent).toContain("To find: Song of StormsHover Boots");
+  expect(detail.textContent).not.toMatch(/Unavailable|Never available/);
 });
 
 test("logic's changes move a check in and out of the Available filter", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
-    row("2", "Kokiri Forest", "Locked", { status: "out_of_logic" }),
+    row("2", "Kokiri Forest", "Locked", { status: oneAway }),
   ];
   await show();
   await screen.findByText("Kokiri Forest");
@@ -548,7 +581,7 @@ test("the detail says when a check ticked", async () => {
 
 test("Report a bug opens a filled-in issue naming the check", async () => {
   backend.state.rows = [
-    row("1", "Kokiri Forest", "Front left", { status: "out_of_logic" }),
+    row("1", "Kokiri Forest", "Front left", { status: oneAway }),
   ];
   backend.details = { needs: [song], missing: [song], ways_in: [] };
   await show();
@@ -573,7 +606,7 @@ test("Report a bug opens a filled-in issue naming the check", async () => {
 
 test("the detail says what a check lacks, and spoilers add what it holds", async () => {
   const locked = row("1", "Kokiri Forest", "Grotto", {
-    status: "out_of_logic",
+    status: oneAway,
   });
   const giver = row("2", "Kokiri Forest", "Stump", { status: "in_logic" });
   backend.state.rows = [
@@ -622,7 +655,7 @@ test("the detail says what a check lacks, and spoilers add what it holds", async
 test("a rule in words marks what's met and says where what's missing is", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", {
-      status: "out_of_logic",
+      status: oneAway,
       spot: {
         ...row("1", "Kokiri Forest", "Grotto").spot,
         need: "Item_FakeSong",
@@ -663,7 +696,7 @@ test("a rule in words marks what's met and says where what's missing is", async 
 
 test("an unreached check names its ways in", async () => {
   backend.state.rows = [
-    row("1", "Kokiri Forest", "Grotto", { status: "out_of_logic" }),
+    row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
   ];
   backend.details = {
     needs: [],
@@ -680,7 +713,7 @@ test("an unreached check names its ways in", async () => {
 
 test("Missing goes when it says just what Needs says", async () => {
   backend.state.rows = [
-    row("1", "Kokiri Forest", "Grotto", { status: "out_of_logic" }),
+    row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
   ];
   const term = { text: "Fake Song", met: false, items: [], more: null };
   backend.details = { needs: [term], missing: [term], ways_in: [] };

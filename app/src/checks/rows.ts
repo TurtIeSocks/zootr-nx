@@ -36,17 +36,35 @@ export const isDone = (r: Row) => r.checked || r.mark?.kind === "Skipped";
 /** Orders names alphabetically. */
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-/** Each status's name, none for unknown. */
-const STATUS_LABELS: Record<CheckStatus, string | undefined> = {
+/** A status without the items a Needs lists: what its look and count go
+ * by. */
+export type StatusKind = "done" | "in_logic" | "needs" | "unknown";
+
+/** The status's kind. */
+export const kindOf = (status: CheckStatus | StatusKind): StatusKind =>
+  typeof status === "string" ? status : "needs";
+
+/** The items a Needs status lists, each once per copy. None for any other. */
+export const needsOf = (status: CheckStatus) =>
+  typeof status === "string" ? [] : status.needs.items;
+
+/** Each other status's name, none for unknown. */
+const STATUS_LABELS: Record<
+  Exclude<StatusKind, "needs">,
+  string | undefined
+> = {
   done: "Done",
   in_logic: "Available",
-  out_of_logic: "Unavailable",
-  never: "Never available",
   unknown: undefined,
 };
 
-/** The status's name, none for unknown. */
-export const statusLabel = (status: CheckStatus) => STATUS_LABELS[status];
+/** The status's name: "Available", "Needs 2 items", "Done", or none for
+ * unknown. */
+export function statusLabel(status: CheckStatus) {
+  if (typeof status === "string") return STATUS_LABELS[status];
+  const n = status.needs.items.length;
+  return `Needs ${n} item${n === 1 ? "" : "s"}`;
+}
 
 /** In logic now: Link can get it with what he holds. */
 export const isInLogic = (r: Row) => r.status === "in_logic";

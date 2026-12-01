@@ -1,7 +1,7 @@
 import { Globe, Snowflake } from "lucide-react";
 import { useState } from "react";
-import type { CheckStatus, Glyph, Got, Row, Stone } from "@/bindings";
-import { nameOf, statusLabel } from "@/checks/rows";
+import type { Glyph, Got, Row, Stone } from "@/bindings";
+import { nameOf, type StatusKind, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { stoneKey, stoneText } from "@/checks/stones";
 import {
@@ -20,13 +20,7 @@ import { useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
 
 /** The order a pie's slices go round, from the top. */
-const ORDER: CheckStatus[] = [
-  "in_logic",
-  "out_of_logic",
-  "unknown",
-  "never",
-  "done",
-];
+const ORDER: StatusKind[] = ["in_logic", "needs", "unknown", "done"];
 
 /** Props for {@link CheckPin}. */
 interface CheckPinProps {
@@ -416,7 +410,7 @@ export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
 
 /** Props for {@link Pie}. */
 interface PieProps {
-  counts: Partial<Record<CheckStatus, number>>;
+  counts: Partial<Record<StatusKind, number>>;
   x: number;
   z: number;
   r: number;

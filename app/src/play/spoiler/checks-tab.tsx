@@ -17,8 +17,8 @@ import { useSpoiler } from "@/play/spoiler/spoiler-context";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
-/** Every check and what it holds, searchable, then the checks that hold
- * filler until logic can show a way in. */
+/** Every check and what it holds, searchable, then the checks left vanilla
+ * as impossible and those that hold filler until logic can show a way in. */
 export function ChecksTab() {
   const devTools = useDevTools();
   const {
@@ -27,6 +27,7 @@ export function ChecksTab() {
   } = useSpoiler();
   const [query, setQuery] = useUi.usePath("spoiler.query");
   const shown = search(spots, query);
+  const impossible = spots.filter((s) => s.impossible);
   // Each check's rule, worked out once a spoiler rather than a keystroke.
   const texts = useMemo(
     () =>
@@ -100,6 +101,18 @@ export function ChecksTab() {
             );
           })}
         </DataTable>
+        {impossible.length > 0 && (
+          <section className="px-5 py-4 text-[13px]">
+            <h3 className="mb-1 font-semibold">
+              Left vanilla: impossible on this seed
+            </h3>
+            <ul className="text-ink-muted">
+              {impossible.map((s) => (
+                <li key={s.hash}>{`${areaOf(s)}: ${placeOf(s)}`}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {unprovable.length > 0 && (
           <section className="px-5 py-4 text-[13px]">
             <h3 className="mb-1 font-semibold">
