@@ -434,8 +434,8 @@ mod tests {
     /// Writes a mod pointing the child's actor at a model of its own,
     /// `data`, at [`FAKE`]: answers the pack's path.
     fn pointing(builder: &mut ModBuilder, romfs: &Romfs, data: &[u8]) -> String {
-        let pack = ounce_formats::pack_file(&actor::PLAYER_CHILD);
-        let pointed = pointed(romfs, &actor::PLAYER_CHILD, "FakeHero_Child");
+        let pack = ounce_formats::pack_file(actor::PLAYER_CHILD);
+        let pointed = pointed(romfs, actor::PLAYER_CHILD, "FakeHero_Child");
         builder.write(&pack, &pointed).unwrap();
         builder.add(FAKE, data, CHILD).unwrap();
         pack
@@ -468,7 +468,7 @@ mod tests {
     /// one sharing a name with Link's.
     fn kokiri(romfs: &Romfs) -> (Vec<u8>, String) {
         let read = |p: &str| read_layered(romfs, p);
-        let path = model(&read, &actor::NPC_KOKIRI_005_CHILD, "");
+        let path = model(&read, actor::NPC_KOKIRI_005_CHILD, "");
         let data = read(&path).unwrap();
         let tile = name(CLOTH_TILE.path);
         let link = materials(&romfs.read(CHILD).unwrap()).unwrap();
