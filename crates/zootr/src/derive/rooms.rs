@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::{Romfs, murmur3, par_map};
 
 use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
@@ -202,8 +202,13 @@ pub fn derive(
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
-    for (map, seed) in &scope.maps {
-        let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kind_of)?);
+    // A map's floor hangs on no other map's: all are read at once, over
+    // the cores, then gone through in order.
+    let floors = par_map(&scope.maps, |(map, seed)| {
+        Floor::of(romfs, game, map, *seed, &kind_of)
+    });
+    for ((map, seed), floor) in scope.maps.iter().zip(floors) {
+        let (map, floor) = (map.as_str(), floor?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
         let gated = obstacles.iter().map(|(h, ..)| *h);
         gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
