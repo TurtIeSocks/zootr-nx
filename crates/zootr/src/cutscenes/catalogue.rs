@@ -48,12 +48,25 @@ pub struct Catalogue(pub Vec<Cutscene>);
 impl Catalogue {
     /// Every cutscene, kept per dump: it parses every flow and map.
     pub fn load(romfs: &Romfs) -> Result<Self> {
-        static KEPT: PerDump<Catalogue> = PerDump::new();
-        KEPT.get(romfs, || Self::read(romfs))
+        Self::kept(romfs, None)
     }
 
-    fn read(romfs: &Romfs) -> Result<Self> {
-        let all = Flows::load(romfs)?;
+    /// [`Self::load`] for a caller holding every flow, `all`: a seed's
+    /// write loads them itself, and loading them here again was a second
+    /// pass over all nine hundred.
+    pub fn load_with(romfs: &Romfs, all: &Flows) -> Result<Self> {
+        Self::kept(romfs, Some(all))
+    }
+
+    fn kept(romfs: &Romfs, all: Option<&Flows>) -> Result<Self> {
+        static KEPT: PerDump<Catalogue> = PerDump::new();
+        KEPT.get(romfs, || match all {
+            Some(all) => Self::read(romfs, all),
+            None => Self::read(romfs, &Flows::load(romfs)?),
+        })
+    }
+
+    fn read(romfs: &Romfs, all: &Flows) -> Result<Self> {
         let mut callers = BTreeMap::<String, BTreeSet<String>>::new();
         // Who reads each played flag: a flow, or the map.
         let mut read = BTreeMap::<String, BTreeSet<String>>::new();
@@ -87,7 +100,7 @@ impl Catalogue {
             .filter(|n| n.starts_with("Dm_"))
             .collect();
         // Started by the map, or by a scene change's `BootEventName`.
-        let mut map: BTreeSet<String> = boots(&all);
+        let mut map: BTreeSet<String> = boots(all);
         for (_, doc) in checks::bancs(romfs)? {
             let doc = doc?;
             let mut s = Vec::new();
