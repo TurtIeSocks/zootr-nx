@@ -3,12 +3,13 @@
 //! distance, so a room never reaches across a wall or through a door. The
 //! arcs between rooms become each room file's links.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3, par_map};
+use ounce_formats::{Romfs, murmur3, par_join, par_map};
 
 use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
@@ -162,12 +163,12 @@ fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
 
 /// The room files of `scope`, from its navmeshes, its placements, its
 /// logic graphs and `book`'s kinds and check names.
-pub fn derive(
+pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     romfs: &Romfs,
     game: &Path,
     scope: &Scope,
     book: &Book,
-    flagmap: &crate::flagmap::Graph,
+    flagmap: impl FnOnce() -> Result<G> + Send,
 ) -> Result<Derived> {
     let kind_of = kinds_by_hash(book);
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
@@ -202,11 +203,12 @@ pub fn derive(
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
-    // A map's floor hangs on no other map's: all are read at once, over
-    // the cores, then gone through in order.
-    let floors = par_map(&scope.maps, |(map, seed)| {
-        Floor::of(romfs, game, map, *seed, &kind_of)
-    });
+    // A map's floor hangs on no other map's, and the flag map on none of
+    // them: all are read at once, over the cores.
+    let floor = |(map, seed): &(String, Option<u32>)| Floor::of(romfs, game, map, *seed, &kind_of);
+    let (flagmap, floors) = par_join(flagmap, || par_map(&scope.maps, floor));
+    let flagmap = flagmap?;
+    let flagmap: &crate::flagmap::Graph = flagmap.borrow();
     for ((map, seed), floor) in scope.maps.iter().zip(floors) {
         let (map, floor) = (map.as_str(), floor?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
