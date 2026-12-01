@@ -274,14 +274,14 @@ fn floors(
 ) -> Result<HashMap<u64, Vec<f32>>> {
     let maps = crate::warp::placed_by_map(romfs, |_| true)?;
     let mut floors = HashMap::new();
-    for placed in maps.values() {
+    for (map, placed) in &maps {
         let here: Vec<&crate::shops::Slot> = (slots.iter())
             .filter(|s| placed.iter().any(|p| p.hash == Some(s.hash())))
             .collect();
         if here.is_empty() {
             continue;
         }
-        let walls = crate::nav::mesh::walls(romfs, game, placed)?;
+        let walls = crate::nav::mesh::walls(romfs, game, map, placed)?;
         for slot in here {
             let [x, y, z] = slot.pos;
             let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))

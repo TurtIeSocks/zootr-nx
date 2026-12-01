@@ -193,7 +193,7 @@ impl Level {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
-            walls: mesh::walls(romfs, game, &placed)?,
+            walls: mesh::walls(romfs, game, map, &placed)?,
             climbs: climb::climbs(romfs, &placed)?,
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,

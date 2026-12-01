@@ -267,7 +267,7 @@ impl Walls {
 }
 
 /// The collision meshes placed in a level, from one walk of the dump.
-pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Walls> {
+pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let mut names: HashMap<&str, Vec<MeshUse>> = HashMap::new();
     for p in placed {
@@ -316,7 +316,7 @@ pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Walls> 
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, game, placed)?);
+        .extend(super::terrain::walls(romfs, game, map, placed)?);
     Ok(walls)
 }
 
@@ -488,7 +488,7 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
         let placed = crate::warp::placements_in(&romfs, deku).unwrap();
-        let walls = walls(&romfs, game, &placed).unwrap();
+        let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())
                 .filter(|w| w.ridable == ridable)
