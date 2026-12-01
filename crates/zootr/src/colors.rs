@@ -2,8 +2,10 @@
 //! Romfs files only: the hook patch never differs by color. See
 //! `superpowers/specs/2026-11-24-colors-design.md`.
 
+pub mod bodies;
 mod catalog;
 pub(crate) mod files;
+mod names;
 pub(crate) use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
@@ -19,8 +21,10 @@ use ounce_formats::{
     ModBuilder, material_param, redraw, rename, set_material_param, top_level, vfx,
 };
 
+use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
-use files::{Copy, Tex};
+use files::Tex;
+pub(crate) use names::{copies, marked, marked_kind, name, unvaried};
 use paint::{Band, Color};
 pub use pick::{
     Colors, Draft, Mode, Pick, Picked, args, draft, drawn, hex, parse_arg, parse_hex, resolve,
@@ -95,6 +99,9 @@ struct Job<'a> {
     /// Its part's color: for an effect, whose constants each follow the
     /// slot by their own, the slot's.
     goal: Color,
+    /// Set for a write that lands by material on a model a mod draws: its
+    /// texture isn't the write's own, so it isn't checked against it.
+    by_material: bool,
 }
 
 impl Job<'_> {
@@ -114,6 +121,7 @@ fn jobs<'a>(palette: &'a Palette, picked: &Picked) -> Result<Vec<Job<'a>>> {
             write,
             to: slots[write.slot],
             goal: slots[write.slot],
+            by_material: false,
         };
         if let Some(vanilla) = write.vanilla() {
             job.goal = job.follow(vanilla);
@@ -127,7 +135,9 @@ fn jobs<'a>(palette: &'a Palette, picked: &Picked) -> Result<Vec<Job<'a>>> {
 /// texture another feature copies (the child's tunics) is copied green,
 /// and the mods' files (`modded`) are painted too. A mod's file skips the
 /// check against the game's colors, and a paint it can't take (a model
-/// without the game's material) is skipped and comes back as a note.
+/// without the game's material) is skipped and comes back as a note. A
+/// model a mod draws in place of Link's is painted as his, and by
+/// material ([`bodies`]).
 pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Result<Vec<String>> {
     let modded = |path: &str| modded.iter().any(|m| m == path);
     let mut notes = Vec::new();
@@ -138,6 +148,8 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
         ));
     };
     let colors = with_followers(colors)?;
+    let read = |p: &str| read(builder, p);
+    let bodies = Bodies::read(&read);
     let mut by_file: BTreeMap<&str, Vec<(&Tex, Vec<Job>)>> = BTreeMap::new();
     let mut by_model: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_bundle: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
@@ -153,7 +165,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                     }
                 }
                 (None, Kind::Param { models, .. }) => {
-                    for model in *models {
+                    for model in models.iter().flat_map(|m| bodies.with_drawn(m)) {
                         by_model.entry(model).or_default().push(job.clone());
                     }
                 }
@@ -165,6 +177,8 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             }
         }
     }
+    let mut reach = Reach::new(&bodies);
+    let own = bodies::land(&read, &colors, &mut by_file, &mut reach)?;
     for (path, textures) in &by_file {
         let touched = |(t, _): &&(&Tex, Vec<Job>)| {
             t.metal.is_some_and(modded)
@@ -174,9 +188,14 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                 })
         };
         let on_mod = modded(path) || textures.iter().any(|t| touched(&t));
-        match paint_file(builder, path, textures, !modded(path)) {
+        match paint_file(builder, path, textures, !modded(path), &reach) {
             Err(e) if on_mod => skip(path, e),
             done => done.with_context(|| path.to_string())?,
+        }
+    }
+    for copied in &own {
+        if let Err(e) = copied.paint(builder) {
+            skip(&copied.path(), e);
         }
     }
     // After the textures: a copy renames its texture in these models too.
@@ -420,11 +439,12 @@ fn paint_file(
     path: &str,
     textures: &[(&Tex, Vec<Job>)],
     checked: bool,
+    reach: &Reach,
 ) -> Result<()> {
     if let [(texture, jobs)] = textures
         && texture.name.is_none()
     {
-        return paint_texture(builder, texture, jobs, checked);
+        return paint_texture(builder, texture, jobs, checked, reach);
     }
     let mut data = builder.read(path)?;
     for (texture, jobs) in textures {
@@ -440,13 +460,17 @@ fn paint_texture(
     texture: &Tex,
     jobs: &[Job],
     checked: bool,
+    reach: &Reach,
 ) -> Result<()> {
     let data = builder.read(texture.path)?;
     let mut rgba = top_level(&data)?.rgba;
     paint_jobs(&mut rgba, jobs, checked)?;
     let drawn = redraw(&data, &rgba, |_, _| false)?;
     let copy = texture.copy.as_ref();
-    let names = copy.map(|c| (c.mark, copies(texture.path, c).collect()));
+    let names = copy.map(|c| {
+        let names = copies(texture.path, c).map(|(a, ms)| (a, reach.models(a, ms)));
+        (c.mark, names.collect())
+    });
     write_painted(builder, texture.path, &drawn, names)?;
     if let Some(metal) = texture.metal {
         let data = builder.read(metal)?;
@@ -454,14 +478,19 @@ fn paint_texture(
         paint::matte(&mut rgba);
         let drawn = redraw(&data, &rgba, |_, _| false)?;
         // A copied albedo's metal map is shared too, so it's copied with it.
-        let names = copy.map(|c| (c.mark, vec![(name(metal), c.models)]));
+        let names = copy.map(|c| {
+            (
+                c.mark,
+                vec![(name(metal), reach.models(name(metal), c.models))],
+            )
+        });
         write_painted(builder, metal, &drawn, names)?;
     }
     Ok(())
 }
 
 /// A name a texture goes by, with the models that name it.
-type Named<'a> = (&'a str, &'static [&'static str]);
+type Named<'a> = (&'a str, Vec<&'a str>);
 
 /// A painted texture, written in place, or as a copy: each name its
 /// models know it by (with its mark and the models) gets the copy under
@@ -481,7 +510,8 @@ fn write_painted(
     let drawn = rename(drawn, name, &to)?;
     for (alias, models) in names {
         let alias_to = marked(alias, mark)?;
-        builder.add(&path.replace(name, &alias_to), &drawn, path)?;
+        let like = read(builder, path)?.len();
+        builder.add_sized(&path.replace(name, &alias_to), &drawn, path, like)?;
         for model in models {
             let data = builder.read(model)?;
             builder.write(model, &rename(&data, alias, &alias_to)?)?;
@@ -490,11 +520,20 @@ fn write_painted(
     Ok(())
 }
 
+/// `rel` as the seed has it: the builder's (a mod's or a write's), else
+/// the game's, from the dump when the cache left it out (a texture only a
+/// mod's model samples).
+fn read(builder: &ModBuilder, rel: &str) -> Result<Vec<u8>> {
+    builder
+        .read(rel)
+        .or_else(|e| crate::game::read_any(builder.romfs(), rel).map_err(|_| e))
+}
+
 /// Each of one texture's jobs `checked` against what `rgba` holds (not on
 /// a mod's texture, which may be any color), then painted into it. The
 /// seed and the app's preview both paint here.
 fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
-    for job in jobs.iter().filter(|_| checked) {
+    for job in jobs.iter().filter(|j| checked && !j.by_material) {
         check(rgba, job.write).with_context(|| job.palette.id)?;
     }
     let bands: Vec<Band> = jobs
@@ -589,54 +628,6 @@ fn brightened(goal: Color, luma: u32) -> Color {
     goal.map(|c| (c as u32 * 255 / luma.max(1)).min(255) as u8)
 }
 
-/// Each name a copied texture goes by, its own first, with the models
-/// that name it.
-pub(crate) fn copies<'a>(
-    path: &'a str,
-    copy: &'a Copy,
-) -> impl Iterator<Item = (&'a str, &'static [&'static str])> {
-    [(name(path), copy.models)]
-        .into_iter()
-        .chain(copy.aliases.iter().copied())
-}
-
-/// The texture at `path`, as its name.
-pub(crate) fn name(path: &str) -> &str {
-    let name = path.strip_prefix("Tex/").unwrap_or(path);
-    name.strip_suffix(".bntx.zs").unwrap_or(name)
-}
-
-/// `name` with the letter before its `_Alb` (or a gradient's `_Gn0`, a
-/// metal map's `_Mtl`) made `mark`: a copy's name, as long as the
-/// texture's, as a rename needs.
-pub(crate) fn marked(name: &str, mark: u8) -> Result<String> {
-    let kind = name.rsplit_once('_').map(|(_, k)| k);
-    ensure!(
-        matches!(kind, Some("Alb" | "Gn0" | "Mtl")),
-        "{name} isn't an albedo, a gradient or a metal map"
-    );
-    marked_kind(name, mark)
-}
-
-/// `name` with the letter before its last `_` (its kind: `_Rgh`, `_AO`)
-/// made `mark`, as long as the texture's name, as a rename needs. Refuses
-/// a mark that only changes that letter's case: a case-blind file system
-/// (the Mac's) reads the copy as the game's own file.
-pub(crate) fn marked_kind(name: &str, mark: u8) -> Result<String> {
-    let under = name.rfind('_').context("no kind")?;
-    let at = under.checked_sub(1).context("too short")?;
-    ensure!(
-        name.is_char_boundary(at),
-        "{name}: not a letter before its kind"
-    );
-    ensure!(
-        !name.as_bytes()[at].eq_ignore_ascii_case(&mark),
-        "{name}: marking it {} changes only a letter's case",
-        mark as char
-    );
-    Ok(format!("{}{}{}", &name[..at], mark as char, &name[under..]))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -671,13 +662,6 @@ mod tests {
     }
 
     #[test]
-    fn a_mark_that_only_changes_case_is_refused() {
-        assert_eq!(marked_kind("Fake_Goron_AO", b'X').unwrap(), "Fake_GoroX_AO");
-        // A case-blind file system reads Fake_GoroN_AO as the game's own file.
-        assert!(marked_kind("Fake_Goron_AO", b'N').is_err());
-    }
-
-    #[test]
     fn a_param_keeps_its_brightest_channel() {
         let old = [0.5, 0.169, 0.0174, 1.0];
         let blue = param_value([0, 0, 255], old);
@@ -707,15 +691,6 @@ mod tests {
         assert_ne!(with_followers(&both).unwrap()["brows"], own);
         let alone: Colors = [("brows".to_owned(), own)].into();
         assert!(!with_followers(&alone).unwrap().contains_key("brows"));
-    }
-
-    #[test]
-    fn a_copy_is_named_as_long_as_its_texture() {
-        assert_eq!(marked("Fake_Tile_A_Alb", b'K').unwrap(), "Fake_Tile_K_Alb");
-        assert_eq!(marked("Fake_Hair_A_Gn0", b'L').unwrap(), "Fake_Hair_L_Gn0");
-        assert_eq!(marked("Fake_Tile_A_Mtl", b'S').unwrap(), "Fake_Tile_S_Mtl");
-        assert!(marked("Fake_Tile_A_Nrm", b'K').is_err());
-        assert_eq!(name("Tex/Fake_Tile_A_Alb.bntx.zs"), "Fake_Tile_A_Alb");
     }
 
     #[test]

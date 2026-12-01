@@ -45,6 +45,7 @@ pub const ENEMY_FLYING_POT_SPIRIT_TEMPLE: &Name = &n!(0x96edb4c031d1ccbb);
 pub const ENEMY_FREEZARD: &Name = &n!(0x776ec203f6afa8dd);
 pub const ENEMY_GIBDO: &Name = &n!(0xf815f3b436b63383);
 pub const ENEMY_LIKE_LIKE: &Name = &n!(0x6b596bc60fa7c20c);
+pub const ENEMY_MIDDLE_BOSS_DARK_LINK: &Name = &n!(0x3dd98e35d74fd919);
 pub const ENEMY_MIDDLE_BOSS_GERUDO_THIEF: &Name = &n!(0x041ae1adfc2aeb63);
 pub const ENEMY_POE_BIG: &Name = &n!(0x99a5b3555c3e882d);
 pub const ENEMY_SCRUB_BUSINESS: &Name = &n!(0xc0a940669e6e47fa);
@@ -291,6 +292,8 @@ pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ADULT: &Name = &n!(0xbb99778f6c7d0697);
 pub const PLAYER_BASE: &Name = &n!(0xacce811d83f9f9a0);
 pub const PLAYER_CHILD: &Name = &n!(0x97089bd5ecd54fc5);
+/// The opening's child (`Dm_` dropped, as in `scene.rs`).
+pub const PLAYER_CHILD_OP: &Name = &n!(0xad2a2f7b320eabdb);
 pub const PLAYER_EVENT: &Name = &n!(0xba78a4f01d1912a7);
 pub const POUCH_BOMBCHU: &Name = &n!(0xd208315fb48c1849);
 pub const POUCH_DEKU_NUT: &Name = &n!(0x3ed07dab3b5c99d1);

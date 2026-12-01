@@ -254,6 +254,11 @@ impl<'a> ModBuilder<'a> {
         self.romfs.dicts().decompress(rel, &raw)
     }
 
+    /// The romfs this builds over.
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
     /// Every file written so far, by its romfs path, in order.
     pub fn written(&self) -> &[String] {
         &self.written

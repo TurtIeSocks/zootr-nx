@@ -230,12 +230,12 @@ impl Kind {
     }
 }
 
-/// Whether [`redraw`] redraws a texture of `format`: ASTC, BC1, BC3, BC4
-/// or BC7 (as ASTC).
+/// Whether [`redraw`] redraws a texture of `format`: RGBA8, ASTC, BC1,
+/// BC3, BC4 or BC7 (as ASTC).
 pub fn redraws(format: u32) -> bool {
     matches!(
         Kind::of(format),
-        Ok(Kind::Bc1 | Kind::Bc3 | Kind::Bc4 | Kind::Bc7 | Kind::Astc(..))
+        Ok(Kind::Rgba8 | Kind::Bc1 | Kind::Bc3 | Kind::Bc4 | Kind::Bc7 | Kind::Astc(..))
     )
 }
 
@@ -248,9 +248,10 @@ const ASTC_4X4: u32 = 0x2d;
 /// level row-major at its size, in every mip level, each level the one
 /// above box-filtered. A block whose texels `keep` (by first-level x and y)
 /// all takes keeps its bytes. The layout stays byte for byte: only blocks
-/// change. Each ASTC block is the closest of one color or two, each BC1
-/// block of four. BC4 takes the red channel. BC7, which isn't encoded,
-/// comes back as ASTC 4x4, every block encoded and `keep` ignored.
+/// change. An RGBA8 texel is written as it is. Each ASTC block is the
+/// closest of one color or two, each BC1 block of four. BC4 takes the
+/// red channel. BC7, which isn't encoded, comes back as ASTC 4x4, every
+/// block encoded and `keep` ignored.
 ///
 /// Each redraw is kept for the process, by its inputs: a seed redraws the
 /// same textures in the same colors (a key's dungeon, a mark's kind), and
@@ -348,7 +349,7 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
     let (width, height) = (info.width, info.height);
     ensure!(
         redraws(info.format),
-        "{}: only ASTC, BC1, BC3, BC4 and BC7 are redrawn",
+        "{}: only RGBA8, ASTC, BC1, BC3, BC4 and BC7 are redrawn",
         info.name
     );
     let from_bc7 = info.kind()? == Kind::Bc7;
@@ -416,6 +417,7 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
                 })
                 .collect();
             Some(match kind {
+                Kind::Rgba8 => texels[0].to_vec(),
                 Kind::Bc1 => blocks::bc1(&texels).to_vec(),
                 Kind::Bc4 => {
                     let red: [u8; 16] = std::array::from_fn(|t| texels[t][0]);
@@ -534,7 +536,41 @@ mod tests {
         assert_eq!(Kind::of(0x1a01).unwrap().block(), (4, 4, 8));
         assert!(Kind::of(0x2101).is_err());
         assert!(redraws(0x1d01) && redraws(0x3001) && redraws(0x1c06) && redraws(0x2001));
-        assert!(!redraws(0x1e01) && !redraws(0x0b01));
+        assert!(redraws(0x0b01) && redraws(0x0b06));
+        assert!(!redraws(0x1e01));
+    }
+
+    /// A file of one 16x16 RGBA8 texture with two levels, as its BRTI
+    /// lays it out: one GOB high, each level at its own start.
+    fn rgba8_file() -> Vec<u8> {
+        let mut data = vec![0u8; 0x800];
+        let put = |data: &mut Vec<u8>, at: usize, bytes: &[u8]| {
+            data[at..at + bytes.len()].copy_from_slice(bytes)
+        };
+        put(&mut data, 0, b"BNTX");
+        put(&mut data, 0x28, &0x30u64.to_le_bytes());
+        put(&mut data, 0x30, &0x40u64.to_le_bytes());
+        put(&mut data, 0x40, b"BRTI");
+        put(&mut data, 0x40 + 0x16, &2u16.to_le_bytes());
+        put(&mut data, 0x40 + 0x1c, &0x0b06u32.to_le_bytes());
+        put(&mut data, 0x40 + 0x24, &16u32.to_le_bytes());
+        put(&mut data, 0x40 + 0x28, &16u32.to_le_bytes());
+        put(&mut data, 0x40 + 0x50, &0x600u32.to_le_bytes());
+        put(&mut data, 0x40 + 0x60, &0x100u64.to_le_bytes());
+        put(&mut data, 0x40 + 0x70, &0x120u64.to_le_bytes());
+        put(&mut data, 0x100, &[4, 0, b'F', b'a', b'k', b'e']);
+        put(&mut data, 0x120, &0x200u64.to_le_bytes());
+        put(&mut data, 0x128, &0x600u64.to_le_bytes());
+        data
+    }
+
+    #[test]
+    fn an_rgba8_texture_is_redrawn_texel_for_texel() {
+        let rgba: Vec<u8> = (0..16 * 16 * 4).map(|i| (i * 7 % 251) as u8).collect();
+        let drawn = redraw(&rgba8_file(), &rgba, |_, _| false).unwrap();
+        let got = levels(&drawn).unwrap();
+        assert_eq!(got[0].rgba, rgba);
+        assert_eq!(got[1].rgba, redraw_halve(&rgba, 16, 16));
     }
 
     #[test]

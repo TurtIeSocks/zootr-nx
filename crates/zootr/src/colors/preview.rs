@@ -74,7 +74,11 @@ enum Source {
 pub struct Previews {
     painted: Mutex<HashMap<TexKey, (Arc<Texture>, Source)>>,
     others: Mutex<HashMap<String, Arc<Texture>>>,
+    /// Each palette's textures by material ([`super::bodies::landed`]).
+    landed: Mutex<HashMap<&'static str, Arc<Landed>>>,
 }
+
+type Landed = Vec<(String, &'static super::Write, bool)>;
 
 impl Previews {
     fn vanilla(&self, romfs: &Romfs, texture: &Tex) -> Result<(Arc<Texture>, Source)> {
@@ -177,9 +181,10 @@ impl Previews {
         picked: Option<&Picked>,
     ) -> Result<Vec<u8>> {
         let palette = palette(id)?;
-        let (vanilla, rgba) = match painted_as(name) {
+        let mut mine = false;
+        let (vanilla, mut rgba) = match painted_as(name) {
             Some(texture) => {
-                let mine = (palette.writes.iter().filter_map(|w| w.texture()))
+                mine = (palette.writes.iter().filter_map(|w| w.texture()))
                     .any(|t| t.key() == texture.key());
                 self.painted(romfs, palette, texture, picked.filter(|_| mine))?
             }
@@ -190,10 +195,37 @@ impl Previews {
                 (kept, rgba)
             }
         };
+        // A texture the palette lands on by material, as the seed paints
+        // it: on top of what other palettes paint there by name, unless
+        // this one already does.
+        if let Some(picked) = picked.filter(|_| !mine) {
+            let landed = self.landed(romfs, palette);
+            let here = |w: &super::Write| {
+                (landed.iter()).any(|(t, l, redraws)| {
+                    *redraws && std::ptr::eq(*l, w) && super::preview::file_name(t) == name
+                })
+            };
+            let jobs: Vec<_> = (jobs(palette, picked)?.into_iter())
+                .filter(|j| here(j.write))
+                .map(|j| super::Job {
+                    by_material: true,
+                    ..j
+                })
+                .collect();
+            paint_jobs(&mut rgba, &jobs, false)?;
+        }
         // An albedo keeps its alpha (hair ends cut out); a mask is read by
         // its channels, so it shows opaque.
         let alpha = super::model::is_albedo(name);
         crate::sprites::png(&shrink(&rgba, vanilla.width, vanilla.height, alpha))
+    }
+
+    fn landed(&self, romfs: &Romfs, palette: &'static Palette) -> Arc<Landed> {
+        let mut kept = self.landed.lock().unwrap();
+        let landed = kept.entry(palette.id);
+        landed
+            .or_insert_with(|| Arc::new(super::bodies::landed(romfs, palette)))
+            .clone()
     }
 
     /// `texture`'s texels as the game or a mod has them, and the same
