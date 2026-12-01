@@ -104,12 +104,6 @@ area = "FireTemple"
 why = "Logic never reaches Fire Temple room 25, even holding every item and the dungeon's keys."
 
 [[check]]
-hash = 12083259659219538030
-name = "Fire Temple Upper Megaton Hammer Chest"
-area = "FireTemple"
-why = "Logic never reaches Fire Temple room 13, even holding every item and the dungeon's keys."
-
-[[check]]
 hash = 8326970197618554626
 name = "GV GS Bean Patch"
 area = "GerudoValley"
@@ -276,12 +270,6 @@ hash = 4293238463102171135
 name = "Grotto pond crate, child"
 area = "HyruleField"
 why = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 3609242017501283521
-name = "Jabu-Jabu's Belly Lower Red Rupee (20) Chest"
-area = "InsideJabuJabuBelly"
-why = "Both copies have the need `never`: the chest has no rule yet."
 
 [[check]]
 hash = 160199974268797383
