@@ -157,6 +157,9 @@ stun-scrub = "melee or deku-shield or slingshot or boomerang"
 # A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
 # Boomerang.
 far-switch = "explosives or bow or hookshot or slingshot or boomerang"
+# A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
+# blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
+flare-dancer = "hammer or hookshot or (explosives and (melee or bow or slingshot or boomerang))"
 # A cracked boulder: its damage table takes a bomb's blast or the hammer.
 break-boulder = "explosives or hammer"
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table

@@ -43,3 +43,31 @@ evidence = [
     "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
     "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
 ]
+
+# The alcove's door past the floor switch's fire wall is a False Door, an
+# enemy only a bomb or the hammer hurts; the real way on to the upper
+# Flare Dancer lies behind it. Derive walked through. All three of the maze's False Doors share
+# its damage table.
+[[link]]
+to = 24
+needs = "explosives or hammer"
+via = "walk"
+why = "past the False Door in the alcove, which a bomb or the hammer destroys to uncover the real door to the upper Flare Dancer"
+guess = false
+evidence = [
+    "local guide (thewayfinder, Fire Temple 6.6): step on the floor switch to drop a fire wall, dash to the alcove; the door there is a fake, bomb it to uncover the real one",
+    "game data: False Door (Enemy TrickyDoor) placements 1357454618756669151 (-32.8, 147.0, 3.1), 13098677558014843112 (-38.0, 147.0, -5.6) and 16439190983229288241 (-58.0, 147.0, -26.5) are room 10's; it has Life 1 and takes damage only from bombs, bottles and the hammer (every other rate 0)",
+    "both references: Ship's Fire Maze Past Wall to 3F Flare Dancer needs HasExplosives; Archipelago wants has_explosives",
+    "whichever False Door stands before the real door, all three share the actor's damage table, so the rule holds for each",
+]
+
+[[link]]
+to = 24
+needs = "explosives or hammer"
+via = "drop"
+why = "as the walk: the drop into the Flare Dancer's room is past the same False Door"
+guess = false
+evidence = [
+    "game data: as the walk link, the False Door's damage table (Life 1, only bombs, bottles and the hammer)",
+    "local guide (thewayfinder, Fire Temple 6.6) and both references (Ship's Fire Maze Past Wall to 3F Flare Dancer on HasExplosives, Archipelago's has_explosives): neither reaches the upper Flare Dancer from the maze another way",
+]

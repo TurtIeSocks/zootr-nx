@@ -2,11 +2,12 @@
 room = 13
 name = "Swaying Octorok Room"
 
-# The pots and the chest stand on a platform child Link can't get onto:
-# its top is 1.9 m over the water he swims in, its purple wall takes no
-# climb, and the swaying floor lies 1.6 m under the surface behind
-# invisible walls. Derive had them free ("across a gap the navmesh
-# leaves out").
+# The pots and the chest stand on a platform child Link can't climb onto
+# from the water: its top is 1.9 m over the water he swims in, its purple
+# wall takes no climb, and the swaying floor lies 1.6 m under the surface
+# behind invisible walls. The Boomerang breaks the pots from below, and
+# calms the growth beside the platform into a step he jumps from to the
+# chest. Derive had them free ("across a gap the navmesh leaves out").
 
 [[check]]
 hash = 11286310503376671564
@@ -46,10 +47,11 @@ evidence = ["as Pot 1: playtest 2026-11-30 (Jabu round 4) and both references"]
 [[check]]
 hash = 3609242017501283521
 name = "Jabu-Jabu's Belly Lower Red Rupee (20) Chest"
-needs = "never"
-why = "the remake's chest on the platform: no way up for child Link was found, and no reference has a way up without a trick"
-guess = true
+needs = "boomerang"
+why = "the remake's chest on the platform: a Boomerang hit calms the growth beside it into a platform, and child Link jumps across from it to the chest"
+guess = false
 evidence = [
-    "playtest 2026-11-30 (Jabu round 4): child Link could not climb onto the platform (top 1.9 m over the water, wall takes no climb, swaying floor out of reach under water); only after a warp onto it did the chest open (\"You got a red rupee!\")",
+    "playtest 2026-12-01 by the maintainer: hitting the growth with the Boomerang calmed it into a platform, and child Link jumped across from it to the chest",
+    "playtest 2026-11-30 (Jabu round 4): child Link could not climb onto the platform from the water (top 1.9 m over it, wall takes no climb, swaying floor out of reach under water)",
     "Ship reaches the platform (B1 Jiggly Pots) only by Hover Boots with a trick, a megajump or a bomb recoil hover; Archipelago has no chest here",
 ]

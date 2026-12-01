@@ -8,12 +8,6 @@ at = "41.2,157.01,-10.5"
 why = "confirmed: Pierre's ledge over the maze, reached by a hookshot pull to Pierre"
 
 [[link]]
-to = 4
-needs = "explosives or hammer"
-via = "fall"
-why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: explosives or hammer"
-
-[[link]]
 to = 6
 needs = "small-key"
 via = "door"
@@ -38,6 +32,12 @@ to = 16
 needs = "always"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = "4b"
+needs = "explosives or hammer"
+via = "fall"
+why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: explosives or hammer"
 
 [[link]]
 to = "b"
