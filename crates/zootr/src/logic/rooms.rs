@@ -308,6 +308,42 @@ mod tests {
     }
 
     #[test]
+    fn the_meadows_north_chest_waits_on_the_song_of_time_at_either_age() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        // The Door of Time open, so the adult reaches the meadow.
+        let new_game = crate::settings::NewGame {
+            on: [crate::settings::DOOR_OPEN.into()].into(),
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        // The eras that get the chest with every pool item, plus the Song
+        // of Time when `song`: Song of Time blocks wall its hole's floor off
+        // from it.
+        let eras = |song: bool| {
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            if song {
+                all.add(crate::known::item::MELODY_TIME_SONG.get());
+            }
+            let have = world.play(&all, &HashMap::new()).have;
+            let seen = world.seen(&have);
+            (world.locations.iter())
+                .filter(|l| l.hash == 1764383515296652106 && seen[l.place])
+                .map(|l| (l, world.places[l.place].1))
+                .filter(|(l, era)| l.need.met(&have, *era))
+                .map(|(_, era)| era)
+                .collect::<BTreeSet<_>>()
+        };
+        assert_eq!(eras(false), BTreeSet::new());
+        assert_eq!(eras(true), BTreeSet::from([Era::Child, Era::Adult]));
+    }
+
+    #[test]
     fn a_live_rooms_gold_skulltula_takes_its_rule_not_the_blanket_one() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
