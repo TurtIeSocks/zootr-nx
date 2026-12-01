@@ -108,6 +108,36 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             DungeonEntrances::forces,
         ),
+        experimental(toggle(
+            OVERWORLD_ENTRANCES,
+            place::ENTRANCES,
+            "Overworld Entrances",
+            "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
+        )),
+        experimental(any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                MIXED_ENTRANCES,
+                place::ENTRANCES,
+                "Mixed Entrance Pools",
+                "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+            ),
+        )),
+        experimental(any_of(
+            &[
+                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::on(OVERWORLD_ENTRANCES),
+            ],
+            toggle(
+                DECOUPLED_ENTRANCES,
+                place::ENTRANCES,
+                "Decoupled Entrances",
+                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
+            ),
+        )),
     ]
 }
 
@@ -126,6 +156,15 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Chests",
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
+        ),
+        requires(
+            CHESTS,
+            toggle(
+                BOSS_RUSH_CHESTS,
+                place::CHECKS,
+                "Boss Rush Chests",
+                "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+            ),
         ),
         toggle(
             SCRUBS,
@@ -199,10 +238,48 @@ fn check_defs() -> Vec<SettingDef> {
             "Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle",
         ),
         toggle(
+            FISHSANITY,
+            place::CHECKS,
+            "Fishsanity",
+            "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
+        ),
+        toggle(
             MERCHANTS,
             place::CHECKS,
             "Merchants",
-            "People who sell one thing sell a check once, for the price of the thing: Medigoron's Giant's Knife, the carpet merchant's Bombchus, and the bean seller's first bean. Bombchus and beans stay on sale after that",
+            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+        ),
+        choice(
+            BEANS,
+            place::CHECKS,
+            "Beans",
+            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+            Beans::label,
+        ),
+        any_of(
+            &[
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::holds(MAGIC_BEANS),
+            ],
+            toggle(
+                PLANT_BEANS,
+                place::CHECKS,
+                "Plant Beans",
+                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+            ),
+        ),
+        any_of(
+            &[
+                Requires::on(MERCHANTS),
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+            ],
+            choice(
+                MERCHANT_PRICE,
+                place::CHECKS,
+                "Merchant Price",
+                "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
+                MerchantPrice::label,
+            ),
         ),
         toggle(
             TRADE_CHAIN,
@@ -296,6 +373,24 @@ fn pool_defs() -> Vec<SettingDef> {
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
         ),
         toggle(
+            SHUFFLE_KOKIRI_WALLET,
+            place::ITEM_POOL,
+            "Shuffle the Kokiri Wallet",
+            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+        ),
+        toggle(
+            SHUFFLE_LIFT,
+            place::ITEM_POOL,
+            "Shuffle lifting (Power Bracelet)",
+            "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
+        ),
+        toggle(
+            SHUFFLE_SWIM,
+            place::ITEM_POOL,
+            "Shuffle swimming (Bronze Scale)",
+            "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
+        ),
+        toggle(
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",
@@ -329,7 +424,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             KEYS,
             place::DUNGEONS,
             "Keys",
-            "With Start, Link holds every dungeon's small keys and boss key from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings, small keys and boss keys turn up in random chests and gifts, never in their own dungeon. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring and another its boss key. The two keys lying in the open stay where they are",
+            "With Start, Link holds every dungeon's small keys and boss key from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings, small keys and boss keys turn up at random checks anywhere, their own dungeon included. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring and another its boss key. The two keys lying in the open stay where they are",
             DungeonKeys::label,
         ),
         unless(
@@ -342,6 +437,13 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
                 FortressKeys::label,
             ),
+        ),
+        choice(
+            SILVER_RUPEES,
+            place::DUNGEONS,
+            "Silver Rupees",
+            "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+            SilverRupees::label,
         ),
         toggle(
             BOSS_HEARTS,
@@ -393,6 +495,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             place::COMFORT,
             "One-Tap Songs",
             "With the ocarina out and the songbook open (hold ZL), A on a song plays it, as if Link had entered its notes, instead of a preview",
+        ),
+        toggle(
+            FAST_FISHING,
+            place::COMFORT,
+            "Fast Fishing",
+            "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
         ),
         toggle(
             BUNNY_HOOD,

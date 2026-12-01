@@ -116,9 +116,8 @@ mod tests {
     }
 
     /// A mod folder `write` wrote into, named for its test, and the tables.
-    fn written(romfs: &Romfs, test: &str) -> (std::path::PathBuf, Tables) {
-        let id = format!("zootr-held-{test}-{}", std::process::id());
-        let dir = std::env::temp_dir().join(id);
+    fn written(romfs: &Romfs, test: &str) -> (scratch::Scratch, Tables) {
+        let dir = scratch::dir(&format!("zootr-held-{test}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables).unwrap();

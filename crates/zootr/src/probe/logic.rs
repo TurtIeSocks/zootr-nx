@@ -81,6 +81,7 @@ pub(super) fn gates(
     romfs: &Romfs,
     trace: bool,
     node: Option<String>,
+    inputs: &[String],
     creators: bool,
     checks: bool,
 ) -> Result<()> {
@@ -121,7 +122,14 @@ pub(super) fn gates(
         return Ok(());
     }
     if let Some(node) = node {
-        for g in crate::gates::trace_node(romfs, &node)? {
+        let gates = match inputs.is_empty() {
+            true => crate::gates::trace_node(romfs, &node)?,
+            false => {
+                let inputs: Vec<&str> = inputs.iter().map(String::as_str).collect();
+                crate::gates::trace_inputs(romfs, &node, &inputs)?
+            }
+        };
+        for g in gates {
             println!("{} {}\n    {}", g.hash, g.area, g.expr);
         }
         return Ok(());
@@ -196,43 +204,113 @@ pub(super) fn tools(romfs: &Romfs, filter: &Filter) -> Result<()> {
     Ok(())
 }
 
-/// Rolls `rolls` dungeon door layouts and prints how many logic can beat,
-/// and how often a seed's tries would all fail.
-pub(super) fn doors(
+/// Rolls `rolls` entrance layouts and prints how many logic can beat, how
+/// often a seed's tries would all fail, and a roll's median time. With
+/// `ids`, lists the exits instead.
+pub(super) fn entrances(
     romfs: &Romfs,
     rolls: u32,
     settings: &[(String, serde_json::Value)],
+    why: bool,
+    ids: bool,
+    placed: bool,
 ) -> Result<()> {
-    use crate::settings::{DungeonEntrances, NewGame, Settings};
+    use crate::entrances::{Entrances, Shuffle, Table};
+    use crate::settings::{self, NewGame, Settings};
+    let table = Table::read(romfs)?;
+    if ids {
+        let data = crate::logic::Data::read(romfs, &[])?;
+        for (i, e) in table.exits().iter().enumerate() {
+            let leads = e.leads_to().unwrap_or("-");
+            let [next, init] = e.events();
+            let kind = format!("{:?}", e.kind);
+            let ages = match data.arrives(i)[..] {
+                [_, _] => "both",
+                [crate::world::Era::Child] => "child",
+                [crate::world::Era::Adult] => "adult",
+                _ => "none",
+            };
+            println!(
+                "{:<64} {kind:<12} {ages:<5} {leads:<24} {next} {init}",
+                e.id
+            );
+        }
+        return Ok(());
+    }
     let mut settings: Settings = settings.iter().cloned().collect();
-    (settings.entry("shuffle-dungeon-entrances".into())).or_insert("on".into());
+    let shuffles = [settings::DUNGEON_ENTRANCES, settings::OVERWORLD_ENTRANCES];
+    if !shuffles.iter().any(|id| settings.contains_key(*id)) {
+        settings.insert(settings::DUNGEON_ENTRANCES.into(), "on".into());
+    }
     let new_game = NewGame::from_settings(&settings, &[])?;
-    anyhow::ensure!(
-        new_game.dungeon_entrances != DungeonEntrances::Off,
-        "doors don't shuffle"
-    );
+    let shuffle = Shuffle::of(&new_game);
+    // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
+    // baseline.
+    anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
     let checks = crate::checks::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let start = crate::fill::start(&new_game);
     let mut data = crate::logic::Data::read(romfs, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
+    // A seed rerolls only while vanilla doors are beatable. `--why` is
+    // how to find out why they aren't, so it goes on.
+    let vanilla = {
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+        let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+        crate::fill::beatable(&world, &checks, &deal, &start)
+    };
+    anyhow::ensure!(
+        why || vanilla,
+        "these settings aren't beatable with vanilla entrances: --why says what's missing"
+    );
     let mut rng = crate::rng::Rng::new(1);
     let mut beaten = 0;
+    let mut explained = false;
+    let mut times = Vec::new();
     for _ in 0..rolls {
-        let doors = crate::entrances::Doors::roll(
-            new_game.dungeon_entrances,
-            &new_game.door_pins,
-            &mut rng,
-        )?;
+        let at = std::time::Instant::now();
+        let entrances = match placed {
+            false => Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?,
+            true => {
+                let beatable = |entrances: &Entrances| {
+                    let new_game = NewGame {
+                        entrances: entrances.clone(),
+                        ..new_game.clone()
+                    };
+                    let ctx = crate::rules::Ctx::new(&new_game);
+                    let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+                    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+                    Ok(crate::fill::beatable(&world, &checks, &deal, &start))
+                };
+                let pins = &new_game.door_pins;
+                match Entrances::place(&table, shuffle, pins, &mut rng, beatable)? {
+                    Some(placed) => placed,
+                    // No placement kept: count it as a layout logic can't beat.
+                    None => {
+                        times.push(at.elapsed());
+                        continue;
+                    }
+                }
+            }
+        };
         let new_game = NewGame {
-            doors,
+            entrances,
             ..new_game.clone()
         };
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        beaten += u32::from(crate::fill::beatable(&world, &checks, &deal, &start));
+        let won = crate::fill::beatable(&world, &checks, &deal, &start);
+        beaten += u32::from(won);
+        if why && !won && !explained {
+            explained = true;
+            println!("{:?}", new_game.entrances);
+            unreached(&world, &checks, &deal, &start);
+        }
+        times.push(at.elapsed());
     }
+    times.sort();
     let odds = f64::from(beaten) / f64::from(rolls);
     let tries = crate::generate::DOOR_TRIES;
     println!(
@@ -240,11 +318,105 @@ pub(super) fn doors(
         odds * 100.0,
         (1.0 - odds).powi(tries as i32)
     );
+    println!(
+        "a roll takes {:.0?} median, so a seed spends about {:.1?} rolling",
+        times[times.len() / 2],
+        times[times.len() / 2].mul_f64(1.0 / odds.max(1.0 / f64::from(rolls)))
+    );
+    Ok(())
+}
+
+/// Prints each dealt check's sphere at each era for seeds 0 to `seeds`
+/// ([`super::Probe::Spheres`]): `seed hash era round`, sorted. Seed 0
+/// is vanilla. Seed `s` holds `s / (seeds + 1)` of the pool from the
+/// start, picked at random, and shuffles the rest over the free checks.
+pub(super) fn spheres(
+    romfs: &Romfs,
+    seeds: u64,
+    mut base: crate::settings::Settings,
+    settings: &[(String, serde_json::Value)],
+) -> Result<()> {
+    use std::collections::BTreeMap;
+    base.extend(settings.iter().cloned());
+    let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
+    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let book = crate::rules::Book::load()?;
+    let ctx = crate::rules::Ctx::new(&new_game);
+    let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let fixed = crate::shuffle::Fixed::new();
+    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
+    let start = crate::fill::start(&new_game);
+    for seed in 0..=seeds {
+        let mut items = deal.items.clone();
+        let mut held = start.clone();
+        if seed > 0 {
+            // A growing share of the pool held from the start, the rest
+            // shuffled over the free checks.
+            crate::rng::Rng::new(seed).shuffle(&mut items);
+            let n = items.len() * seed as usize / (seeds as usize + 1);
+            items.drain(..n).for_each(|i| held.add(i));
+        }
+        let mut at = crate::fill::fixed(&checks, &deal);
+        match seed {
+            0 => at.extend(deal.free.iter().map(|c| (c.hash, crate::keys::held(c)))),
+            _ => at.extend(deal.free.iter().map(|c| c.hash).zip(items)),
+        }
+        let play = world.play(&held, &at);
+        // A check's copies in one era (a dungeon's rooms) take the earliest.
+        let mut by: BTreeMap<(u64, String), Option<usize>> = BTreeMap::new();
+        for (l, round) in world.locations.iter().zip(&play.first) {
+            let era = world.places[l.place].1;
+            let slot = by.entry((l.hash, format!("{era:?}"))).or_insert(*round);
+            *slot = match (*slot, *round) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+        }
+        for ((hash, era), round) in by {
+            let round = round.map_or("-".into(), |r| r.to_string());
+            println!("{seed} {hash} {era} {round}");
+        }
+    }
     Ok(())
 }
 
 /// Fills seeds 1 to `seeds` and prints how many logic beats within its
 /// tries, and the last failure's reason. `settings` lie over `base`.
+pub(super) fn plando(
+    romfs: &Romfs,
+    mut base: crate::settings::Settings,
+    settings: &[(String, serde_json::Value)],
+) -> Result<()> {
+    base.extend(settings.iter().cloned());
+    let got = crate::generate::plando::options(romfs, &base, &Default::default())?;
+    let art = |i: &crate::generate::plando::PlandoItem| match &i.got {
+        Some(g) => format!("{g:?}"),
+        None => "no art".into(),
+    };
+    for i in &got.items {
+        println!("item\t{:?}\t{}\t{}\t{}", i.section, i.actor, i.name, art(i));
+    }
+    for o in &got.outside {
+        let i = &o.item;
+        println!(
+            "outside\t{:?}\t{}\t{}\t{:?}\t{}",
+            i.section,
+            i.actor,
+            i.name,
+            o.why,
+            art(i)
+        );
+    }
+    for c in &got.checks {
+        let needs = c.needs.as_deref().unwrap_or("");
+        println!(
+            "check\t{}\t{}\t{}\t{}\t{needs}",
+            c.hash, c.area, c.place, c.vanilla
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn seeds(
     romfs: &Romfs,
     seeds: u64,
@@ -345,9 +517,15 @@ pub(super) fn settings() {
             let nest = [
                 d.parent.map(|p| format!("under {p}")),
                 Some(format!("in {}", d.section)),
-                d.requires.map(|r| match r.not {
-                    None => format!("needs {}", r.id),
-                    Some(pick) => format!("off with {}={pick}", r.id),
+                (!d.requires.is_empty()).then(|| {
+                    let needs: Vec<String> = (d.requires.iter())
+                        .map(|r| match (r.not, r.holds) {
+                            (Some(pick), _) => format!("{} not {pick}", r.id),
+                            (_, Some(word)) => format!("{} holding {word}", r.id),
+                            _ => r.id.to_string(),
+                        })
+                        .collect();
+                    format!("needs {}", needs.join(" or "))
                 }),
             ]
             .into_iter()
@@ -364,5 +542,34 @@ pub(super) fn settings() {
                     .for_each(|o| println!("    {}: {}", o.id, o.label));
             }
         }
+    }
+}
+
+/// Each item logic asks for at a check logic never reaches holding every
+/// item: what keeps a layout from being beaten.
+fn unreached(
+    world: &crate::logic::World,
+    checks: &[crate::checks::ItemCheck],
+    deal: &crate::shuffle::Deal,
+    start: &crate::rules::Have,
+) {
+    let all = crate::fill::everything(start, deal.items.iter().copied());
+    let at = crate::fill::fixed(checks, deal);
+    let play = world.play(&all, &at);
+    let asked = world.items();
+    let mut out: Vec<_> = (at.iter())
+        .filter(|(h, item)| !play.reached.contains(h) && asked.contains(*item))
+        .collect();
+    out.sort();
+    println!(
+        "first unbeaten layout: {} items logic asks for out of reach",
+        out.len()
+    );
+    for (h, item) in out {
+        let area = checks
+            .iter()
+            .find(|c| c.hash == *h)
+            .map_or("", |c| c.area.as_str());
+        println!("  {item} at {h} ({area})");
     }
 }

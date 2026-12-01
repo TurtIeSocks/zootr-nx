@@ -22,5 +22,12 @@ export const row = (
   flag: 1,
   label: null,
   mark: null,
+  status: "unknown",
+  age: null,
+  first: null,
+  by: null,
+  ticked: null,
+  hint: null,
+  got: null,
   ...patch,
 });

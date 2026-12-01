@@ -1,6 +1,8 @@
 //! The world graph, pool and options as the `znx` world loads them, with
 //! abilities inlined, eras resolved per place and start flags folded in.
 
+mod namer;
+mod options;
 mod pool;
 mod shrink;
 
@@ -11,16 +13,17 @@ use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, all, any};
-use super::seed::{Dump, Everything, Seed, base, domains, open, values, variants};
+use super::seed::{Dump, Everything, Seed, base, domains, open, paired, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
-use super::{JOINT, OPTIONS, SETS, described, ids::Ids, names, offers};
+use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::World;
 use crate::narrowing::allowed;
-use crate::rules::{Need, vocab};
-use crate::settings::{Kind, NewGame, PROGRESSIVE, SettingDef, Settings, schema};
+use crate::rules::Need;
+use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
+pub(super) use namer::Namer;
 
 /// Items that aren't progression but are worth more than filler.
 const USEFUL: &[&str] = &[
@@ -138,28 +141,40 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .collect();
     shrink::merge(&mut world, &lined);
     shrink::share(&mut world);
-    // The golden pairs Progressive Items on with each other case's options
-    // too: the base holds it off, and so would every case but the joint
+    // The golden takes each option alone and each joint group's pairs
+    // (`paired`), not every combination the world was read from.
+    let paired = paired()?;
+    let joint =
+        |v: &Variant| (JOINT.iter()).any(|g| v.overlay.keys().all(|k| g.contains(&k.as_str())));
+    let checked: Vec<Settings> = std::iter::once(base.clone())
+        .chain(
+            (variants.iter())
+                .filter(|v| !joint(v) || paired.contains(&v.overlay))
+                .map(Variant::settings),
+        )
+        .collect();
+    // It pairs Progressive Items on with each other case's options too:
+    // the base holds it off, and so would every case but the joint
     // group's.
     let on = |s: &Settings| {
         let mut on = s.clone();
         on.insert(PROGRESSIVE.into(), true.into());
         on
     };
-    let twins: Vec<Settings> = settings
+    let twins: Vec<Settings> = checked
         .iter()
         .map(&on)
-        .filter(|t| !settings.contains(t))
+        .filter(|t| !checked.contains(t))
         .collect();
     // Each case's rows as its seed is built, so no more than a core's worth
     // of seeds is ever held.
-    let cases: Vec<(usize, &Settings)> = settings.iter().chain(&twins).enumerate().collect();
+    let cases: Vec<(usize, &Settings)> = checked.iter().chain(&twins).enumerate().collect();
     let item_ids = (items.iter())
         .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
         .collect();
     let golden = par_map(&cases, |&(n, s)| {
         let seed = Seed::build_in(&dump, s, &Default::default())?;
-        super::golden::case(n, s, &seed, &names, &ids, &item_ids)
+        super::golden::case(n, s, &seed, &ids, &item_ids)
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;
@@ -170,7 +185,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "pool.json",
         pretty(&pool::pool_json(pool, &levels, &kept, &names)?)?,
     );
-    out.insert("options.json", pretty(&options())?);
+    out.insert("options.json", pretty(&options::options())?);
     out.insert("golden.json", super::golden::write(&golden)?);
     out.insert("ids.json", pretty(&serde_json::to_value(&ids)?)?);
     Ok(out)
@@ -303,10 +318,10 @@ impl Ctx<'_> {
             .map(|i| self.names.place(*i))
             .collect();
         places.extend([Namer::hub(Era::Child), Namer::hub(Era::Adult)]);
-        ensure!(
-            places.iter().collect::<BTreeSet<_>>().len() == places.len(),
-            "two places share a name"
-        );
+        let mut seen = BTreeSet::new();
+        if let Some(twice) = places.iter().find(|p| !seen.insert(*p)) {
+            bail!("two places share the name {twice}");
+        }
         Ok(places)
     }
 
@@ -381,6 +396,7 @@ impl Ctx<'_> {
                         for form in [true, false] {
                             for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
                                 forbid.insert(names.item_in(actor, Some(form))?);
+                                forbid.extend(names::ring_name(actor));
                             }
                         }
                         forbids.entry(hash).or_insert(forbid).clone()
@@ -396,11 +412,17 @@ impl Ctx<'_> {
                 let at = self.at(rules, found.clone());
                 Row::add(&mut checks, hash, (n, seeds.len()), row, at)?;
             }
+            // A flag each age's map sets is one event, set at either's spots.
+            let mut by_name: BTreeMap<&str, Vec<(usize, &Need)>> = BTreeMap::new();
             let sources = seed.world.sources.iter();
             for s in sources.filter(|s| reach.sources.contains(&s.name)) {
-                let at = self.at(rules, s.places.iter().map(|&p| (p, &s.need)).collect());
-                let row = json!({ "name": s.name });
-                Row::add(&mut events, s.name.clone(), (n, seeds.len()), row, at)?;
+                let spots = s.places.iter().map(|&p| (p, &s.need));
+                by_name.entry(&s.name).or_default().extend(spots);
+            }
+            for (name, spots) in by_name {
+                let at = self.at(rules, spots);
+                let row = json!({ "name": name });
+                Row::add(&mut events, name.to_owned(), (n, seeds.len()), row, at)?;
             }
         }
         Ok((checks, events))
@@ -536,112 +558,6 @@ fn pretty(value: &Value) -> Result<String> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
 }
 
-/// Each exposed option as AP builds it.
-fn options() -> Value {
-    let defs = schema();
-    let rows = OPTIONS
-        .iter()
-        .filter_map(|id| defs.iter().find(|d| d.id == *id));
-    let rows = rows.map(|d| {
-        let mut row = match &d.kind {
-            Kind::Toggle { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "toggle", "default": default,
-            }),
-            Kind::Choice {
-                default, options, ..
-            } => json!({
-                "id": d.id, "label": d.label, "description": described(&d.id, d.description),
-                "kind": "choice", "default": default,
-                "options": (options.iter())
-                    .filter(|o| offers(&d.id, &o.id))
-                    .map(|o| json!({ "id": o.id, "label": o.label, "forces": o.forces }))
-                    .collect::<Vec<_>>(),
-            }),
-            Kind::Inventory { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "inventory", "default": default,
-            }),
-        };
-        // The group of options whose combinations the world's tests run.
-        if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id.as_str())) {
-            row["joint"] = group.into();
-        }
-        row
-    });
-    let sets = SETS.iter().map(|set| {
-        let members = set.members();
-        let on = |d: &&SettingDef| matches!(d.kind, Kind::Toggle { default: true });
-        let mut row = json!({
-            "id": set.id, "label": set.label, "kind": "set",
-            "description": set.description,
-            "options": (members.iter())
-                .map(|d| json!({ "id": d.id, "label": d.label }))
-                .collect::<Vec<_>>(),
-            "default": members.iter().filter(on).map(|d| &d.id).collect::<Vec<_>>(),
-        });
-        if let Some(parent) = set.parent() {
-            row["parent"] = parent.into();
-        }
-        row
-    });
-    Value::Array(rows.chain(sets).collect())
-}
-
-/// Names for the export: places, items and locations, all ours.
-pub(super) struct Namer {
-    places: Vec<String>,
-    progressive: bool,
-    locations: BTreeMap<u64, String>,
-}
-
-impl Namer {
-    fn new(romfs: &Romfs, seeds: &[&Seed]) -> Result<Self> {
-        let seed = seeds[0];
-        let places = (seed.world.places.iter())
-            .map(|(node, era)| match vocab::place_word(node) {
-                Some(w) if w.ends_with("-child") || w.ends_with("-adult") => w.to_owned(),
-                Some(w) => format!("{w}-{era}"),
-                None => format!("place-{:08x}-{era}", crate::known::hash(node) >> 32),
-            })
-            .collect();
-        Ok(Self {
-            places,
-            progressive: seed.dealt.new_game.progressive,
-            locations: names::locations(romfs, &unique_free(seeds))?,
-        })
-    }
-
-    pub fn place(&self, i: usize) -> String {
-        self.places[i].clone()
-    }
-
-    /// Where a warp song leaves from: anywhere Link has been at that age.
-    fn hub(era: Era) -> String {
-        format!("anywhere-{era}")
-    }
-
-    pub fn item(&self, actor: &str) -> Result<&'static str> {
-        self.item_in(actor, None)
-    }
-
-    /// Whether the base has progressive items on.
-    pub fn progressive(&self) -> bool {
-        self.progressive
-    }
-
-    /// `actor`'s name in `form` (progressive items on or off), the base's
-    /// without one.
-    pub fn item_in(&self, actor: &str, form: Option<bool>) -> Result<&'static str> {
-        names::item(actor, form.unwrap_or(self.progressive))
-    }
-
-    pub fn location(&self, hash: u64) -> Result<&str> {
-        let name = self.locations.get(&hash).map(String::as_str);
-        name.with_context(|| format!("no name for check {hash}"))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::sync::OnceLock;
@@ -711,7 +627,8 @@ mod tests {
         }
         let mut want_pool: BTreeMap<String, u64> = BTreeMap::new();
         for a in &seed.dealt.pool {
-            let name = names::item(names::same(a), seed.dealt.new_game.progressive).unwrap();
+            let new_game = &seed.dealt.new_game;
+            let name = names::dealt(a, new_game.progressive, &new_game.key_modes()).unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
         }
         let held: Vec<&Value> = pool["rows"]
@@ -948,43 +865,60 @@ mod tests {
         }
     }
 
-    /// The world reads its joint groups from the options, not a list of
-    /// its own: each member says which group it is in.
-    #[test]
-    fn each_joint_option_names_its_group() {
-        let options = options();
-        for (n, group) in JOINT.iter().enumerate() {
-            let named = (options.as_array().unwrap().iter()).filter(|o| o["joint"] == n);
-            let mut named: Vec<&str> = named.map(|o| o["id"].as_str().unwrap()).collect();
-            let mut want = group.to_vec();
-            named.sort();
-            want.sort();
-            assert_eq!(named, want, "group {n}");
-        }
-        let members: usize = JOINT.iter().map(|g| g.len()).sum();
-        let tagged = options
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|o| o.get("joint").is_some());
-        assert_eq!(tagged.count(), members);
+    /// The first internal id in `text`: two capitalised parts joined by `_`.
+    fn internal_id(text: &str) -> Option<&str> {
+        text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .find(|w| {
+                w.split_once('_').is_some_and(|(a, b)| {
+                    a.starts_with(|c: char| c.is_ascii_uppercase())
+                        && b.starts_with(|c: char| c.is_ascii_uppercase())
+                })
+            })
     }
 
+    /// A fresh export, which takes minutes, so a PR checks only the
+    /// committed one below: the whole suite runs this after a merge.
     #[test]
     fn the_export_spells_no_internal_id() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         for (name, text) in exported(&romfs) {
-            let id = text
-                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                .find(|w| {
-                    w.split_once('_').is_some_and(|(a, b)| {
-                        a.starts_with(|c: char| c.is_ascii_uppercase())
-                            && b.starts_with(|c: char| c.is_ascii_uppercase())
-                    })
-                });
-            assert_eq!(id, None, "{name}");
+            assert_eq!(internal_id(text), None, "{name}");
+        }
+    }
+
+    /// The committed export, what the repo publishes. No dump needed.
+    #[test]
+    fn the_committed_export_spells_no_internal_id() {
+        let dir = super::super::data_dir();
+        let mut read = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "json") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                assert_eq!(internal_id(&text), None, "{}", path.display());
+                read += 1;
+            }
+        }
+        assert!(read > 0, "no export in {}", dir.display());
+    }
+
+    #[test]
+    fn an_internal_id_is_found_and_a_name_is_not() {
+        let id = format!("{}_{}", "Item", "Fake");
+        assert_eq!(
+            internal_id(&format!("{{\"a\": \"{id}\"}}")),
+            Some(id.as_str())
+        );
+        for fine in [
+            "Item_lower",
+            "lower_Upper",
+            "Deku Tree",
+            "dungeon_map",
+            "Item_",
+        ] {
+            assert_eq!(internal_id(fine), None, "{fine}");
         }
     }
 }

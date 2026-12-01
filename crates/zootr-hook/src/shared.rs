@@ -6,6 +6,8 @@ use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use crate::Mailbox;
+use crate::ground::Ground;
+use crate::rescue::Watch;
 use crate::ui::Store;
 
 /// An age swap in place under way (`Ask::AgeHere`), one step a frame:
@@ -56,6 +58,8 @@ pub struct List {
     credited: Credited,
     /// The name hash of the item an AP notice's popup shows, 0 for none.
     noticed: u32,
+    /// Where a no-swim void brings Link back on this map.
+    ground: Ground,
 }
 
 /// A key copy credited: its name's hash, and whether the pickup window
@@ -71,6 +75,11 @@ impl List {
     pub fn clear(&mut self) {
         self.count = 0;
         self.needs_refresh = false;
+        self.ground = Ground::default();
+    }
+
+    pub fn ground(&mut self) -> &mut Ground {
+        &mut self.ground
     }
 
     pub fn chests(&mut self) -> &mut [Chest] {
@@ -191,6 +200,14 @@ pub struct Shared {
     /// the creator reads it through. Set before each use: the hook holds
     /// no pointers, having no relocations.
     pub child_armor: [AtomicUsize; 3],
+    /// A pointer to the Power Bracelet's name, which a child's bracelet is
+    /// made under in the Goron Bracelet's place, set the same way.
+    pub bracelet: AtomicUsize,
+    /// 1 from the equip request's `IsGet` read answering true for the Power
+    /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
+    pub bracelet_forced: AtomicU32,
+    /// The black screen rescue's watch.
+    pub rescue: Watch,
 }
 
 // SAFETY: the mailbox's plain fields are only read after `asked` is.
@@ -326,6 +343,24 @@ mod tests {
             l.inventory_changed();
             l.clear();
             assert!(!l.idle());
+        });
+    }
+
+    #[test]
+    fn a_map_load_forgets_the_safe_ground() {
+        use crate::ground::{Frame, Restart};
+        let frame = |in_water| Frame {
+            in_water,
+            standing: true,
+            at: [0.0; 3],
+            restart: Restart::default(),
+        };
+        list().with(|l| {
+            l.ground().frame(frame(false));
+            l.ground().frame(frame(false));
+            assert!(l.ground().frame(frame(true)).is_some());
+            l.clear();
+            assert_eq!(l.ground().frame(frame(true)), None);
         });
     }
 

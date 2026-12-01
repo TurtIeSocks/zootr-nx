@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::cutscenes::{AREAS, Skips};
-use crate::entrances::Doors;
+use crate::entrances::Entrances;
 use crate::keys;
 use crate::presets::{self, PRESETS};
 use crate::starting;
@@ -21,9 +21,9 @@ mod new_game;
 mod schema;
 mod upgrade;
 pub use choices::{
-    AdultJabu, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ScrubPrice, ShopSlots, StartingAge,
-    Trials,
+    AdultJabu, Beans, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
+    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, MerchantPrice, ScrubPrice, ShopSlots,
+    SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
@@ -36,19 +36,46 @@ pub(crate) use upgrade::{OLD_PRESETS, OLD_TOGGLES, dropped, renamed, renamed_as,
 /// Setting values by id. A missing id takes its default.
 pub type Settings = BTreeMap<String, Value>;
 
-/// What a setting needs of another to do anything: toggle `id` on, or with
-/// `not`, choice `id` at any pick but that one.
+/// What a setting needs of another to do anything: toggle `id` on; with
+/// `not`, choice `id` at any pick but that one; with `holds`, the starting
+/// inventory `id` holding that word.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Requires {
     pub id: &'static str,
     pub not: Option<&'static str>,
+    pub holds: Option<&'static str>,
 }
 
 impl Requires {
+    /// Toggle `id` on.
+    pub const fn on(id: &'static str) -> Self {
+        Self {
+            id,
+            not: None,
+            holds: None,
+        }
+    }
+
+    /// Choice `id` at any pick but `pick`.
+    pub const fn not(id: &'static str, pick: &'static str) -> Self {
+        Self {
+            not: Some(pick),
+            ..Self::on(id)
+        }
+    }
+
+    /// The starting inventory holding `word`.
+    pub const fn holds(word: &'static str) -> Self {
+        Self {
+            holds: Some(word),
+            ..Self::on(starting::SETTING)
+        }
+    }
+
     /// The toggle that must be on, when it's a toggle's.
     pub fn toggle(self) -> Option<&'static str> {
-        self.not.is_none().then_some(self.id)
+        (self.not.is_none() && self.holds.is_none()).then_some(self.id)
     }
 }
 
@@ -62,9 +89,10 @@ pub struct SettingDef {
     pub kind: Kind,
     /// When the parent is on, this one is too, whatever its own value.
     pub parent: Option<&'static str>,
-    /// What another setting must be for this one to do anything. While
-    /// it isn't, the app greys this one out.
-    pub requires: Option<Requires>,
+    /// What other settings must be for this one to do anything, any one
+    /// of them met, or nothing when empty. While none is, the app greys
+    /// this one out.
+    pub requires: Vec<Requires>,
     /// The section of its panel it sits in.
     pub section: &'static str,
     /// The line under that section's title: see [`Place::about`].
@@ -77,6 +105,16 @@ pub struct SettingDef {
     pub gives: Vec<(String, Vec<&'static str>)>,
     /// Whether the Archipelago world offers it: the app marks the rest.
     pub archipelago: Archipelago,
+    /// Unfinished: the app shows it only with developer tools on, marked
+    /// Experimental. The command line takes it either way.
+    pub experimental: bool,
+}
+
+impl SettingDef {
+    /// A toggle whose being on meets what this one requires, if one does.
+    pub fn needed_toggle(&self) -> Option<&'static str> {
+        self.requires.iter().find_map(|r| r.toggle())
+    }
 }
 
 /// Whether the Archipelago world offers a setting, or one of a choice's
@@ -270,10 +308,14 @@ pub(crate) const CHEST_SIZE: &str = "chest-size";
 pub(crate) const CHEST_LOOKS: &str = "chest-looks";
 pub(crate) const LOGIC: &str = "logic";
 pub(crate) const CHESTS: &str = "chests";
+pub(crate) const BOSS_RUSH_CHESTS: &str = "boss-rush-chests";
 pub(crate) const PROGRESSIVE: &str = "progressive-items";
 pub(crate) const BOMBCHUS: &str = "bombchus";
 pub(crate) const SHUFFLE_NUT_BAG: &str = "shuffle-nut-bag";
 pub(crate) const SHUFFLE_STICK_BAG: &str = "shuffle-stick-bag";
+pub(crate) const SHUFFLE_KOKIRI_WALLET: &str = "shuffle-kokiri-wallet";
+pub(crate) const SHUFFLE_LIFT: &str = "shuffle-lift";
+pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
 pub(crate) const SHUFFLE_MASKS: &str = "shuffle-masks";
 const BUNNY_HOOD: &str = "bunny-hood";
 const DAY_SKULLTULAS: &str = "day-skulltulas";
@@ -282,6 +324,7 @@ pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const QUIET_ENEMIES: &str = "quiet-enemies";
+pub(crate) const FAST_FISHING: &str = "fast-fishing";
 pub(crate) const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
@@ -316,12 +359,29 @@ pub(crate) const ROCKS: &str = "rocks";
 pub(crate) const GRASS: &str = "grass";
 pub(crate) const HIVES: &str = "hives";
 pub(crate) const COWS: &str = "cows";
+pub(crate) const FISHSANITY: &str = "fishsanity";
 pub(crate) const KEYS: &str = "keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
+pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
 pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
+pub(crate) const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
+pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
+pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
+/// Dungeon Entrances' pick that shuffles nothing.
+const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub(crate) const MERCHANTS: &str = "merchants";
+pub(crate) const BEANS: &str = "beans";
+/// The rule word for [`BEANS`] Shuffled ([`value_word`]), which deals the
+/// bean seller's check.
+pub(crate) const BEANS_SHUFFLED: &str = "beans=shuffled";
+/// Beans Vanilla's pick, which greys out what needs a shuffled bean.
+const BEANS_VANILLA_PICK: &str = "vanilla";
+pub(crate) const PLANT_BEANS: &str = "plant-beans";
+/// The starting inventory's word for Magic Beans.
+pub(crate) const MAGIC_BEANS: &str = "magic-beans";
+pub(crate) const MERCHANT_PRICE: &str = "merchant-price";
 pub(crate) const TRADE_CHAIN: &str = "trade-chain";
 pub(crate) const RUNNING_RACE: &str = "running-race";
 pub(crate) const MASTER_SWORD: &str = "master-sword-shuffle";
@@ -370,30 +430,39 @@ fn toggle(
         description,
         kind: Kind::Toggle { default: false },
         parent: None,
-        requires: None,
+        requires: Vec::new(),
         section: place.section,
         section_about: place.about,
         list: place.list,
         gives: Vec::new(),
         archipelago: Archipelago::Offered,
+        experimental: false,
+    }
+}
+
+/// `def`, shown only with developer tools on: see
+/// [`SettingDef::experimental`].
+fn experimental(def: SettingDef) -> SettingDef {
+    SettingDef {
+        experimental: true,
+        ..def
     }
 }
 
 /// `def`, doing nothing unless toggle `id` is on.
 fn requires(id: &'static str, def: SettingDef) -> SettingDef {
-    SettingDef {
-        requires: Some(Requires { id, not: None }),
-        ..def
-    }
+    any_of(&[Requires::on(id)], def)
 }
 
 /// `def`, doing nothing while choice `id` is at `pick`.
 fn unless(id: &'static str, pick: &'static str, def: SettingDef) -> SettingDef {
+    any_of(&[Requires::not(id, pick)], def)
+}
+
+/// `def`, doing nothing unless one of `needs` is met.
+fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
     SettingDef {
-        requires: Some(Requires {
-            id,
-            not: Some(pick),
-        }),
+        requires: needs.to_vec(),
         ..def
     }
 }
@@ -440,7 +509,7 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 13] = [
+const ORDER: [&str; 14] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -454,6 +523,7 @@ const ORDER: [&str; 13] = [
     BOSS_HEARTS,
     KEYS,
     FORTRESS_KEYS,
+    SILVER_RUPEES,
 ];
 
 #[cfg(test)]
@@ -525,7 +595,15 @@ mod tests {
         assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
-        assert_eq!(rows(place::ENTRANCES), [DUNGEON_ENTRANCES]);
+        assert_eq!(
+            rows(place::ENTRANCES),
+            [
+                DUNGEON_ENTRANCES,
+                OVERWORLD_ENTRANCES,
+                MIXED_ENTRANCES,
+                DECOUPLED_ENTRANCES
+            ]
+        );
         assert_eq!(place::ENTRANCES.group, group::LOGIC);
         assert_eq!(place::DUNGEONS.group, group::SHUFFLES);
         assert!(!GROUPS.contains(&"Dungeons"));
@@ -552,25 +630,58 @@ mod tests {
         let schema = schema();
         let def = |id: &str| schema.iter().find(|d| d.id == id).unwrap();
         let needs: Vec<_> = (schema.iter())
-            .filter_map(|d| d.requires.map(|r| (d.id.as_str(), r.id, r.not)))
+            .flat_map(|d| d.requires.iter().map(|r| (d.id.as_str(), *r)))
             .collect();
         let freed = choice_id(GerudoFortress::Freed);
+        let vanilla = choice_id(Beans::Vanilla);
+        let off = choice_id(DungeonEntrances::Off);
+        let shuffled = [
+            Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+            Requires::on(OVERWORLD_ENTRANCES),
+        ];
         assert_eq!(
             needs,
             [
-                (SCRUB_PRICE, SCRUBS, None),
-                (HUNDRED_TOKENS, NPC_GIFTS, None),
-                (SHOP_SLOTS, SHOPS, None),
-                (FORTRESS_KEYS, GERUDO_FORTRESS, Some(freed.as_str())),
+                (MIXED_ENTRANCES, shuffled[0]),
+                (MIXED_ENTRANCES, shuffled[1]),
+                (DECOUPLED_ENTRANCES, shuffled[0]),
+                (DECOUPLED_ENTRANCES, shuffled[1]),
+                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
+                (SCRUB_PRICE, Requires::on(SCRUBS)),
+                (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
+                (SHOP_SLOTS, Requires::on(SHOPS)),
+                (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
+                (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
+                (MERCHANT_PRICE, Requires::on(MERCHANTS)),
+                (MERCHANT_PRICE, Requires::not(BEANS, BEANS_VANILLA_PICK)),
+                (
+                    FORTRESS_KEYS,
+                    Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
+                ),
             ]
         );
-        for (_, id, not) in needs {
-            match (not, &def(id).kind) {
-                (None, Kind::Toggle { .. }) => {}
-                (Some(pick), Kind::Choice { options, .. }) => {
-                    assert!(options.iter().any(|o| o.id == pick), "{id} has no {pick}")
+        assert_eq!(
+            (freed.as_str(), vanilla.as_str(), off.as_str()),
+            (
+                FORTRESS_FREED_PICK,
+                BEANS_VANILLA_PICK,
+                DUNGEON_ENTRANCES_OFF_PICK
+            )
+        );
+        for (_, r) in needs {
+            match (r.not, r.holds, &def(r.id).kind) {
+                (None, None, Kind::Toggle { .. }) => {}
+                (Some(pick), None, Kind::Choice { options, .. }) => {
+                    assert!(
+                        options.iter().any(|o| o.id == pick),
+                        "{} has no {pick}",
+                        r.id
+                    )
                 }
-                _ => panic!("{id} doesn't fit what needs it"),
+                (None, Some(word), Kind::Inventory { .. }) => {
+                    assert!(starting::parse(word).is_ok(), "{word}")
+                }
+                _ => panic!("{} doesn't fit what needs it", r.id),
             }
         }
     }
@@ -580,6 +691,19 @@ mod tests {
         let on = toggles_on(&Settings::new());
         assert!(!on.contains(RUNNING_RACE));
         assert!(!on.contains(HUNDRED_TOKENS));
+    }
+
+    #[test]
+    fn the_gifts_read_merchant_price_from_a_new_games_words() {
+        let price = |v: &str| {
+            let mut settings = Settings::new();
+            settings.insert(MERCHANT_PRICE.into(), v.into());
+            settings.insert(MERCHANTS.into(), true.into());
+            MerchantPrice::of(&toggles_on(&settings)).rupees()
+        };
+        assert_eq!(price("vanilla"), None);
+        assert_eq!(price("40"), Some(40));
+        assert_eq!(price("90"), Some(90));
     }
 
     #[test]

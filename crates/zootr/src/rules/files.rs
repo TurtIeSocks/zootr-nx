@@ -35,9 +35,43 @@ pub(super) const FILES: &[(&str, &str)] = &[
         "lost-woods.toml",
         include_str!("../../logic/lost-woods.toml"),
     ),
+    (
+        "gerudo-valley.toml",
+        include_str!("../../logic/gerudo-valley.toml"),
+    ),
+    (
+        "death-mountain-crater.toml",
+        include_str!("../../logic/death-mountain-crater.toml"),
+    ),
+    (
+        "haunted-wasteland.toml",
+        include_str!("../../logic/haunted-wasteland.toml"),
+    ),
+    (
+        "death-mountain-trail.toml",
+        include_str!("../../logic/death-mountain-trail.toml"),
+    ),
+    (
+        "zora-domain.toml",
+        include_str!("../../logic/zora-domain.toml"),
+    ),
+    (
+        "zora-river.toml",
+        include_str!("../../logic/zora-river.toml"),
+    ),
+    (
+        "gerudo-fortress.toml",
+        include_str!("../../logic/gerudo-fortress.toml"),
+    ),
+    (
+        "desert-colossus.toml",
+        include_str!("../../logic/desert-colossus.toml"),
+    ),
     ("vanilla.toml", include_str!("../../logic/vanilla.toml")),
+    ("shops.toml", include_str!("../../logic/shops.toml")),
     ("bosses.toml", include_str!("../../logic/bosses.toml")),
     ("cows.toml", include_str!("../../logic/cows.toml")),
+    ("fish.toml", include_str!("../../logic/fish.toml")),
     ("beans.toml", include_str!("../../logic/beans.toml")),
     (
         "goron-city.toml",
@@ -98,6 +132,19 @@ struct RuleFile {
     alternative: Vec<PlaceRule>,
     #[serde(default)]
     inside: Vec<PlaceRule>,
+    #[serde(default)]
+    keeper: Vec<KeeperRule>,
+    #[serde(default)]
+    region: Vec<RegionRule>,
+}
+
+/// What a shopkeeper there only by a flag needs: logic can't read the
+/// game's flag, so his shelf's checks ask this instead.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeeperRule {
+    flag: String,
+    needs: String,
 }
 
 #[derive(Deserialize)]
@@ -113,6 +160,8 @@ struct CheckRule {
     /// placement isn't where Link gets it.
     place: Option<String>,
     era: Option<Era>,
+    /// The region of its map it stands in, past the map's own.
+    region: Option<String>,
     /// The setting that deals the check, so it may not be dealt.
     setting: Option<String>,
     /// Why a quest step gate the rule names no word for is always met
@@ -151,6 +200,38 @@ pub struct PlaceRule {
     pub expr: Expr,
 }
 
+/// A part of an overworld map an obstacle cuts off from another of its
+/// arrival points (total entrance shuffle spec, "Overworld regions"). The
+/// rest of the map is its own region, named after the map: a `[[region]]`
+/// with the map's name gives it links, and it lands every arrival no other
+/// region claims.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionRule {
+    pub name: String,
+    /// The map's place word without its era, like `gerudo-valley`: the
+    /// region is in each era's copy of it.
+    pub map: String,
+    /// The start positions that land here, spelled in kebab case like
+    /// `gerudo-valley-from-gerudo-fortress`. An exit placed beside one
+    /// leaves from here too: the data names each arrival after the exit
+    /// beside it.
+    #[serde(default)]
+    pub arrivals: Vec<String>,
+    #[serde(default)]
+    pub link: Vec<RegionLink>,
+}
+
+/// A way from a region to another of its map's, or to the map's own.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionLink {
+    pub to: String,
+    pub needs: String,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+}
+
 /// Where Link gets an item that isn't shuffled yet.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -158,6 +239,8 @@ pub struct SourceRule {
     pub name: String,
     pub place: String,
     pub era: Era,
+    /// The region of its map it stands in, past the map's own.
+    pub region: Option<String>,
     pub item: String,
     needs: String,
     #[serde(skip, default = "always")]
@@ -195,7 +278,7 @@ impl Book {
         Self::from_parts(&pairs(&rules), &pairs(&rooms))
     }
 
-    pub(super) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
+    pub(crate) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
         Self::from_parts(files, &[])
     }
 
@@ -209,6 +292,8 @@ impl Book {
             alternatives: Vec::new(),
             insides: Vec::new(),
             sources: Vec::new(),
+            regions: Vec::new(),
+            keepers: BTreeMap::new(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
             kinds: Vec::new(),
@@ -226,35 +311,59 @@ impl Book {
     }
 
     /// Each live room's check in place of the hand rule for it, which is
-    /// kept for the audit.
+    /// kept for the audit. A check both of an area's age maps place takes
+    /// each map's rule in that map's era.
     fn take_room_checks(&mut self) {
-        let live = self.rooms.iter().filter(|r| r.live);
-        for check in live.flat_map(|r| &r.file.check) {
+        let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
+        for room in self.rooms.iter().filter(|r| r.live) {
+            // Each part of a map a check is taken from holds one rule.
+            for c in &room.file.check {
+                let these = copies.entry(c.hash).or_default();
+                if !these.iter().any(|(r, _)| std::ptr::eq(*r, room)) {
+                    these.push((room, c));
+                }
+            }
+        }
+        let mut entries = vec![];
+        for (hash, copies) in copies {
+            let needs = match &copies[..] {
+                [(_, c)] => c.expr.clone(),
+                many => Expr::Any(
+                    (many.iter())
+                        .map(|(r, c)| {
+                            let eras = crate::world::node_of(&r.node).1;
+                            let era = eras.iter().map(|e| Expr::Word(e.to_string()));
+                            Expr::All(vec![Expr::Any(era.collect()), c.expr.clone()])
+                        })
+                        .collect(),
+                ),
+            };
+            let check = copies[0].1;
             let entry = CheckEntry {
                 name: check.name.clone(),
-                needs: check.expr.clone(),
+                needs,
                 place: None,
+                region: None,
                 // A setting may leave it undealt, like a gold skulltula. Its
                 // hash is a placement's: the fresh derive test keeps it so.
                 optional: true,
                 room: true,
                 quest_gate_ok: check.quest_gate_ok.clone(),
             };
-            if let Some(hand) = self.checks.insert(check.hash, entry) {
-                self.hand.entry(check.hash).or_insert(hand);
+            entries.push((hash, entry));
+        }
+        for (hash, entry) in entries {
+            if let Some(hand) = self.checks.insert(hash, entry) {
+                self.hand.entry(hash).or_insert(hand);
             }
         }
     }
 
-    /// The book with the dungeon in `folder` live, as if it were in
-    /// [`rooms::LIVE`].
-    #[cfg(test)]
+    /// The book with the dungeon or area in `folder` live, as if it were
+    /// in [`rooms::LIVE`] or [`rooms::areas::LIVE`]: what `logic sample`
+    /// reads.
     pub(crate) fn with_live(mut self, folder: &str) -> Self {
-        for room in self
-            .rooms
-            .iter_mut()
-            .filter(|r| rooms::folder(&r.node) == folder)
-        {
+        for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;
         }
         self.take_room_checks();
@@ -287,6 +396,7 @@ impl Book {
                 name: rule.name,
                 needs,
                 place,
+                region: rule.region,
                 optional: rule.setting.is_some(),
                 room: false,
                 quest_gate_ok: rule.quest_gate_ok,
@@ -326,6 +436,22 @@ impl Book {
             source.expr = parse(&source.needs)?;
             vocab::words(&mut source.expr)?;
             self.sources.push(source);
+        }
+        for mut region in file.region {
+            for link in &mut region.link {
+                link.expr = parse(&link.needs)?;
+                vocab::words(&mut link.expr)?;
+            }
+            self.regions.push(region);
+        }
+        for keeper in file.keeper {
+            let hash = (keeper.flag.strip_prefix('#'))
+                .and_then(|h| u32::from_str_radix(h, 16).ok())
+                .with_context(|| format!("keeper flag {} isn't a #hash", keeper.flag))?;
+            let mut needs = parse(&keeper.needs)?;
+            vocab::words(&mut needs)?;
+            let twice = self.keepers.insert(hash, needs).is_some();
+            ensure!(!twice, "keeper flag {} has two rules", keeper.flag);
         }
         Ok(())
     }
@@ -369,6 +495,64 @@ impl Book {
         for source in &self.sources {
             self.need(&source.expr, &ctx)
                 .with_context(|| format!("source {}", source.name))?;
+        }
+        for (hash, expr) in &self.keepers {
+            self.need(expr, &ctx)
+                .with_context(|| format!("keeper flag #{hash:08x}"))?;
+        }
+        self.validate_regions(&ctx)
+    }
+
+    /// Each region once, in a map, linking only within it, and each
+    /// check's region one of its map's.
+    fn validate_regions(&self, ctx: &Ctx) -> Result<()> {
+        let mut names = BTreeSet::new();
+        for region in &self.regions {
+            ensure!(
+                region.name != region.map || region.arrivals.is_empty(),
+                "{}'s own region lists arrivals, but it takes every one no other region does",
+                region.map
+            );
+            ensure!(
+                names.insert(&region.name),
+                "two regions named {}",
+                region.name
+            );
+        }
+        let map_of = |name: &str| {
+            let region = self.regions.iter().find(|r| r.name == name);
+            region.map(|r| r.map.as_str())
+        };
+        for region in &self.regions {
+            for link in &region.link {
+                let to = map_of(&link.to).unwrap_or(&link.to);
+                ensure!(
+                    to == region.map && link.to != region.name,
+                    "region {} links to {}, not another region of {}",
+                    region.name,
+                    link.to,
+                    region.map
+                );
+                self.need(&link.expr, ctx)
+                    .with_context(|| format!("region {} to {}", region.name, link.to))?;
+            }
+        }
+        for (hash, entry) in &self.checks {
+            if let Some(region) = &entry.region {
+                ensure!(
+                    map_of(region).is_some(),
+                    "check {hash}'s region {region} has no [[region]]"
+                );
+            }
+        }
+        for source in &self.sources {
+            if let Some(region) = &source.region {
+                ensure!(
+                    map_of(region).is_some(),
+                    "source {}'s region {region} has no [[region]]",
+                    source.name
+                );
+            }
         }
         Ok(())
     }
@@ -453,6 +637,7 @@ mod tests {
         built.insert(crate::key_rooms::FILE.into());
         built.insert(crate::nav::limits::FILE.into());
         built.insert(crate::derive::rooms::NAMES_FILE.into());
+        built.insert(crate::silver::FILE.into());
         assert_eq!(on_disk, built);
     }
 }

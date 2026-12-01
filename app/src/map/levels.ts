@@ -1,0 +1,231 @@
+import type {
+  Area,
+  CheckStatus,
+  Link,
+  MapState,
+  Pin,
+  Row,
+  StonePin,
+} from "@/bindings";
+
+/** What the map shows: the world (no area), an area at one age, or a
+ * dungeon's floor. */
+export interface Level {
+  area: string | null;
+  /** 0 child, 1 adult. A dungeon's maps are the same for both. */
+  age: 0 | 1;
+  floor: string | null;
+}
+
+export const WORLD: Level = { area: null, age: 0, floor: null };
+
+/** The world map picture's size, which its spots are fractions of. */
+export const WORLD_SIZE = [4608, 3360] as const;
+
+/** A dungeon shows the same map for both ages, and has floors. */
+export const isDungeon = (a: Area) => a.pictures[0] === a.pictures[1];
+
+/** `[left, top, width, depth]`: a picture's ground, in m, or the world
+ * picture's pixels. */
+export type Box = [number, number, number, number];
+
+/** Whether ground point `(x, z)` lies in `frame`. */
+export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
+  x >= left && x <= left + w && z >= top && z <= top + d;
+
+export const xz = (p: { at: (number | null)[] }) =>
+  [p.at[0] ?? 0, p.at[2] ?? 0] as const;
+
+/** The area a level shows, if any. */
+export const areaOf = (state: MapState, level: Level) =>
+  state.areas.find((a) => a.name === level.area);
+
+/** What the level draws over: its area's frame, or the world picture. */
+export function frameOf(state: MapState, level: Level): Box | null {
+  if (level.area === null) return [0, 0, WORLD_SIZE[0], WORLD_SIZE[1]];
+  return (areaOf(state, level)?.frame as Box | null | undefined) ?? null;
+}
+
+/** The pictures a level draws, bottom to top. */
+export function picturesOf(state: MapState, level: Level): string[] {
+  const area = areaOf(state, level);
+  if (!area) return ["MapTexWorldAll_00"];
+  if (!isDungeon(area)) return [area.pictures[level.age]];
+  const floors = state.floors[area.pictures[0]] ?? [];
+  return floors.find((f) => f.label === level.floor)?.layers ?? [];
+}
+
+/** Whether `pin` shows on `area` at `age`: in its map, and in its frame or
+ * on one of its drawn floors. */
+function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
+  if (area.maps[age] !== pin.map) return false;
+  if (isDungeon(area))
+    return (state.floors[area.pictures[0]] ?? []).some(
+      (f) => f.label === pin.floor,
+    );
+  const frame = area.frame as Box | null;
+  return frame !== null && inside(frame, ...xz(pin));
+}
+
+/** Anything placed on a map: a check's pin or a stone's. */
+type Placed = Pick<Pin, "map" | "at" | "floor">;
+
+/** The stones `level` draws. */
+export function stonesOn(state: MapState, level: Level): StonePin[] {
+  const area = areaOf(state, level);
+  if (!area) return [];
+  return state.stones.filter(
+    (p) =>
+      shows(state, area, level.age, p) &&
+      (!isDungeon(area) || p.floor === level.floor),
+  );
+}
+
+/** The pins `level` draws. */
+export function pinsOn(state: MapState, level: Level): Pin[] {
+  const area = areaOf(state, level);
+  if (!area) return [];
+  return state.pins.filter(
+    (p) =>
+      shows(state, area, level.age, p) &&
+      (!isDungeon(area) || p.floor === level.floor),
+  );
+}
+
+/** The pins `area` shows at `age`, on any floor, each check once: a
+ * check placed in two of its maps has a pin in each. */
+export function pinsAt(state: MapState, area: Area, age: 0 | 1): Pin[] {
+  const seen = new Set<string>();
+  return state.pins.filter(
+    (p) =>
+      shows(state, area, age, p) && !seen.has(p.hash) && !!seen.add(p.hash),
+  );
+}
+
+/** The rows `level` counts at its age, as its badge on the world does:
+ * an area's on every floor, and on the world every badged area's but
+ * those `hidden` (not yet found or visited). */
+export function rowsOn(
+  state: MapState,
+  level: Level,
+  rows: Row[],
+  hidden: Set<string>,
+): Row[] {
+  const area = areaOf(state, level);
+  const areas = area ? [area] : state.areas.filter((a) => a.world);
+  const shown = new Set(
+    areas
+      .filter((a) => !hidden.has(a.name))
+      .flatMap((a) => pinsAt(state, a, level.age))
+      .map((p) => p.hash),
+  );
+  return rows.filter((r) => shown.has(r.spot.hash));
+}
+
+/** The rows no level shows a pin for: gifts given in a scene, and checks
+ * in maps with no picture. */
+export function offMap(state: MapState, rows: Row[]): Row[] {
+  const shown = new Set(
+    state.pins
+      .filter((p) =>
+        state.areas.some((a) =>
+          ([0, 1] as const).some((age) => shows(state, a, age, p)),
+        ),
+      )
+      .map((p) => p.hash),
+  );
+  return rows.filter((r) => !shown.has(r.spot.hash));
+}
+
+/** A dungeon's first floor at or above 1F, else its lowest. */
+export function firstFloor(state: MapState, area: Area): string | null {
+  const floors = state.floors[area.pictures[0]] ?? [];
+  return (
+    (floors.find((f) => !f.label.startsWith("B")) ?? floors[0])?.label ?? null
+  );
+}
+
+/** `level` at `age`, where its area has a map for that age. */
+export function atAge(state: MapState, level: Level, age: 0 | 1): Level {
+  const area = areaOf(state, level);
+  return !area || isDungeon(area) || area.maps[age] !== null
+    ? { ...level, age }
+    : level;
+}
+
+/** The floor of dungeon `area` its way out to `from` stands on: where Link
+ * comes in from there. */
+function arrivalFloor(state: MapState, area: Area, from: Area): string | null {
+  const link = state.links.find(
+    (l) =>
+      l.map === area.maps[0] && l.floor !== null && from.maps.includes(l.to),
+  );
+  return link?.floor ?? null;
+}
+
+/** The level that opens `area`, keeping `age` where it has a map. Entered
+ * from another area, a dungeon opens on the floor Link comes in on. */
+export function levelFor(
+  state: MapState,
+  area: Area,
+  age: 0 | 1,
+  from?: Area,
+): Level {
+  if (isDungeon(area)) {
+    const floor =
+      (from && arrivalFloor(state, area, from)) ?? firstFloor(state, area);
+    return { area: area.name, age, floor };
+  }
+  const shown = area.maps[age] !== null ? age : age === 0 ? 1 : 0;
+  return { area: area.name, age: shown, floor: null };
+}
+
+/** A check's status as the map colours it: done once ticked. */
+export const statusOf = (r: Row): CheckStatus =>
+  r.checked ? "done" : r.status;
+
+/** How many of `rows` stand at each status. */
+export function tally(rows: Row[]): Partial<Record<CheckStatus, number>> {
+  const out: Partial<Record<CheckStatus, number>> = {};
+  for (const r of rows) {
+    const s = statusOf(r);
+    out[s] = (out[s] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** Whether `age` (0 child, 1 adult) can get `row`'s check: true unless
+ * only the other age can. */
+export const forAge = (age: 0 | 1) => (row: Row) =>
+  row.age === null || row.age === (age === 0 ? "Child" : "Adult");
+
+/** A way out of the level's area into another overworld area. */
+export interface Exit {
+  link: Link;
+  to: Area;
+}
+
+/** The ways out a level draws into an overworld area at its age: an
+ * overworld area's within its picture, a dungeon's on the floor shown. A
+ * way into a dungeon is its door's badge. */
+export function exitsOn(state: MapState, level: Level): Exit[] {
+  const area = areaOf(state, level);
+  const frame = area?.frame as Box | null | undefined;
+  if (!area || !frame) return [];
+  const dungeon = isDungeon(area);
+  const map = area.maps[level.age];
+  return state.links.flatMap((link) => {
+    const to = state.areas.find(
+      (a) =>
+        a !== area &&
+        !isDungeon(a) &&
+        a.maps[level.age] === link.to &&
+        (link.to_area === null || a.name === link.to_area),
+    );
+    const here = dungeon
+      ? link.floor === level.floor
+      : (link.area === null || link.area === area.name) &&
+        inside(frame, ...xz(link));
+    return link.map === map && to && here ? [{ link, to }] : [];
+  });
+}

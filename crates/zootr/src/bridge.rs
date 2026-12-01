@@ -4,15 +4,12 @@
 //! `docs/superpowers/specs/2026-11-21-basic-win-condition-design.md`.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::Patch;
-use ounce_formats::{Byml, EventKind, ModBuilder, Romfs, murmur3};
+use ounce_formats::{Byml, EventKind, Romfs, murmur3};
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, op};
-use crate::graphs::{logic, node};
-use crate::known::{Name, actor, field, flag, flow, item, map};
-use crate::settings::Trials;
+use crate::known::{Name, field, flag, flow, item};
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
 /// is exactly Step01, read as "after Ready and not after this". Nothing else
@@ -34,11 +31,18 @@ const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit
 
 /// Every barrier in Ganon's Castle down from the start: what the six
 /// barrier scenes leave set, played and removed each, none left and all
-/// clear. Nothing else: no Ganon step, no bridge.
+/// clear, and the tower barrier's scene played. That scene's flag is what
+/// the tower's lift waits on before it answers a call from the lobby, and
+/// what the four pots by the barrier wait on before they spawn (#582).
+/// Nothing else: no Ganon step, no bridge.
 pub fn trials_done() -> Vec<String> {
     let mut edits = vec![
         format!("{}=0", field::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT),
         format!("{}=true", field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR),
+        format!(
+            "{}=true",
+            flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090
+        ),
     ];
     for trial in TRIALS {
         let removed = format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}");
@@ -46,59 +50,6 @@ pub fn trials_done() -> Vec<String> {
         edits.push(format!("{removed}=true"));
     }
     edits
-}
-
-/// Trials Done clears the barrier without playing its scene. The pots use
-/// the same saved flag that removes the barrier.
-pub fn write_trial_pots(builder: &mut ModBuilder, trials: Trials) -> Result<()> {
-    if trials == Trials::Done {
-        let module = logic(map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF);
-        builder.write(&module, &pots_after_barriers(builder.read(&module)?)?)?;
-    }
-    Ok(())
-}
-
-fn pots_after_barriers(data: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(data)?;
-    let query = (
-        field::HOLD_GAME_DATA_GET_BOOL_SIMPLE,
-        field::GAME_DATA_NAME_BOOL,
-    );
-    let scene = node(
-        patch.graph(),
-        query,
-        flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090,
-    )?;
-    let clear = node(
-        patch.graph(),
-        query,
-        field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR,
-    )?;
-    let create = field::LOGIC_CREATE.get();
-    let pots: Vec<_> = patch
-        .graph()
-        .nodes
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| {
-            n.name == field::ACTOR_LOGIC_SIMPLE_ACTOR
-                && n.str(field::INSTANCE_NAME)
-                    .is_some_and(|name| name.starts_with(actor::OBJ_POT_A_06.get()))
-                && n.input(create).is_some_and(|input| {
-                    matches!(input.sources.as_slice(), [s] if s.node == scene && s.output == "Bool")
-                })
-        })
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(
-        pots.len() == 4,
-        "expected four barrier pots, found {}",
-        pots.len()
-    );
-    for pot in pots {
-        patch.relink(pot, create, 0, clear, "Bool")?;
-    }
-    Ok(patch.into_bytes())
 }
 
 pub const MEDALLIONS: [&Name; 6] = [
@@ -204,38 +155,24 @@ mod tests {
         crate::presets::apply(&gd, &mut doc.root, &trials_done()).unwrap();
     }
 
+    /// The tower's lift (its lobby call) and the four barrier pots wait on
+    /// the tower barrier's scene, which Trials Done marks played (#582).
     #[test]
-    fn the_four_barrier_pots_spawn_when_the_trials_are_clear() {
+    fn the_tower_lift_and_barrier_pots_wait_on_the_scene_done_marks() {
         let Some(romfs) = dev_dump() else { return };
-        let module = logic(map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF);
-        let vanilla = romfs.read(&module).unwrap();
-        let mut expected = Graph::parse(&vanilla).unwrap();
-        let flag_of = |name: &Name| {
-            expected
+        let tower = flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090;
+        assert!(trials_done().contains(&format!("{tower}=true")));
+        for module in [
+            crate::known::map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF,
+            crate::known::map::INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_E183,
+        ] {
+            let graph = Graph::parse(&romfs.read(&crate::graphs::logic(module)).unwrap()).unwrap();
+            let reads = graph
                 .nodes
                 .iter()
-                .position(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(name.get()))
-                .unwrap()
-        };
-        let scene = flag_of(flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090);
-        let clear = flag_of(field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR);
-        let mut linked = 0;
-        for node in &mut expected.nodes {
-            let pot = node
-                .str(field::INSTANCE_NAME)
-                .is_some_and(|name| name.starts_with(actor::OBJ_POT_A_06.get()));
-            for input in &mut node.inputs {
-                for source in input.sources.iter_mut().filter(|s| s.node == scene) {
-                    assert_eq!(input.name, field::LOGIC_CREATE.get());
-                    assert!(pot);
-                    source.node = clear;
-                    linked += 1;
-                }
-            }
+                .any(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(tower.get()));
+            assert!(reads, "{module} no longer reads {tower}");
         }
-        assert_eq!(linked, 4);
-        let actual = pots_after_barriers(vanilla).unwrap();
-        assert_eq!(Graph::parse(&actual).unwrap(), expected);
     }
 
     #[test]

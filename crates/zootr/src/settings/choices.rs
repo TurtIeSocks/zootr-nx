@@ -148,6 +148,35 @@ impl FortressKeys {
     }
 }
 
+/// Where the silver rupees are: in their rooms, each one in the pool, or
+/// each puzzle's five as one pouch in the pool.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum SilverRupees {
+    /// In their rooms, counted as the game counts them
+    #[default]
+    Vanilla,
+    /// Each one an item in the pool, its spot a check
+    Shuffled,
+    /// Each puzzle's five as one pouch in the pool, every spot a check
+    Pouches,
+}
+
+impl SilverRupees {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Vanilla => "Vanilla",
+            Self::Shuffled => "Shuffled",
+            Self::Pouches => "Pouches",
+        }
+    }
+
+    /// Whether the rupees' spots are checks and their counters count what
+    /// Link holds.
+    pub fn moved(self) -> bool {
+        self != Self::Vanilla
+    }
+}
+
 /// How many slots of each shop sell a check, with shopsanity on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum ShopSlots {
@@ -200,17 +229,81 @@ impl ScrubPrice {
     /// Every price fits the child's wallet, so logic never needs a bigger
     /// one for a scrub.
     pub fn rupees(self) -> i32 {
-        [10, 20, 40, 60, 90][self as usize]
+        PRICES[self as usize]
     }
 
     pub(super) fn label(self) -> &'static str {
-        [
-            "10 rupees",
-            "20 rupees",
-            "40 rupees",
-            "60 rupees",
-            "90 rupees",
-        ][self as usize]
+        PRICE_LABELS[self as usize]
+    }
+}
+
+/// The prices a scrub or merchant check can ask, each fitting the Kokiri
+/// Wallet, and how the app says them.
+const PRICES: [i32; 5] = [10, 20, 40, 60, 90];
+const PRICE_LABELS: [&str; 5] = [
+    "10 rupees",
+    "20 rupees",
+    "40 rupees",
+    "60 rupees",
+    "90 rupees",
+];
+
+/// Whether the bean seller's first sale is a check.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum Beans {
+    /// He sells beans one at a time, as in the game.
+    #[default]
+    Vanilla,
+    /// His first sale is a check, and a pack of ten beans is in the pool.
+    Shuffled,
+}
+
+impl Beans {
+    pub(super) fn label(self) -> &'static str {
+        ["Vanilla", "Shuffled"][self as usize]
+    }
+}
+
+/// What every merchant asks for his check: his own price, or one of the
+/// scrubs' ([`PRICES`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum MerchantPrice {
+    #[default]
+    Vanilla,
+    #[value(name = "10")]
+    Ten,
+    #[value(name = "20")]
+    Twenty,
+    #[value(name = "40")]
+    Forty,
+    #[value(name = "60")]
+    Sixty,
+    #[value(name = "90")]
+    Ninety,
+}
+
+impl MerchantPrice {
+    /// The rupees every merchant check asks, or none for each merchant's
+    /// own. Every price, his own too, fits the Kokiri Wallet, so it changes
+    /// no logic.
+    pub fn rupees(self) -> Option<i32> {
+        (self as usize).checked_sub(1).map(|i| PRICES[i])
+    }
+
+    pub(super) fn label(self) -> &'static str {
+        match (self as usize).checked_sub(1) {
+            Some(i) => PRICE_LABELS[i],
+            None => "Vanilla",
+        }
+    }
+
+    /// The pick among a new game's words (`id=value`, as `toggles_on` lists
+    /// them), Vanilla when none names one.
+    pub fn of(on: &std::collections::BTreeSet<String>) -> Self {
+        let prefix = format!("{}=", super::MERCHANT_PRICE);
+        (on.iter())
+            .find_map(|w| Self::from_str(w.strip_prefix(&prefix)?, false).ok())
+            .unwrap_or_default()
     }
 }
 

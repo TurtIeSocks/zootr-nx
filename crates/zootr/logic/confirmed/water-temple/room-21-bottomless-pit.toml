@@ -1,0 +1,52 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 21
+name = "Bottomless Pit"
+
+[[check]]
+hash = 15506432733081566465
+name = ""
+needs = "hookshot and song-of-time and iron-boots"
+why = "the river past Dark Link: its gate opens on the Song of Time, and the token lies under water"
+evidence = [
+    "Archipelago: River on can_play(Song_of_Time) past the Dark Link region (Hookshot); GS River on Iron Boots",
+]
+
+[[check]]
+hash = 7934783801419233385
+name = "Water Temple 2F River Pot 1"
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+[[check]]
+hash = 7109345210051555604
+name = "Water Temple 2F River Pot 2"
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+[[check]]
+hash = 16885214594534747225
+name = "Water Temple 2F River Pot 3"
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+[[check]]
+hash = 6304980196399281219
+name = "Water Temple 2F River Pot 4"
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]

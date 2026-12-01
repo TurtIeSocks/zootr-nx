@@ -1,6 +1,7 @@
 import {
   Activity,
   Backpack,
+  Clock,
   FileText,
   FlaskConical,
   Gamepad2,
@@ -10,6 +11,7 @@ import {
   Lightbulb,
   ListChecks,
   type LucideIcon,
+  Map as MapIcon,
   MonitorPlay,
   Music,
   Package,
@@ -29,7 +31,15 @@ import {
 import type { PlayTab } from "@/stores/ui";
 
 /** The views that aren't settings. */
-export type Tab = "Play" | "Save" | "Checks" | "Items" | "Live" | "Spoiler";
+export type Tab =
+  | "Play"
+  | "Save"
+  | "Checks"
+  | "Map"
+  | "Items"
+  | "Timeline"
+  | "Live"
+  | "Spoiler";
 
 /** A tab's name where it isn't its id. */
 const TAB_LABELS: Partial<Record<Tab, string>> = {
@@ -60,7 +70,9 @@ export const PLAY_FOLDERS: Record<
 /** The installed seed's views, under Installed Seed. */
 export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Checks", ListChecks],
+  ["Map", MapIcon],
   ["Items", Backpack],
+  ["Timeline", Clock],
   ["Live", Activity],
   ["Spoiler", ScrollText],
 ];

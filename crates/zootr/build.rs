@@ -1,6 +1,6 @@
 //! Builds `zootr-hook` for the game's CPU and keeps only its code, which a
 //! seed's cheat file writes into `main`: the cave's, `hook.bin`, and the
-//! far code, `far.bin`. The code has to run where it lands, so the build
+//! far code's three rooms, `far.bin`, `far2.bin` and `far3.bin`. The code has to run where it lands, so the build
 //! fails on anything that would need relocating. It builds once for each
 //! build of the game, each against its own offsets, into a folder of its
 //! own.
@@ -19,9 +19,11 @@ const BUILDS: [(&str, Option<&str>, Build); 2] = [
     ("v65536", Some("v65536"), V65536),
 ];
 /// The PIE boilerplate the linker always emits, none of it used by the code.
-const ALLOWED: [&str; 7] = [
+const ALLOWED: [&str; 9] = [
     ".text",
     ".far",
+    ".far2",
+    ".far3",
     ".dynsym",
     ".gnu.hash",
     ".hash",
@@ -112,6 +114,14 @@ fn hook_for(name: &str, cfg: Option<&str>, build: &Build, src: &Path, script: &P
             "-Clink-arg=--defsym=__far={:#x}",
             build.regions.far
         ))
+        .arg(format!(
+            "-Clink-arg=--defsym=__far2={:#x}",
+            build.regions.far2
+        ))
+        .arg(format!(
+            "-Clink-arg=--defsym=__far3={:#x}",
+            build.regions.far3
+        ))
         .arg(format!("-Clink-arg=-T{}", script.display()))
         .arg("-o")
         .arg(&elf)
@@ -123,14 +133,16 @@ fn hook_for(name: &str, cfg: Option<&str>, build: &Build, src: &Path, script: &P
         "the hook didn't build. Is the {TARGET} target installed?"
     );
     let data = std::fs::read(&elf).unwrap();
-    let (code, far) = code(&data, name, build);
+    let (code, far, far2, far3) = code(&data, name, build);
     std::fs::write(out.join("hook.bin"), code).unwrap();
     std::fs::write(out.join("far.bin"), far).unwrap();
+    std::fs::write(out.join("far2.bin"), far2).unwrap();
+    std::fs::write(out.join("far3.bin"), far3).unwrap();
 }
 
-/// `.text` and `.far`, after checking the hook needs nothing outside them
-/// and is linked at `build`'s cave and far code.
-fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8]) {
+/// `.text`, `.far`, `.far2` and `.far3`, after checking the hook needs
+/// nothing outside them and is linked at `build`'s cave and far rooms.
+fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8], &'a [u8], &'a [u8]) {
     let u16_at = |at: usize| u16::from_le_bytes(d[at..at + 2].try_into().unwrap()) as usize;
     let u32_at = |at: usize| u32::from_le_bytes(d[at..at + 4].try_into().unwrap());
     let u64_at = |at: usize| u64::from_le_bytes(d[at..at + 8].try_into().unwrap());
@@ -142,7 +154,7 @@ fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8]) {
         let end = at + d[at..].iter().position(|&b| b == 0).unwrap();
         std::str::from_utf8(&d[at..end]).unwrap()
     };
-    let (mut text, mut far, mut symtab) = (None, None, None);
+    let (mut text, mut far, mut far2, mut far3, mut symtab) = (None, None, None, None, None);
     for h in (0..count).map(header) {
         let (kind, flags) = (u32_at(h + 4), u64_at(h + 8));
         let (n, addr, off, len) = (
@@ -162,6 +174,8 @@ fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8]) {
         match n {
             ".text" => text = Some((addr, off as usize, len as usize)),
             ".far" => far = Some((addr, off as usize, len as usize)),
+            ".far2" => far2 = Some((addr, off as usize, len as usize)),
+            ".far3" => far3 = Some((addr, off as usize, len as usize)),
             ".symtab" => symtab = Some((h, off as usize, len as usize)),
             _ => {}
         }
@@ -172,14 +186,15 @@ fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8]) {
         u64::from(build.regions.cave),
         "the hook isn't linked at the cave"
     );
-    let far = far.map_or(&[][..], |(at, off, len)| {
-        assert_eq!(
-            at,
-            u64::from(build.regions.far),
-            "the far code isn't linked at FAR"
-        );
-        &d[off..off + len]
-    });
+    let room = |section: Option<(u64, usize, usize)>, at: u32, what: &str| {
+        section.map_or(&[][..], |(linked, off, len)| {
+            assert_eq!(linked, u64::from(at), "{what} isn't linked at its room");
+            &d[off..off + len]
+        })
+    };
+    let far = room(far, build.regions.far, ".far");
+    let far2 = room(far2, build.regions.far2, ".far2");
+    let far3 = room(far3, build.regions.far3, ".far3");
     let (h, sym_off, sym_len) = symtab.expect("the hook has no symbols");
     let strings = u64_at(header(u32_at(h + 0x28) as usize) + 0x18) as usize;
     let symbol = |name: &str| {
@@ -211,7 +226,7 @@ fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> (&'a [u8], &'a [u8]) {
         end - entry == ENTRIES * 4 && branches as u64 >= ENTRIES,
         "the hook doesn't start with {ENTRIES} entry branches"
     );
-    (text, far)
+    (text, far, far2, far3)
 }
 
 /// Lists every room file under `logic/baseline` and `logic/confirmed` with

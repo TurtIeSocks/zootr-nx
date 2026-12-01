@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { InlineError } from "@/components/callout";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,16 @@ export interface LoadGateProps {
   className?: string;
   /** What shows once loaded. */
   children: ReactNode;
+}
+
+/** A muted spinner standing on its own while something loads. */
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <Loader2
+      aria-hidden
+      className={cn("size-4 animate-spin text-ink-muted", className)}
+    />
+  );
 }
 
 /** The line shown while a first load is in flight. */

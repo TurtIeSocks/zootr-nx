@@ -1,16 +1,8 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Label } from "@/bindings";
-import { SaveFooter } from "@/components/save-footer";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useKept } from "@/play/use-kept";
 import { label } from "@/stores/seeds";
@@ -62,17 +54,16 @@ export function NameDialog({
   onSave,
 }: NameDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{heading}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <RequestProvider key={formKey}>
-          <NameForm label={label} onSave={onSave} onSaved={onClose} />
-        </RequestProvider>
-      </DialogContent>
-    </Dialog>
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title={heading}
+      description={description}
+    >
+      <RequestProvider key={formKey}>
+        <NameForm label={label} onSave={onSave} onSaved={onClose} />
+      </RequestProvider>
+    </BasicDialog>
   );
 }
 
@@ -87,18 +78,13 @@ interface NameFormProps {
 function NameForm({ label, onSave, onSaved }: NameFormProps) {
   const [name, setName] = useState(label?.name ?? "");
   const [note, setNote] = useState(label?.note ?? "");
-  const save = useRequest();
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.run(async () => {
-      await onSave({ name: name.trim(), note: note.trim() });
-      onSaved();
-    });
-  };
-
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <RequestForm
+      onSubmit={async () => {
+        await onSave({ name: name.trim(), note: note.trim() });
+        onSaved();
+      }}
+    >
       <Input
         clearable={false}
         autoFocus
@@ -113,7 +99,6 @@ function NameForm({ label, onSave, onSaved }: NameFormProps) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      <SaveFooter />
-    </form>
+    </RequestForm>
   );
 }

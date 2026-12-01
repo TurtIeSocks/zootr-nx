@@ -85,3 +85,33 @@
 17841467755509540953 = "Ganons Castle Tower Pot 10"
 16388263394523613039 = "Ganons Castle Tower Pot 11"
 5141569671064688651 = "Ganons Castle Tower Pot 12"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Forest Trial Fan Room: silver rupee spots, by their copy's hash.
+16532726164613047509 = "Ganons Castle Forest Trial Fan Room Silver Rupee 1"
+5986563308578024673 = "Ganons Castle Forest Trial Fan Room Silver Rupee 2"
+9807539954873926575 = "Ganons Castle Forest Trial Fan Room Silver Rupee 3"
+3807209565362426456 = "Ganons Castle Forest Trial Fan Room Silver Rupee 4"
+6463326613794191087 = "Ganons Castle Forest Trial Fan Room Silver Rupee 5"
+
+# Fire Trial Room: silver rupee spots, by their copy's hash.
+15615101117474004349 = "Ganons Castle Fire Trial Room Silver Rupee 1"
+13040875250628133077 = "Ganons Castle Fire Trial Room Silver Rupee 2"
+4772712987702716375 = "Ganons Castle Fire Trial Room Silver Rupee 3"
+15908819822365013847 = "Ganons Castle Fire Trial Room Silver Rupee 4"
+8884226425564207114 = "Ganons Castle Fire Trial Room Silver Rupee 5"
+
+# Light Trial Boulder Room: silver rupee spots, by their copy's hash.
+13980759257892541828 = "Ganons Castle Light Trial Boulder Room Silver Rupee 1"
+4648604557269835068 = "Ganons Castle Light Trial Boulder Room Silver Rupee 2"
+3683706715381056664 = "Ganons Castle Light Trial Boulder Room Silver Rupee 3"
+16344093800181846952 = "Ganons Castle Light Trial Boulder Room Silver Rupee 4"
+11064574886830888130 = "Ganons Castle Light Trial Boulder Room Silver Rupee 5"
+
+# Spirit Trial Armos Room: silver rupee spots, by their copy's hash.
+1111887092728723167 = "Ganons Castle Spirit Trial Armos Room Silver Rupee 1"
+2289532941831870030 = "Ganons Castle Spirit Trial Armos Room Silver Rupee 2"
+11205014499152212935 = "Ganons Castle Spirit Trial Armos Room Silver Rupee 3"
+9510815178971007288 = "Ganons Castle Spirit Trial Armos Room Silver Rupee 4"
+3413662398468222766 = "Ganons Castle Spirit Trial Armos Room Silver Rupee 5"

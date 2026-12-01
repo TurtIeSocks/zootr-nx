@@ -22,6 +22,7 @@ mod bntx;
 pub mod bwav;
 mod byml_doc;
 mod crc32;
+mod dds;
 mod evfl;
 pub mod fska;
 pub mod layout;
@@ -46,9 +47,11 @@ mod xlink;
 mod zs;
 
 pub use bfres::{
-    Affine, Attribute, Lod, Shape, Skeleton, Vertex, attribute, attributes, bones, edit_vertices,
-    hide_shape, lods, model_vertices, pack, pointers, positions, replace_mesh, replace_mesh_like,
-    shape_names, shapes_of, skeleton, triangles, unpack, vertices,
+    Affine, AnimParam, Attribute, Lod, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
+    attribute, attributes, bone_visibility, bones, edit_vertices, hide_shape, invert, lods,
+    material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers, positions,
+    replace_mesh, replace_mesh_like, replace_mesh_skinned, shape_names, shapes_of, skeleton,
+    skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,
@@ -56,17 +59,18 @@ pub use bntx::{
 };
 pub use byml_doc::BymlDoc;
 pub use crc32::crc32;
+pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
 pub use fska::{Base, bases, names as animation_names};
 pub use material::{
-    ModelMaterial, material_param, materials, param, set_material_param, set_param,
+    BASE_COLOR, ModelMaterial, material_param, materials, param, set_material_param, set_param,
 };
 pub use msbt::{Msbt, Part, messages};
 pub use murmur3::murmur3;
-pub use navmesh::{Border, Edge, Face, Footing, NavMesh, closest};
+pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
 pub use pack::{ActorPack, pack_file, pack_path};
 pub use par::{par_batches, par_map, threads};
-pub use rename::rename;
+pub use rename::{rename, rename_keeping};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
 pub use romfs::{ModBuilder, Romfs, copy_mod, stamped, stamped_among};

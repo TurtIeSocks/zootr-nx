@@ -1,7 +1,9 @@
-import { Circle, CircleCheck, Ellipsis } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Ellipsis } from "lucide-react";
+import { useState } from "react";
 import type { Row } from "@/bindings";
+import { CheckDetail } from "@/checks/detail";
 import { EntranceRows } from "@/checks/entrance-rows";
+import { AreaPills, ElsewhereRows, StoneRows } from "@/checks/hint-rows";
 import {
   type Area,
   areas,
@@ -10,25 +12,21 @@ import {
   isDone,
   nameOf,
 } from "@/checks/rows";
+import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
+import { areaHints } from "@/checks/stones";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
+import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { RequestError } from "@/components/request-error";
-import { SaveFooter } from "@/components/save-footer";
 import { SearchInput } from "@/components/search-input";
-import { cellClass } from "@/components/styles";
+import { cellClass, tableClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +34,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -46,7 +46,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { rowId } from "@/shell/find/reveal";
-import { Page } from "@/shell/page-header";
+import { PanelPage } from "@/shell/page-header";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { label } from "@/stores/live";
@@ -80,18 +80,15 @@ function EditingText() {
 /** One line of text on a check. Saving it blank clears it. */
 function TextDialog({ edit, row }: TextDialogProps) {
   return (
-    <Dialog open onOpenChange={(open) => !open && closeCheckText()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {edit === "Name" ? "Rename" : "Note on"} {nameOf(row)}
-          </DialogTitle>
-        </DialogHeader>
-        <RequestProvider>
-          <TextForm edit={edit} row={row} />
-        </RequestProvider>
-      </DialogContent>
-    </Dialog>
+    <BasicDialog
+      open
+      onClose={closeCheckText}
+      title={`${edit === "Name" ? "Rename" : "Note on"} ${nameOf(row)}`}
+    >
+      <RequestProvider>
+        <TextForm edit={edit} row={row} />
+      </RequestProvider>
+    </BasicDialog>
   );
 }
 
@@ -112,18 +109,13 @@ function TextForm({ edit, row }: TextDialogProps) {
         ? row.mark.text
         : "",
   );
-  const save = useRequest();
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.run(async () => {
-      await saveText(edit, row, text.trim());
-      closeCheckText();
-    });
-  };
-
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <RequestForm
+      onSubmit={async () => {
+        await saveText(edit, row, text.trim());
+        closeCheckText();
+      }}
+    >
       <Input
         clearable={false}
         autoFocus
@@ -132,8 +124,7 @@ function TextForm({ edit, row }: TextDialogProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <SaveFooter />
-    </form>
+    </RequestForm>
   );
 }
 
@@ -142,8 +133,8 @@ interface RowProps {
   row: Row;
 }
 
-/** Skip, note, rename or clear a check's mark, through the row's request.
- * Note and Rename open the text dialog. */
+/** Skip, get by hand, note, rename or clear a check's mark, through the
+ * row's request. Note and Rename open the text dialog. */
 function MarkMenu({ row }: RowProps) {
   const marking = useRequest();
   const edit = (e: Edit) => openCheckText(row.spot.hash, e);
@@ -164,6 +155,9 @@ function MarkMenu({ row }: RowProps) {
         <DropdownMenuItem onSelect={() => setMark({ kind: "Skipped" })}>
           Skip
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setMark({ kind: "Got" })}>
+          Got it
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => edit("Note")}>Note…</DropdownMenuItem>
         {row.flag !== null && (
           <DropdownMenuItem onSelect={() => edit("Name")}>
@@ -177,6 +171,30 @@ function MarkMenu({ row }: RowProps) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** The row's status icon. While the game hasn't ticked the check, a
+ * button that marks it got by hand, or clears that, through the row's
+ * request. */
+function GotToggle({ row }: RowProps) {
+  const marking = useRequest();
+  if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
+  const got = row.mark?.kind === "Got";
+  return (
+    <Tip tip={got ? "Clear got by hand" : "Got it"}>
+      <button
+        type="button"
+        className="flex cursor-pointer rounded-full"
+        aria-label={`Got ${nameOf(row)}`}
+        aria-pressed={got}
+        onClick={() =>
+          marking.run(() => mark(row.spot.hash, got ? null : { kind: "Got" }))
+        }
+      >
+        <StatusIcon row={row} />
+      </button>
+    </Tip>
   );
 }
 
@@ -199,6 +217,7 @@ function Unseen({ row }: RowProps) {
 function CheckRow({ row }: RowProps) {
   const devTools = useDevTools();
   const done = isDone(row);
+  const picked = useChecks((s) => s.picked === row.spot.hash);
   return (
     <RequestProvider>
       <tr
@@ -207,14 +226,11 @@ function CheckRow({ row }: RowProps) {
         className={cn(
           "transition-colors duration-(--duration-fast) hover:bg-surface-hover",
           done && "text-ink-faint",
+          picked && "bg-surface-hover",
         )}
       >
         <td className={cn(cellClass, "w-10 pr-0")}>
-          {row.checked ? (
-            <CircleCheck className="size-4 text-primary" aria-label="checked" />
-          ) : (
-            <Circle className="size-4 text-control-border" aria-hidden />
-          )}
+          <GotToggle row={row} />
         </td>
         <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
           <td
@@ -223,7 +239,21 @@ function CheckRow({ row }: RowProps) {
               done && "line-through decoration-line-strong",
             )}
           >
-            {nameOf(row)}
+            <span className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                className="cursor-pointer text-left hover:underline"
+                aria-pressed={picked}
+                onClick={() =>
+                  useChecks.setPath("picked", picked ? null : row.spot.hash)
+                }
+              >
+                {nameOf(row)}
+              </button>
+              <AgeBadge age={row.age} first={row.first} />
+              <RoomBadges row={row} />
+            </span>
+            <HintLine row={row} />
           </td>
         </Tip>
         <td className={cellClass}>
@@ -234,11 +264,10 @@ function CheckRow({ row }: RowProps) {
           )}
         </td>
         <td className={cn(cellClass, "text-ink-muted")}>
-          {row.mark?.kind === "Skipped" ? (
+          {row.mark?.kind === "Skipped" && (
             <Badge shape="square">Skipped</Badge>
-          ) : (
-            row.mark?.text
           )}
+          {row.mark?.kind === "Note" && row.mark.text}
           {row.spot.given && !row.mark && (
             <Badge shape="square">Given at Start</Badge>
           )}
@@ -257,16 +286,22 @@ interface AreaRowsProps {
   area: Area;
 }
 
-/** An area's heading, with its count, over its checks. */
+/** An area's heading, with its count and the read stones' hints at it,
+ * over its checks. */
 function AreaRows({ area }: AreaRowsProps) {
+  const [stones] = useChecks.usePath("stones");
+  const [rows] = useChecks.usePath("rows");
   return (
     <tbody className="group/area">
       <AreaHeading
         name={area.name}
         done={area.done}
         total={area.total}
+        inLogic={area.inLogic}
         className="border-line-strong border-t group-first/area:border-t-0"
-      />
+      >
+        <AreaPills hints={areaHints(stones, rows, area.name)} />
+      </AreaHeading>
       {area.rows.map((r) => (
         <CheckRow key={r.spot.hash} row={r} />
       ))}
@@ -279,6 +314,23 @@ function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
   return (
     <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
+  );
+}
+
+/** Whether the check detail shows what each check holds. */
+function SpoilersSwitch() {
+  const [spoilers, setSpoilers] = useUi.usePath("checks.spoilers");
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        id="checks-spoilers"
+        checked={spoilers}
+        onCheckedChange={setSpoilers}
+      />
+      <Label htmlFor="checks-spoilers" className="text-xs">
+        Spoilers
+      </Label>
+    </div>
   );
 }
 
@@ -300,11 +352,11 @@ function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
   return (
     <SearchInput
-      className="ml-auto min-w-40 max-w-64 flex-1"
-      aria-label="Filter checks"
-      placeholder="Filter checks"
+      label="Filter checks"
+      boxClassName="ml-auto min-w-40 max-w-64 flex-1"
+      className="h-7"
       value={query}
-      onChange={(e) => setQuery(e.target.value)}
+      onChange={setQuery}
     />
   );
 }
@@ -330,15 +382,18 @@ function Columns() {
   );
 }
 
-/** The shuffled doors, then the shown checks by area. */
+/** The shuffled doors, the stones and Link's items elsewhere, then the
+ * shown checks by area. */
 function Areas() {
   const [rows] = useChecks.usePath("rows");
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
   return (
-    <table className="w-full border-separate border-spacing-0 text-[13px]">
+    <table className={tableClass}>
       <Columns />
       <EntranceRows />
+      <StoneRows />
+      <ElsewhereRows />
       {areas(rows, query, filter).map((a) => (
         <AreaRows key={a.name} area={a} />
       ))}
@@ -363,22 +418,26 @@ function Checks() {
   const [error] = useChecks.usePath("error");
   if (!installed) return <NoSeed />;
   return (
-    <Page wide className="min-h-0 flex-1">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-line border-b px-3 py-2">
+    <PanelPage
+      barClassName="gap-x-4"
+      bar={
+        <>
           <FilterPicker />
           <Done />
           <Query />
+          <SpoilersSwitch />
           <span className="ml-auto flex">
             <Help topic="checks" />
           </span>
-        </div>
-        <InlineError error={error} className="px-3 pt-2" />
-        <div className="min-h-0 flex-1 overflow-auto">
-          <Areas />
-        </div>
-      </section>
+        </>
+      }
+    >
+      <InlineError error={error} className="px-3 pt-2" />
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Areas />
+      </div>
+      <CheckDetail />
       <EditingText />
-    </Page>
+    </PanelPage>
   );
 }

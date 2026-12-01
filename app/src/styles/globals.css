@@ -92,7 +92,7 @@
      puts their top 20 px down, centred in 52 px. */
   --titlebar: 52px;
   --sidebar-width: 240px;
-  --content-width: 760px;
+  --content-width: 960px;
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
@@ -199,11 +199,11 @@
   --font-mono: var(--font-mono-stack);
   --font-display: var(--font-display-stack);
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);

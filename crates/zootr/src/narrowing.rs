@@ -103,7 +103,7 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
 }
 
 /// Whether `item` asks on `check`, which a gift can't answer unless it
-/// asks the pouch first. Nothing asks of an NPC gift, a scrub or a cow:
+/// asks the pouch first. Nothing asks of an NPC gift, a scrub, a cow or a fish:
 /// each puts the pouch questions in front of its grant (`gifts::levels`).
 /// A prize chest is a chest to the hook, which gives a line's level there
 /// and swaps a Red Rupee copy for ammo (`ammo::line`). A shop slot shows
@@ -115,6 +115,7 @@ pub(crate) fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool 
     let picks = gifts::of(check).is_some()
         || scrubs::of(check).is_some()
         || cows::is_cow(check)
+        || crate::fish::is_fish(check)
         || shops::is_shop(check)
         || gifts::is_prize(check)
         || pickups::is_pickup(check)
@@ -264,38 +265,45 @@ pub(crate) mod tests {
         assert!(allowed(&watched, item::HOOKSHOT, true));
     }
 
+    /// A silver rupee or pouch goes wherever a key copy does.
     #[test]
-    fn key_copies_go_in_chests_and_every_gift() {
+    fn key_and_silver_copies_go_in_chests_and_every_gift() {
         needs_names!();
-        let ring = crate::key_tints::ring(1);
-        let pot = ItemCheck {
-            holder: actor::OBJ_POT_A_01.to_string(),
-            ..chest(1, "Item_A")
-        };
-        let other = ItemCheck {
-            holder: "Obj_P".into(),
-            ..chest(1, "Item_A")
-        };
-        let saria = ItemCheck {
-            hash: gifts::GIFTS[0].hash(),
-            ..chest(1, "Item_A")
-        };
-        assert!(allowed(&chest(1, "Item_A"), &ring, false));
-        assert!(allowed(&saria, &ring, false));
-        assert!(allowed(&pot, &ring, false));
-        let prize = ItemCheck {
-            hash: gifts::PRIZE_CHESTS[0],
-            ..chest(1, "Item_A")
-        };
-        let cow = ItemCheck {
-            holder: cows::HOLDER.to_string(),
-            ..chest(1, "Item_A")
-        };
-        assert!(allowed(&prize, &ring, false));
-        assert!(allowed(&cow, &ring, false));
-        assert!(!allowed(&other, &ring, false));
-        assert!(allowed(&other, "Item_A", false));
-        assert_eq!(refusal(&other, &ring, false), Some(Narrowing::Uncredited));
+        let copies = [
+            crate::key_tints::ring(1),
+            crate::silver::rupee(1),
+            crate::silver::pouch(1),
+        ];
+        for ring in &copies {
+            let pot = ItemCheck {
+                holder: actor::OBJ_POT_A_01.to_string(),
+                ..chest(1, "Item_A")
+            };
+            let other = ItemCheck {
+                holder: "Obj_P".into(),
+                ..chest(1, "Item_A")
+            };
+            let saria = ItemCheck {
+                hash: gifts::GIFTS[0].hash(),
+                ..chest(1, "Item_A")
+            };
+            assert!(allowed(&chest(1, "Item_A"), ring, false));
+            assert!(allowed(&saria, ring, false));
+            assert!(allowed(&pot, ring, false));
+            let prize = ItemCheck {
+                hash: gifts::PRIZE_CHESTS[0],
+                ..chest(1, "Item_A")
+            };
+            let cow = ItemCheck {
+                holder: cows::HOLDER.to_string(),
+                ..chest(1, "Item_A")
+            };
+            assert!(allowed(&prize, ring, false));
+            assert!(allowed(&cow, ring, false));
+            assert!(!allowed(&other, ring, false));
+            assert!(allowed(&other, "Item_A", false));
+            assert_eq!(refusal(&other, ring, false), Some(Narrowing::Uncredited));
+        }
     }
 
     #[test]

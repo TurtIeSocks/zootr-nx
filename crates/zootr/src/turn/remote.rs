@@ -106,6 +106,18 @@ pub enum Ask {
         game: String,
         name: String,
     },
+    /// Yes once build `name` may run on `machine`: ask again until then.
+    BuildStart {
+        name: String,
+        machine: String,
+        note: String,
+    },
+    BuildRenew {
+        name: String,
+    },
+    BuildDone {
+        name: String,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -131,6 +143,10 @@ pub struct Answer {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub queue: Option<Queue>,
 }
+
+/// How often a build's runner tells the queue it still runs, and asks
+/// again to start while it waits.
+pub const BUILD_RENEW: Duration = Duration::from_secs(30);
 
 /// How long a quick question gets before the service counts as down.
 pub(super) const QUICK: Duration = Duration::from_secs(10);

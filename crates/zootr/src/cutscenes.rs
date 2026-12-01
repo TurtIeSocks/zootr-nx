@@ -409,7 +409,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
         .collect();
     flags.extend(
         cuts.iter()
-            .filter(|(c, _)| c.flows.is_empty())
+            .filter(|(c, _)| c.flows.is_empty() && !at_end(c))
             .map(|(c, _)| played_set(&c.name)),
     );
     if skips.owl {
@@ -755,10 +755,11 @@ mod tests {
         let mut copied = 0;
         for (c, plan) in &cuts {
             let flag = played_flag(&c.name);
-            // A scene nothing plays has its flag from the new game.
+            // A scene nothing plays has its flag from the new game, unless
+            // a graph waits on it.
             assert_eq!(
                 flags.contains(&format!("{flag}=true")),
-                c.flows.is_empty(),
+                c.flows.is_empty() && !c.graph,
                 "{}",
                 c.name
             );
@@ -865,5 +866,20 @@ mod tests {
             field::GAME_DATA_NAME,
             scene::GORON_0010
         )));
+    }
+
+    /// The broken stair's graph drops it once its scene has played, which
+    /// the bomb flowers start. Set at new game, the stair started dropped.
+    #[test]
+    fn a_scene_a_gimmick_plays_isnt_flagged_at_new_game() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let stair = catalogue.get(scene::DODONGO_CAVE_0010).unwrap();
+        assert!(stair.graph && stair.flows.is_empty());
+        let all = Flows::load(&romfs).unwrap();
+        let (_, flags) = skip(&romfs, &all, &every()).unwrap();
+        assert!(!flags.contains(&played_set(scene::DODONGO_CAVE_0010)));
     }
 }

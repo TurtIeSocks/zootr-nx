@@ -43,6 +43,9 @@ pub struct PaletteView {
     views: Vec<String>,
     /// Why this dump can't paint it, when it can't.
     problem: Option<String>,
+    /// Its files an on mod has that seeds leave as the mod has them
+    /// ([`Previews::unpainted`]).
+    unpainted: Vec<String>,
 }
 
 /// The dump the previews read, and the textures decoded from it.
@@ -53,24 +56,33 @@ struct Dump {
     game: PathBuf,
 }
 
+/// What a dump is opened for: the game folder, and the on mods it reads
+/// through, top first.
+type DumpKey = (PathBuf, Vec<PathBuf>);
+
 /// The previews' dump, opened on first use and again when the config
-/// names another.
+/// names another, or other mods.
 #[derive(Default)]
-pub struct ColorPreviews(Mutex<Option<(PathBuf, Arc<Dump>)>>);
+pub struct ColorPreviews(Mutex<Option<(DumpKey, Arc<Dump>)>>);
 
 impl ColorPreviews {
     /// Refused while game assets are off, as the icons are.
     fn dump(&self) -> anyhow::Result<Arc<Dump>> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
+        let mods: Vec<PathBuf> = (config.overlays.iter())
+            .filter(|m| m.on && m.path.is_dir())
+            .map(|m| zootr::overlay::root(&m.path))
+            .collect();
+        let key = (game.clone(), mods.clone());
         let mut kept = self.0.lock().unwrap();
-        if kept.as_ref().is_none_or(|(had, _)| *had != game) {
+        if kept.as_ref().is_none_or(|(had, _)| *had != key) {
             let dump = Dump {
-                romfs: romfs(&config)?,
+                romfs: romfs(&config)?.layered(mods),
                 previews: Previews::default(),
-                game: game.clone(),
+                game,
             };
-            *kept = Some((game, Arc::new(dump)));
+            *kept = Some((key, Arc::new(dump)));
         }
         Ok(kept.as_ref().expect("just opened").1.clone())
     }
@@ -145,6 +157,9 @@ impl Request {
                 ("c", false) => first = Some(hex()?),
                 ("s", false) => split.push(hex()?),
                 ("v", false) if value == "changes" => request.view = View::Changes,
+                // Which mods the app drew with: it only keeps the webview
+                // from showing another set's cached render.
+                ("m", _) => {}
                 _ => bail!("a preview doesn't take {key}={value}"),
             }
         }
@@ -179,6 +194,9 @@ pub async fn colors_catalog(app: AppHandle) -> Res<Vec<PaletteView>> {
                 let checked = d.previews.check(&d.romfs, p);
                 checked.err().map(|e| format!("{e:#}"))
             }),
+            unpainted: (dump.as_ref())
+                .and_then(|d| d.previews.unpainted(&d.romfs, p).ok())
+                .unwrap_or_default(),
         };
         // A palette that follows another (the brows) isn't picked on its own.
         let own = PALETTES.iter().filter(|p| colors::leader(p.id).is_none());
@@ -243,6 +261,9 @@ mod tests {
         let albedo = Request::parse("/bow.png", "a=Mt_FakeBow_Alb&c=20b060").unwrap();
         assert_eq!(albedo.what, What::Albedo("Mt_FakeBow_Alb".into()));
         assert!(Request::parse("/bow.model", "c=20b060").is_err());
+        // The mods' key only tells one set's renders from another's.
+        let modded = Request::parse("/kokiri-tunic.model", "v=1&m=1a2b").unwrap();
+        assert_eq!(modded, model);
     }
 
     #[test]

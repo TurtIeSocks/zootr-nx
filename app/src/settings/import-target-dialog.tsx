@@ -1,22 +1,13 @@
 import { open as pickFile } from "@tauri-apps/plugin-dialog";
 import { FileUp, Upload } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { commands, type Target } from "@/bindings";
-import { InlineError } from "@/components/callout";
+import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { call } from "@/lib/api";
-import { useRequestState } from "@/lib/request";
+import { useRequest } from "@/lib/request";
+import { RequestProvider } from "@/lib/request-provider";
 
 /** Props for {@link ImportTargetDialog}. */
 interface ImportTargetDialogProps {
@@ -28,28 +19,26 @@ interface ImportTargetDialogProps {
 export function ImportTargetDialog({ onImport }: ImportTargetDialogProps) {
   const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary">
-          <Upload /> Import
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Import a Target</DialogTitle>
-          <DialogDescription>
-            Paste a target someone shared, or open its file. It is added as a
-            new target for you to check, then save.
-          </DialogDescription>
-        </DialogHeader>
-        <ImportForm
-          onImport={(t) => {
-            onImport(t);
-            setOpen(false);
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        <Upload /> Import
+      </Button>
+      <BasicDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Import a Target"
+        description="Paste a target someone shared, or open its file. It is added as a new target for you to check, then save."
+      >
+        <RequestProvider>
+          <ImportForm
+            onImport={(t) => {
+              onImport(t);
+              setOpen(false);
+            }}
+          />
+        </RequestProvider>
+      </BasicDialog>
+    </>
   );
 }
 
@@ -57,13 +46,9 @@ export function ImportTargetDialog({ onImport }: ImportTargetDialogProps) {
  * content, so each opening starts empty. */
 function ImportForm({ onImport }: ImportTargetDialogProps) {
   const [text, setText] = useState("");
-  const action = useRequestState();
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    action.run(async () => onImport(await call(commands.importTarget(text))));
-  };
+  const { busy, run } = useRequest();
   const openFile = () =>
-    action.run(async () => {
+    run(async () => {
       const file = await pickFile({
         filters: [{ name: "Target", extensions: ["json"] }],
       });
@@ -71,7 +56,22 @@ function ImportForm({ onImport }: ImportTargetDialogProps) {
     });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <RequestForm
+      onSubmit={async () => onImport(await call(commands.importTarget(text)))}
+      submit="Import"
+      disabled={!text.trim()}
+      start={
+        <Button
+          type="button"
+          variant="ghost"
+          className="sm:mr-auto"
+          disabled={busy}
+          onClick={openFile}
+        >
+          <FileUp /> Open a File
+        </Button>
+      }
+    >
       <Textarea
         autoFocus
         aria-label="Target"
@@ -80,26 +80,6 @@ function ImportForm({ onImport }: ImportTargetDialogProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <InlineError error={action.error} />
-      <DialogFooter className="pt-1">
-        <Button
-          type="button"
-          variant="ghost"
-          className="sm:mr-auto"
-          disabled={action.busy}
-          onClick={openFile}
-        >
-          <FileUp /> Open a File
-        </Button>
-        <DialogClose asChild>
-          <Button type="button" variant="ghost">
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button type="submit" disabled={action.busy || !text.trim()}>
-          Import
-        </Button>
-      </DialogFooter>
-    </form>
+    </RequestForm>
   );
 }

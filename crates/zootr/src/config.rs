@@ -80,6 +80,10 @@ pub struct Config {
     /// Audio drafts kept by name, to load into `audio`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub audio_sets: BTreeMap<String, crate::audio::Draft>,
+    /// The mods every seed gets, top first: where two change the same
+    /// file or line, the higher wins.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub overlays: Vec<Overlay>,
     /// The palettes Randomize all and Reset all leave alone.
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub color_locks: std::collections::BTreeSet<String>,
@@ -174,6 +178,14 @@ impl TestSetup {
     }
 }
 
+/// A mod in the list: its folder, and whether seeds get it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Overlay {
+    pub path: PathBuf,
+    pub on: bool,
+}
+
 impl Config {
     /// What Generate builds with besides the settings: the test setup,
     /// while developer tools show it, and the plando draft.
@@ -184,6 +196,10 @@ impl Config {
         };
         Extras {
             place: self.place.clone(),
+            overlays: (self.overlays.iter())
+                .filter(|o| o.on)
+                .map(|o| o.path.clone())
+                .collect(),
             ..test
         }
     }
@@ -231,6 +247,14 @@ impl Config {
             && let Some(romfs) = obj.remove("romfs")
         {
             obj.entry("game").or_insert(romfs);
+        }
+        // From before mods stacked: the one folder of custom files.
+        if let Some(obj) = json.as_object_mut()
+            && let Some(path) = obj.remove("overlay")
+            && !path.is_null()
+        {
+            let one = serde_json::json!([{ "path": path, "on": true }]);
+            obj.entry("overlays").or_insert(one);
         }
         // From before developer tools had a switch: whoever used one keeps
         // them. `dev_panel` was the dev panel's own switch, since dropped.
@@ -325,6 +349,29 @@ pub(crate) mod tests {
     use super::*;
     use crate::known::{actor, flag, flow, item, map};
 
+    /// The one custom files folder from before reads as one mod, on; the
+    /// mods switched off stay out of a seed's extras.
+    #[test]
+    fn mods_stack_and_the_old_folder_reads_as_one() {
+        let old = Config::parse(br#"{"overlay": "/fake/mod"}"#).unwrap();
+        let one = Overlay {
+            path: "/fake/mod".into(),
+            on: true,
+        };
+        assert_eq!(old.overlays, std::slice::from_ref(&one));
+        let off = Overlay {
+            path: "/fake/off".into(),
+            on: false,
+        };
+        let config = Config {
+            overlays: vec![one, off],
+            ..Default::default()
+        };
+        let back = Config::parse(&serde_json::to_vec(&config).unwrap()).unwrap();
+        assert_eq!(back.overlays, config.overlays);
+        assert_eq!(config.extras().overlays, [PathBuf::from("/fake/mod")]);
+    }
+
     #[test]
     fn extras_carry_the_plando_draft() {
         needs_names!();
@@ -354,8 +401,8 @@ pub(crate) mod tests {
     }
 
     /// A fresh empty folder under the system temp dir.
-    pub(super) fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-test-{}-{name}", std::process::id()));
+    pub(super) fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-test-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

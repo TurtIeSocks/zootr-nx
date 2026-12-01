@@ -27,6 +27,26 @@ name = "Grotto pond crate 2"
 needs = "(explosives or hammer) and iron-boots"
 setting = "crates"
 
+# Child Lake Hylia's south islet, with the gossip stone: water all round
+# it, so Link swims there.
+[[check]]
+hash = 10016740363687289194
+name = "LH South Islet Child Grass 1"
+needs = "swim"
+setting = "grass"
+
+[[check]]
+hash = 4947234326749173851
+name = "LH South Islet Child Grass 2"
+needs = "swim"
+setting = "grass"
+
+[[check]]
+hash = 1804603571840151022
+name = "LH South Islet Child Grass 3"
+needs = "swim"
+setting = "grass"
+
 # Child Lake Hylia's bed, about 5 m under the water: a Deku Nut, Seed and
 # Stick lying together. Link dives to them with the Silver Scale, and
 # can't without one (live, 2026-11-24).

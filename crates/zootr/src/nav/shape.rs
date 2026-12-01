@@ -28,6 +28,9 @@ pub(super) const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;
 pub(super) const FILE: &Name = field::FILE_PATH;
 const BOUNDS: &Name = field::AUTO_CALC;
 const CUTS_MESH: &Name = field::NAV_MESH_OBJECT_REF;
+const EXTENSION: &Name = field::EXTENSION_PATH;
+/// What an elastic body's controller extension file is named for.
+const ELASTIC: &str = "ElasticBody";
 /// An entry's own name in a controller set's lists.
 pub(super) const ENTRY_NAME: &str = "Name";
 /// The alias of the rigid body the actor stands as.
@@ -211,7 +214,7 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
 
 /// A part placed in the world: its footprint on the floor, a convex ring
 /// of (x, z) counterclockwise seen from above, and the heights it spans.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Solid {
     pub name: String,
     pub hash: Option<u64>,
@@ -343,6 +346,25 @@ pub fn solid(part: &Part, placed: &Placement) -> Solid {
         low: heights.clone().fold(f32::MAX, f32::min),
         high: heights.fold(f32::MIN, f32::max),
     }
+}
+
+/// The placements of `placed` Link pushes through: an actor whose physics
+/// is an elastic body, like Jabu-Jabu's flesh gates. The navmesh is cut
+/// under them, so the graph links them as doors.
+pub fn soft(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Placement>> {
+    let mut elastic: HashMap<&str, bool> = HashMap::new();
+    let mut out = vec![];
+    for p in placed {
+        let soft = cached(&mut elastic, &p.name, || {
+            Ok(physics_of(romfs, &p.name)?.is_some_and(|ph| {
+                text(&ph.set, EXTENSION.get()).is_some_and(|path| path.contains(ELASTIC))
+            }))
+        })?;
+        if *soft {
+            out.push(p.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// The solids of `placed` that the map's navmesh doesn't know: the parts

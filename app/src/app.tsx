@@ -6,6 +6,7 @@ import { ItemsView } from "@/items/items-view";
 import { timeCommands } from "@/lib/timing";
 import { cn } from "@/lib/utils";
 import { LiveView } from "@/live/live-view";
+import { MapTab } from "@/map/map-tab";
 import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
@@ -24,20 +25,30 @@ import { init as initLive } from "@/stores/live";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
+import { TimelineView } from "@/timeline/timeline-view";
 
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Play: PlayView,
   Save: SaveView,
   Checks: ChecksView,
+  Map: MapTab,
   Items: ItemsView,
+  Timeline: TimelineView,
   Live: LiveView,
   Spoiler: SpoilerView,
   Settings: SettingsView,
 };
 
 /** Views that fill the window and scroll their own rows. */
-const FILLS: (Tab | "Settings")[] = ["Checks", "Items", "Live", "Spoiler"];
+const FILLS: (Tab | "Settings")[] = [
+  "Checks",
+  "Map",
+  "Items",
+  "Timeline",
+  "Live",
+  "Spoiler",
+];
 
 /** Whether the view showing fills the window, as a Settings pane may. */
 const fills = (tab: Tab | "Settings", section: Section) =>

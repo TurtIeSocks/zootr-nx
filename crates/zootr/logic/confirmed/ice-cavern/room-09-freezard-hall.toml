@@ -1,0 +1,13 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 9
+name = "Freezard Hall"
+
+[[link]]
+to = 10
+needs = "blue-fire"
+via = "jump"
+why = "the Iron Boots Room door is walled by red ice in front of its shutter: no jump goes round it"
+evidence = [
+    "game data: Red Ice A 04 16134962554615344128 at -46.7, 109.1, 24.9, in front of Switch Shutter A 02 8075604269458561056 (-46.3, 109.6, 25.4) and Ice Cave Switch Shutter A 02 6080385011425235023 (-46.3, 109.6, 25.8); the baseline's walk and step links already need blue-fire for it",
+    "Ship: After Block Room to Before Final Room on BlueFire",
+]

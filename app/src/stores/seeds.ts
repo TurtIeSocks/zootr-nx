@@ -7,6 +7,7 @@ import {
   commands,
   type End,
   type Label,
+  type ModNote,
   STEPS,
   type Status,
   type Step,
@@ -16,7 +17,14 @@ import {
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { blocked, noDump, type Settings, unbuildable } from "@/lib/config";
-import { NO_PANES, type PaneChange, paneChanges, resetPane } from "@/lib/drift";
+import {
+  NO_PANES,
+  named,
+  type PaneChange,
+  paneChanges,
+  resetPane,
+  type Source,
+} from "@/lib/drift";
 import { count } from "@/lib/format";
 import { type Change, settingsChanges } from "@/lib/settings";
 import { saveConfig, useConfig } from "@/stores/config";
@@ -86,6 +94,8 @@ interface Seeds {
   stopping: boolean;
   /** The target `steps` rebuilt, or null when they generated a seed. */
   rebuilt: string | null;
+  /** What the last generated seed's mods lost to the seed or each other. */
+  modNotes: ModNote[];
   /** The History entry being installed, or null while none is. */
   installing: number | null;
 }
@@ -107,6 +117,7 @@ export const useSeeds = create<Seeds>()(
       generating: false,
       stopping: false,
       rebuilt: null,
+      modNotes: [],
       installing: null,
     }),
   ),
@@ -142,18 +153,18 @@ export const useDrifted = (id: string) =>
 export const useGroupDrifted = (name: string) =>
   useSeeds((s) => s.drift.some((c) => c.def.group === name));
 
-/** How many settings and pane entries differ from history entry `e`'s:
- * what its History row shows. Worked out in the row, only while History
- * shows, never on each settings change: across a long history that took
- * tens of milliseconds a keystroke. */
-export function useDiffCount(e: Summary) {
+/** How many settings and pane entries differ from the draft `source` keeps:
+ * what its row shows, over the panes it names. Worked out in the row, only
+ * while the list shows, never on each settings change: across a long history
+ * that took tens of milliseconds a keystroke. */
+export function useDiffCount(source: Source) {
   const schema = useConfig((s) => s.schema);
   const config = useConfig((s) => s.config);
   return useMemo(
     () =>
-      settingsChanges(schema, e.settings, config.settings).length +
-      paneChanges(e, config).length,
-    [schema, config, e],
+      settingsChanges(schema, source.settings, config.settings).length +
+      paneChanges(named(source, config), config).length,
+    [schema, config, source],
   );
 }
 
@@ -316,6 +327,7 @@ async function stepping(
   );
   useSeeds.setPath("steps", { rows: [], end: null, secs: 0, total, ap });
   useSeeds.setPath("rebuilt", rebuilt);
+  useSeeds.setPath("modNotes", []);
   useSeeds.setPath("generating", true);
   try {
     await send(channel);
@@ -342,9 +354,15 @@ const installed = () => STEPS.findIndex((s) => s.step === "installing") + 1;
  * to History. `seed` is typed in, or null for random. */
 export const generate = (seed: string | null, install = true) =>
   run(() =>
-    stepping((steps) => call(commands.generate(seed, install, steps)), {
-      total: install ? installed() : installed() - 1,
-    }),
+    stepping(
+      async (steps) => {
+        const made = await call(commands.generate(seed, install, steps));
+        useSeeds.setPath("modNotes", made.custom_files);
+      },
+      {
+        total: install ? installed() : installed() - 1,
+      },
+    ),
   );
 /** Installs one slot of an Archipelago multiworld from its `.apznx`. */
 export const generateAp = (path: string) =>
@@ -404,21 +422,21 @@ export const starSeeds = (ids: number[], starred: boolean) =>
   run(() => call(commands.starSeeds(ids, starred)));
 /** Deletes every entry but the installed and starred ones. */
 export const clearHistory = () => run(() => call(commands.clearHistory()));
-/** Makes an entry's settings the current ones. `{ settings: {} }` puts
- * them back to the defaults. */
-export const takeSettings = (entry: Pick<Summary, "settings">) =>
-  run(() => saveConfig({ settings: entry.settings }));
+/** The panes a draft covers, beside the settings. */
+const PANES = ["colors", "audio", "plando"] as const;
 
-/** Makes what drift measures from the current settings and panes: `base`'s,
- * or the defaults with none. Locked palettes keep their picks. */
-export const takeSeed = (base: Summary | null) =>
+/** Makes the draft `source` keeps the current one: its settings, pins,
+ * colors and music. A pane it says nothing about — a built-in's, or a
+ * favorite saved before the panes were kept — stays exactly as it is. `null`
+ * is the defaults, everything cleared. Locked palettes keep their picks. */
+export const takeDraft = (source: Source | null) =>
   run(() =>
     saveConfig((c) => ({
-      settings: base?.settings ?? {},
+      settings: source?.settings ?? {},
       ...Object.assign(
         {},
-        ...(["colors", "audio", "plando"] as const).map((pane) =>
-          resetPane(pane, base ?? NO_PANES)(c),
+        ...PANES.map((pane) =>
+          resetPane(pane, named(source ?? NO_PANES, c))(c),
         ),
       ),
     })),

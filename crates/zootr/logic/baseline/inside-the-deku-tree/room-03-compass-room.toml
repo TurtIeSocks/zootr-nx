@@ -6,13 +6,31 @@ name = "Compass Room"
 to = 0
 needs = "always"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 19 edges"
 
 [[link]]
 to = 0
 needs = "always"
 via = "jump"
-why = "gap 2.2 to 3.5 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
+why = "gap 0.8 to 3.5 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
+
+[[link]]
+to = 1
+needs = "always"
+via = "jump"
+why = "gap 2.7 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
+
+[[check]]
+hash = 1816878459590690022
+name = "Deku Tree 3F Compass Room Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 1977371275298064713
+name = "Deku Tree 3F Compass Room Grass 1"
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 9284193025315608699
@@ -29,6 +47,5 @@ why = "0.7 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 13609975487234437568
 name = "Compass Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "0.8 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "0.8 m from its room's floor, within a blade's reach (2 m)"

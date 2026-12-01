@@ -1,0 +1,45 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 10
+name = "Fire Wall Maze"
+
+# The cell's chest waits on its Goron's talk, which frees him; the talk
+# is his own, so no placement plays it and derive finds no setter.
+[[flag]]
+hash = 0x4631d402
+name = "Npc Goron 004 Delete"
+needs = "always"
+at = "-19.9,146.98,-30.6"
+why = "talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+evidence = [
+    "game data: Goron 004's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a floor switch (Gimmick StepOn Open 01), setting his cage-open flag",
+]
+
+[[link]]
+to = 21
+needs = "never"
+via = "walk"
+why = "the flame maze is no part of the geyser room: two of its placements carry room 21's index by mistake"
+evidence = [
+    "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
+    "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
+]
+
+[[link]]
+to = 21
+needs = "never"
+via = "jump"
+why = "the flame maze is no part of the geyser room: two of its placements carry room 21's index by mistake"
+evidence = [
+    "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
+    "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
+]
+
+[[link]]
+to = 21
+needs = "never"
+via = "hover"
+why = "the flame maze is no part of the geyser room: two of its placements carry room 21's index by mistake"
+evidence = [
+    "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
+    "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
+]

@@ -17,7 +17,19 @@ use crate::warp;
 
 const EXIT_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Deserialize,
+    clap::ValueEnum,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Era {
     #[default]
@@ -26,7 +38,7 @@ pub enum Era {
 }
 
 impl Era {
-    const BOTH: [Era; 2] = [Era::Child, Era::Adult];
+    pub const BOTH: [Era; 2] = [Era::Child, Era::Adult];
 
     fn next_banc_key(self) -> &'static str {
         match self {
@@ -125,7 +137,13 @@ pub fn exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
 }
 
 fn find_exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
-    let mut out = BTreeSet::new();
+    Ok(placed_exits(romfs)?.into_iter().map(|(e, _)| e).collect())
+}
+
+/// Every exit placement with where it stands, x, y (up), z in m: a wide
+/// entrance once per trigger box.
+pub fn placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
+    let mut out = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
         let (from, eras) = node_of(&file);
@@ -137,20 +155,24 @@ fn find_exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
                 continue;
             };
             let presence = presence_of(actor);
+            let at = warp::pose_of(actor).at;
             for &era in &eras {
                 let Some(to) = str_field(dynamic, era.next_banc_key()) else {
                     continue;
                 };
-                out.insert(Exit {
-                    from: from.clone(),
-                    era,
-                    to: to.to_owned(),
-                    to_start: str_field(dynamic, field::NEXT_START_POS_NAME)
-                        .unwrap_or(NO_START_POS)
-                        .to_owned(),
-                    name: str_field(actor, "Name").map(str::to_owned),
-                    presence: presence.clone(),
-                });
+                out.push((
+                    Exit {
+                        from: from.clone(),
+                        era,
+                        to: to.to_owned(),
+                        to_start: str_field(dynamic, field::NEXT_START_POS_NAME)
+                            .unwrap_or(NO_START_POS)
+                            .to_owned(),
+                        name: str_field(actor, "Name").map(str::to_owned),
+                        presence: presence.clone(),
+                    },
+                    at,
+                ));
             }
         }
     }

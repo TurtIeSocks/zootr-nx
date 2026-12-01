@@ -176,8 +176,8 @@ mod tests {
 
     /// A game that answers every request with ok, and hands each request
     /// to the test.
-    fn fake(name: &str) -> (Native, mpsc::Receiver<Value>) {
-        let path = std::env::temp_dir().join(format!("zootr-native-{}-{name}", std::process::id()));
+    fn fake(name: &str) -> (Native, mpsc::Receiver<Value>, scratch::Scratch) {
+        let path = scratch::short(&format!("zootr-native-{name}"));
         let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         let (tx, rx) = mpsc::channel();
@@ -191,12 +191,16 @@ mod tests {
                 writeln!(out, "{reply}").unwrap();
             }
         });
-        (Native::new("/none".into(), vec![], vec![], path), rx)
+        (
+            Native::new("/none".into(), vec![], vec![], path.to_path_buf()),
+            rx,
+            path,
+        )
     }
 
     #[test]
     fn steps_map_to_requests() {
-        let (mut game, sent) = fake("steps");
+        let (mut game, sent, _socket) = fake("steps");
         let next = || {
             let mut req = sent.recv().unwrap();
             req.as_object_mut().unwrap().remove("id");
@@ -232,7 +236,7 @@ mod tests {
 
     #[test]
     fn a_bad_button_is_caught_before_sending() {
-        let (mut game, _) = fake("bad");
+        let (mut game, _, _socket) = fake("bad");
         assert!(
             game.press("Q")
                 .unwrap_err()
@@ -245,10 +249,10 @@ mod tests {
     /// a moment after it answers.
     #[test]
     fn quit_returns_once_the_game_is_gone() {
-        let path = std::env::temp_dir().join(format!("zootr-native-{}-quit", std::process::id()));
+        let path = scratch::short("zootr-native-quit");
         let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
-        let socket = path.clone();
+        let socket = path.to_path_buf();
         std::thread::spawn(move || {
             let (stream, _) = listener.accept().unwrap();
             let mut out = stream.try_clone().unwrap();
@@ -259,7 +263,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(300));
             std::fs::remove_file(&socket).unwrap();
         });
-        let mut game = Native::new("/none".into(), vec![], vec![], path.clone());
+        let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
         game.quit().unwrap();
         assert!(!path.exists());
         assert!(!game.running());
@@ -267,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_quit_the_game_refuses_fails_at_once() {
-        let path = std::env::temp_dir().join(format!("zootr-native-{}-stay", std::process::id()));
+        let path = scratch::short("zootr-native-stay");
         let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         std::thread::spawn(move || {
@@ -282,7 +286,7 @@ mod tests {
             // Still up: the listener lives on with this thread.
             std::thread::sleep(Duration::from_secs(5));
         });
-        let mut game = Native::new("/none".into(), vec![], vec![], path.clone());
+        let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
         let start = std::time::Instant::now();
         let err = format!("{:#}", game.quit().unwrap_err());
         assert!(err.contains("asking the game to quit"), "{err}");

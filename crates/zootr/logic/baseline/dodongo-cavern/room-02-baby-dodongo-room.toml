@@ -4,27 +4,33 @@ name = "Baby Dodongo Room"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 11 edges"
+why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: explosives or hammer"
 
 [[link]]
 to = 3
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 30 edges"
+why = "walk, 14 edges; Wall Crack 15096846372281126398: explosives or hammer"
 
 [[link]]
 to = 3
 needs = "always"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 3
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.0 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 15096846372281126398: explosives or hammer"
 
 [[link]]
 to = 4
@@ -36,26 +42,37 @@ why = "walk, 2 edges; Dodongo Cave Switch Shutter A 01 1650176827059653697 shut 
 to = 4
 needs = "flag:#4b640f7e"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Dodongo Cave Switch Shutter A 01 1650176827059653697 shut until flag #4b640f7e; Switch Shutter A 06 3513884448700382324 shut until flag #4b640f7e; Switch Shutter A 06 14105858890757840874 shut until flag #4b640f7e"
+why = "level gap 1.3 to 2.2 m: within a running jump (2.7 m); Dodongo Cave Switch Shutter A 01 1650176827059653697 shut until flag #4b640f7e; Switch Shutter A 06 3513884448700382324 shut until flag #4b640f7e; Switch Shutter A 06 14105858890757840874 shut until flag #4b640f7e"
 
 [[link]]
 to = 9
 needs = "always"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 15 edges"
 
 [[link]]
 to = 9
 needs = "always"
 via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 960362013021648957
 name = "Baby Dodongo Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.0 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+
+[[check]]
+hash = 1876671093443800633
+name = "Dodongos Cavern 1F Right Side Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9774921074194675290
+name = "Dodongos Cavern 1F Right Side Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x4b640f7e

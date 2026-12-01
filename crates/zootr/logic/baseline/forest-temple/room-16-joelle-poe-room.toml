@@ -9,10 +9,16 @@ via = "walk"
 why = "walk, 6 edges"
 
 [[link]]
+to = 11
+needs = "always"
+via = "jump"
+why = "gap 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall)"
+
+[[link]]
 to = 17
-needs = "flag:#936fce7b"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 3452877867018573937 shut until flag #936fce7b; Forest Temple Switch Shutter A 03 8429336115493724386 shut until flag #936fce7b"
+why = "walk, 1 edges"
 
 [[check]]
 hash = 3433400840978782007
@@ -29,5 +35,6 @@ why = "Forest Temple Ghost Picture A 01 sets it (3): always"
 [[flag]]
 hash = 0xfa3b4acc
 name = "Forest Temple Room 12 Appear Treasure Chest"
-needs = "always"
-why = "Forest Temple Ghost Picture A 01 sets it (4): always"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Poe Joelle sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Forest Temple Ghost Picture A 01 sets it (4): always"
+guess = true

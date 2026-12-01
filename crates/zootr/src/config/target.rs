@@ -226,10 +226,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_bridge_target_runs_while_its_socket_answers() {
-        let path = std::env::temp_dir().join(format!("zootr-running-{}", std::process::id()));
+        let path = scratch::short("zootr-running");
         let _ = std::fs::remove_file(&path);
         let t = Target {
-            bridge: Some(path.clone()),
+            bridge: Some(path.to_path_buf()),
             ..target("a", None)
         };
         assert!(!t.running_among(&[], Path::new("/nowhere/proc")));
@@ -241,13 +241,14 @@ mod tests {
 
     #[test]
     fn a_bridge_and_env_round_trip_and_fill_in() {
-        let sock = scratch("round-trip").join("c.sock");
+        // Outside the home folder, which an export writes as `~`.
+        let sock = scratch::short("zootr-round-trip-sock");
         let text = format!(
             r#"{{"name":"n","app":"/a","mod_dir":"/m","bridge":{},"env":["SOCK={{bridge}}","MEM=rw"]}}"#,
-            serde_json::to_string(&sock).unwrap()
+            serde_json::to_string(&*sock).unwrap()
         );
         let t = Target::import_at(&text, None).unwrap();
-        assert_eq!(t.bridge.as_deref(), Some(sock.as_path()));
+        assert_eq!(t.bridge.as_deref(), Some(&*sock));
         let env = t.launch_env().unwrap();
         assert_eq!(env[0], ("SOCK".into(), sock.display().to_string()));
         assert_eq!(env[1], ("MEM".into(), "rw".into()));
@@ -259,7 +260,8 @@ mod tests {
 
     #[test]
     fn a_launch_makes_the_bridge_folder() {
-        let run = scratch("bridge-folder").join("zootr");
+        let dir = scratch("bridge-folder");
+        let run = dir.join("zootr");
         let t = Target {
             bridge: Some(run.join("control.sock")),
             env: vec!["SOCK={bridge}".into()],

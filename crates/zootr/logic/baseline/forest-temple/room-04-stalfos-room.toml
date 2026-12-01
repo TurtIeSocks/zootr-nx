@@ -9,6 +9,18 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 14599862465400590809 shut until flag #7a0dfb05; Forest Temple Switch Shutter A 03 16735262355305115878 shut until flag #7a0dfb05"
 
 [[check]]
+hash = 2723241463527082223
+name = "Forest Temple 1F Lower Stalfos Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8740962919121236974
+name = "Forest Temple 1F Lower Stalfos Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 14776684749746592758
 name = "Forest Temple Small Key Chest"
 needs = "flag:#7a0dfb05"
@@ -17,6 +29,6 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x7a0dfb05
 name = "Gimmick Defeat Enemy Open Forest Temple 01"
-needs = "always"
-why = "clearing its room sets it (Enemy Stalfos Weak 1639162365107625161, Enemy Stalfos Weak 10526761513561859643): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Stalfos Weak sets it (2): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

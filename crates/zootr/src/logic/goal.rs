@@ -25,7 +25,7 @@ pub(super) fn exits(
     for rule in book.exits.iter().filter(|r| r.to == GOAL) {
         let mut need = book.need(&rule.expr, ctx)?;
         // The tower's boss key door, as on the exit's own edge.
-        if let Some(keys) = keys::boss_door_need(&rule.to, &ctx.keys) {
+        if let Some(keys) = keys::boss_door_need(&rule.to, ctx) {
             need = Need::All(vec![need, keys]);
         }
         for era in eras_of(&scan.places, &rule.from) {
@@ -58,6 +58,29 @@ mod tests {
     use super::*;
     use crate::checks;
     use crate::known::flag;
+
+    /// What the tower's climb asks past the trials.
+    const CLIMB: [&str; 4] = [
+        "item:magic-meter",
+        "item:bow",
+        "item:light-arrows",
+        "item:master-sword",
+    ];
+    /// One way through each trial: Forest and Shadow share the Hover
+    /// Boots, Shadow, Fire and Light the Golden Gauntlets, Spirit and
+    /// Light the Hookshot. The Forest wants Din's Fire or Fire Arrows.
+    const TRIALS: [&str; 10] = [
+        "item:hover-boots",
+        "item:dins-fire",
+        "item:bottle",
+        "item:megaton-hammer",
+        "item:golden-gauntlets",
+        "item:lens-of-truth",
+        "item:hookshot",
+        "item:mirror-shield",
+        "item:bombchus-small",
+        "item:longshot",
+    ];
 
     /// `words` held, by their rule words.
     fn holding(words: &[&str]) -> Have {
@@ -102,27 +125,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let climb = [
-            "item:magic-meter",
-            "item:bow",
-            "item:light-arrows",
-            "item:master-sword",
-        ];
-        // One way through each trial: Forest and Shadow share the Hover
-        // Boots, Shadow, Fire and Light the Golden Gauntlets, Spirit and
-        // Light the Hookshot. The Forest wants Din's Fire or Fire Arrows.
-        let trials = [
-            "item:hover-boots",
-            "item:dins-fire",
-            "item:bottle",
-            "item:megaton-hammer",
-            "item:golden-gauntlets",
-            "item:lens-of-truth",
-            "item:hookshot",
-            "item:mirror-shield",
-            "item:bombchus-small",
-            "item:longshot",
-        ];
+        let (climb, trials) = (CLIMB, TRIALS);
         // Bombchus at their default cap, as a new game's settings have it.
         let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
         // Holding every dungeon key, as keys from the start give: the tower's
@@ -133,7 +136,9 @@ mod tests {
             let have = &have;
             let on = crate::settings::value_word(crate::settings::TRIALS, trials);
             let world = world(&romfs, &[&on, &chus]);
-            let edges = adult_edges(&world, map::INSIDE_GANON_CASTLE, GOAL);
+            // The castle is live: the trials gate the lobby's way up the tower.
+            let room = |n: u32| format!("{}#{n:02}", map::INSIDE_GANON_CASTLE);
+            let edges = adult_edges(&world, &room(1), &room(19));
             assert!(!edges.is_empty());
             let goal = world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)
@@ -153,6 +158,38 @@ mod tests {
                 "{drop:?}"
             );
         }
+    }
+
+    /// With the silver rupees moved, all six trials want the four trials'
+    /// rupees too.
+    #[test]
+    fn all_six_trials_need_the_four_trials_silver_rupees_when_they_move() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let word = crate::settings::value_word;
+        let on = [
+            word(crate::settings::TRIALS, "all-six"),
+            word(crate::settings::BOMBCHUS, "free"),
+        ];
+        let new_game = crate::settings::NewGame {
+            on: on.into(),
+            silver_rupees: crate::settings::SilverRupees::Shuffled,
+            ..Default::default()
+        };
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
+        keys::SINGLES.iter().for_each(|k| have.add(k));
+        let beaten = |have: &Have| world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
+        assert!(!beaten(&have), "without the trials' rupees");
+        let castle =
+            crate::silver::numbered().filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get());
+        for (nn, _) in castle {
+            (0..crate::silver::PER_PUZZLE).for_each(|_| have.add(&crate::silver::rupee(nn)));
+        }
+        assert!(beaten(&have));
     }
 
     #[test]

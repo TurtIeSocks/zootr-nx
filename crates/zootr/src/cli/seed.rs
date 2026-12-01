@@ -90,6 +90,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         colors,
         audio,
         vanilla,
+        overlays,
         ..
     } = extras;
     if *vanilla {
@@ -114,6 +115,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
     release
         .iter()
         .for_each(|r| flag("release", Some(r.name().into())));
+    (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }
 
@@ -164,9 +166,10 @@ fn install(
     let built = (|| {
         let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
         let generate = |d: &Path| generate::generate(&romfs, d, seed, &settings, &extras, &run);
+        let stamp = generate::seed_key(&romfs, seed, &settings, &extras);
         match unplaced {
             true => Ok((generate::throwaway(generate)?, false)),
-            false => args.out.write(release, &run, generate),
+            false => args.out.write(release, &run, Some(&stamp), generate),
         }
     })();
     run.end(&built);
@@ -189,6 +192,9 @@ fn install(
     );
     if let Some(notice) = report.written.release.notice() {
         println!("{notice}");
+    }
+    for note in &report.written.custom_files {
+        println!("mods: {}", note.line);
     }
     if installed || unplaced || args.history {
         let label = Label {

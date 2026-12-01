@@ -1,18 +1,21 @@
 //! Every seed the app generated, kept in the `history` folder beside the
 //! config ([`store`]).
 
+mod marks;
 mod store;
 mod view;
 
+pub use marks::{Mark, Visit};
 pub use view::{Summary, View, view};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use crate::config::{Config, Target};
 use crate::game::Release;
 use crate::generate::{Extras, Report};
 use crate::places;
+use crate::rescue::record::Rescue;
 use crate::settings::{self, Settings, SettingsVersion};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
@@ -58,7 +61,7 @@ pub struct History {
 
 /// What lists and trimming read of a seed's report, kept in the index so
 /// they never open the report's file.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Brief {
     pub seed: u64,
     /// How many spots it has.
@@ -71,6 +74,9 @@ pub struct Brief {
     pub kept: Option<u32>,
     /// The build of the game it was made for.
     pub release: Release,
+    /// What its mods lost to the seed or each other ([`Written`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
 impl From<&Report> for Brief {
@@ -81,6 +87,7 @@ impl From<&Report> for Brief {
             changed: r.changed() as u32,
             kept: Some(r.kept() as u32),
             release: r.written.release,
+            custom_files: r.written.custom_files.clone(),
         }
     }
 }
@@ -112,6 +119,19 @@ pub struct Entry {
     /// the report's entrances name them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub picks: BTreeMap<String, String>,
+    /// When the app first saw each spot checked while running, in Unix
+    /// seconds. Spots checked before tracking have none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ticks: BTreeMap<u64, u32>,
+    /// The maps Link arrived in while the app watched, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub visits: Vec<Visit>,
+    /// The black screen rescues the app saw, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rescues: Vec<Rescue>,
+    /// The gossip stones the player has read, by name.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub read: BTreeSet<String>,
     /// The player keeps it: trimming and Clear pass it by.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub starred: bool,
@@ -119,21 +139,12 @@ pub struct Entry {
 
 impl Entry {
     /// `#id`, and its name when it has one.
-    fn called(&self) -> String {
+    pub fn called(&self) -> String {
         match self.label.name.as_str() {
             "" => format!("#{}", self.id),
             name => format!("#{} \"{name}\"", self.id),
         }
     }
-}
-
-/// A check the player set aside, or a note on it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "kind")]
-pub enum Mark {
-    Skipped,
-    Note { text: String },
 }
 
 /// What a seed is for, in the player's words. Both may be blank.
@@ -309,6 +320,10 @@ impl History {
             brief: Brief::from(&report),
             marks: BTreeMap::new(),
             picks: BTreeMap::new(),
+            ticks: BTreeMap::new(),
+            visits: Vec::new(),
+            rescues: Vec::new(),
+            read: BTreeSet::new(),
             starred: false,
         });
         self.unsaved.insert(id, report);
@@ -349,38 +364,14 @@ impl History {
         Ok(())
     }
 
-    /// Places for a seed saved before they were kept.
+    /// Places and kinds for a seed saved before they were kept.
     pub fn place(&mut self, id: u32, romfs: &Romfs) -> Result<()> {
         let mut report = self.report(id)?;
-        places::fill(romfs, &mut report.spots)?;
-        self.unsaved.insert(id, report);
-        Ok(())
-    }
-
-    /// Mark a spot, or clear its mark with `None`.
-    pub fn mark(&mut self, id: u32, spot: u64, mark: Option<Mark>) -> Result<()> {
-        let entry = self.get_mut(id)?;
-        match mark {
-            Some(m) => entry.marks.insert(spot, m),
-            None => entry.marks.remove(&spot),
-        };
-        Ok(())
-    }
-
-    /// Guess the dungeon behind a seed's shuffled door, or clear the guess
-    /// with `None`. Both are ids from the seed's entrances.
-    pub fn pick(&mut self, id: u32, door: &str, dungeon: Option<&str>) -> Result<()> {
-        let entrances = self.report(id)?.entrances;
-        let known = |i: &str| entrances.iter().any(|d| d.id == i);
-        ensure!(known(door), "{door} isn't a shuffled door of seed {id}");
-        if let Some(d) = dungeon {
-            ensure!(known(d), "{d} isn't a shuffled dungeon of seed {id}");
+        if report.spots.iter().all(|s| s.place.is_empty()) {
+            places::fill(romfs, &mut report.spots)?;
         }
-        let entry = self.get_mut(id)?;
-        match dungeon {
-            Some(d) => entry.picks.insert(door.into(), d.into()),
-            None => entry.picks.remove(door),
-        };
+        crate::generate::kind::fill(romfs, &mut report.spots)?;
+        self.unsaved.insert(id, report);
         Ok(())
     }
 
@@ -554,6 +545,8 @@ pub(crate) mod tests {
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],
+            stones: vec![],
+            return_to: vec![],
             spots: vec![Spot {
                 hash: 1,
                 area: "Area".into(),
@@ -568,6 +561,7 @@ pub(crate) mod tests {
                 files: 2,
                 stand_ins: vec![],
                 release: Default::default(),
+                custom_files: vec![],
             },
         }
     }
@@ -587,10 +581,10 @@ pub(crate) mod tests {
             report(9),
         );
         history.installed = Some(ours);
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign");
         std::fs::create_dir_all(&dir).unwrap();
         let target = Target {
-            mod_dir: dir.clone(),
+            mod_dir: dir.to_path_buf(),
             ..crate::config::tests::target("FakeTarget", None)
         };
         let spoiler = |seed: u64| {
@@ -651,9 +645,9 @@ pub(crate) mod tests {
         assert_eq!(history.installed, None);
         history.installed = Some(second);
         let dir = store::tests::temp("round-trip");
-        history.dir = Some(dir.clone());
+        history.dir = Some(dir.to_path_buf());
         history.save().unwrap();
-        let back = History::load_from(dir).unwrap();
+        let back = History::load_from(dir.to_path_buf()).unwrap();
         assert_eq!(back.entries, history.entries);
         assert_eq!(back.installed, history.installed);
         assert_eq!(back.report(second).unwrap(), store::tests::filled(7));
@@ -668,7 +662,7 @@ pub(crate) mod tests {
     #[test]
     fn saving_writes_new_reports_but_not_a_removed_seeds() {
         let dir = store::tests::temp("save-reports");
-        let mut history = History::load_from(dir.clone()).unwrap();
+        let mut history = History::load_from(dir.to_path_buf()).unwrap();
         for seed in [5, 6] {
             history.add(
                 Settings::new(),
@@ -681,59 +675,10 @@ pub(crate) mod tests {
         history.save().unwrap();
         assert!(!dir.join("reports/1.json.zst").exists());
         assert!(dir.join("reports/2.json.zst").exists());
-        let back = History::load_from(dir).unwrap();
+        let back = History::load_from(dir.to_path_buf()).unwrap();
         assert_eq!(back.report(2).unwrap().seed, 6);
         assert!(back.report(1).is_err(), "gone with its entry");
         assert!(History::default().save().is_err(), "only in memory");
-    }
-
-    #[test]
-    fn marks_are_kept_per_spot_and_cleared() {
-        let mut history = History::default();
-        history.add(
-            Settings::new(),
-            Extras::default(),
-            Label::default(),
-            report(7),
-        );
-        let json = serde_json::to_value(&history).unwrap();
-        assert!(json["entries"][0].get("marks").is_none());
-        let note = Mark::Note {
-            text: "later".into(),
-        };
-        history.mark(1, 1, Some(note.clone())).unwrap();
-        history.mark(1, 2, Some(Mark::Skipped)).unwrap();
-        history.mark(1, 2, None).unwrap();
-        assert!(history.mark(2, 1, None).is_err());
-        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
-        assert_eq!(back.entries[0].marks, BTreeMap::from([(1, note)]));
-    }
-
-    #[test]
-    fn a_pick_names_a_shuffled_door_and_dungeon_and_clears() {
-        let mut history = History::default();
-        let door = crate::generate::Door {
-            id: "deku-tree".into(),
-            area: "FakeArea".into(),
-            vanilla: "Deku Tree".into(),
-            dungeon: "deku-tree".into(),
-            dungeon_name: "Deku Tree".into(),
-        };
-        let report = Report {
-            entrances: vec![door],
-            ..report(7)
-        };
-        history.add(Settings::new(), Extras::default(), Label::default(), report);
-        let json = serde_json::to_value(&history).unwrap();
-        assert!(json["entries"][0].get("picks").is_none());
-        assert!(history.pick(1, "fire-temple", Some("deku-tree")).is_err());
-        assert!(history.pick(1, "deku-tree", Some("fire-temple")).is_err());
-        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
-        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
-        let picked = BTreeMap::from([("deku-tree".to_string(), "deku-tree".to_string())]);
-        assert_eq!(back.entries[0].picks, picked);
-        history.pick(1, "deku-tree", None).unwrap();
-        assert!(history.get(1).unwrap().picks.is_empty());
     }
 
     #[test]
@@ -901,7 +846,7 @@ pub(crate) mod tests {
             report(7),
         );
         let mut json = serde_json::to_value(&history).unwrap();
-        assert_eq!(json["settings_version"], 3);
+        assert_eq!(json["settings_version"], 4);
         let current = History::parse(json.to_string().as_bytes()).unwrap();
         assert_eq!(current.entries[0].settings, Settings::new());
         json.as_object_mut().unwrap().remove("settings_version");

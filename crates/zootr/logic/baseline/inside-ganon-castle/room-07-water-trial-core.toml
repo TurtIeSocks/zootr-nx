@@ -4,6 +4,24 @@ name = "Water Trial Core"
 
 [[link]]
 to = 6
-needs = "flag:#79c94a4f"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f"
+why = "walk, 2 edges"
+
+[[link]]
+to = 6
+needs = "always"
+via = "jump"
+why = "level gap 1.2 m: within a running jump (2.7 m)"
+
+[[check]]
+hash = 14427616187459203223
+name = "Ganons Castle Water Trial Pot 2"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14558485053640356159
+name = "Ganons Castle Water Trial Pot 1"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"

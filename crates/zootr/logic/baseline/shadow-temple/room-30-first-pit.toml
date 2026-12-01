@@ -7,3 +7,39 @@ to = 0
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
+
+[[link]]
+to = 1
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 1355096668878635802 from 6.9 to 10.0 m, within its reach (10 m)"
+
+[[link]]
+to = 1
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 1355096668878635802 from 17.8 m, within its reach (20 m)"
+
+[[check]]
+hash = 11384529499855811655
+name = "Shadow Temple B1 Beginning Flying Pot 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 14017012371096777227
+name = "Shadow Temple B1 Beginning Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 15593483770892955044
+name = "Shadow Temple B1 Beginning Flying Pot 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 16363220504982834002
+name = "Shadow Temple B1 Beginning Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

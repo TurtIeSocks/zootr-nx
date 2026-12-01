@@ -208,8 +208,8 @@ mod tests {
     }
 
     /// A fresh folder for test `name`'s search.
-    fn search(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-snap-{name}-{}", std::process::id()));
+    fn search(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-snap-{name}"));
         let _ = fs::remove_dir_all(&dir);
         dir
     }

@@ -2,6 +2,11 @@
 room = 2
 name = "Main Hall"
 
+[[part]]
+key = "b"
+at = "17.1,100,-17.7"
+why = "confirmed: the pocket behind the east grate, the low strip and the east door into the courtyard, shut off from the hall's floor by the grate"
+
 [[link]]
 to = 1
 needs = "always"
@@ -27,6 +32,12 @@ via = "drop"
 why = "drop 1.8 m"
 
 [[link]]
+to = 5
+needs = "always"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 12
 needs = "song-of-time"
 via = "walk"
@@ -37,33 +48,155 @@ guess = true
 to = 14
 needs = "always"
 via = "walk"
-why = "walk, 12 edges"
+why = "walk, 2 edges"
 
 [[link]]
 to = 14
 needs = "always"
 via = "drop"
-why = "drop 1.3 to 1.8 m"
+why = "drop 1.8 m"
 
 [[link]]
 to = 14
 needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 14
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 14
+needs = "swim"
 via = "swim"
-why = "swim 4365440801167259198, 6526670197347426122"
+why = "swim 4365440801167259198"
+
+[[link]]
+to = 27
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38"
+via = "ride"
+why = "confirmed: ride the main hall's elevator down to the basement once the four poes are beaten"
+
+[[link]]
+to = "b"
+needs = "flag:#1e0ce831"
+via = "walk"
+why = "walk, 1 edges; Forest Temple Switch Shutter A 02 1930571476711309009 shut until flag #1e0ce831"
+
+[[link]]
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 1.8 m"
+
+[[link]]
+to = "b"
+needs = "swim"
+via = "swim"
+why = "swim 4365440801167259198"
+
+[[check]]
+hash = 139743615625578751
+name = "Forest Temple 1F Center Room Left Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8229370832781285891
+name = "Forest Temple 1F Center Room Left Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9600596241209359414
+name = "Forest Temple 1F Center Room Left Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 12190827011300834192
+name = "Forest Temple 1F Center Room Right Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 16258156194217221025
+name = "Forest Temple 1F Center Room Right Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 16714728970292620430
+name = "Forest Temple 1F Center Room Right Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17612196129225973969
 name = "Main Hall Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "6.4 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "6.4 m from its room's floor: its token stays there, in each one's range"
+
+[[arrival]]
+hash = 0x9ac17617
+name = "Forest Temple Start Pos Sage Of Forest Step06"
+
+[[link]]
+from = "b"
+to = 2
+needs = "flag:#1e0ce831"
+via = "walk"
+why = "walk, 1 edges; Forest Temple Switch Shutter A 02 1930571476711309009 shut until flag #1e0ce831"
+
+[[link]]
+from = "b"
+to = 2
+needs = "always"
+via = "drop"
+why = "drop 1.3 to 1.4 m"
+
+[[link]]
+from = "b"
+to = 2
+needs = "swim"
+via = "swim"
+why = "swim 4365440801167259198"
+
+[[link]]
+from = "b"
+to = 14
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+
+[[link]]
+from = "b"
+to = 14
+needs = "always"
+via = "drop"
+why = "drop 1.3 to 1.4 m"
+
+[[link]]
+from = "b"
+to = 14
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "b"
+to = 14
+needs = "swim"
+via = "swim"
+why = "swim 4365440801167259198, 6526670197347426122"
 
 [[flag]]
 hash = 0x1e0ce831
 name = "Forest Temple Room02 Gold Eye Switch On"
 needs = "always"
 why = "Step Switch A 01 sets it (1): always"
+part = "b"
 guess = true
-
-[[arrival]]
-hash = 0x9ac17617
-name = "Forest Temple Start Pos Sage Of Forest Step06"

@@ -14,11 +14,15 @@ use crate::config::Config;
 use crate::progress::Run;
 use crate::{events, flows, game, generate, spawn, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
+use logic_args::LogicCommand;
+use model::{ModelCommand, model_command};
 use play::{
     Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, sweep,
     sweep_report,
 };
-use research::{census, chest_events, cutscenes, flags, flow, items, logic, logic_set};
+use research::{
+    census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
+};
 use running::{ap_connect, dev, give, live, mem, set};
 use save::save_command;
 use seed::{print_written, shuffle};
@@ -32,6 +36,7 @@ pub(crate) mod args;
 mod dev_args;
 mod flagmap;
 mod logic_args;
+mod model;
 mod new_game;
 mod play;
 mod research;
@@ -101,11 +106,26 @@ pub fn run() -> Result<()> {
             out,
             texture,
             changes,
-        }) => colors_preview(&romfs()?, &id, &color, &out, texture, changes),
+            view,
+            overlay,
+        }) => {
+            let (romfs, game) = dump()?;
+            let mods = overlay.iter().map(|d| crate::overlay::root(d)).collect();
+            let romfs = romfs.layered(mods);
+            let sheet = match view {
+                Some(view) => Sheet::View(view, &game),
+                None => Sheet::Texture(texture, changes),
+            };
+            colors_preview(&romfs, &id, &color, &out, sheet)
+        }
         Command::Ap(ApCommand::Open { file, install }) => seed::ap_open(&path()?, &file, install),
         Command::Ap(ApCommand::Room { cmd }) => ap::room_command(&path()?, cmd),
         Command::Ap(ApCommand::Bench(args)) => ap::bench_command(&path()?, args),
         Command::Census => census(&romfs()?),
+        Command::Model(cmd) => {
+            let (romfs, path) = dump()?;
+            model_command(&romfs, &path, cmd)
+        }
         Command::Ap(ApCommand::Connect {
             server,
             slot,
@@ -149,6 +169,16 @@ pub fn run() -> Result<()> {
         }
         Command::Cutscenes => cutscenes(&romfs()?),
         Command::Items => items(&romfs()?),
+        Command::Logic {
+            edit:
+                Some(LogicCommand::Sample {
+                    id,
+                    sets,
+                    places,
+                    new_game,
+                }),
+            ..
+        } => logic_sample(&romfs()?, &new_game, &id, &sets, places),
         Command::Logic {
             edit: Some(edit), ..
         } => {
@@ -195,7 +225,7 @@ pub fn run() -> Result<()> {
             let (drops, new_game) = (HashMap::from([(hash, item.into())]), new_game.resolve()?);
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
-            let (written, _) = out.write(release, &run, |d| {
+            let (written, _) = out.write(release, &run, None, |d| {
                 generate::write_mod(&romfs, d, &drops, &new_game, &[], &run)
             })?;
             print_written(&written);
@@ -327,26 +357,41 @@ pub fn run() -> Result<()> {
     }
 }
 
-/// `colors list`: one palette a line.
-fn colors_preview(
-    romfs: &Romfs,
-    id: &str,
-    color: &str,
-    out: &Path,
-    texture: usize,
-    changes: bool,
-) -> Result<()> {
+/// What `colors preview` writes: a texture or material's sheet (greying
+/// what the palette leaves alone), or a model view, read with the dump at
+/// the path for the albedos it names.
+enum Sheet<'a> {
+    Texture(usize, bool),
+    View(usize, &'a Path),
+}
+
+/// `colors preview`: one sheet or model view of a palette's.
+fn colors_preview(romfs: &Romfs, id: &str, color: &str, out: &Path, sheet: Sheet) -> Result<()> {
     use crate::colors::{Mode, Pick, parse_arg, preview};
     let picked = match parse_arg(&format!("{id}={color}"))?.1 {
         Pick::Color(picked) => Some(picked),
         Pick::Mode(Mode::Vanilla) => None,
         Pick::Mode(Mode::Random) => bail!("a preview takes a color, not random"),
     };
+    let previews = preview::Previews::default();
+    let (texture, changes) = match sheet {
+        Sheet::Texture(texture, changes) => (texture, changes),
+        Sheet::View(view, game) => {
+            let (mesh, albedos) = crate::colors::model::mesh(romfs, id, view)?;
+            previews.fetch(romfs, game, &albedos)?;
+            for albedo in &albedos {
+                previews.albedo(romfs, id, albedo, picked.as_ref())?;
+            }
+            std::fs::write(out, mesh)?;
+            println!("{}: {} albedos drawn", out.display(), albedos.len());
+            return Ok(());
+        }
+    };
     let view = match changes {
         true => preview::View::Changes,
         false => preview::View::Paint,
     };
-    let png = preview::Previews::default().png(romfs, id, texture, picked.as_ref(), view)?;
+    let png = previews.png(romfs, id, texture, picked.as_ref(), view)?;
     std::fs::write(out, png)?;
     let sheets = preview::sheets(crate::colors::palette(id)?);
     println!("{} ({} of {})", out.display(), texture + 1, sheets.len());

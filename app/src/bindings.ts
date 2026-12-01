@@ -14,6 +14,11 @@ export const commands = {
 	builtInFavorites: () => __TAURI_INVOKE<BuiltIn[]>("built_in_favorites"),
 	config: () => typedError<Config, string>(__TAURI_INVOKE("config")),
 	/**
+	 *  What the mod at `path` holds, for the Mods list, or `None` if the
+	 *  folder is gone.
+	 */
+	modFiles: (path: string) => typedError<Listing | null, string>(__TAURI_INVOKE("mod_files", { path })),
+	/**
 	 *  Saves the config, and says which targets' mod folders it moved out of
 	 *  the game's mods root.
 	 */
@@ -154,16 +159,39 @@ export const commands = {
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
 	/**  The Checks tab's rows for the installed seed. */
 	checksState: () => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state")),
-	/**  Mark a check in a seed, or clear its mark. */
+	/**  Mark a check in a seed, or clear its mark. Got checks it, for logic too. */
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
+	/**  Mark a seed's gossip stone read, or unread: its hint once read. */
+	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
+	/**  What a check of the installed seed lacks, by logic. */
+	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
+	/**
+	 *  Seed `id`'s timeline. The installed seed's counts every check its
+	 *  tracker has, those done before the app watched too, beside every kept
+	 *  tick.
+	 */
+	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
 	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out, or brings it forward. */
 	itemsPopOut: () => typedError<null, string>(__TAURI_INVOKE("items_pop_out")),
+	/**  The map's pictures, pins and doors for the installed seed. */
+	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
+	/**  Every check a plando can pin, and where each stands on the map. */
+	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
+	/**  Where Link is in the running game, for Follow. Fails with no game. */
+	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
+	/**
+	 *  What the pause map would leave out, for the map's reveal setting.
+	 *  Fails with no game.
+	 */
+	mapUnseen: () => typedError<Unseen, string>(__TAURI_INVOKE("map_unseen")),
+	/**  Opens the map pop out, or brings it forward. */
+	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -230,7 +258,11 @@ export const events = {
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
+	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
+	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
+	visitEvent: makeEvent<VisitEvent, VisitEvent>("visit-event"),
 };
 
 /* Constants */
@@ -241,6 +273,9 @@ export const TRACKER_COLUMNS = 10 as const;
 export const TRACKER_MAX_GAP = 24 as const;
 
 /* Types */
+/**  The one age that can get a check. */
+export type Age = "Child" | "Adult";
+
 /**  A status change or a log line, or the page's log started over. */
 export type ApEvent = {
 	status: ApStatus,
@@ -291,6 +326,33 @@ export type Archipelago = { ap: "offered" } |
 /**  [`Never`](Self::Never), and on in every Archipelago seed. */
 { ap: "always-on"; why: string };
 
+/**  One entry of the pause map's menu: an area or a dungeon. */
+export type Area = {
+	/**  The menu's name for it, like the Banc folder's. */
+	name: string,
+	/**  Its name in the game's text. */
+	label: string,
+	/**
+	 *  Its child map and its adult map (a dungeon's are the same), `None`
+	 *  for an age the game has no map of it for.
+	 */
+	maps: [(string | null), (string | null)],
+	/**
+	 *  Its picture for each age: an area's `_Child_00`, or for a dungeon
+	 *  its own name, which its floors' pictures start with.
+	 */
+	pictures: [string, string],
+	/**
+	 *  Where its pictures lie, `[left, top, width, depth]` in m. `None`
+	 *  without a camera.
+	 */
+	frame: [(number | null), (number | null), (number | null), (number | null)] | null,
+	/**  Its spot on the world map, 0 to 1 across. */
+	world: [(number | null), (number | null)] | null,
+	/**  Drawn from its navmesh: the game has no map art for it. */
+	plan: boolean,
+};
+
 /**
  *  The pane's draft: each pool's mode (Vanilla when not named), and each
  *  track overridden, by id, to [`VANILLA`] or the id of the track whose
@@ -316,6 +378,8 @@ export type BuildInfo = {
 	commit: string,
 	/**  A tagged build from the release workflow. Any other is a source build. */
 	release: boolean,
+	/**  A nightly build, which updates only to newer nightlies. */
+	nightly: boolean,
 };
 
 /**  Whether a game's last build saw the hook patch installed now. */
@@ -341,6 +405,13 @@ export type BuiltIn = {
 	/**  Values over the defaults. */
 	settings: { [key in string]: Value },
 };
+
+/**  Who checked a spot the game hasn't. */
+export type By = 
+/**  An Archipelago room. */
+"Room" | 
+/**  The player, marking it got. */
+"Hand";
 
 /**  One drawn cell. */
 export type Cell = {
@@ -372,10 +443,36 @@ export type Change = {
 	change: string,
 };
 
+/**  What holds a check, as the map draws it. */
+export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "hive" | "cow" | "scrub" | "shop" | 
+/**  A heart piece lying in the world. */
+"heart" | "boss-heart" | "skulltula" | "silver-rupee" | 
+/**  A small key lying in the world, or a thief's. */
+"key" | "song" | 
+/**  A dungeon's reward: a stone or a medallion. */
+"reward" | 
+/**  A minigame's prize. */
+"prize" | 
+/**  Something someone gives. */
+"gift" | 
+/**  Anything else lying in the world. */
+"item";
+
+/**  A check's standing. */
+export type CheckStatus = "done" | "in_logic" | "out_of_logic" | 
+/**  Logic has it, but nothing reaches it at either age. */
+"never" | 
+/**  No seed's logic to ask, or logic has no copy of it. */
+"unknown";
+
 /**  A spot checked or unchecked in the installed seed. */
 export type ChecksEvent = {
 	hash: string,
 	checked: boolean,
+	/**  Who checked it, when Link's game didn't. */
+	by: By | null,
+	/**  When it ticked, in Unix seconds. None once unchecked. */
+	ticked: number | null,
 };
 
 export type ChecksState = {
@@ -384,6 +481,12 @@ export type ChecksState = {
 	rows: Row[],
 	/**  Its shuffled doors, none with the setting off. */
 	doors: DoorRow[],
+	/**  What Link starts with, which a check's rule marks. */
+	start: Held[],
+	/**  Its gossip stones, none without stone hints. */
+	stones: Stone[],
+	/**  The room's hints at its items in other worlds. */
+	elsewhere: Elsewhere[],
 };
 
 export type Choice = {
@@ -438,6 +541,11 @@ export type Config = {
 	audio?: AudioDraft,
 	/**  Audio drafts kept by name, to load into `audio`. */
 	audio_sets?: { [key in string]: AudioDraft },
+	/**
+	 *  The mods every seed gets, top first: where two change the same
+	 *  file or line, the higher wins.
+	 */
+	overlays?: Overlay[],
 	/**  The palettes Randomize all and Reset all leave alone. */
 	color_locks?: string[],
 	/**  Setting sets kept by name, newest first. */
@@ -459,6 +567,24 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
+};
+
+/**
+ *  What a check lacks: its rule's unmet parts where Link reaches it, or
+ *  the ways in when he reaches none of its places.
+ */
+export type Details = {
+	/**
+	 *  The check's rule in its rule file's words, each `and` part a term.
+	 *  Empty when the book has no rule for it.
+	 */
+	needs: Term[],
+	/**
+	 *  What the rule lacks where Link reaches it. Empty when nothing's
+	 *  lacking or he reaches none of its places.
+	 */
+	missing: Term[],
+	ways_in: WayIn[],
 };
 
 /**  One placement the panel's warp lists. */
@@ -524,7 +650,10 @@ export type DevValue = {
 	expr: string | null,
 };
 
-/**  A dungeon door and the dungeon behind it. */
+/**
+ *  A shuffled door and what's behind it: a dungeon door and its dungeon,
+ *  or any other way and the arrival it takes.
+ */
 export type Door = {
 	/**  The door, by `--door`'s id: the dungeon behind it in vanilla. */
 	id: string,
@@ -532,21 +661,38 @@ export type Door = {
 	area: string,
 	/**  The dungeon behind it in vanilla, by name. */
 	vanilla: string,
-	/**  The dungeon behind it in this seed: its id, then its name. */
+	/**
+	 *  The dungeon behind it in this seed: its id, then its name. For a
+	 *  way that isn't a dungeon door, the exit whose arrival it takes, by
+	 *  id, and that arrival by name.
+	 */
 	dungeon: string,
 	dungeon_name: string,
+	/**  Dungeon for a report from before other kinds shuffled. */
+	kind?: DoorKind,
+	/**
+	 *  The Bool its target sets as Link arrives, which reveals it. Empty in
+	 *  a report from before every target revealed: its dungeon's Bool.
+	 */
+	flag?: string,
 };
+
+/**  What kind of way a shuffled [`Door`] is. */
+export type DoorKind = "dungeon" | "overworld";
 
 /**  One shuffled door on the Checks tab. */
 export type DoorRow = {
 	/**
-	 *  The door, by `--door`'s id: the dungeon behind it in vanilla. The
-	 *  doors' ids are also every dungeon a door can lead to.
+	 *  The exit, by `--door`'s id: a dungeon door by the dungeon behind it
+	 *  in vanilla. The rows' ids are also every target an exit can take.
 	 */
 	id: string,
 	name: string,
-	/**  The dungeon behind it in vanilla, by name, labelling `id`. */
+	/**  Where it leads in vanilla, by name. */
 	vanilla: string,
+	/**  `id` as a target, by name: the dungeon, or the arrival and its map. */
+	label: string,
+	kind: DoorKind,
 	/**  The dungeon behind it by id, once Link has been through. */
 	found: string | null,
 	/**  The player's guess, by id, until the door is revealed. */
@@ -574,6 +720,17 @@ export type Edit = {
 	value: string,
 };
 
+/**  A room hint at one of our items in another player's world. */
+export type Elsewhere = {
+	/**  As our game names it. */
+	item: string,
+	/**  The finding player's alias. */
+	player: string,
+	/**  As the finding player's game names it. */
+	location: string,
+	found: boolean,
+};
+
 /**  How a run ended. */
 export type End = { kind: "done" } | { kind: "failed"; error: string } | { kind: "stopped"; took_off: boolean };
 
@@ -586,8 +743,13 @@ export type Event = { type: "Started"; session: Session } |
 { type: "Marked"; at: number; text: string } | { type: "Unsaved"; reason: string } | { type: "Ended"; reason: string } | { type: "Status"; status: LiveStatus };
 
 /**
- *  A setting set the player keeps by name: settings only, never a plando,
- *  a test setup or flag edits.
+ *  A draft the player keeps by name: its settings, plando, colors and
+ *  music. Never a test setup or flag edits.
+ * 
+ *  A pane is `None` when the favorite says nothing about it, which is how a
+ *  favorite saved before the panes were kept reads, and how a built-in
+ *  stands. `Some` with nothing in it says "nothing here": the plando
+ *  clears, the colors go Vanilla, the music goes vanilla.
  */
 export type Favorite = {
 	name: string,
@@ -595,6 +757,12 @@ export type Favorite = {
 	/**  When it was saved or last updated, in seconds as History's times. */
 	time: number,
 	settings: { [key in string]: Value },
+	/**  The plando it pins: chest hash to the item it holds. */
+	place?: { [key in string]: string } | null,
+	/**  The colors as the Colors pane asked for them. */
+	colors?: { [key in string]: Pick } | null,
+	/**  The music as the Audio pane asked for it. */
+	audio?: AudioDraft | null,
 };
 
 /**  One group's header, with its rows when it's open. */
@@ -652,6 +820,28 @@ export type FlagsView = {
 	kinds: string[],
 };
 
+/**
+ *  A dungeon floor's pictures, drawn in order: its back, its rooms, its
+ *  gradient. A floor lacking one kind leaves it out.
+ */
+export type Floor = {
+	/**  The game's label: `B2`, `1F`. */
+	label: string,
+	layers: string[],
+};
+
+/**  A dungeon's front door, where it stands. */
+export type FrontDoor = {
+	/**  The dungeon behind it in vanilla, by `--door`'s id. */
+	id: string,
+	label: string,
+	/**  That dungeon's map. */
+	dungeon: string,
+	/**  The map it stands in, and where. */
+	map: string,
+	at: [(number | null), (number | null), (number | null)],
+};
+
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
 	/**  Every arrival point, `MAP/SPOT`, both ages. */
@@ -683,6 +873,15 @@ export type Goal = {
 	error: string | null,
 };
 
+/**  What Link got at a spot, as the map draws it once it's checked. */
+export type Got = 
+/**  An item the Items grid draws, with its cell's art. */
+{ kind: "item"; icon: string; glyph: Glyph } | 
+/**  An ice trap. */
+{ kind: "trap" } | 
+/**  Another player's item. */
+{ kind: "elsewhere" };
+
 export type Group = "link" | "gear" | "effects" | "hud";
 
 /**  An item Link starts with. */
@@ -697,6 +896,28 @@ export type Held = {
 	 *  starting inventory), when there are any.
 	 */
 	via?: string | null,
+};
+
+/**  Where Link is, as the map shows it. */
+export type Here = {
+	/**  His map, by Banc param name. */
+	map: string,
+	/**
+	 *  x, y (up), z in m: the lake and the ranch share Hyrule Field's
+	 *  map, so the spot picks between their pictures.
+	 */
+	at: [(number | null), (number | null), (number | null)],
+	/**  In a dungeon, the floor its map shows him on. */
+	floor: string | null,
+	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
+	yaw: number | null,
+	/**  Whether he's a child: a dungeon's map is both ages'. */
+	child: boolean,
+	/**
+	 *  The area he stands in, where his map holds several (the field
+	 *  holds the ranch and the lake).
+	 */
+	area: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -807,6 +1028,34 @@ export type Line = {
 	text: string,
 };
 
+/**  A way out of a map into another, where it stands. */
+export type Link = {
+	/**  The map it stands in, and the map it leads to. */
+	map: string,
+	to: string,
+	/**  x, y (up), z in m: the middle of its trigger boxes. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its floor's label, in a map with floors. */
+	floor: string | null,
+	/**
+	 *  Where a map holds several areas (the field holds the ranch and the
+	 *  lake): the area it stands in, and the one it leads to.
+	 */
+	area: string | null,
+	to_area: string | null,
+};
+
+/**  A mod's files, as the app lists them. */
+export type Listing = {
+	/**  Each file's path in the game, sorted. */
+	files: string[],
+	/**
+	 *  Whether it ships code patches too (`exefs/`), which zootr doesn't
+	 *  apply.
+	 */
+	code: boolean,
+};
+
 /**  Every Live tab event, to whichever page is listening. */
 export type LiveEvent = Numbered;
 
@@ -820,11 +1069,48 @@ export type LiveStatus =
 /**  The game is running but live reads aren't ready yet. */
 { state: "Attaching"; reason: string } | { state: "Recording"; session: Session };
 
-/**  A check the player set aside, or a note on it. */
-export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string };
+/**  What the map draws for the installed seed. */
+export type MapState = {
+	/**  The installed seed's history entry, if one is installed. */
+	id: number | null,
+	areas: Area[],
+	/**  Each dungeon's floors that have pictures, by its picture name. */
+	floors: { [key in string]: Floor[] },
+	doors: FrontDoor[],
+	/**  The ways from each map into another. */
+	links: Link[],
+	pins: Pin[],
+	/**  Each gossip stone, in a seed with stone hints. */
+	stones: StonePin[],
+};
+
+/**  A check the player set aside, got by hand, or a note on it. */
+export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } | 
+/**
+ *  Got by hand: checked, for logic too, though no flag in the game
+ *  shows it.
+ */
+{ kind: "Got" };
+
+/**
+ *  A note for the player on what a mod lost: one line, and the pieces it
+ *  counts, each a file (`rel`), a file in an archive (`rel/inner`) or a
+ *  text line (`rel/inner:label`). Colors' notes name no pieces.
+ */
+export type ModNote = {
+	line: string,
+	pieces: string[],
+};
 
 /**  A palette left alone or drawn when the seed is built. */
 export type Mode = "vanilla" | "random";
+
+/**  Something that happened in a run. */
+export type Moment = {
+	/**  Unix seconds, when the app saw it. */
+	time: number | null,
+	what: What,
+};
 
 /**
  *  An event and where it falls in the stream, so a page that loads
@@ -833,6 +1119,25 @@ export type Mode = "vanilla" | "random";
 export type Numbered = {
 	seq: number,
 	event: Event,
+};
+
+/**  Why a plando can't pin an item with these settings. */
+export type Outside = 
+/**  Link starts with it, so it left the pool. */
+"started" | 
+/**  No check these settings shuffle holds it. */
+"not-dealt";
+
+/**  An item the game has that these settings' pool doesn't, and why. */
+export type OutsideItem = {
+	item: PlandoItem,
+	why: Outside,
+};
+
+/**  A mod in the list: its folder, and whether seeds get it. */
+export type Overlay = {
+	path: string,
+	on: boolean,
 };
 
 /**  One palette as the pane lists it. */
@@ -853,6 +1158,11 @@ export type PaletteView = {
 	views: string[],
 	/**  Why this dump can't paint it, when it can't. */
 	problem: string | null,
+	/**
+	 *  Its files an on mod has that seeds leave as the mod has them
+	 *  ([`Previews::unpainted`]).
+	 */
+	unpainted: string[],
 };
 
 /**
@@ -875,6 +1185,17 @@ export type Pick = Mode | Picked;
 export type Picked = {
 	hex: string,
 	split?: string[],
+};
+
+/**  A check where it sits. */
+export type Pin = {
+	hash: string,
+	/**  The map placing it, by Banc param name. */
+	map: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
+	floor: string | null,
 };
 
 /**  Where a section sits in the grid and how wide it draws. */
@@ -903,6 +1224,13 @@ export type PlandoCheck = {
 export type PlandoItem = {
 	actor: string,
 	name: string,
+	/**  The Items grid's art for it, as found pins draw it. */
+	got: Got | null,
+	/**
+	 *  The Items page's section it shows in. None for a pickup (rupees,
+	 *  ammo, refills), which the page doesn't show.
+	 */
+	section: Section | null,
 };
 
 /**
@@ -915,10 +1243,28 @@ export type PlandoOptions = {
 	 *  more setting would deal.
 	 */
 	checks: PlandoCheck[],
-	/**  The pool's items once each, by name. */
+	/**
+	 *  The pool's items once each, by name. A progressive line is named by
+	 *  every level it gives.
+	 */
 	items: PlandoItem[],
+	/**
+	 *  Every other item a seed can deal, by name: what these settings
+	 *  leave out of the pool, so a picker can say why it can't be pinned.
+	 */
+	outside: OutsideItem[],
 	/**  Why the deal refuses `fixed`, if it does. */
 	error: string | null,
+};
+
+/**
+ *  Every check any settings deal, as a report's spots, and where each
+ *  stands on the map: the Plando page's map, built once from the dump.
+ */
+export type PlandoPins = {
+	spots: Spot[],
+	/**  One a map placing it, none in a map with no drawing. */
+	pins: Pin[],
 };
 
 /**  A track's kind. Tracks shuffle only within their pool. */
@@ -976,12 +1322,45 @@ export type Rebuild = {
 export type Release = "1.0.0" | "1.1.1";
 
 /**
- *  What a setting needs of another to do anything: toggle `id` on, or with
- *  `not`, choice `id` at any pick but that one.
+ *  What a setting needs of another to do anything: toggle `id` on; with
+ *  `not`, choice `id` at any pick but that one; with `holds`, the starting
+ *  inventory `id` holding that word.
  */
 export type Requires = {
 	id: string,
 	not: string | null,
+	holds: string | null,
+};
+
+/**  A new issue's title and body. The app adds its version. */
+export type RescueIssue = {
+	title: string,
+	body: string,
+};
+
+/**  A kept rescue as the app shows it. */
+export type RescueNote = {
+	time: number,
+	says: string,
+	issue: RescueIssue,
+};
+
+/**  A room hint at one of our checks: who the item there is for. */
+export type RoomHint = {
+	hash: string,
+	/**  As the receiving player's game names it. */
+	item: string,
+	/**  The receiving player's alias, or "you". */
+	player: string,
+};
+
+/**
+ *  The Archipelago room's hints at the installed seed's checks, and at
+ *  its items in other worlds, all of them.
+ */
+export type RoomHintsEvent = {
+	hints: RoomHint[],
+	elsewhere: Elsewhere[],
 };
 
 /**  An item Link gets outside the shuffle, in the round that collects it. */
@@ -1007,6 +1386,18 @@ export type Row = {
 	/**  The user's label for the flag, which wins over the spot's names. */
 	label: string | null,
 	mark: Mark | null,
+	status: CheckStatus,
+	/**  The one age that can get it, when only one can. */
+	age: Age | null,
+	/**  The other age, when Link must do something as that age first. */
+	first: Age | null,
+	/**  Who checked it, when Link's game hasn't. */
+	by: By | null,
+	/**  When the app first saw it checked, in Unix seconds. */
+	ticked: number | null,
+	/**  The room's hint at it, until it's checked. */
+	hint: RoomHint | null,
+	got: Got | null,
 };
 
 /**  What saving changed. */
@@ -1045,10 +1436,11 @@ export type SettingDef = {
 	/**  When the parent is on, this one is too, whatever its own value. */
 	parent: string | null,
 	/**
-	 *  What another setting must be for this one to do anything. While
-	 *  it isn't, the app greys this one out.
+	 *  What other settings must be for this one to do anything, any one
+	 *  of them met, or nothing when empty. While none is, the app greys
+	 *  this one out.
 	 */
-	requires: Requires | null,
+	requires: Requires[],
 	/**  The section of its panel it sits in. */
 	section: string,
 	/**  The line under that section's title: see [`Place::about`]. */
@@ -1063,6 +1455,11 @@ export type SettingDef = {
 	gives: ([string, string[]])[],
 	/**  Whether the Archipelago world offers it: the app marks the rest. */
 	archipelago: Archipelago,
+	/**
+	 *  Unfinished: the app shows it only with developer tools on, marked
+	 *  Experimental. The command line takes it either way.
+	 */
+	experimental: boolean,
 };
 
 export type SettingsFile = {
@@ -1173,6 +1570,12 @@ export type Spot = {
 	/**  The item ids that rule names. */
 	need_items?: string[],
 	/**
+	 *  That rule as people read it, ability words read back in
+	 *  (`Explosives` for every bomb bag and bombchu). `need` stays item by
+	 *  item: the Spoiler Log's glow reads it.
+	 */
+	need_words?: string,
+	/**
 	 *  `Some(true)` when only a child can get it by logic, `Some(false)`
 	 *  only an adult. `None` for both, or when logic can't tell.
 	 */
@@ -1192,6 +1595,11 @@ export type Spot = {
 	 *  hook (`pickups::taken`).
 	 */
 	taken?: string[],
+	/**
+	 *  What holds it, for the map's icon. `None` in seeds from before it
+	 *  was kept.
+	 */
+	kind?: CheckKind | null,
 };
 
 /**
@@ -1209,6 +1617,11 @@ export type Staged = {
 	 *  any other value once.
 	 */
 	count: number,
+};
+
+/**  Checks of the installed seed whose standing in logic changed. */
+export type StandingEvent = {
+	statuses: StatusOf[],
 };
 
 /**  What logic counts Link as having before round 1. */
@@ -1268,6 +1681,11 @@ export type StatusField = {
 /**  Where a field sits in the panel. */
 export type StatusGroup = "Meters" | "Gear" | "Age" | "Counters";
 
+export type StatusOf = {
+	hash: string,
+	status: CheckStatus,
+};
+
 /**
  *  The steps of generating and installing a seed, in order, and the one
  *  of rebuilding a game.
@@ -1280,6 +1698,50 @@ export type StepEvent = { kind: "began"; step: Step } |
 { kind: "detail"; text: string } | 
 /**  A step ended, with its last detail. */
 { kind: "ended"; step: Step; detail: string; secs: number | null } | { kind: "end"; end: End; secs: number | null };
+
+/**  One gossip stone of the installed seed. */
+export type Stone = {
+	name: string,
+	/**  Where it stands, by its maps' area names. */
+	map: string,
+	read: boolean,
+	/**  Read in the game: its Bool is set, which the app can't take back. */
+	game: boolean,
+	/**
+	 *  What it reads, once read. None until then, so an unread hint never
+	 *  reaches the page.
+	 */
+	hint: StoneRead | null,
+};
+
+/**  A gossip stone where it stands. */
+export type StonePin = {
+	/**  Its instance name, which picks its line. */
+	name: string,
+	/**  The map placing it, by Banc param name, and the Banc folder it's in. */
+	map: string,
+	area: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Its dungeon floor's label, in a map with floors. */
+	floor: string | null,
+};
+
+/**  What a read stone says. */
+export type StoneRead = {
+	/**  The hinted area, by name. */
+	area: string,
+	/**  The item there, by name. */
+	item: string,
+	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
+	hash: string | null,
+};
+
+/**  A gossip stone of the installed seed read in the game, and its hint. */
+export type StoneReadEvent = {
+	name: string,
+	hint: StoneRead,
+};
 
 /**  An entry without its spots, for lists. */
 export type Summary = {
@@ -1316,6 +1778,10 @@ export type Summary = {
 	place: { [key in string]: string },
 	/**  The player keeps it from trimming and Clear. */
 	starred: boolean,
+	/**  The black screen rescues the app saw on it, oldest first. */
+	rescues: RescueNote[],
+	/**  What its mods lost to the seed or each other. */
+	custom_files: ModNote[],
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */
@@ -1388,6 +1854,17 @@ export type TargetStatus = {
 	foreign?: string | null,
 };
 
+/**  One part of a rule as a player reads it. */
+export type Term = {
+	/**  Its words, labelled. A compiled rule's fallback names item ids. */
+	text: string,
+	met: boolean,
+	/**  The item actors it comes down to. */
+	items: string[],
+	/**  An ability word's own rule, in words. */
+	more: string | null,
+};
+
 /**
  *  Where a new game starts and what it holds, for a playtest: what the CLI's
  *  `--spawn`, `--give` and `--default` do.
@@ -1417,6 +1894,20 @@ export type TestSetup = {
 	goals?: string[],
 	/**  What a flag can't show, like the item a check should give. */
 	expect?: string,
+};
+
+/**  A run's checks and area loads. */
+export type Timeline = {
+	/**
+	 *  Checks done before any tick time: before tracking, or while the app
+	 *  was closed.
+	 */
+	untimed: Moment[],
+	/**
+	 *  Oldest first. A check and a load in the same second keep the load
+	 *  first.
+	 */
+	moments: Moment[],
 };
 
 /**  One track as the pane lists it. */
@@ -1464,6 +1955,14 @@ export type UiParts = {
 /**  The shared part changed, so the pop outs follow the main window. */
 export type UiShared = Value;
 
+/**  What the pause map would leave out in the running game. */
+export type Unseen = {
+	/**  Dungeons whose map Link hasn't found, by map name. */
+	unmapped: string[],
+	/**  Areas Link hasn't visited, by name. */
+	unvisited: string[],
+};
+
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
 export type View = {
@@ -1471,6 +1970,26 @@ export type View = {
 	/**  Newest first. */
 	entries: Summary[],
 };
+
+/**  Link arrived in a map the installed seed's timeline hadn't just had. */
+export type VisitEvent = string;
+
+/**  A hand exit into an area, or (no `from`) what being inside it needs. */
+export type WayIn = {
+	from: string | null,
+	to: string,
+	needs: string,
+};
+
+/**  What a [`Moment`] was. */
+export type What = 
+/**  A check done, and what it gave. */
+{ kind: "check"; hash: string; name: string; area_name: string; item_name: string; got: Got } | 
+/**
+ *  Link arrived in an area.
+ *  Its age, from the map, when the map has one: a dungeon's has none.
+ */
+{ kind: "area"; area_name: string; age: Age | null };
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

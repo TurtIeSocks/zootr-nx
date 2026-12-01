@@ -2,6 +2,11 @@
 room = 5
 name = "Crawlspace"
 
+[[part]]
+key = "b"
+at = "-33.4,105.96,-57.7"
+why = "confirmed: the 1F past the chained door, under the climb to the Lizalfos room: the navmesh has no edge across the door, so derive reached it only by hover"
+
 [[link]]
 to = 1
 needs = "child"
@@ -10,6 +15,49 @@ why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: chil
 guess = true
 
 [[link]]
+to = "b"
+needs = "small-key"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+guess = true
+
+[[link]]
+to = "b"
+needs = "(hover-boots) and (small-key)"
+via = "hover"
+why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+guess = true
+
+[[check]]
+hash = 13333368700054583083
+name = "Spirit Temple 1F Child Crawlspace Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14221521666026319023
+name = "Spirit Temple 1F Child Crawlspace Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[link]]
+from = "b"
+to = 5
+needs = "small-key"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+guess = true
+
+[[link]]
+from = "b"
+to = 5
+needs = "(hover-boots) and (small-key)"
+via = "hover"
+why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+guess = true
+
+[[link]]
+from = "b"
 to = 6
 needs = "always"
 via = "climb"

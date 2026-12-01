@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Archipelago } from "@/bindings";
 import { Help } from "@/components/help";
+import { noteClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,18 @@ export function UntestedBadge() {
   return (
     <Tip focusable tip="Not played through yet, so it may misbehave">
       <Badge variant="gold">Untested</Badge>
+    </Tip>
+  );
+}
+
+/** Marks an unfinished setting, shown only with developer tools on. */
+export function ExperimentalBadge() {
+  return (
+    <Tip
+      focusable
+      tip="Unfinished and shown only with developer tools on: a seed may soft-lock"
+    >
+      <Badge variant="gold">Experimental</Badge>
     </Tip>
   );
 }
@@ -44,6 +57,8 @@ export interface RowProps {
   help?: HelpTopic;
   /** Its "Untested." prefix becomes a badge. */
   description: string;
+  /** Marks it Experimental. */
+  experimental?: boolean;
   /** Marks the row with the gold dot. */
   changed?: boolean;
   /** Mutes the label. */
@@ -62,6 +77,7 @@ export function Row({
   label,
   help,
   description,
+  experimental,
   changed,
   locked,
   archipelago,
@@ -93,10 +109,11 @@ export function Row({
           </Label>
           {help && <Help topic={help} />}
           {isUntested && <UntestedBadge />}
+          {experimental && <ExperimentalBadge />}
           {archipelago && <ApBadge mark={apMark(archipelago)} />}
         </div>
         {text && (
-          <p className="mt-0.5 max-w-[62ch] text-pretty text-[13px] text-ink-muted leading-[18px]">
+          <p className={cn(noteClass, "mt-0.5 max-w-[62ch] text-pretty")}>
             {text}
           </p>
         )}

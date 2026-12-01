@@ -42,6 +42,7 @@ export const TOPICS = {
     at: { tab: "Play" },
     body: [
       "The seed in the game now. The meter counts the chests this seed gave a different item.",
+      "If the game brought Link back from a black screen, it says where he got stuck, with a link to report it. The app has to be open when it happens.",
     ],
   },
   history: {
@@ -57,9 +58,9 @@ export const TOPICS = {
     title: "Favorites",
     at: { tab: "Play", folder: "favorites" },
     body: [
-      "Settings you keep by name, to switch between. Save your current settings here, then Use them again any time.",
-      "Use settings replaces every setting, the starting inventory included. A plando stays as it is.",
-      "Vanilla+ and Randomizer come built in: the game as it is with comfort enhancements, and the randomizer's usual setup.",
+      "A setup you keep by name, to switch between: its settings, its pins, its colors and its music. Save what you have here, then Use it again any time.",
+      "Use settings replaces every setting, the starting inventory included, and brings back the pins, colors and music that favorite kept.",
+      "Vanilla+ and Randomizer come built in: the game as it is with comfort enhancements, and the randomizer's usual setup. They keep no pins, colors or music of their own, so yours stay as they are.",
     ],
   },
   "ap-slot": {
@@ -153,6 +154,14 @@ export const TOPICS = {
     body: [
       "They tick as you play, while the game is running.",
       "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done.",
+    ],
+  },
+  map: {
+    title: "Map",
+    at: { tab: "Map" },
+    body: [
+      "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's. Hover a check for its details, and click it to keep them open. The list beside the map holds the checks it shows, and those no map shows yet, with a search. On an area's map, an arrow at each way out names the area it leads to and opens it.",
+      "A door shows ? until you've been through it. Follow marks where Link stands and takes the map with him. Picking a level, dragging or scrolling to zoom leaves the mark on but stops the map moving: click Follow to go back to him, or Following to turn it off. It starts on in the pop out. Search for an area from the top, pick a floor down the left, and an age bottom left: it leaves out checks only the other age can get. Auto shows Link's age in the running game. Settings, top right, pick which checks get pins, colour Link's marker, and can hide what the game's own map would: a dungeon until Link finds its map, an area until he's been there.",
     ],
   },
   items: {

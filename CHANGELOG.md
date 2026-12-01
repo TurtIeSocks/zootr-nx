@@ -3,6 +3,64 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.20.0] - 2026-11-29
+
+### Added
+
+- One-click Magenta and Green backgrounds for the item tracker
+- Counters count markers that follow Link's rupee count
+- The puzzle table says what lies behind each door
+- Logic asks for a puzzle's rupees behind its door
+- Deal the silver rupees and their pouches as items
+- A warp pad out of the well's basement while its gate is shut
+- The shop cursor moves onto a stand-in's middle
+- Each shelf stand-in writes its cursor entry
+
+### Fixed
+
+- A grown Mido chest opens before its get
+- A song off the shelf stands up facing the camera again
+- A delete cut short leaves the mod folder ours
+- Close Gerudo Valley's fortress side to child Link
+- Keep child Link out of the Wasteland from the Colossus
+- Give the Desert Colossus's checks their own rules
+- Route the Spirit Temple's hand chests through the temple
+- The Colossus's raised ledge rocks ride the bean plant
+- Find the Life of ReDeads and Gibdos for slay
+- A puzzle's need takes then_some, as clippy asks
+- The puzzle table loads without the game's names
+- A spot holding its own puzzle's rupee still gets a stand-in
+- The vanilla Serenade of Water asks for the Block Puzzle's rupees
+- The well's basement stairs are behind the basement's rupees
+- A resized chest opens before the get in scene events too
+- A scene opens a small chest by calling its flow
+- A scene twin's event binds the chest flow it calls
+- Place every pickup kind in a dungeon's rooms
+- Rename Spirit Temple 2F GS Sun on Floor Room to Statue Room
+- Slay waits out a moving enemy's death
+
+## [0.19.0] - 2026-11-28
+
+### Added
+
+- Grey a setting out while a choice sits at a pick
+- Write golden.json small, one case a line
+
+### Fixed
+
+- One table for the carpenters quest, and every mode built from it
+- Freed starts with the head carpenter's intro played
+- Meeting the head carpenter late never moves the quest back
+- A thief's stepped key shows only the step it gives
+- The Light Arrows and Mirror Shield lean on the shelf
+- The potion shop's bug tutorial ends with its gift on every seed
+- A thief's key rises to its own placement, not a missing pack
+- Count every starting item the way logic and the pool name it
+- The Bombchu Shop's checks wait for King Dodongo
+- Random draws a color family evenly, lifting orange and yellow
+- Trials Done marks the tower barrier scene played, so the lift comes down
+- A Shopsanity shelf sells bombs before Dodongo's Cavern
+
 ## [0.18.0] - 2026-11-28
 
 ### Added

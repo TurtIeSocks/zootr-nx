@@ -2,105 +2,116 @@
 room = 1
 name = "Main Hall"
 
+[[part]]
+key = "b"
+at = "-1.1,116.1,-5.7"
+why = "confirmed: the upper walkway round the hall, reached from the top of the bomb staircase (room 10's part b), past its broken stair"
+
 [[link]]
 to = 0
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer"
 
 [[link]]
 to = 2
-needs = "always"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 11 edges"
+why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
-to = 3
-needs = "always"
-via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 8
-needs = "always"
-via = "walk"
-why = "walk, 9 edges"
-
-[[link]]
-to = 9
-needs = "always"
-via = "walk"
-why = "walk, 12 edges"
-
-[[link]]
-to = 9
-needs = "always"
+to = 2
+needs = "explosives or hammer or goron-bracelet"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
+
+[[link]]
+to = 9
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 8 edges; Wall Crack 5587238701582185492: explosives or hammer"
 
 [[link]]
 to = 10
 needs = "flag:#cf5e43e4"
 via = "walk"
-why = "walk, 32 edges; Switch Shutter A 06 3133131671431381109 shut until flag #cf5e43e4; Dodongo Cave Switch Shutter A 01 9691562485383977530 shut until flag #cf5e43e4"
+why = "walk, 8 edges; Switch Shutter A 06 3133131671431381109 shut until flag #cf5e43e4; Dodongo Cave Switch Shutter A 01 9691562485383977530 shut until flag #cf5e43e4"
 
 [[link]]
 to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 12
 needs = "always"
-via = "jump"
-why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = 12
-needs = "flag:#03061f09"
 via = "walk"
-why = "walk, 4 edges; Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09"
-
-[[link]]
-to = 12
-needs = "flag:#03061f09"
-via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09; Switch Shutter A 06 12320693207838952747 shut until flag #03061f09; on terrain floor no live run has walked"
-guess = true
+why = "walk, 2 edges"
 
 [[link]]
 to = 13
 needs = "always"
 via = "walk"
-why = "walk, 31 edges"
+why = "walk, 2 edges"
 
 [[link]]
-to = 13
+to = 18
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 1 edges; Wall Crack 1823997448213534774: explosives or hammer"
+
+[[link]]
+to = 18
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: explosives or hammer; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+to = 19
+needs = "flag:#16cb45c3"
+via = "walk"
+why = "confirmed: up the open jaw into the skull, once its mouth is open"
+
+[[link]]
+to = 19
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = "b"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 9 edges; Wall Crack 1823997448213534774: explosives or hammer; Wall Crack 17959350160153264456: explosives or hammer"
+
+[[link]]
+to = "b"
 needs = "always"
 via = "drop"
-why = "drop 1.2 to 1.4 m; on terrain floor no live run has walked"
-guess = true
+why = "drop 0.5 to 0.7 m"
 
 [[link]]
-to = 13
+to = "b"
 needs = "always"
 via = "jump"
-why = "gap 1.0 to 3.5 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
-guess = true
+why = "gap 1.0 to 3.5 m, falling up to 3.3 m: within a running jump off the edge (4.0 m for that fall)"
 
 [[link]]
-to = 18
-needs = "always"
-via = "walk"
-why = "walk, 17 edges"
-
-[[link]]
-to = 18
-needs = "always"
+to = "10b"
+needs = "explosives or hammer"
 via = "jump"
-why = "gap 1.5 to 2.0 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
+why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); Wall Crack 17959350160153264456: explosives or hammer; on terrain floor no live run has walked"
+guess = true
 
 [[check]]
 hash = 7524527082521156886
 name = "Dodongo's Cavern Upper Deku Shield Chest"
-needs = "always"
-why = "0.3 m from its room's floor, within a small chest's reach (1.25 m)"
+needs = "explosives or hammer"
+why = "0.3 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 17959350160153264456 in front: explosives or hammer"
 
 [[check]]
 hash = 8291119063305855945
@@ -111,5 +122,84 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 8607798771661947511
 name = "Dodongo's Cavern Blue Rupee (5) Chest"
+needs = "explosives or hammer"
+why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: explosives or hammer"
+
+[[flag]]
+hash = 0x16cb45c3
+name = "Dodongo Cavern Opened Dodongo Mouth"
+needs = "explosives and (slingshot or bow or longshot or hover-boots)"
+why = "confirmed: a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
+
+[[link]]
+from = "b"
+to = 1
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 9 edges; Wall Crack 1823997448213534774: explosives or hammer; Wall Crack 17959350160153264456: explosives or hammer"
+
+[[link]]
+from = "b"
+to = 1
 needs = "always"
-why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
+via = "drop"
+why = "drop 1.0 m"
+
+[[link]]
+from = "b"
+to = 1
+needs = "always"
+via = "jump"
+why = "gap 0.8 m, falling up to 1.2 m: within a running jump off the edge (3.3 m for that fall)"
+
+[[link]]
+from = "b"
+to = 12
+needs = "always"
+via = "walk"
+why = "walk, 2 edges; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 12
+needs = "always"
+via = "jump"
+why = "level gap 2.0 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 13
+needs = "always"
+via = "walk"
+why = "walk, 23 edges"
+
+[[link]]
+from = "b"
+to = 13
+needs = "always"
+via = "jump"
+why = "gap 1.0 to 3.5 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 18
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 2 edges; Wall Crack 1823997448213534774: explosives or hammer"
+
+[[link]]
+from = "b"
+to = "10b"
+needs = "always"
+via = "walk"
+why = "walk, 21 edges"
+
+[[link]]
+from = "b"
+to = "13b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"

@@ -83,11 +83,15 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 4] = [
+const OURS: [&str; 8] = [
+    crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],
     crate::bombchu_bags::BAGS[2],
     crate::magic::meter::NAME,
+    crate::starter_bags::WALLET_NAME,
+    crate::power_bracelet::NAME,
+    crate::bronze_scale::NAME,
 ];
 
 /// Whether `name` is an item of our own, which no dump holds: its pack,
@@ -388,7 +392,7 @@ mod tests {
 
     #[test]
     fn saves_at_once_each_land_whole() {
-        let dir = std::env::temp_dir().join(format!("zootr-known-keep-{}", std::process::id()));
+        let dir = scratch::dir("zootr-known-keep");
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("kept.json");
         let texts: Vec<String> = (0..16).map(|i| i.to_string().repeat(4096)).collect();
@@ -449,9 +453,11 @@ mod tests {
             ("scene", include_str!("known/scene.rs")),
             ("texture", include_str!("known/texture.rs")),
         ];
-        // Animation names, read by `probe heights` from model archives that
-        // stay in the .nup: the extracted romfs never holds them.
-        let packed = ["field::POSE_COMMON", "field::POSE_SHOP"];
+        // Names the tables can't hold. Animation names, read by `probe
+        // heights` from model archives that stay in the .nup: the extracted
+        // romfs never holds them. And keys under the loader's 4-byte floor,
+        // like a boss parameter file's `Die`.
+        let unseen = ["field::POSE_COMMON", "field::POSE_SHOP", "field::DIE"];
         let mut lost = Vec::new();
         for (kind, text) in kinds {
             for item in text.split("pub const ").skip(1) {
@@ -465,7 +471,7 @@ mod tests {
                     .unwrap();
                 let name = format!("{kind}::{ident}");
                 let missing = lookup(u64::from_str_radix(hex, 16).unwrap()).is_none();
-                if missing && !packed.contains(&name.as_str()) {
+                if missing && !unseen.contains(&name.as_str()) {
                     lost.push(name);
                 }
             }

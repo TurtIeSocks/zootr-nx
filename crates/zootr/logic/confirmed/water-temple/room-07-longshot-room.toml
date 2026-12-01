@@ -1,0 +1,12 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 7
+name = "Longshot Room"
+
+[[check]]
+hash = 18059711820131847165
+name = ""
+needs = "hookshot and adult-sword"
+why = "the chest past Dark Link, who falls to a sword"
+evidence = [
+    "Archipelago: Dark Link Region on can_use(Hookshot); both references beat Dark Link with a sword",
+]

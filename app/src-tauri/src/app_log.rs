@@ -357,8 +357,7 @@ mod tests {
 
     #[test]
     fn each_line_goes_to_the_file() {
-        let dir = std::env::temp_dir().join(format!("zootr-applog-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = scratch::dir("zootr-applog");
         let (path, file) = recorder::open(&dir, "app").unwrap();
         let mut b = Book {
             file: Some(file),

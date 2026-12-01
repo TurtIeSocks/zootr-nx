@@ -1,24 +1,48 @@
 //! The exits between places: the data's, each with its rule, the rule
 //! files' added ones, and the dungeon doors once they shuffle.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{Edge, Scan, eras_of};
-use crate::entrances::{self, DUNGEONS, Role};
+use crate::entrances::{DUNGEONS, Table};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
-use crate::{adult_jabu, keys};
+use crate::{adult_jabu, keys, silver};
+
+/// Every arrival point the data's exits land at, by map.
+pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(&str, &str)> {
+    (exits.iter())
+        .map(|e| (e.to.as_str(), e.to_start.as_str()))
+        .collect()
+}
+
+/// The map and arrival point `era`'s Link lands at through an exit's
+/// `copy` that takes target `t`, or None when that era's map has no copy,
+/// or no such arrival: a door in a map with no era writes the child's
+/// landing, which an adult-only target's adult map may lack.
+pub(super) fn arrival<'a>(
+    t: &'a crate::entrances::Exit,
+    copy: Era,
+    era: Era,
+    arrivals: &HashSet<(&str, &str)>,
+) -> Option<(&'a str, &'a str)> {
+    let to = t.lands_at(copy, era)?;
+    arrivals.contains(&to).then_some(to)
+}
 
 /// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn edges(
     book: &Book,
     ctx: &Ctx,
     scan: &Scan,
     alternatives: &BTreeMap<String, String>,
     exits: &BTreeSet<world::Exit>,
+    table: &Table,
     rooms: &super::rooms::RoomPlaces,
+    regions: &super::regions::RegionPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<Vec<Edge>> {
     let mut edges = Vec::new();
@@ -32,36 +56,36 @@ pub(super) fn edges(
     {
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
-    let role = |e: &world::Exit| entrances::role(&e.from, [e.to.as_str()], &e.to_start);
-    // Where each dungeon's front exit leads in vanilla, per era.
-    let out_to: HashMap<(usize, Era), &str> = (exits.iter())
-        .filter_map(|e| match role(e)? {
-            Role::OutOf(d) => Some(((d, e.era), e.to.as_str())),
-            Role::Into(_) => None,
-        })
-        .collect();
     let adult_jabu = adult_jabu::door();
+    let arrivals = arrivals(exits);
     for e in exits.iter().chain([&adult_jabu]) {
-        // A moved door leads into the dungeon behind it, and that
-        // dungeon's front exit back out of it. Each keeps the rule of
-        // the vanilla exit it stands in, and a door adds what the dungeon
-        // behind it needs inside, which its own door's rule had covered.
-        let into = |dungeon: usize| -> Result<_> {
-            let node = &**DUNGEONS[dungeon].node;
-            Ok((node, Some(book.inside(node, ctx)?)))
-        };
-        let (to_node, inside) = match (&ctx.doors, role(e)) {
-            (Some(doors), Some(Role::Into(door))) => into(doors.behind(door))?,
-            // No rule of the adult fountain's copied door ever covered
-            // Jabu's inside, so it adds it with doors in place too.
-            (None, Some(Role::Into(door))) if std::ptr::eq(e, &adult_jabu) => into(door)?,
-            (Some(doors), Some(Role::OutOf(dungeon))) => {
-                match out_to.get(&(doors.door_of(dungeon), e.era)) {
-                    Some(to) => (*to, None),
-                    None => continue,
-                }
+        let rule = rule_of(&e.from, &e.to);
+        if let Some(rule) = rule {
+            // Its rule is the data's, even where the exit leads nowhere.
+            ruled.insert((rule.from.as_str(), rule.to.as_str()));
+        }
+        // A moved exit leads where the exit it stands in for did, keeping
+        // its own rule. While anything shuffles, an exit into a dungeon adds
+        // what that dungeon needs inside, which its own door's rule had
+        // covered.
+        let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
+        // The copy the writer writes in this map, whose landing Link takes.
+        let copy = exit.map_or(e.era, |x| table.exit(x).copy_in(&e.from));
+        // An exit not placed yet might lead to any target left: an edge each.
+        let targets: Vec<Option<(usize, bool)>> = match (&ctx.entrances, exit) {
+            (Some(moved), Some(x)) => {
+                let id = &table.exit(x).id;
+                (moved.targets(id).into_iter())
+                    .map(|t| {
+                        let t = table.index(t).context("a target not in the table")?;
+                        Ok(Some((t, moved.hidden(id))))
+                    })
+                    .collect::<Result<_>>()?
             }
-            _ => (e.to.as_str(), None),
+            // No rule of the adult fountain's copied door ever covered
+            // Jabu's inside, so it adds it with nothing shuffled too.
+            (None, Some(x)) if std::ptr::eq(e, &adult_jabu) => vec![Some((x, false))],
+            _ => vec![None],
         };
         let mut need = match &e.presence {
             Some(p) if !p.negated => Need::Flag(p.flag.clone()),
@@ -69,38 +93,71 @@ pub(super) fn edges(
             // ever get set, so such an exit is open from the start.
             _ => Need::Always,
         };
-        if let Some(rule) = rule_of(&e.from, &e.to) {
-            ruled.insert((rule.from.as_str(), rule.to.as_str()));
+        if let Some(rule) = rule {
             need = Need::All(vec![need, book.need(&rule.expr, ctx)?]);
         }
-        if let Some(inside) = inside {
-            need = Need::All(vec![need, inside]);
-        }
-        // A live dungeon is left from the exit's room and entered in its
-        // spot's, unless a moved door leads in at the front.
-        let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
-        let lands = match to_node == e.to {
-            true => rooms.arrive(&e.to, &e.to_start)?,
-            false => to_node.to_owned(),
-        };
-        let (Ok(from), Ok(to)) = (at(&leaves, e.era), at(&lands, e.era)) else {
-            // A dungeon's copy for an era its exit's map doesn't have, like
-            // child Link leaving Ganon's Castle for the adult Market.
-            continue;
-        };
-        // Once its rule holds the game loads the _Alternative map instead.
-        if alternatives.contains_key(to_node) {
+        for target in targets {
+            let mut need = need.clone();
+            let (to_node, to_start, inside, hidden) = match target {
+                Some((t, hidden)) => {
+                    let t = table.exit(t);
+                    // A target landing by age boots a marker in a map with
+                    // no era, and the hook lands Link's age.
+                    let copy = if t.splits() { e.era } else { copy };
+                    let Some((to, start)) = arrival(t, copy, e.era, &arrivals) else {
+                        continue;
+                    };
+                    let inside = match t.dungeon_inside() {
+                        Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
+                        None => None,
+                    };
+                    (to, start, inside, hidden)
+                }
+                None => (e.to.as_str(), e.to_start.as_str(), None, false),
+            };
+            if let Some(inside) = inside {
+                need = Need::All(vec![need, inside]);
+            }
+            if hidden {
+                need = Need::Never;
+            }
+            // An exit behind a silver rupee door asks for the puzzle's rupees.
+            let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
+            let behind =
+                |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
+            if let Some(rupees) = silver::need_behind(behind, ctx) {
+                need = Need::All(vec![need, rupees]);
+            }
+            // A live dungeon is left from the exit's room and entered in its
+            // spot's, unless a moved door leads in at the front. An overworld
+            // map is left from the exit's region and entered in its spot's.
+            let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
+            let leaves = regions.leave(&leaves, e.name.as_deref());
+            let lands = match to_node == e.to {
+                true => rooms.arrive(&e.to, &e.to_start)?,
+                false => to_node.to_owned(),
+            };
+            let lands = regions.arrive(&lands, to_start);
+            let (Ok(from), Ok(to)) = (at(&leaves, e.era), at(&lands, e.era)) else {
+                // A dungeon's copy for an era its exit's map doesn't have, like
+                // child Link leaving Ganon's Castle for the adult Market.
+                continue;
+            };
+            // Once its rule holds the game loads the _Alternative map instead.
+            if alternatives.contains_key(to_node) {
+                let alternative = regions.arrive(&format!("{to_node}_Alternative"), to_start);
+                edges.push(Edge {
+                    from: Some(from),
+                    to: at(&alternative, e.era)?,
+                    need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
+                });
+            }
             edges.push(Edge {
                 from: Some(from),
-                to: at(&format!("{to_node}_Alternative"), e.era)?,
-                need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
+                to,
+                need,
             });
         }
-        edges.push(Edge {
-            from: Some(from),
-            to,
-            need,
-        });
     }
     for rule in &book.exits {
         if ruled.contains(&(rule.from.as_str(), rule.to.as_str())) {
@@ -114,7 +171,7 @@ pub(super) fn edges(
         }
         ensure!(rule.added, "no exit from {} to {}", rule.from, rule.to);
         let mut need = book.need(&rule.expr, ctx)?;
-        if let Some(keys) = keys::boss_door_need(&rule.to, &ctx.keys) {
+        if let Some(keys) = keys::boss_door_need(&rule.to, ctx) {
             need = Need::All(vec![need, keys]);
         }
         let to_eras = eras_of(&scan.places, &rule.to);
@@ -146,7 +203,7 @@ pub(super) mod tests {
 
     use super::super::World;
     use crate::checks;
-    use crate::entrances::Doors;
+    use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
     use crate::presets::JABU_OPEN;
     use crate::rules::{Ctx, Have};
@@ -154,10 +211,10 @@ pub(super) mod tests {
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
-    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Doors, on: &[&str]) -> World {
+    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[&str]) -> World {
         let new_game = crate::settings::NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            doors,
+            entrances: doors,
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()
         };
@@ -167,9 +224,12 @@ pub(super) mod tests {
     }
 
     /// Each need on an edge from `from` to `to`, written out.
-    fn needs(world: &World, from: (&Name, Era), to: (&Name, Era)) -> Vec<String> {
-        let place = |(node, era): (&Name, Era)| (node.to_string(), era);
-        let (from, to) = (place(from), place(to));
+    fn needs(
+        world: &World,
+        (from, from_era): (impl ToString, Era),
+        (to, to_era): (impl ToString, Era),
+    ) -> Vec<String> {
+        let (from, to) = ((from.to_string(), from_era), (to.to_string(), to_era));
         (world.edges.iter())
             .filter(|e| e.from.is_some_and(|f| world.places[f] == from))
             .filter(|e| world.places[e.to] == to)
@@ -182,11 +242,22 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let vanilla = shuffled(&romfs, Doors::default(), &[]);
-        let moved = shuffled(&romfs, Doors::swapped("deku-tree", "fire-temple"), &[]);
-        let kokiri = (map::KOKIRI_FOREST_CHILD, Era::Child);
+        let vanilla = shuffled(&romfs, Entrances::default(), &[]);
+        let moved = shuffled(
+            &romfs,
+            Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "fire-temple"),
+            &[],
+        );
         let deku = (map::INSIDE_THE_DEKU_TREE, Era::Child);
         let fire = (map::FIRE_TEMPLE, Era::Child);
+        // The forest's part the door stands in, not where Link lands.
+        let forest = |n: &str| n.split('#').next() == Some(map::KOKIRI_FOREST_CHILD.get());
+        let door = (vanilla.edges.iter())
+            .filter(|e| vanilla.places[e.to] == (deku.0.to_string(), Era::Child))
+            .filter_map(|e| e.from.map(|f| &vanilla.places[f].0))
+            .find(|n| forest(n))
+            .expect("a forest part leads into the Deku Tree");
+        let kokiri = (door.as_str(), Era::Child);
         let rule = needs(&vanilla, kokiri, deku);
         assert_eq!(rule.len(), 1);
         // The Deku Tree's door rule, then the Fire Temple's heat.
@@ -199,11 +270,20 @@ pub(super) mod tests {
             "{fire_door}"
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
-        assert!(!needs(&moved, fire, kokiri).is_empty());
-        let crater = (map::DEATH_MOUNTAIN_CRATER_ADULT, Era::Adult);
+        let fire_place = (fire.0.to_string(), Era::Child);
+        assert!((moved.edges.iter()).any(|e| {
+            e.from.is_some_and(|f| moved.places[f] == fire_place)
+                && forest(&moved.places[e.to].0)
+                && moved.places[e.to].1 == Era::Child
+        }));
+        // The temple's door stands on the crater floor, a region of its own.
+        let floor = format!(
+            "{}#death-mountain-crater-floor",
+            map::DEATH_MOUNTAIN_CRATER_ADULT
+        );
         let adult_deku = (map::INSIDE_THE_DEKU_TREE, Era::Adult);
-        assert!(!needs(&moved, crater, adult_deku).is_empty());
-        assert!(!needs(&moved, adult_deku, crater).is_empty());
+        assert!(!needs(&moved, (&floor, Era::Adult), adult_deku).is_empty());
+        assert!(!needs(&moved, adult_deku, (&floor, Era::Adult)).is_empty());
     }
 
     /// Whether logic beats the seed `new_game` with every item the checks
@@ -223,12 +303,12 @@ pub(super) mod tests {
     /// open (so the Zora's Sapphire inside Jabu never holds adult back), and
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
-    fn jabu_seed(doors: Doors, adult_jabu: AdultJabu) -> NewGame {
+    fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
         let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
         let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
-            doors,
+            entrances: doors,
             adult_jabu,
             on: [JABU_OPEN.into(), DOOR_OPEN.into(), bridge, chus].into(),
             ..Default::default()
@@ -242,8 +322,16 @@ pub(super) mod tests {
         };
         // Jabu-Jabu stays child Link's, behind Dodongo's Cavern's door, so
         // his Barinade still gives the Song of Time its third stone.
-        let water = || Doors::cycled(&["jabu-jabu", "water-temple", "dodongos-cavern"]);
-        assert!(beaten(&romfs, &jabu_seed(Doors::default(), AdultJabu::Off)));
+        let water = || {
+            Entrances::cycled(
+                &Table::read(&romfs).unwrap(),
+                &["jabu-jabu", "water-temple", "dodongos-cavern"],
+            )
+        };
+        assert!(beaten(
+            &romfs,
+            &jabu_seed(Entrances::default(), AdultJabu::Off)
+        ));
         assert!(!beaten(&romfs, &jabu_seed(water(), AdultJabu::Off)));
         assert!(beaten(&romfs, &jabu_seed(water(), AdultJabu::Always)));
         // Morpha waits in the Water Temple, behind the door he'd open.
@@ -257,7 +345,7 @@ pub(super) mod tests {
         };
         let new_game = NewGame {
             dungeon_entrances: DungeonEntrances::Off,
-            ..jabu_seed(Doors::default(), AdultJabu::Always)
+            ..jabu_seed(Entrances::default(), AdultJabu::Always)
         };
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
@@ -276,7 +364,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doors = Doors::swapped("deku-tree", "water-temple");
+        let doors = Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "water-temple");
         let world = shuffled(&romfs, doors, &[crate::presets::ADULT_DEKU_TREE]);
         let place =
             |node: &Name, era| (world.places.iter()).position(|p| *p == (node.to_string(), era));
@@ -299,5 +387,180 @@ pub(super) mod tests {
         have.add(&crate::rules::vocab::id("item:iron-boots").unwrap());
         assert!(open(&have, Era::Adult));
         assert!(!open(&have, Era::Child), "a child wears neither");
+    }
+
+    /// A shuffled exit into a region lands in it and takes the region's
+    /// links: Hyrule Field's way into Gerudo Valley, led where the
+    /// fortress's way out goes, lands on the valley's fortress side, which
+    /// reaches the fortress but not the field side without the crossing.
+    #[test]
+    fn a_shuffled_exit_into_a_region_takes_its_links() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        // Any of the field's ways into the valley.
+        let way_in = (table.exits().iter())
+            .find(|e| e.id.starts_with("hyrule-field>gerudo-valley"))
+            .unwrap();
+        let led = [(way_in.id.as_str(), "gerudo-fortress>gerudo-valley")];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let place = |node: &str| {
+            let at = world
+                .places
+                .iter()
+                .position(|p| p.0 == node && p.1 == Era::Adult);
+            at.unwrap_or_else(|| panic!("no place {node}"))
+        };
+        let side = place(&format!(
+            "{}#gerudo-valley-fortress-side",
+            map::GERUDO_VALLEY_ADULT
+        ));
+        let field = place(map::HYRULE_FIELD_ADULT.get());
+        let valley = place(map::GERUDO_VALLEY_ADULT.get());
+        let fortress = place(map::GERUDO_FORTRESS_ADULT.get());
+        assert!(
+            !needs(
+                &world,
+                (map::HYRULE_FIELD_ADULT, Era::Adult),
+                (&world.places[side].0, Era::Adult)
+            )
+            .is_empty(),
+            "the field's way in lands on the fortress side"
+        );
+        let mut have = Have::default();
+        // Return to Start aside: it lands in the market, a walk from the field.
+        let walking = |p: usize| !world.places[p].0.starts_with(map::MARKET_ADULT.get());
+        let seen = world.seen_in(&[side], &walking, &have);
+        assert!(seen[fortress], "the fortress's door stands on its side");
+        assert!(!seen[valley] && !seen[field], "the bridge stands between");
+        have.add(&crate::rules::vocab::id("item:longshot").unwrap());
+        let seen = world.seen_in(&[side], &walking, &have);
+        assert!(seen[valley] && seen[field], "the Longshot crosses");
+    }
+
+    /// An exit led to an adult-only door's arrival leads adult there and
+    /// child nowhere: the Gerudo Valley gate's block names a child map, the
+    /// field, which has no such arrival.
+    #[test]
+    fn an_arrival_only_one_era_has_lands_the_other_at_its_counterpart() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let exits = table.exits();
+        let gate = (exits.iter())
+            .find(|e| {
+                let pair = e.pair.map(|p| exits[p].from.as_str());
+                e.from == "GerudoValley" && pair == Some("GerudoFortress")
+            })
+            .unwrap();
+        let way = (exits.iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = [(way.id.as_str(), gate.id.as_str())];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let kakariko = |era| match era {
+            Era::Child => map::KAKARIKO_VILLAGE_CHILD,
+            Era::Adult => map::KAKARIKO_VILLAGE_ADULT,
+        };
+        let adult = needs(
+            &world,
+            (kakariko(Era::Adult), Era::Adult),
+            (map::GERUDO_FORTRESS_ADULT, Era::Adult),
+        );
+        assert!(!adult.is_empty(), "adult reaches the fortress");
+        let child = needs(
+            &world,
+            (kakariko(Era::Child), Era::Child),
+            (map::GERUDO_VALLEY_CHILD, Era::Child),
+        );
+        assert!(!child.is_empty(), "child lands in the valley");
+        let field = needs(
+            &world,
+            (kakariko(Era::Child), Era::Child),
+            (map::HYRULE_FIELD_CHILD, Era::Child),
+        );
+        assert!(field.is_empty(), "the field's way moved: {field:?}");
+    }
+
+    /// The maps each edge from a place in map `from`, for `era`, lands in,
+    /// with the place's region.
+    fn lands_from(world: &World, from: &str, era: Era) -> Vec<String> {
+        (world.edges.iter())
+            .filter_map(|e| Some((&world.places[e.from?], &world.places[e.to])))
+            .filter(|(f, t)| f.0.split('#').next() == Some(from) && f.1 == era && t.1 == era)
+            .map(|(_, t)| t.0.clone())
+            .collect()
+    }
+
+    /// A door in a map with no era boots a marker for a target landing by
+    /// age, and the hook lands Link's age: adult out of the Bottom of the
+    /// Well, led to the fortress's way into the valley, lands on the
+    /// valley's fortress side, and child at the valley's field side.
+    #[test]
+    fn a_door_with_no_era_lands_each_age_at_its_own_landing() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let led = [(
+            "bottom-of-the-well>kakariko-village",
+            "gerudo-fortress>gerudo-valley",
+        )];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let well = map::BOTTOM_OF_THE_WELL.get();
+        let side = format!("{}#gerudo-valley-fortress-side", map::GERUDO_VALLEY_ADULT);
+        let adult = lands_from(&world, well, Era::Adult);
+        assert!(adult.contains(&side), "adult: {adult:?}");
+        let child = lands_from(&world, well, Era::Child);
+        let valley = map::GERUDO_VALLEY_CHILD.get();
+        assert!(
+            child.iter().any(|m| m.split('#').next() == Some(valley)),
+            "child: {child:?}"
+        );
+        assert!(
+            !child.iter().any(|m| m.contains("fortress-side")),
+            "child: {child:?}"
+        );
+    }
+
+    /// Child Link in Ganon's Castle grounds (a dungeon door into the
+    /// castle) leaves through the gate to the child Market, not the adult
+    /// one the gate's adult copy names.
+    #[test]
+    fn child_leaves_ganons_castle_grounds_for_the_child_market() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let world = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
+        let child = lands_from(&world, map::GANON_CASTLE.get(), Era::Child);
+        let market = |m: &Name| child.iter().any(|c| c.split('#').next() == Some(m.get()));
+        assert!(market(map::MARKET_CHILD), "child: {child:?}");
+        assert!(!market(map::MARKET_ADULT), "child: {child:?}");
+    }
+
+    /// Rolled overworld layouts build a world in every mix: a rule whose
+    /// exit leads nowhere for an era is still the data's own.
+    #[test]
+    fn rolled_overworld_layouts_build() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let mut rng = crate::rng::Rng::new(1);
+        for (mixed, decoupled) in [(false, false), (true, false), (false, true), (true, true)] {
+            let shuffle = crate::entrances::Shuffle {
+                dungeons: DungeonEntrances::On,
+                overworld: true,
+                mixed,
+                decoupled,
+            };
+            for _ in 0..3 {
+                let rolled = Entrances::roll(&table, shuffle, &[], &mut rng).unwrap();
+                shuffled(&romfs, rolled, &[]);
+            }
+        }
     }
 }

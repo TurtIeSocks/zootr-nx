@@ -4,9 +4,21 @@ name = "Big Octo Room"
 
 [[link]]
 to = 3
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "walk, 4 edges"
+
+[[link]]
+to = 3
+needs = "always"
+via = "jump"
+why = "level gap 1.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 4
@@ -14,11 +26,25 @@ needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
-[[flag]]
-hash = 0xe588f9dc
-name = "Inside Jabu Jabu Belly Gimic Midboss Doorlock"
+[[check]]
+hash = 3604029748172586256
+name = "Jabu 2F Above Big Octo Pot 2"
 needs = "always"
-why = "Inside Jabu Jabu Elevator Lift A 01 sets it (1): always"
+why = "1.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+guess = true
+
+[[check]]
+hash = 6807599735094224635
+name = "Jabu 2F Above Big Octo Pot 3"
+needs = "always"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+guess = true
+
+[[check]]
+hash = 6978589088482176618
+name = "Jabu 2F Above Big Octo Pot 1"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
 guess = true
 
 [[arrival]]

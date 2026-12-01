@@ -8,113 +8,29 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::entrances::Doors;
-use crate::settings::{
-    ADULT_JABU, AdultJabu, DungeonEntrances, DungeonKeys, NewGame, PROGRESSIVE, value_word,
-};
+use crate::settings::{ADULT_JABU, AdultJabu, value_word};
 use crate::world::Era;
 
 pub mod audit;
+mod ctx;
 mod files;
 mod item;
+pub(crate) use item::item;
 pub mod kinds;
 mod lang;
 pub mod quest_gates;
 pub mod rooms;
 mod set;
 pub mod vocab;
+mod words;
 
 pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
-pub use files::{ExitRule, PlaceRule, SourceRule, settings_read};
-pub use lang::{Expr, Have, Need, parse};
-
-/// What a seed's rules resolve against.
-pub struct Ctx {
-    pub progressive: bool,
-    /// The levels the seed's upgrade lines hold.
-    pub lines: crate::progressive::Lines,
-    /// Toggles that are on.
-    pub on: BTreeSet<String>,
-    /// For what's rolled per seed, like shop prices.
-    pub seed: u64,
-    /// How each dungeon's keys are dealt: as copies, logic asks for them.
-    pub keys: crate::keys::KeyModes,
-    /// Toggles left open, each a [`Need::Setting`] instead of always or
-    /// never. Only the Archipelago export opens any.
-    pub open: BTreeSet<String>,
-    /// Where each dungeon door leads, while dungeon entrances shuffle.
-    pub doors: Option<Doors>,
-    /// Link's age on a new file.
-    pub age: Era,
-    /// When Jabu-Jabu waits in the adult fountain, read by the word
-    /// `adult-jabu-jabu`.
-    pub adult_jabu: AdultJabu,
-}
-
-impl Ctx {
-    /// Toggle `id`: met when on, unmet when off, left to the player when
-    /// open.
-    pub fn setting(&self, id: &str) -> Need {
-        if self.open.contains(id) {
-            Need::Setting(id.into())
-        } else if self.on.contains(id) {
-            Need::Always
-        } else {
-            Need::Never
-        }
-    }
-
-    pub fn new(new_game: &NewGame) -> Self {
-        Self {
-            progressive: new_game.progressive,
-            lines: crate::progressive::Lines::of(new_game),
-            on: new_game.on.clone(),
-            seed: new_game.seed,
-            keys: new_game.key_modes(),
-            open: BTreeSet::new(),
-            doors: (new_game.dungeon_entrances != DungeonEntrances::Off)
-                .then(|| new_game.doors.clone()),
-            age: new_game.age,
-            adult_jabu: new_game.adult_jabu,
-        }
-    }
-
-    /// Progressive items and every toggle off: what the load check
-    /// resolves each rule against.
-    pub(crate) fn for_checks() -> Self {
-        Self {
-            progressive: true,
-            lines: Default::default(),
-            on: BTreeSet::new(),
-            seed: 0,
-            keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
-            open: BTreeSet::new(),
-            doors: None,
-            age: Era::Child,
-            adult_jabu: AdultJabu::Off,
-        }
-    }
-
-    /// What `form` needs with the seed's progressive items, or with the
-    /// setting left open, either form behind its own word: one id names a
-    /// level's items each way (`rules::item`), and the export's world
-    /// has to hold both.
-    pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(PROGRESSIVE) {
-            return form(self.progressive);
-        }
-        let (on, off) = (form(true)?, form(false)?);
-        if on == off {
-            return Ok(on);
-        }
-        Ok(Need::Any(vec![
-            Need::All(vec![self.setting(PROGRESSIVE), on]),
-            Need::All(vec![self.setting(&value_word(PROGRESSIVE, "off")), off]),
-        ]))
-    }
-}
+pub use ctx::Ctx;
+pub use files::{ExitRule, PlaceRule, RegionRule, SourceRule, settings_read};
+pub use lang::{Expr, Have, Need, parse, texts};
+pub use words::{Term, Words};
 
 /// What a check needs beyond reaching its place.
 pub struct CheckEntry {
@@ -122,6 +38,9 @@ pub struct CheckEntry {
     pub needs: Expr,
     /// Set for checks that aren't placed actors.
     pub place: Option<(String, Era)>,
+    /// The region of its map it stands in, when the map has regions and
+    /// it isn't in the map's own.
+    pub region: Option<String>,
     /// Dealt only with a setting on.
     pub optional: bool,
     /// From a live room file, which already measured what reaches it.
@@ -138,6 +57,10 @@ pub struct Book {
     pub alternatives: Vec<PlaceRule>,
     pub insides: Vec<PlaceRule>,
     pub sources: Vec<SourceRule>,
+    /// The overworld maps' regions past their own.
+    pub regions: Vec<RegionRule>,
+    /// What each flag a shopkeeper stands on needs, by its hash.
+    keepers: BTreeMap<u32, Expr>,
     toggles: BTreeSet<String>,
     /// The room files, confirmed over baseline.
     pub rooms: Vec<rooms::Room>,
@@ -166,6 +89,14 @@ impl Book {
             .find(|a| a.place == map)
             .with_context(|| format!("{map} has an alternative but no rule for it"))?;
         self.need(&rule.expr, ctx)
+    }
+
+    /// What the flag a shopkeeper stands on needs, resolved. Every such
+    /// flag needs a rule: the game's own is out of logic's reach.
+    pub fn keeper(&self, flag: &str, ctx: &Ctx) -> Result<Need> {
+        let rule = (lang::flag_hash(flag).and_then(|h| self.keepers.get(&h)))
+            .with_context(|| format!("a shopkeeper stands on {flag} but it has no keeper rule"))?;
+        self.need(rule, ctx)
     }
 
     /// A check's draft name in the rule files, if it has one.
@@ -287,6 +218,11 @@ impl Book {
                     ensure!(self.toggles.contains(id), "no toggle `{id}`");
                     ctx.setting(id)
                 }
+                Some(("silver", slug)) => {
+                    let (nn, _) = (crate::silver::by_slug(slug))
+                        .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
+                    crate::silver::need(nn, ctx)
+                }
                 Some(("flag", hash)) if hash.starts_with('#') => {
                     let hex = &hash[1..];
                     let ok = hex.len() == 8 && u32::from_str_radix(hex, 16).is_ok();
@@ -294,6 +230,8 @@ impl Book {
                     Need::Flag(hash.to_ascii_lowercase())
                 }
                 Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
+                // A soil's bean, planted: a room file's `[[bean]]` gives it.
+                Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
                 // Something logic can't read yet, or a GameData enum it
                 // doesn't track (a race's prize), so nothing proves it.
                 Some(("todo" | "enum", what)) if !what.is_empty() => Need::Never,
@@ -308,6 +246,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::*;
     use crate::known::{actor, item, map};
+    use crate::settings::{SHUFFLE_KOKIRI_WALLET, SilverRupees};
 
     /// The id of a boss defeat, by its word.
     fn beat(word: &str) -> String {
@@ -326,6 +265,33 @@ mod tests {
         let mut have = Have::default();
         items.iter().for_each(|i| have.add(i));
         have
+    }
+
+    #[test]
+    fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = "silver:ice-cavern-block-puzzle";
+        let at = |silver| {
+            let ctx = Ctx {
+                silver,
+                ..ctx(true, &[])
+            };
+            book.resolve(word, &ctx).unwrap()
+        };
+        assert_eq!(at(SilverRupees::Vanilla), Need::Always);
+        let rupees = at(SilverRupees::Shuffled);
+        let four = (0..4).fold(Have::default(), |mut h, _| {
+            h.add(&crate::silver::rupee(3));
+            h
+        });
+        assert!(!rupees.met(&four, Era::Adult));
+        let mut five = four.clone();
+        five.add(&crate::silver::rupee(3));
+        assert!(rupees.met(&five, Era::Adult));
+        assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
+        let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
+        assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
     }
 
     #[test]
@@ -556,42 +522,53 @@ mod tests {
     }
 
     #[test]
-    fn spirit_temple_chests_each_take_their_own_side() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let c = ctx(true, &[]);
-        let ages = |hash: u64| {
-            let needs = book.need(&book.check(hash).unwrap().needs, &c).unwrap();
-            (needs.possible(Era::Child), needs.possible(Era::Adult))
-        };
-        assert_eq!(ages(5309180490719879013), (true, false), "the bridge");
-        assert_eq!(ages(1501288453962537671), (true, true), "the climb");
-        let adult_side = [
-            12909857529499414969,
-            9143177002861777924,
-            14040210993541550542,
-            13828480906010430010,
-        ];
-        for hash in adult_side {
-            assert_eq!(ages(hash), (false, true), "{hash}");
-        }
-    }
-
-    #[test]
     fn sheik_in_the_crater_is_past_the_gap_and_the_heat() {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let needs = book
-            .need(&book.check(7517995748820283814).unwrap().needs, &c)
-            .unwrap();
-        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let floor = "death-mountain-crater-floor";
+        let sheik = book.check(7517995748820283814).unwrap();
+        assert_eq!(sheik.region.as_deref(), Some(floor));
+        let needs = book.need(&sheik.needs, &c).unwrap();
         let tunic = actor::ARMOR_ADULT_GORON;
+        assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
+        assert!(needs.met(&have(&[tunic]), Era::Adult));
+        // The gap is the floor's link from the rest of the crater, and the
+        // Bolero pad lands past it.
+        let region = book.regions.iter().find(|r| r.name == floor).unwrap();
+        assert!(region.arrivals.iter().any(|a| a == "fire-bolero"));
+        let main = (book.regions.iter())
+            .find(|r| r.name == region.map)
+            .unwrap();
+        let gap = book.need(&main.link[0].expr, &c).unwrap();
+        let met = |items: &[&str]| gap.met(&have(items), Era::Adult);
         assert!(!met(&[tunic]), "the tunic alone doesn't cross the gap");
         assert!(!met(&[item::HOOKSHOT]), "the hookshot alone burns");
         assert!(met(&[tunic, item::HOOKSHOT]));
         assert!(met(&[tunic, item::HOVER_BOOT]));
-        assert!(met(&[tunic, item::OCARINA_FAIRY, item::MELODY_FIRE_BOLERO]));
+    }
+
+    // #622: the bean ride boards at the soil by the Bolero warp, on the
+    // crater floor, so the volcano's heart piece stands in the floor's
+    // region and wants its heat.
+    #[test]
+    fn the_volcano_heart_piece_is_past_the_gap_and_the_heat() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let needs = book
+            .need(&book.check(744856631664786545).unwrap().needs, &c)
+            .unwrap();
+        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let tunic = actor::ARMOR_ADULT_GORON;
+        assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
+        assert!(
+            !met(&[item::MAGIC_BEAN, item::HOOKSHOT]),
+            "no tunic, it burns"
+        );
+        assert!(!met(&[tunic, item::HOOKSHOT]), "no bean, no ride");
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOOKSHOT]));
+        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOVER_BOOT]));
     }
 
     #[test]
@@ -684,6 +661,38 @@ mod tests {
     }
 
     #[test]
+    fn with_the_kokiri_wallet_shuffled_every_paid_check_needs_a_wallet() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let gift = |c: &Ctx, giver: &str| {
+            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, c)
+                .unwrap()
+        };
+        let kept = ctx(true, &[]);
+        let shuffled = Ctx {
+            lines: crate::progressive::Lines {
+                kokiri_wallet: true,
+                ..Default::default()
+            },
+            ..ctx(true, &[SHUFFLE_KOKIRI_WALLET])
+        };
+        let none = have(&[]);
+        for giver in ["Market shooting gallery", "Diving game", "Dampe's dig"] {
+            assert!(gift(&kept, giver).met(&none, Era::Child), "{giver}");
+            let needs = gift(&shuffled, giver);
+            assert!(!needs.met(&none, Era::Child), "{giver}");
+            for wallet in [
+                crate::starter_bags::WALLET,
+                item::WALLET_MEDIUM,
+                item::WALLET_LARGE,
+            ] {
+                assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
+            }
+        }
+    }
+
+    #[test]
     fn the_minigame_chests_need_the_lens_and_the_races_nothing() {
         needs_names!();
         let book = Book::load().unwrap();
@@ -759,12 +768,16 @@ mod tests {
         }
         assert!(!knife.met(&have(&[]), Era::Adult));
         assert!(!knife.met(&have(&[item::HAMMER]), Era::Child));
-        // The bean seller sits past the boulders at Zora River's mouth.
-        let beans = gift("Bean seller");
-        assert!(!beans.met(&have(&[]), Era::Child));
-        for past in [item::BOMB_BAG_SMALL, item::SCALE_SILVER] {
-            assert!(beans.met(&have(&[past]), Era::Child), "{past}");
-        }
+        // The bean seller sits upriver: the boulders at Zora River's mouth
+        // are its region link, so his rule doesn't ask for them.
+        let past = book.regions.iter().find(|r| r.name == "zora-river-mouth");
+        let past = &past.unwrap().link[0];
+        assert_eq!(past.to, "zora-river");
+        let past = book.need(&past.expr, &c).unwrap();
+        assert!(!past.met(&have(&[]), Era::Child));
+        assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
+        assert!(past.met(&have(&[]), Era::Adult), "adult climbs past");
+        assert!(gift("Bean seller").met(&have(&[]), Era::Child));
         let letter = have(
             &poes[1..3]
                 .iter()
@@ -794,17 +807,29 @@ mod tests {
         let biggoron = crate::gifts::GIFTS.iter().find(|g| g.giver == "Biggoron");
         let sword = &book.check(biggoron.unwrap().hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
-        let check: [&str; 2] = [item::CLAIM_CHECK, item::BOMB_BAG_SMALL];
-        assert!(sword.met(&have(&check), Era::Adult));
-        assert!(!sword.met(&have(&check[1..]), Era::Adult));
-        let chain = book.sources.iter().find(|s| s.name == "Claim Check");
-        let chain = book.need(&chain.unwrap().expr, &c).unwrap();
-        let all: [&str; 5] = [
+        assert!(sword.met(&have(&[item::CLAIM_CHECK]), Era::Adult));
+        assert!(!sword.met(&have(&[]), Era::Adult));
+        // Both stand at the summit, whose boulder is a link.
+        let summit = Some("death-mountain-trail-summit");
+        assert_eq!(
+            book.check(biggoron.unwrap().hash())
+                .unwrap()
+                .region
+                .as_deref(),
+            summit
+        );
+        let chain = book
+            .sources
+            .iter()
+            .find(|s| s.name == "Claim Check")
+            .unwrap();
+        assert_eq!(chain.region.as_deref(), summit);
+        let chain = book.need(&chain.expr, &c).unwrap();
+        let all: [&str; 4] = [
             item::OCARINA_FAIRY,
             item::MELODY_ZELDA_LULLABY,
             item::BOTTLE,
             item::LONGSHOT,
-            item::BOMB_BAG_SMALL,
         ];
         assert!(chain.met(&have(&all), Era::Adult));
         for (i, left) in all.iter().enumerate() {
@@ -814,7 +839,7 @@ mod tests {
         }
         // The lake's tunnel into the domain, and Morpha thawing the King.
         let morpha = beat("morpha");
-        let other: [&str; 4] = [item::SCALE_SILVER, &morpha, item::LONGSHOT, item::HAMMER];
+        let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
     }
 
@@ -838,15 +863,23 @@ mod tests {
     fn each_zora_preset_opens_its_way_without_the_item() {
         needs_names!();
         let book = Book::load().unwrap();
-        let exit = |from: &str, to: &str| {
-            let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
-            book.exits.iter().find(|e| e.from == from && e.to == to)
+        // A region's link, or else the exit between two places.
+        let rule = |from: &str, to: &str| {
+            let links = book.regions.iter().filter(|r| r.name == from);
+            match links.flat_map(|r| &r.link).find(|l| l.to == to) {
+                Some(link) => &link.expr,
+                None => {
+                    let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
+                    let exit = book.exits.iter().find(|e| e.from == from && e.to == to);
+                    &exit.unwrap().expr
+                }
+            }
         };
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
         let ways: [(&str, &str, &str, &[&str], Era); 4] = [
             (
-                "zora-domain-child",
-                "zora-fountain-child",
+                "zora-domain",
+                "zora-domain-behind-king",
                 "king-zora-moved",
                 &[item::BOTTLE_LETTER],
                 Era::Child,
@@ -874,18 +907,18 @@ mod tests {
             ),
         ];
         for (from, to, setting, item, era) in ways {
-            let expr = &exit(from, to).unwrap().expr;
+            let expr = rule(from, to);
             let need = |on: &[&str]| book.need(expr, &ctx(true, on)).unwrap();
             assert!(need(&[setting]).met(&have(&[]), era), "{setting}");
             assert!(!need(&[]).met(&have(&[]), era), "{from} without {setting}");
             assert!(need(&[]).met(&have(item), era), "{from} with {item:?}");
         }
         // Only the child map walls King Zora off.
-        let fountain = map::ZORA_FOUNTAIN_ADULT.get();
-        assert!(
-            !book.exits.iter().any(|e| e.to == fountain),
-            "adult fountain"
+        let king = book.need(
+            rule("zora-domain", "zora-domain-behind-king"),
+            &ctx(true, &[]),
         );
+        assert!(king.unwrap().met(&have(&[]), Era::Adult), "adult fountain");
     }
 
     #[test]

@@ -72,6 +72,11 @@ pub struct Extras {
     /// for it, and as one it hid every shuffle when it was off (#531).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub vanilla: bool,
+    /// The mods switched on, top first: local folders of files in romfs
+    /// layout laid over the seed (`crate::overlay`). Paths on this
+    /// machine, so they stay out of the share code, as colors do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub overlays: Vec<std::path::PathBuf>,
 }
 
 impl Extras {
@@ -86,6 +91,7 @@ impl Extras {
             colors: Default::default(),
             audio: Default::default(),
             drafts: Default::default(),
+            overlays: vec![],
             ..self.clone()
         }
     }

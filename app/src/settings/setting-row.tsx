@@ -1,6 +1,6 @@
-import { Link2, Lock, RotateCcw } from "lucide-react";
-import { Fragment, useMemo } from "react";
-import type { SettingDef } from "@/bindings";
+import { Link2, Lock, type LucideIcon, RotateCcw } from "lucide-react";
+import { Fragment, type ReactNode, useMemo } from "react";
+import type { Requires, SettingDef } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { TipButton } from "@/components/tip-button";
 import { Segmented } from "@/components/ui/segmented";
@@ -75,14 +75,30 @@ function SettingLink({ def }: SettingLinkProps) {
   );
 }
 
+/** A faint line under a setting, after its icon, saying how another
+ * setting holds it. */
+function Hint({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
+      <Icon className="size-3" />
+      {children}
+    </p>
+  );
+}
+
 /** "On because of Parent", or "Pick because of Parent" for a choice, under
  * a locked setting. */
 export function LockedBy({ parent, pick }: LockedByProps) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Link2 className="size-3" />
+    <Hint icon={Link2}>
       {pick ?? "On"} because of <SettingLink def={parent} />
-    </p>
+    </Hint>
   );
 }
 
@@ -96,8 +112,7 @@ interface AffectsProps {
  * whatever it's picked now. */
 function Affects({ forced }: AffectsProps) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Link2 className="size-3" />
+    <Hint icon={Link2}>
       Affects
       <span>
         {forced.map((d, i) => (
@@ -107,39 +122,65 @@ function Affects({ forced }: AffectsProps) {
           </Fragment>
         ))}
       </span>
-    </p>
+    </Hint>
   );
 }
 
 /** Props for {@link Needs}. */
 interface NeedsProps {
-  /** The setting greyed out. */
-  def: SettingDef;
-  /** The setting it waits on. */
-  needed: SettingDef;
+  /** What the greyed-out setting waits on, any one of it. */
+  needs: Requires[];
 }
 
-/** "Needs Other on first", or "Off with Other: Pick", under a setting
- * that does nothing yet. */
-function Needs({ def, needed }: NeedsProps) {
-  const not = def.requires?.not;
-  const label =
-    needed.kind.type === "choice"
-      ? needed.kind.options.find((o) => o.id === not)?.label
-      : undefined;
+/** A choice's label for pick `id`, or the id itself. */
+const pickLabel = (def: SettingDef, id: string) =>
+  (def.kind.type === "choice"
+    ? def.kind.options.find((o) => o.id === id)?.label
+    : undefined) ?? id;
+
+/** One requirement as words. Alone: "Needs Other on first" or "Off with
+ * Other: Pick". Among several: "Other on", "Other not Pick". Either way a
+ * starting inventory's: "Other holding word". */
+function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
+  const needed = useConfig((s) => s.schema.find((d) => d.id === needs.id));
+  if (!needed) return null;
+  const link = <SettingLink def={needed} />;
+  if (needs.holds !== null) {
+    return (
+      <>
+        {alone && "Needs "}
+        {link} holding {needs.holds}
+      </>
+    );
+  }
+  if (needs.not !== null) {
+    const pick = pickLabel(needed, needs.not);
+    return alone ? (
+      <>
+        Off with {link}: {pick}
+      </>
+    ) : (
+      <>
+        {link} not {pick}
+      </>
+    );
+  }
+  return alone ? <>Needs {link} on first</> : <>{link} on</>;
+}
+
+/** What a setting that does nothing yet waits on, under it. */
+function Needs({ needs }: NeedsProps) {
+  const alone = needs.length === 1;
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-ink-faint text-xs">
-      <Lock className="size-3" />
-      {not ? (
-        <>
-          Off with <SettingLink def={needed} />: {label ?? not}
-        </>
-      ) : (
-        <>
-          Needs <SettingLink def={needed} /> on first
-        </>
-      )}
-    </p>
+    <Hint icon={Lock}>
+      {!alone && "Needs one of: "}
+      {needs.map((n, i) => (
+        <Fragment key={`${n.id}-${n.not}-${n.holds}`}>
+          {i > 0 && ", or "}
+          <Need needs={n} alone={alone} />
+        </Fragment>
+      ))}
+    </Hint>
   );
 }
 
@@ -163,7 +204,7 @@ function SettingRowFrame({ def }: SettingRowProps) {
   const pick = useConfig(
     (s) => forcedPick(def, s.config.settings, s.schema)?.label,
   );
-  const needed = useUnmet(def);
+  const needs = useUnmet(def);
   const schema = useConfig((s) => s.schema);
   const forced = useMemo(() => affects(def, schema), [def, schema]);
   const changed = useDrifted(def.id);
@@ -172,14 +213,15 @@ function SettingRowFrame({ def }: SettingRowProps) {
       id={controlId(def)}
       label={def.label}
       description={def.description}
+      experimental={def.experimental}
       changed={changed}
-      locked={parent !== undefined || needed !== undefined}
+      locked={parent !== undefined || needs !== undefined}
       archipelago={def.archipelago}
       under={
         <>
           <HeldPicks def={def} />
           {parent && <LockedBy parent={parent} pick={pick} />}
-          {needed && <Needs def={def} needed={needed} />}
+          {needs && <Needs needs={needs} />}
           {forced.length > 0 && <Affects forced={forced} />}
           <RequestError className="mt-1.5" />
         </>

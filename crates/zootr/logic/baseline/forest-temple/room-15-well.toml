@@ -3,26 +3,40 @@ room = 15
 name = "Well"
 
 [[link]]
-to = 12
+to = 14
+needs = "always"
+via = "climb"
+why = "climb 6306446343189810327"
+
+[[link]]
+to = "12b"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
-to = 12
+to = "12b"
 needs = "always"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m)"
-
-[[link]]
-to = 14
-needs = "always"
-via = "climb"
-why = "climb 6306446343189810327"
+why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 6449977980406424425
 name = "Forest Temple Lower Small Key Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
+guess = true
+
+[[check]]
+hash = 6916546705775293667
+name = "Forest Temple B1 Well Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 9611679337718327541
+name = "Forest Temple B1 Well Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true

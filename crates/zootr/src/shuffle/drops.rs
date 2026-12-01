@@ -24,19 +24,24 @@ pub fn drop(item: &str, lines: Lines) -> Drop {
 /// changed, whose drop swaps, or whose vanilla swap needs clearing.
 pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> HashMap<u64, Drop> {
     let entry = |c: &ItemCheck, item: &str, placed: bool| {
+        // The bean is given as the pack of ten.
+        let given = crate::beans::given(item);
         let d = if !gifts::is_gift(c) {
-            drop(item, lines)
+            drop(given, lines)
         } else if gifts::is_prize(c) {
             // A minigame's chest can't be a substitute chest.
-            Drop::from(ammo::copy(item, lines).unwrap_or_else(|| item.to_owned()))
+            Drop::from(ammo::copy(item, lines).unwrap_or_else(|| given.to_owned()))
         } else {
             // The deal keeps swaps off gifts.
-            Drop::from(item.to_owned())
+            Drop::from(given.to_owned())
         };
         // A placed trap chest turns plain even holding its own Red Rupee:
         // left a trap, it would break and never give the check.
         let trap = placed && c.holder == **crate::checks::TRAP_CHEST;
-        let changed = d.swap.is_some() || item != c.item || c.substitute.is_some() || trap;
+        // A placed sale is rewritten holding its own item too: it sells
+        // once, at Merchant Price, and Granny's shop opens for it.
+        let sale = placed && gifts::of(c).is_some_and(gifts::Gift::is_sale);
+        let changed = d.swap.is_some() || item != c.item || c.substitute.is_some() || trap || sale;
         changed.then_some((c.hash, d))
     };
     let unmoved = checks.iter().filter_map(|c| entry(c, &c.item, false));
@@ -94,6 +99,29 @@ mod tests {
             let drops = drops(std::slice::from_ref(&prize), &placed, lines);
             let want = Drop::from(ammo::copy(ammo, lines).unwrap());
             assert_eq!(drops.get(&prize.hash), Some(&want), "{ammo}");
+        }
+    }
+
+    #[test]
+    fn a_placed_sale_is_dealt_even_holding_its_own_item() {
+        needs_names!();
+        let sales = gifts::GIFTS.iter().filter(|g| g.is_sale());
+        for gift in sales {
+            let check = ItemCheck {
+                hash: gift.hash(),
+                ..chest(1, gift.item)
+            };
+            let placed = [Placement {
+                check: &check,
+                item: gift.item,
+            }];
+            let one = std::slice::from_ref(&check);
+            assert!(drops(one, &placed, Lines::default()).contains_key(&check.hash));
+            assert!(
+                drops(one, &[], Lines::default()).is_empty(),
+                "{}",
+                gift.giver
+            );
         }
     }
 

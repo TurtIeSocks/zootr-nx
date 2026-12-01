@@ -23,10 +23,28 @@ via = "walk"
 why = "walk, 3 edges; Switch Shutter A 02 11204537862336392250 shut until flag #71ac9d84; Switch Shutter A 02 11204537862336392250 shut until flag #a2befb49; Forest Temple Switch Shutter A 03 13335036537438067814 shut until flag #71ac9d84; Forest Temple Switch Shutter A 03 13335036537438067814 shut until flag #a2befb49"
 
 [[check]]
+hash = 4243968346728704417
+name = "Forest Temple 2F Blue Poe Room Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 6948525240950728236
 name = "Forest Temple Upper Compass Chest"
 needs = "(flag:#a2befb49) and (flag:#71ac9d84)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #a2befb49; its graph waits on flag #71ac9d84"
+
+[[check]]
+hash = 12084337161955511012
+name = "Forest Temple 2F Blue Poe Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14344239269960841819
+name = "Forest Temple 2F Blue Poe Room Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x71ac9d84
@@ -38,6 +56,6 @@ guess = true
 [[flag]]
 hash = 0xa2befb49
 name = "Forest Temple Room 13 Appear Treasure Chest"
-needs = "always"
-why = "clearing its room sets it (Enemy Poe Beth 1402453324411801014): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Poe Beth sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

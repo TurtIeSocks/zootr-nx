@@ -473,7 +473,7 @@ mod tests {
     #[test]
     fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = std::env::temp_dir().join(format!("zootr-text-copy-{}", std::process::id()));
+        let dir = scratch::dir("zootr-text-copy");
         let forest = crate::keys::DUNGEONS
             .iter()
             .position(|d| d.name == crate::known::flag::FOREST_TEMPLE)
@@ -512,8 +512,8 @@ mod tests {
     }
 
     /// A mod dealing `drops` with scrubs on, in a folder of its own.
-    fn scrub_mod(romfs: &Romfs, drops: &HashMap<u64, Drop>, tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-text-{tag}-{}", std::process::id()));
+    fn scrub_mod(romfs: &Romfs, drops: &HashMap<u64, Drop>, tag: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-text-{tag}"));
         let new_game = NewGame {
             scrubs: true,
             ..Default::default()
@@ -582,7 +582,7 @@ mod tests {
     #[test]
     fn a_scrub_and_link_the_goron_both_name_what_they_give() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = std::env::temp_dir().join(format!("zootr-text-two-{}", std::process::id()));
+        let dir = scratch::dir("zootr-text-two");
         let mut drops = hammer_at_kokiri();
         let goron = crate::gifts::GIFTS
             .iter()
@@ -624,7 +624,7 @@ mod tests {
     #[test]
     fn a_line_naming_bombchus_in_the_plural_names_the_dealt_item() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = std::env::temp_dir().join(format!("zootr-text-chus-{}", std::process::id()));
+        let dir = scratch::dir("zootr-text-chus");
         let carpet = crate::gifts::GIFTS
             .iter()
             .find(|g| g.giver == "Carpet merchant");

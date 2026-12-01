@@ -15,6 +15,18 @@ via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); Switch Shutter A 02 10869665820176520682 shut until flag #66180d0c; Switch Shutter A 02 12153572674131611463 shut until flag #66180d0c; Shadow Temple Switch Shutter A 04 12253095579699422228 shut until flag #66180d0c"
 
 [[check]]
+hash = 1252191464782579179
+name = "Shadow Temple B3 Wind Hint Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 6564827077422769808
+name = "Shadow Temple B3 Wind Hint Room Pot 1"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 12345747231768877602
 name = "Shadow Temple Lower Business Scrub Seed Chest"
 needs = "lens"
@@ -24,6 +36,6 @@ guess = true
 [[flag]]
 hash = 0x66180d0c
 name = "Shadow Temple Room B3 FB4 FH Cleared"
-needs = "always"
-why = "clearing its room sets it (Enemy Re Dead 628968011018997963, Enemy Re Dead 4902829234918889683): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+why = "Enemy Re Dead sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
 guess = true

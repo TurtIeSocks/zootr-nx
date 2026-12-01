@@ -24,7 +24,25 @@ why = "walk, 1 edges; Switch Shutter A 06 3482585178191715824 shut until flag #7
 to = 26
 needs = "flag:#843a7bc0"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 11018283929764802895 shut until flag #843a7bc0; Switch Shutter A 06 16692449366445085726 shut until flag #843a7bc0; Spirit Temple Switch Shutter A 01 18032896183755864351 shut until flag #843a7bc0"
+why = "walk, 1 edges; Switch Shutter A 06 11018283929764802895 shut until flag #843a7bc0; Spirit Temple Switch Shutter A 01 18032896183755864351 shut until flag #843a7bc0"
+
+[[check]]
+hash = 679707632344397059
+name = "Spirit Temple 3F Four Armos Room Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 2307858130780472122
+name = "Spirit Temple 3F Four Armos Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7796220661333936673
+name = "Spirit Temple 3F Four Armos Room Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x79155dc5

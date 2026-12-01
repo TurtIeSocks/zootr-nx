@@ -17,6 +17,5 @@ why = "level gap 1.8 m: within a running jump (2.7 m)"
 [[check]]
 hash = 6789992996625105554
 name = "Like Like Room Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.5 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.5 m from its room's floor, within a blade's reach (2 m)"

@@ -1,8 +1,8 @@
 # Releasing
 
 A `v*` tag runs `.github/workflows/release.yml`. It makes a draft GitHub
-release and attaches the app and the CLI for each platform. Nothing is
-public until you publish the draft.
+release, attaches the app and the CLI for each platform, and publishes it
+once every build passed. A failed build leaves it a draft.
 
 ## What a release contains
 
@@ -40,11 +40,13 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    through `workflow_dispatch`.
 3. Merge the release PR when it's time for a release. The workflow tags
    `vX.Y.Z` and calls `release.yml` with the tag, which builds every
-   platform and makes the draft with the changelog section as its notes.
+   platform into a draft with the changelog section as its notes.
 4. Each platform builds on its own, and a failed one doesn't stop the
    others.
-5. Open the draft on the Releases page. Check every asset in the table above
-   is there, then publish.
+5. Once every build passed, the Publish job checks that `latest.json`
+   lists every platform at the tag's version
+   (`.github/scripts/draft-ready.sh`) and publishes the draft as the
+   latest release. Nothing to do by hand.
 6. Refresh `crates/zootr/src/ap/testdata/released.json`, which the
    `ap::released` test holds the world's ids to: each check's name from
    `world.json` and each item's name and class from `items.json`, as the
@@ -52,7 +54,8 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
 
 Publishing is what tells running copies of the app. Each one asks GitHub
 for the latest release at launch and every 6 hours, and shows its notes
-in the sidebar. A draft or a release marked as a prerelease never shows.
+in the sidebar. A draft or a release marked as a prerelease never shows
+to a stable copy (nightlies, below, are prereleases).
 
 Its popover also offers "Install & restart" once the release's
 `latest.json` lists the player's platform. The app downloads the update,
@@ -76,10 +79,11 @@ git cliff --unreleased --tag "$(git cliff --bumped-version)"
 
 ## When something goes wrong
 
-- A failed build: fix it on `main`, then rerun the failed job from the
-  Actions page. The rerun finds the draft the first run made and replaces
-  the assets it uploads.
-- A bad tag: delete the draft, then the tag. The next push to `main` tags
+- A failed build: the release stays a draft. Fix it on `main`, then
+  rerun the failed jobs from the Actions page. The rerun finds the draft
+  the first run made, replaces the assets it uploads, and publishes it
+  once every build passed.
+- A bad tag: delete the release, then the tag. The next push to `main` tags
   the version again, since it has no tag.
 
   ```sh
@@ -92,6 +96,34 @@ git cliff --unreleased --tag "$(git cliff --bumped-version)"
   `git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md`, commit as
   `chore(release): vX.Y.Z`, then tag and push the tag by hand. A pushed tag
   runs `release.yml` on its own.
+
+## Nightly builds
+
+`.github/workflows/nightly.yml` publishes `main` every night at 08:00 UTC
+as one rolling prerelease, tagged `nightly`. Nothing to do by hand.
+
+- A scheduled run skips a night when `nightly` already sits on main's
+  HEAD. A run by hand from the Actions tab always builds (on `main` only).
+- The version is the next release's plus `-nightly.YYYYMMDD.HHMM`, e.g.
+  `0.21.0-nightly.20261130.800`. It's set in the build alone, never
+  committed. The AP world keeps the last release's `world_version`.
+- It builds through `release.yml` (its `version` input) into a draft
+  tagged `nightly-next`. Only when every build passed and `latest.json`
+  lists all three platforms does it delete last night's release and
+  publish the draft as `nightly`. A failed night leaves last night's live
+  and the draft waiting: rerun the failed job, or let the next night
+  replace it.
+- Nightlies leave out the bundles that refuse a prerelease version:
+  the MSI on Windows (WiX wants a number) and the `.rpm` on Linux (rpm
+  allows no `-`). Windows gets NSIS, Linux the AppImage and `.deb`.
+- A nightly copy knows it's one from its version (`nightly` in
+  `app/src-tauri/src/lib.rs`). It reads
+  `releases/download/nightly/latest.json` for installs and the `nightly`
+  release for its notice, so it never offers a stable release, and a
+  stable copy never offers a nightly.
+- Changing channels means installing the other channel's build by hand.
+  Both share the app identifier, so one replaces the other. On Windows,
+  uninstall a stable MSI install before installing a nightly.
 
 ## App identifier
 
@@ -177,4 +209,5 @@ Windows code signing when it's wanted.
 A tag can only restore caches saved on its own ref or on `main`, so the
 Release workflow also runs on `main` every Monday, and by hand from the
 Actions tab. Those runs build everything, release nothing, and save the
-cache the next tag starts from. Tag runs don't save one.
+cache the next tag starts from. Tag runs don't save one. Nightly runs are
+on `main` too, so they save it as well.

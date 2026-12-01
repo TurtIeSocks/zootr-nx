@@ -75,11 +75,60 @@ pub fn add_ints(root: &mut Byml, names: &[String]) -> Result<()> {
     add(root, "Int", names, is_kept)
 }
 
+/// [`add_ints`], each `(name, value)` starting at its value.
+pub fn add_valued_ints(root: &mut Byml, ints: &[(String, i64)]) -> Result<()> {
+    let names: Vec<String> = ints.iter().map(|(n, _)| n.clone()).collect();
+    add_ints(root, &names)?;
+    for (name, value) in ints {
+        let entry = added(root, "Int", name)?;
+        let key = field::DEFAULT_VALUE.to_string();
+        let default = like(entry.get(&*key).context("an Int with no default")?, *value)?;
+        entry.insert(key.into(), default);
+    }
+    Ok(())
+}
+
+/// [`add_string64s`], each `(name, text)` starting as its text.
+pub fn add_valued_string64s(root: &mut Byml, texts: &[(String, &str)]) -> Result<()> {
+    let names: Vec<String> = texts.iter().map(|(n, _)| n.clone()).collect();
+    add_string64s(root, &names)?;
+    for (name, text) in texts {
+        let entry = added(root, STRING64, name)?;
+        let key = field::DEFAULT_VALUE.to_string();
+        entry.insert(key.into(), Byml::String((*text).into()));
+    }
+    Ok(())
+}
+
+/// The entry named `name` last added to table `kind`.
+fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlMap> {
+    let hash = murmur3(name.as_bytes());
+    let entry = (table(root, kind)?.iter_mut().rev())
+        .find(|e| has_hash(e, hash))
+        .with_context(|| format!("no {kind} {name}"))?;
+    Ok(entry.as_mut_map()?)
+}
+
 /// Append an unsaved `UInt64` for each `(hash, value)`, a copy of the
 /// table's first unsaved entry. A save never holds one, so it can't carry
 /// one seed's values into another, and the save layout stays as it is.
 /// Refuses a hash any table already has.
 pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
+    let values: Vec<_> = values.iter().map(|&(h, v)| (h, Byml::U64(v))).collect();
+    add_unsaved(root, "UInt64", &values)
+}
+
+/// [`add_u64s`] for the `String64` table, each `(hash, text)`.
+pub fn add_unsaved_string64s(root: &mut Byml, texts: &[(u32, &str)]) -> Result<()> {
+    let texts: Vec<_> = texts
+        .iter()
+        .map(|&(h, t)| (h, Byml::String(t.into())))
+        .collect();
+    add_unsaved(root, STRING64, &texts)
+}
+
+/// [`add_u64s`] for table `kind`, each value already typed.
+fn add_unsaved(root: &mut Byml, kind: &str, values: &[(u32, Byml)]) -> Result<()> {
     let data = root.as_map()?.get("Data").context("no Data")?.as_map()?;
     let hashes: HashSet<i64> = (data.iter())
         .filter(|(kind, _)| kind.as_str() != KEYED)
@@ -90,7 +139,7 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
     if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&i64::from(*h))) {
         bail!("{} already has an entry {hash:#010x}", flag::GAME_DATA);
     }
-    let entries = table(root, "UInt64")?;
+    let entries = table(root, kind)?;
     let unsaved = |e: &&Byml| {
         let file = e
             .as_map()
@@ -99,13 +148,13 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
         file.is_some_and(|f| int(f).ok() == Some(-1))
     };
     let template = (entries.iter().find(unsaved))
-        .context("the UInt64 table has no unsaved entry to copy")?
+        .with_context(|| format!("the {kind} table has no unsaved entry to copy"))?
         .as_map()?
         .clone();
-    for &(hash, value) in values {
+    for (hash, value) in values {
         let mut entry = template.clone();
-        entry.insert("Hash".into(), typed(template.get("Hash"), hash)?);
-        entry.insert(field::DEFAULT_VALUE.to_string().into(), Byml::U64(value));
+        entry.insert("Hash".into(), typed(template.get("Hash"), *hash)?);
+        entry.insert(field::DEFAULT_VALUE.to_string().into(), value.clone());
         entries.push(Byml::Map(entry));
     }
     Ok(())
@@ -365,14 +414,7 @@ pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
 /// way. The Struct of ammo caps holds one saved Int per pouch slot, and a
 /// slot without one keeps no cap.
 pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str) -> Result<()> {
-    let members = table(root, "Struct")?
-        .iter_mut()
-        .find(|s| has_hash(s, of))
-        .with_context(|| format!("no Struct {of:#010x}"))?
-        .as_mut_map()?
-        .get_mut(field::DEFAULT_VALUE.get())
-        .context("a Struct with no members")?
-        .as_mut_array()?;
+    let members = members_mut(root, of)?;
     let mut member = (members.iter())
         .find(|m| has_hash(m, murmur3(like.as_bytes())))
         .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
@@ -387,6 +429,30 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
     member.insert("Value".into(), typed(member.get("Value"), hash)?);
     members.push(Byml::Map(member));
     copy_entry(root, was, value)
+}
+
+/// Point every member of Struct `of` at entry `at`, so each reads and
+/// writes that one. Returns how many members it holds.
+pub fn point_members(root: &mut Byml, of: u32, at: u32) -> Result<usize> {
+    let members = members_mut(root, of)?;
+    for member in members.iter_mut() {
+        let member = member.as_mut_map()?;
+        let value = typed(member.get("Value"), at)?;
+        member.insert("Value".into(), value);
+    }
+    Ok(members.len())
+}
+
+/// Struct `of`'s members.
+fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
+    Ok(table(root, "Struct")?
+        .iter_mut()
+        .find(|s| has_hash(s, of))
+        .with_context(|| format!("no Struct {of:#010x}"))?
+        .as_mut_map()?
+        .get_mut(field::DEFAULT_VALUE.get())
+        .context("a Struct with no members")?
+        .as_mut_array()?)
 }
 
 /// Copy entry `was` as `name`. A Struct's copy points at copies of its
@@ -639,6 +705,23 @@ mod tests {
             add_u64s(&mut doc.root, &values[..1]).is_err(),
             "added twice"
         );
+    }
+
+    #[test]
+    fn unsaved_string64s_keep_their_texts() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        add_unsaved_string64s(&mut doc.root, &[(0xfa4e_0003, "FakeVale_Child")]).unwrap();
+        let entries = table(&mut doc.root, STRING64).unwrap();
+        let e = entries.iter().find(|e| has_hash(e, 0xfa4e_0003)).unwrap();
+        let e = e.as_map().unwrap();
+        assert_eq!(
+            e[&**field::DEFAULT_VALUE],
+            Byml::String("FakeVale_Child".into())
+        );
+        assert_eq!(int(&e[&**field::SAVE_FILE_INDEX]).unwrap(), -1);
     }
 
     #[test]

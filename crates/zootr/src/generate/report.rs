@@ -49,6 +49,11 @@ pub struct Spot {
     /// The item ids that rule names.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub need_items: Vec<String>,
+    /// That rule as people read it, ability words read back in
+    /// (`Explosives` for every bomb bag and bombchu). `need` stays item by
+    /// item: the Spoiler Log's glow reads it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub need_words: String,
     /// `Some(true)` when only a child can get it by logic, `Some(false)`
     /// only an adult. `None` for both, or when logic can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -65,6 +70,10 @@ pub struct Spot {
     /// hook (`pickups::taken`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taken: Vec<String>,
+    /// What holds it, for the map's icon. `None` in seeds from before it
+    /// was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<super::kind::CheckKind>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -83,6 +92,7 @@ impl Spot {
             area_name: names.area(area),
             chest_name: chest_name(names.item(&p.check.item), &p.check.holder),
             item_name: names.dealt(p.item),
+            kind: Some(super::kind::of(p.check)),
             ..Default::default()
         }
     }
@@ -157,6 +167,10 @@ pub struct Written {
     /// was kept were all made for 1.1.1, the default.
     #[serde(default)]
     pub release: Release,
+    /// What each mod lost to the seed or a higher mod, and the colors a
+    /// mod's file couldn't take, one line each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
 /// An item Link gets outside the shuffle, in the round that collects it.
@@ -204,15 +218,51 @@ pub struct Report {
     /// Each shuffled dungeon door. Empty while doors stay put.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entrances: Vec<Door>,
-    /// Each dungeon whose small keys come as one ring. Empty unless the
-    /// seed rolls which dungeons take a ring and which take their keys one
-    /// at a time.
+    /// Each dungeon whose small keys come as one ring, by name. Empty when
+    /// none do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_rings: Vec<String>,
+    /// Each gossip stone's hint, in the order the stones take them. Empty
+    /// with hints off, and for seeds from before they were kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stones: Vec<StoneHint>,
+    /// Where Return to Start lands each age, as `(age, place)`. Empty for
+    /// seeds from before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub return_to: Vec<(String, String)>,
 }
 
-/// A dungeon door and the dungeon behind it.
+/// A gossip stone and the hint it reads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct StoneHint {
+    /// The stone's instance name.
+    pub name: String,
+    /// The hinted area, as [`Spot::area`], or another slot's check in words.
+    pub area: String,
+    pub area_name: String,
+    pub item: String,
+    pub item_name: String,
+    /// The hinted spot, for whether Link holds its item yet. None for
+    /// another slot's check.
+    #[serde(default, with = "u64_text::maybe")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub hash: Option<u64>,
+}
+
+/// What kind of way a shuffled [`Door`] is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "kebab-case")]
+pub enum DoorKind {
+    #[default]
+    Dungeon,
+    Overworld,
+}
+
+/// A shuffled door and what's behind it: a dungeon door and its dungeon,
+/// or any other way and the arrival it takes.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Door {
     /// The door, by `--door`'s id: the dungeon behind it in vanilla.
@@ -221,15 +271,28 @@ pub struct Door {
     pub area: String,
     /// The dungeon behind it in vanilla, by name.
     pub vanilla: String,
-    /// The dungeon behind it in this seed: its id, then its name.
+    /// The dungeon behind it in this seed: its id, then its name. For a
+    /// way that isn't a dungeon door, the exit whose arrival it takes, by
+    /// id, and that arrival by name.
     pub dungeon: String,
     pub dungeon_name: String,
+    /// Dungeon for a report from before other kinds shuffled.
+    #[serde(default)]
+    pub kind: DoorKind,
+    /// The Bool its target sets as Link arrives, which reveals it. Empty in
+    /// a report from before every target revealed: its dungeon's Bool.
+    #[serde(default)]
+    pub flag: String,
 }
 
 impl Door {
-    /// `Area, Dungeon door`.
+    /// `Area, Dungeon door` for a dungeon door, `Area to Where` for any
+    /// other way.
     pub fn name(&self) -> String {
-        format!("{}, {} door", self.area, self.vanilla)
+        match self.kind {
+            DoorKind::Dungeon => format!("{}, {} door", self.area, self.vanilla),
+            DoorKind::Overworld => format!("{} to {}", self.area, self.vanilla),
+        }
     }
 }
 
@@ -298,6 +361,12 @@ impl Report {
             out += "\nEntrances\n";
             for door in &self.entrances {
                 out += &format!("  {:<width$}  -> {}\n", door.name(), door.dungeon_name);
+            }
+        }
+        if !self.return_to.is_empty() {
+            out += "\nWarp (N64)\n";
+            for (age, place) in &self.return_to {
+                out += &format!("  {age}  -> {place}\n");
             }
         }
         if !self.key_rings.is_empty() {
@@ -376,6 +445,24 @@ pub(crate) mod u64_text {
         String::deserialize(d)?.parse().map_err(D::Error::custom)
     }
 
+    /// The same for one that may be missing.
+    pub mod maybe {
+        use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+        pub fn serialize<S: Serializer>(n: &Option<u64>, s: S) -> Result<S::Ok, S::Error> {
+            match n {
+                Some(n) => s.collect_str(n),
+                None => s.serialize_none(),
+            }
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+            (Option::<String>::deserialize(d)?)
+                .map(|n| n.parse().map_err(D::Error::custom))
+                .transpose()
+        }
+    }
+
     /// The same for a list of them.
     pub mod many {
         use serde::ser::SerializeSeq;
@@ -411,6 +498,8 @@ mod tests {
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],
+            stones: vec![],
+            return_to: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),
@@ -425,6 +514,7 @@ mod tests {
                 files: 3,
                 stand_ins: vec![],
                 release: Release::V111,
+                custom_files: vec![],
             },
         }
     }
@@ -435,6 +525,32 @@ mod tests {
         assert_eq!(json["seed"], u64::MAX.to_string());
         assert_eq!(json["files"], 3);
         assert_eq!(serde_json::from_value::<Report>(json).unwrap(), report());
+    }
+
+    #[test]
+    fn stone_hints_round_trip_and_an_old_report_has_none() {
+        let stone = |hash| StoneHint {
+            name: "FakeStone_01".into(),
+            area: "FakeField".into(),
+            area_name: "Fake Field".into(),
+            item: "Item_FakeHook".into(),
+            item_name: "Fake Hook".into(),
+            hash,
+        };
+        let hinted = Report {
+            stones: vec![stone(Some(u64::MAX)), stone(None)],
+            ..report()
+        };
+        let json = serde_json::to_value(&hinted).unwrap();
+        assert_eq!(json["stones"][0]["hash"], u64::MAX.to_string());
+        assert_eq!(
+            serde_json::from_value::<Report>(json.clone()).unwrap(),
+            hinted
+        );
+        let mut old = json;
+        old.as_object_mut().unwrap().remove("stones");
+        let old: Report = serde_json::from_value(old).unwrap();
+        assert!(old.stones.is_empty());
     }
 
     #[test]
@@ -484,6 +600,7 @@ mod tests {
             vanilla: vanilla.into(),
             dungeon: String::new(),
             dungeon_name: dungeon.into(),
+            ..Default::default()
         };
         let report = Report {
             seed: 7,

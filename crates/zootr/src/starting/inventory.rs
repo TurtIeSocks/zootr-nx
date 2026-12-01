@@ -122,9 +122,9 @@ pub const WORDS: &[(&str, &Name)] = &[
     ("mirror-shield", actor::WEAPON_SHIELD_MIRROR),
     ("kokiri-tunic", actor::ARMOR_ADULT_NORMAL), ("goron-tunic", actor::ARMOR_ADULT_GORON), ("zora-tunic", actor::ARMOR_ADULT_ZORA),
     ("iron-boots", actor::ARMOR_ADULT_HEAVY_BOOT), ("hover-boots", actor::ARMOR_ADULT_HOVER_BOOT),
-    ("goron-bracelet", actor::ARMOR_CHILD_GAUNTLET_GORON), ("silver-gauntlets", actor::ARMOR_ADULT_GAUNTLET_SILVER),
+    ("power-bracelet", crate::power_bracelet::BRACELET), ("goron-bracelet", actor::ARMOR_CHILD_GAUNTLET_GORON), ("silver-gauntlets", actor::ARMOR_ADULT_GAUNTLET_SILVER),
     ("golden-gauntlets", actor::ARMOR_ADULT_GAUNTLET_GOLD),
-    ("silver-scale", item::SCALE_SILVER), ("golden-scale", item::SCALE_GOLD),
+    ("bronze-scale", crate::bronze_scale::SCALE), ("silver-scale", item::SCALE_SILVER), ("golden-scale", item::SCALE_GOLD),
     ("adults-wallet", item::WALLET_MEDIUM), ("giants-wallet", item::WALLET_LARGE),
     ("quiver", item::QUIVER_SMALL), ("big-quiver", item::QUIVER_MEDIUM), ("biggest-quiver", item::QUIVER_LARGE),
     ("bullet-bag", item::BULLET_BAG_SMALL), ("big-bullet-bag", item::BULLET_BAG_MEDIUM), ("biggest-bullet-bag", item::BULLET_BAG_LARGE),
@@ -206,12 +206,24 @@ const EQUIPPED: [&Name; 2] = [item::SWORD_KOKIRI, actor::T_BOX_SHIELD_DEKU];
 /// game's own pickup adds but a quiet grant doesn't.
 const WITH: [(&Name, &Name); 1] = [(item::RANGE_SLING_SHOT, item::BULLET_BAG_SMALL)];
 
+/// Each grid actor and the chest item that stands for it.
+fn stand_ins() -> impl Iterator<Item = (&'static Name, &'static Name)> {
+    let lines = (progressive::LINES.iter().flat_map(|l| l.iter())).map(|&(d, p)| (p, d));
+    lines.chain(DROPS.iter().copied())
+}
+
 /// The chest item a grid actor stands for.
 pub fn chest_item(actor: &'static Name) -> &'static Name {
-    let lines = (progressive::LINES.iter().flat_map(|l| l.iter())).map(|&(d, p)| (p, d));
-    (lines.chain(DROPS.iter().copied()))
+    stand_ins()
         .find(|&(pouch, _)| pouch == actor)
         .map_or(actor, |(_, d)| d)
+}
+
+/// The grid actor chest item `item` stands for, if it's another name.
+pub fn grid_actor(item: &str) -> Option<&'static Name> {
+    stand_ins()
+        .find(|&(_, d)| d == item)
+        .map(|(pouch, _)| pouch)
 }
 
 /// One grant in the opening.
@@ -241,8 +253,9 @@ pub fn granted(actor: &str, num: i32) -> Vec<Grant> {
     out
 }
 
-/// What every new game holds already, so no word: the child's wallet, which
-/// has no pack to grant and no place in the pool.
+/// What a new game holds already, so no word: the Kokiri Wallet, which the
+/// game ships no pack to grant. Shuffled, it's in the pool instead
+/// (`Pouch::new_game_wallet`).
 const ALWAYS: [&Name; 1] = [item::WALLET_SMALL];
 
 /// What a new game starts holding, by word.

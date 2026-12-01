@@ -3,7 +3,7 @@ room = 22
 name = "Floormaster Room"
 
 [[link]]
-to = 12
+to = "12d"
 needs = "flag:#0ad068f9"
 via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 10409417497029550440 shut until flag #0ad068f9; Forest Temple Switch Shutter A 03 12998759442067131061 shut until flag #0ad068f9"
@@ -17,13 +17,13 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x0ad068f9
 name = "Gimmick Defeat Enemy Open Forest Temple 02"
-needs = "always"
-why = "clearing its room sets it (Enemy Floormaster 15292927570579238268): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Floormaster sets it (1): melee or explosives or hammer or slingshot or bow or fire"
 guess = true
 
 [[flag]]
 hash = 0xee0a514f
 name = "Forest Temple Room 18 Appear Treasure Chest"
-needs = "always"
-why = "clearing its room sets it (Enemy Floormaster 15292927570579238268): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Floormaster sets it (1): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Save;
 
-use super::{ALWAYS, BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, WORDS, word_of};
+use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, WORDS, word_of};
 use crate::bombchu_bags;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
@@ -19,14 +19,17 @@ use crate::value;
 
 /// A new game's save, as far as the grid and the kept Status fields go:
 /// every value they read, at its GameData default, holding what every new
-/// game holds ([`ALWAYS`]). The Magic Meter's, which only a seed's GameData
+/// game holds (`Pouch::new_game_wallet`). The Magic Meter's, which only a seed's GameData
 /// has, at the default of what it copies, and the Bombchu Bags' too where
 /// `pouch` has them.
 fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     let chu_bags = pouch.bag_cap(bombchu_bags::BAGS[0]).is_some();
     let copied = |hash| {
         let bag = || chu_bags.then(|| bombchu_bags::copied_from(hash)).flatten();
-        meter::copied_from(hash).or_else(bag)
+        (meter::copied_from(hash))
+            .or_else(|| crate::power_bracelet::copied_from(hash))
+            .or_else(|| crate::bronze_scale::copied_from(hash))
+            .or_else(bag)
     };
     let mut seen = HashSet::new();
     let hashes = (inv.cell_hashes(pouch).into_iter().flatten()).chain([MAX_LIFE, LIFE, RUPEES]);
@@ -53,7 +56,11 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
         entries.push((hash, kind, bytes));
     }
     let mut save = Save::build(&entries)?;
-    let always: Vec<(&Name, i32)> = ALWAYS.iter().map(|&a| (a, 1)).collect();
+    let always: Vec<(&Name, i32)> = pouch
+        .new_game_wallet()
+        .map(|a| (a, 1))
+        .into_iter()
+        .collect();
     savefile::apply(gd, &mut save, &inv.holding(pouch, &always)?)?;
     Ok(save)
 }

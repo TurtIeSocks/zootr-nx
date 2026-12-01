@@ -18,6 +18,7 @@ import {
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
+import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import type { SaveTab } from "@/save/tabs";
 import type { Section, Tab } from "@/shell/nav";
@@ -65,6 +66,9 @@ export interface DevStars {
 export type ActorSort = "az" | "near";
 
 /** View state, kept in `ui.json` across tabs and restarts. */
+/** Link's arrow on the pause map: its red. */
+export const LINK_RED = "#c62828";
+
 export interface Ui {
   /** The view showing. */
   tab: Tab | "Settings";
@@ -89,8 +93,20 @@ export interface Ui {
   };
   /** The Logs page's filter, and the levels it leaves out. */
   logs: { grep: string; hidden: Level[] };
-  /** Checks' search and filter. */
-  checks: { query: string; filter: Filter };
+  /** The Checks tab's search, filter, and whether its detail shows what
+   * each check holds. */
+  checks: { query: string; filter: Filter; spoilers: boolean };
+  /** The map pop out's own filter (the Map tab shares the Checks tab's),
+   * and the age an area opens at. */
+  map: { filter: Filter; age: 0 | 1 };
+  /** The colour of Link's arrow on the map, in every window. */
+  linkArrow: string;
+  /** How much of the map shows, as the game's pause map would. */
+  mapReveal: Reveal;
+  /** The map shows Link's age in the running game, not one picked. */
+  mapAuto: boolean;
+  /** A done pin shows what Link found there. */
+  mapFound: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -101,6 +117,10 @@ export interface Ui {
   play: { tab: PlayTab | null; history: HistoryFilter };
   /** Each Archipelago seed's server and password, by history id. */
   ap: { rooms: Record<number, { server: string; password: string }> };
+  /** The Timeline lists the areas Link loaded between its checks. */
+  timeline: { areas: boolean };
+  /** The Plando page shows its pins as a table or on the map. */
+  plando: { view: PlandoView };
   /** The Items tab's banner about zootr-nx's own icons was dismissed. */
   items: { bannerDismissed: boolean };
   /** The first-launch welcome screen was finished or skipped. */
@@ -188,11 +208,18 @@ const INITIAL: Ui = {
     seen: { log: null, id: 0 },
   },
   logs: { grep: "", hidden: [] },
-  checks: { query: "", filter: "all" },
+  checks: { query: "", filter: "all", spoilers: false },
+  map: { filter: "all", age: 0 },
+  linkArrow: LINK_RED,
+  mapReveal: "all",
+  mapAuto: true,
+  mapFound: true,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
   ap: { rooms: {} },
+  timeline: { areas: true },
+  plando: { view: "table" },
   items: { bannerDismissed: false },
   welcome: { done: false },
   getStarted: { dismissed: false },
@@ -224,8 +251,17 @@ const INITIAL: Ui = {
   },
 };
 
+/** How the Plando page shows its pins. */
+export type PlandoView = "table" | "map";
+
 /** Keys the main window sets for every window. */
-const SHARED = ["theme"] as const satisfies (keyof Ui)[];
+const SHARED = [
+  "theme",
+  "linkArrow",
+  "mapReveal",
+  "mapAuto",
+  "mapFound",
+] as const satisfies (keyof Ui)[];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
 type Upgrade = (saved: Record<string, unknown>) => Record<string, unknown>;

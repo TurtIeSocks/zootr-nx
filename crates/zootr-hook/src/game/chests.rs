@@ -227,7 +227,7 @@ unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -
 /// # Safety
 /// The GameData manager and offsets are this build's.
 #[inline(never)]
-#[unsafe(link_section = ".far")]
+#[unsafe(link_section = ".far2")]
 unsafe fn owns_flag(main: usize, o: &Offsets, gd: usize, pouch: &[u8]) -> bool {
     const PREFIX: &[u8] = b"IsGet.";
     let mut key = [0; PREFIX.len() + MAX + 1];

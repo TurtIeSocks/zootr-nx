@@ -12,6 +12,7 @@ use super::climb::Climb;
 use super::crawl::Crawl;
 use super::floors::Grid;
 use super::kinds;
+use super::lava::on_lava;
 use super::limits::limits;
 use super::mesh::Wall;
 use super::shape::Solid;
@@ -190,6 +191,8 @@ pub struct Graph<'a> {
     pub walls: &'a [Wall],
     /// The walls and floors Link sees, which a jump or a fall hits.
     pub solid: &'a [Wall],
+    /// Where placed pieces stand whose collision the dump lacks.
+    pub unread: &'a [Solid],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -197,6 +200,9 @@ pub struct Graph<'a> {
     pub shores: Vec<Shore>,
     /// How deep water is before Link floats in it, at his age.
     pub float: f32,
+    /// Of its faces, which stand on lava ([`super::lava::on_lava`]): no
+    /// floor, in no arc and off the cells, their edges the mesh's border.
+    pub lava: Vec<bool>,
     /// The highest ledge it steps up, or jumps a gap onto, in m.
     step_up: f32,
     /// The faces, by the cells their corners' bounds touch.
@@ -211,6 +217,16 @@ impl<'a> Graph<'a> {
     /// The graph of `mesh`, with a door link for each door in `placed` and
     /// a step up link for each ledge up to `step_up` high.
     pub fn build(mesh: &'a NavMesh, placed: &[Placement], step_up: f32) -> Self {
+        Self::build_with_lava(mesh, placed, step_up, &[])
+    }
+
+    /// [`Graph::build`], each face standing on one of `lava` left out.
+    pub fn build_with_lava(
+        mesh: &'a NavMesh,
+        placed: &[Placement],
+        step_up: f32,
+        lava: &[Water],
+    ) -> Self {
         let centers: Vec<[f32; 3]> = (0..mesh.faces.len())
             .map(|f| {
                 let ring = mesh.ring(f);
@@ -221,32 +237,52 @@ impl<'a> Graph<'a> {
                 sum.map(|c| c / ring.len().max(1) as f32)
             })
             .collect();
+        let lava: Vec<bool> = (centers.iter()).map(|&c| on_lava(lava, c)).collect();
+        // A face on lava has no corners in the grid, so no cell holds it.
+        let corners = (0..mesh.faces.len()).map(|f| {
+            let ring = if lava[f] { &[][..] } else { mesh.ring(f) };
+            ring.iter().map(|e| &mesh.vertices[e.a])
+        });
         let mut graph = Self {
             mesh,
             solids: &[],
             walls: &[],
             solid: &[],
+            unread: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],
             float: super::water::float(false),
             step_up,
-            cells: Grid::faces(mesh, CELL),
+            cells: Grid::of(CELL, corners),
+            lava,
             centers,
         };
         graph.edge_arcs();
         graph.border_arcs();
-        graph.door_arcs(placed);
+        graph.door_arcs(placed.iter().filter(|p| kinds::is_door(&p.name)));
         graph
     }
 
+    /// The graph with a door link through each of `doors` besides the
+    /// placements named doors: the ones Link pushes through.
+    pub fn with_doors(mut self, doors: &[Placement]) -> Self {
+        self.door_arcs(doors.iter());
+        self
+    }
+
     /// The graph with a link both ways up each of `climbs` whose foot and
-    /// top [`Graph::climb_ends`] finds.
-    pub fn with_climbs(mut self, climbs: &[Climb]) -> Self {
+    /// top [`Graph::climb_ends`] finds. With collision floor from face
+    /// `floors` on, a foot on it also has the navmesh's floor beside it.
+    pub fn with_climbs(mut self, climbs: &[Climb], floors: Option<usize>) -> Self {
         for c in climbs {
-            if let Ok((foot, top)) = self.climb_ends(c) {
-                self.link(foot.face, top.face, Via::Climb(c.hash), foot.at, top.at);
-                self.link(top.face, foot.face, Via::Climb(c.hash), top.at, foot.at);
+            let Ok((foot, top)) = self.climb_ends(c) else {
+                continue;
+            };
+            let ledge = floors.and_then(|first| self.navmesh_foot(c, foot.face, top, first));
+            for low in std::iter::once(foot).chain(ledge) {
+                self.link(low.face, top.face, Via::Climb(c.hash), low.at, top.at);
+                self.link(top.face, low.face, Via::Climb(c.hash), top.at, low.at);
             }
         }
         self.climbs_into_water();
@@ -283,6 +319,23 @@ impl<'a> Graph<'a> {
             return Err(NoClimb::NoRise);
         }
         Ok((foot, top))
+    }
+
+    /// The navmesh floor a climb starts from when its foot lands on
+    /// collision floor (face `first` on): the nearest under its middle,
+    /// within [`CLIMB_REACH`], that rises to its `top`. Kokiri Forest's
+    /// vine hangs past the path Link grabs it from, down to a scrap of
+    /// floor under the path that only the vine reaches.
+    fn navmesh_foot(&self, c: &Climb, foot: usize, top: Snap, first: usize) -> Option<Snap> {
+        if foot < first {
+            return None;
+        }
+        let middle = (c.foot[1] + c.top[1]) / 2.0;
+        let at = [c.foot[0], middle, c.foot[2]];
+        let low = |q: [f32; 3]| q[1] <= middle && !self.sunk(q);
+        let navmesh = self.nearest(at, CLIMB_REACH, |f, q| f < first && low(q))?;
+        let rises = top.at[1] - navmesh.at[1] >= STEP_MIN;
+        (navmesh.face != top.face && rises).then_some(navmesh)
     }
 
     /// The graph with `solids` for its routes to go round.
@@ -339,15 +392,15 @@ impl<'a> Graph<'a> {
             .map(|(face, at)| Snap { face, at })
     }
 
-    /// The floor spot nearest `p` within `reach`, on a face `keep` allows:
-    /// straight under it, or else the nearest edge.
-    pub fn nearest_floor(
+    /// The highest floor straight under `p`, no further than `reach` down,
+    /// on a face `keep` allows.
+    pub fn floor_under(
         &self,
         p: [f32; 3],
         reach: f32,
         keep: impl Fn(usize) -> bool,
     ) -> Option<Snap> {
-        let under = (self.faces_near(p[0], p[2], 0.0).into_iter())
+        (self.faces_near(p[0], p[2], 0.0).into_iter())
             .filter(|&f| keep(f))
             .filter_map(|face| {
                 let height = self.mesh.height_on(face, p[0], p[2])?;
@@ -356,7 +409,18 @@ impl<'a> Graph<'a> {
                     at: [p[0], height, p[2]],
                 })
             })
-            .max_by(|a, b| a.at[1].total_cmp(&b.at[1]));
+            .max_by(|a, b| a.at[1].total_cmp(&b.at[1]))
+    }
+
+    /// The floor spot nearest `p` within `reach`, on a face `keep` allows:
+    /// straight under it, or else the nearest edge.
+    pub fn nearest_floor(
+        &self,
+        p: [f32; 3],
+        reach: f32,
+        keep: impl Fn(usize) -> bool,
+    ) -> Option<Snap> {
+        let under = self.floor_under(p, reach, &keep);
         let edge = self.nearest(p, reach, |f, _| keep(f));
         (under.into_iter().chain(edge)).min_by(|a, b| dist(a.at, p).total_cmp(&dist(b.at, p)))
     }
@@ -383,7 +447,10 @@ impl<'a> Graph<'a> {
         let mesh = self.mesh;
         for f in 0..mesh.faces.len() {
             for e in mesh.ring(f) {
-                let Some(to) = e.across.filter(|&to| to != f) else {
+                let Some(to) = e
+                    .across
+                    .filter(|&to| to != f && !self.lava[f] && !self.lava[to])
+                else {
                     continue;
                 };
                 self.arcs[f].push(Arc {
@@ -459,8 +526,8 @@ impl<'a> Graph<'a> {
     /// it, by its facing, within 2.5 m. The mesh around a doorway is not
     /// centered on the door, so the faces are the nearest anywhere on a
     /// side, not the first along a line through its center.
-    fn door_arcs(&mut self, placed: &[Placement]) {
-        for door in placed.iter().filter(|p| kinds::is_door(&p.name)) {
+    fn door_arcs<'p>(&mut self, doors: impl Iterator<Item = &'p Placement>) {
+        for door in doors {
             let [x, y, z] = door.pose.at;
             let [ahead_x, _, ahead_z] = warp::landing_at(&door.pose, Side::Front, 1.0);
             let facing = [ahead_x - x, ahead_z - z];
@@ -542,12 +609,36 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.2, 0.0),
             quad(0.0, 0.6, 2.0, 4.0, 4.0),
         ]);
-        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()]);
+        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()], None);
         assert_eq!(links(&g, 0), [(1, Via::Climb(Some(9)))]);
         // Down, the 4 m ledge is also within the drop limit.
         let down = links(&g, 1);
         assert!(down.contains(&(0, Via::Climb(Some(9)))), "{down:?}");
         assert!(down.contains(&(0, Via::Drop)), "{down:?}");
+    }
+
+    /// Kokiri Forest's vine hangs 3 m past the path Link grabs it from,
+    /// down to a scrap of collision floor under the path.
+    #[test]
+    fn a_vine_hanging_past_the_navmesh_climbs_from_it_too() {
+        let vine = Climb {
+            top: [1.0, 6.1, 0.4],
+            ..ladder()
+        };
+        let m = mesh(&[
+            quad(0.0, -3.0, 2.0, -1.2, 2.9),
+            quad(0.0, 0.6, 2.0, 4.0, 6.1),
+            quad(0.0, -0.5, 2.0, 0.2, 0.0),
+        ]);
+        let climb = |floors| {
+            Graph::build(&m, &[], step_up()).with_climbs(std::slice::from_ref(&vine), floors)
+        };
+        let g = climb(Some(2));
+        assert!(links(&g, 2).contains(&(1, Via::Climb(Some(9)))));
+        assert!(links(&g, 0).contains(&(1, Via::Climb(Some(9)))));
+        assert!(links(&g, 1).contains(&(0, Via::Climb(Some(9)))));
+        // All navmesh, the foot is the floor at its foot alone.
+        assert!(!links(&climb(None), 0).contains(&(1, Via::Climb(Some(9)))));
     }
 
     #[test]
@@ -558,7 +649,24 @@ mod tests {
         ]);
         let g = Graph::build(&m, &[], step_up());
         assert_eq!(g.climb_ends(&ladder()), Err(NoClimb::Top));
-        assert!(links(&g.with_climbs(&[ladder()]), 0).is_empty());
+        assert!(links(&g.with_climbs(&[ladder()], None), 0).is_empty());
+    }
+
+    #[test]
+    fn a_soft_placement_links_like_a_door() {
+        needs_names!();
+        // No door by name (a pot stands in for a flesh gate), linked
+        // through all the same once it's among the soft placements.
+        let m = mesh(&[
+            quad(0.0, -3.0, 2.0, 0.5, 0.0),
+            quad(0.0, 3.5, 2.0, 7.0, 0.0),
+        ]);
+        let gate = placed(actor::OBJ_POT_A_01, Some(7), [1.0, 0.0, 2.0]);
+        let bare = Graph::build(&m, std::slice::from_ref(&gate), step_up());
+        assert!(links(&bare, 0).is_empty());
+        let g = bare.with_doors(&[gate]);
+        assert_eq!(links(&g, 0), [(1, Via::Door(Some(7)))]);
+        assert_eq!(links(&g, 1), [(0, Via::Door(Some(7)))]);
     }
 
     #[test]

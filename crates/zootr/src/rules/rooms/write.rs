@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn room_files_skip_a_missing_tier_but_not_an_unreadable_one() {
-        let dir = std::env::temp_dir().join(format!("zootr-tiers-{}", std::process::id()));
+        let dir = scratch::dir("zootr-tiers");
         fs::create_dir_all(&dir).unwrap();
         assert!(room_files(&dir).unwrap().is_empty());
         fs::write(dir.join("baseline"), "not a folder").unwrap();
@@ -334,10 +334,9 @@ mod tests {
     }
 
     /// The Deku Tree's logic folder copied to a scratch one.
-    fn scratch(tag: &str) -> PathBuf {
+    fn scratch(tag: &str) -> scratch::Scratch {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
-        let dir =
-            std::env::temp_dir().join(format!("zootr-room-write-{tag}-{}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
         let _ = fs::remove_dir_all(&dir);
         for (name, text) in rule_files(&src).unwrap() {
             let p = dir.join(name);

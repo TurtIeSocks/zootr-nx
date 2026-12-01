@@ -5,7 +5,7 @@
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
-use super::{Check, Entry, Flag, Knowledge, Link, RoomFile, Spot, Via};
+use super::{Check, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
 use crate::rules::Expr;
 use crate::rules::files::always;
 
@@ -30,22 +30,71 @@ pub(super) struct RawFile {
     arrival: Vec<Spot>,
     #[serde(default)]
     floor: Vec<FloorClaim>,
+    #[serde(default)]
+    part: Vec<Part>,
+    #[serde(default)]
+    wall: Vec<Wall>,
+    #[serde(default)]
+    bean: Vec<super::Bean>,
 }
 
-/// A link's `to`: a room, or a spot kept as text and parsed after, since
-/// an untagged enum drops a variant's own error.
+/// One part of a room past its main one (room parts spec, parts by
+/// hand): the floor Link walks both ways from `at`. A confirmed file
+/// names it; derive writes it into the baseline.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Part {
+    pub key: super::Key,
+    pub at: Point,
+    pub why: String,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+/// A link's `to` as written: a room, or text parsed after (a spot, a
+/// part of this room, or a room and part), since an untagged enum drops
+/// a variant's own error.
 #[derive(Deserialize)]
 #[serde(untagged)]
-enum To<S> {
+enum To {
     Room(u32),
-    Spot(S),
+    Text(String),
+}
+
+/// Where a link starts or ends, parsed.
+enum End {
+    Spot(Point),
+    /// A room (this one when `None`) and part.
+    Part(Option<u32>, super::Key),
+}
+
+impl std::str::FromStr for End {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        if s.contains(',') {
+            return Ok(End::Spot(s.parse()?));
+        }
+        let digits = s.trim_end_matches(|c: char| c.is_ascii_lowercase());
+        let key = (s[digits.len()..].parse::<super::Key>()).with_context(|| {
+            format!("`{s}` is no spot (x,y,z), part (b) or room and part (12b)")
+        })?;
+        let room = match digits {
+            "" => None,
+            n => Some(
+                n.parse()
+                    .with_context(|| format!("`{s}`: no room number"))?,
+            ),
+        };
+        Ok(End::Part(room, key))
+    }
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawLink {
-    from: Option<Point>,
-    to: To<String>,
+    from: Option<String>,
+    to: To,
     needs: String,
     via: Via,
     why: String,
@@ -71,12 +120,18 @@ impl TryFrom<RawFile> for RoomFile {
                 evidence,
             } = l;
             let to = match to {
-                To::Room(n) => To::Room(n),
-                To::Spot(s) => To::Spot(s.parse::<Point>()?),
+                To::Room(n) => End::Part(Some(n), MAIN),
+                To::Text(s) => s.parse()?,
+            };
+            let from = match from {
+                None => End::Part(None, MAIN),
+                Some(s) => s.parse()?,
             };
             match (from, to) {
-                (None, To::Room(to)) => link.push(Link {
-                    to,
+                (End::Part(None, from), End::Part(to, to_part)) => link.push(Link {
+                    from,
+                    to: to.unwrap_or(raw.room),
+                    to_part,
                     needs,
                     via,
                     why,
@@ -84,7 +139,10 @@ impl TryFrom<RawFile> for RoomFile {
                     evidence,
                     expr: always(),
                 }),
-                (Some(from), To::Spot(to)) => spot_link.push(SpotLink {
+                (End::Part(Some(n), _), _) => {
+                    bail!("a link's `from` is a part of its own room, not room {n}")
+                }
+                (End::Spot(from), End::Spot(to)) => spot_link.push(SpotLink {
                     from,
                     to,
                     needs,
@@ -94,9 +152,9 @@ impl TryFrom<RawFile> for RoomFile {
                     evidence,
                     expr: always(),
                 }),
-                (None, To::Spot(to)) => bail!("link to {to} names no `from` spot"),
-                (Some(from), To::Room(to)) => {
-                    bail!("link from {from} to room {to}: a spot link names a spot `to`")
+                (End::Part(..), End::Spot(to)) => bail!("link to {to} names no `from` spot"),
+                (End::Spot(from), End::Part(..)) => {
+                    bail!("link from {from}: a spot link names a spot `to`")
                 }
             }
         }
@@ -111,6 +169,9 @@ impl TryFrom<RawFile> for RoomFile {
             arrival: raw.arrival,
             spot_link,
             floor: raw.floor,
+            part: raw.part,
+            wall: raw.wall,
+            bean: raw.bean,
         })
     }
 }
@@ -172,6 +233,25 @@ pub struct FloorClaim {
     pub evidence: Vec<String>,
 }
 
+/// A wall the collision misses, from `from` to `to` (confirmed walls
+/// spec): no walk or step crosses it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wall {
+    pub from: Point,
+    pub to: Point,
+    /// How far it stands over `from` and `to`, in m.
+    #[serde(default = "wall_tall")]
+    pub tall: f32,
+    pub why: String,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+fn wall_tall() -> f32 {
+    2.0
+}
+
 impl Entry for SpotLink {
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
@@ -193,4 +273,7 @@ pub struct Spots {
     /// Flags with `at`.
     pub flag: Vec<Flag>,
     pub floor: Vec<FloorClaim>,
+    /// The parts a confirmed file cuts its room into.
+    pub part: Vec<Part>,
+    pub wall: Vec<Wall>,
 }

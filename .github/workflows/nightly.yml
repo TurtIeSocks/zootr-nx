@@ -1,0 +1,138 @@
+name: Nightly
+
+# Every night, main builds for every platform and goes out as the rolling
+# `nightly` prerelease. An app built as a nightly version reads that
+# release's latest.json alone (lib.rs, `nightly_feed`), so it only updates
+# to newer nightlies. A stable app never sees one: GitHub's latest release
+# leaves prereleases out. See .github/RELEASING.md.
+#
+# The build goes into a draft tagged `nightly-next`, so last night's stays
+# live until this one is complete. Publishing renames its tag to `nightly`.
+# That leaves latest.json valid: tauri-action writes each URL by asset id,
+# not by tag.
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  GIT_CLIFF: git-cliff==2.14.2
+  DRAFT: nightly-next
+  NIGHTLY: nightly
+
+jobs:
+  prep:
+    name: Prepare the draft
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # A run by hand always builds.
+      - name: Skip a night with nothing new
+        id: new
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(git rev-parse -q --verify "refs/tags/$NIGHTLY^{commit}")" = "$GITHUB_SHA" ]; then
+            echo "$NIGHTLY is already at $GITHUB_SHA"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install git-cliff
+        if: steps.new.outputs.skip != 'true'
+        run: pipx install "$GIT_CLIFF"
+
+      # The next release's version, as release-pr.yml would bump it, or the
+      # last release's patch + 1 when nothing bumps, so a nightly always
+      # ranks above the release before it. HHMM is a plain number, since
+      # semver forbids a leading zero, and lets a second run in a day rank
+      # above the first.
+      - name: Pick the version
+        id: version
+        if: steps.new.outputs.skip != 'true'
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          next=$(git cliff --bumped-version)
+          if [ "$next" = "$last" ]; then
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v$major.$minor.$((patch + 1))"
+          fi
+          version="${next#v}-nightly.$(date -u +%Y%m%d).$((10#$(date -u +%H%M)))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "building $version"
+
+      # A draft left by a failed night goes, so release.yml finds this one.
+      - name: Create the draft
+        if: steps.new.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.draft and .tag_name == \"$DRAFT\") | .id" |
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+          {
+            echo "A nightly build of main at $GITHUB_SHA. It updates only to newer nightlies."
+            echo
+            git cliff --unreleased --strip all
+          } > notes.md
+          gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$DRAFT" \
+            -f target_commitish="$GITHUB_SHA" -f name="zootr-nx v$VERSION" \
+            -F draft=true -F prerelease=true -F body=@notes.md --jq .id
+
+  release:
+    name: Release
+    needs: prep
+    if: needs.prep.outputs.version != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: nightly-next # DRAFT: env is out of reach in a reusable call's `with`
+      version: ${{ needs.prep.outputs.version }}
+    secrets: inherit
+
+  # Only once every build passed. Otherwise last night's stays live, and
+  # the draft waits for a rerun of the failed job.
+  publish:
+    name: Publish
+    needs: [prep, release]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check latest.json has every platform
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prep.outputs.version }}
+        run: |
+          id=$(.github/scripts/draft-ready.sh "$DRAFT" "$VERSION")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Replace last night's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.draft.outputs.id }}
+        run: |
+          if gh release view "$NIGHTLY" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$NIGHTLY" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
+            -f tag_name="$NIGHTLY" -f target_commitish="$GITHUB_SHA" \
+            -F draft=false -F prerelease=true -f make_latest=false >/dev/null
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$NIGHTLY" --jq .object.sha)
+          echo "$NIGHTLY is at $tagged"
+          test "$tagged" = "$GITHUB_SHA"

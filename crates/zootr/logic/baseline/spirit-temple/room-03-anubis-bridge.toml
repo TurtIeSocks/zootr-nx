@@ -17,13 +17,37 @@ why = "walk, 1 edges; Switch Shutter A 06 7784853789682577687 shut until flag #a
 
 [[link]]
 to = 4
-needs = "always"
+needs = "flag:#abd74cf1"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 1.0 m: within a running jump (2.7 m); Switch Shutter A 06 7784853789682577687 shut until flag #abd74cf1; Spirit Temple Switch Shutter A 01 9669391222688573879 shut until flag #abd74cf1"
+
+[[check]]
+hash = 4515702891486979263
+name = "Spirit Temple 1F Child Anubis Pot 3"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5889917625901158911
+name = "Spirit Temple 1F Child Anubis Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10768155177622331490
+name = "Spirit Temple 1F Child Anubis Pot 1"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17832064472493387916
+name = "Spirit Temple 1F Child Anubis Pot 4"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0xabd74cf1
 name = "Spirit Temple Room04 Unlocked"
-needs = "always"
-why = "clearing its room sets it (Enemy Anubis 9819711844107050154): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Anubis sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

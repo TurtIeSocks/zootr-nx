@@ -2,6 +2,12 @@
 room = 29
 name = "Phantom Ganon Room"
 
+[[check]]
+hash = 18379569660496940670
+name = "Heart container"
+needs = "always"
+why = "in reach from its room"
+
 [[exit]]
 hash = 0x494bac21
 name = "Phantom Ganon Stage"

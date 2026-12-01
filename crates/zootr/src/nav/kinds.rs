@@ -158,6 +158,12 @@ pub fn water(name: &str) -> bool {
     name.contains("WaterPlane") && !name.starts_with("EftLoc_") && !name.starts_with("Dm_")
 }
 
+/// Whether a placement named `name` marks a lava pool: Eldin's hard lava
+/// plane. The floor under lava carries no lava material of its own.
+pub fn lava(name: &str) -> bool {
+    name.contains("HardLavaPlane")
+}
+
 /// The word for a placement's name.
 pub fn word(name: &str) -> Option<&'static str> {
     kind_of(name).map(|k| k.word)

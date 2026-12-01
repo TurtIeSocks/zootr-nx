@@ -10,13 +10,25 @@ why = "walk, 3 edges"
 
 [[link]]
 to = 8
-needs = "flag:#f85ceb3f"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 833482588217572877 shut until flag #f85ceb3f; Switch Shutter A 01 2821367699546364013 shut until flag #f85ceb3f"
+why = "walk, 1 edges"
+
+[[check]]
+hash = 2540384747854371104
+name = "Deku Tree B1 Push Block Room Grass 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 16523077681389688437
+name = "Deku Tree B1 Push Block Room Grass 2"
+needs = "always"
+why = "in reach from its room"
 
 [[flag]]
 hash = 0xf85ceb3f
 name = "Inside The Deku Tree Room H Cleared"
-needs = "always"
-why = "Candle Stick Time Extinguish A 01 sets it (3): always"
+needs = "sticks or fire"
+why = "Candle Stick Time Extinguish A 01 sets it (3): sticks or fire"
 guess = true

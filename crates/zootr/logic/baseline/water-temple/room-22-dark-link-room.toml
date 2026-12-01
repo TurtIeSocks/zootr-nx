@@ -11,6 +11,18 @@ why = "walk, 9 edges"
 [[link]]
 to = 6
 needs = "always"
+via = "jump"
+why = "level gap 1.0 to 1.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 6
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 6
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
@@ -23,12 +35,18 @@ why = "walk, 14 edges"
 [[link]]
 to = 7
 needs = "always"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 7
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
 to = 11
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 

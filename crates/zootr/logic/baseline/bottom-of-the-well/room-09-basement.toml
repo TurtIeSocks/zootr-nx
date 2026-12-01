@@ -4,15 +4,165 @@ name = "Basement"
 
 [[link]]
 to = 10
-needs = "flag:#05fc1b60"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 8389235254298029165 shut until flag #05fc1b60"
+why = "walk, 2 edges"
+
+[[check]]
+hash = 190723038439219808
+name = "BotW B2 Basement Grass 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 1484084316515022872
+name = "BotW B2 Basement Pot 7"
+needs = "explosives or hammer"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 3254903088755265820
+name = "BotW B2 Basement Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 3864926409096901848
+name = "BotW B2 Basement Grass 10"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 6274265974981062696
+name = "BotW B2 Basement Grass 7"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 6392685632719229937
+name = "BotW B2 Basement Grass 5"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 6527832079093591587
+name = "BotW B2 Basement Boulder 7"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 6527832079093591587 in front: explosives or hammer"
+
+[[check]]
+hash = 6866564903669243591
+name = "BotW B2 Basement Grass 6"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 8966676941469294681
+name = "BotW B2 Basement Pot 5"
+needs = "explosives or hammer"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 9022198436374961374
+name = "BotW B2 Basement Boulder 5"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 9157903178214713404
+name = "BotW B2 Basement Boulder 4"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 11141178457141260693 in front: explosives or hammer; Broken Rock A 01 9157903178214713404 in front: explosives or hammer"
+
+[[check]]
+hash = 9341058477314100352
+name = "BotW B2 Basement Boulder 3"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9341058477314100352 in front: explosives or hammer"
 
 [[check]]
 hash = 9466613428674883506
 name = "Bottom of the Well Lower Map Chest"
 needs = "explosives or hammer"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Broken Rock A 01 9157903178214713404 in front: explosives or hammer"
+
+[[check]]
+hash = 9892629541424148846
+name = "BotW B2 Basement Pot 6"
+needs = "explosives or hammer"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 10235645789362510550
+name = "BotW B2 Basement Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10321354188897701816
+name = "BotW B2 Basement Grass 9"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 11141178457141260693
+name = "BotW B2 Basement Boulder 6"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 11141178457141260693 in front: explosives or hammer"
+
+[[check]]
+hash = 11505128767127996486
+name = "BotW B2 Basement Boulder 1"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 11505128767127996486 in front: explosives or hammer"
+
+[[check]]
+hash = 11617818015699856357
+name = "BotW B2 Basement Grass 3"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 11915476117110695952
+name = "BotW B2 Basement Grass 4"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 13073030852500161257
+name = "BotW B2 Basement Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 13501470156752591346
+name = "BotW B2 Basement Pot 4"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14603693818119288124
+name = "BotW B2 Basement Boulder 8"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 14603693818119288124 in front: explosives or hammer"
+
+[[check]]
+hash = 16329781527658340504
+name = "BotW B2 Basement Grass 8"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+
+[[check]]
+hash = 17270686864803699583
+name = "BotW B2 Basement Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17529505535892353824
+name = "BotW B2 Basement Boulder 2"
+needs = "explosives or hammer"
+why = "Broken Rock A 01 17529505535892353824 in front: explosives or hammer; Broken Rock A 01 11505128767127996486 in front: explosives or hammer"
 
 [[flag]]
 hash = 0x05fc1b60

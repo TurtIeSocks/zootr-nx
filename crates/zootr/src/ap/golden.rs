@@ -11,7 +11,6 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
-use super::export::Namer;
 use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
@@ -79,7 +78,6 @@ pub fn case(
     n: usize,
     settings: &Settings,
     seed: &Seed,
-    names: &Namer,
     ids: &Ids,
     item_ids: &HashMap<&str, u64>,
 ) -> Result<Value> {
@@ -99,9 +97,11 @@ pub fn case(
             reachable.push(id.with_context(|| format!("check {hash} has no id"))?);
         }
         reachable.sort();
+        let new_game = &seed.dealt.new_game;
+        let modes = new_game.key_modes();
         let items = pool
             .iter()
-            .map(|a| names.item_in(a, Some(seed.dealt.new_game.progressive)))
+            .map(|a| super::names::dealt(a, new_game.progressive, &modes))
             .collect::<Result<Vec<_>>>()?;
         rows.push(json!({
             "items": counted(&items, item_ids)?,

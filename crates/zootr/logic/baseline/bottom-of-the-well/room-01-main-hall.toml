@@ -7,7 +7,6 @@ to = 0
 needs = "lens"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); Well Glass Truth A 01 1970470067956792049: lens"
-guess = true
 
 [[link]]
 to = 2
@@ -26,7 +25,7 @@ why = "walk, 1 edges"
 to = 5
 needs = "always"
 via = "walk"
-why = "walk, 16 edges"
+why = "walk, 17 edges"
 
 [[link]]
 to = 5
@@ -38,15 +37,19 @@ why = "climb 5884419986860465233"
 to = 5
 needs = "lens"
 via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Well Glass Truth A 10 14148845468060933654: lens"
-guess = true
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 10 14148845468060933654: lens"
 
 [[link]]
 to = 5
-needs = "lens"
+needs = "(hover-boots) and (lens)"
+via = "hover"
+why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Well Glass Truth A 05 9853560857925279013: lens"
+
+[[link]]
+to = 5
+needs = "(swim) and (lens)"
 via = "swim"
 why = "swim 4655344047118288161; Well Glass Truth A 05 9853560857925279013: lens"
-guess = true
 
 [[link]]
 to = 6
@@ -56,13 +59,13 @@ why = "walk, 1 edges"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 4655344047118288161"
 
 [[link]]
 to = 9
-needs = "lens"
+needs = "(swim) and (lens)"
 via = "drop"
 why = "drop 13.4 to 15.5 m into water; Well Glass Truth A 06 10537704826521811882: lens; Well Glass Truth A 13 12462351281058982672: lens; Well Glass Truth A 10 14148845468060933654: lens"
 guess = true
@@ -80,11 +83,62 @@ needs = "always"
 why = "0.3 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
+hash = 2092886772595448761
+name = "BotW B1 Center Skulltula Pot 2"
+needs = "always"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 2443543311722520559
+name = "BotW B1 Center Skulltula Pot 1"
+needs = "always"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 3141423279806923469
+name = "BotW B1 Underwater Pot 4"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 3525219158873909075
+name = "BotW B1 Left Side Pot 4"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 4004629137260820818
+name = "BotW B1 Left Side Pot 3"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 5429815628949128345
 name = "Lower Blue Rupee 2"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
+
+[[check]]
+hash = 5918144893760685177
+name = "BotW B1 Underwater Pot 8"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 7012036174293450012
+name = "BotW B1 Back Center Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 8241360954609403613
+name = "BotW B1 Near Entrance Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8397646530660039355
@@ -93,10 +147,30 @@ needs = "always"
 why = "0.4 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
+hash = 8604373745978042051
+name = "BotW B1 Underwater Pot 7"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 8975637636514249074
 name = "Bottom of the Well Red Rupee (20) Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
+guess = true
+
+[[check]]
+hash = 9048011454024145970
+name = "BotW B1 Left Side Pot 5"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9098987026005330221
+name = "BotW B1 Underwater Pot 6"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
@@ -107,6 +181,20 @@ why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
+hash = 11422150025867601433
+name = "BotW B1 Back Center Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 11930162108790178481
+name = "BotW B1 Underwater Pot 2"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
 hash = 12988877782812797760
 name = "Lower Blue Rupee 1"
 needs = "always"
@@ -114,14 +202,52 @@ why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
+hash = 13474828754365101442
+name = "BotW B1 Underwater Pot 1"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 13514633590582184597
+name = "BotW B1 Near Entrance Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14099813182838914319
+name = "BotW B1 West Inner Room Pot 1"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
 hash = 14911602953212243797
 name = "Bottom of the Well Compass Chest"
 needs = "lens"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 09 1671068508445022978 in front: lens"
-guess = true
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 11 6262195111094189951 in front: lens"
 
 [[check]]
 hash = 15945446340598299551
 name = "Bottom of the Well Business Scrub"
 needs = "always"
 why = "in reach from its room"
+
+[[check]]
+hash = 16040130639953056224
+name = "BotW B1 Underwater Pot 5"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 17838185570985597937
+name = "BotW B1 Underwater Pot 3"
+needs = "always"
+why = "no floor of its room within a pot's reach (1.04 m)"
+guess = true
+
+[[check]]
+hash = 18246106759865127065
+name = "BotW B1 West Inner Room Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"

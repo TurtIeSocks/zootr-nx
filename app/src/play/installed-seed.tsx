@@ -9,6 +9,7 @@ import { nameOf, shuffled, when } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { summaryParts } from "@/lib/settings";
 import { PlayButtonGroup } from "@/play/play-button-group";
+import { RescueNote } from "@/play/rescue-note";
 import { RoomStatus } from "@/play/room-status";
 import { ExtrasBadges, Name } from "@/play/seed";
 import { useConfig } from "@/stores/config";
@@ -78,6 +79,9 @@ export function InstalledSeed() {
             </Meter>
           </div>
         )}
+        {installed?.rescues.map((r) => (
+          <RescueNote key={r.time} rescue={r} />
+        ))}
         {[...foreign, ...builds].map((text) => (
           <Callout key={text} tone="gold" icon={TriangleAlert}>
             <ErrorWords text={text} />

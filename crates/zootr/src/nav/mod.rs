@@ -39,9 +39,11 @@ pub mod crawl;
 pub mod disjoint;
 pub mod drive;
 pub mod filter;
+pub mod fish;
 pub mod floors;
 pub mod graph;
 pub mod kinds;
+pub mod lava;
 pub mod leap;
 pub mod limits;
 pub mod mesh;
@@ -54,6 +56,7 @@ pub mod shove;
 #[cfg(test)]
 pub(crate) mod sim;
 pub mod sink;
+pub mod stitch;
 pub mod terrain;
 pub mod trace;
 pub mod water;
@@ -109,7 +112,7 @@ pub fn flat_dir(a: [f32; 3], b: [f32; 3]) -> [f32; 2] {
 }
 
 /// A map's navmesh file, decompressed, or `None` for a map whose mesh
-/// comes in tiles instead (Hyrule Field, under `Phive/StitchedNavMesh`).
+/// comes in tiles instead (Hyrule Field's, [`stitch`]).
 pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Vec<u8>>> {
     dump_file(romfs, game, &format!("Phive/{}/{map}.", field::NAV_MESH))
 }
@@ -124,12 +127,12 @@ pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8
     }
 }
 
-/// A map's navmesh. A tiled map reads as an empty mesh, since the tools
-/// don't stitch tiles yet, and a walk there goes in a straight line.
+/// A map's navmesh, its tiles stitched for a tiled map. A map with
+/// neither reads as an empty mesh.
 pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<NavMesh> {
     match navmesh_file(romfs, game, map)? {
         Some(bytes) => NavMesh::parse(&bytes),
-        None => Ok(NavMesh::default()),
+        None => Ok(stitch::stitched(&stitch::tiles(romfs, game, map)?)),
     }
 }
 
@@ -148,8 +151,12 @@ pub struct Level {
     pub climbs: Vec<climb::Climb>,
     /// Its crawl holes, which only a child goes through.
     pub crawls: Vec<crawl::Crawl>,
+    /// What Link pushes through like a door: [`shape::soft`].
+    pub soft: Vec<Placement>,
     /// The waters there, by the flags their presence reads.
     pub waters: Vec<water::Water>,
+    /// The lava pools there, whose floor is no floor.
+    pub lava: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
     pub child: bool,
     /// The first of the mesh's faces that are collision floor, not
@@ -187,10 +194,12 @@ impl Level {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
-            walls: mesh::walls(romfs, game, &placed)?,
+            walls: mesh::walls(romfs, game, map, &placed)?,
             climbs: climb::climbs(romfs, &placed)?,
             crawls: crawl::crawls(&placed),
+            soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
+            lava: lava::lavas(romfs, game, &placed)?,
             child: map.ends_with(warp::CHILD),
             floors: None,
             terrain: vec![],
@@ -251,7 +260,9 @@ impl Level {
             walls: mesh::Walls::default(),
             climbs: vec![],
             crawls: vec![],
+            soft: vec![],
             waters: vec![],
+            lava: vec![],
             child: false,
             floors: None,
             terrain: vec![],
@@ -259,9 +270,11 @@ impl Level {
     }
 
     /// The graph of its mesh, with its doors, climbs, swims, collision
-    /// meshes and solids.
+    /// meshes and solids, and no floor on its lava.
     pub fn graph(&self) -> graph::Graph<'_> {
-        let graph = graph::Graph::build(&self.mesh, &self.placed, graph::step_up());
+        let graph =
+            graph::Graph::build_with_lava(&self.mesh, &self.placed, graph::step_up(), &self.lava)
+                .with_doors(&self.soft);
         let graph = match self.floors {
             Some(first) => graph.with_floors(first, &self.walls),
             None => graph,
@@ -269,7 +282,7 @@ impl Level {
         // Swims first: a climb out of water starts from the swim sheet.
         graph
             .with_swims(&self.waters, self.child)
-            .with_climbs(&self.climbs)
+            .with_climbs(&self.climbs, self.floors)
             .with_crawls(if self.child { &self.crawls } else { &[] })
             .with_walls(&self.walls)
             .with_solids(&self.solids)

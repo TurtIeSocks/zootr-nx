@@ -9,10 +9,22 @@ via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8"
 
 [[link]]
+to = 0
+needs = "flag:#1c7725f8"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m); Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8"
+
+[[link]]
 to = 6
 needs = "always"
 via = "walk"
 why = "walk, 15 edges"
+
+[[check]]
+hash = 1226235239914902322
+name = "Gerudo Training Ground Beamos Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 3373427369268924584
@@ -26,9 +38,15 @@ name = "Gerudo Training Ground Small Key Chest"
 needs = "flag:#1c7725f8"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #1c7725f8"
 
+[[check]]
+hash = 16145161792185629501
+name = "Gerudo Training Ground Beamos Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
 [[flag]]
 hash = 0x1c7725f8
 name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
-needs = "always"
-why = "clearing its room sets it (Enemy Beamos 2867582777575272608, Enemy Dinolfos 12009423391904997210, Enemy Dinolfos 12467404423873689606): what that takes isn't traced yet"
+needs = "(explosives or mirror-shield) and (melee or explosives or hammer or slingshot or bow or fire)"
+why = "Enemy Beamos sets it (3): explosives or mirror-shield; Enemy Dinolfos sets it (3): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use zootr_hook::look::LookSpec;
+use zootr_hook::starts::StartSpec;
 use zootr_hook::{Credit, Spot};
 
 use super::{Hook, Patch, table_writes};
@@ -141,6 +142,12 @@ pub fn exefs(mod_dir: &Path) -> PathBuf {
 /// The exefs patch's file name.
 pub const EXEFS: &str = "zootr.pchtxt";
 
+/// Where a mod folder's manifest goes. A game that builds patches in reads
+/// them only from a folder holding one; every other game ignores it.
+fn manifest(mod_dir: &Path) -> PathBuf {
+    mod_dir.join("mod.json")
+}
+
 /// Our files in a mod folder for build `h`, and what each holds of the
 /// patches: the cheat, and the same bytes as an exefs patch and an IPS.
 fn outputs(h: &Hook, mod_dir: &Path, patches: &[Patch]) -> [(PathBuf, Vec<u8>); 3] {
@@ -156,6 +163,7 @@ fn outputs(h: &Hook, mod_dir: &Path, patches: &[Patch]) -> [(PathBuf, Vec<u8>); 
 /// items set as they're found, by name, `spots` the twinned holders whose
 /// drops set a flag as they're taken (GameData holds them, the table
 /// their count), and `look` how the hook sizes an ice trap's shells.
+/// `starts` are Return to Start's places.
 #[derive(Default)]
 pub struct SeedTable<'a> {
     pub progressive: progressive::Lines,
@@ -164,6 +172,7 @@ pub struct SeedTable<'a> {
     pub credits: &'a [(String, Credit)],
     pub spots: &'a [Spot],
     pub look: Option<&'a LookSpec>,
+    pub starts: &'a [StartSpec<'a>],
 }
 
 /// Write the cheat, exefs patch and IPS for `release`'s `main` with the
@@ -184,6 +193,7 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
         &credits,
         table.spots,
         table.look,
+        table.starts,
     )?;
     remove(mod_dir)?;
     for (path, bytes) in outputs(h, mod_dir, &patches) {
@@ -206,6 +216,7 @@ pub fn split(mod_dir: &Path) -> Result<()> {
     let table = table_of(h, &text)?;
     std::fs::write(exefs(mod_dir), h.pchtxt(&h.code_patches()?))?;
     std::fs::write(h.path(mod_dir), cheat(&table_writes(table)))?;
+    std::fs::write(manifest(mod_dir), "{}\n")?;
     Ok(())
 }
 
@@ -264,6 +275,7 @@ fn table_of(h: &Hook, pchtxt: &str) -> Result<Patch> {
 /// leaving any others.
 pub fn remove(mod_dir: &Path) -> Result<()> {
     take(&exefs(mod_dir))?;
+    take(&manifest(mod_dir))?;
     (Hook::all().iter()).try_for_each(|h| {
         take(&h.path(mod_dir))?;
         take(&h.ips_path(mod_dir))
@@ -299,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_patch_carries_its_table_until_it_is_split() {
-        let dir = std::env::temp_dir().join(format!("zootr-carries-{}", std::process::id()));
+        let dir = scratch::dir("zootr-carries");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!carries_table(&dir).unwrap(), "no patch at all");
         install(&dir, Release::V111, &SeedTable::default()).unwrap();
@@ -331,7 +343,8 @@ mod tests {
              04000000 0000002C 04030201\n\n"
         );
         let h = v111();
-        let text = cheat(&(h.patches(&progressive::LINES, &[], ALL, &[], &[SPOT], None)).unwrap());
+        let text =
+            cheat(&(h.patches(&progressive::LINES, &[], ALL, &[], &[SPOT], None, &[])).unwrap());
         let cheats: Vec<_> = text.split("\n\n").filter(|c| !c.is_empty()).collect();
         let total = cheats.len();
         for (i, c) in cheats.iter().enumerate() {
@@ -426,7 +439,7 @@ mod tests {
     fn the_ips_writes_what_the_exefs_patch_writes() {
         let h = v111();
         let r = &h.build.regions;
-        let p = h.patches(&progressive::LINES, &[], ALL, &[], &[SPOT], None);
+        let p = h.patches(&progressive::LINES, &[], ALL, &[], &[SPOT], None, &[]);
         let p = p.unwrap();
         let ips = ips_records(&ips(&p)).into_iter();
         let ips = bytes_at(ips.map(|(at, b)| (at - 0x100, b)));
@@ -497,7 +510,7 @@ mod tests {
 
     #[test]
     fn install_writes_and_remove_takes_away_only_ours() {
-        let dir = std::env::temp_dir().join(format!("zootr-patch-{}", std::process::id()));
+        let dir = scratch::dir("zootr-patch");
         let other = dir.join("cheats/OTHER.txt");
         std::fs::create_dir_all(other.parent().unwrap()).unwrap();
         std::fs::write(&other, "").unwrap();
@@ -542,17 +555,23 @@ mod tests {
         install(&dir, v100.release, &SeedTable::default()).unwrap();
         assert!(!h.path(&dir).exists() && !h.ips_path(&dir).exists());
         assert!(v100.path(&dir).exists() && v100.ips_path(&dir).exists());
+        assert!(
+            !manifest(&dir).exists(),
+            "only a target that builds the patch in"
+        );
+        split(&dir).unwrap();
         remove(&dir).unwrap();
         for h in Hook::all() {
             assert!(!h.path(&dir).exists() && !exefs.exists() && !h.ips_path(&dir).exists());
         }
+        assert!(!manifest(&dir).exists());
         assert!(other.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn the_split_leaves_the_code_to_the_exefs_patch_and_the_table_to_the_cheat() {
-        let dir = std::env::temp_dir().join(format!("zootr-split-{}", std::process::id()));
+        let dir = scratch::dir("zootr-split");
         for h in Hook::all() {
             let r = &h.build.regions;
             let lines = progressive::Lines::climbing();
@@ -564,7 +583,9 @@ mod tests {
             };
             install(&dir, h.release, &table).unwrap();
             let lines: Vec<_> = lines.all().collect();
-            let whole = h.patches(&lines, &[], ALL, &[], &[SPOT], None).unwrap();
+            let whole = h
+                .patches(&lines, &[], ALL, &[], &[SPOT], None, &[])
+                .unwrap();
             split(&dir).unwrap();
             assert_eq!(
                 std::fs::read(h.ips_path(&dir)).unwrap(),
@@ -582,6 +603,10 @@ mod tests {
                 .collect();
             assert!(addrs.iter().all(|a| (r.table..r.table_end).contains(a)));
             assert_eq!(addrs.last(), Some(&r.table), "the magic goes last");
+            assert!(
+                manifest(&dir).is_file(),
+                "a game that builds the patch in finds the mod"
+            );
         }
         std::fs::remove_dir_all(&dir).unwrap();
         split(&dir).unwrap();
@@ -590,7 +615,7 @@ mod tests {
 
     #[test]
     fn a_patch_the_split_cant_read_is_an_error() {
-        let dir = std::env::temp_dir().join(format!("zootr-unread-{}", std::process::id()));
+        let dir = scratch::dir("zootr-unread");
         std::fs::create_dir_all(exefs(&dir).parent().unwrap()).unwrap();
         std::fs::write(exefs(&dir), [0xFF, 0xFE]).unwrap();
         assert!(split(&dir).is_err(), "not text isn't no patch");

@@ -682,7 +682,7 @@ mod tests {
             return;
         };
         let settings = settings().unwrap();
-        let dir = std::env::temp_dir().join(format!("zootr-gauntlet-{}", std::process::id()));
+        let dir = scratch::dir("zootr-gauntlet");
         for run in [Run::Holders, Run::Items] {
             let cells = run.cells();
             let refused = refusals(&romfs, &settings, &cells).unwrap();
@@ -701,7 +701,7 @@ mod tests {
         };
         let settings = settings().unwrap();
         let holders = loads::holders(&romfs, &settings, &dev::places(&romfs).unwrap()).unwrap();
-        let dir = std::env::temp_dir().join(format!("zootr-gauntlet-loads-{}", std::process::id()));
+        let dir = scratch::dir("zootr-gauntlet-loads");
         // The quick kinds pin no key, so each pinned key chest must leave
         // its stand-in to the keys. Round 0 stands for the rest: all
         // seven full rounds generate too (92 s together).

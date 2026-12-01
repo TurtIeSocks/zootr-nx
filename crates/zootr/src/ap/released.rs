@@ -13,6 +13,16 @@ use serde::Deserialize;
 /// `world.json` and `items.json` of its tag, `git show vX.Y.Z:ap/znx/data/...`
 /// (RELEASING.md).
 const RELEASED: &str = include_str!("testdata/released.json");
+
+/// Released locations renamed anyway, by id, with their new name: the
+/// stable check names spec's exceptions, each one the maintainer's call.
+/// Drop an entry once a release ships the new name.
+const RENAMED: &[(u64, &str)] = &[
+    // Named for a sun floor room it isn't in (2026-11-28).
+    (375, "Spirit Temple 2F GS Statue Room"),
+    // A bomb opens it, not the Song of Storms (#702, 2026-11-30).
+    (135, "SFM Near FT Grotto Chest"),
+];
 const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");
 
@@ -74,7 +84,11 @@ fn a_released_id_keeps_its_name_and_class() {
 
     let mut changed = Vec::new();
     for (id, name) in &released.locations {
-        if !retired.contains(id) && locations.get(id) != Some(&name.as_str()) {
+        let name = RENAMED
+            .iter()
+            .find(|(renamed, _)| renamed == id)
+            .map_or(name.as_str(), |&(_, new)| new);
+        if !retired.contains(id) && locations.get(id) != Some(&name) {
             changed.push(format!(
                 "location {id}: {name} is now {:?}",
                 locations.get(id)

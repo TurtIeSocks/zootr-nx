@@ -3,22 +3,28 @@ room = 4
 name = "Statue Room"
 
 [[link]]
-to = 3
+to = 5
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+
+[[link]]
+to = "3b"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
-to = 5
-needs = "flag:#a3d05770"
-via = "walk"
-why = "walk, 2 edges; Gerudo Switch Shutter A 04 2835828381713371595 shut until flag #a3d05770; Switch Shutter A 02 9046908440975977096 shut until flag #a3d05770"
-
-[[link]]
-to = 8
+to = "8b"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = "8b"
+needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 11563468890171962383
@@ -26,3 +32,9 @@ name = "Gerudo Training Ground Small Key Chest"
 needs = "flag:#a08ebbb9"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #a08ebbb9"
 guess = true
+
+[[flag]]
+hash = 0xa08ebbb9
+name = "Gerudo Training Ground Room04 Spawn Treasure Box"
+needs = "bow"
+why = "confirmed: shoot the turning stone statue's eyes"

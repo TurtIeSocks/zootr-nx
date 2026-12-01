@@ -189,16 +189,22 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let age = if s.child { "child" } else { "adult" };
             let busy = [(s.loading, ", loading"), (s.event, ", event playing")];
             let busy: String = busy.iter().filter(|b| b.0).map(|b| b.1).collect();
-            format!("{} as {age}{busy}", s.map)
+            let rescue = game.rescue()?.map(|r| format!("\n{r}")).unwrap_or_default();
+            format!("{} as {age}{busy}{rescue}", s.map)
         }
         DevCommand::Here { json } => said(&game.here()?, json)?,
-        DevCommand::Teleport { place, near, side } => {
+        DevCommand::Teleport {
+            place,
+            near,
+            side,
+            age,
+        } => {
             let place = Place::parse(&place)?;
             dev::known(&place, &dev::places(romfs)?)?;
             let at = (near.as_deref())
                 .map(|actor| warp::spot(romfs, &place.map, actor, side))
                 .transpose()?;
-            let went = game.go(&place)?;
+            let went = game.go_as(&place, age.map(|a| a == crate::world::Era::Child))?;
             match near.zip(at) {
                 Some((actor, at)) => {
                     game.land(&place.map)?;
@@ -316,6 +322,23 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let word = if faced { "facing" } else { "not facing" };
             format!("{word} {target}, {off:.1} m off")
         }
+        DevCommand::Fish { hash, budget, json } => {
+            let budget = std::time::Duration::from_secs(budget);
+            // A run can outlast the queue's lease: renew it, and stop once a
+            // renewal is refused.
+            let stop = crate::turn::kept(crate::turn::session(), RENEW);
+            let lost = || crate::turn::lost(&stop);
+            let fished = crate::nav::fish::fish(
+                &game,
+                &mut input()?,
+                romfs,
+                game_path,
+                hash,
+                budget,
+                &lost,
+            )?;
+            said(&fished, json)?
+        }
         DevCommand::Use { hash, json } => said(
             &act::used(&game, &mut input()?, romfs, game_path, hash)?,
             json,
@@ -366,8 +389,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             Some(t) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
             None => said(&game.foes(within)?, json)?,
         },
-        DevCommand::Nearby { grep, limit, json } => {
-            let mut near = game.nearby()?;
+        DevCommand::Nearby {
+            grep,
+            limit,
+            unplaced,
+            json,
+        } => {
+            let mut near = game.nearby(unplaced)?;
             if let Some(text) = grep {
                 near.0.retain(|n| n.name.contains(&text));
             }
@@ -393,14 +421,25 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         },
         DevCommand::Age => game.switch_age(romfs, &dev::places(romfs)?)?,
         DevCommand::Time { hour } => game.ask(&Request::Time(hour))?.into(),
+        DevCommand::Redirect {
+            map,
+            spot,
+            event,
+            secs,
+            after,
+        } => game.redirect([&map, &spot, &event], secs, after)?,
         DevCommand::Step { challenge, step } => {
             steps::check(&recorder::gamedata(romfs)?, &challenge, &step)?;
             let done = game.ask(&Request::Step(challenge.clone(), step.clone()))?;
             format!("{done} {challenge}={step}")
         }
-        DevCommand::Play { event } => {
-            format!("{} {event}", game.ask(&Request::Play(event.clone()))?)
-        }
+        DevCommand::Play { event } => match game.play(&event)? {
+            true => format!("played {event}"),
+            false => format!(
+                "sent {event}, but no event started: the game may hold it back (a door not \
+                 opened, a quest step not reached)"
+            ),
+        },
         DevCommand::Apply { name } => {
             let setup = saved_test(&name)?;
             let near = warp::near(romfs, &setup, || Ok(game.state()?.map))?;
@@ -494,6 +533,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                 println!();
             }
         }
+        MemCommand::Swim => println!("{}", live::swim::swim(&game, main)?),
         MemCommand::Keys => {
             for key in live::keys(&game, game.global())? {
                 println!("{key}");

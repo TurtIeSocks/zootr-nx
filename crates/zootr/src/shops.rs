@@ -2,7 +2,10 @@
 //! own, built from its vanilla goods' pack and the seed's item, that sells
 //! the item once at a price rolled from the seed.
 
+pub mod bombs;
+pub(crate) mod cursors;
 mod goods;
+mod price;
 pub mod rupees;
 mod signs;
 pub mod sold;
@@ -12,21 +15,21 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
+use zootr_hook::Cursor;
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3};
 use crate::gifts;
-use crate::known::{Name, actor, field, flag, item, scene};
+use crate::known::{Name, actor, field, flag};
 use crate::names::{ITEMS, name_label};
 use crate::nav::graph::dist;
 use crate::per_dump::PerDump;
-use crate::rng::Rng;
-use crate::rules::Need;
 
 use crate::heights;
 use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
+pub use price::{offering, price, wallet};
 pub use steps::Shelves;
 
 /// A shop check's `file`, since its slot spans several map files.
@@ -38,6 +41,8 @@ const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
 /// Shopkeepers' actors start so. Those near a shop's slots with a shop
 /// param are its keepers.
 const KEEPER: &str = "Npc_";
+/// The link from a keeper to each goods placement he sells.
+const FOR_SALE: &str = "ForSale";
 /// Each check slot's actor is this plus the slot's number.
 const NEW: &str = "Shop_Rando_";
 /// Copies of one shelf spot sit this close.
@@ -66,9 +71,6 @@ const TOWNS: [(&Name, &str); 5] = [
     (flag::GORON_CITY, "Goron"),
     (flag::ZORA_DOMAIN, "Zora"),
 ];
-pub const MEDIUM_WALLET: &Name = item::WALLET_MEDIUM;
-pub const LARGE_WALLET: &Name = item::WALLET_LARGE;
-
 #[derive(Clone)]
 pub struct Slot {
     pub area: String,
@@ -96,6 +98,9 @@ pub struct Slot {
     goods_index: i32,
     /// The actors near the slot's shop that may keep it, each age's.
     keepers: Vec<String>,
+    /// The flag every keeper selling the slot stands on, when they all
+    /// stand on one: the slot sells only while it's set.
+    pub gate: Option<Presence>,
 }
 
 impl Slot {
@@ -169,9 +174,29 @@ struct Found {
     sign: Option<u64>,
 }
 
+/// A keeper's placement: the flag he stands on, if any, and the goods
+/// placements he sells.
+struct Seller {
+    presence: Option<Presence>,
+    sells: Vec<u64>,
+}
+
+/// The flag every seller of `slot` stands on, when they all stand on the
+/// same one. A seller with none, or two sellers on different flags, keep
+/// the slot open somewhere.
+fn gate_of(slot: &Slot, sellers: &[Seller]) -> Option<Presence> {
+    let mut of = sellers
+        .iter()
+        .filter(|s| s.sells.iter().any(|h| slot.placements.contains(h)))
+        .map(|s| s.presence.as_ref().filter(|p| !p.negated));
+    let first = of.next()??;
+    of.all(|p| p == Some(first)).then(|| first.clone())
+}
+
 fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     let mut found = Vec::new();
     let mut npcs = Vec::new();
+    let mut sellers = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
         let area = crate::checks::area_of(&file);
@@ -181,6 +206,14 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             if goods.starts_with(KEEPER) {
                 if let Some(pos) = vec3(actor, "Translate") {
                     npcs.push((area.to_owned(), goods.to_owned(), pos));
+                }
+                let links = signs::links(actor).iter();
+                let sells: Vec<u64> = (links.filter(|l| signs::named(l, FOR_SALE)))
+                    .filter_map(signs::dst)
+                    .collect();
+                if !sells.is_empty() {
+                    let presence = presence_of(actor);
+                    sellers.push(Seller { presence, sells });
                 }
                 continue;
             }
@@ -234,6 +267,7 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     for (i, slot) in out.iter_mut().enumerate() {
         slot.index = i;
         slot.brings = bundles.pool_item(&slot.goods)?.0;
+        slot.gate = gate_of(slot, &sellers);
     }
     Ok(out)
 }
@@ -270,6 +304,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 index: 0,
                 goods_index: f.goods_index,
                 keepers: Vec::new(),
+                gate: None,
             }),
         }
     }
@@ -325,47 +360,6 @@ pub fn is_holder(holder: &str) -> bool {
     })
 }
 
-/// A slot's price: steps of 5 from 5 to 300, most of them cheap.
-pub fn price(seed: u64, hash: u64) -> i32 {
-    let x = Rng::new(seed ^ hash).next_u64();
-    let u = (x >> 11) as f64 / (1u64 << 53) as f64;
-    (5 * (1 + (60.0 * u * u * u) as i32)).min(300)
-}
-
-/// The rupees each Great Fairy asks before her gift, by her scene's flow:
-/// its `EventQueryHasRuppe`.
-const OFFERINGS: [(&Name, i32); 6] = [
-    (scene::FAIRY_FOUNTAIN_POWER, 50),
-    (scene::FAIRY_FOUNTAIN_DIN, 25),
-    (scene::FAIRY_FOUNTAIN_FRORE, 100),
-    (scene::FAIRY_FOUNTAIN_WISDOM, 200),
-    (scene::FAIRY_FOUNTAIN_NAYRU, 300),
-    (scene::FAIRY_FOUNTAIN_COURAGE, 500),
-];
-
-/// The offering the gift with check `hash` asks, if it's a Great Fairy's.
-pub fn offering(hash: u64) -> Option<i32> {
-    let gift = gifts::GIFTS.iter().find(|g| g.hash() == hash)?;
-    let &(_, rupees) = OFFERINGS.iter().find(|(flow, _)| *flow == gift.flow)?;
-    Some(rupees)
-}
-
-/// The wallet a price needs: the Kokiri Wallet holds 200, the Adult's
-/// 500 and the Giant's 1,000 (their captions, and 300 rupees given from 0
-/// leave 200 in the Kokiri Wallet).
-pub fn wallet(price: i32, progressive: bool) -> Need {
-    let items = |actors: &[&str], count| Need::Items {
-        actors: actors.iter().map(|a| (*a).to_owned()).collect(),
-        count,
-    };
-    match price {
-        ..=200 => Need::Always,
-        201..=500 => items(&[MEDIUM_WALLET, LARGE_WALLET], 1),
-        _ if progressive => items(&[MEDIUM_WALLET, LARGE_WALLET], 2),
-        _ => items(&[LARGE_WALLET], 1),
-    }
-}
-
 /// The shop text under an item's name, which only the game's own goods
 /// have: `<stem>_ShopCaption`, beside the `<stem>_Name` naming the item.
 const CAPTION: &str = "_ShopCaption";
@@ -405,15 +399,16 @@ pub fn captions(romfs: &Romfs, shelves: &Shelves) -> Result<Copies<'static>> {
 }
 
 /// Build each check slot's actor and its RSDB rows, and return the
-/// placement fields, as `HASH.PATH=VALUE`, that shelve it.
+/// placement fields, as `HASH.PATH=VALUE`, that shelve it, and each
+/// stand-in's cursor entry ([`cursors`]).
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     shelves: &Shelves,
     new_game: &NewGame,
-) -> Result<Vec<String>> {
-    let mut fields = Vec::new();
+) -> Result<(Vec<String>, Vec<Cursor>)> {
+    let (mut fields, mut entries) = (Vec::new(), Vec::new());
     stock_once(romfs, builder, shelves.sold.iter().copied())?;
     let gaps = match shelves.stands.is_empty() {
         true => HashMap::new(),
@@ -438,11 +433,14 @@ pub fn write(
             fields.push(format!("{h}.{GYAML}={name}"));
             fields.extend(placed.fields(*h));
         }
+        if let Some(middle) = placed.middle {
+            entries.push(cursors::entry(slot.pos, placed.rise, middle));
+        }
         if let Some(tag) = &stand.sign {
             fields.extend(stand.signs.iter().map(|h| format!("{h}.{GYAML}={tag}")));
         }
     }
-    Ok(fields)
+    Ok((fields, entries))
 }
 
 /// Above this, a slot sits a row up from another.
@@ -549,6 +547,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
+    use crate::known::item;
     use crate::settings::DungeonKeys;
     use crate::standins::*;
     use ounce_formats::{BymlMap, pack_path};
@@ -596,6 +595,22 @@ mod tests {
         assert!(slots.iter().all(|s| !s.goods.starts_with(NOT_GOODS[0])));
         let kokiri = slots.iter().filter(|s| s.area == flag::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
+    }
+
+    #[test]
+    fn the_bombchu_shop_alone_waits_on_its_keepers_flag() {
+        let Some(romfs) = dev_dump() else { return };
+        let book = crate::rules::Book::load().unwrap();
+        let ctx = crate::rules::Ctx::for_checks();
+        for slot in slots(&romfs).unwrap() {
+            let flag = slot.gate.as_ref().map(|g| g.flag.as_str());
+            let chu = slot.shop == "Bombchu Shop";
+            let gated = chu.then(|| flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP.get());
+            assert_eq!(flag, gated, "{} {}", slot.shop, slot.number);
+            if let Some(flag) = flag {
+                book.keeper(flag, &ctx).unwrap();
+            }
+        }
     }
 
     #[test]
@@ -673,55 +688,6 @@ mod tests {
     }
 
     #[test]
-    fn prices_are_cheap_steps_of_five() {
-        let prices: Vec<i32> = (0..2000).map(|h| price(7, h)).collect();
-        assert!(prices.iter().all(|p| (5..=300).contains(p) && p % 5 == 0));
-        let cheap = prices.iter().filter(|p| **p <= 99).count();
-        assert!(cheap > prices.len() * 3 / 5, "{cheap}");
-        assert!(prices.iter().any(|p| *p > 200));
-        assert_eq!(price(7, 42), price(7, 42));
-        assert_ne!(
-            (0..20).map(|h| price(7, h)).collect::<Vec<_>>(),
-            (0..20).map(|h| price(8, h)).collect::<Vec<_>>()
-        );
-    }
-
-    #[test]
-    fn dear_prices_need_a_wallet() {
-        assert_eq!(wallet(200, true), Need::Always);
-        let need = |n: &Need| match n {
-            Need::Items { actors, count } => (actors.len(), *count),
-            _ => (0, 0),
-        };
-        assert_eq!(need(&wallet(201, true)), (2, 1));
-        assert_eq!(need(&wallet(500, false)), (2, 1));
-        assert_eq!(need(&wallet(501, true)), (2, 2));
-        assert_eq!(need(&wallet(501, false)), (1, 1));
-    }
-
-    #[test]
-    fn the_dearest_great_fairies_need_a_wallet() {
-        let fairy = |flow| gifts::GIFTS.iter().find(|g| g.flow == flow).unwrap().hash();
-        assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_DIN)), Some(25));
-        assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_NAYRU)), Some(300));
-        assert_eq!(offering(fairy(scene::KOKIRI_0155)), None);
-    }
-
-    #[test]
-    fn each_offering_is_what_its_fairy_asks() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        for (flow, rupees) in OFFERINGS {
-            let f = crate::flows::load(&romfs, flow).unwrap().unwrap();
-            let asks = format!("{}(Value={rupees})", field::EVENT_QUERY_HAS_RUPPE);
-            let lines = crate::flows::render(&f);
-            let all: Vec<_> = lines.lines().filter(|l| l.contains("HasRuppe")).collect();
-            assert!(all.len() == 1 && all[0].contains(&asks), "{flow}: {all:?}");
-        }
-    }
-
-    #[test]
     fn a_slot_captions_its_item_from_the_get_window_then_the_menu() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
@@ -766,7 +732,7 @@ mod tests {
         let drops: HashMap<_, _> = (slots.iter().filter(|s| s.number == 1))
             .map(|s| (s.hash(), Drop::from(item::HOOKSHOT.to_string())))
             .collect();
-        let dir = std::env::temp_dir().join(format!("zootr-shops-{}", std::process::id()));
+        let dir = scratch::dir("zootr-shops");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
@@ -778,7 +744,8 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
         assert!(shelves.exps.is_empty(), "a plain item has no steps");
-        let fields = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, cursors) =
+            write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
 
@@ -806,6 +773,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(rise, fit.rise);
+        // Its cursor entry stands where it does, risen, and moves the
+        // cursor onto its middle: spinning upright and centred on its
+        // origin, the Hookshot's middle is its origin, so the cursor comes
+        // down by the lift.
+        assert_eq!(cursors.len(), shelves.stands.len());
+        let [x, y, z] = goron.pos;
+        let entry = cursors::entry([x, y, z], rise, fit.middle);
+        assert!(cursors.contains(&entry), "{entry:?} in {cursors:?}");
+        assert!(fit.spin);
+        let lift = (cursors::LIFT * 1000.0) as i16;
+        assert_eq!(entry.by, [0, -lift, 0]);
         let placing = |f: &&String| f.contains("+=") || f.contains(".Rotate.");
         assert_eq!(fields.len() - fields.iter().filter(placing).count(), placed);
         // One Hookshot: no sign names a count, so no sign is renamed. Each
@@ -941,7 +919,7 @@ mod tests {
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
         let drops = HashMap::from([(slot.hash(), Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
-        let dir = std::env::temp_dir().join(format!("zootr-signs-{}", std::process::id()));
+        let dir = scratch::dir("zootr-signs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let gd = GameData::load(&romfs).unwrap();
@@ -951,7 +929,7 @@ mod tests {
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let fields = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, _) = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         builder.finish().unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         let prefix = format!("{sign}.{GYAML}=");

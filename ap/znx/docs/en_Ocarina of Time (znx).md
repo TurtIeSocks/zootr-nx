@@ -10,7 +10,7 @@ Defeat Ganon.
 
 ## Which items and locations are shuffled?
 
-The default zootr-nx shuffle: the overworld's and dungeons' chests, NPC gifts and business scrubs. Dungeon keys, maps and compasses stay where they are for now.
+Chests are always shuffled. Every other kind of check is its own option, and each starts off: NPC gifts, songs, business scrubs, shops, cows, Gold Skulltulas, pots, crates, grass, rocks and more. Maps and compasses, the dungeon rewards, the dungeon keys, the Gerudo Fortress keys and the silver rupees can join the pool too.
 
 ## What does another world's item look like in this game?
 

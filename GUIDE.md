@@ -170,6 +170,7 @@ Each page under Randomizer in the app's sidebar, with what every setting does. E
 | Progressive items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size. Business scrubs, cows and the three merchants give the level too, and a scrub's offer names it. Minigame prize chests give the level too, as any chest does, and a Red Rupee in place of arrows, seeds, bombs or Bombchus until Link has what fires them. A shop shelf shows the level Link would get, moves up once he buys one elsewhere, and keeps the level it sold. The spoiler calls each strength level Strength |
 | Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40. Until Link has what caps them, a check holding Bombchus gives a Red Rupee, as bombs do before the bag |
 | Quiet Navi | Navi never stops Link to talk on her own. Hints you ask her for still work |
+| Fast fishing | At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in |
 | Gossip stone hints | Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk |
 
 ### Enhancements
@@ -211,6 +212,7 @@ The Save Editor's item grid and two of its Status fields, on a new game. Click a
 | Shopsanity | 1 to 8 slots in each of the eight shops sell a check once, at a random price. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
 | Freestanding heart pieces | The fourteen heart pieces lying out in the world are checks |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. A cow dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them |
+| Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: 18 bass and the loach, child and adult. Landing a fish gives its item once, whether Link keeps it or lets it go, and the pond's size prizes pay out as before. Needs the rod rented, and as adult the lake refilled |
 | Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and the bean seller's first bean are checks. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
 | Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check, and a token for each goes in the pool |
 | Pots | Each pot placed with a drop is a check. A broken pot may come back when the area reloads, and its item with it |
@@ -290,6 +292,86 @@ folder. To share your own, use Copy or Download on a target, or
 `zootr target export NAME`.
 Both write your home folder back as `~`.
 
+## Mods
+
+Folders of files laid out like the game's romfs (a mod's own folder works
+too, when its files sit in a `romfs/` inside). Add them in App › Settings ›
+Mods, switch each on or off, and drag them into order. On the command line,
+pass `shuffle --overlay DIR` once for each, the first on top.
+
+- Higher in the list wins: where two mods change the same file, the higher
+  one's goes in. Settings shows each overlap under the lower mod.
+- The seed wins over every mod. Item names, hints, maps and the seed's
+  other changes stay, so a mod never breaks a seed.
+- An archive both sides changed (a pack, a language's text) merges file by
+  file, and text line by line: each mod adds what nothing above it
+  changed.
+- Your Colors and Audio apply on top of the mods: a tunic color paints the
+  mod's tunic, a song swap moves the mod's songs. The Colors previews show
+  the on mods too, and a palette says which of a mod's files it can't paint
+  (`zootr colors preview --overlay DIR` does the same).
+- After each seed, the app lists what each mod lost and to whom (the CLI
+  prints a `mods:` line each).
+- A file at a new path is added, sized from a file like it in the same
+  folder of the game.
+- A size table (`ResourceSizeTable`) is skipped: the seed writes its own,
+  sized for your files too.
+- Code patches (`exefs/`) aren't applied, only the mod's files.
+- Links, paths outside the folder and files outside any of the game's
+  folders are refused.
+
+Name each file as the game does, `.zs` and all: zootr reads it by that name
+and writes it into the seed the way the game stores it.
+
+### Swapping a model
+
+`zootr model import` writes a mod folder that puts your glTF's
+meshes in place of a model's shapes. Start from the model you're replacing:
+
+```sh
+zootr model export MODEL --out base/
+```
+
+That writes its skeleton in bind pose, one skinned mesh per shape (named
+after it) and each albedo as a PNG. Fit your model to that skeleton in any
+3D tool, keeping its bone names, then export a glTF with its `.bin` beside it.
+
+Each mesh needs:
+
+- triangles, with positions, normals and one UV set
+- a skin on the base's bones, at most 8 bones a vertex, if the shape it
+  replaces is skinned
+- at most 65,536 vertices
+
+Then a `map.toml` beside your images says what goes where:
+
+```toml
+# Your glTF mesh named MyBody replaces the shape named SHAPE_A.
+[[mesh]]
+gltf = "MyBody"
+shape = "SHAPE_A"
+
+# my_body.png (or .dds), beside the map, becomes a new texture NEW_ALB,
+# which the model samples in place of OLD_ALB. NEW_ALB must have as many
+# letters as OLD_ALB, and the image OLD_ALB's size.
+[[texture]]
+image = "my_body.png"
+replaces = "OLD_ALB"
+as = "NEW_ALB"
+
+# Shader maps that follow the base's UVs, not yours, read a flat copy
+# instead, by the last part of their name.
+[neutral]
+maps = ["Nrm", "Rgh", "AO"]
+```
+
+```sh
+zootr model import --base MODEL --gltf my.gltf --map map.toml --out my-model/
+```
+
+Shapes the map doesn't name are hidden. Add `my-model/` in Settings › Mods
+and generate a seed.
+
 ## The CLI
 
 The app is also the CLI: run it with arguments and it skips the window. From
@@ -312,5 +394,6 @@ cargo run -p zootr -- --game path/to/oot.nup shuffle --help
 | `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `logic`, `probe` | Research: questions about the game's data |
 | `selftest` | Round-trip the game's files through the format code |
 | `set-drop` | Make one placed actor drop a different item |
+| `model` | Export a model to glTF, or import a glTF over one as a mod |
 
 `zootr help <command>` explains each one.

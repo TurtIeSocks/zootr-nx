@@ -10,14 +10,20 @@ use ounce_formats::{Romfs, Texture, textures, textures_named};
 
 use crate::game;
 use crate::inventory;
+
+mod ring;
 use crate::known::{Name, actor, field, item};
 
 /// Pouch icons, one BNTX each, named by actor.
 pub(crate) const ICONS: &str = "UI/Tex/Icon/";
+/// The Kokiri Wallet's icon, which the shuffled wallet's copy shows
+/// (`starter_bags::wallet`). Spelled out like `silver::look::FILES`: it's
+/// extracted before a dump's names can be read.
+pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.zs";
 /// Holds what `ICONS` lacks: the songbook and file select art.
 pub(crate) const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
 /// Layout textures and the grid icon each one is, matched by eye.
-const RENAMES: [(&Name, &Name); 23] = [
+const RENAMES: [(&Name, &Name); 24] = [
     (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),
     (field::OCARINA_MELODY_ICON_01, item::MELODY_EPONA_SONG),
     (field::OCARINA_MELODY_ICON_02, item::MELODY_SARIA_SONG),
@@ -41,6 +47,8 @@ const RENAMES: [(&Name, &Name); 23] = [
     (field::DATA_FILE_IMPORTANT_ICON_08, item::MEDAL_SHADOW),
     (field::COLLECT_HEART_PIECE_00, actor::OBJ_HEART_PIECE),
     (field::HEART_W_00_ASTC4X4, actor::OBJ_HEART_CONTAINER),
+    // Navi, in the HUD: the dump's only fairy drawn alone.
+    (field::HUD_NAVI_ICON_BODY_00, actor::OBJ_FAIRY),
 ];
 
 /// Each song's songbook icon number, `NN` of `OcarinaMelodyIcon_NN`, and
@@ -105,6 +113,7 @@ fn built_for(dir: &Path, manifest: &str) -> bool {
 fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
     std::fs::create_dir_all(part)?;
     let wanted: HashSet<&str> = inventory::icons().collect();
+    let mut small_key = None;
     for (path, data) in game::search(game, ICONS)? {
         // The search matches anywhere in a path, so not every hit is an icon.
         let Some(name) = path.strip_prefix(ICONS) else {
@@ -113,14 +122,35 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         let name = name.trim_end_matches(".bntx.zs");
         if wanted.contains(name) {
             let data = romfs.dicts().decompress(&path, &data)?;
-            write(part, name, decode(&data).first())?;
+            let icon = decode(&data).into_iter().next();
+            if name == crate::keys::SMALL.get() {
+                small_key = icon.clone();
+            }
+            write(part, name, icon.as_ref())?;
+            let painted = icon.and_then(|t| inventory::pickups::painted(name, &t));
+            if let Some((to, t)) = painted.filter(|(to, _)| wanted.contains(to)) {
+                write(part, to, Some(&t))?;
+            }
         }
+    }
+    // The key ring is a model alone: its icon is painted from the key's.
+    if wanted.contains(inventory::KEY_RING) {
+        let icon = small_key.as_ref().and_then(ring::paint);
+        write(part, inventory::KEY_RING, icon.as_ref())?;
     }
     // The Magic Meter and the Bombchu Bags are ours: their icons are
     // painted, as the seed paints them.
     if wanted.contains(crate::magic::meter::NAME) {
         let icon = crate::magic::meter::icon(romfs)?;
         write(part, crate::magic::meter::NAME, Some(&icon))?;
+    }
+    if wanted.contains(crate::power_bracelet::NAME) {
+        let icon = crate::power_bracelet::icon(romfs)?;
+        write(part, crate::power_bracelet::NAME, Some(&icon))?;
+    }
+    if wanted.contains(crate::bronze_scale::NAME) {
+        let icon = crate::bronze_scale::icon(romfs)?;
+        write(part, crate::bronze_scale::NAME, Some(&icon))?;
     }
     for (at, bag) in crate::bombchu_bags::BAGS.iter().enumerate() {
         if wanted.contains(bag) {
@@ -151,16 +181,9 @@ fn write(dir: &Path, name: &str, t: Option<&Texture>) -> Result<()> {
 /// (the Great Fairies') doesn't count as drawn, but stays in the square. A
 /// blank `t` stays as it is.
 fn framed(t: &Texture) -> Texture {
-    let drawn = |x: usize, y: usize| t.rgba[(y * t.width + x) * 4 + 3] > EDGE;
-    let (mut x0, mut y0, mut x1, mut y1) = (t.width, t.height, 0, 0);
-    for y in 0..t.height {
-        for x in (0..t.width).filter(|&x| drawn(x, y)) {
-            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
-        }
-    }
-    if x0 >= x1 {
+    let Some((x0, y0, x1, y1)) = drawn_box(t) else {
         return t.clone();
-    }
+    };
     let (w, h) = (x1 - x0, y1 - y0);
     let side = (w.max(h) as f32 / FILL).ceil() as usize;
     // Where the square's corner falls on `t`, maybe off its edge.
@@ -189,6 +212,19 @@ fn framed(t: &Texture) -> Texture {
     }
 }
 
+/// The box `t` draws in, its pixels past [`EDGE`], as its left, top, and
+/// one past its right and bottom. None for a blank `t`.
+fn drawn_box(t: &Texture) -> Option<(usize, usize, usize, usize)> {
+    let drawn = |x: usize, y: usize| t.rgba[(y * t.width + x) * 4 + 3] > EDGE;
+    let (mut x0, mut y0, mut x1, mut y1) = (t.width, t.height, 0, 0);
+    for y in 0..t.height {
+        for x in (0..t.width).filter(|&x| drawn(x, y)) {
+            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+        }
+    }
+    (x0 < x1).then_some((x0, y0, x1, y1))
+}
+
 /// Every texture in a BNTX, or none if it doesn't decode.
 fn decode(data: &[u8]) -> Vec<Texture> {
     textures(data).unwrap_or_default()
@@ -210,7 +246,7 @@ mod tests {
 
     #[test]
     fn a_folder_counts_as_built_only_for_the_same_icons() {
-        let dir = std::env::temp_dir().join(format!("zootr-manifest-{}", std::process::id()));
+        let dir = scratch::dir("zootr-manifest");
         std::fs::create_dir_all(&dir).unwrap();
         // Built before the manifest, or for an older grid: rebuild.
         assert!(!built_for(&dir, &manifest()));
@@ -277,7 +313,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let out = std::env::temp_dir().join(format!("zootr-icons-{}", std::process::id()));
+        let out = scratch::dir("zootr-icons");
         build(&romfs, Path::new(game::DEV_DUMP), &out).unwrap();
         let missing: Vec<_> = inventory::icons()
             .filter(|i| !out.join(format!("{i}.png")).exists())

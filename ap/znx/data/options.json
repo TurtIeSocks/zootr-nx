@@ -110,6 +110,13 @@
   },
   {
     "default": false,
+    "description": "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+    "id": "boss-rush-chests",
+    "kind": "toggle",
+    "label": "Boss Rush Chests"
+  },
+  {
+    "default": false,
     "description": "Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg",
     "id": "trade-chain",
     "kind": "toggle",
@@ -117,10 +124,76 @@
   },
   {
     "default": false,
-    "description": "People who sell one thing sell a check once, for the price of the thing: Medigoron's Giant's Knife, the carpet merchant's Bombchus, and the bean seller's first bean. Bombchus and beans stay on sale after that",
+    "description": "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
     "id": "merchants",
+    "joint": 0,
     "kind": "toggle",
     "label": "Merchants"
+  },
+  {
+    "default": "vanilla",
+    "description": "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+    "id": "beans",
+    "kind": "choice",
+    "label": "Beans",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "shuffled",
+        "label": "Shuffled"
+      }
+    ]
+  },
+  {
+    "default": false,
+    "description": "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+    "id": "plant-beans",
+    "kind": "toggle",
+    "label": "Plant Beans"
+  },
+  {
+    "default": "vanilla",
+    "description": "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
+    "id": "merchant-price",
+    "kind": "choice",
+    "label": "Merchant Price",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "10",
+        "label": "10 rupees"
+      },
+      {
+        "forces": [],
+        "id": "20",
+        "label": "20 rupees"
+      },
+      {
+        "forces": [],
+        "id": "40",
+        "label": "40 rupees"
+      },
+      {
+        "forces": [],
+        "id": "60",
+        "label": "60 rupees"
+      },
+      {
+        "forces": [],
+        "id": "90",
+        "label": "90 rupees"
+      }
+    ]
   },
   {
     "default": false,
@@ -202,6 +275,13 @@
   },
   {
     "default": false,
+    "description": "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
+    "id": "fishsanity",
+    "kind": "toggle",
+    "label": "Fishsanity"
+  },
+  {
+    "default": false,
     "description": "Each of the 100 Gold Skulltulas drops a check when killed. A token for each goes in the pool, so the House of Skulltula still counts them. Logic wants the Boomerang or Hookshot for every one",
     "id": "gold-skulltulas",
     "kind": "toggle",
@@ -230,7 +310,7 @@
   },
   {
     "default": "vanilla",
-    "description": "With Start, Link holds every dungeon's small keys and boss key from the start. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. The two keys lying in the open stay where they are",
+    "description": "With Start, Link holds every dungeon's small keys and boss key from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. Rings, small keys and boss keys turn up at random checks anywhere, their own dungeon included. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring and another its boss key. The two keys lying in the open stay where they are",
     "id": "keys",
     "kind": "choice",
     "label": "Keys",
@@ -244,12 +324,22 @@
         "forces": [],
         "id": "start",
         "label": "Start with them"
+      },
+      {
+        "forces": [],
+        "id": "rings",
+        "label": "Key rings"
+      },
+      {
+        "forces": [],
+        "id": "singles",
+        "label": "Keysanity"
       }
     ]
   },
   {
     "default": "vanilla",
-    "description": "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Keysanity, each key comes on its own. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
+    "description": "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
     "id": "fortress-keys",
     "joint": 0,
     "kind": "choice",
@@ -267,8 +357,46 @@
       },
       {
         "forces": [],
+        "id": "rings",
+        "label": "Key rings"
+      },
+      {
+        "forces": [],
         "id": "singles",
         "label": "Keysanity"
+      },
+      {
+        "forces": [],
+        "id": "mixed",
+        "label": "Rings or Keysanity",
+        "rolls": [
+          "rings",
+          "singles"
+        ]
+      }
+    ]
+  },
+  {
+    "default": "vanilla",
+    "description": "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+    "id": "silver-rupees",
+    "kind": "choice",
+    "label": "Silver Rupees",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "shuffled",
+        "label": "Shuffled"
+      },
+      {
+        "forces": [],
+        "id": "pouches",
+        "label": "Pouches"
       }
     ]
   },
@@ -354,6 +482,13 @@
     "id": "one-tap-songs",
     "kind": "toggle",
     "label": "One-Tap Songs"
+  },
+  {
+    "default": false,
+    "description": "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
+    "id": "fast-fishing",
+    "kind": "toggle",
+    "label": "Fast Fishing"
   },
   {
     "default": false,
@@ -470,6 +605,30 @@
     "joint": 1,
     "kind": "toggle",
     "label": "Shuffle the Stick Bag"
+  },
+  {
+    "default": false,
+    "description": "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+    "id": "shuffle-kokiri-wallet",
+    "joint": 1,
+    "kind": "toggle",
+    "label": "Shuffle the Kokiri Wallet"
+  },
+  {
+    "default": false,
+    "description": "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
+    "id": "shuffle-lift",
+    "joint": 1,
+    "kind": "toggle",
+    "label": "Shuffle lifting (Power Bracelet)"
+  },
+  {
+    "default": false,
+    "description": "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
+    "id": "shuffle-swim",
+    "joint": 1,
+    "kind": "toggle",
+    "label": "Shuffle swimming (Bronze Scale)"
   },
   {
     "default": false,

@@ -10,10 +10,29 @@ use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, murmur3};
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
-use crate::known::{Name, field, flag};
+use crate::known::{Name, actor, field, flag};
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
-const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+
+/// Obstacles named without a prefix: the cracked walls bombs break in
+/// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
+const NAMED: &[&str] = &["WallCrack"];
+
+/// A grotto's cover: scenery, but it stands over the hole.
+const COVER: &str = "HidingHoleCover";
+/// The cover the Song of Storms clears, by the base its pack holds: the
+/// game's own spelling.
+const STORM: &str = "DisappearSrom";
+
+/// Whether an actor is an object, which only can be an obstacle.
+pub(crate) fn is_object(gyaml: &str) -> bool {
+    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml) || gyaml.contains(COVER)
+}
+
+/// The sensor a fake wall's pack holds where Link passes through it.
+const PASS_THROUGH: &str = "PassThroughArea";
+const LENS: &str = "lens";
 
 /// Obstacle actors by name fragment, first match wins, with the tool each
 /// needs when its pack says nothing. Those tools are guesses. `None` marks
@@ -33,9 +52,14 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("BrokenRubble", Some("explosives or hammer")),
         ("CrackWall", Some("explosives or hammer")),
         ("CrackFloor", Some("explosives or hammer")),
+        ("WallCrack", Some("explosives or hammer")),
         ("LiftRock", Some("gold-gauntlets")),
+        // The silver block: its grab type is its own, and both references
+        // gate where it stands (Gerudo Training Ground's heavy block room,
+        // the Spirit Temple's adult side) on the silver gauntlets.
+        (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
-        (flag::GLASS_TRUTH, Some("lens")),
+        (flag::GLASS_TRUTH, Some(LENS)),
         (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
         ("ScarecrowMarker", Some("scarecrow")),
         (flag::RED_ICE, Some("blue-fire")),
@@ -45,6 +69,10 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("DoorChainLock", Some("small-key")),
         (field::SPIDER_WEB, Some("explosives or fire")),
         ("DiggingHoleSoil", Some("digging")),
+        // A grotto's air wall stands for neither cover; the cover's pack
+        // says which it is.
+        (actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get(), None),
+        (COVER, Some("explosives")),
         // Leaves floating on water, not bean rides: they sit below and far
         // from every bean patch, and in maps that have none. The ride grows
         // from the patch's soil, so a check above a patch says
@@ -72,7 +100,7 @@ const FULL: f32 = 100.0;
 
 /// `LiftGrade`s and who can lift each.
 const GRADES: &[(&str, Option<&str>)] = &[
-    ("None", None),
+    ("None", Some("lift")),
     ("Low", Some("goron-bracelet")),
     ("Middle", Some("silver-gauntlets")),
     ("High", Some("gold-gauntlets")),
@@ -191,6 +219,23 @@ impl<'a> Tools<'a> {
     /// [`Self::said`], uncached.
     fn read_pack(&mut self, gyaml: &str) -> Result<Said> {
         let pack = ActorPack::load(self.romfs, gyaml)?;
+        // A Glass Truth with a pass-through area is a fake wall or a
+        // hidden hole. Link passes it unseen, but logic asks for the Lens
+        // to find it, as both references do with their tricks off.
+        if gyaml.contains(flag::GLASS_TRUTH.get())
+            && pack.files().iter().any(|f| f.contains(PASS_THROUGH))
+        {
+            let why = "a pass-through area: unseen without the Lens";
+            return Ok(Said::Rule(LENS.into(), why.into()));
+        }
+        if pack
+            .files()
+            .iter()
+            .any(|f| f.contains(COVER) && f.contains(STORM))
+        {
+            let why = "a grotto cover on the storm cover's base";
+            return Ok(Said::Rule("song-of-storms".into(), why.into()));
+        }
         let Some(param) = pack.actor_param()? else {
             return Ok(Said::Nothing);
         };
@@ -209,7 +254,7 @@ impl<'a> Tools<'a> {
 
 /// The guessed tool for an obstacle actor, `None` if it's no obstacle.
 fn guess(gyaml: &str) -> Option<&'static str> {
-    if !PREFIXES.iter().any(|p| gyaml.starts_with(p)) {
+    if !is_object(gyaml) {
         return None;
     }
     OBSTACLES.iter().find(|(frag, _)| gyaml.contains(frag))?.1
@@ -263,16 +308,26 @@ fn any_of(types: &[&str]) -> Option<String> {
 
 /// Damage types the actor takes in full, from its damage table.
 fn full_damage(pack: &ActorPack, param: &BymlMap) -> Result<Vec<&'static str>> {
+    let rates = rates(pack, param)?;
+    let known = DAMAGE.iter().map(|d| d.0).chain(FREE.iter().copied());
+    Ok(known
+        .filter(|t| rates.get(&hash(t)).is_some_and(|r| *r >= FULL))
+        .collect())
+}
+
+/// Each damage type's rate in the actor's damage table, by its name's
+/// hash: empty without one.
+fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
     let Some(life) = follow(pack, param, field::LIFE_REF)? else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
     let Some(damage) = string(&life, field::DAMAGE_PARAMETERS) else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
     let Some(damage) = pack.resolve(damage)? else {
-        return Ok(vec![]);
+        return Ok(HashMap::new());
     };
-    let Some(rates) = damage
+    let rates = damage
         .get(&**field::EXTERNAL_DAMAGE_PARAMETERS)
         .and_then(|e| {
             e.as_map()
@@ -280,17 +335,51 @@ fn full_damage(pack: &ActorPack, param: &BymlMap) -> Result<Vec<&'static str>> {
                 .get(&**field::DAMAGE_RATES)?
                 .as_hash_map()
                 .ok()
-        })
-    else {
-        return Ok(vec![]);
-    };
-    let known = DAMAGE.iter().map(|d| d.0).chain(FREE.iter().copied());
-    Ok(known
-        .filter(|t| {
-            let rate = rates.get(&hash(t)).and_then(|r| r.as_float().ok());
-            rate.is_some_and(|r| r >= FULL)
-        })
+        });
+    Ok((rates.into_iter().flatten())
+        .filter_map(|(h, r)| Some((*h, r.as_float().ok()?)))
         .collect())
+}
+
+/// Swings Link makes with what's in his hand, as an enemy's damage table
+/// names them: a sword, a stick.
+const SWINGS: &[&str] = &["SmallWeapon", "LargeWeapon", "ThrustWeapon"];
+
+/// What hurts the enemy `gyaml`, joined with `or`, and why: `melee` for
+/// a swing, then each ability whose damage type its table doesn't zero.
+/// `None` with no damage table. It says what hits, not how the enemy
+/// fights (a scrub ducks, a Stalfos guards): a guess until a live test or
+/// a confirmed entry settles it.
+pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
+    let pack = ActorPack::load(romfs, gyaml)?;
+    let Some(param) = pack.actor_param()? else {
+        return Ok(None);
+    };
+    let rates = rates(&pack, &param)?;
+    if rates.is_empty() {
+        return Ok(None);
+    }
+    let hits = |t: &str| rates.get(&hash(t)).is_some_and(|r| *r > 0.0);
+    let mut tools = vec![];
+    let mut types = vec![];
+    if let Some(swing) = SWINGS.iter().find(|t| hits(t)) {
+        tools.push("melee");
+        types.push(*swing);
+    }
+    for (t, tool) in DAMAGE.iter().filter(|(t, _)| hits(t)) {
+        tools.push(tool);
+        types.push(t);
+    }
+    if tools.is_empty() {
+        return Ok(Some((
+            "never".into(),
+            "its damage table zeroes every hit".into(),
+        )));
+    }
+    Ok(Some((
+        tools.join(" or "),
+        format!("hurt by {}", types.join(", ")),
+    )))
 }
 
 /// The actors this one holds, by name.
@@ -441,6 +530,29 @@ mod tests {
         panic!("no placement {hash} in {area}")
     }
 
+    /// A grotto's cover is a piece of scenery that stands in the way: the
+    /// storm grass the Song of Storms clears, the rock a bomb breaks. The
+    /// air wall in the hole is neither.
+    #[test]
+    fn grotto_covers_need_the_storm_or_a_bomb() {
+        // The names resolve from the dump.
+        let Some(romfs) = dev_dump() else { return };
+        assert_eq!(guess(actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get()), None);
+        assert!(guess(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01.get()).is_some());
+        let mut tools = Tools::new(&romfs);
+        let storm = tools
+            .of_actor(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01)
+            .unwrap();
+        assert_eq!(storm.as_deref(), Some("song-of-storms"));
+        let bomb = tools
+            .of_actor(actor::LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01)
+            .unwrap();
+        assert!(
+            bomb.is_some_and(|r| r.contains("explosives")),
+            "a bomb rock"
+        );
+    }
+
     #[test]
     fn crack_walls_need_explosives_or_hammer() {
         let Some(romfs) = dev_dump() else { return };
@@ -457,11 +569,39 @@ mod tests {
     }
 
     #[test]
+    fn a_wall_crack_is_an_obstacle_without_a_prefix() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let wall: &str = flag::WALL_CRACK;
+        assert!(is_object(wall));
+        assert_eq!(
+            tools.of(&named(wall)).unwrap().as_deref(),
+            Some("explosives or hammer")
+        );
+    }
+
+    #[test]
+    fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
+        let Some(romfs) = dev_dump() else { return };
+        let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
+        assert_eq!(
+            rule,
+            "melee or explosives or hammer or slingshot or bow or fire"
+        );
+        assert!(
+            !why.contains("Boomerang") && !why.contains("Hookshot"),
+            "{why}"
+        );
+        let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
+        assert!(gold.contains("boomerang or hookshot"), "{gold}");
+    }
+
+    #[test]
     fn rocks_need_the_strength_their_grade_says() {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         for (rock, rule) in [
-            (actor::OBJ_LIFT_ROCK_A_01, None),
+            (actor::OBJ_LIFT_ROCK_A_01, Some("lift")),
             (actor::OBJ_LIFT_ROCK_B_01, Some("silver-gauntlets")),
             (actor::OBJ_LIFT_ROCK_C_01, Some("gold-gauntlets")),
             (actor::OBJ_BOMB_FLOWER_A_03, Some("goron-bracelet")),
@@ -469,6 +609,39 @@ mod tests {
             assert_eq!(tools.of(&named(rock)).unwrap().as_deref(), rule, "{rock}");
             assert!(!tools.guessed(rock).unwrap(), "{rock}");
         }
+    }
+
+    /// A Glass Truth with a pass-through area is a fake wall: its pack, not
+    /// its name, says it takes the Lens.
+    #[test]
+    fn a_fake_wall_glass_truth_takes_the_lens_from_its_pack() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        for wall in [
+            actor::OBJ_WELL_GLASS_TRUTH_A_01,
+            actor::OBJ_SHADOW_TEMPLE_GLASS_TRUTH_A_02,
+        ] {
+            assert_eq!(
+                tools.of(&named(wall)).unwrap().as_deref(),
+                Some(LENS),
+                "{wall}"
+            );
+            assert!(!tools.guessed(wall).unwrap(), "{wall}");
+        }
+    }
+
+    /// The silver block needs the silver gauntlets; the Forest Temple's
+    /// own A 04, a push block, needs nothing.
+    #[test]
+    fn the_silver_block_needs_the_silver_gauntlets() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let block = tools.of(&named(actor::OBJ_MOVABLE_BOX_A_04)).unwrap();
+        assert_eq!(block.as_deref(), Some("silver-gauntlets"));
+        let forest = tools
+            .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
+            .unwrap();
+        assert_eq!(forest, None);
     }
 
     #[test]

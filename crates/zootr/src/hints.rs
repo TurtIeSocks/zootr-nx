@@ -3,13 +3,16 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Link, Msbt, Part, Romfs, messages, replace_file};
+use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::ainb::{self, Graph};
+use ounce_formats::{
+    ActorPack, EventKind, Flowchart, Link, Msbt, Part, Romfs, messages, replace_file,
+};
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
-use crate::generate::Spot;
-use crate::known::{Name, actor, flow};
+use crate::generate::{Spot, StoneHint};
+use crate::known::{Name, actor, field, flow};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::rng::Rng;
 use crate::text;
@@ -29,12 +32,26 @@ const READ: (&Name, &Name) = (
 );
 /// The call that turns Link to the stone before the reading.
 const INIT: (&Name, &Name) = (flow::INIT_TALK, flow::INIT_TALK_GOSSIP_STONE);
+/// The query which stone is talking: its place in [`names`]' order, or
+/// [`STONES`] for a stone with no name.
+const WHICH: (&Name, &Name) = (
+    actor::NPC_EVENT_STARTER,
+    flow::EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME,
+);
+
+/// The Bool set once stone `name` is read in the game. A stone in both
+/// ages' maps has one.
+pub fn read_flag(name: &str) -> String {
+    format!("ReadGossipStone.{name}")
+}
 
 /// One hint: an item and where it is.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hint {
     pub place: Place,
     pub item: String,
+    /// The hinted spot, when it's in this seed.
+    pub hash: Option<u64>,
 }
 
 /// Where a hinted item is.
@@ -59,13 +76,123 @@ pub fn choose(spots: &[Spot], wanted: &BTreeSet<&str>, seed: u64) -> Vec<Hint> {
     let hint = |s: &&Spot| Hint {
         place: Place::Area(s.area.clone()),
         item: s.item.clone(),
+        hash: Some(s.hash),
     };
     found.iter().map(hint).collect()
 }
 
-/// Reading a stone shows its line and nothing else: no Mask of Truth, no
-/// first-read talk, no closing rumor.
-pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+/// Every stone's name, sorted: the order [`language`] hands hints out in.
+pub fn names(romfs: &Romfs) -> Result<Vec<String>> {
+    let rels = text::archives(romfs)?;
+    let rel = rels.first().context("no message archives")?;
+    let data = romfs.read(rel)?;
+    let sarc = Sarc::new(&data).with_context(|| format!("reading {rel}"))?;
+    let path = format!("{FILE}.msbt");
+    let file = (sarc.get_data(&path)).with_context(|| format!("{rel} has no {path}"))?;
+    Ok(stones(&messages(file)?)
+        .into_iter()
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Each of the stones `names` with the hint it reads, as [`language`]
+/// hands them out: in turn, repeating when there are fewer. `area` and
+/// `item` name an area and an item.
+pub fn on_stones(
+    names: &[String],
+    hints: &[Hint],
+    area: impl Fn(&str) -> String,
+    item: impl Fn(&str) -> String,
+) -> Vec<StoneHint> {
+    (names.iter().zip(hints.iter().cycle()))
+        .map(|(name, hint)| {
+            let (id, area_name) = match &hint.place {
+                Place::Area(a) => (a.clone(), area(a)),
+                Place::Words(words) => (words.clone(), words.clone()),
+            };
+            StoneHint {
+                name: name.clone(),
+                area: id,
+                area_name,
+                item: hint.item.clone(),
+                item_name: item(&hint.item),
+                hash: hint.hash,
+            }
+        })
+        .collect()
+}
+
+/// [`names`], checked against the answers of the stones' own query which
+/// stone is talking: the order [`quiet`]'s cases take them in.
+pub fn cases(romfs: &Romfs) -> Result<Vec<String>> {
+    let names = names(romfs)?;
+    check_cases(&names, &labels(romfs)?)?;
+    Ok(names)
+}
+
+/// Each answer of the stone's query which stone is talking, as the stone's
+/// AI labels it.
+fn labels(romfs: &Romfs) -> Result<Vec<(i32, String)>> {
+    let pack = ActorPack::load(romfs, actor::OBJ_GOSSIP_STONE_A_01)?;
+    for rel in pack.files().iter().filter(|f| f.ends_with(".ainb")) {
+        let data = pack.raw(rel).with_context(|| format!("no {rel}"))?;
+        let graph = Graph::parse(data).with_context(|| format!("reading {rel}"))?;
+        let Some(query) = graph.nodes.iter().position(|n| n.name == WHICH.1.get()) else {
+            continue;
+        };
+        let file = ainb::File::parse(data)?;
+        let targets = |n: usize| -> Result<Vec<usize>> {
+            Ok((file.children(n)?.into_iter())
+                .filter_map(|(_, to)| usize::try_from(to).ok())
+                .collect())
+        };
+        let mut out = Vec::new();
+        for switch in targets(query)? {
+            for answer in targets(switch)? {
+                let node = &graph.nodes[answer];
+                if node.name != field::EXECUTE_EVENT_SET_QUERY_VALUE.get() {
+                    continue;
+                }
+                let (Some(ainb::Value::Int(value)), Some(label)) =
+                    (node.value(field::VALUE), node.str(field::LABEL))
+                else {
+                    bail!("{rel} node {answer} answers no value and label");
+                };
+                out.push((*value, label.to_owned()));
+            }
+        }
+        return Ok(out);
+    }
+    bail!("no stone AI answers {}", WHICH.1)
+}
+
+/// Fail unless `labels`, the query's answers, take the stones `names` in
+/// turn from 0.
+fn check_cases(names: &[String], labels: &[(i32, String)]) -> Result<()> {
+    let mut named: Vec<(i32, &str)> = (labels.iter())
+        .filter(|(_, l)| l.starts_with(STONE))
+        .map(|(v, l)| (*v, l.as_str()))
+        .collect();
+    named.sort();
+    ensure!(
+        named.len() == names.len(),
+        "the stones' query answers {} stones, not {}",
+        named.len(),
+        names.len()
+    );
+    for ((i, name), (value, label)) in (0..).zip(names).zip(named) {
+        ensure!(
+            (value, label) == (i, name.as_str()),
+            "the stones' query answers {value} for {label}, not {i} for {name}"
+        );
+    }
+    Ok(())
+}
+
+/// Reading a stone sets its [`read_flag`], then shows its line and nothing
+/// else: no Mask of Truth, no first-read talk, no closing rumor. `cases`
+/// are the stones by the query's answers ([`cases`]).
+pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites, cases: &[String]) -> Result<()> {
     flows::edit(romfs, rewrites, FLOW, |flow| {
         let init = (0u16..)
             .zip(&flow.events)
@@ -76,11 +203,36 @@ pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
             .map(|(i, _)| i)
             .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
         let read = flows::only(flow, READ)?;
+        let which = which(flow, cases, read)?;
         let talk = flow.entry_points.iter().position(|ep| ep.name == "Talk");
         flow.link(Link::Entry(talk.context("no Talk entry")?), Some(init))?;
-        flow.link(Link::Next(init), Some(read))?;
+        flow.link(Link::Next(init), Some(which))?;
         flow.link(Link::Next(read), None)
     })
+}
+
+/// Push the switch on which stone is talking: each of `cases` sets its
+/// [`read_flag`], then goes to `read`. Any other answer goes there at once.
+fn which(flow: &mut Flowchart, cases: &[String], read: u16) -> Result<u16> {
+    let starter = (flow.actors.iter())
+        .find(|a| a.name == WHICH.0.get())
+        .cloned()
+        .with_context(|| format!("{} has no {}", flow.name, WHICH.0))?;
+    let mut arms = Vec::new();
+    for i in 0..=STONES as u32 {
+        let to = match cases.get(i as usize) {
+            Some(name) => flows::set_true(flow, &read_flag(name), Some(read))?,
+            None => read,
+        };
+        arms.push((i, to));
+    }
+    let (actor, query) = flow.query(&starter, WHICH.1);
+    Ok(flow.push(EventKind::Switch {
+        actor,
+        query,
+        params: vec![],
+        cases: arms,
+    }))
 }
 
 /// The archive `data` (at `rel`) with every stone's line naming one of
@@ -189,10 +341,11 @@ mod tests {
     use crate::known::{flag, item};
 
     #[test]
-    fn a_stone_reads_its_line_and_nothing_else() {
+    fn a_stone_marks_itself_read_then_reads_its_line_and_nothing_else() {
         let Some(romfs) = dev_dump() else { return };
+        let cases = cases(&romfs).unwrap();
         let mut rewrites = Rewrites::new();
-        quiet(&romfs, &mut rewrites).unwrap();
+        quiet(&romfs, &mut rewrites, &cases).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -202,9 +355,60 @@ mod tests {
             EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
             kind => panic!("{kind:?} has no next"),
         };
-        let read = next(init).unwrap();
-        assert_eq!(read, flows::only(&flow, READ).unwrap());
+        let read = flows::only(&flow, READ).unwrap();
+        let which = next(init).unwrap();
+        assert_eq!(flows::only(&flow, WHICH).unwrap(), which);
+        let EventKind::Switch { cases: arms, .. } = &flow.events[which as usize].kind else {
+            panic!("no switch on the stone");
+        };
+        assert_eq!(arms.len(), STONES + 1);
+        for (i, name) in cases.iter().enumerate() {
+            let at = arms.iter().find(|a| a.0 == i as u32).unwrap().1;
+            let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
+            assert!(
+                flows::running(&flow, flows::SET_BOOL).contains(&at),
+                "{name}"
+            );
+            assert_eq!(
+                flows::param(params, flows::GAME_DATA),
+                Some(&*read_flag(name))
+            );
+            assert_eq!(next(at), Some(read), "{name}");
+        }
+        // The unnamed stones read their line alone.
+        assert_eq!(arms.iter().find(|a| a.0 == STONES as u32).unwrap().1, read);
         assert_eq!(next(read), None);
+    }
+
+    #[test]
+    fn the_cases_follow_the_stones_own_query() {
+        let Some(romfs) = dev_dump() else { return };
+        let names = names(&romfs).unwrap();
+        assert_eq!(cases(&romfs).unwrap(), names);
+        let mut labels = labels(&romfs).unwrap();
+        assert_eq!(labels.len(), STONES + 1, "{labels:?}");
+        check_cases(&names, &labels).unwrap();
+        let (a, b) = (labels[3].1.clone(), labels[4].1.clone());
+        (labels[3].1, labels[4].1) = (b, a);
+        assert!(check_cases(&names, &labels).is_err(), "a swapped pair");
+    }
+
+    #[test]
+    fn a_case_order_unlike_the_names_fails() {
+        let names: Vec<String> = (1..=3).map(|i| format!("GOSSIP_FAKE_0{i}")).collect();
+        let label = |v: i32, l: &str| (v, l.to_owned());
+        let ok = [
+            label(0, "GOSSIP_FAKE_01"),
+            label(1, "GOSSIP_FAKE_02"),
+            label(2, "GOSSIP_FAKE_03"),
+            label(3, "None"),
+        ];
+        check_cases(&names, &ok).unwrap();
+        let shuffled = [ok[1].clone(), ok[0].clone(), ok[2].clone(), ok[3].clone()];
+        let shuffled: Vec<_> = (0..).zip(shuffled).map(|(v, (_, l))| (v, l)).collect();
+        assert!(check_cases(&names, &shuffled).is_err());
+        assert!(check_cases(&names, &ok[..2]).is_err(), "a stone missing");
+        assert!(check_cases(&names[..2], &ok).is_err(), "a stone unknown");
     }
 
     #[test]
@@ -213,6 +417,7 @@ mod tests {
         let hint = |place| Hint {
             place,
             item: item::HAMMER.to_string(),
+            hash: None,
         };
         let hints = [
             hint(Place::Area(flag::KOKIRI_FOREST.to_string())),
@@ -269,6 +474,7 @@ mod tests {
         let hints = [Hint {
             place: Place::Words(place.clone()),
             item: item::HAMMER.to_string(),
+            hash: None,
         }];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
         let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
@@ -288,6 +494,54 @@ mod tests {
     }
 
     #[test]
+    fn each_stone_names_its_hint_in_turn_and_repeats() {
+        let names: Vec<String> = (1..=5).map(|i| format!("FakeStone_{i}")).collect();
+        let hint = |place, item: &str, hash| Hint {
+            place,
+            item: item.into(),
+            hash,
+        };
+        let hints = [
+            hint(Place::Area("FakeField".into()), "Item_FakeHook", Some(7)),
+            hint(
+                Place::Words("Fake Pot 3 (Zelda)".into()),
+                "Item_FakeBow",
+                None,
+            ),
+        ];
+        let named = |s: &str| format!("named {s}");
+        let stones = on_stones(&names, &hints, named, named);
+        let got: Vec<_> = (stones.iter())
+            .map(|s| {
+                (
+                    s.name.as_str(),
+                    s.area_name.as_str(),
+                    s.item_name.as_str(),
+                    s.hash,
+                )
+            })
+            .collect();
+        let field = ("named FakeField", "named Item_FakeHook", Some(7));
+        let pot = ("Fake Pot 3 (Zelda)", "named Item_FakeBow", None);
+        let want: Vec<_> = (names.iter().zip([field, pot].iter().cycle()))
+            .map(|(n, w)| (n.as_str(), w.0, w.1, w.2))
+            .collect();
+        assert_eq!(got, want);
+        assert_eq!(stones[0].area, "FakeField");
+        assert_eq!(stones[2].item, "Item_FakeHook");
+        assert!(on_stones(&names, &[], named, named).is_empty(), "hints off");
+    }
+
+    #[test]
+    fn the_dump_names_every_stone() {
+        let Some(romfs) = dev_dump() else { return };
+        let names = names(&romfs).unwrap();
+        assert_eq!(names.len(), STONES);
+        assert!(names.is_sorted());
+        assert!(names.iter().all(|n| n.starts_with(STONE)), "{names:?}");
+    }
+
+    #[test]
     fn hints_name_wanted_items_only_and_follow_the_seed() {
         needs_names!();
         let spot = |hash: u64, item: &str| Spot {
@@ -303,6 +557,7 @@ mod tests {
         let hints = choose(&spots, &wanted, 7);
         assert_eq!(hints.len(), 30);
         assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
+        assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
         assert_eq!(hints, choose(&spots, &wanted, 7));
         assert_ne!(hints, choose(&spots, &wanted, 8));
     }

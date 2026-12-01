@@ -155,6 +155,24 @@ fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
 /// The box an actor's water model spans: its volume meshes' when it has
 /// them, else all its meshes', [`DEEP`] deep. `None` when it has no model.
 pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
+    Ok(
+        spanned(romfs, game, actor)?.map(|((mut min, max), has_volume)| {
+            if !has_volume {
+                min[1] = max[1] - DEEP;
+            }
+            (min, max)
+        }),
+    )
+}
+
+/// The box an actor's model spans as it is: its volume meshes' when it
+/// has them, else all its meshes'. `None` when it has no model.
+pub fn model_box(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
+    Ok(spanned(romfs, game, actor)?.map(|(b, _)| b))
+}
+
+/// The box an actor's model spans, and whether it has volume meshes.
+fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool)>> {
     let Some((project, model)) = crate::standins::model_file(&ActorPack::load(romfs, actor)?)?
     else {
         return Ok(None);
@@ -178,12 +196,7 @@ pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>>
     let points = (meshes.into_iter())
         .filter(|(v, _)| *v || !has_volume)
         .flat_map(|(_, points)| points);
-    Ok(span(points).map(|(mut min, max)| {
-        if !has_volume {
-            min[1] = max[1] - DEEP;
-        }
-        (min, max)
-    }))
+    Ok(span(points).map(|b| (b, has_volume)))
 }
 
 /// The waters among `placed` that `set` shows: each placement
@@ -195,10 +208,23 @@ pub fn waters(
     placed: &[Placement],
     set: impl Fn(&str) -> bool,
 ) -> Result<Vec<Water>> {
+    let volume = |actor: &str| volume(romfs, game, actor);
+    planes(placed, kinds::water, volume, set)
+}
+
+/// The planes among `placed` that `set` shows, posed as waters are: each
+/// placement `is` names whose actor `bounds` gives a box. Each actor's
+/// box is read once.
+pub fn planes(
+    placed: &[Placement],
+    is: impl Fn(&str) -> bool,
+    bounds: impl Fn(&str) -> Result<Option<Bounds>>,
+    set: impl Fn(&str) -> bool,
+) -> Result<Vec<Water>> {
     let mut boxes: HashMap<&str, Option<Bounds>> = HashMap::new();
     let mut out = vec![];
-    for p in placed.iter().filter(|p| kinds::water(&p.name)) {
-        if let Some(b) = *cached(&mut boxes, &p.name, || volume(romfs, game, &p.name))? {
+    for p in placed.iter().filter(|p| is(&p.name)) {
+        if let Some(b) = *cached(&mut boxes, &p.name, || bounds(&p.name))? {
             out.extend(Some(Water::of(p, b)).filter(|w| w.shown(&set)));
         }
     }
@@ -492,7 +518,7 @@ impl Graph<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::f32::consts::FRAC_PI_4;
 
     use super::*;

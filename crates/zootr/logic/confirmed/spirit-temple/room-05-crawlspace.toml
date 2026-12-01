@@ -1,0 +1,15 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 5
+name = "Crawlspace"
+
+# The floor past the chained door is room 6's 1F (its room area,
+# 767410058326307417, starts at the door), but derive gives it to this
+# room: a part keeps it apart, so the climb up from it counts from there.
+[[part]]
+key = "b"
+at = "-33.4,105.96,-57.7"
+why = "the 1F past the chained door, under the climb to the Lizalfos room: the navmesh has no edge across the door, so derive reached it only by hover"
+evidence = [
+    "game data: part 758 (faces 1797 to 1799, 32626, 32936, around -33.4, 105.96, -57.7) holds the foot of Climb Wall A 01 11669494390516371978 at -33.6, 105.9, -64.4; part 805 (face 828 at -33.6, 105.96, -54.8) is this side of the door, with no edge between them",
+    "playtest round 2, a slot: child Link with one small key opened the chained door from -33.6, 105.9, -53.3 and walked through to -33.6, 106.0, -57.9, then climbed Climb Wall A 01 to -35.0, 119.1, -67.6 in room 6 once the wall's Skulltulas were beaten",
+]

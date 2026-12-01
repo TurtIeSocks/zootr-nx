@@ -56,35 +56,101 @@ pub fn sheets(palette: &Palette) -> Vec<Sheet> {
     out
 }
 
-/// The vanilla textures previews start from, each decoded once: the ones
-/// palettes paint, and the others a model's shapes name.
-#[derive(Default)]
-pub struct Previews {
-    painted: Mutex<HashMap<TexKey, Arc<Texture>>>,
-    others: Mutex<HashMap<String, Arc<Texture>>>,
+/// Where a texture a palette paints comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Source {
+    Game,
+    /// An on mod's, which a seed paints unless the build can't redraw
+    /// its format.
+    Mod {
+        redraws: bool,
+    },
 }
 
+/// The textures previews start from, as the game or the on mods (the
+/// romfs's layers) have them, each decoded once: the ones palettes paint,
+/// and the others a model's shapes name.
+#[derive(Default)]
+pub struct Previews {
+    painted: Mutex<HashMap<TexKey, (Arc<Texture>, Source)>>,
+    others: Mutex<HashMap<String, Arc<Texture>>>,
+    /// Each palette's textures by material ([`super::bodies::landed`]).
+    landed: Mutex<HashMap<&'static str, Arc<Landed>>>,
+}
+
+type Landed = Vec<(String, &'static super::Write, bool)>;
+
 impl Previews {
-    fn vanilla(&self, romfs: &Romfs, texture: &Tex) -> Result<Arc<Texture>> {
+    fn vanilla(&self, romfs: &Romfs, texture: &Tex) -> Result<(Arc<Texture>, Source)> {
         if let Some(kept) = self.painted.lock().unwrap().get(&texture.key()) {
             return Ok(kept.clone());
         }
-        let decoded = Arc::new(texture.texels(&romfs.read(texture.path)?)?);
-        (self.painted.lock().unwrap()).insert(texture.key(), decoded.clone());
-        Ok(decoded)
+        let data = romfs.read(texture.path)?;
+        let source = match romfs.layer_of(texture.path) {
+            None => Source::Game,
+            Some(_) => Source::Mod {
+                redraws: ounce_formats::format(&data).is_ok_and(ounce_formats::redraws),
+            },
+        };
+        let kept = (Arc::new(texture.texels(&data)?), source);
+        (self.painted.lock().unwrap()).insert(texture.key(), kept.clone());
+        Ok(kept)
+    }
+
+    /// Each file of `palette`'s an on mod has that a seed leaves as the
+    /// mod has it, since the build can't paint it: a texture in a format
+    /// it doesn't redraw, a model without the material.
+    pub fn unpainted(&self, romfs: &Romfs, palette: &Palette) -> Result<Vec<String>> {
+        let mut out = Vec::new();
+        for write in palette.writes {
+            let path = match (write.texture(), &write.kind) {
+                (Some(t), _) => {
+                    let skipped = self.vanilla(romfs, t)?.1 == Source::Mod { redraws: false };
+                    skipped.then_some(t.path)
+                }
+                (
+                    None,
+                    Kind::Param {
+                        models,
+                        material,
+                        hash,
+                        ..
+                    },
+                ) => models.iter().copied().find(|m| {
+                    romfs.layer_of(m).is_some()
+                        && romfs.read(m).is_ok_and(|d| {
+                            ounce_formats::material_param(&d, material, *hash).is_err()
+                        })
+                }),
+                _ => None,
+            };
+            if let Some(path) = path.filter(|p| !out.iter().any(|o| o == p)) {
+                out.push(path.to_owned());
+            }
+        }
+        Ok(out)
     }
 
     /// Reads each texture `names` lists that no palette paints and isn't
     /// kept yet, in one walk of the dump at `game`: a model's albedos.
     /// One the dump doesn't have is left out.
     pub fn fetch(&self, romfs: &Romfs, game: &Path, names: &[String]) -> Result<()> {
-        let wanted: Vec<&str> = {
+        let mut wanted: Vec<&str> = {
             let kept = self.others.lock().unwrap();
             (names.iter())
                 .filter(|n| !kept.contains_key(*n) && painted_as(n).is_none())
                 .map(String::as_str)
                 .collect()
         };
+        // An on mod's own first, then the rest from the game.
+        for name in wanted.clone() {
+            let rel = format!("Tex/{name}.bntx.zs");
+            if romfs.layer_of(&rel).is_some() {
+                let texture = ounce_formats::top_level(&romfs.read(&rel)?)?;
+                (self.others.lock().unwrap()).insert(name.to_owned(), Arc::new(texture));
+                wanted.retain(|n| *n != name);
+            }
+        }
         if wanted.is_empty() {
             return Ok(());
         }
@@ -115,9 +181,10 @@ impl Previews {
         picked: Option<&Picked>,
     ) -> Result<Vec<u8>> {
         let palette = palette(id)?;
-        let (vanilla, rgba) = match painted_as(name) {
+        let mut mine = false;
+        let (vanilla, mut rgba) = match painted_as(name) {
             Some(texture) => {
-                let mine = (palette.writes.iter().filter_map(|w| w.texture()))
+                mine = (palette.writes.iter().filter_map(|w| w.texture()))
                     .any(|t| t.key() == texture.key());
                 self.painted(romfs, palette, texture, picked.filter(|_| mine))?
             }
@@ -128,14 +195,42 @@ impl Previews {
                 (kept, rgba)
             }
         };
+        // A texture the palette lands on by material, as the seed paints
+        // it: on top of what other palettes paint there by name, unless
+        // this one already does.
+        if let Some(picked) = picked.filter(|_| !mine) {
+            let landed = self.landed(romfs, palette);
+            let here = |w: &super::Write| {
+                (landed.iter()).any(|(t, l, redraws)| {
+                    *redraws && std::ptr::eq(*l, w) && super::preview::file_name(t) == name
+                })
+            };
+            let jobs: Vec<_> = (jobs(palette, picked)?.into_iter())
+                .filter(|j| here(j.write))
+                .map(|j| super::Job {
+                    by_material: true,
+                    ..j
+                })
+                .collect();
+            paint_jobs(&mut rgba, &jobs, false)?;
+        }
         // An albedo keeps its alpha (hair ends cut out); a mask is read by
         // its channels, so it shows opaque.
         let alpha = super::model::is_albedo(name);
         crate::sprites::png(&shrink(&rgba, vanilla.width, vanilla.height, alpha))
     }
 
-    /// `texture`'s vanilla texels, and the same painted by `palette`'s
-    /// writes on it with `picked`, or as they are without.
+    fn landed(&self, romfs: &Romfs, palette: &'static Palette) -> Arc<Landed> {
+        let mut kept = self.landed.lock().unwrap();
+        let landed = kept.entry(palette.id);
+        landed
+            .or_insert_with(|| Arc::new(super::bodies::landed(romfs, palette)))
+            .clone()
+    }
+
+    /// `texture`'s texels as the game or a mod has them, and the same
+    /// painted by `palette`'s writes on it with `picked`, or as they are
+    /// without (or where a seed can't paint the mod's).
     fn painted(
         &self,
         romfs: &Romfs,
@@ -143,29 +238,38 @@ impl Previews {
         texture: &Tex,
         picked: Option<&Picked>,
     ) -> Result<(Arc<Texture>, Vec<u8>)> {
-        let vanilla = self.vanilla(romfs, texture)?;
+        let (vanilla, source) = self.vanilla(romfs, texture)?;
         let mut rgba = vanilla.rgba.clone();
-        if let Some(picked) = picked {
+        if let Some(picked) = picked.filter(|_| source != Source::Mod { redraws: false }) {
             let here = jobs(palette, picked)?.into_iter();
             let here: Vec<_> = here
                 .filter(|j| j.write.texture().is_some_and(|t| t.key() == texture.key()))
                 .collect();
-            paint_jobs(&mut rgba, &here)?;
+            paint_jobs(&mut rgba, &here, source == Source::Game)?;
         }
         Ok((vanilla, rgba))
     }
 
     /// Why `palette` can't be painted on this dump, if it can't: a write
     /// whose part isn't the color the catalog recorded (a newer dump).
+    /// An on mod's files aren't the game's, so they aren't checked: the
+    /// build paints them as they are ([`Previews::unpainted`]).
     pub fn check(&self, romfs: &Romfs, palette: &Palette) -> Result<()> {
+        let game = |rel: &str| romfs.layer_of(rel).is_none();
         for write in palette.writes {
             match (write.texture(), &write.kind) {
-                (Some(t), _) => super::check(&self.vanilla(romfs, t)?.rgba, write)?,
+                (Some(t), _) => {
+                    if let (vanilla, Source::Game) = self.vanilla(romfs, t)? {
+                        super::check(&vanilla.rgba, write)?;
+                    }
+                }
                 (None, Kind::Param { models, .. }) => {
-                    for model in *models {
+                    for model in models.iter().filter(|m| game(m)) {
                         super::check_param(&romfs.read(model)?, write)?;
                     }
                 }
+                (None, Kind::Vfx { bundle, .. }) if !game(bundle) => {}
+                (None, Kind::Layout { archive, .. }) if !game(archive) => {}
                 (None, Kind::Vfx { bundle, .. }) => {
                     super::check_vfx(&romfs.read(bundle)?, write)?;
                 }
@@ -499,5 +603,64 @@ mod tests {
                 "no {name}"
             );
         }
+    }
+
+    #[test]
+    fn a_preview_reads_an_on_mods_files_as_a_seed_paints_them() {
+        let Some(game) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-preview-mod");
+        _ = std::fs::remove_dir_all(&dir);
+        // The mod puts another palette's texture where the tunic's is, and
+        // another model where a param palette's is.
+        let tunic = palette("kokiri-tunic").unwrap();
+        let ours = tunic.writes.iter().find_map(|w| w.texture()).unwrap();
+        let theirs = (painted_textures())
+            .find(|t| t.name.is_none() && t.path != ours.path)
+            .unwrap();
+        let (param, model) = (PALETTES.iter())
+            .find_map(|p| {
+                p.writes.iter().find_map(|w| match w.kind {
+                    Kind::Param { models, .. } => Some((p, models[0])),
+                    _ => None,
+                })
+            })
+            .unwrap();
+        let other = super::super::files::MASTER;
+        assert_ne!(model, other);
+        for (at, from) in [(ours.path, theirs.path), (model, other)] {
+            let to = dir.join(at);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(game.root().join(game.resolve(from).as_ref()), to).unwrap();
+        }
+        let romfs = game.layered(vec![dir.to_path_buf()]);
+        assert_eq!(romfs.layer_of(ours.path), Some(&*dir));
+        assert_eq!(romfs.layer_of(theirs.path), None);
+        assert_eq!(
+            romfs.read(ours.path).unwrap(),
+            game.read(theirs.path).unwrap()
+        );
+
+        let previews = Previews::default();
+        let (shown, source) = previews.vanilla(&romfs, ours).unwrap();
+        assert_eq!(source, Source::Mod { redraws: true });
+        assert_eq!(
+            shown.rgba,
+            theirs
+                .texels(&game.read(theirs.path).unwrap())
+                .unwrap()
+                .rgba
+        );
+        // The mod's texture isn't the game's color, so it isn't checked,
+        // and paints as a seed would.
+        previews.check(&romfs, tunic).unwrap();
+        let red = Picked::of([200, 30, 30]);
+        let (_, painted) = previews.painted(&romfs, tunic, ours, Some(&red)).unwrap();
+        assert_ne!(painted, shown.rgba);
+        // A model without the palette's material is one a seed leaves be.
+        previews.check(&romfs, param).unwrap();
+        assert_eq!(previews.unpainted(&romfs, param).unwrap(), [model]);
+        assert!(previews.unpainted(&game, param).unwrap().is_empty());
     }
 }

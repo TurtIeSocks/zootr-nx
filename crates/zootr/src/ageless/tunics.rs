@@ -277,8 +277,8 @@ mod tests {
     }
 
     /// The mod `write` makes with `worn` on, and its folder.
-    fn written(romfs: &Romfs, worn: &[&Name], tag: &str) -> (Tables, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("zootr-tunics-{tag}-{}", std::process::id()));
+    fn written(romfs: &Romfs, worn: &[&Name], tag: &str) -> (Tables, scratch::Scratch) {
+        let dir = scratch::dir(&format!("zootr-tunics-{tag}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables, worn, &Colors::new()).unwrap();

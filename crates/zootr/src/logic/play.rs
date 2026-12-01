@@ -5,8 +5,9 @@ use std::collections::{BTreeSet, HashMap};
 use super::*;
 
 impl World {
-    /// Grow `seen` to every place reachable with `have`.
-    fn grow(&self, seen: &mut [bool], have: &Have) {
+    /// Grow `seen` to every place reachable with `have`, among the places
+    /// `inside` keeps.
+    fn grow(&self, seen: &mut [bool], have: &Have, inside: &dyn Fn(usize) -> bool) {
         let mut grew = true;
         while grew {
             grew = false;
@@ -17,7 +18,7 @@ impl World {
                 }
             }
             for e in &self.edges {
-                if seen[e.to] {
+                if seen[e.to] || !inside(e.to) {
                     continue;
                 }
                 let (from, era) = match e.from {
@@ -38,24 +39,41 @@ impl World {
     /// Collect everything reachable from `START`, starting with `start`,
     /// with `items` at the checks that hold them, round by round.
     pub fn play(&self, start: &Have, items: &HashMap<u64, &str>) -> Play {
+        self.play_in(&[self.start()], &|_| true, &|_| true, start, items)
+    }
+
+    /// [`World::play`] from the places `from`, never leaving the places
+    /// `inside` keeps (a dungeon's rooms or an area's maps, for `logic
+    /// sample`), and taking only the sources `sources` keeps.
+    pub fn play_in(
+        &self,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+        sources: &dyn Fn(&Source) -> bool,
+        start: &Have,
+        items: &HashMap<u64, &str>,
+    ) -> Play {
         let mut have = start.clone();
         let mut seen = vec![false; self.places.len()];
-        seen[self.start()] = true;
+        from.iter().for_each(|&f| seen[f] = true);
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
+        let mut first = vec![None; self.locations.len()];
         let mut rounds = Vec::new();
         loop {
-            self.grow(&mut seen, &have);
+            self.grow(&mut seen, &have, inside);
             let mut round = Vec::new();
-            for l in &self.locations {
+            for (i, l) in self.locations.iter().enumerate() {
                 let era = self.places[l.place].1;
-                if seen[l.place] && !reached.contains(&l.hash) && l.need.met(&have, era) {
-                    reached.insert(l.hash);
-                    round.push(Got::Check(l.hash));
+                if first[i].is_none() && seen[l.place] && l.need.met(&have, era) {
+                    first[i] = Some(rounds.len());
+                    if reached.insert(l.hash) {
+                        round.push(Got::Check(l.hash));
+                    }
                 }
             }
             for (i, s) in self.sources.iter().enumerate() {
                 let here = |&p: &usize| seen[p] && s.need.met(&have, self.places[p].1);
-                if !sourced[i] && s.places.iter().any(here) {
+                if !sourced[i] && sources(s) && s.places.iter().any(here) {
                     sourced[i] = true;
                     round.push(Got::Source(i));
                 }
@@ -81,15 +99,73 @@ impl World {
             have,
             rounds,
             reached,
+            first,
         }
+    }
+
+    /// The age each one-age check in `reached` needs something done at
+    /// first: the other era, when withholding every source whose places
+    /// are all in that era loses the check. Starts with `start`, nothing
+    /// at the checks.
+    pub fn firsts(&self, start: &Have, reached: &HashSet<u64>) -> HashMap<u64, Era> {
+        let without = |era: Era| {
+            let keep = |s: &Source| !s.places.iter().all(|&p| self.places[p].1 == era);
+            let play = self.play_in(&[self.start()], &|_| true, &keep, start, &HashMap::new());
+            play.reached
+        };
+        let lost = [without(Era::Child), without(Era::Adult)];
+        let mut eras: HashMap<u64, BTreeSet<Era>> = HashMap::new();
+        for l in &self.locations {
+            let era = self.places[l.place].1;
+            let copy = eras.entry(l.hash).or_default();
+            if l.need.possible(era) {
+                copy.insert(era);
+            }
+        }
+        let other = |era: Era| match era {
+            Era::Child => Era::Adult,
+            Era::Adult => Era::Child,
+        };
+        (eras.into_iter())
+            .filter(|(h, _)| reached.contains(h))
+            .filter_map(|(h, eras)| {
+                let only = *eras.first().filter(|_| eras.len() == 1)?;
+                let first = other(only);
+                (!lost[first as usize].contains(&h)).then_some((h, first))
+            })
+            .collect()
     }
 
     /// Which places are reachable with `have`, without collecting anything.
     pub(crate) fn seen(&self, have: &Have) -> Vec<bool> {
+        self.seen_in(&[self.start()], &|_| true, have)
+    }
+
+    /// [`World::seen`] from the places `from`, never leaving the places
+    /// `inside` keeps.
+    pub(crate) fn seen_in(
+        &self,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+        have: &Have,
+    ) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
-        seen[self.start()] = true;
-        self.grow(&mut seen, have);
+        from.iter().for_each(|&f| seen[f] = true);
+        self.grow(&mut seen, have, inside);
         seen
+    }
+
+    /// The places `inside` keeps in `era` that a way in from a place it
+    /// doesn't keep lands at: where `logic sample` enters an area.
+    pub fn arrivals(&self, era: Era, inside: &dyn Fn(usize) -> bool) -> Vec<usize> {
+        let mut out: Vec<usize> = (self.edges.iter())
+            .filter(|e| e.from.is_some_and(|f| !inside(f)))
+            .filter(|e| inside(e.to) && self.places[e.to].1 == era)
+            .map(|e| e.to)
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// Every place reachable with `have`, without collecting anything.
@@ -166,6 +242,133 @@ mod tests {
         assert!(play.reached.contains(&1));
         assert!(play.have.flags.contains(flag) && play.have.items.is_empty());
         assert_eq!(play.rounds.len(), 2, "the flag first, then the check");
+    }
+
+    /// A child hill, its adult copy behind a flag, an adult cave open to
+    /// all, and a child nook behind the flag too. Check 1 is in the adult
+    /// hill, 2 in the cave, 3 in both the adult hill and the nook. The
+    /// flag's sources are at `flag_at`.
+    fn hill(flag_at: &[usize]) -> World {
+        let flag = "#0f0f0f0f";
+        let place = |name: &str, era| (name.to_owned(), era);
+        let edge = |to, need| Edge {
+            from: Some(0),
+            to,
+            need,
+        };
+        let at = |hash, place| Location {
+            hash,
+            place,
+            need: Need::Always,
+        };
+        World {
+            places: vec![
+                place("FakeHill_Child", Era::Child),
+                place("FakeHill_Adult", Era::Adult),
+                place("FakeCave_Adult", Era::Adult),
+                place("FakeNook_Child", Era::Child),
+            ],
+            edges: vec![
+                edge(1, Need::Flag(flag.into())),
+                edge(2, Need::Always),
+                edge(3, Need::Flag(flag.into())),
+            ],
+            locations: vec![at(1, 1), at(2, 2), at(3, 1), at(3, 3)],
+            sources: (flag_at.iter())
+                .map(|&p| Source {
+                    name: "Fake Flag".into(),
+                    places: vec![p],
+                    item: flag.into(),
+                    gives: Gives::Flag,
+                    need: Need::Always,
+                })
+                .collect(),
+            obstacles: BTreeMap::new(),
+            goal: vec![],
+            start: 0,
+        }
+    }
+
+    /// A vale's two child places and its adult map, and a hill beside it
+    /// in each era. The hill's ways in land on the vale's floor, a warp
+    /// lands on its ledge, and the ledge is a climb from the floor.
+    fn vale() -> World {
+        let place = |name: &str, era| (name.to_owned(), era);
+        let edge = |from, to| Edge {
+            from,
+            to,
+            need: Need::Always,
+        };
+        World {
+            places: vec![
+                place("FakeVale_Child", Era::Child),
+                place("FakeVale_Child#fake-ledge", Era::Child),
+                place("FakeHill_Child", Era::Child),
+                place("FakeVale_Adult", Era::Adult),
+                place("FakeHill_Adult", Era::Adult),
+            ],
+            edges: vec![
+                edge(Some(2), 0),
+                edge(Some(0), 2),
+                edge(Some(0), 1),
+                edge(None, 1),
+                edge(Some(4), 3),
+            ],
+            locations: vec![(1, 1), (2, 2), (3, 3)]
+                .into_iter()
+                .map(|(hash, place)| Location {
+                    hash,
+                    place,
+                    need: Need::Always,
+                })
+                .collect(),
+            sources: vec![],
+            obstacles: BTreeMap::new(),
+            goal: vec![],
+            start: 2,
+        }
+    }
+
+    #[test]
+    fn an_area_is_entered_where_ways_in_from_outside_land() {
+        let world = vale();
+        let inside = |p: usize| super::super::regions::area(&world.places[p].0) == "fake-vale";
+        assert_eq!(
+            world.arrivals(Era::Child, &inside),
+            vec![0],
+            "not the warp's ledge"
+        );
+        assert_eq!(world.arrivals(Era::Adult, &inside), vec![3]);
+        let play = world.play_in(
+            &[0, 3],
+            &inside,
+            &|_| true,
+            &Have::default(),
+            &HashMap::new(),
+        );
+        assert_eq!(
+            play.reached,
+            HashSet::from([1, 3]),
+            "both eras, never the hill"
+        );
+    }
+
+    #[test]
+    fn an_adult_check_past_a_child_flag_needs_the_child_first() {
+        let world = hill(&[0]);
+        let play = world.play(&Have::default(), &HashMap::new());
+        assert!([1, 2, 3].iter().all(|h| play.reached.contains(h)));
+        let firsts = world.firsts(&Have::default(), &play.reached);
+        assert_eq!(firsts, HashMap::from([(1, Era::Child)]));
+    }
+
+    #[test]
+    fn a_flag_an_adult_can_set_too_needs_no_child_first() {
+        let world = hill(&[0, 2]);
+        let play = world.play(&Have::default(), &HashMap::new());
+        assert!(world.firsts(&Have::default(), &play.reached).is_empty());
+        let none = world.firsts(&Have::default(), &HashSet::new());
+        assert!(none.is_empty(), "only reached checks");
     }
 
     #[test]

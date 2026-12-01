@@ -2,46 +2,109 @@
 room = 10
 name = "Bomb Staircase"
 
-[[link]]
-to = 1
-needs = "flag:#cf5e43e4"
-via = "walk"
-why = "walk, 32 edges; Switch Shutter A 06 3133131671431381109 shut until flag #cf5e43e4; Dodongo Cave Switch Shutter A 01 9691562485383977530 shut until flag #cf5e43e4"
+[[part]]
+key = "b"
+at = "-55.5,110.55,-57.2"
+why = "confirmed: the top of the bomb staircase, past the broken stair: the stair drops only when the bomb flowers along it blow"
 
 [[link]]
 to = 1
+needs = "always"
+via = "walk"
+why = "walk, 8 edges"
+
+[[link]]
+to = 1
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+to = 11
+needs = "explosives or hammer or goron-bracelet"
+via = "jump"
+why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
+
+[[link]]
+to = "b"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
+
+[[check]]
+hash = 8470399761714006011
+name = "Bomb Staircase Gold Skulltula"
+needs = "longshot"
+why = "16.6 m from its room's floor: its token stays there, in each one's range"
+
+[[check]]
+hash = 12253889300578348965
+name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+needs = "explosives or hammer"
+why = "0.6 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 13980282214128670992 in front: explosives or hammer"
+
+[[link]]
+from = "b"
+to = 10
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
+
+[[link]]
+from = "b"
+to = 12
+needs = "always"
+via = "walk"
+why = "walk, 7 edges"
+
+[[link]]
+from = "b"
+to = 12
+needs = "always"
+via = "jump"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "always"
+via = "walk"
+why = "walk, 21 edges"
+
+[[link]]
+from = "b"
+to = "1b"
 needs = "always"
 via = "jump"
 why = "gap 1.0 to 2.5 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
 guess = true
 
-[[link]]
-to = 11
+[[check]]
+hash = 1095569754766380995
+name = "Dodongos Cavern 2F Staircase Pot 1"
 needs = "always"
-via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall)"
-
-[[link]]
-to = 12
-needs = "flag:#03061f09"
-via = "walk"
-why = "walk, 7 edges; Switch Shutter A 06 15168842578462879268 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 17234807852443998469 shut until flag #03061f09"
-
-[[link]]
-to = 12
-needs = "flag:#03061f09"
-via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Switch Shutter A 06 5116964458081546297 shut until flag #03061f09; Switch Shutter A 06 15168842578462879268 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 17234807852443998469 shut until flag #03061f09; on terrain floor no live run has walked"
-guess = true
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
 
 [[check]]
-hash = 8470399761714006011
-name = "Bomb Staircase Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "5.1 m from its room's floor, in each one's range"
+hash = 1786052373103713076
+name = "Dodongos Cavern 2F Staircase Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
 
 [[check]]
-hash = 12253889300578348965
-name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+hash = 9597464827066038162
+name = "Dodongos Cavern 2F Staircase Pot 3"
 needs = "always"
-why = "0.6 m from its room's floor, within a small chest's reach (1.25 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
+
+[[check]]
+hash = 12200381569168299500
+name = "Dodongos Cavern 2F Staircase Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"

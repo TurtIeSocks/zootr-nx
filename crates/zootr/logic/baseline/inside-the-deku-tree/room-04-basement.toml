@@ -24,7 +24,7 @@ guess = true
 
 [[link]]
 to = 9
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 17.2 to 20.2 m into water"
 
@@ -35,6 +35,18 @@ via = "climb"
 why = "climb 11417569812811528089, 11765149838097928674, 11945414457677533711, 13770774843890847500; Inside The Deku Tree Spider Web A 01 9217804728253310381: fire"
 
 [[check]]
+hash = 4077483205678899114
+name = "Deku Tree B1 Basement Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 6108036589892819583
+name = "Deku Tree B1 Basement Grass 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 12889104996486369065
 name = "Lower Three Deku Sticks"
 needs = "explosives or fire"
@@ -43,11 +55,11 @@ why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); Insid
 [[check]]
 hash = 16101480770659370603
 name = "Basement Gold Skulltula 1"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "4.8 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "4.8 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 18075358844331090388
 name = "Basement Gold Skulltula 2"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "2.7 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "2.7 m from its room's floor: its token stays there, in each one's range"

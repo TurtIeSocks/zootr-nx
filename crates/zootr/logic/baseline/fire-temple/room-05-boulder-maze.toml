@@ -2,6 +2,17 @@
 room = 5
 name = "Boulder Maze"
 
+[[part]]
+key = "b"
+at = "41.2,157.01,-10.5"
+why = "confirmed: Pierre's ledge over the maze, reached by a hookshot pull to Pierre"
+
+[[link]]
+to = 4
+needs = "explosives or hammer"
+via = "fall"
+why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: explosives or hammer"
+
 [[link]]
 to = 6
 needs = "small-key"
@@ -13,27 +24,26 @@ guess = true
 to = 6
 needs = "small-key"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Door Chain Lock A 04 3911543763743438890: small-key; Door Chain Lock A 04 9610047693107658139: small-key"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); Door Chain Lock A 04 3911543763743438890: small-key; Door Chain Lock A 04 9610047693107658139: small-key"
 guess = true
 
 [[link]]
 to = 16
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
-
-[[link]]
-to = 16
-needs = "always"
-via = "drop"
-why = "drop 3.3 to 3.5 m; on terrain floor no live run has walked"
-guess = true
+why = "walk, 14 edges"
 
 [[link]]
 to = 16
 needs = "always"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = "b"
+needs = "scarecrow"
+via = "hookshot"
+why = "confirmed: play the Scarecrow's Song on the maze floor, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
 
 [[check]]
 hash = 3688520809244472975
@@ -58,6 +68,24 @@ guess = true
 [[check]]
 hash = 12751796212121957464
 name = "Boulder Maze Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.5 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.5 m from its room's floor, within a blade's reach (2 m)"
+
+[[flag]]
+hash = 0x7c6a945f
+name = "Npc Goron 008 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+
+[[flag]]
+hash = 0xa5207b77
+name = "Npc Goron 007 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+
+[[link]]
+from = "b"
+to = 7
+needs = "hookshot"
+via = "hookshot"
+why = "confirmed: hookshot the target on the rising floor (Fire Temple Hook Shot Target A 03 16005178873997678947), which carries Link up to the alcove at 177 m"

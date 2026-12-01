@@ -47,6 +47,9 @@ vi.mock("@/bindings", () => ({
     liveEvent: { listen: () => Promise.resolve(() => {}) },
     checksEvent: { listen: () => Promise.resolve(() => {}) },
     doorsEvent: { listen: () => Promise.resolve(() => {}) },
+    standingEvent: { listen: () => Promise.resolve(() => {}) },
+    roomHintsEvent: { listen: () => Promise.resolve(() => {}) },
+    stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
     itemsEvent: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
@@ -160,7 +163,9 @@ test("Play sits alone above the run group, which holds the seed's views", () => 
   expect(list.querySelector("button")?.textContent).toBe("Play");
   expect(runItems("Installed Seed")).toEqual([
     "Checks",
+    "Map",
     "Items",
+    "Timeline",
     "Live",
     "Spoiler Log",
   ]);
@@ -169,18 +174,34 @@ test("Play sits alone above the run group, which holds the seed's views", () => 
 test("the run group is the current run whether or not the game runs", () => {
   useSeeds.setPath("history", { installed: seed, entries: [seed] });
   sidebar();
-  expect(runItems("Installed Seed")).toHaveLength(4);
+  expect(runItems("Installed Seed")).toHaveLength(6);
   act(() => useSeeds.setPath("running", true));
-  expect(runItems("Installed Seed")).toHaveLength(4);
+  expect(runItems("Installed Seed")).toHaveLength(6);
 });
 
 test("the run group is hidden with no seed installed", () => {
   sidebar();
   expect(screen.queryByText("Installed Seed")).toBeNull();
-  for (const name of [/^Checks/, /^Items/, /^Live/, /^Spoiler Log/])
+  for (const name of [
+    /^Checks/,
+    /^Map/,
+    /^Items/,
+    /^Timeline/,
+    /^Live/,
+    /^Spoiler Log/,
+  ])
     expect(screen.queryByRole("button", { name })).toBeNull();
   act(() => useSeeds.setPath("history", { installed: seed, entries: [seed] }));
-  expect(runItems("Installed Seed")).toHaveLength(4);
+  expect(runItems("Installed Seed")).toHaveLength(6);
+});
+
+test("the Timeline item opens the installed seed's, not the one History opened", () => {
+  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useShell.setPath("timeline", 3);
+  sidebar();
+  fireEvent.click(item(/^Timeline/));
+  expect(useUi.getState().tab).toBe("Timeline");
+  expect(useShell.getState().timeline).toBeUndefined();
 });
 
 test("the Spoiler Log item opens the Spoiler tab", () => {

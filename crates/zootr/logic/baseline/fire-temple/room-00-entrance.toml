@@ -6,13 +6,7 @@ name = "Entrance"
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 12 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "drop"
-why = "drop 0.7 m"
+why = "walk, 3 edges"
 
 [[link]]
 to = 1
@@ -28,6 +22,18 @@ via = "walk"
 why = "walk, 7 edges"
 
 [[link]]
+to = 2
+needs = "always"
+via = "drop"
+why = "drop 1.1 m"
+
+[[link]]
+to = 2
+needs = "always"
+via = "jump"
+why = "level gap 0.8 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 15
 needs = "hammer"
 via = "walk"
@@ -39,6 +45,13 @@ to = 15
 needs = "hammer"
 via = "drop"
 why = "drop 4.9 m; Fire Temple Hammer Slip Pillar A 01 2540600521010960735: hammer; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 6491736353474034086: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 14807980761831058563: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
+guess = true
+
+[[link]]
+to = 15
+needs = "hammer"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m); Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
 guess = true
 
 [[link]]
@@ -58,6 +71,14 @@ to = 17
 needs = "always"
 via = "jump"
 why = "gap 1.5 m, falling up to 4.0 m: within a running jump off the edge (4.2 m for that fall)"
+
+[[exit]]
+hash = 0xcd854748
+name = "Death Mountain Crater Child Outside Of Fire Temple"
+
+[[exit]]
+hash = 0xea8f82f0
+name = "Death Mountain Crater Adult Outside Of Fire Temple"
 
 [[arrival]]
 hash = 0x9802db36

@@ -26,5 +26,8 @@ tauri-plugin-process.workspace = true
 tauri-plugin-updater.workspace = true
 zootr = { workspace = true, features = ["specta"] }
 
+[dev-dependencies]
+scratch.workspace = true
+
 [build-dependencies]
 tauri-build.workspace = true

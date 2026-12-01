@@ -3,6 +3,18 @@ room = 24
 name = "Boulder Corridor"
 
 [[link]]
+to = 0
+needs = "swim"
+via = "swim"
+why = "swim 13229780761695054046"
+
+[[link]]
+to = 12
+needs = "swim"
+via = "swim"
+why = "swim 13229780761695054046"
+
+[[link]]
 to = 15
 needs = "always"
 via = "walk"
@@ -11,5 +23,5 @@ why = "walk, 2 edges"
 [[check]]
 hash = 186694424287048567
 name = "Boulder Corridor Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "5.4 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "5.4 m from its room's floor: its token stays there, in each one's range"

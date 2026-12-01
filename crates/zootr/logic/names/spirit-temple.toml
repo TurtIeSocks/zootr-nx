@@ -50,7 +50,7 @@
 2203243501006528435 = "Spirit Temple 2F Statue Room Hand Chest"
 13852283723126411131 = "Spirit Temple 2F Map Chest"
 5086449036385341804 = "Spirit Temple 3F GS Lobby"
-12959656942046734931 = "Spirit Temple 2F GS Sun on Floor Room" # guess: the token the child side's sun floor room reaches with Bombchus
+12959656942046734931 = "Spirit Temple 2F GS Statue Room" # under the statue's face, no sun nearby (renamed after release, 2026-11-28)
 7951190351490769890 = "Spirit Temple 2F Central Chamber Pot 1"
 11376619372284527696 = "Spirit Temple 2F Central Chamber Pot 2"
 778407491583679134 = "Spirit Temple 3F Central Chamber Pot 3"
@@ -108,3 +108,26 @@
 858005297737691317 = "Spirit Temple 3F Near Boss Pot 4"
 572318066319489127 = "Spirit Temple 3F Twinrova"
 4720088048159616469 = "Spirit Temple 3F Twinrova Heart"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Silver Rupee Hall: silver rupee spots, by their copy's hash.
+4058579875737847016 = "Spirit Temple Silver Rupee Hall Silver Rupee 1"
+4115945222636954463 = "Spirit Temple Silver Rupee Hall Silver Rupee 2"
+11500339071424784234 = "Spirit Temple Silver Rupee Hall Silver Rupee 3"
+8396992143623756880 = "Spirit Temple Silver Rupee Hall Silver Rupee 4"
+12074137895181341190 = "Spirit Temple Silver Rupee Hall Silver Rupee 5"
+
+# Sun Block Room: silver rupee spots, by their copy's hash.
+18062621671245957275 = "Spirit Temple Sun Block Room Silver Rupee 1"
+13321870740146192974 = "Spirit Temple Sun Block Room Silver Rupee 2"
+6171818293064306720 = "Spirit Temple Sun Block Room Silver Rupee 3"
+12149551915485378824 = "Spirit Temple Sun Block Room Silver Rupee 4"
+10425635781460589600 = "Spirit Temple Sun Block Room Silver Rupee 5"
+
+# Boulder Room: silver rupee spots, by their copy's hash.
+8942644781111939555 = "Spirit Temple Boulder Room Silver Rupee 1"
+14510242595331530655 = "Spirit Temple Boulder Room Silver Rupee 2"
+6302770351223577241 = "Spirit Temple Boulder Room Silver Rupee 3"
+16834511564996005869 = "Spirit Temple Boulder Room Silver Rupee 4"
+15588846086688340690 = "Spirit Temple Boulder Room Silver Rupee 5"

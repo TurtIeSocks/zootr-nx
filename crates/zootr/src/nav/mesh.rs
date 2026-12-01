@@ -14,8 +14,8 @@ use ounce_formats::{ActorPack, BymlMap, Romfs, ShapeMesh};
 
 use super::filter::{Filter, Touch};
 use super::shape::{
-    BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, cached, maps, physics_of, place,
-    text,
+    BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
+    physics_of, place, text,
 };
 use crate::known::field;
 use crate::warp::Placement;
@@ -250,18 +250,24 @@ pub struct Walls {
     pub air: Vec<Wall>,
     /// The walls and floors Link sees, which the navmesh keeps off.
     pub solid: Vec<Wall>,
+    /// The footprints of placed pieces whose collision mesh the dump
+    /// lacks: an elastic body's, which the game builds as it runs.
+    pub unread: Vec<Solid>,
 }
 
 impl Walls {
     /// Seen walls `solid`, no invisible ones, as a test builds them.
     #[cfg(test)]
     pub fn solid_only(solid: Vec<Wall>) -> Self {
-        Self { air: vec![], solid }
+        Self {
+            solid,
+            ..Self::default()
+        }
     }
 }
 
 /// The collision meshes placed in a level, from one walk of the dump.
-pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Walls> {
+pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let mut names: HashMap<&str, Vec<MeshUse>> = HashMap::new();
     for p in placed {
@@ -271,6 +277,12 @@ pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Walls> 
     let mut walls = Walls::default();
     let meshes = meshes(romfs, game, &wanted)?;
     for p in placed {
+        if names[p.name.as_str()]
+            .iter()
+            .any(|u| !meshes.contains_key(&u.name))
+        {
+            walls.unread.extend(parts_of(romfs, p)?);
+        }
         for u in &names[p.name.as_str()] {
             let Some(mesh) = meshes.get(&u.name) else {
                 continue;
@@ -304,7 +316,7 @@ pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Walls> 
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, game, placed)?);
+        .extend(super::terrain::walls(romfs, game, map, placed)?);
     Ok(walls)
 }
 
@@ -476,7 +488,7 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
         let placed = crate::warp::placements_in(&romfs, deku).unwrap();
-        let walls = walls(&romfs, game, &placed).unwrap();
+        let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())
                 .filter(|w| w.ridable == ridable)

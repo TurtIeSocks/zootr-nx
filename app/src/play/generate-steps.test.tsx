@@ -11,6 +11,7 @@ afterEach(() => {
   useSeeds.setPath("error", undefined);
   useSeeds.setPath("steps", null);
   useSeeds.setPath("generating", false);
+  useSeeds.setPath("modNotes", []);
 });
 
 /** A run that read the dump and is reading checks. */
@@ -113,4 +114,32 @@ test("a job that failed before any step still says why", () => {
   expect(screen.getByRole("alert").textContent).toContain(
     "Already writing a seed",
   );
+});
+
+test("a seed whose mods overlapped says what each lost, once built", () => {
+  const line = "hd-icons: 2 files left to fake-model-mod";
+  const pieces = ["Fake/One.bntx.zs", "Fake/Two.bntx.zs"];
+  useSeeds.setPath("modNotes", [{ line, pieces }]);
+  show(running, true);
+  expect(screen.queryByText(line)).toBeNull();
+  cleanup();
+  show(running, false);
+  const list = screen.getByRole("list", { name: "Mod overlaps" });
+  expect(list.textContent).toBe(line + pieces.join(""));
+  expect(screen.getByText(line).closest("details")?.open).toBe(true);
+});
+
+test("a note naming many pieces opens to them on a click", () => {
+  const pieces = Array.from({ length: 6 }, (_, i) => `Fake/Line${i}.msbt:Fake`);
+  const line = "fake-text: 6 text lines left as the seed wrote them";
+  useSeeds.setPath("modNotes", [
+    { line, pieces },
+    { line: "fake-gone: folder not found, skipped", pieces: [] },
+  ]);
+  show(running, false);
+  const summary = screen.getByText(line);
+  expect(summary.closest("details")?.open).toBe(false);
+  fireEvent.click(summary);
+  expect(summary.closest("details")?.open).toBe(true);
+  expect(screen.getByText("fake-gone: folder not found, skipped")).toBeTruthy();
 });

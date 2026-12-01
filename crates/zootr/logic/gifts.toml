@@ -36,22 +36,21 @@ era = "child"
 needs = "ocarina"
 
 # The frogs' heart piece comes after the sixth song they're played. The
-# ocarina game opens once they've heard all six too. They sit past the
-# two boulders at the river's mouth, which a child bombs, unless he comes
-# down the Lost Woods shortcut, which needs the silver scale.
+# ocarina game opens once they've heard all six too. They sit upriver,
+# past the boulders at its mouth (zora-river.toml).
 [[check]]
 hash = 11346219189188191312
 name = "Frogs' Songs"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river and zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
 
 [[check]]
 hash = 5229953148841764865
 name = "Frogs' Ocarina Game"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river and zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
 
 # The Lost Woods target needs a slingshot. The Deku Theater asks Link to wear
 # the masks the shop lends, and each gives the Medium stick or nut bag.
@@ -131,7 +130,7 @@ hash = 15692166203658509037
 name = "Anju"
 place = "kakariko-village-child"
 era = "child"
-needs = "always"
+needs = "lift"
 
 # The Great Fairies, each behind a wall and Zelda's Lullaby. Their gifts
 # and the bracelet match their vanilla sources, which these replace.
@@ -185,7 +184,8 @@ hash = 17308229828817913695
 name = "Darunia"
 place = "goron-city-child"
 era = "child"
-needs = "zeldas-lullaby and sarias-song"
+needs = "sarias-song"
+region = "goron-city-darunias-chamber"
 
 # Link the Goron, stopped with a bomb as he rolls.
 [[check]]
@@ -356,7 +356,8 @@ hash = 7517995748820283814
 name = "Sheik in the Crater"
 place = "death-mountain-crater-adult"
 era = "adult"
-needs = "crater-floor"
+needs = "goron-tunic"
+region = "death-mountain-crater-floor"
 quest-gate-ok = "the seed keeps her there until her scene plays (sheik_crater.rs)"
 
 [[check]]
@@ -484,32 +485,33 @@ place = "gerudo-fortress-adult"
 era = "adult"
 needs = "always"
 
-# Dampe's dig at night, a lottery of 10 rupees a go. The piece's Bool
+# Dampe's dig at night, a lottery of 10 rupees a go (`wallet`). The piece's Bool
 # stops it coming up twice, so enough digs always get it.
 [[check]]
 hash = 17953588650051017776
 name = "Dampe's dig"
 place = "graveyard-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
-# Minigame prizes. The fishing pond is off the lake, which the game counts
-# as Hyrule Field, and rents its rod.
+# Minigame prizes, each played for rupees (`wallet`). The fishing pond is
+# off the lake, which the game counts as Hyrule Field, and rents its rod.
 [[check]]
 hash = 12611601700011014094
 name = "Fishing as a child"
 place = "hyrule-field-child"
 era = "child"
-needs = "always"
+needs = "wallet and swim"
 
-# An adult finds the lake drained and the pond out of reach until Morpha
-# fills it again, or a scarecrow or a bean leaf lifts him there.
+# A child swims to the pond's island. An adult finds the lake drained and
+# the pond out of reach until Morpha fills it again (then he swims), or a
+# scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 11485802066891699092
 name = "Fishing as an adult"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "beat:morpha or scarecrow or magic-beans"
+needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
 
 # Gerudos let only members ride the course, on Epona.
 [[check]]
@@ -517,7 +519,7 @@ hash = 9443244066451772166
 name = "Horseback archery"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and eponas-song and item:gerudo-card"
+needs = "bow and epona and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The quiver comes with the second win, as the heart does with the first.
@@ -526,7 +528,7 @@ hash = 14512106089570646515
 name = "Horseback archery: quiver"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and eponas-song and item:gerudo-card"
+needs = "bow and epona and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -534,7 +536,7 @@ hash = 7640046613117969341
 name = "Diving game"
 place = "zora-domain-child"
 era = "child"
-needs = "always"
+needs = "wallet and swim"
 
 # The third prize comes only after the first two, each a win.
 [[check]]
@@ -542,7 +544,7 @@ hash = 9935389509796719985
 name = "Bombchu bowling: first prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -550,14 +552,14 @@ hash = 8748954161277078873
 name = "Bombchu bowling: second prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 
 [[check]]
 hash = 8052831843135618910
 name = "Bombchu bowling: third prize"
 place = "market-child"
 era = "child"
-needs = "bombchus"
+needs = "bombchus and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The Market gallery lends its own slingshot. The Kakariko one needs Link's
@@ -567,14 +569,14 @@ hash = 12555045194845838033
 name = "Market shooting gallery"
 place = "market-child"
 era = "child"
-needs = "always"
+needs = "wallet"
 
 [[check]]
 hash = 887949387241974339
 name = "Kakariko shooting gallery"
 place = "kakariko-village-adult"
 era = "adult"
-needs = "bow"
+needs = "bow and wallet"
 
 # The minigame chests, placed actors the shuffle lets in by hash. Where they
 # are comes from their placement. The Treasure Chest Game's heart piece is
@@ -583,18 +585,18 @@ needs = "bow"
 [[check]]
 hash = 16881481538337649070
 name = "Treasure Chest Game"
-needs = "lens"
+needs = "lens and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
 hash = 16041366920820397198
 name = "Dampe's race: first prize"
-needs = "adult"
+needs = "adult and push"
 
 [[check]]
 hash = 5534919361313859554
 name = "Dampe's race: second prize"
-needs = "adult"
+needs = "adult and push"
 
 # Talon's cucco game, in the ranch the game counts as Hyrule Field. He
 # runs it only once the cucco has woken him in the castle courtyard, or
@@ -604,7 +606,7 @@ hash = 14014730143884270499
 name = "Talon's cuccos"
 place = "hyrule-field-child"
 era = "child"
-needs = "courtyard"
+needs = "courtyard and wallet and lift"
 
 # Biggoron's sword, for the Claim Check, at the summit.
 [[check]]
@@ -612,7 +614,8 @@ hash = 17580352713807808478
 name = "Biggoron"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:claim-check and (explosives or hammer)"
+needs = "item:claim-check"
+region = "death-mountain-trail-summit"
 
 # The adult trade chain, dealt only with trade-chain on. Each giver
 # trades whatever order Link finds the items in.
@@ -666,7 +669,8 @@ hash = 7003280842759835681
 name = "Carpenter boss: Poacher's Saw"
 place = "gerudo-valley-adult"
 era = "adult"
-needs = "item:poachers-saw and (setting:gerudo-fortress=freed or longshot or eponas-song)"
+needs = "item:poachers-saw"
+region = "gerudo-valley-fortress-side"
 
 # Biggoron at the summit, shown the Broken Sword.
 [[check]]
@@ -674,7 +678,8 @@ hash = 1215836471142643217
 name = "Biggoron: Broken Sword"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:broken-sword and (explosives or hammer)"
+needs = "item:broken-sword"
+region = "death-mountain-trail-summit"
 
 # King Zora, thawed, shown the Prescription. Frozen, he can't be shown
 # anything.
@@ -699,17 +704,18 @@ hash = 8480443483483791996
 name = "Biggoron: Eye Drops"
 place = "death-mountain-trail-adult"
 era = "adult"
-needs = "item:eye-drops and (explosives or hammer)"
+needs = "item:eye-drops"
+region = "death-mountain-trail-summit"
 
 # People who sell one thing, dealt only with merchants on. Medigoron's wall
 # in Goron City needs a blast. The Giant's Knife costs 200 rupees, which
-# every wallet holds.
+# every wallet holds (`wallet`).
 [[check]]
 hash = 16722769607033707959
 name = "Medigoron"
 place = "goron-city-adult"
 era = "adult"
-needs = "explosives or hammer"
+needs = "wallet and (explosives or hammer)"
 setting = "merchants"
 
 # The carpet merchant's first sale, 90 rupees, which every wallet holds.
@@ -721,18 +727,31 @@ hash = 17038515111946271548
 name = "Carpet merchant"
 place = "haunted-wasteland-adult"
 era = "adult"
-needs = "hover-boots"
+needs = "hover-boots and wallet"
 setting = "merchants"
 
-# The bean seller's first sale, 10 rupees. Beans stay on sale after it.
-# He sits past the boulders at the river's mouth.
+# Granny's first sale, at Merchant Price (100 rupees vanilla), with no
+# bottle needed. With Merchants on her shop opens from the start: her talk
+# never moves the trade chain. She sits in her potion shop.
+[[check]]
+hash = 1333489285124955016
+name = "Granny"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "wallet"
+setting = "merchants"
+quest-gate-ok = "the seed opens her shop from the start: her talk goes straight to it (gifts/granny.rs)"
+
+# The bean seller's first sale, at Merchant Price (10 rupees vanilla),
+# dealt with Beans shuffled. He's sold out after it. He sits upriver,
+# past the boulders at its mouth (zora-river.toml).
 [[check]]
 hash = 2613616008539497854
 name = "Bean seller"
 place = "zora-river-child"
 era = "child"
-needs = "zora-river"
-setting = "merchants"
+needs = "wallet"
+setting = "beans=shuffled"
 
 # The running man's Purple Rupee, for Link's first win, dealt only with
 # running-race on. He stands in Gerudo Valley and offers the race once all
@@ -748,13 +767,13 @@ needs = "event:carpenters-freed"
 setting = "running-race"
 
 # A Kokiri kid's Blue Rupee, once Link has broken the eight rocks around
-# him. A child lifts them bare-handed.
+# him. A child lifts them or blasts them.
 [[check]]
 hash = 11131560251710515452
 name = "Kokiri rock clearing"
 place = "kokiri-forest-child"
 era = "child"
-needs = "always"
+needs = "small-rock"
 setting = "npc-gifts"
 
 # Another Kokiri kid's Blue Rupee, for clearing his yard's grass. It can

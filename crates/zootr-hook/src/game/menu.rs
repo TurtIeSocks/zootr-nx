@@ -105,17 +105,19 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let Some((main, table)) = table() else {
         return n;
     };
-    let slots = table.slots.map(|s| s.map(|s| s.actors));
-    let ms = songbook::ms(&table);
-    if n <= 0 || slots.iter().all(Option::is_none) && ms.is_none() {
+    // Every seed reads on: Return to Start is always on.
+    if n <= 0 {
         return n;
     }
+    let slots = table.slots.map(|s| s.map(|s| s.actors));
+    let ms = songbook::ms(&table);
+    let clock = songbook::now();
     let state = |i: i32| states as usize + i as usize * NPAD_STATE;
     // SAFETY: the call wrote `n` states.
     let now = Buttons(unsafe { *((state(0) + NPAD_BUTTONS) as *const u64) } as u32);
     let (pads, cycling) = shared(main)
         .ui
-        .with(|s| (s.read(now, &slots, ms), s.cycling()));
+        .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
     for i in 0..n {
         // SAFETY: as above.
         unsafe {

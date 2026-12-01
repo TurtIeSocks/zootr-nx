@@ -6,7 +6,7 @@ name = "Like Like Corridor"
 to = 13
 needs = "small-key"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 1915184669237488799: small-key; Spirit Temple Door Chain Lock A 01 11241466863403413035: small-key"
+why = "level gap 1.5 to 1.8 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 1915184669237488799: small-key; Spirit Temple Door Chain Lock A 01 11241466863403413035: small-key"
 guess = true
 
 [[link]]
@@ -14,3 +14,15 @@ to = 18
 needs = "always"
 via = "climb"
 why = "climb 7986637982941605251"
+
+[[check]]
+hash = 15996033407155777420
+name = "Spirit Temple 1F Adult Climb Flying Pot 1"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 16552860015818359893
+name = "Spirit Temple 1F Adult Climb Flying Pot 2"
+needs = "always"
+why = "in reach from its room"

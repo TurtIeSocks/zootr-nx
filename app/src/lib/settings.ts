@@ -1,4 +1,4 @@
-import type { Choice, SettingDef, StartInventory } from "@/bindings";
+import type { Choice, Requires, SettingDef, StartInventory } from "@/bindings";
 import { sameEntries } from "@/lib/api";
 import type { Settings } from "@/lib/config";
 import { count, LISTED } from "@/lib/format";
@@ -160,21 +160,30 @@ export function forcedPick(
   return def.kind.options.find((o) => o.id === id);
 }
 
-/** The setting `def` needs to do anything, while it isn't so: a toggle
- * that's off, or a choice at the pick `def` does nothing with. */
+/** Whether requirement `needs` holds: a toggle on, a choice at any pick
+ * but `not`, or the starting inventory holding a word. One naming no
+ * setting holds. */
+function met(needs: Requires, settings: Settings, schema: SettingDef[]) {
+  const needed = schema.find((d) => d.id === needs.id);
+  if (!needed) return true;
+  if (needs.holds !== null) {
+    return (startOf(needed, settings)[needs.holds] ?? 0) > 0;
+  }
+  if (needs.not !== null) return chosen(needed, settings)?.id !== needs.not;
+  return isOn(needed, settings, schema);
+}
+
+/** What `def` needs to do anything, while none of it is so: its own
+ * requirements, so a store selector gets the same objects each time. */
 export function unmet(
   def: SettingDef,
   settings: Settings,
   schema: SettingDef[],
-): SettingDef | undefined {
+): Requires[] | undefined {
   const { requires } = def;
-  const needed = schema.find((d) => d.id === requires?.id);
-  if (!needed || !requires) return undefined;
-  const met =
-    requires.not === null
-      ? isOn(needed, settings, schema)
-      : chosen(needed, settings)?.id !== requires.not;
-  return met ? undefined : needed;
+  if (requires.length === 0) return undefined;
+  const anyMet = requires.some((r) => met(r, settings, schema));
+  return anyMet ? undefined : requires;
 }
 
 /** Whether a setting is forced on, by its parent or a choice's pick. */

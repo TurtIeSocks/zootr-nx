@@ -53,6 +53,8 @@ pub struct Reach {
     pub drop: Limit,
     pub level_jump: Option<Limit>,
     pub edge_jump: Option<Limit>,
+    /// The widest level gap the Hover Boots carry him across, in m.
+    pub hover: Option<Limit>,
     /// How far from each kind of holder he takes it by hand.
     #[serde(default)]
     pub hand: Hand,
@@ -123,6 +125,7 @@ impl Limits {
                 Some(&reach.drop),
                 reach.level_jump.as_ref(),
                 reach.edge_jump.as_ref(),
+                reach.hover.as_ref(),
             ];
             ensure!(
                 (all.into_iter().chain(reach.hand.all()))
@@ -172,6 +175,15 @@ impl Limits {
         let both = [&self.child.level_jump, &self.adult.level_jump];
         let least = both.into_iter().flatten().map(|l| l.value).reduce(f32::min);
         least.map_or(0.0, |v| v * self.margin)
+    }
+
+    /// The widest level gap glitchless logic links for the Hover Boots:
+    /// `margin` of the adult's hover. 0 unmeasured.
+    pub fn hover(&self) -> f32 {
+        self.adult
+            .hover
+            .as_ref()
+            .map_or(0.0, |l| l.value * self.margin)
     }
 
     /// The weapons that hit a target `d` m from Link, within `margin` of

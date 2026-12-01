@@ -5,6 +5,7 @@ import {
   COLUMNS,
   createUi,
   init,
+  LINK_RED,
   memory,
   useUi,
 } from "@/stores/ui";
@@ -142,7 +143,13 @@ test("the backend keeps the theme in the shared part and lays it over the window
     version: 0,
   });
   const [own, shared] = backendFile.uiSave.mock.calls[0] ?? [];
-  expect(shared).toEqual({ theme: "dark" });
+  expect(shared).toEqual({
+    theme: "dark",
+    linkArrow: LINK_RED,
+    mapReveal: "all",
+    mapAuto: true,
+    mapFound: true,
+  });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
 

@@ -214,6 +214,7 @@ fn curve(r: &Reader, at: usize) -> Result<Curve> {
         Ok(match flags >> 2 & 3 {
             1 => r.u16(steps + i * 2)? as f32,
             2 => r.u8(steps + i)? as f32,
+            0 => r.f32(steps + i * 4)?,
             kind => bail!("a curve of key kind {kind}"),
         })
     };
@@ -419,6 +420,20 @@ mod tests {
         }
         assert!(frames(&d, "Spin", "Leg").unwrap().is_none());
         assert!(frames(&d, "Walk", "Root").unwrap().is_none());
+    }
+
+    /// The same spin with its keys stored as floats (key kind 0), as some
+    /// face animations keep theirs.
+    #[test]
+    fn a_spin_keyed_in_floats_turns_as_one_keyed_in_bytes() {
+        let mut d = spin();
+        let (curve, keys) = (0x140, 0x188);
+        d[curve + CURVE_FLAGS..][..2].copy_from_slice(&0x4c02u16.to_le_bytes());
+        for (k, f) in [0.0f32, 0.0, 255.0, 0.0].iter().enumerate() {
+            d[keys + 8 + 4 * k..][..4].copy_from_slice(&f.to_le_bytes());
+        }
+        let floats = frames(&d, "Spin", "Root").unwrap().unwrap();
+        assert_eq!(floats, frames(&spin(), "Spin", "Root").unwrap().unwrap());
     }
 
     #[test]

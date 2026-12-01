@@ -27,7 +27,7 @@ export const POOL_LABELS: Record<ShownPool, string> = {
   "voice-adult": "Adult voice",
   "voice-child": "Child voice",
   "npc-voice": "NPC voices",
-  sfx: "Sound effects",
+  sfx: "SFX",
 };
 
 /** A track override's value for "keep this one vanilla", as the backend

@@ -1,5 +1,6 @@
 import {
   CircleCheck,
+  Clock,
   Download,
   Loader2,
   Pencil,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useDeferredValue, useRef, useState } from "react";
 import type { Summary } from "@/bindings";
-import { CardHeader } from "@/components/card";
+import { CardHeader, CardNote } from "@/components/card";
 import { CopySeed, SeedIcons } from "@/components/seed-icons";
 import { divided } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
@@ -35,11 +36,11 @@ import {
   deleteSeeds,
   install,
   starSeeds,
-  takeSettings,
+  takeDraft,
   useDiffCount,
   useSeeds,
 } from "@/stores/seeds";
-import { openLabel, openSpoiler, useShell } from "@/stores/shell";
+import { openLabel, openSpoiler, openTimeline, useShell } from "@/stores/shell";
 import { type HistoryFilter, useUi } from "@/stores/ui";
 
 /** Deletes every seed but the installed and starred ones, on a second
@@ -245,9 +246,7 @@ export function HistoryList() {
         />
       )}
       {n === 0 ? (
-        <p className="px-4 pb-4 text-[13px] text-ink-muted">
-          {entries.length ? EMPTY[filter] : "No seeds yet."}
-        </p>
+        <CardNote>{entries.length ? EMPTY[filter] : "No seeds yet."}</CardNote>
       ) : (
         <ul className={cn("px-1 pb-1", divided)}>
           {shown.slice(0, drawnNow).map((e) => (
@@ -342,8 +341,8 @@ const HistoryRow = memo(function HistoryRow({
             {!e.ap_slot && (
               <UseSettings
                 differs={differs}
-                tip="Use this seed's settings for the next one. Plando and flag edits stay behind"
-                onUse={() => takeSettings(e)}
+                tip="Use this seed's settings, pins, colors and music for the next one. Flag edits stay behind"
+                onUse={() => takeDraft(e)}
               />
             )}
             <TipButton
@@ -353,6 +352,14 @@ const HistoryRow = memo(function HistoryRow({
               onClick={() => openSpoiler(e)}
             >
               <ScrollText />
+            </TipButton>
+            <TipButton
+              label="Timeline"
+              tip="Timeline: its checks and areas in order"
+              variant="ghost"
+              onClick={() => openTimeline(e.id)}
+            >
+              <Clock />
             </TipButton>
             {!e.ap_slot && (
               <CopySeed entry={e} variant="ghost" size="icon-sm" />

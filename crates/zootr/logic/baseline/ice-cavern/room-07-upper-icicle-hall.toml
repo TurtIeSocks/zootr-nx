@@ -16,7 +16,19 @@ why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m); Red Ice A 04 12214
 guess = true
 
 [[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
 to = 8
 needs = "always"
 via = "walk"
 why = "walk, 16 edges"
+
+[[link]]
+to = 8
+needs = "always"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m)"

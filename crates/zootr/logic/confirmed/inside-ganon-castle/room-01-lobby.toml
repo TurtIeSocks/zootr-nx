@@ -1,0 +1,99 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 1
+name = "Lobby"
+
+[[link]]
+to = 19
+needs = "trials-cleared"
+via = "ride"
+why = "the lobby's elevated floor (16225864798665712662) carries Link up to the tower, behind the trials' barrier"
+evidence = [
+    "game data: the barrier (Ganon Castle Barrier A 01, 7855099293663223240) stands in room 1 under the elevated floor's rail (both at x 0, z -21 to -25); the barrier-clear flag is set only by the event that removes the last of the six barriers",
+    "both references reach the tower only once the trials are cleared (Archipelago's Ganons Castle Tower, Ship's tower entrance), the same as the trials-cleared word",
+]
+
+[[link]]
+to = 12
+needs = "gold-gauntlets"
+via = "walk"
+why = "a pillar only the Golden Gauntlets lift stands in the Light Trial's doorway"
+evidence = [
+    "game data: Lift Rock C 01 7808482170470849591 at -31.3, 99.7, -20.9 (room 1 by its index), 1.3 m before the trial's Switch Shutter A 02 16279602921470609179 (-32.6, 99.7, -21.0); probe tools reads Lift Rock C 01 as gold-gauntlets from its pack, not a guess",
+    "logic explain: the 1 to 12 edge (face 2991 to 3008) passes the rock with no gate, the derive's miss",
+    "both references enter the Light Trial only with the Golden Gauntlets (Archipelago: Lobby to Light Trial on can_use(Golden Gauntlets); Ship: the Light Trial chests room entrance)",
+]
+
+
+[[check]]
+hash = 8906715134377445150
+name = "Ganons Castle Entrance Pot 1"
+needs = "lens"
+why = "in the hidden fairy room under the lobby, reached past a wall the Lens shows"
+evidence = [
+    "game data: Pot A 01 at -5.6, 91.8, 35.7, 14 m under the lobby floor, with the room's eight Fairy Hiding Holes (y 91.1, z 23.8 to 29.9); derive finds Inside Ganon Castle Glass Truth A 01 7517604581681183755 on the way",
+    "both references reach the lobby's hidden room (its Deku Scrubs and fairies) only with the Lens (Archipelago: Ganons Castle Deku Scrubs on lens; Ship: RR_GANONS_CASTLE_DEKU_SCRUBS on CanUse(RG_LENS_OF_TRUTH))",
+]
+
+[[check]]
+hash = 15112722761056963440
+name = "Ganons Castle Entrance Pot 2"
+needs = "lens"
+why = "in the hidden fairy room under the lobby, reached past a wall the Lens shows"
+evidence = [
+    "game data: Pot A 01 at -4.8, 91.8, 36.2, 14 m under the lobby floor, with the room's eight Fairy Hiding Holes (y 91.1, z 23.8 to 29.9); derive finds Inside Ganon Castle Glass Truth A 01 7517604581681183755 on the way",
+    "both references reach the lobby's hidden room (its Deku Scrubs and fairies) only with the Lens (Archipelago: Ganons Castle Deku Scrubs on lens; Ship: RR_GANONS_CASTLE_DEKU_SCRUBS on CanUse(RG_LENS_OF_TRUTH))",
+]
+
+[[check]]
+hash = 14939864650084270773
+name = "Ganons Castle Entrance Pot 3"
+needs = "lens"
+why = "in the hidden fairy room under the lobby, reached past a wall the Lens shows"
+evidence = [
+    "game data: Pot A 01 at 4.7, 91.8, 36.1, 14 m under the lobby floor, with the room's eight Fairy Hiding Holes (y 91.1, z 23.8 to 29.9); derive finds Inside Ganon Castle Glass Truth A 01 7517604581681183755 on the way",
+    "both references reach the lobby's hidden room (its Deku Scrubs and fairies) only with the Lens (Archipelago: Ganons Castle Deku Scrubs on lens; Ship: RR_GANONS_CASTLE_DEKU_SCRUBS on CanUse(RG_LENS_OF_TRUTH))",
+]
+
+[[check]]
+hash = 3224502012561623799
+name = "Ganons Castle Entrance Pot 4"
+needs = "lens"
+why = "in the hidden fairy room under the lobby, reached past a wall the Lens shows"
+evidence = [
+    "game data: Pot A 01 at 5.6, 91.8, 35.6, 14 m under the lobby floor, with the room's eight Fairy Hiding Holes (y 91.1, z 23.8 to 29.9); derive finds Inside Ganon Castle Glass Truth A 01 7517604581681183755 on the way",
+    "both references reach the lobby's hidden room (its Deku Scrubs and fairies) only with the Lens (Archipelago: Ganons Castle Deku Scrubs on lens; Ship: RR_GANONS_CASTLE_DEKU_SCRUBS on CanUse(RG_LENS_OF_TRUTH))",
+]
+
+# The four pots at the tower's foot stand inside the barrier.
+
+[[check]]
+hash = 13727300571360846696
+name = "Ganons Castle Barrier Pot 1"
+needs = "trials-cleared"
+why = "at the foot of the tower inside the trials' barrier: Link reaches them once the trials are done, as he does the tower"
+evidence = [
+    "game data: Pot A 06 at -2.2, 104.9, -18.5, 3.3 m from the centre of Obj GanonCastle Barrier A 01 7855099293663223240 (0.0, 97.2, -21.0); the four pots stand 2.2 to 3.3 m from it; the lobby's ride to the tower (room 19) already needs trials-cleared",
+    "playtest 2026-11-30 (Ganon round 1): walking the bridge from the entrance, dev go and dev move stopped at -0.0, 104.4, -0.7, 18 m short of the pots, at the barrier",
+    "neither reference has these pots: the remake added them",
+]
+
+[[check]]
+hash = 10177407372807102311
+name = "Ganons Castle Barrier Pot 2"
+needs = "trials-cleared"
+why = "as Barrier Pot 1"
+evidence = ["as Barrier Pot 1: Pot A 06 at -1.2, 104.9, -19.2, inside the barrier; playtest 2026-11-30 (Ganon round 1)"]
+
+[[check]]
+hash = 4656702765770784238
+name = "Ganons Castle Barrier Pot 3"
+needs = "trials-cleared"
+why = "as Barrier Pot 1"
+evidence = ["as Barrier Pot 1: Pot A 06 at 1.2, 104.9, -19.2, inside the barrier; playtest 2026-11-30 (Ganon round 1)"]
+
+[[check]]
+hash = 9619715366192254862
+name = "Ganons Castle Barrier Pot 4"
+needs = "trials-cleared"
+why = "as Barrier Pot 1"
+evidence = ["as Barrier Pot 1: Pot A 06 at 2.2, 104.9, -18.5, inside the barrier; playtest 2026-11-30 (Ganon round 1)"]

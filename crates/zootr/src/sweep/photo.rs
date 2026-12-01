@@ -500,7 +500,7 @@ impl<'a, I: Input> Pass<'a, I> {
     ///
     /// Looks again after each round, for what a death spawns (a
     /// Floormaster's three little hands). One that never woke is skipped
-    /// for the rest of the map, as each try costs 10 s: [`Pass::watch`]
+    /// for the rest of the map, as each try costs 10 s (40 s for one that moves): [`Pass::watch`]
     /// catches it once it's up. Ends by noting where each foe is.
     fn clear(&mut self) -> Result<()> {
         let map = self.dev.state()?.map;
@@ -518,7 +518,7 @@ impl<'a, I: Input> Pass<'a, I> {
                 tried.insert(name.clone());
                 let target = crate::dev::Target::Name(name.clone());
                 match self.dev.slay(self.romfs, &target, CLEAR) {
-                    Ok(slain) if slain.0.iter().any(|s| s.fate == crate::dev::Fate::Died) => {
+                    Ok(slain) if slain.0.iter().any(|s| s.fate.beaten()) => {
                         self.asleep.remove(&(map.clone(), name));
                     }
                     Ok(_) => {

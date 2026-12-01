@@ -1,50 +1,58 @@
-import { Search, Star } from "lucide-react";
-import type { PropsWithChildren } from "react";
-import { Input } from "@/components/ui/input";
+import { Star } from "lucide-react";
+import type { PropsWithChildren, ReactNode } from "react";
+import { SearchInput } from "@/components/search-input";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
 import { GroupHead } from "@/dev/dev-card";
 import { warpBeside } from "@/dev/requests";
 import { distance, sortRows, useLinkPos } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
-import { StarButton } from "@/dev/star-button";
+import { StarRow } from "@/dev/star-button";
 import { useStars } from "@/dev/stars";
-import { LIST, ROW, ROW_BUTTON } from "@/dev/styles";
+import { LIST } from "@/dev/styles";
 import { type ActorRow, useActors } from "@/dev/use-actors";
+import { named } from "@/dev/use-live-actors";
 import { SIDES } from "@/lib/sides";
 import { cn } from "@/lib/utils";
-import { useCanSend, useDev } from "@/stores/dev";
+import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
-/** A search field with its icon. */
-export function SearchField({
-  label,
-  placeholder,
-  value,
-  onChange,
-  className,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  className?: string;
-}) {
+/** Props for {@link ActorText}. */
+interface ActorTextProps {
+  actor: string;
+  /** What tells it from its actor's other placements. */
+  tag?: string | null;
+  /** Said at the row's end: how far away, or why it can't be used. */
+  note?: string;
+  /** Struck through, as a hidden actor is. */
+  struck?: boolean;
+}
+
+/** A row's actor, tag and note, after its leading mark. */
+export function ActorText({ actor, tag, note, struck }: ActorTextProps) {
   return (
-    <div className={cn("relative min-w-0", className)}>
-      <Search
-        aria-hidden
-        className="pointer-events-none absolute top-2 left-2.5 size-4 text-ink-faint z-1"
-      />
-      <Input
-        aria-label={label}
-        placeholder={placeholder}
-        className="pl-8"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
+    <>
+      <span className={cn("truncate", struck && "line-through")}>{actor}</span>
+      {tag && (
+        <span
+          className={cn("truncate text-ink-faint", struck && "line-through")}
+        >
+          {tag}
+        </span>
+      )}
+      {note && (
+        <span className="ml-auto shrink-0 text-ink-faint tabular-nums">
+          {note}
+        </span>
+      )}
+    </>
   );
+}
+
+/** A faint line in a list, in place of its rows: loading, an error, no
+ * match. */
+export function ListNote({ children }: { children: ReactNode }) {
+  return <li className="px-3 py-1 text-ink-faint text-xs">{children}</li>;
 }
 
 /** Its children, once the game says which map Link is on. */
@@ -67,12 +75,12 @@ export function MapActors({ list }: { list: "warp" | "all" }) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <SearchField
+        <SearchInput
           label="Search actors"
           placeholder={`Actors in ${map}`}
+          boxClassName="flex-1"
           value={query}
           onChange={setQuery}
-          className="flex-1"
         />
         <SortToggle list={list} />
       </div>
@@ -115,9 +123,7 @@ function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
   const link = useLinkPos(sort === "near");
   const stars = useStars("actors");
 
-  const note = (text: string) => (
-    <li className="px-3 py-1 text-ink-faint text-xs">{text}</li>
-  );
+  const note = (text: string) => <ListNote>{text}</ListNote>;
   const rows = sortRows(
     (actors.status === "ok" ? actors.rows : []).map(
       (r): Shown => ({
@@ -161,33 +167,21 @@ function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
  * its tag telling it from its actor's other placements. Its star, shown on
  * hover or once starred, stars it. */
 function ActorRowView({ row: { placed, tag, distance } }: { row: Shown }) {
-  const can = useCanSend();
   const stars = useStars("actors");
   const on = stars.has(placed.hash);
-  const name = tag ? `${placed.actor} ${tag}` : placed.actor;
+  const name = named(placed.actor, tag);
 
   return (
-    <div className={cn(ROW, "group")}>
-      <button
-        type="button"
-        disabled={!can}
-        onClick={() => void warpBeside(placed.actor, placed.hash)}
-        className={ROW_BUTTON}
-      >
-        {on && <Star className="fill-gold text-gold" />}
-        <span className="truncate">{placed.actor}</span>
-        {tag && <span className="truncate text-ink-faint">{tag}</span>}
-        {distance !== undefined && (
-          <span className="ml-auto shrink-0 text-ink-faint tabular-nums">
-            {distance.toFixed(1)} m
-          </span>
-        )}
-      </button>
-      <StarButton
-        name={name}
-        on={on}
-        onToggle={() => stars.toggle(placed.hash)}
+    <StarRow
+      star={{ name, on, onToggle: () => stars.toggle(placed.hash) }}
+      onClick={() => void warpBeside(placed.actor, placed.hash)}
+    >
+      {on && <Star className="fill-gold text-gold" />}
+      <ActorText
+        actor={placed.actor}
+        tag={tag}
+        note={distance === undefined ? undefined : `${distance.toFixed(1)} m`}
       />
-    </div>
+    </StarRow>
   );
 }

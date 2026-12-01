@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
-use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, place, schema};
+use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
 
 pub mod bench;
 pub mod bench_live;
@@ -25,6 +25,7 @@ mod presets;
 #[cfg(test)]
 mod released;
 pub mod room;
+mod room_state;
 mod rule;
 mod seed;
 pub mod there;
@@ -57,19 +58,25 @@ pub const OPTIONS: &[&str] = &[
     "npc-gifts",
     "songs",
     "hundred-token-reward",
+    "boss-rush-chests",
     "trade-chain",
     "merchants",
+    "beans",
+    "plant-beans",
+    "merchant-price",
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
     "freestanding",
     "cows",
+    "fishsanity",
     "gold-skulltulas",
     "boss-hearts",
     "dungeon-rewards",
     "maps-compasses",
     "keys",
     "fortress-keys",
+    "silver-rupees",
     "bombchus",
     "skip-cutscenes",
     "chest-size",
@@ -77,6 +84,7 @@ pub const OPTIONS: &[&str] = &[
     "quiet-navi",
     "bunny-hood",
     "one-tap-songs",
+    "fast-fishing",
     "scrubs",
     "running-race",
     "pots",
@@ -90,6 +98,9 @@ pub const OPTIONS: &[&str] = &[
     "progressive-items",
     "shuffle-nut-bag",
     "shuffle-stick-bag",
+    "shuffle-kokiri-wallet",
+    "shuffle-lift",
+    "shuffle-swim",
     "magic-with-first-item",
     "logic",
     "starting-age",
@@ -178,10 +189,16 @@ pub fn exposed() -> Vec<String> {
 /// names every setting the app has, so one the app gains waits on a call
 /// here (a test holds it), and the app marks these as not in AP.
 pub const LEFT_OUT: &[(&str, Archipelago)] = &[
-    // Off, Dodongo's Cavern's Bomb Bag chest keeps its bag, and logic
-    // shows no child way to it.
-    ("chests", Later(CHECK_KINDS)),
+    (
+        "chests",
+        Never(
+            "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
+        ),
+    ),
     ("shuffle-dungeon-entrances", Later(RULES)),
+    ("shuffle-overworld-entrances", Later(RULES)),
+    ("mixed-entrance-pools", Later(RULES)),
+    ("decoupled-entrances", Later(RULES)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -189,7 +206,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 ];
 
 /// The queue's stages, as the app names them.
-const CHECK_KINDS: &str = "check kinds";
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
 
@@ -231,8 +247,9 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// what each changes alone, so the export builds each group's
 /// combinations whole: NPC Gifts with Met Zelda (Zelda's Letter ✅ stays
 /// put, no Weird Egg), with Gerudo Fortress (Freed keeps the membership
-/// card's check, and leaves Fortress Keys nothing to deal), with Cows (the gifts' bottles fill the pouch's five,
-/// so the cows' milk deals as rupees) and with King Zora Moved (either
+/// card's check, and leaves Fortress Keys nothing to deal), with Cows and
+/// Merchants (the gifts' bottles and Granny's fill the pouch's five, so
+/// the cows' milk deals as rupees) and with King Zora Moved (either
 /// makes Ruto's Letter ✅ a check). And Progressive Items with the
 /// settings that start a line a level lower (a starter bag shuffled, the
 /// Magic Meter pooled): which levels a line's name stands for depends on
@@ -244,19 +261,23 @@ pub const JOINT: &[&[&str]] = &[
         "gerudo-fortress",
         "fortress-keys",
         "cows",
+        "merchants",
         "king-zora-moved",
     ],
     &[
         "progressive-items",
         "shuffle-nut-bag",
         "shuffle-stick-bag",
+        "shuffle-kokiri-wallet",
+        "shuffle-lift",
+        "shuffle-swim",
         "magic-with-first-item",
     ],
 ];
 
 /// Choice options the world leaves out, each as setting id, option and
 /// a sentence of the setting's description that offers it. Dungeon keys
-/// offer Vanilla and Start only, so far.
+/// leave out Mixed only: one setting value can't carry a roll per dungeon.
 const HELD: &[(&str, &str, &str)] = &[
     // AP's own `random` in a YAML rolls the age, before the fill needs it.
     (
@@ -266,40 +287,30 @@ const HELD: &[(&str, &str, &str)] = &[
     ),
     (
         "keys",
-        "rings",
-        " With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors.",
-    ),
-    (
-        "keys",
-        "rings",
-        " With Key rings, one of a dungeon's rupees becomes its ring and another its boss key.",
-    ),
-    (
-        "keys",
-        "singles",
-        " With Keysanity, each small key comes on its own.",
-    ),
-    (
-        "keys",
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
     ),
-    (
-        "keys",
-        "singles",
-        " Rings, small keys and boss keys turn up in random chests and gifts, never in their own dungeon.",
-    ),
-    (
-        "fortress-keys",
-        "rings",
-        " With Key rings, one ring opens every jailed cell.",
-    ),
-    (
-        "fortress-keys",
-        "mixed",
-        " With Rings or Keysanity, the seed rolls which.",
-    ),
 ];
+
+/// Choice options the world offers but rolls itself, each as setting id,
+/// option and the options it rolls among. The Python world picks one with
+/// AP's random before anything reads the settings, and the seed file
+/// carries the pick, so AP's fill and `ap open` deal the same. The export
+/// builds no seed for a rolled option: no rule or row ever reads it.
+pub const ROLLED: &[(&str, &str, &[&str])] = &[("fortress-keys", "mixed", &["rings", "singles"])];
+
+/// The options `option` of choice `id` rolls among, if the world rolls it.
+pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
+    let rolled = ROLLED.iter().find(|r| (r.0, r.1) == (id, option));
+    rolled.map(|r| r.2)
+}
+
+/// The first setting of `settings` still at an option the world rolls,
+/// as `id=option`: a seed file carries the roll, never the option.
+pub fn unrolled(settings: &Settings) -> Option<String> {
+    let at = |r: &&(&str, &str, &[&str])| settings.get(r.0).and_then(|v| v.as_str()) == Some(r.1);
+    ROLLED.iter().find(at).map(|r| format!("{}={}", r.0, r.1))
+}
 
 /// Whether the world offers `option` of choice `id`.
 fn offers(id: &str, option: &str) -> bool {
@@ -344,7 +355,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{HELD, data_dir, described, kept_ids};
+    use super::{HELD, ROLLED, data_dir, described, kept_ids, offers, rolls, unrolled};
 
     #[test]
     fn a_folder_without_ids_carries_on_from_the_world_s() {
@@ -368,6 +379,34 @@ mod tests {
                 "{id}={option}"
             );
         }
+    }
+
+    /// A rolled option is one of its setting's, offered, and rolls among
+    /// offered options that aren't rolled themselves.
+    #[test]
+    fn a_rolled_option_rolls_among_options_the_world_deals() {
+        let defs = crate::settings::schema();
+        for (id, option, among) in ROLLED {
+            let def = defs.iter().find(|d| d.id == *id).unwrap();
+            let crate::settings::Kind::Choice { options, .. } = &def.kind else {
+                panic!("{id} isn't a choice");
+            };
+            for o in std::iter::once(option).chain(*among) {
+                assert!(options.iter().any(|x| x.id == *o), "{id} has no {o}");
+                assert!(offers(id, o), "{id}={o} is held");
+            }
+            assert!(among.iter().all(|o| rolls(id, o).is_none()), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_seed_file_still_at_a_rolled_option_is_named() {
+        let at = |v: &str| crate::settings::Settings::from([("fortress-keys".into(), v.into())]);
+        assert_eq!(
+            unrolled(&at("mixed")).as_deref(),
+            Some("fortress-keys=mixed")
+        );
+        assert_eq!(unrolled(&at("rings")), None);
     }
 
     /// Every setting is offered or left out, never both, never neither.
@@ -394,9 +433,9 @@ mod tests {
     #[test]
     fn a_toggle_left_out_but_on_in_every_seed_is_forced() {
         let defs = crate::settings::schema();
-        use super::{CHECK_KINDS, Later, Never, OnUntil};
+        use super::{AlwaysOn, Later, Never};
         let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
-        assert_eq!(ap(crate::settings::CHESTS), OnUntil(CHECK_KINDS));
+        assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
         assert!(matches!(ap("shuffle-dungeon-entrances"), Later(_)));
     }

@@ -59,7 +59,7 @@ const SET_STRING: (&Name, &Name) = (
 );
 const TEMP: &Name = flag::SCRUB_BUSINESS_TEMP_ITEM_NAME_00;
 const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
-const HEART: &Name = actor::OBJ_HEART_PIECE;
+pub(crate) const HEART: &Name = actor::OBJ_HEART_PIECE;
 /// The vanilla chain's first compare.
 const HEAD: &Name = HEART;
 const ITEM: &Name = field::SCRUB_BUSINESS_SHOP_ITEM_ACTOR_NAME0;
@@ -68,11 +68,11 @@ const NAME: &Name = flag::ACTOR_NAME;
 const ATTACKED: &Name = field::ATTACKED_EVENT_NAME;
 const SELLER: &Name = flow::SELLER_MESSAGE_ID;
 /// The message file holding the seller lines.
-static TEXT: LazyLock<String> =
+pub(crate) static TEXT: LazyLock<String> =
     LazyLock::new(|| format!("{}/{}", field::EVENT_FLOW_MSG, field::ENEMY_EVENT));
 /// The vanilla line naming the heart piece and its price, which each new
 /// line copies.
-const PRICED: &Name = actor::ENEMY_SCRUB_BUSINESS_HEART_01;
+pub(crate) const PRICED: &Name = actor::ENEMY_SCRUB_BUSINESS_HEART_01;
 /// A seller line naming no item, copied where the priced line can't be.
 const NEUTRAL: &Name = actor::ENEMY_SCRUB_BUSINESS_GREETING_06;
 /// The riddle scrub's lines as an adult, each saying a fairy bought the

@@ -19,6 +19,12 @@ export const APP_FIELDS = {
     description:
       "The .nup of your own copy of the game, with the 1.1.1 update. Save extracts the files zootr reads into a cache, which takes a few seconds the first time. A folder of already extracted romfs works too: paste its path.",
   },
+  mods: {
+    id: "mods",
+    label: "Mods",
+    description:
+      "Models, textures, sounds and text, layered over every seed. Drag to reorder: higher wins where mods overlap. The seed's own changes (item names, hints) win over every mod, and your colors and audio apply on top.",
+  },
   gameAssets: {
     id: "game-assets",
     label: "Icons from the Game Dump",

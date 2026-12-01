@@ -39,6 +39,13 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
          moved, and both its callers' frames round the call",
     ),
     (
+        "calls.zr_first2",
+        0x113_c5c0,
+        "likeness 0.620; the fifth of the ZR setter's 15 calls in both \
+         builds, which agree in order, and 6 of the 11 words up to it agree: \
+         the rest are branch offsets",
+    ),
+    (
         "entries.ui_update",
         0x6b_5900,
         "likeness 0.873; its referrer's two address loads agree; it saves \
@@ -184,12 +191,14 @@ pub fn base_source(b: &Build) -> String {
     rows::source(b, "V65536", about, COMMAND)
 }
 
-/// What goes in each room, in bytes: today's hook, far code and fullest
-/// table.
+/// What goes in each room, in bytes: today's hook, far code (all three
+/// rooms) and fullest table.
 #[derive(Clone, Copy, Debug)]
 pub struct Needs {
     pub cave: u32,
     pub far: u32,
+    pub far2: u32,
+    pub far3: u32,
     pub table: u32,
 }
 
@@ -401,7 +410,7 @@ fn cross_check(m: &Matcher, src: &[u32], found: &mut [Outcome]) {
     }
 }
 
-/// The cave, the far code's room and the table's room, each from its two
+/// The cave, the far code's rooms and the table's room, each from its two
 /// rows. The cave or far room too small for today's code unfinds its
 /// start.
 fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
@@ -409,6 +418,8 @@ fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
     let rooms = [
         ("cave", "cave_end", needs.cave, true),
         ("far", "far_end", needs.far, true),
+        ("far2", "far2_end", needs.far2, true),
+        ("far3", "far3_end", needs.far3, true),
         ("table", "table_end", needs.table, false),
     ];
     (rooms.into_iter())

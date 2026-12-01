@@ -3,7 +3,7 @@ import { commands } from "@/bindings";
 import { full } from "@/lib/config";
 import { useConfig } from "@/stores/config";
 import { useUi } from "@/stores/ui";
-import { checkNow, init, useUpdate } from "@/stores/update";
+import { buildLabel, checkNow, init, useUpdate } from "@/stores/update";
 
 vi.mock("@/bindings", () => ({
   commands: {
@@ -11,6 +11,7 @@ vi.mock("@/bindings", () => ({
       version: "0.1.0",
       commit: "abc1234",
       release: false,
+      nightly: false,
     })),
   },
 }));
@@ -57,6 +58,51 @@ test("a version it can't read leaves the version blank and offers nothing", asyn
   await init();
   expect(useUpdate.getState().current).toBeNull();
   expect(useUpdate.getState().latest).toBeNull();
+});
+
+test("an issue names a source build by its commit, a release by its version", () => {
+  useUpdate.setState({ current: "0.20.0", commit: "c01e762", release: false });
+  expect(buildLabel()).toBe("0.20.0 (source, c01e762)");
+  useUpdate.setState({ release: true });
+  expect(buildLabel()).toBe("0.20.0");
+  useUpdate.setState({ current: null });
+  expect(buildLabel()).toBe("unknown");
+});
+
+test("a nightly build asks for the nightly release alone", async () => {
+  vi.mocked(commands.buildInfo).mockResolvedValueOnce({
+    version: "0.21.0-nightly.20261130.800",
+    commit: "abc1234",
+    release: true,
+    nightly: true,
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        tag_name: "nightly",
+        name: "zootr-nx v0.21.0-nightly.20261201.800",
+        html_url: "https://github.com/o/r/releases/tag/nightly",
+      }),
+    }),
+  );
+  await init();
+  expect(fetch).toHaveBeenCalledWith(
+    "https://api.github.com/repos/o/r/releases/tags/nightly",
+    expect.anything(),
+  );
+  expect(useUpdate.getState().latest?.version).toBe(
+    "0.21.0-nightly.20261201.800",
+  );
+});
+
+test("a stable build asks for the latest release", async () => {
+  await init();
+  expect(fetch).toHaveBeenCalledWith(
+    "https://api.github.com/repos/o/r/releases/latest",
+    expect.anything(),
+  );
 });
 
 test("an older or equal release isn't", async () => {

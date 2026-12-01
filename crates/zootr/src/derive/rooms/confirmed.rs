@@ -4,14 +4,17 @@
 //! same rooms (or parts of a room) by its `via`, or adds one; `needs =
 //! "never"` only removes. A `[[floor]]` gives floor no room had to its
 //! file's room. A flag with `at` replaces the derived flag of its hash.
+//! A `[[part]]` cuts the floor Link walks both ways from its spot out of
+//! its room (room parts spec, parts by hand): derive takes it for a room
+//! of its own, numbered by [`node`], and writes it as that part.
 
 use std::cell::Cell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use anyhow::{Result, bail, ensure};
 
-use crate::nav::graph::{Cross, Graph, Snap};
-use crate::rules::rooms::{Flag, FloorClaim, Point, Room, SpotLink, Via};
+use crate::nav::graph::{Cross, Graph, Snap, Via as NavVia};
+use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via, Wall};
 
 use super::Segment;
 use super::label::Labels;
@@ -26,6 +29,23 @@ const ROUNDING: f32 = 0.05;
 fn floor_at(graph: &Graph, p: Point) -> Option<Snap> {
     let [x, y, z] = p.0;
     graph.nearest_floor([x, y + ROUNDING, z], BELOW + ROUNDING, |_| true)
+}
+
+/// Room `room`'s part `key` as derive numbers it: the room's number, with
+/// the key over it. Part `a` is the room's own number.
+pub(super) fn node(room: u32, key: Key) -> u32 {
+    room | u32::from(key.0) << 16
+}
+
+/// A node's room and part key.
+pub(super) fn split(node: u32) -> (u32, Key) {
+    (node & 0xFFFF, Key((node >> 16) as u16))
+}
+
+/// Room `room`, or the part of it `floor` (the node of the floor under a
+/// placement) is in.
+pub(super) fn in_part(room: u32, floor: Option<u32>) -> u32 {
+    floor.filter(|&n| split(n).0 == room).unwrap_or(room)
 }
 
 /// Whether a spot link costs nothing to take.
@@ -83,6 +103,8 @@ pub(super) struct Confirmed<'b> {
     links: Vec<Entry<'b, SpotLink>>,
     flags: Vec<Entry<'b, Flag>>,
     floors: Vec<Entry<'b, FloorClaim>>,
+    parts: Vec<Entry<'b, Part>>,
+    walls: Vec<Entry<'b, Wall>>,
 }
 
 /// A spot link as one map has it: its two ends' (room, part), and the
@@ -124,18 +146,29 @@ impl Here<'_, '_> {
 impl<'b> Confirmed<'b> {
     /// The spot entries of the rooms of the dungeon at `node`, each flag's
     /// hash one GameData has (`in_game`).
-    pub fn of(rooms: &'b [Room], node: &str, in_game: impl Fn(u32) -> bool) -> Result<Self> {
+    pub fn of(rooms: &'b [Room], folder: &str, in_game: impl Fn(u32) -> bool) -> Result<Self> {
         let mut out = Confirmed {
             links: vec![],
             flags: vec![],
             floors: vec![],
+            parts: vec![],
+            walls: vec![],
         };
-        for r in rooms.iter().filter(|r| r.node == node) {
+        for r in rooms.iter().filter(|r| r.folder == folder) {
             let room = r.file.room;
             out.links
                 .extend(r.spots.link.iter().map(|l| Entry::of(room, l)));
             out.floors
                 .extend(r.spots.floor.iter().map(|f| Entry::of(room, f)));
+            out.walls
+                .extend(r.spots.wall.iter().map(|w| Entry::of(room, w)));
+            for p in &r.spots.part {
+                ensure!(
+                    p.key != MAIN,
+                    "confirmed room {room}: part `a` is the rest of the room: name no part for it"
+                );
+                out.parts.push(Entry::of(room, p));
+            }
             for f in &r.spots.flag {
                 ensure!(
                     in_game(f.hash),
@@ -149,8 +182,14 @@ impl<'b> Confirmed<'b> {
     }
 
     /// Gives each `[[floor]]`'s floor to its room: the faces in no room
-    /// walk-joined to its spot.
-    pub fn claim(&self, graph: &Graph, labels: &mut Labels) -> Result<()> {
+    /// walk-joined to its spot, across shared edges and the seams between
+    /// two navmesh pieces, never past what `blocked` says stands on a path.
+    pub fn claim(
+        &self,
+        graph: &Graph,
+        labels: &mut Labels,
+        blocked: impl Fn([f32; 3], [f32; 3]) -> bool,
+    ) -> Result<()> {
         for e in &self.floors {
             let Some(snap) = floor_at(graph, e.it.at) else {
                 continue;
@@ -167,7 +206,12 @@ impl<'b> Confirmed<'b> {
             labels.room[snap.face] = Some(e.room);
             while let Some(f) = queue.pop_front() {
                 for arc in &graph.arcs[f] {
-                    if matches!(arc.cross, Cross::Edge(_)) && labels.room[arc.to].is_none() {
+                    let walk = match arc.cross {
+                        Cross::Edge(_) => true,
+                        Cross::Link { via, .. } => via == crate::nav::graph::Via::Walk,
+                    };
+                    let (a, b) = super::label::path_of(graph, f, arc);
+                    if walk && labels.room[arc.to].is_none() && !blocked(a, b) {
                         labels.room[arc.to] = Some(e.room);
                         queue.push_back(arc.to);
                     }
@@ -175,6 +219,74 @@ impl<'b> Confirmed<'b> {
             }
         }
         Ok(())
+    }
+
+    /// Cuts every walk and step whose way crosses a `[[wall]]`, so the
+    /// floors on its two sides count as two walk floors. A face is one
+    /// node, so the way runs through each end face's centre, as an edge's
+    /// does: one wide triangle under the wall can't carry Link across it.
+    pub fn wall(&self, graph: &mut Graph) {
+        for e in &self.walls {
+            let (p, q, tall) = (e.it.from.0, e.it.to.0, e.it.tall);
+            for f in 0..graph.arcs.len() {
+                let start = graph.centers[f];
+                let centers = &graph.centers;
+                let before = graph.arcs[f].len();
+                graph.arcs[f].retain(|arc| {
+                    let (a, b) = match arc.cross {
+                        Cross::Edge(_) => (start, centers[arc.to]),
+                        Cross::Link {
+                            via: NavVia::Walk | NavVia::Step,
+                            from,
+                            to,
+                        } => (from, to),
+                        Cross::Link { .. } => return true,
+                    };
+                    !walls_off_way(&[start, a, b, centers[arc.to]], p, q, tall)
+                });
+                if graph.arcs[f].len() < before {
+                    e.found.set(true);
+                }
+            }
+        }
+    }
+
+    /// Whether the way through `way`'s points crosses any `[[wall]]`.
+    pub fn cuts(&self, way: &[[f32; 3]]) -> bool {
+        (self.walls.iter()).any(|e| walls_off_way(way, e.it.from.0, e.it.to.0, e.it.tall))
+    }
+
+    /// Cuts each `[[part]]`'s walk floor out of its room: its faces take
+    /// the part's [`node`].
+    pub fn cut(&self, graph: &Graph, labels: &mut Labels) -> Result<()> {
+        let mut keys: HashMap<(u32, usize), Key> = HashMap::new();
+        for e in &self.parts {
+            let Some(snap) = floor_at(graph, e.it.at) else {
+                continue;
+            };
+            let r = labels.room[snap.face];
+            ensure!(
+                r == Some(e.room),
+                "confirmed room {}: part {} at {} is in room {r:?}, not this file's",
+                e.room,
+                e.it.key,
+                e.it.at
+            );
+            e.found.set(true);
+            keys.insert((e.room, labels.walk[snap.face]), e.it.key);
+        }
+        labels.room = cut(&labels.room, &labels.walk, &keys);
+        Ok(())
+    }
+
+    /// Each part's node, with its first entry's spot and why.
+    pub fn parts(&self) -> BTreeMap<u32, (Point, String)> {
+        let mut out = BTreeMap::new();
+        for e in &self.parts {
+            let why = format!("confirmed: {}", e.it.why);
+            out.entry(node(e.room, e.it.key)).or_insert((e.it.at, why));
+        }
+        out
     }
 
     /// The spot links whose `from` stands on this map's floor, checked.
@@ -185,8 +297,12 @@ impl<'b> Confirmed<'b> {
             rooms: HashMap::new(),
             parts: HashMap::new(),
         };
+        let on_map: HashSet<u32> = labels.room.iter().flatten().map(|&n| split(n).0).collect();
         for (i, e) in self.links.iter().enumerate() {
             let l = e.it;
+            if !on_map.contains(&e.room) {
+                continue;
+            }
             let Some(from) = floor_at(graph, l.from) else {
                 continue;
             };
@@ -194,11 +310,9 @@ impl<'b> Confirmed<'b> {
                 bail!("{}: `to` has no floor within {BELOW} m under it", e.what());
             };
             let (ra, rb) = (labels.room[from.face], labels.room[to.face]);
-            ensure!(
-                ra == Some(e.room),
-                "{}: `from` is in room {ra:?}, not this file's",
-                e.what()
-            );
+            let Some(na) = ra.filter(|&n| split(n).0 == e.room) else {
+                bail!("{}: `from` is in room {ra:?}, not this file's", e.what());
+            };
             let Some(rb) = rb else {
                 bail!(
                     "{}: `to` is in no room: claim its floor with a [[floor]]",
@@ -206,7 +320,7 @@ impl<'b> Confirmed<'b> {
                 );
             };
             let (pa, pb) = (labels.part[from.face], labels.part[to.face]);
-            let twice = match e.room == rb {
+            let twice = match na == rb {
                 true => {
                     ensure!(
                         pa != pb,
@@ -215,7 +329,7 @@ impl<'b> Confirmed<'b> {
                     );
                     here.parts.insert((pa, pb, l.via), i).is_some()
                 }
-                false => here.rooms.insert((e.room, rb, l.via), i).is_some(),
+                false => here.rooms.insert((na, rb, l.via), i).is_some(),
             };
             ensure!(
                 !twice,
@@ -227,7 +341,7 @@ impl<'b> Confirmed<'b> {
             if !never(l) {
                 here.links.push(Placed {
                     link: l,
-                    from: (e.room, pa),
+                    from: (na, pa),
                     to: (rb, pb),
                     at: (from.at, to.at),
                 });
@@ -243,7 +357,7 @@ impl<'b> Confirmed<'b> {
             let Some(snap) = floor_at(graph, at) else {
                 continue;
             };
-            let r = labels.room[snap.face];
+            let r = labels.room[snap.face].map(|n| split(n).0);
             ensure!(
                 r == Some(e.room),
                 "confirmed room {}: flag {} at {at} is in room {r:?}, not this file's",
@@ -315,6 +429,15 @@ impl<'b> Confirmed<'b> {
                 e.it.word()
             );
         }
+        for e in &self.parts {
+            ensure!(
+                e.found.get(),
+                "confirmed room {}: part {} at {} has no floor within {BELOW} m under it in any map",
+                e.room,
+                e.it.key,
+                e.it.at
+            );
+        }
         for e in &self.floors {
             ensure!(
                 e.found.get(),
@@ -323,8 +446,52 @@ impl<'b> Confirmed<'b> {
                 e.it.at
             );
         }
+        for e in &self.walls {
+            ensure!(
+                e.found.get(),
+                "confirmed room {}: [[wall]] from {} to {} ({}) cuts no walk in any map",
+                e.room,
+                e.it.from,
+                e.it.to,
+                e.it.why
+            );
+        }
         Ok(())
     }
+}
+
+/// Whether the way from `a` to `b` crosses the wall from `p` to `q`,
+/// seen from above, at a height the wall stands at: from a step under
+/// its foot to `tall` over it.
+fn walls_off(a: [f32; 3], b: [f32; 3], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
+    let cross = |o: [f32; 3], u: [f32; 3], v: [f32; 3]| {
+        (u[0] - o[0]) * (v[2] - o[2]) - (u[2] - o[2]) * (v[0] - o[0])
+    };
+    let (d1, d2) = (cross(p, q, a), cross(p, q, b));
+    let (d3, d4) = (cross(a, b, p), cross(a, b, q));
+    if d1 * d2 >= 0.0 || d3 * d4 >= 0.0 {
+        return false;
+    }
+    let t = d1 / (d1 - d2);
+    let y = a[1] + t * (b[1] - a[1]);
+    let base = p[1].min(q[1]);
+    (base - crate::nav::graph::step_up()..base + tall).contains(&y)
+}
+
+/// [`walls_off`] along each leg of `way`.
+fn walls_off_way(way: &[[f32; 3]], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
+    way.windows(2).any(|w| walls_off(w[0], w[1], p, q, tall))
+}
+
+/// Each face's node: a walk floor `keys` names takes its part's.
+pub(super) fn cut(
+    room: &[Option<u32>],
+    walk: &[usize],
+    keys: &HashMap<(u32, usize), Key>,
+) -> Vec<Option<u32>> {
+    (room.iter().zip(walk))
+        .map(|(&r, w)| r.map(|r| keys.get(&(r, *w)).map_or(r, |&k| node(r, k))))
+        .collect()
 }
 
 #[cfg(test)]
@@ -347,6 +514,7 @@ mod tests {
         let labels = Labels {
             room: vec![Some(1), Some(1), Some(2), Some(2), None],
             part: vec![0, 1, 2, 2, 3],
+            walk: vec![0, 1, 2, 2, 3],
         };
         (m, labels)
     }
@@ -364,13 +532,43 @@ mod tests {
             link: std::mem::take(&mut file.spot_link),
             flag,
             floor: std::mem::take(&mut file.floor),
+            part: std::mem::take(&mut file.part),
+            wall: std::mem::take(&mut file.wall),
         };
         Room {
             node: "FakeTemple".into(),
+            folder: "fake-temple".into(),
             file,
             live: false,
             spots,
         }
+    }
+
+    /// Parts by hand: a confirmed part's walk floor leaves its room for
+    /// the part's node, and each spot's part is found.
+    #[test]
+    fn a_confirmed_part_cuts_its_walk_floor_from_the_room() {
+        let keys = HashMap::from([((1, 1), Key(1))]);
+        let cut = cut(&[Some(1), Some(1), Some(2), None], &[0, 1, 2, 3], &keys);
+        assert_eq!(cut, [Some(1), Some(node(1, Key(1))), Some(2), None]);
+        assert_eq!(split(node(17, Key(2))), (17, Key(2)));
+        assert_eq!(in_part(1, cut[1]), node(1, Key(1)));
+        assert_eq!(in_part(2, cut[1]), 2, "another room's part");
+
+        let (m, mut labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let rooms = [room(
+            1,
+            "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n",
+        )];
+        let confirmed = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        confirmed.cut(&g, &mut labels).unwrap();
+        assert_eq!(labels.room[..2], [Some(1), Some(node(1, Key(1)))]);
+        confirmed.finish().unwrap();
+        assert_eq!(
+            confirmed.parts().keys().collect::<Vec<_>>(),
+            [&node(1, Key(1))]
+        );
     }
 
     fn link(from: &str, to: &str, needs: &str, via: &str) -> String {
@@ -398,7 +596,7 @@ mod tests {
             ]
             .concat(),
         )];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let here = c.locate(&g, &labels).unwrap();
         assert_eq!(here.links.len(), 2);
         assert_eq!((here.links[0].from, here.links[0].to), ((1, 0), (2, 2)));
@@ -414,7 +612,7 @@ mod tests {
         let (m, labels) = row();
         let g = Graph::build(&m, &[], graph::step_up());
         let rooms = [room(1, &link("1,0,1", "5,0,1", "never", "jump"))];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let here = c.locate(&g, &labels).unwrap();
         assert!(here.links.is_empty(), "a removal adds nothing");
         assert!(err(c.finish()).contains("no arc there by jump"));
@@ -428,7 +626,7 @@ mod tests {
         let g = Graph::build(&m, &[], graph::step_up());
         let locate = |r: Room| {
             let rooms = [r];
-            let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+            let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
             c.locate(&g, &labels).map(|_| ()).and_then(|_| c.finish())
         };
         let wrong = locate(room(2, &link("1,0,1", "5,0,1", "always", "walk")));
@@ -443,20 +641,61 @@ mod tests {
         assert!(err(one_part).contains("one part"));
     }
 
+    /// An area's maps share their ground: a link stands only on the map
+    /// that holds its file's room.
+    #[test]
+    fn a_link_skips_a_map_without_its_room() {
+        let (m, labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let rooms = [room(3, &link("1,0,1", "5,0,1", "always", "walk"))];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        assert!(c.locate(&g, &labels).unwrap().links.is_empty());
+        assert!(err(c.finish()).contains("in any map"));
+    }
+
     #[test]
     fn a_floor_claim_takes_only_floor_in_no_room() {
         let (m, mut labels) = row();
         let g = Graph::build(&m, &[], graph::step_up());
         let claim = "[[floor]]\nat = \"9,0,1\"\nwhy = \"fake\"\n";
         let rooms = [room(2, claim)];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
-        c.claim(&g, &mut labels).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        c.claim(&g, &mut labels, |_, _| false).unwrap();
         assert_eq!(labels.room, [Some(1), Some(1), Some(2), Some(2), Some(2)]);
         c.finish().unwrap();
         let (_, mut labels) = row();
         let taken = [room(2, &claim.replace("9,0,1", "1,0,1"))];
-        let c = Confirmed::of(&taken, "FakeTemple", |_| true).unwrap();
-        assert!(err(c.claim(&g, &mut labels)).contains("room 1's already"));
+        let c = Confirmed::of(&taken, "fake-temple", |_| true).unwrap();
+        assert!(err(c.claim(&g, &mut labels, |_, _| false)).contains("room 1's already"));
+    }
+
+    #[test]
+    fn a_wall_cuts_the_walks_across_it_and_must_cut_one() {
+        let (m, _) = row();
+        let mut g = Graph::build(&m, &[], graph::step_up());
+        let crosses = |g: &Graph| {
+            (0..g.arcs.len())
+                .flat_map(|f| g.arcs[f].iter().map(move |a| (f, a.to)))
+                .any(|(f, to)| (f < 3) != (to < 3))
+        };
+        assert!(crosses(&g));
+        let wall =
+            "[[wall]]\nfrom = \"6,0,-1\"\nto = \"6,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
+        let rooms = [room(2, wall)];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(!crosses(&g), "a walk across the wall stays");
+        assert!(g.arcs[0].iter().any(|a| a.to == 1), "a walk beside it goes");
+        c.finish().unwrap();
+        let away = [room(2, &wall.replace("6,0,", "20,0,"))];
+        let c = Confirmed::of(&away, "fake-temple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(err(c.finish()).contains("cuts no walk"));
+        let high = [room(2, &wall.replace("6,0,", "6,5,"))];
+        let mut g = Graph::build(&m, &[], graph::step_up());
+        let c = Confirmed::of(&high, "fake-temple", |_| true).unwrap();
+        c.wall(&mut g);
+        assert!(crosses(&g), "a wall well above the floor stops nothing");
     }
 
     #[test]
@@ -465,8 +704,8 @@ mod tests {
         let g = Graph::build(&m, &[], graph::step_up());
         let flag = "[[flag]]\nhash = 0x1a2b3c4d\nname = \"Fake Room Cleared\"\nat = \"5,0,1\"\nneeds = \"always\"\nwhy = \"fake fight\"\n";
         let rooms = [room(2, flag)];
-        assert!(err(Confirmed::of(&rooms, "FakeTemple", |_| false)).contains("isn't in GameData"));
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        assert!(err(Confirmed::of(&rooms, "fake-temple", |_| false)).contains("isn't in GameData"));
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         c.place_flags(&g, &labels).unwrap();
         c.finish().unwrap();
         assert_eq!(c.flags()[&0x1a2b3c4d].0, 2);
@@ -477,7 +716,7 @@ mod tests {
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].contains("a setter is in room 1"));
         let wrong = [room(1, flag)];
-        let c = Confirmed::of(&wrong, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&wrong, "fake-temple", |_| true).unwrap();
         assert!(err(c.place_flags(&g, &labels)).contains("not this file's"));
     }
 }

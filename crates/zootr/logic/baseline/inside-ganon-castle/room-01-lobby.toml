@@ -30,7 +30,7 @@ why = "drop 4.2 to 4.6 m"
 to = 5
 needs = "always"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 8
@@ -41,20 +41,8 @@ why = "walk, 1 edges"
 [[link]]
 to = 10
 needs = "always"
-via = "walk"
-why = "walk, 6 edges"
-
-[[link]]
-to = 10
-needs = "always"
-via = "drop"
-why = "drop 3.0 m"
-
-[[link]]
-to = 10
-needs = "always"
-via = "step"
-why = "step up 0.7 m"
+via = "jump"
+why = "gap 2.5 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall)"
 
 [[link]]
 to = 12
@@ -67,3 +55,58 @@ to = 16
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = 19
+needs = "always"
+via = "ride"
+why = "ride moving floor 16225864798665712662 along its rail: a guess until a playtest"
+guess = true
+
+[[check]]
+hash = 3224502012561623799
+name = "Ganons Castle Entrance Pot 4"
+needs = "lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 4656702765770784238
+name = "Ganons Castle Barrier Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8906715134377445150
+name = "Ganons Castle Entrance Pot 1"
+needs = "lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 9619715366192254862
+name = "Ganons Castle Barrier Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10177407372807102311
+name = "Ganons Castle Barrier Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 13727300571360846696
+name = "Ganons Castle Barrier Pot 1"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14939864650084270773
+name = "Ganons Castle Entrance Pot 3"
+needs = "lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 15112722761056963440
+name = "Ganons Castle Entrance Pot 2"
+needs = "lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"

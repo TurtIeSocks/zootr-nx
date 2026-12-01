@@ -1,13 +1,16 @@
 """AP's default tests (every location reachable with everything, the
 goal set, a fill that completes) for each option's other values."""
 
+import json
+import os
 import unittest
 from collections import Counter
 from itertools import product
 
 from BaseClasses import LocationProgressType
-from .. import dealt, traded, trapped
-from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD
+from Options import OptionError
+from .. import dealt, rolled, traded, trapped
+from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
 
@@ -24,18 +27,28 @@ for entry in OPTIONS:
         globals()[name] = type(name, (ZnxTestBase,), {"options": {attr(entry["id"]): value}})
 
 # The options that change the checks or the pool together (`ap::JOINT`,
-# which the export writes as each option's `joint` group), every
-# combination of every value: Met Zelda keeps Zelda's Letter ✅ out with NPC
-# Gifts, Freed the membership card's, Cows lose their milk to the bottle
-# cap, and Progressive Items names a line's levels by what the starter bag
-# and Magic Meter options keep.
+# which the export writes as each option's `joint` group): Met Zelda keeps
+# Zelda's Letter ✅ out with NPC Gifts, Freed the membership card's, Cows
+# lose their milk to the bottle cap, and Progressive Items names a line's
+# levels by what the starter bag and Magic Meter options keep.
 JOINT = {}
 for entry in OPTIONS:
     if "joint" in entry:
         JOINT.setdefault(entry["joint"], []).append(entry)
+
+
+def combos(entries: list) -> list:
+    """The combinations of `entries`' values to build a world with: the
+    ones golden's cases hold, which the export cuts to every pair of
+    values, or with ZNX_ALL_COMBOS set (the nightly run) every one."""
+    if os.environ.get("ZNX_ALL_COMBOS"):
+        return list(product(*([ap_value(e["id"], e["default"]), *other_values(e)] for e in entries)))
+    held = {tuple(json.dumps(case["settings"][e["id"]]) for e in entries) for case in golden()}
+    return [tuple(ap_value(e["id"], json.loads(v)) for e, v in zip(entries, c)) for c in sorted(held)]
+
+
 for group, entries in sorted(JOINT.items()):
-    values = [[ap_value(e["id"], e["default"]), *other_values(e)] for e in entries]
-    for combo in product(*values):
+    for combo in combos(entries):
         options = {attr(e["id"]): value for e, value in zip(entries, combo)}
         name = f"Test_joint_{group}_" + "_".join(str(value) for value in combo)
         globals()[name] = type(name, (ZnxTestBase,), {"options": options})
@@ -53,15 +66,17 @@ class TestTheExportNamesItsJointGroups(unittest.TestCase):
 
 
 class TestANumberedChoiceTakesItsNumber(unittest.TestCase):
-    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value."""
+    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value.
+    `merchant_price: vanilla` stays a word."""
 
     def test_the_number_is_the_option(self) -> None:
         for entry in OPTIONS:
-            if entry["id"] not in ("shop-slots", "scrub-price"):
+            if entry["id"] not in ("shop-slots", "scrub-price", "merchant-price"):
                 continue
             option = ZnxOptions.type_hints[attr(entry["id"])]
             for o in entry["options"]:
-                picked = option.from_any(int(o["id"]))
+                given = int(o["id"]) if o["id"].isdigit() else o["id"]
+                picked = option.from_any(given)
                 self.assertEqual(setting_values(entry, picked), {entry["id"]: o["id"]})
 
 
@@ -176,13 +191,14 @@ class TestTradeOrder(unittest.TestCase):
         ]
         self.assertEqual(traded(rows), Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
-    def test_none_left_leaves_it_out(self) -> None:
+    def test_none_left_refuses_the_seed(self) -> None:
         rows = [
             {"item": JUNK[1], "count": 1, "junk": True},
             {"item": "Fake Bag", "count": 1, "added": True},
             {"item": "Fake Meter", "count": 1, "added": True},
         ]
-        self.assertEqual(traded(rows), Counter({"Fake Bag": 1}))
+        with self.assertRaisesRegex(OptionError, "for Fake Meter:"):
+            traded(rows)
 
 
 class TestProgressiveItemsOffDealsEachLevel(ZnxTestBase):
@@ -335,3 +351,24 @@ class TestSkipCutscenesTurnsEverySkipOn(ZnxTestBase):
     def test_all_on(self) -> None:
         values = self.multiworld.worlds[self.player].setting_values
         self.assertTrue(all(values[o["id"]] for o in SKIPS["options"]))
+
+
+class TestFortressKeysMixedIsRolled(ZnxTestBase):
+    """The world rolls Mixed to Rings or Keysanity, and the slot's
+    settings carry the roll, never Mixed."""
+
+    options = {"gerudo_fortress": "normal", "fortress_keys": "mixed"}
+
+    def test_rolled(self) -> None:
+        values = self.multiworld.worlds[self.player].setting_values
+        self.assertIn(values["fortress-keys"], ("rings", "singles"))
+
+
+class TestRolledPicksEachOfItsOptions(unittest.TestCase):
+    def test_both_turn_up(self) -> None:
+        import random
+
+        rng = random.Random(7)
+        seen = {rolled({"fortress-keys": "mixed"}, rng)["fortress-keys"] for _ in range(32)}
+        self.assertEqual(seen, {"rings", "singles"})
+        self.assertEqual(rolled({"fortress-keys": "rings"}, rng)["fortress-keys"], "rings")

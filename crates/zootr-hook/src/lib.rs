@@ -31,15 +31,25 @@
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
 mod build;
+mod cursors;
 pub mod entry;
 #[cfg(target_os = "none")]
 mod game;
 mod gear;
+pub mod ground;
 pub mod keys;
+pub mod landing;
 pub mod look;
 mod mailbox;
+pub mod rescue;
 mod shared;
 mod spots;
+pub mod starts;
+
+/// The guide strip's entry Return to Start shows: the guide name table's
+/// 13th, a duplicate of `Back` nothing asks for, which the patch points at
+/// `Warp`, the guide line the seed names.
+pub const WARP_GUIDE: u32 = 13;
 pub mod switches;
 mod table;
 pub mod traps;
@@ -49,13 +59,15 @@ pub use build::{
     Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, V65536, V131072,
     Vtables,
 };
+pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, child_armor, every_kokiri_worn,
-    gear_through, hud_child, kokiri_worn,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, child_armor,
+    every_kokiri_worn, gear_through, hud_child, kokiri_worn,
 };
 pub use mailbox::{
-    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, play_event,
+    ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
+    ARG_SUMMARY, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome,
+    RETURN_EVENT, play_event,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
 pub use spots::{REACH, SPOT_KEY, Spot, nearest};
@@ -66,8 +78,8 @@ pub use table::SlotSpec;
 pub use table::encode;
 pub use table::{
     BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, FREE_BOMBCHUS, Found, HEADER, Header, ICE_TRAPS, Level,
-    Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, Slot, Table,
-    after_grant, fnv, pick, pick_with,
+    Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
+    SHUFFLED_SWIM, Slot, Table, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,
@@ -108,7 +120,7 @@ pub const fn list(b: &Build) -> u32 {
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
 /// the game's `GetNpadStates` stub for that style.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::PICKUP_COUNT + 4;
+pub const SLOTS: u32 = entry::SYSTEM_UPDATE + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

@@ -10,15 +10,21 @@ why = "climb 4841497372516184711"
 
 [[link]]
 to = 6
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "walk, 5 edges"
 
 [[link]]
 to = 6
-needs = "flag:#e588f9dc"
+needs = "always"
 via = "jump"
-why = "level gap 1.7 m: within a running jump (2.7 m); Inside Jabu Jabu Switch Shutter A 02 12147664850803918458 shut until flag #e588f9dc"
+why = "level gap 1.7 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 6
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 13
@@ -29,11 +35,11 @@ why = "walk, 2 edges"
 [[check]]
 hash = 11283202900158580106
 name = "Biri Tentacle Room Gold Skulltula 1"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "6.7 m from its room's floor, in each one's range"
+needs = "boomerang or hookshot"
+why = "6.7 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 13852835165271311030
 name = "Biri Tentacle Room Gold Skulltula 2"
-needs = "slingshot or bow or longshot"
-why = "11.3 m from its room's floor, in each one's range"
+needs = "longshot"
+why = "11.3 m from its room's floor: its token stays there, in each one's range"

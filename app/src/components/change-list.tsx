@@ -2,10 +2,10 @@ import { ArrowRight } from "lucide-react";
 import type { Pick as ColorPick } from "@/bindings";
 import { POOL_LABELS } from "@/lib/audio";
 import {
-  paletteKey,
   readPalettes,
   readPlando,
   readTracks,
+  usePaletteKey,
 } from "@/lib/catalogs";
 import { PANE_OF, type Pane, type PaneChange } from "@/lib/drift";
 import { checkLabels } from "@/lib/plando";
@@ -105,11 +105,9 @@ const ok = <T,>(l: Loaded<T | null>) =>
 function usePaneNames(changes: PaneChange[]) {
   const needs = (kind: PaneChange["kind"]) =>
     changes.some((c) => c.kind === kind);
-  const [game] = useConfig.usePath("config.game");
-  const [art] = useConfig.usePath("config.game_assets");
   const palettes = useLoad(
     needs("palette") ? readPalettes : NONE,
-    paletteKey(game, art),
+    usePaletteKey(),
   );
   const tracks = useLoad(needs("track") ? readTracks : NONE, null);
   const plando = useLoad(needs("pin") ? readPlando : NONE, null);

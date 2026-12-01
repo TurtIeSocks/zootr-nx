@@ -2,17 +2,9 @@ import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { ArmedButton } from "@/components/armed-button";
 import { Card } from "@/components/card";
+import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Field } from "@/components/field";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -152,31 +144,18 @@ export function SavedSets({ kind, id, words }: SavedSetsProps) {
           </p>
         </Field>
       </div>
-      <Dialog
+      <BasicDialog
         open={asking !== null}
-        onOpenChange={(o) => !o && setAsking(null)}
+        onClose={() => setAsking(null)}
+        title={`Replace the Unsaved ${units}?`}
+        description={`Loading ${asking} replaces the ${count(size, words.unit)} below. Save them first to keep them.`}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Replace the Unsaved {units}?</DialogTitle>
-            <DialogDescription>
-              Loading {asking} replaces the {count(size, words.unit)} below.
-              Save them first to keep them.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="pt-1">
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button
-              variant="destructive"
-              onClick={() => asking && open(asking)}
-            >
-              Replace
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <CancelFooter>
+          <Button variant="destructive" onClick={() => asking && open(asking)}>
+            Replace
+          </Button>
+        </CancelFooter>
+      </BasicDialog>
     </Card>
   );
 }

@@ -9,17 +9,25 @@ use crate::{
 };
 
 mod arrows;
+mod bracelet;
 mod bunny;
 mod chests;
+mod cursor;
 mod dev;
+mod fish;
 mod freeze;
+mod landing;
 mod look;
 mod menu;
 mod refill;
+mod rescue;
 mod rt;
 mod songbook;
+mod start;
 mod swap;
+mod swim;
 mod weapon_bags;
+mod zr;
 
 use chests::{Count, drop_value, level_for, owned, record, recreate, rewrite};
 
@@ -92,18 +100,23 @@ global_asm!(
     // function called with no stack arguments: it calls the function
     // through the pacibsp and slot, keeps its result, hands the handler
     // that result and the function's first argument, and then returns to
-    // the function's caller.
-    ".macro function_hook_after handler, resume",
+    // the function's caller. With `keep` off, the handler's answer goes
+    // back in the result's place.
+    ".macro function_hook_after handler, resume, keep=1",
     "stp x29, x30, [sp, #-0x30]!",
     "mov x29, sp",
     "str x0, [sp, #0x18]",
     "bl 1f",
+    ".if \\keep",
     "str x0, [sp, #0x10]",
     "str q0, [sp, #0x20]",
+    ".endif",
     "ldr x1, [sp, #0x18]",
     "bl \\handler",
+    ".if \\keep",
     "ldr q0, [sp, #0x20]",
     "ldr x0, [sp, #0x10]",
+    ".endif",
     "ldp x29, x30, [sp], #0x30",
     "ret",
     "1:",
@@ -156,6 +169,14 @@ global_asm!(
     "b ocarina_input_entry",
     "b select_drops_entry",
     "b pickup_count",
+    "b shop_select",
+    "b fish_size",
+    "b zr_first",
+    "b lift_grade_entry",
+    "b lift_target",
+    "b bracelet_worn",
+    "b guides_set_entry",
+    "b system_update_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -188,6 +209,12 @@ global_asm!(
     "ocarina_input_resume:",
     "brk #0",
     "select_drops_resume:",
+    "brk #0",
+    "lift_grade_resume:",
+    "brk #0",
+    "guides_set_resume:",
+    "brk #0",
+    "system_update_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -287,6 +314,17 @@ global_asm!(
     "select_drops_entry:",
     "function_hook skip_baba_drop, select_drops_resume, 1",
     ".popsection",
+    // Link's lift grade, as the game works it out: `lift_grade` answers in
+    // the getter's place.
+    ".pushsection .far2, \"ax\"",
+    "lift_grade_entry:",
+    "function_hook_after lift_grade, lift_grade_resume, 0",
+    // Return to Start: the System page's guide and its frames up.
+    "guides_set_entry:",
+    "function_hook_after guides_set, guides_set_resume",
+    "system_update_entry:",
+    "function_hook system_update, system_update_resume",
+    ".popsection",
     "map_loaded_entry:",
     "function_hook map_loaded, map_loaded_resume",
     "chest_made_entry:",
@@ -375,8 +413,7 @@ fn table() -> Option<(usize, Table<'static>)> {
         Found::Table => {}
     }
     let at = (header as *const Header).cast::<u8>();
-    let size = (header.size + header.credits + header.slots + header.look) as usize;
-    let body = unsafe { slice::from_raw_parts(at.add(HEADER), size) };
+    let body = unsafe { slice::from_raw_parts(at.add(HEADER), header.body()) };
     match Table::parse(header, body) {
         Some(table) => Some((main, table)),
         None => rt::stop(b"BADTABLE"),
@@ -603,6 +640,9 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> C
         let main = main();
         let create = main + OFFSETS.funcs.make_actor as usize;
         let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
+        if let Some(name) = bracelet::worn(main, worn) {
+            return Created { name, create };
+        }
         let renamed = table().and_then(|(_, table)| {
             let at = crate::child_armor(worn, table.flags)?;
             let link = *((params + PARAMS_OWNER) as *const usize);
@@ -686,8 +726,12 @@ extern "C" fn resident_made(manager: usize) {
 
 /// A map has started loading: its chests come next.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far3")]
 extern "C" fn map_loaded() {
-    hooked(|main, _| shared(main).with(List::clear))
+    hooked(|main, table| {
+        shared(main).with(List::clear);
+        unsafe { rescue::loaded(main, table.offsets) };
+    })
 }
 
 /// A holder slot's actor is about to be made by `node`.
@@ -830,7 +874,8 @@ unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
     Some(unsafe { slice::from_raw_parts_mut(at as *mut u8, count * keys::KEY_STRIDE) })
 }
 
-/// The pickup a pouch content belongs to.
+/// A component's actor: the pickup a pouch content belongs to, the
+/// liftable a liftable component belongs to.
 const OWNER: usize = 0x18;
 /// An actor's name.
 const ACTOR_NAME: usize = 0x260;
@@ -875,21 +920,27 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 }
 
 /// Link is about to update: hold what the dev switches hold, run the app's
-/// request, if there is one, and between events forget the last credit.
+/// request, if there is one, void him out of deep water without a scale,
+/// and between events forget the last credit.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far3")]
 unsafe extern "C" fn link_update(actor: usize) {
     hooked(|main, table| unsafe {
+        landing::redirect(main, table.offsets);
+        rescue::watch(main, &table, actor);
         if table.flags & DEV != 0 {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);
         }
+        start::serve(main, &table, actor);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);
         }
+        swim::drown(main, &table, actor);
         if dev::playing(main, table.offsets) == Some(false) && shared(main).with(List::idle) {
             weapon_bags::repair_missing(main, &table);
             chests::refresh(main, &table);

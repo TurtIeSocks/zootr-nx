@@ -1,8 +1,8 @@
 name: Release
 
 # A `v*` tag builds the app and the CLI for each platform and attaches them
-# to a draft release. Publishing the draft is a manual step. See
-# .github/RELEASING.md.
+# to a draft release, then publishes it once every build passed. A failed
+# build leaves the draft for a rerun. See .github/RELEASING.md.
 #
 # release-pr.yml calls this with the tag it just made: a tag pushed with
 # GITHUB_TOKEN starts no workflow of its own. A tag pushed by hand still
@@ -12,6 +12,10 @@ name: Release
 # They keep a release build cache on main: a tag can only read caches from
 # its own ref and the default branch, so without one every tag built cold.
 # Unused caches go after 7 days, hence weekly.
+#
+# nightly.yml calls this with `version` too: a nightly's version, built in
+# place of Cargo.toml's into the draft prerelease nightly.yml made. That
+# draft is nightly.yml's to publish.
 
 on:
   push:
@@ -25,6 +29,11 @@ on:
         description: The vX.Y.Z tag to release
         required: true
         type: string
+      version:
+        description: A nightly's version (X.Y.Z-nightly.YYYYMMDD.HHMM), built in place of Cargo.toml's
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -121,10 +130,16 @@ jobs:
         include:
           - name: macos-arm64
             os: macos-latest
+          # A nightly's version (0.21.0-nightly.…) is refused by WiX,
+          # whose prerelease must be a number, and by rpm, which allows
+          # no `-`. Its builds leave those bundles out. latest.json then
+          # points Windows at NSIS, and Linux keeps the AppImage.
           - name: windows-x86_64
             os: windows-latest
+            nightly-bundles: nsis
           - name: linux-x86_64
             os: ubuntu-24.04
+            nightly-bundles: appimage,deb
     runs-on: ${{ matrix.os }}
     steps:
       - name: Keep LF line endings
@@ -142,6 +157,17 @@ jobs:
       - name: Install the pinned toolchain
         run: rustup toolchain install
 
+      # tauri build runs cargo with MACOSX_DEPLOYMENT_TARGET set to the
+      # app's minimum macOS (11.0, the first with Apple silicon). Every
+      # cargo call here needs the same one: the C crates' build scripts
+      # (ring, aws-lc-sys, zstd-sys) rerun when it changes, so the CLI
+      # after the app rebuilt them and zootr, about 5 minutes a release.
+      - name: Match the app's macOS deployment target
+        if: runner.os == 'macOS'
+        run: |
+          target=$(jq -er .bundle.macOS.minimumSystemVersion app/src-tauri/tauri.macos.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$target" >> "$GITHUB_ENV"
+
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: release
@@ -149,6 +175,15 @@ jobs:
           # from main runs on main's ref too, so it saves as well: that keeps
           # the cache warm for the next tag even if the weekly run's was evicted.
           save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # After the cache, so its key stays main's. Never committed: a nightly
+      # build alone carries this version.
+      - name: Set the nightly version
+        if: inputs.version != ''
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: .github/scripts/set-version.sh "$VERSION"
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -224,7 +259,10 @@ jobs:
           # Updater files need the updater's signing key, which only a
           # tagged build gets. Others build without them. TAURI_CONFIG
           # doesn't turn them off: the CLI still asks for the key.
-          args: --runner cargo ${{ env.TAGGED != 'true' && '--config src-tauri/no-updater.conf.json' || '' }}
+          args: >-
+            --runner cargo
+            ${{ env.TAGGED != 'true' && '--config src-tauri/no-updater.conf.json' || '' }}
+            ${{ inputs.version != '' && matrix.nightly-bundles && format('--bundles {0}', matrix.nightly-bundles) || '' }}
           releaseId: ${{ needs.draft.outputs.id }}
           # Names without the version, so the README can link each OS's
           # file under releases/latest/download. The matrix name, not
@@ -263,3 +301,24 @@ jobs:
             tar -czf "$archive" zootr
           fi
           gh release upload "$TAG" "$archive" --repo "$GITHUB_REPOSITORY" --clobber
+
+  # Only once every build passed, so a stable copy never sees a release
+  # missing its platform. A failed build leaves the draft: rerunning the
+  # failed jobs runs this one too.
+  publish:
+    name: Publish
+    needs: [draft, build]
+    if: (inputs.tag != '' || startsWith(github.ref, 'refs/tags/')) && inputs.version == ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ needs.draft.outputs.id }}
+        run: |
+          id=$(.github/scripts/draft-ready.sh "$TAG" "${TAG#v}")
+          test "$id" = "$DRAFT_ID"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" \
+            -F draft=false -f make_latest=true --jq .html_url

@@ -251,13 +251,31 @@ impl Hull {
 
     /// The lowest and highest points once `turn` has it.
     pub(crate) fn span(&self, turn: &Turn) -> (f32, f32) {
-        let row = turn[1];
+        self.along(turn[1])
+    }
+
+    /// The least and most of its points along `row`.
+    fn along(&self, row: [f32; 3]) -> (f32, f32) {
         self.points
             .iter()
             .fold((f32::MAX, f32::MIN), |(lo, hi), p| {
                 let y = dot(row, *p);
                 (lo.min(y), hi.max(y))
             })
+    }
+
+    /// Its middle once `turn` has it, from its origin: its box's middle
+    /// or, as the shelf's spin sweeps it about its own up, the middle of
+    /// its height on that axis.
+    pub(crate) fn middle(&self, turn: &Turn, spin: bool) -> [f32; 3] {
+        let mid = |(lo, hi): (f32, f32)| (lo + hi) / 2.0;
+        match spin {
+            true => {
+                let up = mid(self.along([0.0, 1.0, 0.0]));
+                [0, 1, 2].map(|r| turn[r][1] * up)
+            }
+            false => [0, 1, 2].map(|r| mid(self.along(turn[r]))),
+        }
     }
 
     pub(crate) fn lo(&self, turn: &Turn) -> f32 {
@@ -288,9 +306,9 @@ impl Hull {
 
     /// How far it reaches along its own axis `i` (X, Y, Z), unturned.
     pub(crate) fn reach(&self, i: usize) -> f32 {
-        let (lo, hi) = (self.points.iter()).fold((f32::MAX, f32::MIN), |(lo, hi), p| {
-            (lo.min(p[i]), hi.max(p[i]))
-        });
+        let mut axis = [0.0; 3];
+        axis[i] = 1.0;
+        let (lo, hi) = self.along(axis);
         hi - lo
     }
 }

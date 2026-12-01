@@ -18,6 +18,8 @@ use super::death::{Death, Deaths, Done};
 pub use super::game::{Game, Installed, Live, installed};
 use super::ids::Ids;
 use super::notice::Notices;
+use super::room_state::Watch;
+pub use super::room_state::{Elsewhere, RoomHint, RoomHints};
 use super::seed::Dealt;
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
@@ -27,6 +29,8 @@ use crate::dev::Landed;
 /// And whether the slot plays DeathLink, and the world that wrote it.
 pub struct Book {
     locations: HashMap<u64, i64>,
+    /// Its reverse: each location's check.
+    spots: HashMap<i64, u64>,
     actors: HashMap<i64, String>,
     death_link: bool,
     world_version: String,
@@ -37,7 +41,7 @@ impl Book {
         let dealt = Dealt::new(romfs, &seed.full_settings())?;
         let ids = Ids::load()?;
         let id = |n: u64| i64::try_from(n).context("an AP id past i64");
-        let locations = (seed.placements.keys())
+        let locations: HashMap<u64, i64> = (seed.placements.keys())
             .filter_map(|&h| Some((h, ids.location_id(h)?)))
             .map(|(h, l)| Ok((h, id(l)?)))
             .collect::<Result<_>>()?;
@@ -45,8 +49,10 @@ impl Book {
             .into_iter()
             .map(|(i, a)| Ok((id(i)?, a.to_owned())))
             .collect::<Result<_>>()?;
+        let spots = locations.iter().map(|(&h, &l)| (l, h)).collect();
         Ok(Self {
             locations,
+            spots,
             actors,
             death_link: seed.death_link,
             world_version: seed.world_version.clone(),
@@ -56,6 +62,11 @@ impl Book {
     /// The AP location of `spot`, if AP placed it.
     pub fn location(&self, spot: u64) -> Option<i64> {
         self.locations.get(&spot).copied()
+    }
+
+    /// The check at AP location `id`, if it's one of ours.
+    pub fn spot(&self, id: i64) -> Option<u64> {
+        self.spots.get(&id).copied()
     }
 
     /// What of `spots` to send: each one AP placed whose location the
@@ -104,6 +115,13 @@ pub enum Note {
     /// [`Note::Reachable`].
     Unreachable(String),
     Reachable,
+    /// Checks the room has marked checked, by hash: each one on connecting,
+    /// then the new ones. A `!collect` or `!release` changes no flag in the
+    /// game, so only the room knows.
+    RoomChecked(Vec<u64>),
+    /// The room's hints at our checks and at our items elsewhere, the
+    /// whole lists each time.
+    RoomHints(RoomHints),
 }
 
 impl std::fmt::Display for Note {
@@ -126,6 +144,13 @@ impl std::fmt::Display for Note {
             Self::Cleared(why) => write!(f, "cleared: {why}"),
             Self::Unreachable(why) => write!(f, "can't reach the game: {why}"),
             Self::Reachable => write!(f, "the game answers again"),
+            Self::RoomChecked(spots) => write!(f, "the room checked {} of ours", spots.len()),
+            Self::RoomHints(hints) => write!(
+                f,
+                "the room hints {} of ours, {} elsewhere",
+                hints.ours.len(),
+                hints.elsewhere.len()
+            ),
         }
     }
 }
@@ -338,6 +363,7 @@ fn session(
     let mut heard = Vec::new();
     let mut printed = Vec::new();
     let mut connected = false;
+    let mut watch = Watch::default();
     let mut next_look = Instant::now();
     // An item may still be owed: give it on the next pass, unslept.
     let mut owed = false;
@@ -356,6 +382,22 @@ fn session(
                     connected = true;
                     ledger.reset();
                     note(Note::Connected);
+                    if let ConnectionState::Connected(client) = conn.state_mut() {
+                        watch.connected(client, book, note);
+                    }
+                }
+                ap::Event::Updated(fields) => {
+                    for field in fields {
+                        if let ap::UpdatedField::CheckedLocations(locations) = field {
+                            let ids = locations.iter().map(|l| l.id()).collect();
+                            Watch::checked(book, ids, note);
+                        }
+                    }
+                }
+                ap::Event::KeyChanged { key, new_value, .. } => {
+                    if let ConnectionState::Connected(client) = conn.state() {
+                        watch.changed(client, book, &key, &new_value, note);
+                    }
                 }
                 ap::Event::Error(e) if !conn.is_disconnected() => {
                     note(Note::Trouble(e.to_string()))
@@ -372,6 +414,9 @@ fn session(
                 }
                 _ => {}
             }
+        }
+        if let ConnectionState::Connected(client) = conn.state() {
+            watch.poll(client, book, note);
         }
         if let ConnectionState::Connected(client) = conn.state_mut()
             && let Some(names) = ours(client, &mut printed)
@@ -530,10 +575,17 @@ mod tests {
     fn book() -> Book {
         Book {
             locations: [(10, 100), (20, 200)].into(),
+            spots: [(100, 10), (200, 20)].into(),
             actors: [(1, "Item_FakeBow".into()), (2, "Item_FakeHook".into())].into(),
             death_link: false,
             world_version: String::new(),
         }
+    }
+
+    #[test]
+    fn a_location_maps_back_to_its_check() {
+        assert_eq!(book().spot(200), Some(20));
+        assert_eq!(book().spot(300), None);
     }
 
     #[test]

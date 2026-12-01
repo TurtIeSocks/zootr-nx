@@ -1,0 +1,236 @@
+//! Where one map holds several of the pause map's areas (Hyrule Field's
+//! holds Lon Lon Ranch and Lake Hylia), the game's own `LocationArea`
+//! volumes say which area a spot is in, by the area's menu name, and its
+//! `MapIconEntranceAnchor`s mark where one area opens into another.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use anyhow::Result;
+use ounce_formats::{Byml, Romfs};
+
+use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
+use crate::nav::shape::{Part, Solid, shape_of, solid};
+use crate::warp::{Placement, map_of, pose_of};
+
+/// The actors that mark an area: `LocationArea`, and kin with a shape of
+/// their own (the ranch's).
+const VOLUME: &str = "LocationArea";
+/// The pause map's icon for a way into an area.
+const ANCHOR: &str = "MapIconEntranceAnchor";
+/// `RigidBodyShapeType` for a round volume, read as an upright cylinder.
+const ROUND: i32 = 3;
+/// A round volume's corners.
+const SIDES: usize = 32;
+/// A box volume's half width at scale 1.
+const HALF: f32 = 0.5;
+/// A round volume's radius at scale 1: Lake Hylia's (scale 199) meets the
+/// field where the game's map icons for the way in stand, about 199 m out.
+const RADIUS: f32 = 1.0;
+
+/// One area's volume.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct Region {
+    name: String,
+    solids: Vec<Solid>,
+    /// Its footprint in square m, so a smaller one inside wins.
+    size: f32,
+}
+
+/// Where one area opens into another on the same map.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Crossing {
+    pub from: String,
+    pub to: String,
+    /// x, y (up), z in m.
+    pub at: [f32; 3],
+}
+
+/// One map's areas, the smallest first, and where they meet.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct Regions {
+    regions: Vec<Region>,
+    pub crossings: Vec<Crossing>,
+}
+
+impl Regions {
+    /// Each map holding more than one area, read in one pass.
+    pub fn all(romfs: &Romfs) -> Result<HashMap<String, Regions>> {
+        let mut by_map: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let files = banc_files(romfs)?;
+        for rel in files.iter() {
+            by_map.entry(map_of(rel)).or_default().push(rel.clone());
+        }
+        let mut out = HashMap::new();
+        for (map, rels) in by_map {
+            let regions = Self::of(romfs, &rels)?;
+            let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
+            if names.len() > 1 {
+                out.insert(map.to_owned(), regions);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The volumes and anchors placed in one map's banc files.
+    fn of(romfs: &Romfs, rels: &[String]) -> Result<Self> {
+        let mut regions = Vec::new();
+        // Each volume's area, by its placement hash.
+        let mut volumes: HashMap<u64, String> = HashMap::new();
+        // Each anchor's area, spot and the volumes it shows in.
+        let mut anchors: Vec<(String, [f32; 3], Vec<u64>)> = Vec::new();
+        for rel in rels {
+            let doc = load_banc(romfs, rel)?;
+            for a in actors(&doc.root)? {
+                let actor = str_field(a, GYAML).unwrap_or_default();
+                let dynamic = a.as_map()?.get(DYNAMIC);
+                let Some(name) = dynamic.and_then(|d| str_field(d, "Location")) else {
+                    continue;
+                };
+                let hash = hash_of(a);
+                if actor == ANCHOR {
+                    anchors.push((name.to_owned(), pose_of(a).at, shown_in(a)));
+                } else if actor.starts_with(VOLUME)
+                    && hash.is_none_or(|h| volumes.insert(h, name.to_owned()).is_none())
+                {
+                    regions.push(region(romfs, actor, a, name, dynamic)?);
+                }
+            }
+        }
+        regions.sort_by(|a, b| a.size.total_cmp(&b.size));
+        let mut crossings: Vec<Crossing> = Vec::new();
+        for (to, at, shown) in anchors {
+            for from in shown.iter().filter_map(|h| volumes.get(h)) {
+                if *from != to {
+                    crossings.push(Crossing {
+                        from: from.clone(),
+                        to: to.clone(),
+                        at,
+                    });
+                }
+            }
+        }
+        // A way in is a way back out: the field has no icon toward the
+        // ranch, only the ranch's toward the field.
+        let back: Vec<Crossing> = (crossings.iter())
+            .filter(|c| !crossings.iter().any(|d| d.from == c.to && d.to == c.from))
+            .map(|c| Crossing {
+                from: c.to.clone(),
+                to: c.from.clone(),
+                at: c.at,
+            })
+            .collect();
+        crossings.extend(back);
+        Ok(Self { regions, crossings })
+    }
+
+    /// Each volume's area and footprint in square m, the smallest first.
+    pub fn sizes(&self) -> impl Iterator<Item = (&str, f32)> {
+        self.regions.iter().map(|r| (r.name.as_str(), r.size))
+    }
+
+    /// The map's own area, its widest: the field's, for a way in that
+    /// names no spot to land on.
+    pub fn main(&self) -> Option<&str> {
+        self.regions.last().map(|r| r.name.as_str())
+    }
+
+    /// The area `(x, _, z)` lies in: the smallest volume holding it, as the
+    /// ranch's lies inside the field's.
+    pub fn at(&self, [x, _, z]: [f32; 3]) -> Option<&str> {
+        (self.regions.iter())
+            .find(|r| r.solids.iter().any(|s| s.holds([x, z])))
+            .map(|r| r.name.as_str())
+    }
+}
+
+/// The placement hashes an anchor's links point at: the volumes it shows
+/// in.
+fn shown_in(anchor: &Byml) -> Vec<u64> {
+    let links = (anchor.as_map().ok())
+        .and_then(|m| m.get("Links"))
+        .and_then(|l| l.as_array().ok());
+    (links.into_iter().flatten())
+        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
+        .collect()
+}
+
+/// A volume placement `a` of `actor` as the area `name`: its pack's own
+/// parts, else a box or a cylinder its scale sizes.
+fn region(
+    romfs: &Romfs,
+    actor: &str,
+    a: &Byml,
+    name: &str,
+    dynamic: Option<&Byml>,
+) -> Result<Region> {
+    let round = (dynamic.and_then(|d| d.as_map().ok()?.get("RigidBodyShapeType")))
+        .and_then(|t| t.as_int::<i32>().ok())
+        == Some(ROUND);
+    let placed = Placement {
+        name: actor.to_owned(),
+        hash: hash_of(a),
+        label: None,
+        pose: pose_of(a),
+        presence: None,
+    };
+    let solids: Vec<Solid> = match shape_of(romfs, actor)? {
+        Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| solid(p, &placed)).collect(),
+        _ if round => vec![cylinder(&placed)],
+        _ => vec![solid(&unit(), &placed)],
+    };
+    Ok(Region {
+        name: name.to_owned(),
+        size: solids.iter().map(|s| footprint(&s.ring)).sum(),
+        solids,
+    })
+}
+
+/// A box volume's shape at scale 1, about its middle.
+fn unit() -> Part {
+    Part {
+        kind: "Box".into(),
+        min: [-HALF; 3],
+        max: [HALF; 3],
+    }
+}
+
+/// A round volume as an upright cylinder of [`SIDES`] corners.
+fn cylinder(placed: &Placement) -> Solid {
+    let [x, y, z] = placed.pose.at;
+    let [sx, sy, _] = placed.pose.scale;
+    let r = sx * RADIUS;
+    let ring = (0..SIDES).map(|i| {
+        let a = i as f32 / SIDES as f32 * std::f32::consts::TAU;
+        [x + r * a.cos(), z + r * a.sin()]
+    });
+    Solid {
+        name: placed.name.clone(),
+        hash: placed.hash,
+        ring: ring.collect(),
+        low: y - sy * RADIUS,
+        high: y + sy * RADIUS,
+    }
+}
+
+/// A footprint's area, in square m.
+fn footprint(ring: &[[f32; 2]]) -> f32 {
+    let n = ring.len();
+    let twice: f32 = (0..n)
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum();
+    twice.abs() / 2.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_footprint_measures_its_area() {
+        let square = [[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 3.0]];
+        assert_eq!(footprint(&square), 6.0);
+    }
+}

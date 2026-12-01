@@ -4,22 +4,15 @@ name = "Fire Wall Corridor"
 
 [[link]]
 to = 13
-needs = "always"
-via = "drop"
-why = "drop 4.5 m"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 2 edges; Wall Crack 4510904998256755578: explosives or hammer"
 
 [[link]]
 to = 13
-needs = "always"
-via = "climb"
-why = "climb 5259290752783024406; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = 13
-needs = "always"
+needs = "explosives or hammer"
 via = "jump"
-why = "gap 0.7 to 4.3 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
+why = "gap 0.7 to 4.3 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); Wall Crack 4510904998256755578: explosives or hammer; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -32,5 +25,23 @@ why = "walk, 26 edges"
 to = 15
 needs = "always"
 via = "jump"
-why = "gap 2.5 to 3.0 m, falling up to 1.7 m: within a running jump off the edge (3.5 m for that fall); on terrain floor no live run has walked"
+why = "gap 1.0 to 3.0 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall); on terrain floor no live run has walked"
 guess = true
+
+[[check]]
+hash = 558580124832874594
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 1"
+needs = "always"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 2530082567273905838
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 2"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 14182867811396955150
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

@@ -1,4 +1,4 @@
-//! Object kinds: what each dungeon object needs and does, in
+//! Object kinds: what each placed object and enemy needs and does, in
 //! `logic/baseline/kinds.toml` from `zootr logic derive --kinds`, with
 //! `logic/confirmed/kinds.toml` laid over it (room reach spec).
 
@@ -42,6 +42,14 @@ pub struct Kind {
     pub expr: Expr,
 }
 
+impl Kind {
+    /// Whether it's a hit switch: a flag any attack sets, so where it
+    /// hangs says which attacks reach it.
+    pub fn hit(&self) -> bool {
+        self.sets == Sets::Flag && self.uses == crate::derive::HIT
+    }
+}
+
 /// What a kind does once used.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub enum Sets {
@@ -57,6 +65,10 @@ pub enum Sets {
     /// Carries Link: it moves, rises, sinks or floats.
     #[serde(rename = "platform")]
     Platform,
+    /// An enemy: beating it, with its room's others, sets the flag that
+    /// clearing the room sets.
+    #[serde(rename = "defeat")]
+    Defeat,
     #[serde(rename = "none")]
     None,
 }
@@ -68,6 +80,7 @@ impl Sets {
             Sets::Flag => "flag",
             Sets::TargetHookshot => "target:hookshot",
             Sets::Platform => "platform",
+            Sets::Defeat => "defeat",
             Sets::None => "none",
         }
     }

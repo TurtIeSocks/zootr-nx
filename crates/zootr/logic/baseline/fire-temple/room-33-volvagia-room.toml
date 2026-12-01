@@ -5,8 +5,21 @@ name = "Volvagia Room"
 [[link]]
 to = 2
 needs = "always"
-via = "walk"
-why = "walk, 17 edges"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 2
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[check]]
+hash = 9478330070473364248
+name = "Heart container"
+needs = "always"
+why = "its placement names no room, so its nearest floor's; in reach from its room"
+guess = true
 
 [[exit]]
 hash = 0x879d1173

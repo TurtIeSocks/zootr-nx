@@ -1,0 +1,314 @@
+# Pond fish, dealt with the `fishsanity` setting: each fish's own check,
+# given once Link lands it, kept or let go. The pond rents its rod, as for
+# the size prizes in `gifts.toml`, and shares their reach: a child swims
+# to the pond.
+
+[[check]]
+hash = 10598036637103536466
+name = "Pond bass 1 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 12218461814816056917
+name = "Pond bass 2 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 9680935340883329033
+name = "Pond bass 3 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3723289593533406627
+name = "Pond bass 4 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 5980897310822794933
+name = "Pond bass 5 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 11793526326282856097
+name = "Pond bass 6 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 13099525217858483460
+name = "Pond bass 7 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 15350144413570318692
+name = "Pond bass 8 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 17672971410500298489
+name = "Pond bass 9 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 7322810405405572825
+name = "Pond bass 10 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3236599216732925001
+name = "Pond bass 11 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 14610050819921403611
+name = "Pond bass 12 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 1411199418264280974
+name = "Pond bass 13 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 9472176188894355155
+name = "Pond bass 14 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3029921333965718206
+name = "Pond bass 15 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 2090705363487407105
+name = "Pond bass 16 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 171746584132136027
+name = "Pond bass 17 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 12471229430663829063
+name = "Pond bass 18 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+# The loach waits out of the water until a size prize is won, at either
+# age, then swims whenever the rod is rented. Each age's prize has this
+# rule's reach, so the rule stays the bass's.
+[[check]]
+hash = 12041320460575263016
+name = "Pond loach as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+# A child swims to the pond's island. An adult finds the lake drained and
+# the pond out of reach until Morpha fills it again (then he swims), or a
+# scarecrow or a bean leaf lifts him there.
+[[check]]
+hash = 7322812891640492164
+name = "Pond bass 1 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 4828873808826516569
+name = "Pond bass 2 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6258218002288995029
+name = "Pond bass 3 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 15640998978875021947
+name = "Pond bass 4 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 9940421576974296309
+name = "Pond bass 5 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 3834540611676829817
+name = "Pond bass 6 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6299671825422494898
+name = "Pond bass 7 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 555236794414539850
+name = "Pond bass 8 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 1717013273825676477
+name = "Pond bass 9 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 11176787457915583761
+name = "Pond bass 10 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14729183375041251990
+name = "Pond bass 11 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 2463833198194348899
+name = "Pond bass 12 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14784622666302151020
+name = "Pond bass 13 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6766654778942866179
+name = "Pond bass 14 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14019267051586583676
+name = "Pond bass 15 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14104869542520685225
+name = "Pond bass 16 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 16923428983238068819
+name = "Pond bass 17 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 4864092691823942823
+name = "Pond bass 18 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 3860756709800260690
+name = "Pond loach as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"

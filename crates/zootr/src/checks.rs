@@ -15,9 +15,7 @@ use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 mod sizes;
-#[cfg(test)]
-pub use sizes::size_of;
-pub use sizes::{Size, is_big, resize_chests, shrunk};
+pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
 pub const DROP_ACTOR: &Name = field::DROP_DROP_ACTOR;
@@ -285,8 +283,12 @@ pub fn dealt_of(
     mut out: Vec<ItemCheck>,
     new_game: &crate::settings::NewGame,
 ) -> Result<Vec<ItemCheck>> {
+    // The Boss Rush's rest room chests, the remix's only checks, wait on
+    // their setting.
+    let boss_rush = new_game.on.contains(crate::settings::BOSS_RUSH_CHESTS);
     out.retain(|c| {
-        (new_game.scrubs || crate::scrubs::of(c).is_none())
+        (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
+            && (new_game.scrubs || crate::scrubs::of(c).is_none())
             && crate::gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
     });
     if new_game.shop_slots > 0 {
@@ -301,6 +303,7 @@ pub fn dealt_of(
         out.push(crate::goron_pot::check());
     }
     out.extend(crate::cows::dealt(romfs, new_game.cows)?);
+    out.extend(crate::fish::dealt(romfs, new_game.fishsanity)?);
     Ok(out)
 }
 
@@ -581,6 +584,30 @@ mod tests {
             .iter()
             .filter_map(|a| str_field(a, GYAML))
             .collect()
+    }
+
+    #[test]
+    fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = all(&romfs).unwrap();
+        // Each remix check dealt, and how many are the rest room's chests.
+        let remix = |game: &crate::settings::NewGame| {
+            let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
+            let remix: Vec<_> = (dealt.into_iter())
+                .filter(|c| c.file.starts_with(crate::pickups::REMIX))
+                .collect();
+            let room = crate::known::map::BOSS_RUSH_INTERVAL_ROOM.get();
+            let chests = (remix.iter())
+                .filter(|c| c.file.contains(room) && c.holder == actor::OBJ_T_BOX_A_01)
+                .count();
+            (remix.len(), chests)
+        };
+        let mut game = crate::settings::NewGame::default();
+        assert_eq!(remix(&game), (0, 0));
+        game.on.insert(crate::settings::BOSS_RUSH_CHESTS.into());
+        assert_eq!(remix(&game).1, 10);
     }
 
     #[test]

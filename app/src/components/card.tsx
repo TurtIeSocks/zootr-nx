@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Help } from "@/components/help";
+import { noteClass } from "@/components/styles";
 import type { HelpTopic } from "@/help/topics";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,11 @@ export interface CardHeaderProps
   help?: HelpTopic;
 }
 
+/** A short line in a card, under its header: what's missing, or why. */
+export function CardNote({ children }: { children: ReactNode }) {
+  return <p className="px-4 pb-4 text-[13px] text-ink-muted">{children}</p>;
+}
+
 /** A card's title, description, and trailing meta and action. A folder's
  * sections use it too. */
 export function CardHeader({
@@ -56,9 +62,7 @@ export function CardHeader({
           {help && <Help topic={help} />}
         </div>
         {description && (
-          <p className="mt-0.5 text-[13px] text-ink-muted leading-[18px]">
-            {description}
-          </p>
+          <p className={cn(noteClass, "mt-0.5")}>{description}</p>
         )}
       </div>
       {(meta || action) && (

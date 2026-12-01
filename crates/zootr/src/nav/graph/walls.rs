@@ -31,7 +31,7 @@ impl<'a> Graph<'a> {
     /// Link's waist or head: Link stops at an invisible wall the mesh runs
     /// through.
     pub fn with_walls(mut self, walls: &'a Walls) -> Self {
-        (self.walls, self.solid) = (&walls.air, &walls.solid);
+        (self.walls, self.solid, self.unread) = (&walls.air, &walls.solid, &walls.unread);
         for f in 0..self.arcs.len() {
             let mut arcs = std::mem::take(&mut self.arcs[f]);
             arcs.retain(|arc| {

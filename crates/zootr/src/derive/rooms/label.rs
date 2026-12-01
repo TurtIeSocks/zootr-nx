@@ -2,7 +2,7 @@
 //! numbers, by walking distance, stopping at obstacles.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use super::Segment;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
@@ -49,6 +49,9 @@ pub(super) struct Labels {
     /// The faces joined with nothing in the way share a part: a chest
     /// behind a web is in another part of its room.
     pub part: Vec<usize>,
+    /// A room's floor Link walks both ways with nothing in the way,
+    /// numbered by a face: what a confirmed `[[part]]` cuts from its room.
+    pub walk: Vec<usize>,
 }
 
 /// Each face's room. A room spreads across anything but a door or a path
@@ -68,13 +71,19 @@ pub(super) fn label(
         (vec![vec![]; n], vec![vec![]; n]);
     // One way, against the arc: who gets to each face with nothing in the way.
     let mut back: Vec<Vec<usize>> = vec![vec![]; n];
-    let mut join = |a: usize, b: usize, open: bool| {
+    // Both ways, a walk or a step with nothing in the way.
+    let mut walk: Vec<Vec<usize>> = vec![vec![]; n];
+    let mut join = |a: usize, b: usize, open: bool, walked: bool| {
         all[a].push(b);
         all[b].push(a);
         if open {
             near[a].push(b);
             near[b].push(a);
             back[b].push(a);
+        }
+        if open && walked {
+            walk[a].push(b);
+            walk[b].push(a);
         }
     };
     for (from, arcs) in graph.arcs.iter().enumerate() {
@@ -97,12 +106,20 @@ pub(super) fn label(
                         ..
                     }
                 );
-                join(from, arc.to, !crawl && !blocked(a, b));
+                let walked = matches!(
+                    arc.cross,
+                    Cross::Edge(_)
+                        | Cross::Link {
+                            via: Via::Walk | Via::Step,
+                            ..
+                        }
+                );
+                join(from, arc.to, !crawl && !blocked(a, b), walked);
             }
         }
     }
     for hop in graph.gaps(GAP) {
-        join(hop.from, hop.to, !blocked(hop.leave, hop.land));
+        join(hop.from, hop.to, !blocked(hop.leave, hop.land), true);
     }
     let mut best: Vec<Option<(f32, u32)>> = vec![None; n];
     let mut heap = BinaryHeap::new();
@@ -144,10 +161,31 @@ pub(super) fn label(
             *r = None;
         }
     }
-    Labels {
-        room,
-        part: parts(&near),
+    let part = parts(&near);
+    // A pool no placement reaches, that Link plunges into from one room
+    // only, with nothing in the way (the Ice Cavern's back door lies in one
+    // 11 m down), is that room's. One plunged into from two rooms stays in
+    // none: which it belongs to is a confirmed entry's call.
+    let mut pools: HashMap<usize, BTreeSet<u32>> = HashMap::new();
+    for hop in graph.plunges() {
+        if let (Some(r), None) = (room[hop.from], room[hop.to])
+            && !blocked(hop.leave, hop.land)
+        {
+            pools.entry(part[hop.to]).or_default().insert(r);
+        }
     }
+    for (f, r) in room.iter_mut().enumerate() {
+        if r.is_none()
+            && let Some([only]) = pools
+                .get(&part[f])
+                .map(|rs| rs.iter().copied().collect::<Vec<_>>())
+                .as_deref()
+        {
+            *r = Some(*only);
+        }
+    }
+    let walk = parts_where(&walk, |a, b| room[a] == room[b]);
+    Labels { room, part, walk }
 }
 
 /// Which faces lead Link back to their room's navmesh (the faces before
@@ -209,6 +247,12 @@ fn doorway_seeds(seeds: &[([f32; 3], u32)]) -> Vec<([f32; 3], u32)> {
 
 /// Each face's part: the faces `near` joins, numbered by their first face.
 fn parts(near: &[Vec<usize>]) -> Vec<usize> {
+    parts_where(near, |_, _| true)
+}
+
+/// Each face's part: the faces `near` joins where `same` holds of both
+/// ends, numbered by their first face.
+fn parts_where(near: &[Vec<usize>], same: impl Fn(usize, usize) -> bool) -> Vec<usize> {
     let mut part = vec![usize::MAX; near.len()];
     for start in 0..near.len() {
         if part[start] != usize::MAX {
@@ -218,7 +262,7 @@ fn parts(near: &[Vec<usize>]) -> Vec<usize> {
         let mut stack = vec![start];
         while let Some(f) = stack.pop() {
             for &to in &near[f] {
-                if part[to] == usize::MAX {
+                if part[to] == usize::MAX && same(f, to) {
                     part[to] = start;
                     stack.push(to);
                 }

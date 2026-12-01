@@ -10,8 +10,8 @@ use super::{BOSS_COPIES, Parts};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
 use crate::{
-    adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_pot,
-    jabu_mood, key_tints, picked, pickups, scrubs, shops, twins, water_temple,
+    adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
+    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, twins, water_temple,
 };
 
 /// The map pass's inputs, worked out once, and what it gathers map by map.
@@ -135,6 +135,12 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before every edit below, so Jabu's copies in the adult fountain
         // take the same fields and door rewrite as the child's.
         let jabu = adult_jabu::copy(romfs, &rel, root, new_game.adult_jabu)?;
+        // Before every check edit below: each silver rupee's check is a
+        // copy at its spot, which the fields give what's dealt there.
+        let silvered = crate::silver::place(root, new_game.silver_rupees)?;
+        // Before the door rewrite, which points the copied exit where the
+        // front exit leads.
+        let escape = crate::silver::escape::place(&rel, root)?;
         // First, so a check placed in its twin's map takes its drop below.
         let twinned = twins::place(&rel, root, &parts.twins)? > 0;
         // Before the fields, so each twin keeps its holder's vanilla drop.
@@ -145,6 +151,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // After the twins, so each step is a copy of a holder standing until
         // picked, and before the fields, which give each step its stand-in.
         let stepped = parts.steps.place(root)?;
+        let fished = parts.fish.place_in(root)?;
         let grouped = pickups::groups::copy(root, &self.ran)?
             | self
                 .wiring
@@ -164,6 +171,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
         let mouth = water_temple::open(root)?;
+        // Before the door rewrite, which moves this door's block when it's shuffled.
+        let plain = goron_door::place(root)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
         changed.extend(checks::clear_tables(root, &self.tabled)?);
         let (all, posed) = (self.all, &mut self.posed);
@@ -175,6 +184,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
         let resize = |size, drop: &str| chest_size::resized(new_game, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
+        let twinned_events = parts.reads.twins.name(root)? > 0;
         let tinted = key_tints::swap(&rel, root, BOSS_COPIES)? > 0;
         // After resizing: a resized chest runs its new size's flow.
         let levels = &parts.reads.levels;
@@ -184,7 +194,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let bridged = carpenters::valley::banc(&rel, root)?;
         self.valley += bridged;
         let doors = match &parts.reads.doors {
-            Some((b, _)) => entrances::rewrite(&rel, root, &new_game.doors, b)? > 0,
+            Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
         };
         if jabu
@@ -192,14 +202,19 @@ impl<'p, 'a> Banc<'p, 'a> {
             || paired
             || seated
             || stepped
+            || fished
             || grouped
             || shelved
             || resized
+            || twinned_events
             || tinted
             || levelled
             || looked
             || doors
             || mouth
+            || plain
+            || silvered
+            || escape
             || bridged > 0
             || !changed.is_empty()
         {
@@ -239,6 +254,7 @@ impl<'p, 'a> Banc<'p, 'a> {
                 || scrubs::SCRUBS.iter().any(|s| s.hash() == *h)
                 || parts.reads.pieces.iter().any(|p| p.hash == *h)
                 || parts.reads.cows.iter().any(|c| c.hash() == *h)
+                || parts.reads.fish.iter().any(|f| f.hash == *h)
                 || *h == goron_pot::HASH
         };
         let found = &self.found;

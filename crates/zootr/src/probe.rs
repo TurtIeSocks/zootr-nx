@@ -6,15 +6,17 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use ounce_formats::{ActorPack, Romfs, files_with_suffix, murmur3, pack_file};
+use ounce_formats::{Romfs, files_with_suffix, murmur3};
 
-use crate::items::{scalar, show};
+use crate::items::show;
 
 mod actors;
 mod arsenal;
+mod beans;
 mod climbs;
 mod collision;
 mod colors;
+mod door_events;
 mod exefs;
 mod filter;
 mod formats;
@@ -22,13 +24,16 @@ mod gamedata;
 mod heights;
 mod hurts;
 mod logic;
+mod looks;
 mod map;
 mod names;
 mod navmesh;
 mod plan;
 mod poses;
+mod rails;
 mod rooms;
 mod shapes;
+mod silver;
 mod text;
 mod uvs;
 mod water;
@@ -36,9 +41,10 @@ mod water;
 use actors::print_actors;
 pub use filter::Filter;
 use formats::{
-    ainb, ainbs, byml, files, grep, pool, print_types, restbl, strings, unpack, unpacked,
+    ainb, ainbs, byml, files, grep, icons, names, pack, pool, print_types, restbl, rsdb, tags,
+    unpack, unpacked,
 };
-use logic::{checks, doors, exits, gates, groups, pouch, settings, shops, tools};
+use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
 
 #[derive(Subcommand)]
@@ -79,6 +85,9 @@ pub enum Probe {
         /// Read the pack a seed wrote into this mod folder instead.
         #[arg(long)]
         mod_dir: Option<PathBuf>,
+        /// Save each matching file's raw bytes into this folder instead.
+        #[arg(long, requires = "file")]
+        out: Option<PathBuf>,
     },
     /// What each kind of hit does to an enemy: its Life, each damage type's
     /// multiplier (0 is immune), and its exceptions, named.
@@ -142,12 +151,25 @@ pub enum Probe {
     /// Each skeletal animation in the animation archives whose path
     /// contains this, and the scale, rotation (radians) and translation it
     /// gives each bone at its first frame.
-    Poses { path: String },
+    Poses {
+        path: String,
+        /// Every frame's rotation and translation instead, for the bones
+        /// whose name contains this, in the animations named by `--anim`.
+        #[arg(long)]
+        frames: Option<String>,
+        /// Only the animations whose name contains this.
+        #[arg(long)]
+        anim: Option<String>,
+    },
     /// The hull of every model a holder can show and the root's frames in
     /// every pose it can play: the source of `heights/table.rs`. Rows it
     /// fills from a box or the origin, and models posed by the root alone,
     /// go to stderr.
     Heights,
+    /// Every file a fish's look reads (fishsanity): each pool item's
+    /// model, the archives its variations play from and the maps it
+    /// samples. The source of `fish/files.rs`.
+    Looks,
     /// Each shop slot as a seed stocks it, from the heights table: where
     /// its goods reach down to and the gap up to the shelf above. `--try`
     /// adds what an item would do there: the pose it plays, its rise and
@@ -265,6 +287,24 @@ pub enum Probe {
     /// Arrival points a teleport can go to, as `MAP/SPOT`, whose text
     /// contains this, any case.
     Places { filter: Option<String> },
+    /// Doors between maps and each event their params boot beyond the
+    /// generic leave (`leave`, then the first-visit `init` and `add`): its
+    /// guard flag, how the arrival skip handles it, then what it does by
+    /// itself (quest steps it moves, events it hands off to, states it
+    /// writes), most wiring first. Keeps lines holding this, any case.
+    DoorEvents {
+        filter: Option<String>,
+        /// Also the doors' generic leaves.
+        #[arg(long)]
+        all: bool,
+    },
+    /// A map's rails (or one, by hash): the points a moving floor or a
+    /// walker follows, in order.
+    Rails { map: String, hash: Option<u64> },
+    /// Each soft soil, one row: area, soil hash, its plant's gate, the
+    /// ride's length and stops, the checks near its path, and each stop's
+    /// floor and the checks near it.
+    Beans,
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -302,6 +342,10 @@ pub enum Probe {
         /// `ActorLogicEventRequestActor`.
         #[arg(long)]
         node: Option<String>,
+        /// With `--node`, only these inputs (comma-separated), like a
+        /// shutter's `Open`.
+        #[arg(long, requires = "node", value_delimiter = ',')]
+        inputs: Vec<String>,
         /// Instead, every placement a logic node makes appear: hash, area,
         /// actor, the graph and node, how many times the graph is placed,
         /// and whether its group is quiet (reads state and asks for actors,
@@ -353,12 +397,42 @@ pub enum Probe {
         #[arg(long)]
         never: bool,
     },
-    /// How many rolled dungeon door layouts logic can beat, and how often a
-    /// seed's tries would all fail. Doors shuffle `on` unless a
-    /// `--setting` says otherwise.
-    Doors {
+    /// How many rolled entrance layouts logic can beat, how often a seed's
+    /// tries would all fail, and the median time a roll takes. Dungeon
+    /// doors shuffle `on` unless a `--setting` shuffles entrances.
+    /// `--ids` lists every exit id a pin takes instead.
+    #[command(alias = "doors")]
+    Entrances {
         #[arg(long, default_value_t = 200, value_parser = clap::value_parser!(u32).range(1..))]
         rolls: u32,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+        /// For the first layout logic can't beat: each item logic asks
+        /// for that sits at a check it never reaches, holding every item.
+        #[arg(long)]
+        why: bool,
+        /// List each exit's id, kind, which ages arrive where it leads
+        /// (both, child, adult or none), where it leads and its arrival
+        /// events (next, then first time), then stop.
+        #[arg(long)]
+        ids: bool,
+        /// Place each layout's exits one at a time, as a seed does once
+        /// its blind rolls run out, instead of rolling it blind.
+        #[arg(long)]
+        placed: bool,
+    },
+    /// Each check's sphere at each era: the round a playthrough from a new
+    /// game reaches it in, or `-`. Seed 0 leaves every item at its vanilla
+    /// check. Each later seed holds a growing random share of the pool from
+    /// the start and shuffles the rest with no logic, so a logic change's
+    /// before and after compare line by line.
+    Spheres {
+        #[arg(long, default_value_t = 8)]
+        seeds: u64,
+        /// Start from a favorite's settings, as `shuffle` does.
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
@@ -371,6 +445,18 @@ pub enum Probe {
         /// Start from a favorite's settings, as `shuffle` does
         /// (`randomizer` for a dungeon PR's table), then lay each
         /// `--setting` over it.
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+    },
+    /// What the app's Plando page offers with a favorite's settings and
+    /// each `--setting`: its items (`item`, section, actor, name, art), the items
+    /// outside its pool (`outside`, section, actor, name, why, art), then its checks
+    /// (`check`, hash, area, place, vanilla item, the setting that deals
+    /// it when these don't).
+    Plando {
         #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
         favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
@@ -410,12 +496,9 @@ pub enum Probe {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
-    /// A map's floor plan as JSON, for the ledger to draw: its navmesh's
-    /// faces by room, every placement, and each locked door's two rooms.
-    Map {
-        /// A map, by its Banc param name.
-        map: String,
-    },
+    /// The map tab's probes: floor plans, picture fits, areas, Follow.
+    #[command(flatten)]
+    Map(map::Probe),
     /// A draft names file for one area (`logic/names/`): each check the
     /// world has a location for, by room and position, its current name on
     /// the line, and its rule's name and comment, room and vanilla item as
@@ -424,6 +507,9 @@ pub enum Probe {
         /// The area, by its Archipelago name, like "Water Temple".
         area: String,
     },
+    /// The silver rupee puzzles' spots as names-file lines: each spot's
+    /// check hash and name, numbered west to east, then south to north.
+    Silver,
     /// A map's rooms: its navmesh's faces joined without a locked door,
     /// with the chests and locks in each.
     Rooms {
@@ -568,7 +654,14 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             actor,
             file,
             mod_dir,
-        } => pack(romfs, &actor, file.as_deref(), mod_dir.as_deref()),
+            out,
+        } => pack(
+            romfs,
+            &actor,
+            file.as_deref(),
+            mod_dir.as_deref(),
+            out.as_deref(),
+        ),
         Probe::Hash { text } => {
             text.iter().for_each(|t| {
                 let (data, ours) = (murmur3(t.as_bytes()), crate::known::hash(t));
@@ -604,9 +697,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             );
             Ok(())
         }
-        Probe::Map { map } => map::map(romfs, game, &map),
+        Probe::Map(p) => map::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
+        Probe::Silver => silver::names(romfs),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
         Probe::Water {
             map,
@@ -653,9 +747,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Unpack { pattern, out } => unpack(romfs, game, &pattern, &out),
         Probe::Grep { needle, path } => grep(romfs, game, &needle, &path),
         Probe::Strings { path } => names(romfs, game, &path),
-        Probe::Poses { path } => poses::poses(romfs, game, &path),
+        Probe::Poses { path, frames, anim } => {
+            poses::poses(romfs, game, &path, frames.as_deref(), anim.as_deref())
+        }
         Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs, game),
+        Probe::Looks => looks::looks(romfs, game),
         Probe::Shelves { try_items, shop } => {
             heights::shelves(romfs, game, &try_items, shop.as_deref())
         }
@@ -687,6 +784,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             }
             Ok(())
         }
+        Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
+        Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
+        Probe::Beans => beans::beans(romfs, game),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
@@ -751,20 +851,35 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Gates {
             trace,
             node,
+            inputs,
             creators,
             checks,
-        } => gates(romfs, trace, node, creators, checks),
+        } => gates(romfs, trace, node, &inputs, creators, checks),
         Probe::Checks {
             area,
             settings,
             never,
         } => checks(romfs, area.as_deref(), &settings, never),
-        Probe::Doors { rolls, settings } => doors(romfs, rolls, &settings),
+        Probe::Entrances {
+            rolls,
+            settings,
+            why,
+            ids,
+            placed,
+        } => entrances(romfs, rolls, &settings, why, ids, placed),
+        Probe::Spheres {
+            seeds,
+            favorite,
+            settings,
+        } => spheres(romfs, seeds, favorite.unwrap_or_default(), &settings),
         Probe::Seeds {
             seeds,
             favorite,
             settings,
         } => logic::seeds(romfs, seeds, favorite.unwrap_or_default(), &settings),
+        Probe::Plando { favorite, settings } => {
+            logic::plando(romfs, favorite.unwrap_or_default(), &settings)
+        }
         Probe::Byml { pattern, file } => byml(romfs, game, &pattern, file),
         Probe::Ainb { path, out } => ainb(romfs, &path, out.as_deref()),
         Probe::Ainbs => ainbs(romfs),
@@ -792,103 +907,6 @@ fn tally<'a, T>(
         }
     }
     Ok(())
-}
-
-fn pack(romfs: &Romfs, actor: &str, file: Option<&str>, mod_dir: Option<&Path>) -> Result<()> {
-    let pack = match mod_dir {
-        None => ActorPack::load(romfs, actor)?,
-        Some(dir) => {
-            let rel = pack_file(actor);
-            let at = dir.join("romfs").join(&rel);
-            let raw = std::fs::read(&at).with_context(|| format!("reading {}", at.display()))?;
-            ActorPack::from_bytes(actor, romfs.dicts().decompress(&rel, &raw)?)?
-        }
-    };
-    for name in pack.files() {
-        match file {
-            None => println!("{name}"),
-            Some(want) if name.contains(want) && name.ends_with(".ainb") => {
-                println!("{name}");
-                for s in strings(pack.raw(&name).unwrap_or_default()) {
-                    println!("  {s}");
-                }
-            }
-            Some(want) if name.contains(want) => {
-                println!("{name}");
-                let map = pack.resolve(&name)?.unwrap_or_default();
-                let mut keys: Vec<_> = map.iter().collect();
-                keys.sort_by_key(|(k, _)| k.as_str());
-                for (k, v) in keys {
-                    println!("  {k}: {}", show(v));
-                }
-            }
-            Some(_) => {}
-        }
-    }
-    Ok(())
-}
-
-fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
-    unpacked(romfs, game, path, |path, data, _| {
-        println!("{path}");
-        for name in strings(data) {
-            println!("  {name}");
-        }
-        Ok(())
-    })
-}
-
-fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
-    unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
-        let doc = ounce_formats::BymlDoc::parse(data)?;
-        for row in doc.root.as_array()? {
-            let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
-            if name.contains(pattern) {
-                println!("{name} {}", show(row));
-            }
-        }
-        Ok(())
-    })
-}
-
-fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
-    unpacked(romfs, game, "RSDB/Tag.", |_, data, _| {
-        let table = crate::rsdb::Tags::parse(data)?;
-        for actor in actors {
-            match table.of(actor) {
-                Some(on) => println!("{actor}: {}", on.join(" ")),
-                None => println!("{actor}: not listed"),
-            }
-        }
-        Ok(())
-    })
-}
-
-fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Result<()> {
-    std::fs::create_dir_all(out)?;
-    unpacked(romfs, game, pattern, |path, data, member| {
-        if member && !path.ends_with(".bntx") {
-            return Ok(());
-        }
-        match ounce_formats::textures(data) {
-            Ok(all) => {
-                let redrawn = match ounce_formats::format(data) {
-                    Ok(f) if ounce_formats::redraws(f) => format!("format {f:#06x}, redrawable"),
-                    Ok(f) => format!("format {f:#06x}, not redrawable"),
-                    Err(e) => format!("format unread: {e:#}"),
-                };
-                for t in all {
-                    std::fs::write(
-                        out.join(format!("{}.png", t.name)),
-                        crate::sprites::png(&t)?,
-                    )?;
-                    println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
-                }
-            }
-            Err(e) => println!("FAIL {path}: {e:#}"),
-        }
-        Ok(())
-    })
 }
 
 /// Every actor pack's name by its murmur3, which is how the pouch keys
@@ -942,7 +960,7 @@ mod tests {
         assert!(parse(&["doors", "--rolls", "0"]).is_err());
         assert!(matches!(
             parse(&["doors", "--rolls", "1"]),
-            Ok(Probe::Doors { rolls: 1, .. })
+            Ok(Probe::Entrances { rolls: 1, .. })
         ));
     }
 

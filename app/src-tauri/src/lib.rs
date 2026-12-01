@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, anyhow, bail};
-use generating::Generating;
+use baked::Icons;
+use generating::{Generating, Place};
 use live_tab::Live;
 use ounce_formats::Romfs;
 use serde::Serialize;
@@ -29,15 +30,20 @@ use zootr::share;
 mod app_log;
 mod archipelago;
 mod audio;
+mod baked;
 mod checks;
 mod colors;
 mod dev_panel;
 mod generating;
 mod items;
 mod live_tab;
+mod map;
+mod rescue;
 mod save_editor;
 mod targets;
+mod timeline;
 mod ui;
+mod update;
 
 /// Where the bindings are written, from this crate's folder.
 const BINDINGS: &str = "../src/bindings.ts";
@@ -120,26 +126,6 @@ async fn status() -> Res<Status> {
     .await
 }
 
-/// What the sidebar says this build is.
-#[derive(Serialize, Type)]
-struct BuildInfo {
-    version: String,
-    /// The short commit it was built from, `*` when dirty. Empty without git.
-    commit: String,
-    /// A tagged build from the release workflow. Any other is a source build.
-    release: bool,
-}
-
-#[tauri::command]
-#[specta::specta]
-fn build_info(app: tauri::AppHandle) -> BuildInfo {
-    BuildInfo {
-        version: app.package_info().version.to_string(),
-        commit: env!("ZNX_COMMIT").into(),
-        release: option_env!("ZNX_RELEASE").is_some(),
-    }
-}
-
 #[tauri::command]
 #[specta::specta]
 fn schema() -> Vec<SettingDef> {
@@ -157,6 +143,14 @@ fn built_in_favorites() -> Vec<BuiltIn> {
 #[specta::specta]
 fn config() -> Res<Config> {
     Config::load().map_err(text)
+}
+
+/// What the mod at `path` holds, for the Mods list, or `None` if the
+/// folder is gone.
+#[tauri::command]
+#[specta::specta]
+async fn mod_files(path: PathBuf) -> Res<Option<zootr::overlay::Listing>> {
+    blocking(move || zootr::overlay::list(&path)).await
 }
 
 /// Refuse a changed test setup whose quest step names a quest or step the
@@ -285,6 +279,7 @@ async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
+        let overlays = extras.overlays.clone();
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
@@ -297,9 +292,12 @@ async fn generate(
                 extras,
             ),
         };
-        // A share code leaves colors and music out: the seed takes this
-        // draft's.
-        let extras = extras.styled(drafts, seed)?;
+        // A share code leaves colors, music and mods out: the seed takes
+        // this machine's.
+        let extras = generate::Extras {
+            overlays,
+            ..extras.styled(drafts, seed)?
+        };
         record(&app, steps, seed, settings, extras, install)
     })
     .await
@@ -352,9 +350,16 @@ fn record(
     extras: generate::Extras,
     install: bool,
 ) -> anyhow::Result<Summary> {
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, install);
-    let summary =
-        built.and_then(|r| History::record(settings, extras, Label::default(), r, install));
+    let place = if install {
+        Place::Install
+    } else {
+        Place::Nowhere
+    };
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
+    let summary = built.and_then(|r| {
+        let r = r.context("a new seed is always built")?;
+        History::record(settings, extras, Label::default(), r, install)
+    });
     // A stopped install that took the mod off changed it too.
     if install {
         app.state::<archipelago::Ap>().reset(app);
@@ -403,7 +408,14 @@ fn reinstall(
     if restyle {
         extras = extras.styled(Config::load()?.drafts(), seed)?;
     }
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, true);
+    // A restyle changes the extras, so only a plain reinstall can find the
+    // seed in place already.
+    let place = if restyle {
+        Place::Install
+    } else {
+        Place::Reinstall
+    };
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         let mut history = History::load()?;
@@ -454,6 +466,10 @@ async fn history() -> Res<View> {
 
 /// Change history and save it, giving what the change gave.
 fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
+    // Tick times write from the watcher's thread while commands write
+    // marks: one at a time, or one's save drops the other's change.
+    static EDITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut history = History::load().map_err(text)?;
     let done = f(&mut history).map_err(text)?;
     history.save().map_err(text)?;
@@ -537,7 +553,7 @@ const TRACKER: &str = "tracker";
 const DEV: &str = "dev";
 
 /// Opens the window `tauri.conf.json` names `label`, or brings it forward.
-fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
+pub(crate) fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
@@ -577,33 +593,6 @@ fn icon_dump(config: &Config) -> anyhow::Result<PathBuf> {
         bail!("Turn on game assets in Settings first");
     }
     config.game.clone().context("Set the game dump first")
-}
-
-/// The icons folder, kept with the dump it was built from.
-#[derive(Default)]
-struct Icons(Mutex<Option<(PathBuf, PathBuf)>>);
-
-impl Icons {
-    /// The dump's icon folder, built on first use. Callers wait while
-    /// another builds it. Refused while game assets are off.
-    fn folder(&self) -> anyhow::Result<PathBuf> {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let mut cached = self.0.lock().unwrap();
-        if cached.as_ref().is_none_or(|(had, _)| *had != game) {
-            let dir = zootr::sprites::folder(&romfs(&config)?, &game)?;
-            *cached = Some((game, dir));
-        }
-        Ok(cached.as_ref().expect("just built").1.clone())
-    }
-
-    fn read(&self, name: &str) -> anyhow::Result<Vec<u8>> {
-        let icon = name.strip_suffix(".png").unwrap_or_default();
-        if icon.is_empty() || !icon.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-            bail!("{name} isn't an icon");
-        }
-        Ok(std::fs::read(self.folder()?.join(name))?)
-    }
 }
 
 /// A file served to the UI as `mime`, or a 404 that the log says why of.
@@ -649,10 +638,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::new()
         .commands(collect_commands![
             status,
-            build_info,
+            update::build_info,
             schema,
             built_in_favorites,
             config,
+            mod_files,
             set_config,
             generate,
             share_settings,
@@ -700,10 +690,18 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,
+            checks::checks_read_stone,
+            checks::checks_details,
+            timeline::timeline,
             items::items_state,
             items::items_options,
             items_icons,
             items_pop_out,
+            map::map_state,
+            map::plando_pins,
+            map::map_here,
+            map::map_unseen,
+            map::map_pop_out,
             dev_pop_out,
             archipelago::ap_state,
             archipelago::ap_connect,
@@ -734,7 +732,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             app_log::AppLogEvent,
             checks::ChecksEvent,
             checks::DoorsEvent,
+            checks::RoomHintsEvent,
+            checks::StandingEvent,
+            checks::StoneReadEvent,
             items::ItemsEvent,
+            timeline::VisitEvent,
             archipelago::ApEvent,
             ui::UiShared
         ])
@@ -791,6 +793,14 @@ pub fn run() -> tauri::Result<()> {
                 responder.respond(served(png, "image/png", request.uri()));
             });
         })
+        .register_asynchronous_uri_scheme_protocol(map::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            std::thread::spawn(move || {
+                let png = (app.state::<map::Pictures>())
+                    .read(request.uri().path().trim_start_matches('/'));
+                responder.respond(served(png, "image/png", request.uri()));
+            });
+        })
         .register_asynchronous_uri_scheme_protocol(audio::SCHEME, |_, request, responder| {
             std::thread::spawn(move || {
                 let wav = audio::serve(request.uri().path());
@@ -805,40 +815,27 @@ pub fn run() -> tauri::Result<()> {
             app.manage(items::Items::default());
             app.manage(Generating::default());
             app.manage(save_editor::Layout::default());
+            app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
+            app.manage(map::Pictures::default());
+            app.manage(map::Maps::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
-            // Built now, so the Items tab rarely waits on a new dump.
+            // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 if let Err(e) = handle.state::<Icons>().folder() {
                     log::debug!("Icons not built at startup: {e:#}");
                 }
+                if let Err(e) = handle.state::<map::Maps>().warm(&handle) {
+                    log::debug!("Map not read at startup: {e:#}");
+                }
             });
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })
-        .run(context())
-}
-
-/// The app's context. A debug build takes the updater's feed and key from
-/// `ZOOTR_UPDATER_ENDPOINT` and `ZOOTR_UPDATER_PUBKEY` when set, to try an
-/// install against a local `latest.json`. A release build never reads them,
-/// so nothing outside the app can point a player at another feed.
-fn context() -> tauri::Context<tauri::Wry> {
-    #[allow(unused_mut)]
-    let mut context = tauri::generate_context!();
-    #[cfg(debug_assertions)]
-    if let Some(updater) = context.config_mut().plugins.0.get_mut("updater") {
-        if let Ok(url) = std::env::var("ZOOTR_UPDATER_ENDPOINT") {
-            updater["endpoints"] = serde_json::json!([url]);
-        }
-        if let Ok(key) = std::env::var("ZOOTR_UPDATER_PUBKEY") {
-            updater["pubkey"] = key.into();
-        }
-    }
-    context
+        .run(update::context())
 }
 
 #[cfg(test)]

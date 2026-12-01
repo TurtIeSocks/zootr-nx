@@ -3,7 +3,9 @@
 //! Keys take their dungeon's color, another game's item its class's.
 
 use anyhow::Result;
-use ounce_formats::{ModBuilder, Romfs, Texture, redraw, rename, top_level};
+use ounce_formats::{
+    ModBuilder, Romfs, Texture, materials, redraw, rename, rename_keeping, top_level,
+};
 
 use super::rings;
 use crate::colors::paint::{self, Color};
@@ -27,6 +29,10 @@ pub(crate) struct Look {
     /// own color. A metal reflects the room around it, which drowns a
     /// painted color (the Magic Meter's sigil stayed gold, live).
     pub(crate) matte: bool,
+    /// The copy's glow maps (`Emc`) painted as its albedo, where the
+    /// host's glow carries its color (the Silver Scale's sheen showed
+    /// silver over a bronze albedo, live).
+    pub(crate) glows: bool,
 }
 
 impl Look {
@@ -80,6 +86,22 @@ impl Host {
         })
     }
 
+    /// `model`, a copy of the host's, renamed `name`. A texture the host
+    /// names that the look doesn't copy keeps the host's name: renamed, no
+    /// file answers it, and the game never makes the copy (the Silver
+    /// Scale's metal and emissive mask, which the dump has no file for).
+    pub(crate) fn renamed(&self, model: &[u8], name: &str) -> Result<Vec<u8>> {
+        let host = self.look.host.get();
+        let copied = self.look.textures(host);
+        let kept: Vec<_> = (materials(model)?.into_iter())
+            .flat_map(|m| m.textures)
+            .filter(|t| t.contains(host))
+            .filter(|t| !copied.iter().any(|(_, p)| *p == format!("Tex/{t}.bntx.zs")))
+            .collect();
+        let kept: Vec<_> = kept.iter().map(String::as_str).collect();
+        rename_keeping(model, host, name, &kept)
+    }
+
     /// Model `n`, its albedo tinted `tint`. Returns its name.
     pub(crate) fn paint(&self, builder: &mut ModBuilder, n: usize, tint: Color) -> Result<String> {
         self.paint_with(builder, n, &|rgba| paint::tint(rgba, tint))
@@ -124,13 +146,22 @@ impl Host {
         let (look, host) = (self.look, self.look.host);
         builder.add(
             &model_path(name),
-            &rename(model, host, name)?,
+            &self.renamed(model, name)?,
             &model_path(host),
         )?;
         let copies = look.textures(name).into_iter().map(|(_, path)| path);
         for ((kind, like, data, top), path) in self.textures.iter().zip(copies) {
             let matte = look.matte && *kind == METAL;
-            let data = texture(&rename(data, host, name)?, top, kind, albedo, ring, matte)?;
+            let painted = *kind == ALBEDO || (look.glows && kind.ends_with(GLOW));
+            let data = texture(
+                &rename(data, host, name)?,
+                top,
+                kind,
+                painted,
+                albedo,
+                ring,
+                matte,
+            )?;
             builder.add(&path, &data, like)?;
         }
         Ok(())
@@ -140,28 +171,35 @@ impl Host {
 /// Paints an albedo's first level, its texels RGBA.
 pub(crate) type Albedo<'a> = &'a dyn Fn(&mut [u8]);
 
+/// The albedo's kind.
+const ALBEDO: &str = "Alb";
+
+/// A glow map's kind, after any prefix (`2_Emc`).
+const GLOW: &str = "Emc";
+
 /// The metal map's kind. Its red channel is how metal each texel is.
 const METAL: &str = "Mtl";
 
-/// A texture of `kind`, `top` its first level decoded: an albedo's first
-/// level painted by `albedo`, the other maps kept, so the metal maps keep
-/// the shine. With `ring`, any kind with the ring's iron and gold corner.
+/// A texture of `kind`, `top` its first level decoded: with `painted` (an
+/// albedo), its first level painted by `albedo`, the other maps kept, so
+/// the metal maps keep the shine. With `ring`, any kind with the ring's iron and gold corner.
 /// `matte`, a metal map with no metal left.
 fn texture(
     data: &[u8],
     top: &Texture,
     kind: &str,
+    painted: bool,
     albedo_paint: Albedo,
     ring: bool,
     matte: bool,
 ) -> Result<Vec<u8>> {
-    // Every texel redrawn: the albedo, or a metal map made matte.
-    let whole = kind == "Alb" || matte;
+    // Every texel redrawn: a painted map, or a metal map made matte.
+    let whole = painted || matte;
     if !whole && !ring {
         return Ok(data.to_vec());
     }
     let mut t = top.clone();
-    if kind == "Alb" {
+    if painted {
         albedo_paint(&mut t.rgba);
     }
     if matte {

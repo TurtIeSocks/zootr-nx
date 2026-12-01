@@ -63,11 +63,12 @@ pub(crate) const CLASS_LOOK: Look = Look {
     others: &["{}_Body_Gn0"],
     copy: "Obj_RandoAp_",
     matte: false,
+    glows: false,
 };
 /// The spirit's glow colors, by their names' hashes: the flame's own, and
 /// the lighter one round it. The flame's is purple until a Poe's color
 /// animation sets it; a copy's is its class's.
-const GLOW: u64 = 0x68e1_31e7_2bcd_91ad;
+const GLOW: u64 = ounce_formats::BASE_COLOR;
 const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 
 /// The files [`CLASS_LOOK`] is made from, spelled out like
@@ -437,7 +438,7 @@ mod tests {
         let mut copy = hookshot_for("Player2");
         copy.model = Some(class_model("useful"));
         let foreign = [copy];
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-class-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign-class");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         write(
@@ -496,7 +497,7 @@ mod tests {
     fn a_copy_shows_its_item_gives_nothing_and_answers_to_itself() {
         let Some(romfs) = dev_dump() else { return };
         let foreign = [hookshot_for("Player2")];
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         write(
@@ -546,7 +547,7 @@ mod tests {
                 ..hookshot_for("Player2")
             })
             .collect();
-        let dir = std::env::temp_dir().join(format!("zootr-foreign-made-{}", std::process::id()));
+        let dir = scratch::dir("zootr-foreign-made");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         crate::magic::meter::write(&romfs, &mut builder, &mut tables).unwrap();

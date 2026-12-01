@@ -9,11 +9,15 @@ use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
 use zootr::config::Config;
 use zootr::gamedata::GameData;
+use zootr::known::flag;
 use zootr::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
+use zootr::savefile::Change;
 
-use crate::checks::Checks;
+use crate::checks::{Checks, now};
 use crate::items::Items;
-use crate::{Res, cached, romfs, text};
+use crate::rescue::Rescues;
+use crate::timeline::VisitEvent;
+use crate::{Res, cached, edit_history, romfs, text};
 
 /// Every Live tab event, to whichever page is listening.
 #[derive(Clone, Serialize, Type)]
@@ -32,19 +36,28 @@ pub(crate) struct Live {
 
 impl Live {
     pub(crate) fn new(app: AppHandle) -> Self {
+        let attached = app.clone();
         Self {
             gd: Mutex::default(),
-            hub: Hub::new(move |n| {
-                match &n.event {
-                    Event::Row { change, .. } => {
-                        app.state::<Checks>().change(&app, change);
-                        app.state::<Items>().change(&app, change);
+            hub: Hub::new(
+                move |n| {
+                    match &n.event {
+                        Event::Row { change, .. } => {
+                            app.state::<Checks>().change(&app, change);
+                            app.state::<Items>().change(&app, change);
+                            visited(&app, change);
+                            app.state::<Rescues>().change(&app, change);
+                        }
+                        Event::Status { status } => log_status(status),
+                        _ => {}
                     }
-                    Event::Status { status } => log_status(status),
-                    _ => {}
-                }
-                let _ = LiveEvent(n.clone()).emit(&app);
-            }),
+                    let _ = LiveEvent(n.clone()).emit(&app);
+                },
+                move |base| {
+                    attached.state::<Checks>().attached(&attached, base);
+                    attached.state::<Items>().attached(&attached, base);
+                },
+            ),
             watch: Mutex::default(),
         }
     }
@@ -78,6 +91,39 @@ impl Live {
         let logs = recorder::logs()?;
         *self.watch.lock().unwrap() = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
+    }
+}
+
+/// The map name's hash, the value that says where Link is.
+static MAP: std::sync::LazyLock<u32> =
+    std::sync::LazyLock::new(|| ounce_formats::murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes()));
+
+/// The map `change` took the map name, whose hash is `map`, to, when it's
+/// one: not the empty name a load passes through.
+fn arrived(change: &Change, map: u32) -> Option<&str> {
+    if change.hash != map {
+        return None;
+    }
+    let (_, now) = change.change.rsplit_once(" -> ")?;
+    let map = now.strip_prefix('"')?.strip_suffix('"')?;
+    (!map.is_empty()).then_some(map)
+}
+
+/// Keeps a visit to the map `change` arrived in, in the installed seed,
+/// and tells the Timeline page when it's a new one.
+fn visited(app: &AppHandle, change: &Change) {
+    let Some(map) = arrived(change, *MAP) else {
+        return;
+    };
+    let at = now();
+    let kept = edit_history(|h| match h.installed().id {
+        Some(id) => h.visit(id, map, at),
+        None => Ok(false),
+    });
+    match kept {
+        Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
+        Ok(false) => {}
+        Err(e) => eprintln!("zootr-app: no visit to {map}: {e}"),
     }
 }
 
@@ -127,4 +173,41 @@ pub(crate) fn live_mark(live: State<Live>, what: String) -> Res<()> {
 #[specta::specta]
 pub(crate) fn live_mute(live: State<Live>, hash: u32) -> Res<()> {
     live.hub.ask(Ask::Mute(hash)).map_err(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(hash: u32, change: &str) -> Change {
+        Change {
+            hash,
+            name: String::new(),
+            label: None,
+            kind: "String".into(),
+            change: change.into(),
+        }
+    }
+
+    #[test]
+    fn only_the_map_name_arriving_somewhere_is_a_visit() {
+        let map = 0x1234;
+        assert_eq!(
+            arrived(&change(map, r#""" -> "FakeHill_Child""#), map),
+            Some("FakeHill_Child")
+        );
+        assert_eq!(
+            arrived(&change(map, r#""FakeHill_Child" -> "FakeDale_Adult""#), map),
+            Some("FakeDale_Adult")
+        );
+        // A load empties the name before it fills.
+        assert_eq!(
+            arrived(&change(map, r#""FakeHill_Child" -> """#), map),
+            None
+        );
+        assert_eq!(
+            arrived(&change(map ^ 1, r#""" -> "FakeHill_Child""#), map),
+            None
+        );
+    }
 }

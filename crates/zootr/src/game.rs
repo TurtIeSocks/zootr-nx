@@ -41,6 +41,10 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::key_tints::FILES)
         .chain(crate::bombchu_bags::FILES)
         .chain(crate::magic::meter::FILES)
+        .chain([crate::sprites::KOKIRI_WALLET_ICON])
+        .chain(crate::power_bracelet::FILES)
+        .chain(crate::bronze_scale::FILES)
+        .chain(crate::silver::items::FILES)
         .chain(crate::foreign::FILES)
         .chain([POUCH_TABLE])
         .chain(crate::ice_traps::FILES)
@@ -75,6 +79,10 @@ const ENV: &str = "ZOOTR_CACHE";
 
 /// Held while extracting, so a second caller waits and reuses the result.
 static EXTRACTING: Mutex<()> = Mutex::new(());
+/// Each extracted romfs's dump and build, by the folder it went to: how a
+/// later step reaches a file the cache left out ([`listing`], [`read_any`]).
+static SOURCES: Mutex<std::collections::BTreeMap<PathBuf, (PathBuf, Release)>> =
+    Mutex::new(std::collections::BTreeMap::new());
 
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
@@ -234,7 +242,7 @@ impl Release {
     }
 
     /// The package that holds it: title and version.
-    const fn package(self) -> (u64, u32) {
+    pub(crate) const fn package(self) -> (u64, u32) {
         match self {
             Self::V100 => (TITLE, BASE),
             Self::V111 => (TITLE | 0x800, UPDATE),
@@ -304,6 +312,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
     };
+    (SOURCES.lock().unwrap_or_else(|e| e.into_inner())).insert(out.clone(), (path.into(), release));
     let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
     let wanted: Vec<String> = (SUBTREES.into_iter().chain(files()))
         .map(|sub| stamped_in(&nup, romfs, sub))
@@ -312,10 +321,69 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         .map(String::as_str)
         .filter(|sub| !out.join(sub).exists())
         .collect();
-    if missing.is_empty() {
+    let marker = out.join(hashed_marker());
+    if missing.is_empty() && marker.exists() {
         run.detail("cached");
         return Ok(out);
     }
+    if !missing.is_empty() {
+        extract_missing(&nup, romfs, release, &out, &missing, run)?;
+    }
+    if !marker.exists() {
+        run.detail("extracting the files listed by hash");
+        extract_hashed(&nup, romfs, &out)?;
+        fs::write(&marker, [])?;
+    }
+    Ok(out)
+}
+
+/// The folders holding the files [`hashed`] finds.
+const HASHED_UNDER: [&str; 2] = ["Model", "Tex"];
+
+/// The files zootr reads that are listed by their path's
+/// [`crate::known::hash`], not by name: lists too long to keep as known
+/// consts, which would write game names as text.
+fn hashed() -> std::collections::HashSet<u64> {
+    crate::fish::FILES.into_iter().collect()
+}
+
+/// The file marking a cache that holds every file [`hashed`] lists, named
+/// by the list, so a cache from before it changed extracts again.
+fn hashed_marker() -> String {
+    let mut list: Vec<u64> = hashed().into_iter().collect();
+    list.sort_unstable();
+    let text: String = list.iter().map(|h| format!("{h:x},")).collect();
+    format!(".hashed-{:016x}", crate::known::hash(&text))
+}
+
+/// Write each file [`hashed`] lists into `out`, under the name the package
+/// gives it, in one walk of [`HASHED_UNDER`]. A walk cut short leaves no
+/// marker, so the next one writes every file again.
+fn extract_hashed(nup: &Nup, romfs: nup_format::Dir, out: &Path) -> Result<()> {
+    let want = hashed();
+    for under in HASHED_UNDER {
+        let Some(Node::Dir(dir)) = nup.find(romfs, under) else {
+            bail!("the romfs has no {under}");
+        };
+        let keep = |p: &str| want.contains(&crate::known::hash(p));
+        walk(nup, dir, &format!("{under}/"), &keep, &mut |rel, data| {
+            let dest = out.join(&rel);
+            fs::create_dir_all(dest.parent().context("no parent")?)?;
+            Ok(fs::write(&dest, data)?)
+        })?;
+    }
+    Ok(())
+}
+
+/// Extract each of `missing` into `out`, through `<out>.part`.
+fn extract_missing(
+    nup: &Nup,
+    romfs: nup_format::Dir,
+    release: Release,
+    out: &Path,
+    missing: &[&str],
+    run: &Run,
+) -> Result<()> {
     let part = out.with_extension("part");
     if part.exists() {
         fs::remove_dir_all(&part)?;
@@ -342,7 +410,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         fs::rename(part.join(sub), dest)?;
     }
     fs::remove_dir_all(&part)?;
-    Ok(out)
+    Ok(())
 }
 
 /// A cache folder for what's built from the dump at `path`, named so a
@@ -357,6 +425,51 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
             .collect(),
     };
     Ok(cache()?.join(what).join(id))
+}
+
+/// The dump `romfs` was extracted from, opened, with its romfs folder.
+/// `None` for a folder dump, which holds every file itself.
+fn source(romfs: &Romfs) -> Result<Option<(Nup, nup_format::Dir)>> {
+    let sources = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((path, release)) = sources.get(romfs.root()).cloned() else {
+        return Ok(None);
+    };
+    drop(sources);
+    let nup = open(&path)?;
+    let (dir, _) = self::romfs(&nup, Some(release))?;
+    Ok(Some((nup, dir)))
+}
+
+/// The names of the files in the game's `folder`, cached or not.
+pub fn listing(romfs: &Romfs, folder: &str) -> Result<Vec<String>> {
+    let no_folder = || anyhow!("the game has no folder {folder}");
+    let Some((nup, dir)) = source(romfs)? else {
+        let names = fs::read_dir(romfs.root().join(folder)).map_err(|_| no_folder())?;
+        return Ok(names
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .collect());
+    };
+    let Some(Node::Dir(d)) = nup.find(dir, folder) else {
+        return Err(no_folder());
+    };
+    Ok((nup.children(d))
+        .filter(|n| matches!(n, Node::File(_)))
+        .map(|n| nup.name(n).to_string())
+        .collect())
+}
+
+/// The game's `rel`, decompressed: from the cache, else from the dump.
+pub fn read_any(romfs: &Romfs, rel: &str) -> Result<Vec<u8>> {
+    if romfs.root().join(romfs.resolve(rel).as_ref()).exists() {
+        return romfs.read(rel);
+    }
+    let Some((nup, dir)) = source(romfs)? else {
+        return romfs.read(rel);
+    };
+    let Some(Node::File(file)) = nup.find(dir, rel) else {
+        bail!("the game has no {rel}");
+    };
+    romfs.dicts().decompress(rel, &nup.read(file)?)
 }
 
 /// Every file in the dump's romfs whose path contains `pattern`, read
@@ -378,6 +491,30 @@ pub fn each(
     f: impl FnMut(String, Vec<u8>) -> Result<()>,
 ) -> Result<()> {
     each_where(path, |p| p.contains(pattern), f)
+}
+
+/// [`each_where`], opening archives: a SARC hands over each member as
+/// `ARCHIVE/MEMBER` with `true`, any other file itself with `false`.
+pub fn unpacked_where(
+    romfs: &Romfs,
+    path: &Path,
+    keep: impl Fn(&str) -> bool,
+    mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
+) -> Result<()> {
+    each_where(path, keep, |rel, data| {
+        let data = romfs.dicts().decompress(&rel, &data)?;
+        match roead::sarc::Sarc::new(&data) {
+            Ok(sarc) => {
+                for file in sarc.files() {
+                    if let Some(name) = file.name() {
+                        f(&format!("{rel}/{name}"), file.data(), true)?;
+                    }
+                }
+                Ok(())
+            }
+            Err(_) => f(&rel, &data, false),
+        }
+    })
 }
 
 /// [`each`] for the files whose path `keep` takes, so one walk of the
@@ -490,15 +627,15 @@ mod tests {
 
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-game-{}-{name}", std::process::id()));
+    fn scratch(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(&format!("zootr-game-{name}"));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
     }
 
     /// A dump with a base and an update, in a fresh folder.
-    fn dump(name: &str, version: u32) -> (PathBuf, PathBuf) {
+    fn dump(name: &str, version: u32) -> (scratch::Scratch, PathBuf, PathBuf) {
         let mut update: Vec<(String, &[u8])> = SUBTREES
             .iter()
             .map(|s| (format!("romfs/{s}/new.bin"), &b"update"[..]))
@@ -527,12 +664,15 @@ mod tests {
         let dir = scratch(name);
         let path = dir.join("oot.nup");
         fs::write(&path, bytes).unwrap();
-        (path, dir.join("cache"))
+        {
+            let cache = dir.join("cache");
+            (dir, path, cache)
+        }
     }
 
     #[test]
     fn extracts_the_update_subtrees_only() {
-        let (path, cache) = dump("update", UPDATE);
+        let (_dir, path, cache) = dump("update", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         for sub in SUBTREES {
             assert_eq!(fs::read(out.join(sub).join("new.bin")).unwrap(), b"update");
@@ -547,7 +687,7 @@ mod tests {
 
     #[test]
     fn refuses_other_versions() {
-        let (path, cache) = dump("version", UPDATE + 1);
+        let (_dir, path, cache) = dump("version", UPDATE + 1);
         let err = extract(&path, None, &cache, &Run::silent())
             .unwrap_err()
             .to_string();
@@ -595,7 +735,7 @@ mod tests {
         let base = dir.join("base.nup");
         fs::write(&base, build(&[package(0, TITLE)])).unwrap();
         assert_eq!(kind(&base), Some(BadDump::NoUpdate.words()));
-        let (newer, _) = dump("newer", UPDATE + 1);
+        let (_dir, newer, _) = dump("newer", UPDATE + 1);
         assert_eq!(kind(&newer), Some(BadDump::NoUpdate.words()));
 
         let romfs = dir.join("romfs");
@@ -607,7 +747,7 @@ mod tests {
 
     #[test]
     fn reuses_a_finished_cache_and_rebuilds_a_partial_one() {
-        let (path, cache) = dump("cache", UPDATE);
+        let (_dir, path, cache) = dump("cache", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         fs::write(out.join("Banc/new.bin"), b"edited").unwrap();
         assert_eq!(extract(&path, None, &cache, &Run::silent()).unwrap(), out);
@@ -624,7 +764,7 @@ mod tests {
 
     /// A dump with a 1.0.0 base, its single files stamped `Product.100`,
     /// and with `update` an update too.
-    fn base_dump(name: &str, update: bool) -> (PathBuf, PathBuf) {
+    fn base_dump(name: &str, update: bool) -> (scratch::Scratch, PathBuf, PathBuf) {
         let stamp = |f: &str| {
             f.replace(".Product.110.", ".Product.100.")
                 .replace(".Product.111.", ".Product.100.")
@@ -656,12 +796,15 @@ mod tests {
         let dir = scratch(name);
         let path = dir.join("oot.nup");
         fs::write(&path, build(&packages)).unwrap();
-        (path, dir.join("cache"))
+        {
+            let cache = dir.join("cache");
+            (dir, path, cache)
+        }
     }
 
     #[test]
     fn a_dump_without_an_update_reads_the_base_under_its_own_stamps() {
-        let (path, cache) = base_dump("base-only", false);
+        let (_dir, path, cache) = base_dump("base-only", false);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         assert!(
             out.to_string_lossy().ends_with("-v65536"),
@@ -683,21 +826,21 @@ mod tests {
 
     #[test]
     fn a_dump_with_both_reads_the_update_unless_asked_for_the_base() {
-        let (path, cache) = base_dump("both", true);
+        let (_dir, path, cache) = base_dump("both", true);
         let base = extract(&path, Some(Release::V100), &cache, &Run::silent()).unwrap();
         assert_eq!(fs::read(base.join("Banc/new.bin")).unwrap(), b"base");
         assert_eq!(Release::of(&base), Release::V100);
         let err = extract(&path, None, &cache, &Run::silent()).unwrap_err();
         // The fixture's update holds one file, so the update is what it read.
         assert!(format!("{err:#}").contains("1.1.1 romfs has no"), "{err:#}");
-        let (only, cache) = base_dump("base-asked", false);
+        let (_dir, only, cache) = base_dump("base-asked", false);
         let err = extract(&only, Some(Release::V111), &cache, &Run::silent()).unwrap_err();
         assert!(format!("{err:#}").contains("1.1.1"), "{err:#}");
     }
 
     #[test]
     fn fills_in_a_subtree_an_older_cache_lacks() {
-        let (path, cache) = dump("stale", UPDATE);
+        let (_dir, path, cache) = dump("stale", UPDATE);
         let out = extract(&path, None, &cache, &Run::silent()).unwrap();
         fs::write(out.join("Banc/new.bin"), b"edited").unwrap();
         fs::remove_dir_all(out.join("Logic")).unwrap();

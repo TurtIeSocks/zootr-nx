@@ -163,6 +163,7 @@ mod tests {
             item::MEDAL_FIRE,
             &BTreeSet::new(),
             Placement::Scene,
+            None,
         )
         .unwrap();
         let parse = |name: &str| {
@@ -239,6 +240,7 @@ mod tests {
             item::BOTTLE,
             &BTreeSet::new(),
             Placement::Scene,
+            None,
         )
         .unwrap();
         let parse = |name: &str| {

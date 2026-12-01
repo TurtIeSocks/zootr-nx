@@ -3,16 +3,16 @@ room = 6
 name = "Lizalfos Sun Room"
 
 [[link]]
-to = 5
-needs = "always"
-via = "climb"
-why = "climb 11669494390516371978"
-
-[[link]]
 to = 7
 needs = "flag:#eaa23cd1"
 via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 17569862636469890641 shut until flag #eaa23cd1"
+
+[[link]]
+to = "5b"
+needs = "always"
+via = "climb"
+why = "climb 11669494390516371978"
 
 [[check]]
 hash = 1501288453962537671
@@ -23,8 +23,8 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x392e5cd9
 name = "Spirit Temple Room07 TBox On"
-needs = "always"
-why = "Switch Hit A 05 sets it (1): always"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Switch Hit A 05 sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true
 
 [[flag]]

@@ -3,6 +3,12 @@ room = 19
 name = "Block Room"
 
 [[link]]
+to = 1
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
 to = 20
 needs = "explosives or hammer"
 via = "walk"
@@ -22,9 +28,39 @@ why = "walk, 15 edges; Switch Shutter A 06 6705589528480792193 shut until flag #
 
 [[link]]
 to = 21
-needs = "always"
+needs = "(flag:#0fd4f9c9) and (flag:#6e5f3718)"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 2.2 m: within a running jump (2.7 m); Switch Shutter A 06 6705589528480792193 shut until flag #0fd4f9c9; Switch Shutter A 06 6705589528480792193 shut until flag #6e5f3718; Switch Shutter A 06 14521392153819600937 shut until flag #0fd4f9c9; Switch Shutter A 06 14521392153819600937 shut until flag #6e5f3718; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #0fd4f9c9; Dodongo Cave Switch Shutter A 01 16871561526373450485 shut until flag #6e5f3718"
+
+[[check]]
+hash = 1011984139792114332
+name = "Dodongos Cavern 1F Last Block Pot 5"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7019968549718875208
+name = "Dodongos Cavern 1F Last Block Pot 2"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 11604995372981625598
+name = "Dodongos Cavern 1F Last Block Pot 3"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 11918955770754578074
+name = "Dodongos Cavern 1F Last Block Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 15723367373502201973
+name = "Dodongos Cavern 1F Last Block Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0x0fd4f9c9

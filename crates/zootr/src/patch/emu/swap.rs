@@ -39,6 +39,9 @@ const LISTS: [(u64, u64); 3] = [(0x28, CAMERA), (0x38, LINK), (0x48, ADULT)];
 const POSITION: [f32; 3] = [1.5, -2.25, 40.0];
 const ROTATION: [f32; 9] = [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
 const CHILD: u32 = 0xcea2_20d3;
+/// The scene adult Link's map page waits for, which a swap to adult marks
+/// played.
+const ADULT_MAP: u32 = 0xc1b2_9b0a;
 /// A swap's stage gives up past this many frames.
 const LIMIT: usize = 300;
 
@@ -77,7 +80,7 @@ impl Game {
     pub(super) fn new(h: &'static Hook) -> Option<Self> {
         let mut m = Machine::new(h)?;
         let r = &h.build.regions;
-        let table = h.patches(&progressive::LINES, &[], 0, &[], &[], None);
+        let table = h.patches(&progressive::LINES, &[], 0, &[], &[], None, &[]);
         let table = table.unwrap();
         for p in table
             .iter()
@@ -319,6 +322,16 @@ fn pause(what: &'static str) -> Call {
     Call::Pause(what, "SceneTransition".into())
 }
 
+/// A swap from child to adult's first calls: the pause, then the age, and
+/// the adult map's scene marked played.
+fn to_adult() -> [Call; 3] {
+    [
+        pause("request"),
+        Call::SetBool(CHILD, false),
+        Call::SetBool(ADULT_MAP, true),
+    ]
+}
+
 #[test]
 fn a_swap_makes_the_other_age_and_wakes_him_where_link_stood_camera_kept() {
     for mut g in games() {
@@ -326,25 +339,25 @@ fn a_swap_makes_the_other_age_and_wakes_him_where_link_stood_camera_kept() {
         g.creates = vec![0, 1];
         g.ask(1, Ask::AgeHere);
         g.link_update();
-        assert_eq!(g.calls, [pause("request"), Call::SetBool(CHILD, false)]);
+        assert_eq!(g.calls, to_adult());
         assert_eq!(g.answered().0, 0, "answered before the swap is done");
 
         // Create, until it says it made him; then he isn't there for a while.
         g.frames(5);
         assert_eq!(
-            g.calls[2..],
+            g.calls[3..],
             [Call::Create(MANAGER, 0), Call::Create(MANAGER, 0)]
         );
         assert_eq!(g.answered().0, 0);
         g.adult_made();
         g.frames(2);
         let woken = Call::Wake(MANAGER, POSITION, ROTATION, PART);
-        assert_eq!(g.calls[4..], [woken, pause("release")]);
+        assert_eq!(g.calls[5..], [woken, pause("release")]);
         assert_eq!(g.answered(), (1, Outcome::Done as u32));
         assert_eq!(g.swap(), Swap::default());
         // Nothing more once it's done.
         g.frames(3);
-        assert_eq!(g.calls.len(), 6);
+        assert_eq!(g.calls.len(), 7);
     }
 }
 
@@ -356,17 +369,18 @@ fn a_swap_whose_new_link_never_comes_goes_back_and_says_stuck() {
         g.link_update();
         g.frames(1 + LIMIT + 1);
         // Given up: the age flipped back and the child made again.
+        assert_eq!(g.calls[..3], to_adult());
         assert_eq!(
-            g.calls[2..],
+            g.calls[3..],
             [Call::Create(MANAGER, 0), Call::SetBool(CHILD, true)]
         );
         assert!(g.bools[&CHILD]);
         g.frames(1);
-        assert_eq!(g.calls[4..], [Call::Create(MANAGER, 1)]);
+        assert_eq!(g.calls[5..], [Call::Create(MANAGER, 1)]);
         assert_eq!(g.answered().0, 0);
         // The child's entry holds him, but awake: still never asleep.
         g.frames(LIMIT + 1);
-        assert_eq!(g.calls[5..], [pause("release")]);
+        assert_eq!(g.calls[6..], [pause("release")]);
         assert_eq!(g.answered(), (1, Outcome::Stuck as u32));
     }
 }
@@ -385,6 +399,6 @@ fn a_swap_is_refused_before_an_area_load_and_while_one_is_under_way() {
         g.ask(3, Ask::AgeHere);
         g.link_update();
         assert_eq!(g.answered(), (3, Outcome::Soon as u32));
-        assert_eq!(g.calls, [pause("request"), Call::SetBool(CHILD, false)]);
+        assert_eq!(g.calls, to_adult());
     }
 }

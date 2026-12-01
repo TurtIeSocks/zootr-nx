@@ -1,0 +1,39 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 10
+name = "Iron Boots Room"
+
+[[flag]]
+hash = 0x3e9fae66
+name = "Ice Cavern Room04 Unlocked"
+needs = "melee or hammer or slingshot or bow or explosives or dins-fire"
+why = "the White Wolfos falls to anything but the Boomerang and the Hookshot"
+evidence = [
+    "playtest 2026-11-24, the maintainer: basically everything except the Boomerang, Hookshot and Longshot",
+]
+
+[[check]]
+hash = 6859289214373847284
+name = "Ice Cavern Iron Boots Chest"
+needs = "flag:#3e9fae66"
+why = "the chest appears once the White Wolfos dies"
+evidence = [
+    "playtest 2026-11-24, the maintainer: it only appears after the White Wolfos is defeated",
+]
+
+[[link]]
+to = 9
+needs = "flag:#3e9fae66 and blue-fire"
+via = "jump"
+why = "the way back to the Freezard Hall is the shuttered door behind red ice, as the walk asks: no jump goes round it, the reverse of room 9's jump in"
+evidence = [
+    "game data: Red Ice A 04 16134962554615344128 at -46.7, 109.1, 24.9 stands in front of Switch Shutter A 02 8075604269458561056 (-46.3, 109.6, 25.4) and Ice Cave Switch Shutter A 02 6080385011425235023 (-46.3, 109.6, 25.8); room 9's corridor is walled on both sides down to that door (logic explain picture of rooms 9 and 10)",
+]
+
+[[link]]
+to = 9
+needs = "flag:#3e9fae66 and blue-fire"
+via = "drop"
+why = "the same doorway: the 0.6 m drop into room 9 crosses the shutters and the red ice"
+evidence = [
+    "game data: as the jump; room 9 meets room 10 only at that door",
+]

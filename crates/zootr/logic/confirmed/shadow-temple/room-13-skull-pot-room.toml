@@ -1,0 +1,13 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 13
+name = "Skull Pot Room"
+
+[[check]]
+hash = 12562389953863361839
+name = "Shadow Temple B3 Freestanding Key"
+needs = "explosives"
+why = "inside the giant skull pot, which only a blast breaks"
+evidence = [
+    "game data: the key (28.1, 52.9, 33.1) lies in Shadow Temple Skull Pot A 01 17129333705548042871 (28.1, 53.0, 33.0); probe hurts: Bomb 100, every other hit 0; the temple holds no bomb flower",
+    "both references want a blast (Archipelago Bombs or Strength; Ship bomb bag or Goron's Bracelet, the bracelet for the N64 bomb flower)",
+]

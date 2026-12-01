@@ -1,4 +1,10 @@
-import type { Row } from "@/bindings";
+import type {
+  CheckStatus,
+  ChecksEvent,
+  RoomHint,
+  Row,
+  StatusOf,
+} from "@/bindings";
 
 /** An area's shown rows and its whole count. */
 export interface Area {
@@ -7,6 +13,8 @@ export interface Area {
   rows: Row[];
   done: number;
   total: number;
+  /** How many of the whole area are in logic now. */
+  inLogic: number;
 }
 
 /** What a check's text dialog edits. */
@@ -28,11 +36,27 @@ export const isDone = (r: Row) => r.checked || r.mark?.kind === "Skipped";
 /** Orders names alphabetically. */
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-/** Which rows show, in the picker's order: every one, those not done, or
- * those with a mark. */
+/** Each status's name, none for unknown. */
+const STATUS_LABELS: Record<CheckStatus, string | undefined> = {
+  done: "Done",
+  in_logic: "Available",
+  out_of_logic: "Unavailable",
+  never: "Never available",
+  unknown: undefined,
+};
+
+/** The status's name, none for unknown. */
+export const statusLabel = (status: CheckStatus) => STATUS_LABELS[status];
+
+/** In logic now: Link can get it with what he holds. */
+export const isInLogic = (r: Row) => r.status === "in_logic";
+
+/** Which rows show, in the picker's order: every one, those not done,
+ * those in logic, or those with a mark. */
 export const FILTERS = [
   { id: "all", label: "All", keep: () => true },
   { id: "remaining", label: "Remaining", keep: (r: Row) => !isDone(r) },
+  { id: "logic", label: "Available", keep: isInLogic },
   { id: "marked", label: "Marked", keep: (r: Row) => r.mark !== null },
 ] as const;
 
@@ -40,7 +64,7 @@ export const FILTERS = [
 export type Filter = (typeof FILTERS)[number]["id"];
 
 /** The rows `filter` keeps. */
-const keeps = (filter: Filter) =>
+export const keeps = (filter: Filter) =>
   FILTERS.find((f) => f.id === filter)?.keep ?? (() => true);
 
 /** Rows by area, both sorted by name. Counts cover the whole area, the
@@ -61,6 +85,7 @@ export function areas(rows: Row[], query: string, filter: Filter): Area[] {
       name,
       done: all.filter(isDone).length,
       total: all.length,
+      inLogic: all.filter(isInLogic).length,
       rows: all
         .filter(keep)
         .filter((r) =>
@@ -74,3 +99,37 @@ export function areas(rows: Row[], query: string, filter: Filter): Area[] {
 /** `rows` with one spot's row changed. */
 export const update = (rows: Row[], hash: string, patch: Partial<Row>) =>
   rows.map((r) => (r.spot.hash === hash ? { ...r, ...patch } : r));
+
+/** `rows` with each status in `statuses` taken. */
+export function restand(rows: Row[], statuses: StatusOf[]) {
+  const by = new Map(statuses.map((s) => [s.hash, s.status]));
+  return rows.map((r) => {
+    const status = by.get(r.spot.hash);
+    return status === undefined ? r : { ...r, status };
+  });
+}
+
+/** `rows` with the check an event names ticked or unticked. A checked row
+ * drops its hint, and says who checked it when the game didn't. */
+export const flip = (rows: Row[], { hash, checked, by, ticked }: ChecksEvent) =>
+  update(rows, hash, {
+    checked,
+    by,
+    // A spot the game takes over keeps the time it ticked.
+    ...((ticked !== null || !checked) && { ticked }),
+    ...(checked && { hint: null }),
+  });
+
+/** `rows` with the room's hints, the whole list: each row not done takes
+ * its hint, or drops one it had. */
+export function rehint(rows: Row[], hints: RoomHint[]) {
+  const by = new Map(hints.map((h) => [h.hash, h]));
+  return rows.map((r) => {
+    const hint = r.checked ? null : (by.get(r.spot.hash) ?? null);
+    return hint === r.hint ? r : { ...r, hint };
+  });
+}
+
+/** What a room hint says: the item and who it's for. */
+export const hintText = ({ item, player }: RoomHint) =>
+  `Hinted: ${item} for ${player}`;

@@ -1,6 +1,9 @@
 //! What hits a gold skulltula: the weapons whose range reaches it from
 //! its room's floor.
 
+use std::collections::BTreeSet;
+
+use super::confirmed::split;
 use crate::nav::graph::{Graph, dist};
 use crate::nav::limits::limits;
 
@@ -8,20 +11,30 @@ use crate::nav::limits::limits;
 /// range.
 pub(super) const REACH_MAX: f32 = 30.0;
 
-/// Below this height a sword or a bomb may hit a gold skulltula too,
-/// which no playtest has settled, so its rule is a guess there.
-const SKULLTULA_LOW: f32 = 2.5;
+/// What hits a gold skulltula within a blade's reach besides the ranged
+/// weapons: its kind is hurt by swords, bombs and the hammer too.
+const CLOSE: [&str; 3] = ["melee", "explosives", "hammer"];
+
+/// Up to this height over its room's floor a blade reaches a switch: the
+/// gold skulltula's playtested 2.0 m.
+const BLADE: f32 = 2.0;
+
+/// The weapons that bring a token back: one left where its skulltula
+/// hung past a blade's reach needs one of them to kill and fetch it.
+const FETCH: [&str; 3] = ["boomerang", "hookshot", "longshot"];
 
 /// What hits a gold skulltula from its room's floor.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Reach {
     pub needs: String,
     pub why: String,
     pub guess: bool,
 }
 
-/// The weapons whose range reaches the gold skulltula at `at` from the
-/// nearest floor `stands` keeps: its room's, where Link can stand. Its
-/// token falls to the floor, so the hit is the whole check.
+/// The weapons that take the gold skulltula at `at` from the nearest
+/// floor `stands` keeps: its room's, where Link can stand. Past a
+/// blade's reach its token (or a shuffled item's hovering stand-in)
+/// stays where it hung, so only a weapon that fetches it takes the check.
 pub(super) fn skulltula_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
@@ -40,23 +53,106 @@ pub(super) fn skulltula_reach(
     if words.is_empty() {
         return far(format!("{d:.1} m from its room's floor, past every weapon"));
     }
-    let needs = words.join(" or ");
-    let mut why = format!("{d:.1} m from its room's floor, in each one's range");
-    let low = d < SKULLTULA_LOW;
-    if low {
-        why.push_str("; a sword or a bomb may too, untested");
+    if d <= BLADE {
+        let mut close: Vec<&str> = CLOSE.to_vec();
+        close.extend(words.iter().copied().filter(|w| !CLOSE.contains(w)));
+        return Reach {
+            needs: close.join(" or "),
+            why: format!("{d:.1} m from its room's floor, within a blade's reach ({BLADE} m)"),
+            guess: false,
+        };
+    }
+    let fetch: Vec<&str> = words.into_iter().filter(|w| FETCH.contains(w)).collect();
+    if fetch.is_empty() {
+        return far(format!(
+            "{d:.1} m from its room's floor, past every fetching weapon"
+        ));
     }
     Reach {
-        needs,
-        why,
-        guess: low,
+        needs: fetch.join(" or "),
+        why: format!("{d:.1} m from its room's floor: its token stays there, in each one's range"),
+        guess: false,
     }
+}
+
+/// The part of room `of` with the floor `stands` keeps nearest the gold
+/// skulltula at `at`, within [`REACH_MAX`]: where it's hit from when it
+/// hangs over floor in no room.
+pub(super) fn skulltula_part(
+    graph: &Graph,
+    room: &[Option<u32>],
+    stands: impl Fn(usize) -> bool,
+    of: u32,
+    at: [f32; 3],
+) -> Option<u32> {
+    let mine = |f: usize| room[f].is_some_and(|n| split(n).0 == of) && stands(f);
+    room[graph.nearest_floor(at, REACH_MAX, mine)?.face]
+}
+
+/// The other parts of `from`'s room from whose floor every weapon a
+/// fetched gold skulltula's `needs` names reaches it: it's taken from any
+/// of them. One a blade takes stays in its own part.
+pub(super) fn skulltula_parts(
+    graph: &Graph,
+    room: &[Option<u32>],
+    stands: impl Fn(usize) -> bool,
+    from: u32,
+    at: [f32; 3],
+    needs: &str,
+) -> Vec<(u32, f32)> {
+    let words: Vec<&str> = needs.split(" or ").collect();
+    if !words.iter().all(|w| FETCH.contains(w)) {
+        return vec![];
+    }
+    let parts: BTreeSet<u32> = (room.iter().flatten().copied())
+        .filter(|&k| k != from && split(k).0 == split(from).0)
+        .collect();
+    (parts.into_iter())
+        .filter_map(|k| {
+            let floor = graph.nearest_floor(at, REACH_MAX, |f| room[f] == Some(k) && stands(f))?;
+            let d = dist(floor.at, at);
+            let reach = limits().reaching(d);
+            words.iter().all(|w| reach.contains(w)).then_some((k, d))
+        })
+        .collect()
+}
+
+/// What hits a switch any attack fires, at `at`, past a blade's reach
+/// from the nearest floor `stands` keeps: the weapons whose range gets
+/// there. `None` within a blade's reach, where any attack does.
+pub(super) fn switch_reach(
+    graph: &Graph,
+    stands: impl Fn(usize) -> bool,
+    at: [f32; 3],
+) -> Option<Reach> {
+    let floor = graph.nearest_floor(at, REACH_MAX, &stands)?;
+    let d = dist(floor.at, at);
+    if d <= BLADE {
+        return None;
+    }
+    let words = limits().reaching(d);
+    Some(match words.is_empty() {
+        true => Reach {
+            needs: "never".into(),
+            why: format!("{d:.1} m from its room's floor, past every weapon"),
+            guess: true,
+        },
+        false => Reach {
+            needs: words.join(" or "),
+            why: format!("{d:.1} m from its room's floor, past a blade: in each one's range"),
+            guess: false,
+        },
+    })
 }
 
 /// How far from its room's floor Link takes a loose pickup by walking
 /// into it. Past this it may want a jump, the Boomerang or a hookshot,
 /// which derive doesn't trace, so its rule is a guess.
 const LOOSE_GRAB: f32 = 1.5;
+
+/// What takes a loose pickup lying in deep water: Link swims down to it,
+/// or walks the bottom in the Iron Boots.
+pub(super) const UNDER_WATER: &str = "swim or iron-boots";
 
 /// Why the loose pickup at `at` is a guess, when it lies past
 /// [`LOOSE_GRAB`] from the nearest floor `stands` keeps.
@@ -74,4 +170,96 @@ pub(super) fn loose_reach(
             "lies {d:.1} m from its room's floor, past a walk's reach; what takes it isn't traced"
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nav::fixture::{mesh, quad};
+    use crate::nav::graph::step_up;
+
+    #[test]
+    fn a_switch_past_a_blade_needs_a_weapon_that_reaches() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        assert_eq!(switch_reach(&g, |_| true, [2.0, 1.5, 2.0]), None);
+        let high = switch_reach(&g, |_| true, [2.0, 6.7, 2.0]).unwrap();
+        assert!(!high.guess && high.needs.contains("slingshot"));
+        assert!(!high.needs.contains("melee"));
+        assert_eq!(switch_reach(&g, |_| false, [2.0, 6.7, 2.0]), None);
+    }
+
+    /// A gold skulltula within a blade's reach falls to a sword or a bomb
+    /// as well as anything ranged (the Dodongo's Cavern's Keese corridor's).
+    #[test]
+    fn a_low_gold_skulltula_falls_to_a_blade_too() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0]);
+        assert!(!low.guess);
+        assert!(low.needs.starts_with("melee or explosives or hammer or "));
+        assert!(low.needs.contains("slingshot"));
+    }
+
+    /// Past a blade's reach the token stays where the skulltula hung
+    /// (Bottom of the Well and Spirit Temple playtests), so the Bow's kill
+    /// alone isn't the check: only a weapon that fetches it is.
+    #[test]
+    fn a_high_gold_skulltula_needs_a_fetching_weapon() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0]);
+        assert_eq!(high.needs, "boomerang or hookshot");
+        assert!(!high.guess);
+        let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0]);
+        assert_eq!(far.needs, "longshot");
+    }
+
+    /// Kokiri Forest's Twins' house: the adult's gold skulltula hangs over
+    /// a roof in no room, nearer the village below than the room's main
+    /// part, which only out-of-bounds terrain reaches.
+    #[test]
+    fn a_gold_skulltula_over_roomless_floor_takes_the_nearest_part() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 0.0),
+            quad(10.0, 0.0, 14.0, 4.0, 5.0),
+            quad(0.0, 0.0, 4.0, 4.0, 5.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let part_c = 1 | 2 << 16;
+        let room = [Some(part_c), Some(1), None];
+        let at = [2.0, 6.0, 2.0];
+        assert_eq!(skulltula_part(&g, &room, |_| true, 1, at), Some(part_c));
+        let other = [Some(2), Some(1), None];
+        assert_eq!(
+            skulltula_part(&g, &other, |_| true, 1, at),
+            Some(1),
+            "another room's floor"
+        );
+    }
+
+    /// The Sacred Forest Meadow's adult gold skulltula hangs by the maze
+    /// top, and the meadow below is in its weapons' range too: it's taken
+    /// from every part both weapons reach, never from one only the
+    /// longshot reaches.
+    #[test]
+    fn a_fetched_gold_skulltula_is_taken_from_every_part_in_range() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 4.0),
+            quad(6.0, 0.0, 8.0, 4.0, 2.0),
+            quad(14.0, 0.0, 16.0, 4.0, 0.0),
+            quad(4.5, 0.0, 5.5, 4.0, 4.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let (a, b, c) = (1, 1 | 2 << 16, 1 | 3 << 16);
+        let room = [Some(b), Some(a), Some(c), Some(2)];
+        let at = [2.0, 6.2, 2.0];
+        let needs = skulltula_reach(&g, |f| room[f] == Some(b), at).needs;
+        assert_eq!(needs, "boomerang or hookshot");
+        let parts = skulltula_parts(&g, &room, |_| true, b, at, &needs);
+        assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
+        let low = [2.0, 5.1, 2.0];
+        let blade = skulltula_reach(&g, |f| room[f] == Some(b), low).needs;
+        assert!(skulltula_parts(&g, &room, |_| true, b, low, &blade).is_empty());
+    }
 }

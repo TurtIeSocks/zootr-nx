@@ -7,6 +7,7 @@ use std::path::Path;
 
 use anyhow::{Result, bail};
 use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 
 use super::Written;
@@ -22,15 +23,16 @@ use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
 use crate::settings::{Bombchus, Bridge};
-use crate::settings::{DungeonEntrances, NewGame, TRADE_CHAIN};
+use crate::settings::{NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
-    ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, cows, cutscenes,
-    dampe, day_skulltulas, dig, door, enemies, entrances, foreign, gamedata, gifts, goron_pot,
-    held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys, map_copies, medallions, navi,
-    notice, patch, picked, pickups, presets, rsdb, scrubs, sheik_crater, shops, spawn, standins,
-    starting, steps, text, tracker, trade_chain, trap_chests, twins,
+    ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
+    cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, fish, foreign, gamedata,
+    gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
+    map_copies, medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs,
+    sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests,
+    twins,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -38,11 +40,28 @@ use crate::{
 pub(super) struct Reads {
     /// The cows, when they give what's dealt.
     cows: Vec<cows::Cow>,
+    /// The pond's fish, when they give what's dealt.
+    fish: Vec<fish::Fish>,
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
-    /// With shuffled doors, each dungeon's front door and the arrivals
-    /// that mark it.
-    doors: Option<(entrances::Blocks, Vec<entrances::reveal::Arrival>)>,
+    twins: chest_twins::Twins,
+    /// With shuffled entrances.
+    doors: Option<Doors>,
+    /// With hints on, the stones in the order the read flow takes them,
+    /// each setting its read Bool (`hints::cases`).
+    stones: Vec<String>,
+}
+
+/// What shuffled entrances write.
+struct Doors {
+    /// The writer's copy of the table, its arrival events renamed by the
+    /// reveal.
+    table: entrances::Table,
+    /// The Bool each listed target sets, and the arrivals that set them.
+    flags: Vec<String>,
+    arrivals: Vec<entrances::reveal::Arrival>,
+    /// Each landing marker and the event it stands in for.
+    fallbacks: Vec<(String, String)>,
 }
 
 impl Reads {
@@ -51,22 +70,39 @@ impl Reads {
         drops: &HashMap<u64, Drop>,
         new_game: &NewGame,
     ) -> Result<Self> {
-        let doors = match new_game.dungeon_entrances {
-            DungeonEntrances::Off => None,
-            mode => {
-                let blocks = entrances::Blocks::read(romfs)?;
-                let arrivals = entrances::reveal::plan(&blocks, mode);
-                Some((blocks, arrivals))
+        // Any shuffle rewrites doors, and each target it lists reveals.
+        let shuffle = entrances::Shuffle::of(new_game);
+        let doors = match shuffle.any() {
+            false => None,
+            true => {
+                let table = entrances::Table::read(romfs)?;
+                let targets = shuffle.listed(&table)?;
+                Some(Doors {
+                    flags: entrances::reveal::flags(&table, &targets),
+                    arrivals: entrances::reveal::plan(&table, &targets)?,
+                    fallbacks: entrances::landing::fallbacks(&table)?,
+                    table,
+                })
             }
         };
+        let twins = chest_twins::Twins::load(romfs)?;
         Ok(Self {
             cows: match new_game.cows {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
+            fish: match new_game.fishsanity {
+                true => fish::find(romfs)?,
+                false => Vec::new(),
+            },
             pieces: pickups::dealt(romfs, new_game)?,
-            levels: levels(romfs, drops, new_game)?,
+            levels: levels(romfs, drops, new_game, &twins)?,
+            twins,
             doors,
+            stones: match new_game.hints {
+                true => hints::cases(romfs)?,
+                false => Vec::new(),
+            },
         })
     }
 }
@@ -80,7 +116,7 @@ pub(super) fn flows(
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<(Rewrites, Vec<String>)> {
-    let (mut rewrites, flags) = opening(romfs, all, new_game)?;
+    let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
     deals(romfs, all, &mut rewrites, new_game, drops, reads)?;
     Ok((rewrites, flags))
 }
@@ -98,14 +134,21 @@ pub(super) fn flows_alone(
 }
 
 /// The flows the skips, the starting items and the boot rewrite make, and
-/// the GameData edits they need.
-fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, Vec<String>)> {
+/// the GameData edits they need. `stones` are the read flow's cases.
+fn opening(
+    romfs: &Romfs,
+    all: &Flows,
+    new_game: &NewGame,
+    stones: &[String],
+) -> Result<(Rewrites, Vec<String>)> {
     // The opening movie and Navi's wake-up play in Kokiri Forest only.
     let skips = cutscenes::Skips {
         intro: new_game.skips.intro || boot(new_game).is_some(),
         ..new_game.skips.clone()
     };
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
+    flags.extend(goron_door::flags(all));
+    goron_door::talk(romfs, &mut rewrites)?;
     if new_game.quiet_navi {
         navi::quiet(romfs, &mut rewrites)?;
     }
@@ -114,7 +157,7 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
         flags.push(bridge::start());
     }
     if new_game.hints {
-        hints::quiet(romfs, &mut rewrites)?;
+        hints::quiet(romfs, &mut rewrites, stones)?;
     }
     if !new_game.magic_with_first_item {
         crate::magic::quiet(romfs, &mut rewrites)?;
@@ -132,12 +175,18 @@ fn opening(romfs: &Romfs, all: &Flows, new_game: &NewGame) -> Result<(Rewrites, 
             new_game.age == Era::Adult,
         )?);
     }
+    // Before the grants, so a starting wallet or rupees land in it.
+    if new_game.shuffle_kokiri_wallet {
+        starter_bags::take_wallet(romfs, &mut rewrites)?;
+    }
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     starting::grant(romfs, &mut rewrites, &grants)?;
-    starting::replay(romfs, &mut rewrites, &new_game.progress)?;
-    steps::hold(romfs, &mut rewrites, all, &new_game.progress)?;
+    let progress = [vec![goron_door::progress()], new_game.progress.clone()].concat();
+    starting::replay(romfs, &mut rewrites, &progress)?;
+    steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
+    crate::return_start::branch(romfs, &mut rewrites)?;
     if let Some(spawn) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(romfs, all, &mut rewrites, &spawn, &owned)?);
@@ -166,11 +215,13 @@ fn deals(
         Lines::of(new_game),
         &new_game.on,
     )?;
+    reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
     if new_game.shop_slots > 0 {
         let slots = shops::slots(romfs)?;
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
+        shops::bombs::write(romfs, rewrites)?;
     }
     dampe::give(romfs, rewrites, drops)?;
     if new_game.freestanding {
@@ -188,6 +239,7 @@ fn deals(
     if new_game.cows {
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;
     }
+    fish::give(romfs, rewrites, &reads.fish, drops, level)?;
     if new_game.fortress_keys.moved() {
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
@@ -201,9 +253,12 @@ fn deals(
     if new_game.on.contains(presets::ADULT_DEKU_TREE) {
         blue_warps::keep_age(romfs, rewrites)?;
     }
-    if let Some((_, arrivals)) = &reads.doors {
-        entrances::reveal::flows(romfs, rewrites, &rsdb::events(romfs)?, arrivals)?;
+    if let Some(d) = &reads.doors {
+        let runs = rsdb::events(romfs)?;
+        entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
+        entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;
     }
+    reads.twins.write_pointed(romfs, rewrites)?;
     Ok(())
 }
 
@@ -252,25 +307,43 @@ pub fn write_mod(
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = BymlDoc::parse(&romfs.read(gamedata::PATH)?)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
-    let (fields, look) = parts.assets(&mut builder, &shelves, &mut tables)?;
+    let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;
     for (rel, doc) in checks::load_bancs(romfs, checks::banc_files(romfs)?) {
         run.check()?;
         maps.edit(&mut builder, rel, doc?)?;
     }
-    let (actors, spots) = maps.finish(&mut builder)?;
+    let (actors, mut spots) = maps.finish(&mut builder)?;
+    spots.extend(parts.fish.spots.iter().copied());
     // Last, once every holder's spot is known.
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
+    gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
+    // After the reveal renames the landings' arrival events.
+    if let Some(d) = &parts.reads.doors {
+        let (texts, flags) = entrances::landing::rows(&d.table)?;
+        let texts: Vec<(u32, &str)> = texts.iter().map(|(h, t)| (*h, t.as_str())).collect();
+        gamedata::add_unsaved_string64s(&mut data.root, &texts)?;
+        gamedata::add_u64s(&mut data.root, &flags)?;
+    }
     // Every stand-in is built by now.
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
+    gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
+    if new_game.fast_fishing {
+        crate::fishing::write_fast(&mut builder)?;
+    }
     crate::menu_slots::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
+    // After the seed's own files, which win over every mod, and before the
+    // looks, which apply on top of the mods.
+    let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     // After ageless items, which add to the same sound users.
     crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
-    crate::colors::write(&mut builder, &new_game.colors)?;
+    let mut custom_files = laid.notes;
+    let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
+    custom_files.extend(colors.into_iter().map(crate::overlay::ModNote::from));
     run.check()?;
     let files = builder.finish()?.len();
     run.mark_replaced();
@@ -285,6 +358,7 @@ pub fn write_mod(
         credits: &credits(new_game),
         spots: &spots,
         look: look.as_ref(),
+        starts: &crate::return_start::seed_starts(),
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {
@@ -297,6 +371,7 @@ pub fn write_mod(
             .map(|(hash, actor)| (pickups::variants::canonical(hash), actor))
             .collect(),
         release,
+        custom_files,
     })
 }
 
@@ -345,15 +420,18 @@ fn write_text(
     }
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
-    let mut copies = vec![key_lines, foreign::captions(&new_game.foreign)];
+    let silver = crate::silver::items::captions(new_game.silver_rupees)?;
+    let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
     if new_game.shop_slots > 0 {
         copies.push(shops::captions(romfs, shelves)?);
     }
     copies.extend([
         starter_bags::captions(new_game),
+        crate::beans::captions(new_game.beans),
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
+    copies.extend(crate::return_start::captions());
     text::write(romfs, builder, &lines, &copies, hints)
 }
 
@@ -366,6 +444,8 @@ struct Parts<'a> {
     reads: Reads,
     picked: Vec<picked::Holder>,
     steps: pickups::steps::Steps,
+    /// What each fish shows, a step at a time.
+    fish: fish::Display,
     /// Each holder whose step copies stand by their module's own gate, with
     /// the program each waits on (`pickups::nodes::gates`).
     gates: HashMap<u64, Vec<Op>>,
@@ -425,6 +505,7 @@ impl<'a> Parts<'a> {
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
+        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
@@ -442,6 +523,7 @@ impl<'a> Parts<'a> {
             reads,
             picked,
             steps,
+            fish,
             gates,
             seats,
             copies,
@@ -457,6 +539,7 @@ impl<'a> Parts<'a> {
     fn bools(&self, slots: &[shops::Slot], shelves: &shops::Shelves) -> Vec<String> {
         let new_game = self.new_game;
         let mut bools = cows::flags(&self.reads.cows);
+        bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
         if new_game.shop_slots > 0 {
             bools.extend(shops::sold::flags(slots, new_game.shop_slots));
@@ -470,10 +553,13 @@ impl<'a> Parts<'a> {
         if new_game.fortress_keys.moved() {
             bools.extend(carpenters::keys::flags());
         }
-        bools.extend(entrances::reveal::flags(new_game.dungeon_entrances));
+        if let Some(d) = &self.reads.doors {
+            bools.extend(d.flags.iter().cloned());
+        }
         if new_game.scrubs {
             bools.extend(scrubs::flags(self.drops));
         }
+        bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
         bools
     }
 
@@ -486,8 +572,10 @@ impl<'a> Parts<'a> {
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
+        exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
+        exps.extend(crate::silver::escape::exps(gd)?);
         Ok(exps)
     }
 
@@ -518,6 +606,8 @@ impl<'a> Parts<'a> {
                 .filter(|&(of, _)| pickups::variants::canonical(of) == of),
         );
         keyed.extend(trap_chests::keyed(self.drops));
+        // Each silver rupee's spot copy is a pickup taken once, as its rupee.
+        keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
         if new_game.breakables_respawn {
@@ -534,12 +624,24 @@ impl<'a> Parts<'a> {
             bombchu_bags::game_data(root)?;
         }
         crate::magic::meter::game_data(root)?;
+        if crate::beans::made(new_game.beans, self.drops.values().map(|d| d.item.as_str())) {
+            crate::beans::game_data(root)?;
+        }
+        if new_game.shuffle_kokiri_wallet {
+            starter_bags::wallet_game_data(root)?;
+        }
+        crate::power_bracelet::game_data(root)?;
+        crate::rescue::game_data(root)?;
+        crate::bronze_scale::game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
         }
         if new_game.bridge == Bridge::SixMedallions {
             bridge::need_medallions(root)?;
+        }
+        if new_game.plant_beans {
+            crate::beans::plant(root)?;
         }
         Ok(defaults)
     }
@@ -551,11 +653,12 @@ impl<'a> Parts<'a> {
         builder: &mut ModBuilder,
         shelves: &shops::Shelves,
         tables: &mut standins::Tables,
-    ) -> Result<(Vec<String>, Option<LookSpec>)> {
+    ) -> Result<(Vec<String>, Option<LookSpec>, Vec<Cursor>)> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
+        crate::return_start::event(&mut events)?;
         if new_game.scrubs {
             fields.extend(scrubs::fields(drops));
             scrubs::events(drops, &mut events)?;
@@ -563,6 +666,7 @@ impl<'a> Parts<'a> {
         fields.extend(cows::fields(&self.reads.cows));
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
+        self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {
             ice_traps::event(&mut events)?;
@@ -572,22 +676,23 @@ impl<'a> Parts<'a> {
         } else {
             None
         };
-        if let Some((blocks, arrivals)) = &mut self.reads.doors {
-            entrances::reveal::events(arrivals, &mut events)?;
-            entrances::reveal::retarget(blocks, arrivals)?;
+        if let Some(d) = &mut self.reads.doors {
+            entrances::reveal::events(&d.arrivals, &mut events)?;
+            entrances::landing::events(&d.fallbacks, &mut events)?;
+            entrances::reveal::retarget(&mut d.table, &d.arrivals)?;
         }
         events.write(builder)?;
+        let mut cursors = Vec::new();
         if new_game.shop_slots > 0 {
-            fields.extend(shops::write(romfs, builder, tables, shelves, new_game)?);
+            let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
+            fields.extend(shelved);
+            cursors = entries;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
         sheik_crater::write(romfs, builder)?;
-        bridge::write_trial_pots(builder, new_game.trials)?;
-        if new_game.on.contains(presets::JABU_OPEN) {
-            jabu_mouth::write(romfs, builder)?;
-        }
+        jabu_mouth::write(romfs, builder, new_game.on.contains(presets::JABU_OPEN))?;
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
             romfs, builder, tables, pieces, drops, new_game,
@@ -605,8 +710,12 @@ impl<'a> Parts<'a> {
         if !boots.is_empty() {
             ageless::gear::shortcut(tables, &boots)?;
         }
+        crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::silver::escape::write(romfs, builder, tables)?;
+        // Last, so a look reads every model the seed makes.
+        self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;
-        Ok((fields, look))
+        Ok((fields, look, cursors))
     }
 
     /// Write the item models the seed changes or adds, and their rows in
@@ -620,6 +729,9 @@ impl<'a> Parts<'a> {
             bombchu_bags::write(romfs, builder, tables)?;
         }
         starter_bags::write(romfs, new_game, builder, tables)?;
+        if crate::beans::made(new_game.beans, drops.values().map(|d| d.item.as_str())) {
+            crate::beans::write(romfs, builder, tables)?;
+        }
         // Before the stand-ins, so one copying a magic item copies it apart.
         crate::magic::write(romfs, builder, tables, !new_game.magic_with_first_item)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
@@ -639,6 +751,7 @@ impl<'a> Parts<'a> {
         if maps_move(new_game) {
             map_copies::write(romfs, builder, tables)?;
         }
+        crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for both: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;
@@ -664,18 +777,20 @@ fn levels(
     romfs: &Romfs,
     drops: &HashMap<u64, Drop>,
     new_game: &NewGame,
+    twins: &chest_twins::Twins,
 ) -> Result<chest_levels::Levels> {
-    chest_levels::Levels::new(romfs, drops, Lines::of(new_game), sets(new_game))
+    chest_levels::Levels::new(romfs, drops, Lines::of(new_game), sets(new_game), twins)
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// and with maps and compasses moving theirs.
+/// with maps and compasses moving theirs, and its silver rupees'.
 fn sets(new_game: &NewGame) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(BOSS_COPIES, &new_game.key_modes(), fortress);
     if maps_move(new_game) {
         sets.extend(map_copies::sets());
     }
+    sets.extend(crate::silver::items::sets(new_game.silver_rupees));
     sets
 }
 
@@ -696,6 +811,8 @@ fn hook_flags(new_game: &NewGame) -> u32 {
         (new_game.bombchus == Bombchus::Bag, zootr_hook::BOMBCHU_BAG),
         (new_game.shuffle_nut_bag, zootr_hook::SHUFFLED_NUT_BAG),
         (new_game.shuffle_stick_bag, zootr_hook::SHUFFLED_STICK_BAG),
+        (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
+        (new_game.shuffle_swim, zootr_hook::SHUFFLED_SWIM),
         (new_game.bunny_hood, zootr_hook::BUNNY_HOOD),
         (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
         (true, zootr_hook::MENU_CYCLE),
@@ -753,6 +870,28 @@ mod tests {
                 key.hash
             );
         }
+    }
+
+    #[test]
+    fn every_seed_lands_what_goron_citys_trail_door_did() {
+        use crate::goron_door::tests::{
+            flags_land, opening_stops_darunias_son, talk_skips_the_arrival,
+        };
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::load(&romfs).unwrap();
+        let (rewrites, flags) =
+            flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+        let read = |name: &crate::known::Name| {
+            let flow = ounce_formats::Flowchart::parse(&rewrites[&crate::flows::rel(name)]);
+            flow.unwrap().unwrap()
+        };
+        assert!(talk_skips_the_arrival(&read(
+            crate::known::flow::GET_STONE_OF_FIRE
+        )));
+        assert!(opening_stops_darunias_son(&read(starting::OPENING)));
+        assert!(flags_land(&flags), "{flags:?}");
     }
 
     #[test]

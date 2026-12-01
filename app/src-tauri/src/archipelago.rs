@@ -12,6 +12,7 @@ use zootr::ap::client::{self, Note, Room};
 use zootr::config::Config;
 use zootr::live;
 
+use crate::checks::Checks;
 use crate::{Live, Res, blocking, romfs};
 
 /// The most log lines kept for a page opened mid-run.
@@ -96,10 +97,23 @@ impl Ap {
     /// The installed seed changed: stop the running client and start the page
     /// over, so the new seed's panel never shows the old slot's run.
     pub(crate) fn reset(&self, app: &AppHandle) {
-        self.apply(app, |held| Some(held.reset()));
+        self.apply(app, |held| {
+            app.state::<Checks>().forget_room();
+            Some(held.reset())
+        });
     }
 
     fn note(&self, app: &AppHandle, run: u64, note: &Note) {
+        // What the room knows goes to the Checks tab, not the log.
+        if let Note::RoomChecked(_) | Note::RoomHints(_) = note {
+            self.apply(app, |held| {
+                if held.run == run {
+                    app.state::<Checks>().room(app, note);
+                }
+                None
+            });
+            return;
+        }
         let status = match note {
             Note::Connecting | Note::Lost(..) => Some(ApStatus::Connecting),
             Note::Connected => Some(ApStatus::Connected),

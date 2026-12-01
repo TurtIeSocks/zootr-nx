@@ -1,0 +1,15 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 17
+name = "Boss Key Cell"
+
+# The cell's chest waits on its Goron's talk, which frees him; the talk
+# is his own, so no placement plays it and derive finds no setter.
+[[flag]]
+hash = 0x20dc1f8a
+name = "Npc Goron 010 Delete"
+needs = "hammer"
+at = "-5.7,100.0,-9.9"
+why = "talk to the Goron in the cell once a hammer switch (Gimmick Hammer Open 01) opens its cage"
+evidence = [
+    "game data: Goron 010's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a hammer switch (Gimmick Hammer Open 01), setting his cage-open flag",
+]

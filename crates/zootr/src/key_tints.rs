@@ -41,6 +41,7 @@ const SMALL_LOOK: Look = Look {
     others: &[],
     copy: "Obj_Rando_SmallKey",
     matte: false,
+    glows: false,
 };
 /// The boss key's. Its gem glows from its own emissive map, left red so a
 /// boss key still reads as one.
@@ -51,6 +52,7 @@ const BOSS_LOOK: Look = Look {
     others: &[],
     copy: "Item_Rando_BossKey",
     matte: false,
+    glows: false,
 };
 /// A key ring's: the small key's textures with a plain metal corner, on a
 /// model of the dungeon's keys around a hoop.
@@ -816,8 +818,7 @@ mod tests {
             KeyModes::fixed(DungeonKeys::Rings),
             KeyModes::fixed(DungeonKeys::Singles),
         ] {
-            let dir = std::env::temp_dir()
-                .join(format!("zootr-copy-pack-{}-{keys:?}", std::process::id()));
+            let dir = scratch::dir(&format!("zootr-copy-pack-{keys:?}"));
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
             write(&romfs, &mut builder, &mut tables, true, &keys, true).unwrap();
@@ -848,8 +849,7 @@ mod tests {
     }
 
     fn shows_own_models(romfs: &Romfs, keys: &KeyModes) {
-        let dir =
-            std::env::temp_dir().join(format!("zootr-key-tints-{}-{keys:?}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-key-tints-{keys:?}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables, true, keys, false).unwrap();

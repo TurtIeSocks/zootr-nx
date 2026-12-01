@@ -65,6 +65,9 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("iron-boots", item::HEAVY_BOOT),
     ("kokiri-emerald", item::STONE_FOREST),
     ("kokiri-sword", item::SWORD_KOKIRI),
+    ("kokiri-wallet", crate::starter_bags::WALLET),
+    ("power-bracelet", crate::power_bracelet::BRACELET),
+    ("bronze-scale", crate::bronze_scale::SCALE),
     ("lens-of-truth", item::GLASS_TRUTH),
     ("skull-mask", item::MASK_SKULL),
     ("mask-of-truth", item::MASK_TRUTH),
@@ -80,6 +83,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("mirror-shield", item::SHIELD_MIRROR),
     ("nayrus-love", item::NAYRU_LOVE),
     ("nocturne-of-shadow", item::MELODY_SHADOW_NOCTURNE),
+    ("nut-bag", item::NUT_BAG_SMALL),
     ("ocarina-of-time", item::OCARINA_TIME),
     ("odd-mushroom", item::ODD_MUSHROOM),
     ("odd-powder", item::ODD_POWDER),
@@ -138,6 +142,10 @@ pub const IMPLIES: &[(&str, &Name, &str)] = &[
     ("event:met-zelda", flow::DOOR_OF_TIME, "Step02"),
     ("event:moat-scene", flow::DOOR_OF_TIME, "Step05"),
     ("beat:phantom-ganon", flow::SAGE_OF_FOREST, "Complete"),
+    ("beat:volvagia", flow::SAGE_OF_FIRE, "Complete"),
+    ("beat:morpha", flow::SAGE_OF_WATER, "Complete"),
+    ("beat:bongo-bongo", flow::SAGE_OF_SHADOW, "Complete"),
+    ("beat:twinrova", flow::SAGE_OF_SPIRIT, "Complete"),
 ];
 
 /// A place node. A word with no era is a dungeon or a boss room.
@@ -349,7 +357,9 @@ mod tests {
             .into_iter()
             .flat_map(|(kind, table)| table.iter().map(move |(w, _)| (kind, *w)))
             .filter(|&(kind, word)| match kind {
-                "place" => !used.contains(word),
+                // A place word also names its node for the ledger, the AP
+                // export and the probes, so it stays without a rule.
+                "place" => false,
                 _ => !used.contains(&format!("{kind}:{word}")),
             })
             .collect();

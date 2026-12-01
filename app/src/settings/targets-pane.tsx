@@ -253,6 +253,16 @@ function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
       if (file) await call(commands.saveTarget(name, file));
     });
   const unsaved = "Save this target to share it";
+  const fieldRow = (field: DraftField, warn?: string) => (
+    <TargetField
+      key={field.key}
+      id={`${id}-${field.key}`}
+      field={field}
+      value={draft[field.key]}
+      warn={warn}
+      onChange={(value) => onChange({ [field.key]: value })}
+    />
+  );
 
   return (
     <Card
@@ -292,28 +302,13 @@ function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
     >
       <div className="grid gap-4 px-4 pt-2 pb-4">
         <BuildNote name={name} />
-        {FIELDS.map((field) => (
-          <TargetField
-            key={field.key}
-            id={`${id}-${field.key}`}
-            field={field}
-            value={draft[field.key]}
-            warn={saved ? missing(found, field.key) : undefined}
-            onChange={(value) => onChange({ [field.key]: value })}
-          />
-        ))}
+        {FIELDS.map((field) =>
+          fieldRow(field, saved ? missing(found, field.key) : undefined),
+        )}
         <details className="text-[13px]" open={advancedOpen}>
           <summary className="cursor-pointer text-ink-muted">Advanced</summary>
           <div className="grid gap-4 pt-3">
-            {advanced.map((field) => (
-              <TargetField
-                key={field.key}
-                id={`${id}-${field.key}`}
-                field={field}
-                value={draft[field.key]}
-                onChange={(value) => onChange({ [field.key]: value })}
-              />
-            ))}
+            {advanced.map((field) => fieldRow(field))}
           </div>
         </details>
       </div>

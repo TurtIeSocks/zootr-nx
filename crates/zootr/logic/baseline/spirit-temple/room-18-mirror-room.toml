@@ -14,6 +14,18 @@ needs = "always"
 via = "climb"
 why = "climb 7986637982941605251"
 
+[[link]]
+to = "7b"
+needs = "flag:#0f91b475"
+via = "jump"
+why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); Switch Shutter A 06 1326672788871137700 shut until flag #0f91b475; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+
+[[check]]
+hash = 876108895472176682
+name = "Spirit Temple 2F First Mirror Right Chest"
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+
 [[check]]
 hash = 12909857529499414969
 name = "Upper Five Bombs 1"

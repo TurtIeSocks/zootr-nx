@@ -4,13 +4,31 @@ name = "Skull Pot Room"
 
 [[link]]
 to = 12
-needs = "(flag:#6da58703) and (flag:#f2b38f41)"
+needs = "flag:#6da58703"
 via = "walk"
-why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #6da58703; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
+why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #6da58703"
+
+[[check]]
+hash = 6544503533980361638
+name = "Shadow Temple B3 Freestanding Key Room Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 12144875447328979495
+name = "Shadow Temple B3 Freestanding Key Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 12562389953863361839
+name = "Shadow Temple B3 Freestanding Key"
+needs = "always"
+why = "in reach from its room"
 
 [[flag]]
 hash = 0x6da58703
 name = "Shadow Temple Room B3 FB4 FF Defeat Keith"
-needs = "always"
-why = "clearing its room sets it (Enemy Keese 7529349591828161840, Enemy Keese 7640724180709746205, Enemy Keese Fire 15777802234440659692, Enemy Keese Fire 16928509803966571765): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Keese sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Enemy Keese Fire sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true

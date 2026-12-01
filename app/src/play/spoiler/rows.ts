@@ -7,8 +7,11 @@ export type SpoilerTab = "spheres" | "hero" | "checks" | "entrances";
  * ids only satisfy types. */
 export const areaOf = (s: Spot) => s.area_name || s.area;
 
-/** A door by where it stands and the dungeon behind it in vanilla. */
-export const doorName = (d: Door) => `${d.area}, ${d.vanilla} door`;
+/** A way by where it stands and where it leads in vanilla. */
+export const doorName = (d: Door) =>
+  d.kind === "overworld"
+    ? `${d.area} to ${d.vanilla}`
+    : `${d.area}, ${d.vanilla} door`;
 /** A spot's hand-written name, or its place, or its chest's, or its
  * vanilla id. */
 export const placeOf = (s: Spot) =>
@@ -88,9 +91,14 @@ export function search(spots: Spot[], query: string) {
 
 /** A piece of a rule: plain text, or an item it names, with the spot that
  * gives it when there is one. */
-export type Part =
-  | { text: string }
-  | { item: string; name: string; giver?: Spot };
+export type Part = { text: string } | Named;
+
+/** An item a rule names, and the spot that gives it when there is one. */
+export interface Named {
+  item: string;
+  name: string;
+  giver?: Spot;
+}
 
 /** `s` escaped to match itself in a regex. */
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -120,21 +128,28 @@ function soonestGivers(spots: Spot[]) {
 }
 
 /** The item `id` as a rule part: held at the start, given by its soonest
- * spot, or named only. */
-function item(id: string, spots: Spot[], start: Held[]): Part {
+ * spot, or named only. Without `givers` it names the item but not where it
+ * is. */
+function item(id: string, spots: Spot[], start: Held[], givers: boolean): Part {
   const held = start.find((h) => h.item === id);
   if (held) return { item: id, name: `${held.name} (start)` };
   const giver = soonestGivers(spots).get(id);
   if (!giver) return { item: id, name: readable(id) };
-  return { item: id, name: itemOf(giver), giver };
+  return givers
+    ? { item: id, name: itemOf(giver), giver }
+    : { item: id, name: itemOf(giver) };
 }
 
-/** The spot's rule with each item it names picked out, an item Link starts
- * with marked "(start)". Alternatives the rule writes as `A|B` read "A or
- * B". */
-export function rule(spot: Spot, spots: Spot[], start: Held[] = []): Part[] {
-  const need = spot.need ?? "";
-  const ids = spot.need_items ?? [];
+/** The rule `need` with each item it names (`ids`) picked out, an item
+ * Link starts with marked "(start)". Alternatives the rule writes as `A|B`
+ * read "A or B". */
+export function parts(
+  need: string,
+  ids: string[],
+  spots: Spot[],
+  start: Held[] = [],
+  givers = true,
+): Part[] {
   if (!need) return [];
   if (ids.length === 0) return [{ text: need }];
   const longest = [...ids].sort((a, b) => b.length - a.length).map(literal);
@@ -144,10 +159,31 @@ export function rule(spot: Spot, spots: Spot[], start: Held[] = []): Part[] {
     .filter(Boolean)
     .map((piece) =>
       ids.includes(piece)
-        ? item(piece, spots, start)
+        ? item(piece, spots, start, givers)
         : { text: piece.replaceAll("|", " or ") },
     );
 }
+
+/** The spot's rule as {@link parts}, item by item: what the glow reads. */
+export const rule = (spot: Spot, spots: Spot[], start: Held[] = []) =>
+  parts(spot.need ?? "", spot.need_items ?? [], spots, start);
+
+/** The spot's rule as people read it, ability words read back in, as
+ * {@link parts}: the Needs line. A seed from before the words reads item by
+ * item. */
+export const ruleInWords = (
+  spot: Spot,
+  spots: Spot[],
+  start: Held[] = [],
+  givers = true,
+) =>
+  parts(
+    spot.need_words || spot.need || "",
+    spot.need_items ?? [],
+    spots,
+    start,
+    givers,
+  );
 
 /** A rule as a tree: a word, or every or any of its parts. */
 type Expr = { word: string } | { op: "and" | "or"; of: Expr[] };

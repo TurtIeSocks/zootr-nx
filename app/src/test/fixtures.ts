@@ -22,6 +22,8 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   audio: {},
   place: {},
   starred: false,
+  rescues: [],
+  custom_files: [],
   ...patch,
 });
 
@@ -37,11 +39,12 @@ export const toggleDef = (
   description: "",
   kind: { type: "toggle", default: false },
   parent: null,
-  requires: null,
+  requires: [],
   section: "Fake section",
   section_about: "Fake about",
   list: false,
   gives: [],
   archipelago: { ap: "offered" },
+  experimental: false,
   ...patch,
 });

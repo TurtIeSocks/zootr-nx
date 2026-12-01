@@ -8,6 +8,10 @@ needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
+[[exit]]
+hash = 0x67176f57
+name = "Ganon Castle Ganon Castle Entrance From Inside"
+
 [[arrival]]
 hash = 0x08f47886
 name = "Inside Ganon Castle Entrance Pos"

@@ -1,0 +1,33 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 3
+name = "Compass Room"
+
+[[check]]
+hash = 16424266294822218796
+name = ""
+needs = "hookshot and (zeldas-lullaby or iron-boots)"
+why = "the Hookshot reaches the room's door and switch; the lowered water or the Iron Boots bring Link to it"
+evidence = [
+    "both references: Compass Chest on (can_play(Zeldas Lullaby) or Iron Boots) and Hookshot (Archipelago Water Temple Dive)",
+    "game data: the water level is a main volume (Water Plane A 01 12541865752730803128, IsMainVolume) moved by Water Temple Water Level Change01..03; derive bakes one level",
+]
+
+[[check]]
+hash = 4495046968780299020
+name = "Water Temple 1F Near Compass Pot 1"
+needs = "hookshot and (zeldas-lullaby or iron-boots)"
+why = "the pot stands beside the compass chest, in the same jet room, on the chest's rule"
+evidence = [
+    "game data: pots at -68.9, 104.3, 22.0 and 18.3, the chest at -68.3, 104.3, 20.1",
+    "Archipelago: Near Compass Pot 1 and 2 on (Zelda's Lullaby or Iron Boots) and Hookshot (Water Temple Dive)",
+]
+
+[[check]]
+hash = 4630615646721664618
+name = "Water Temple 1F Near Compass Pot 2"
+needs = "hookshot and (zeldas-lullaby or iron-boots)"
+why = "the pot stands beside the compass chest, in the same jet room, on the chest's rule"
+evidence = [
+    "game data: pots at -68.9, 104.3, 22.0 and 18.3, the chest at -68.3, 104.3, 20.1",
+    "Archipelago: Near Compass Pot 1 and 2 on (Zelda's Lullaby or Iron Boots) and Hookshot (Water Temple Dive)",
+]

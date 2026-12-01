@@ -27,6 +27,10 @@ pub(super) enum DevCommand {
         /// Which side of the actor to land on.
         #[arg(long, value_enum, default_value_t)]
         side: Side,
+        /// Arrive as this age, whatever the map's age: child into an adult
+        /// map tests a target that age has no map for.
+        #[arg(long = "as", value_enum)]
+        age: Option<crate::world::Era>,
     },
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot
@@ -191,6 +195,19 @@ pub(super) enum DevCommand {
         #[arg(allow_hyphen_values = true)]
         target: String,
     },
+    /// Land a pond fish by its placement hash (fishsanity): cast from the
+    /// shore nearest it, let it bite, strike and reel, renting the rod
+    /// first if Link has none. Says `landed` and which fish (whichever
+    /// bit), or gives up: `no fish`, `no bite`, `escaped`, `event`.
+    Fish {
+        hash: u64,
+        /// How long to keep casting, in seconds.
+        #[arg(long, default_value_t = 600)]
+        budget: u64,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Walk to where a placed actor of the current map is used from, face
     /// it, then press A, or for a door walk through. Says `event`,
     /// `entered` or `nothing`, and where a frame of the game was saved.
@@ -214,6 +231,8 @@ pub(super) enum DevCommand {
     Kill,
     /// Beat an enemy for real: its Life goes to 0, so its own death, drop
     /// and defeat event run. A dormant one gets its Life back after 10 s.
+    /// A boss gets the death event its pack names played instead, since
+    /// a 0 alone never ends one.
     Slay {
         /// A placement hash (its live actor nearest its spot) or an actor
         /// name (every one in reach).
@@ -238,6 +257,10 @@ pub(super) enum DevCommand {
         /// How many to list.
         #[arg(long, default_value_t = 30)]
         limit: usize,
+        /// Also the actors no placement made (a lure, an effect), with no
+        /// hash.
+        #[arg(long)]
+        unplaced: bool,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,
@@ -277,6 +300,20 @@ pub(super) enum DevCommand {
     Age,
     /// Set the time of day.
     Time { hour: u32 },
+    /// Wait for the next map change to reserve, then rewrite where it
+    /// sends Link: `MAP SPOT EVENT`, an empty text leaving that one alone.
+    Redirect {
+        map: String,
+        spot: String,
+        #[arg(default_value = "")]
+        event: String,
+        /// How long to wait for a door.
+        #[arg(long, default_value_t = 60)]
+        secs: u64,
+        /// Wait this long after the reserve before writing (ms).
+        #[arg(long, default_value_t = 0)]
+        after: u64,
+    },
     /// Move a quest to one of its steps, as the game's own flows do, e.g.
     /// `SageOfSpirit Step02`.
     Step { challenge: String, step: String },
@@ -332,6 +369,9 @@ pub enum MemCommand {
     /// address, name, position, and for an enemy the address of the Life
     /// it has left, which a write of 00000000 beats it by.
     Actors { prefix: Vec<String> },
+    /// Link's swim state: his verb, the restart point a void brings him
+    /// back to (both slots), and the water at his controller.
+    Swim,
     /// The per-placement flags (Bool64bitKey) that are set, one placement
     /// hash a line.
     Keys,

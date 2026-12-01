@@ -30,6 +30,13 @@ pub struct NewGame {
     pub scrubs: bool,
     /// Rupees every scrub asks for its check.
     pub scrub_price: i32,
+    /// Whether the bean seller's first sale is a check.
+    pub beans: Beans,
+    /// Every soil is planted for Link: with the pack, or at the start when
+    /// he starts with beans. Off while neither can be.
+    pub plant_beans: bool,
+    /// Rupees every merchant check asks, or none for each one's own.
+    pub merchant_price: Option<i32>,
     /// Slots per shop that are checks, 0 for none.
     pub shop_slots: usize,
     /// Freestanding heart pieces are checks.
@@ -52,24 +59,35 @@ pub struct NewGame {
     pub hives: bool,
     /// Each cow gives a check for Epona's Song.
     pub cows: bool,
+    /// Each pond fish gives a check the first time Link lands it.
+    pub fishsanity: bool,
     /// Where every dungeon's keys are. Unless vanilla, their chests are
     /// checks.
     pub keys: DungeonKeys,
     /// Where the thieves' keys are. Unless vanilla, the keys they carry
     /// are checks.
     pub fortress_keys: FortressKeys,
+    /// Where the silver rupees are. Unless vanilla, their spots are checks.
+    pub silver_rupees: SilverRupees,
     /// How the fortress carpenters start.
     pub gerudo_fortress: GerudoFortress,
     /// How much junk becomes ice traps.
     pub ice_traps: IceTraps,
     /// Which dungeon doors swap.
     pub dungeon_entrances: DungeonEntrances,
+    /// The ways between overworld areas swap.
+    pub overworld_entrances: bool,
+    /// Every shuffled kind of entrance in one pool.
+    pub mixed_entrances: bool,
+    /// Each shuffled entrance rolls on its own, not with its way back.
+    pub decoupled_entrances: bool,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
-    /// Doors pinned by hand for a test, as `DOOR=DUNGEON`.
+    /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
+    /// by its dungeon's id).
     pub door_pins: Vec<String>,
-    /// Which dungeon is behind each door, rolled with the seed.
-    pub doors: Doors,
+    /// Where each exit leads, rolled with the seed.
+    pub entrances: Entrances,
     /// The seed, for what's rolled while writing, like shop prices.
     pub seed: u64,
     /// Link's age on a new file, random already rolled.
@@ -82,6 +100,12 @@ pub struct NewGame {
     pub shuffle_nut_bag: bool,
     /// The Small Stick Bag is in the pool, and sticks need a bag.
     pub shuffle_stick_bag: bool,
+    /// The Kokiri Wallet is in the pool, and rupees need a wallet.
+    pub shuffle_kokiri_wallet: bool,
+    /// The Power Bracelet is in the pool, and lifting needs a bracelet.
+    pub shuffle_lift: bool,
+    /// The Bronze Scale is in the pool, and swimming needs a scale.
+    pub shuffle_swim: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
     pub magic_with_first_item: bool,
@@ -89,6 +113,8 @@ pub struct NewGame {
     pub quiet_navi: bool,
     /// Enemies never show, besides those that are checks or hold one.
     pub quiet_enemies: bool,
+    /// Pond fish bite at once, tire at once and never get loose.
+    pub fast_fishing: bool,
     /// Link runs faster in the Bunny Hood.
     pub bunny_hood: bool,
     /// Night-only Gold Skulltulas show by day too.
@@ -130,6 +156,8 @@ pub struct NewGame {
     pub colors: crate::colors::Colors,
     /// The songs the seed plays.
     pub audio: crate::audio::Audio,
+    /// The mods laid over the seed, top first.
+    pub overlays: Vec<std::path::PathBuf>,
 }
 
 impl NewGame {
@@ -193,6 +221,7 @@ impl NewGame {
         };
         let bridge = chosen::<Bridge>(settings, BRIDGE);
         let trials = chosen::<Trials>(settings, TRIALS);
+        let beans = chosen::<Beans>(settings, BEANS);
         let mut start = starting::Start::from_settings(settings)?;
         for word in super::forced(&schema, settings).1 {
             if !start.holds(word) {
@@ -201,6 +230,8 @@ impl NewGame {
         }
         crate::gifts::egg::start_hatched(&mut start, on(super::NPC_GIFTS))?;
         crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
+        // With nothing to plant from, Plant Beans does nothing.
+        let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));
         let defaults = [
             choice_edits(
                 keys,
@@ -211,6 +242,7 @@ impl NewGame {
                 gerudo_fortress,
                 on(MET_ZELDA),
             ),
+            crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
         ]
         .concat();
@@ -239,6 +271,9 @@ impl NewGame {
             open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
             scrubs: on(SCRUBS),
             scrub_price: chosen::<ScrubPrice>(settings, SCRUB_PRICE).rupees(),
+            beans,
+            plant_beans,
+            merchant_price: chosen::<MerchantPrice>(settings, MERCHANT_PRICE).rupees(),
             freestanding: on(FREESTANDING),
             loose_items: on(LOOSE_ITEMS),
             skulltulas: on(SKULLTULAS),
@@ -249,13 +284,18 @@ impl NewGame {
             grass: on(GRASS),
             hives: on(HIVES),
             cows: on(COWS),
+            fishsanity: on(FISHSANITY),
             keys,
             fortress_keys,
+            silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
             gerudo_fortress,
             dungeon_entrances,
+            overworld_entrances: on(OVERWORLD_ENTRANCES),
+            mixed_entrances: on(MIXED_ENTRANCES),
+            decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
-            doors: Doors::default(),
+            entrances: Entrances::default(),
             shop_slots: if on(SHOPS) {
                 chosen::<ShopSlots>(settings, SHOP_SLOTS).count()
             } else {
@@ -270,9 +310,13 @@ impl NewGame {
             bombchus: chosen(settings, BOMBCHUS),
             shuffle_nut_bag: on(SHUFFLE_NUT_BAG),
             shuffle_stick_bag: on(SHUFFLE_STICK_BAG),
+            shuffle_kokiri_wallet: on(SHUFFLE_KOKIRI_WALLET),
+            shuffle_lift: on(SHUFFLE_LIFT),
+            shuffle_swim: on(SHUFFLE_SWIM),
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
             quiet_enemies: on(QUIET_ENEMIES),
+            fast_fishing: on(FAST_FISHING),
             bunny_hood: on(BUNNY_HOOD),
             day_skulltulas: on(DAY_SKULLTULAS),
             breakables_respawn: on(BREAKABLES_RESPAWN),
@@ -295,6 +339,7 @@ impl NewGame {
             players: Default::default(),
             given_hints: None,
             colors: Default::default(),
+            overlays: vec![],
             audio: Default::default(),
         })
     }
@@ -527,6 +572,9 @@ mod tests {
                 open_door: false,
                 scrubs: false,
                 scrub_price: ScrubPrice::default().rupees(),
+                beans: Beans::default(),
+                plant_beans: false,
+                merchant_price: None,
                 shop_slots: 0,
                 freestanding: false,
                 loose_items: false,
@@ -538,23 +586,32 @@ mod tests {
                 grass: false,
                 hives: false,
                 cows: false,
+                fishsanity: false,
                 keys: DungeonKeys::Vanilla,
                 fortress_keys: FortressKeys::Vanilla,
+                silver_rupees: SilverRupees::Vanilla,
                 gerudo_fortress: GerudoFortress::Normal,
                 ice_traps: IceTraps::Off,
                 dungeon_entrances: DungeonEntrances::Off,
+                overworld_entrances: false,
+                mixed_entrances: false,
+                decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
-                doors: Doors::default(),
+                entrances: Entrances::default(),
                 seed: 0,
                 age: Era::Child,
                 random_age: false,
                 bombchus: Bombchus::BombBag,
                 shuffle_nut_bag: false,
                 shuffle_stick_bag: false,
+                shuffle_kokiri_wallet: false,
+                shuffle_lift: false,
+                shuffle_swim: false,
                 magic_with_first_item: false,
                 quiet_navi: false,
                 quiet_enemies: false,
+                fast_fishing: false,
                 bunny_hood: false,
                 day_skulltulas: false,
                 breakables_respawn: false,
@@ -571,6 +628,7 @@ mod tests {
                 players: Default::default(),
                 given_hints: None,
                 colors: Default::default(),
+                overlays: vec![],
                 audio: Default::default(),
                 logic: Logic::Glitchless,
                 on: toggles_on(&Settings::new()),
@@ -658,7 +716,9 @@ mod tests {
             assert!(added.contains(&played), "{trial}");
             assert!(added.contains(&format!("{removed}=true")), "{trial}");
         }
-        assert_eq!(added.len(), 14, "{added:?}");
+        let tower = crate::known::flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090;
+        assert!(added.contains(&format!("{tower}=true")));
+        assert_eq!(added.len(), 15, "{added:?}");
         assert_eq!(game.trials, Trials::Done);
         assert!(game.give.is_empty() && game.progress.is_empty());
         let quest = crate::known::flow::DEFEAT_GANON;

@@ -4,15 +4,39 @@ name = "Basement Stairs"
 
 [[link]]
 to = 1
-needs = "flag:#b8daefc7"
+needs = "always"
 via = "walk"
-why = "walk, 5 edges; Switch Shutter A 02 14093933060114608571 shut until flag #b8daefc7; Well Switch Shutter A 01 16223843310602570648 shut until flag #b8daefc7"
+why = "walk, 5 edges"
 
 [[link]]
 to = 9
 needs = "flag:#05fc1b60"
 via = "walk"
 why = "walk, 2 edges; Switch Shutter A 02 8389235254298029165 shut until flag #05fc1b60"
+
+[[check]]
+hash = 310141963798030249
+name = "BotW B1 Left Side Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 5265023541749704555
+name = "BotW B1 Left Side Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8990185526417596110
+name = "BotW B1 Left Side Pot 7"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 11499567238563790266
+name = "BotW B1 Left Side Pot 6"
+needs = "always"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0xb8daefc7

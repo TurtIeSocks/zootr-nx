@@ -48,13 +48,31 @@ pub const OCARINA_INPUT: u32 = 108;
 pub const SELECT_DROPS: u32 = 112;
 /// The pickup window's pouch count of the item Link got.
 pub const PICKUP_COUNT: u32 = 116;
+/// The shop shelf's placing of its cursor on the goods just selected.
+pub const SHOP_SELECT: u32 = 120;
+/// The catch's size read, which hands over the landed fish.
+pub const FISH_SIZE: u32 = 124;
+/// The pouch add's first pick for an empty ZR.
+pub const ZR_FIRST: u32 = 128;
+/// Link's lift grade getter, which a seed without a lift lowers.
+pub const LIFT_GRADE: u32 = 132;
+/// The can-lift checks' reads of the target's grade, which a bag bomb
+/// passes without the bracelet.
+pub const LIFT_TARGET: u32 = 136;
+/// The equip request's read of whether Link has the Goron Bracelet, which
+/// the Power Bracelet passes too.
+pub const BRACELET_WORN: u32 = 140;
+/// The pause overlay's guide strip set, which Return to Start adds to.
+pub const GUIDES_SET: u32 = 144;
+/// The System page's update, which marks it up for that frame.
+pub const SYSTEM_UPDATE: u32 = 148;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 30] = [
+    const ENTRIES: [(&str, u32); 38] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -85,6 +103,14 @@ mod tests {
         ("ocarina_input_entry", OCARINA_INPUT),
         ("select_drops_entry", SELECT_DROPS),
         ("pickup_count", PICKUP_COUNT),
+        ("shop_select", SHOP_SELECT),
+        ("fish_size", FISH_SIZE),
+        ("zr_first", ZR_FIRST),
+        ("lift_grade_entry", LIFT_GRADE),
+        ("lift_target", LIFT_TARGET),
+        ("bracelet_worn", BRACELET_WORN),
+        ("guides_set_entry", GUIDES_SET),
+        ("system_update_entry", SYSTEM_UPDATE),
     ];
 
     #[test]

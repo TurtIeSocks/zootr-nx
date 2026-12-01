@@ -4,9 +4,15 @@ name = "Stalfos Room"
 
 [[link]]
 to = 0
-needs = "flag:#d8bd9906"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 14285985470192712178 shut until flag #d8bd9906; Gerudo Switch Shutter A 04 17271596773795074407 shut until flag #d8bd9906"
+why = "walk, 2 edges"
+
+[[link]]
+to = 0
+needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 2
@@ -29,6 +35,6 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0xd8bd9906
 name = "Gerudo Training Ground Dungeon Room01 Defeat Enemy A"
-needs = "always"
-why = "clearing its room sets it (Enemy Stalfos 7021046199117902786, Enemy Stalfos 12275608568214173935, Enemy Stalfos 12579840899936310700, Enemy Stalfos 18162474085756963459): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Stalfos sets it (4): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

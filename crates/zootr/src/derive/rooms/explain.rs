@@ -1,5 +1,6 @@
 //! `zootr logic explain`: what derive sees around a spot or in some rooms.
-//! Each navmesh face near the spot with its room, part and arcs out, the
+//! Each navmesh face near the spot with its room, part, walk floor (what
+//! a confirmed `[[part]]` cuts) and arcs out, the
 //! numbered placements there, and a top-down picture of the floor by room.
 
 use std::fmt::Write as _;
@@ -8,8 +9,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use super::{Floor, kinds_by_hash, label::path_of, maps};
-use crate::entrances::Dungeon;
+use super::{Floor, Scope, kinds_by_hash, label::path_of};
 use crate::nav::graph::{Cross, Graph, Via, dist};
 use crate::nav::picture::{Picture, Rgb, cut};
 use crate::rules::Book;
@@ -62,19 +62,14 @@ fn swum(c: Rgb) -> Rgb {
     [c[0] / 2 + 40, c[1] / 2 + 60, c[2] / 2 + 120]
 }
 
-/// What `ask` asks of `dungeon`'s maps, as text, writing its picture.
-pub fn explain(
-    romfs: &Romfs,
-    game: &std::path::Path,
-    dungeon: &Dungeon,
-    ask: &Ask,
-) -> Result<String> {
+/// What `ask` asks of `scope`'s maps, as text, writing its picture.
+pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) -> Result<String> {
     let book = Book::load()?;
     let kinds = kinds_by_hash(&book);
     let mut out = String::new();
     let mut drawn = 0;
-    for map in maps(romfs, dungeon)? {
-        let floor = Floor::of(romfs, game, &map, &kinds)?;
+    for (map, seed) in &scope.maps {
+        let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kinds)?);
         let graph = floor.level.graph();
         let labels = floor.labels(&graph);
         let room = &labels.room;
@@ -88,15 +83,20 @@ pub fn explain(
             writeln!(out, "{map}: {} faces within {} m", near.len(), ask.within)?;
             for &f in &near {
                 let c = graph.centers[f];
-                let water = if graph.deep(c) { ", swum" } else { "" };
+                let water = match (graph.lava[f], graph.deep(c)) {
+                    (true, _) => ", on lava",
+                    (_, true) => ", swum",
+                    _ => "",
+                };
                 writeln!(
                     out,
-                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}{water}",
+                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}, walk floor {}{water}",
                     c[0],
                     c[1],
                     c[2],
                     show(room[f]),
-                    labels.part[f]
+                    labels.part[f],
+                    labels.walk[f]
                 )?;
                 for arc in &graph.arcs[f] {
                     let how = match arc.cross {
@@ -278,7 +278,7 @@ mod tests {
             .iter()
             .find(|d| d.id == "deku-tree")
             .unwrap();
-        let dir = std::env::temp_dir().join(format!("explain-{}", std::process::id()));
+        let dir = scratch::dir("explain");
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("door.png");
         let ask = Ask {
@@ -288,7 +288,8 @@ mod tests {
             rooms: vec![5, 6],
             y: None,
         };
-        let text = explain(&romfs, game, deku, &ask).unwrap();
+        let scope = Scope::dungeon(&romfs, deku).unwrap();
+        let text = explain(&romfs, game, &scope, &ask).unwrap();
         assert!(
             text.contains("seeds room 5") && text.contains("seeds room 6"),
             "{text}"
@@ -296,5 +297,51 @@ mod tests {
         assert!(text.contains("through Switch Shutter"), "{text}");
         assert!(std::fs::metadata(&png).unwrap().len() > 1000);
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// Gerudo Training Ground's lava room: its navmesh runs over the lava
+    /// pool to the hammer room, room 5. Stepped off the platform, Link
+    /// fell onto the lava and was set back (playtest, 2026-11-29), so
+    /// neither a walk nor a level jump reaches room 5 from room 6, but
+    /// through the shutter between them.
+    #[test]
+    #[ignore = "reads Gerudo Training Ground from the dump: run with `--ignored` when changing derive"]
+    fn the_lava_room_walks_and_jumps_to_the_hammer_room_no_more() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let gtg = (crate::entrances::DUNGEONS.iter())
+            .find(|d| d.id == "gerudo-training-ground")
+            .unwrap();
+        let book = Book::load().unwrap();
+        let kinds = kinds_by_hash(&book);
+        for (map, seed) in &Scope::dungeon(&romfs, gtg).unwrap().maps {
+            let floor = Floor::of(&romfs, game, map, *seed, &kinds).unwrap();
+            let graph = floor.level.graph();
+            let room = floor.labels(&graph).room;
+            assert!(graph.lava.iter().any(|&l| l), "no face on lava");
+            let lava_to_hammer = |a: usize, b: usize| room[a] == Some(6) && room[b] == Some(5);
+            let walks: Vec<(usize, usize)> = (graph.arcs.iter().enumerate())
+                .flat_map(|(f, arcs)| arcs.iter().map(move |a| (f, a)))
+                .filter(|(f, a)| lava_to_hammer(*f, a.to))
+                .filter(|(f, a)| {
+                    let (from, to) = path_of(&graph, *f, a);
+                    floor.on(from, to).is_empty()
+                })
+                .filter(|(_, a)| {
+                    matches!(a.cross, Cross::Edge(_) | Cross::Link { via: Via::Walk, .. })
+                })
+                .map(|(f, a)| (f, a.to))
+                .collect();
+            assert!(walks.is_empty(), "{walks:?}");
+            let jump = crate::nav::limits::limits().level_jump();
+            let jumps: Vec<(usize, usize)> = (graph.gaps(jump).into_iter())
+                .chain(graph.leaps())
+                .filter(|h| lava_to_hammer(h.from, h.to) && floor.on(h.leave, h.land).is_empty())
+                .map(|h| (h.from, h.to))
+                .collect();
+            assert!(jumps.is_empty(), "{jumps:?}");
+        }
     }
 }

@@ -296,17 +296,18 @@ impl ApSeed {
             None => bail!("a hint names check {hash}, which this version doesn't have"),
         };
         let hint = |h: &ApHint| -> Result<Hint> {
-            let (item, place) = match h {
-                ApHint::Own { item, own } => (item, area(*own)?),
+            let (item, place, hash) = match h {
+                ApHint::Own { item, own } => (item, area(*own)?, Some(*own)),
                 ApHint::Theirs {
                     item,
                     player,
                     location,
-                } => (item, Place::Words(their_place(location, player))),
+                } => (item, Place::Words(their_place(location, player)), None),
             };
             Ok(Hint {
                 place,
                 item: actor(*item)?,
+                hash,
             })
         };
         let hints = self.hints.iter().map(hint).collect::<Result<_>>()?;
@@ -504,9 +505,10 @@ mod tests {
             .clone();
         let item = resolved.fixed[&own].clone();
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
-        let want = [(Place::Area(area), &item), (words, &item)].map(|(place, item)| Hint {
+        let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {
             place,
             item: item.clone(),
+            hash,
         });
         assert_eq!(resolved.hints, want);
     }
@@ -582,7 +584,7 @@ mod tests {
     /// What `extras` installs from `seed` with the fixture's settings.
     fn installed(romfs: &Romfs, seed: u64, extras: &Extras) -> crate::generate::Report {
         let settings = two_slots().full_settings();
-        let dir = std::env::temp_dir().join(format!("zootr-ap-{}-{seed}", std::process::id()));
+        let dir = scratch::dir(&format!("zootr-ap-{seed}"));
         let report = generate(romfs, &dir, seed, &settings, extras, &Run::silent()).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         report
@@ -636,28 +638,48 @@ mod tests {
         assert_eq!(items(&from_ap), items(&shuffled));
     }
 
-    #[test]
-    fn a_seed_from_ap_refuses_shuffled_dungeon_entrances() {
-        let Some(romfs) = dev_dump() else { return };
+    /// Why a seed from AP with `id` set to `value` won't install.
+    fn refusal(romfs: &Romfs, id: &str, value: impl Into<serde_json::Value>) -> String {
         let ap = two_slots();
         let mut settings = ap.full_settings();
-        let on = serde_json::Value::String("on".into());
-        settings.insert(crate::settings::DUNGEON_ENTRANCES.into(), on);
-        let dir = std::env::temp_dir().join(format!("zootr-ap-doors-{}", std::process::id()));
+        settings.insert(id.into(), value.into());
+        let dir = scratch::dir(&format!("zootr-ap-{id}"));
         let refused = generate(
-            &romfs,
+            romfs,
             &dir,
             ap.seed,
             &settings,
             &Extras::ap(ap),
             &Run::silent(),
         );
-        let refused = refused.unwrap_err().to_string();
-        assert!(
-            refused.contains("can't shuffle dungeon entrances"),
-            "{refused}"
-        );
         let _ = std::fs::remove_dir_all(dir);
+        refused.unwrap_err().to_string()
+    }
+
+    #[test]
+    fn a_seed_from_ap_refuses_shuffled_entrances() {
+        let Some(romfs) = dev_dump() else { return };
+        for (setting, value) in [
+            (
+                crate::settings::DUNGEON_ENTRANCES,
+                serde_json::Value::from("on"),
+            ),
+            (
+                crate::settings::OVERWORLD_ENTRANCES,
+                serde_json::Value::from(true),
+            ),
+        ] {
+            let refused = refusal(&romfs, setting, value);
+            assert!(refused.contains("can't shuffle entrances"), "{refused}");
+        }
+    }
+
+    /// The world rolls Fortress Keys Mixed, so a seed file never holds it.
+    #[test]
+    fn a_seed_from_ap_refuses_an_option_its_world_rolls() {
+        let Some(romfs) = dev_dump() else { return };
+        let refused = refusal(&romfs, crate::settings::FORTRESS_KEYS, "mixed");
+        assert!(refused.contains("never fortress-keys=mixed"), "{refused}");
     }
 
     #[test]

@@ -1714,6 +1714,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
+name = "gltf"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e3ce1918195723ce6ac74e80542c5a96a40c2b26162c1957a5cd70799b8cacf7"
+dependencies = [
+ "byteorder",
+ "gltf-json",
+ "lazy_static",
+ "serde_json",
+]
+
+[[package]]
+name = "gltf-derive"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14070e711538afba5d6c807edb74bcb84e5dbb9211a3bf5dea0dfab5b24f4c51"
+dependencies = [
+ "inflections",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "gltf-json"
+version = "1.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6176f9d60a7eab0a877e8e96548605dedbde9190a7ae1e80bbcc1c9af03ab14"
+dependencies = [
+ "gltf-derive",
+ "serde",
+ "serde_derive",
+ "serde_json",
+]
+
+[[package]]
 name = "gobject-sys"
 version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2107,6 +2143,12 @@ checksum = "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
 dependencies = [
  "cfb",
 ]
+
+[[package]]
+name = "inflections"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a257582fdcde896fd96463bf2d40eefea0580021c0712a0e2b028b60b47a837a"
 
 [[package]]
 name = "ipnet"
@@ -2676,9 +2718,10 @@ dependencies = [
 
 [[package]]
 name = "nup-format"
-version = "0.18.0"
+version = "0.20.0"
 dependencies = [
  "nup-format",
+ "scratch",
  "sha2",
  "thiserror 2.0.21",
  "zbic",
@@ -2961,10 +3004,11 @@ dependencies = [
 
 [[package]]
 name = "ounce-formats"
-version = "0.18.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "roead",
+ "scratch",
  "texture2ddecoder",
  "zstd",
 ]
@@ -3772,6 +3816,10 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "scratch"
+version = "0.20.0"
 
 [[package]]
 name = "security-framework"
@@ -6325,12 +6373,13 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zootr"
-version = "0.18.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "archipelago_rs",
  "clap",
  "flate2",
+ "gltf",
  "jiff",
  "log",
  "memchr",
@@ -6339,6 +6388,7 @@ dependencies = [
  "png",
  "roead",
  "rustls",
+ "scratch",
  "serde",
  "serde_json",
  "specta",
@@ -6352,12 +6402,13 @@ dependencies = [
 
 [[package]]
 name = "zootr-app"
-version = "0.18.0"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "jiff",
  "log",
  "ounce-formats",
+ "scratch",
  "serde",
  "serde_json",
  "specta",
@@ -6374,7 +6425,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-hook"
-version = "0.18.0"
+version = "0.20.0"
 
 [[package]]
 name = "zstd"

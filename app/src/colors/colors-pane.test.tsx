@@ -28,6 +28,7 @@ const palette = (
   group,
   vanilla: ["#40522b"],
   names: [],
+  unpainted: [],
   sheets: 2,
   views: [],
   problem,

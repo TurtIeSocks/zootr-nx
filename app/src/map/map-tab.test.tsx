@@ -1,0 +1,383 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { row } from "@/checks/fixture";
+import { state } from "@/map/fixture";
+import { MapTab } from "@/map/map-tab";
+import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
+
+/** Link's age in the mocked game. */
+const game = vi.hoisted(() => ({ child: true }));
+
+vi.mock("@/bindings", () => ({
+  commands: {
+    mapState: () => Promise.resolve({ status: "ok", data: state() }),
+    mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
+    mapHere: () =>
+      Promise.resolve({
+        status: "ok",
+        data: {
+          map: "FakeKeep",
+          at: [5, 0, 7],
+          floor: "B1",
+          yaw: 0,
+          child: game.child,
+          area: null,
+        },
+      }),
+    mapUnseen: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { unmapped: ["FakeKeep"], unvisited: ["FakeField"] },
+      }),
+    checksDetails: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { needs: [], missing: [], ways_in: [] },
+      }),
+  },
+  events: {},
+}));
+
+afterEach(() => {
+  cleanup();
+  useUi.setPath("checks.filter", "all");
+  useUi.setPath("mapReveal", "all");
+  useUi.setPath("mapAuto", true);
+  game.child = true;
+});
+
+/** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
+async function open() {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [
+      row("1", "Fake Field", "Near", { status: "in_logic" }),
+      row("2", "Fake Field", "Far", { status: "out_of_logic" }),
+      row("3", "Fake Field", "Gift"),
+    ],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+}
+
+test("pins take the Checks tab's status colours", async () => {
+  await open();
+  const colour = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("class");
+  expect(colour("Near, Available")).toContain("text-info-ink");
+  expect(colour("Far, Unavailable")).toContain("text-danger");
+});
+
+/** Opens the map's settings. */
+const settings = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
+
+test("a pin draws its check's kind, and the settings say what each icon is", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [
+      row("1", "Fake Field", "Near", {
+        spot: { ...row("1", "Fake Field", "Near").spot, kind: "pot" },
+        status: "in_logic",
+      }),
+      row("2", "Fake Field", "Far", { status: "in_logic" }),
+    ],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  const icon = (name: string) =>
+    screen.getByRole("button", { name }).querySelector("svg");
+  expect(icon("Near, Available")).not.toBeNull();
+  // A seed from before kinds were kept: a plain disc.
+  expect(icon("Far, Available")).toBeNull();
+  settings();
+  expect(await screen.findByText("Gold Skulltula")).toBeTruthy();
+});
+
+test("the Map tab's filter is the Checks tab's", async () => {
+  await open();
+  settings();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Available", pressed: false }),
+  );
+  expect(useUi.getState().checks.filter).toBe("logic");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
+  );
+  useUi.setPath("checks.filter", "all");
+  await screen.findByRole("button", { name: /^Far,/ });
+});
+
+test("a check with no pin is listed off the map, and picks its check", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Gift" }));
+  expect(useChecks.getState().picked).toBe("3");
+  const card = await screen.findByRole("dialog", { name: "Check detail" });
+  expect(within(card).getByText("Gift")).toBeTruthy();
+});
+
+test("hovering a pin previews it, and a click keeps its card", async () => {
+  useChecks.setPath("picked", null);
+  await open();
+  const near = screen.getByRole("button", { name: "Near, Available" });
+  fireEvent.pointerEnter(near);
+  const card = await screen.findByRole("dialog", { name: "Check preview" });
+  expect(within(card).getByText("Near")).toBeTruthy();
+  expect(
+    within(card).queryByRole("button", { name: "Close check detail" }),
+  ).toBeNull();
+  fireEvent.pointerLeave(near);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  fireEvent.click(near);
+  const kept = await screen.findByRole("dialog", { name: "Check detail" });
+  fireEvent.click(
+    within(kept).getByRole("button", { name: "Close check detail" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(useChecks.getState().picked).toBeNull();
+});
+
+test("hovering another pin leaves the clicked card open beside it", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  await screen.findByRole("dialog", { name: "Check detail" });
+  const gift = screen.getByRole("button", { name: "Gift" });
+  fireEvent.pointerEnter(gift);
+  const preview = await screen.findByRole("dialog", { name: "Check preview" });
+  expect(within(preview).getByText("Gift")).toBeTruthy();
+  const kept = screen.getByRole("dialog", { name: "Check detail" });
+  expect(within(kept).getByText("Near")).toBeTruthy();
+  fireEvent.pointerLeave(gift);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Check preview" })).toBeNull(),
+  );
+  expect(screen.getByRole("dialog", { name: "Check detail" })).toBeTruthy();
+});
+
+test("the map has no drawer: a check's card is beside its pin", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  await screen.findByRole("dialog", { name: "Check detail" });
+  expect(screen.queryByRole("region", { name: "Check detail" })).toBeNull();
+});
+
+test("Follow starts off in the tab, and takes the map to Link once on", async () => {
+  await open();
+  expect(
+    within(screen.getByRole("img", { name: "Map of Fake Field" })).queryByText(
+      "Link",
+    ),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("button", { name: "Following" });
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
+  fireEvent.doubleClick(map);
+  await screen.findByRole("button", { name: "Follow", pressed: false });
+  expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("a dungeon whose map Link hasn't found loses its floors, once Show is Mapped", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const floors = () =>
+    [...map.querySelectorAll("image")].filter((i) =>
+      i.getAttribute("href")?.includes("FakeKeep"),
+    );
+  expect(floors().length).toBeGreaterThan(0);
+  settings();
+  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  await screen.findByText("Map not found yet");
+  expect(floors()).toEqual([]);
+  expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("an area Link hasn't been to shows only once Show is Visited", async () => {
+  await open();
+  settings();
+  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  await waitFor(() => expect(screen.queryByText("Not visited yet")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Visited" }));
+  await screen.findByText("Not visited yet");
+});
+
+test("the search opens an area, and the back arrow the world", async () => {
+  await open();
+  const search = screen.getByRole("searchbox", { name: "Find an area" });
+  expect(search.getAttribute("placeholder")).toBe("Fake Field");
+  fireEvent.focus(search);
+  fireEvent.change(search, { target: { value: "keep" } });
+  expect(
+    within(screen.getByRole("group", { name: "Areas" }))
+      .getAllByRole("button")
+      .map((o) => o.textContent),
+  ).toEqual(["Fake KeepDungeon"]);
+  fireEvent.keyDown(search, { key: "Enter" });
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await screen.findByRole("img", { name: "World map" });
+  expect(
+    screen
+      .getByRole("button", { name: "Back to the world map" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+});
+
+test("a dungeon's floors stack highest first, and the buttons zoom", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const floors = within(screen.getByRole("group", { name: "Floor" }));
+  expect(floors.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "1F",
+    "B1",
+  ]);
+  const map = screen.getByRole("img", { name: "Map of Fake Keep" });
+  const width = () => Number(map.getAttribute("viewBox")?.split(" ")[2]);
+  const whole = width();
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(width()).toBeCloseTo(whole / 1.5);
+  fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+  expect(width()).toBeCloseTo(whole);
+  screen.getByRole("button", { name: "Following" });
+});
+
+test("a back gesture goes back to the world map", async () => {
+  await open();
+  fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  fireEvent.mouseUp(window, { button: 3 });
+  await screen.findByRole("img", { name: "World map" });
+});
+
+test("ages show in a dungeon too, and an area's missing age can't be picked", async () => {
+  await open();
+  const ages = () => within(screen.getByRole("group", { name: "Age" }));
+  expect(
+    ages().getByRole("button", { name: "Adult" }).hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(
+    ages().getByRole("button", { name: "Adult" }).hasAttribute("disabled"),
+  ).toBe(false);
+});
+
+test("Auto shows Link's age with Follow off, until an age is picked", async () => {
+  game.child = false;
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [row("1", "Fake Field", "Near")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  const ages = within(screen.getByRole("group", { name: "Age" }));
+  const pressed = (name: string) =>
+    ages.getByRole("button", { name }).getAttribute("aria-pressed");
+  expect(pressed("Auto")).toBe("true");
+  // An adult Link: the child-only field leaves the world map.
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Fake Field" })).toBeNull(),
+  );
+  fireEvent.click(ages.getByRole("button", { name: "Child" }));
+  await screen.findByRole("button", { name: "Fake Field" });
+  expect(useUi.getPath("mapAuto")).toBe(false);
+  expect(pressed("Child")).toBe("true");
+});
+
+test("a place on the world map names itself in a tooltip", async () => {
+  await open();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.focus(screen.getByRole("button", { name: "Fake Field" }));
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Fake Field");
+});
+
+test("the age picked leaves out checks only the other age can get", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [row("4", "Fake Keep", "Deep", { age: "Adult" })],
+  });
+  render(<MapTab />);
+  fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  const ages = within(screen.getByRole("group", { name: "Age" }));
+  fireEvent.click(ages.getByRole("button", { name: "Child" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Deep,/ })).toBeNull(),
+  );
+  fireEvent.click(ages.getByRole("button", { name: "Adult" }));
+  await screen.findByRole("button", { name: /^Deep,/ });
+});
+
+test("clicking a hovered pin keeps its card open, first time", async () => {
+  useChecks.setPath("picked", null);
+  await open();
+  const near = screen.getByRole("button", { name: "Near, Available" });
+  fireEvent.pointerEnter(near);
+  await screen.findByRole("dialog", { name: "Check preview" });
+  // A real click, as Radix sees it: the press lands outside the card.
+  fireEvent.pointerDown(near);
+  fireEvent.mouseDown(near);
+  fireEvent.focus(near);
+  fireEvent.pointerUp(near);
+  fireEvent.mouseUp(near);
+  fireEvent.click(near);
+  fireEvent.pointerLeave(near);
+  await new Promise((r) => setTimeout(r, 400));
+  const card = screen.getByRole("dialog", { name: "Check detail" });
+  expect(
+    within(card).getByRole("button", { name: "Close check detail" }),
+  ).toBeTruthy();
+});
+
+test("the list beside the map has this map's checks, then those off it", async () => {
+  await open();
+  const list = within(
+    screen.getByRole("region", { name: "Checks on the map" }),
+  );
+  const here = within(list.getByRole("list", { name: "Here" }));
+  expect(here.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Near",
+    "Far",
+  ]);
+  const off = within(list.getByRole("list", { name: "Not on the map" }));
+  expect(off.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Gift",
+  ]);
+  fireEvent.change(list.getByRole("textbox", { name: "Filter checks" }), {
+    target: { value: "fa" },
+  });
+  expect(here.getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Far",
+  ]);
+  expect(off.queryAllByRole("button")).toHaveLength(0);
+  expect(list.getByRole("heading", { name: "On the map (1)" })).toBeTruthy();
+  expect(
+    list.getByRole("heading", { name: "Not on the map (0)" }),
+  ).toBeTruthy();
+});

@@ -6,69 +6,70 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
-use std::sync::LazyLock;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
 
-use crate::checks::ItemCheck;
-use crate::entrances::Dungeon;
-use crate::known::{Name, actor, field, flag};
-use crate::nav::Level;
+use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
 use crate::nav::limits::limits;
-use crate::nav::shape::{Solid, parts_of};
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
+pub use files::{report, write};
+pub use inputs::Scope;
+use inputs::checks_and_names;
+
+mod beans;
 mod confirmed;
+mod entries;
 pub mod explain;
+mod files;
+mod floor;
+mod grotto;
 mod hand;
+mod inputs;
 mod label;
 mod locks;
+pub mod quests;
 mod reach;
 mod render;
+mod ride;
 mod seen;
+mod walks;
 
+use entries::{past_shutters, past_shutters_from};
+use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
-use label::{label, path_of};
-use locks::{Lock, locks_in, room_in_name};
-use reach::{REACH_MAX, loose_reach, skulltula_reach};
+use label::path_of;
+use locks::{Lock, locks_in, room_in_name, side_of};
+use reach::{
+    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
+    switch_reach,
+};
+#[cfg(test)]
+pub(crate) use render::NAMES_FILE;
+pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
 
-/// Each dungeon's room names, by its folder and room number.
-static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
-    let text = include_str!("../../logic/room-names.toml");
-    let raw: BTreeMap<String, BTreeMap<String, String>> =
-        toml::from_str(text).expect("logic/room-names.toml");
-    (raw.into_iter())
-        .map(|(d, rooms)| {
-            let rooms = rooms
-                .into_iter()
-                .map(|(n, name)| (n.parse().expect("a room number"), name));
-            (d, rooms.collect())
-        })
-        .collect()
-});
-
-/// Room `room`'s name in the dungeon whose folder is `folder`.
-pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
-    NAMES.get(folder)?.get(&room).map(String::as_str)
-}
-
-/// The file in `logic/` the names come from, for the built-in files test.
-#[cfg(test)]
-pub(crate) const NAMES_FILE: &str = "room-names.toml";
-
 /// How far from the floor an exit's trigger box may sit and still take
 /// its room, in metres.
 const NEAR: f32 = 6.0;
+
+/// Floors that break under Link, by a name fragment: a bomb or the hammer
+/// opens a cracked floor, and he falls through it to the floor below.
+const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
+/// How far a breaking floor's fall runs from above it to below it, in m.
+const FLOOR_DEPTH: f32 = 1.0;
+/// How far down a fall through a breaking floor may land, in m: King
+/// Dodongo's arena lies 18.5 m under the floor that drops Link in.
+const FALL_REACH: f32 = 30.0;
 
 /// How far from the floor a holder whose placement names no room may sit
 /// and still take the nearest floor's room, in metres: the Forest Temple's
@@ -78,23 +79,17 @@ const HOLDER_NEAR: f32 = 10.0;
 /// The logic node that drives a shutter's lattice.
 const SHUTTER: &str = "ActorLogicShutter";
 
-/// How far round an obstacle's collision a path still meets it, in m.
-const ON: f32 = 0.5;
 /// How near an obstacle stands to a locked one to share its locks, in m: a
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 const WITH: f32 = 1.0;
-
-/// Whether the straight path from `a` to `b` passes through `solid`.
-fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
-    // Exactly, not by samples: a Deku shutter is 0.11 m thick, and the
-    // collision floors' small triangles make short paths that step over it.
-    let Some((t0, t1)) = solid.over([a[0], a[2]], [b[0], b[2]]) else {
-        return false;
-    };
-    let y = |t: f32| a[1] + (b[1] - a[1]) * t;
-    let (lo, hi) = (y(t0).min(y(t1)), y(t0).max(y(t1)));
-    lo <= solid.high + ON && hi >= solid.low - ON
-}
+/// How far from a blast obstacle a bomb flower still blasts it, flat, in
+/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's cracks have
+/// flowers 9.8 to 14.9 m off, where both references take the Goron
+/// Bracelet. A guess until a live run carries one that far.
+const FLOWER_CARRY: f32 = 16.0;
+/// How far above or below the obstacle the flower may stand, in m: one
+/// on another floor isn't carried to it.
+const FLOWER_RISE: f32 = 2.0;
 
 fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     match via {
@@ -121,29 +116,24 @@ pub struct Derived {
     pub roomless: Vec<u64>,
     /// Exits in no room, by name in words.
     pub exitless: Vec<String>,
-    /// Each jump link, at its narrowest: where a playtest settles it.
+    /// Each jump and hover link, at its narrowest: where a playtest settles it.
     pub jumps: Vec<Jump>,
     /// What a confirmed entry and the level disagree on, short of an error.
     pub warnings: Vec<String>,
+    /// The quest-gated placements derive paid a word for: checks, and
+    /// obstacles a link may meet.
+    pub quest_gates: usize,
+    /// The bean rides derive linked, one per landing in another part.
+    pub bean_links: usize,
 }
 
-/// A jump link at its narrowest gap.
+/// A jump or hover link at its narrowest gap.
 pub struct Jump {
+    pub via: rooms::Via,
     pub from: u32,
     pub to: u32,
     pub width: f32,
     pub at: Segment,
-}
-
-/// The maps of `dungeon`: its own, by either age, never its boss's.
-fn maps(romfs: &Romfs, dungeon: &Dungeon) -> Result<BTreeSet<String>> {
-    let node = dungeon.node.get();
-    let files = crate::checks::banc_files(romfs)?;
-    Ok((files.iter())
-        .map(|rel| crate::warp::map_of(rel))
-        .filter(|m| m.starts_with(node) && dungeon.boss.is_none_or(|b| !m.starts_with(b.get())))
-        .map(str::to_owned)
-        .collect())
 }
 
 /// `uses` joined: each kept once, more than one in brackets with `and`.
@@ -170,145 +160,78 @@ fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
     book.kinds.iter().map(|k| (k.hash, k)).collect()
 }
 
-/// One map as derive reads it: its level, the rooms its placements
-/// number, and the obstacles placed in it with their collision.
-struct Floor<'k> {
-    pub level: Level,
-    pub rooms_of: HashMap<u64, u32>,
-    pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
-}
-
-impl<'k> Floor<'k> {
-    /// `map` as a child: how deep he wades, his crawls. The spec's adult
-    /// pass comes later, with age in `needs`.
-    pub fn of(
-        romfs: &Romfs,
-        game: &Path,
-        map: &str,
-        kinds: &HashMap<u32, &'k Kind>,
-    ) -> Result<Self> {
-        let mut level = Level::of(romfs, game, map)?;
-        level.child = true;
-        let rooms_of = crate::warp::rooms_in(romfs, map)?;
-        let mut obstacles = vec![];
-        for p in &level.placed {
-            if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))
-                && k.sets == Sets::Opens
-            {
-                obstacles.push((h, *k, parts_of(romfs, p)?));
-            }
-        }
-        // No collision floor under a shutter or a web: a doorway joins its
-        // rooms through the navmesh, where the obstacle stands on the way.
-        let under: Vec<Solid> = obstacles.iter().flat_map(|(_, _, s)| s.clone()).collect();
-        let level = level.with_floors(romfs, &under)?;
-        Ok(Self {
-            level,
-            rooms_of,
-            obstacles,
-        })
-    }
-
-    /// The obstacles standing on the way from `a` to `b`.
-    pub fn on(&self, a: [f32; 3], b: [f32; 3]) -> Vec<(u64, &'k Kind)> {
-        (self.obstacles.iter())
-            .filter(|(_, _, solids)| solids.iter().any(|s| meets(s, a, b)))
-            .map(|(h, k, _)| (*h, *k))
-            .collect()
-    }
-
-    /// Each face's room, labelled over `graph`.
-    pub fn labels(&self, graph: &crate::nav::graph::Graph) -> label::Labels {
-        let first = self.level.floors.unwrap_or(usize::MAX);
-        label(graph, &self.level.placed, &self.rooms_of, first, |a, b| {
-            !self.on(a, b).is_empty()
-        })
-    }
-}
-
-/// A loose pickup's name in words, by what it is.
-const LOOSE_NAMES: [(&Name, &str); 5] = [
-    (actor::OBJ_RUPEE_GREEN, "Green Rupee"),
-    (actor::OBJ_RUPEE_BLUE, "Blue Rupee"),
-    (actor::OBJ_RUPEE_RED, "Red Rupee"),
-    (actor::OBJ_RUPEE_PURPLE, "Purple Rupee"),
-    (actor::OBJ_HEART, "Recovery Heart"),
-];
-
-/// Every check, gold skulltulas and loose rupees and hearts included, and
-/// each one's name in words, but a gold skulltula's, which takes its
-/// room's name.
-fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
-    let mut checks = crate::checks::all(romfs)?;
-    // Gold skulltulas are pickups, which `all` leaves to their setting.
-    let skulltulas = crate::pickups::SKULLTULAS.checks(romfs)?;
-    let by_room: HashSet<u64> = skulltulas.iter().map(|c| c.hash).collect();
-    checks.extend(skulltulas);
-    // Named one at a time: an item Archipelago has no name for fails only its own.
-    // Skulltulas take their room's name below, closer than Archipelago's.
-    let named = (checks.iter())
-        .filter(|c| !by_room.contains(&c.hash))
-        .filter_map(|c| {
-            crate::ap::names::locations(romfs, std::slice::from_ref(c))
-                .ok()?
-                .pop_first()
-        })
-        .collect::<HashMap<_, _>>();
-    // Loose pickups, which no setting deals yet, still get a room rule.
-    let loose = crate::pickups::LOOSE.checks(romfs)?;
-    let mut named = named;
-    for c in &loose {
-        let name = LOOSE_NAMES.iter().find(|(a, _)| **a == *c.item);
-        named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
-    }
-    checks.extend(loose);
-    Ok((checks, named))
-}
-
-/// The room files of `dungeon`, from its navmesh, its placements, its
+/// The room files of `scope`, from its navmeshes, its placements, its
 /// logic graphs and `book`'s kinds and check names.
 pub fn derive(
     romfs: &Romfs,
     game: &Path,
-    dungeon: &Dungeon,
+    scope: &Scope,
     book: &Book,
     flagmap: &crate::flagmap::Graph,
 ) -> Result<Derived> {
     let kind_of = kinds_by_hash(book);
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
     let jump = limits().level_jump();
-    let shutters = crate::gates::trace_node(romfs, SHUTTER)?;
+    let shutters = crate::gates::trace_inputs(romfs, SHUTTER, &["Open"])?;
+    let lifts = crate::gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS])?;
     let chest_gates = crate::gates::trace(romfs)?;
     let chest_gate = |h: u64| chest_gates.iter().find(|g| g.hash == h);
     let (checks, named) = checks_and_names(romfs)?;
+    let check_hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
     let game_data = crate::gamedata::GameData::load(romfs)?;
     let in_game = |h: u32| game_data.entry(h).is_some();
-    let confirmed = confirmed::Confirmed::of(&book.rooms, dungeon.node.get(), in_game)?;
+    let confirmed = confirmed::Confirmed::of(&book.rooms, &folder(&scope.node), in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
+    // An area's quest steps add and take away placements, and its soils
+    // grow bean rides (overworld reach spec, decisions 13 and 5).
+    let (gated, soils) = match scope.is_area() {
+        true => (
+            quests::gated(romfs, scope)?,
+            crate::beans::rides::soils(romfs)?,
+        ),
+        false => (vec![], vec![]),
+    };
+    let mut bean_links = 0;
+    traced.gates = quests::gates(&gated);
+    let mut gates_paid = BTreeSet::new();
     let mut roomless = vec![];
     let exits = crate::world::exits(romfs)?;
     let mut exitless = vec![];
     let mut numbered = BTreeSet::new();
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
-    for map in maps(romfs, dungeon)? {
-        let floor = Floor::of(romfs, game, &map, &kind_of)?;
+    let mut auto_parts = BTreeMap::new();
+    for (map, seed) in &scope.maps {
+        let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kind_of)?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
-        let graph = level.graph();
+        let gated = obstacles.iter().map(|(h, ..)| *h);
+        gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
+        let mut graph = level.graph();
+        confirmed.wall(&mut graph);
+        let graph = graph;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
         let mut labels = floor.labels(&graph);
-        confirmed.claim(&graph, &mut labels)?;
+        confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
+        confirmed.cut(&graph, &mut labels)?;
+        if seed.is_some() {
+            let held = walks::held(level, &check_hashes);
+            auto_parts.extend(walks::cut(&graph, &mut labels, &held));
+        }
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
         faces += room.len();
         unplaced += room.iter().filter(|l| l.is_none()).count();
-        floored.extend(room.iter().flatten().copied());
+        floored.extend(room.iter().flatten().map(|&n| confirmed::split(n).0));
+        // A placement's room, or the confirmed part of it the floor under it is in.
+        let floor_at = |p: &Placement| room[graph.locate(p.pose.at)?.face];
         let room_at = |p: &Placement| {
-            let hash = p.hash?;
-            (rooms_of.get(&hash).copied()).or_else(|| room[graph.locate(p.pose.at)?.face])
+            let floor = floor_at(p);
+            (rooms_of.get(&p.hash?))
+                .map(|&r| confirmed::in_part(r, floor))
+                .or(floor)
         };
         // A placement off the floor (an exit's trigger box) takes the room
         // of the nearest floor within `near` of it.
@@ -334,11 +257,26 @@ pub fn derive(
             NO_START_POS => super::words(to),
             _ => format!("{} {}", super::words(to), super::words(start)),
         };
+        // An exit's trigger box stands high over its door, often further
+        // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
+        // Castle's 17 m). It takes the room of the spot an entry by that
+        // door lands on: the one named as it is, else the closest flat.
+        let starts: Vec<&Placement> = (level.placed.iter())
+            .filter(|p| p.name == flag::START_POS.get())
+            .collect();
+        let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
         let exit_placed = |label: &str| {
-            (level.placed.iter())
+            let trigger = (level.placed.iter())
                 .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
-                .filter(|p| p.label.as_deref() == Some(label))
-                .find_map(room_near)
+                .find(|p| p.label.as_deref() == Some(label))?;
+            let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
+            let below = (starts.iter())
+                .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
+                .map(|s| (flat(s.pose.at, trigger.pose.at), s))
+                .filter(|(d, _)| *d < NEAR)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, s)| s);
+            (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
         };
         for e in exits.iter().filter(|e| e.from == map) {
             let name = name_of(&e.to, &e.to_start);
@@ -360,7 +298,7 @@ pub fn derive(
         let added = (book.exits.iter()).filter(|r| r.added && r.from == map);
         for rule in added {
             let name = name_of(&rule.to, NO_START_POS);
-            match boss.filter(|_| dungeon.boss.is_some_and(|b| b.get() == rule.to)) {
+            match boss.filter(|_| scope.boss.as_ref().is_some_and(|b| *b == rule.to)) {
                 Some(r) => drop(
                     traced
                         .spots
@@ -375,13 +313,13 @@ pub fn derive(
         for p in starts {
             if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
                 let at = traced.spots.entry((r, "arrival")).or_default();
-                at.insert(rooms::spot(&map, label), name_of(&map, label));
+                at.insert(rooms::spot(map, label), name_of(map, label));
             }
         }
         // The flag `name` and what sets it: the placements a graph names
         // (`setters`), or else those playing an event. Beating enemies or
         // playing an event clears the setters' room.
-        let lock_of = |name: &str, mut setters: BTreeSet<u64>| -> (Lock, Vec<&Kind>) {
+        let lock_of = |name: &str, mut setters: BTreeSet<u64>, side| -> (Lock, Vec<&Kind>) {
             let played = setters.is_empty();
             if played {
                 let placed = flagmap.played_by(name).into_iter();
@@ -401,22 +339,47 @@ pub fn derive(
                 })
                 .collect();
             let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
+            // A hit switch hung past a blade's reach needs a weapon that
+            // gets there from its room's floor.
+            let reaches: Vec<Reach> = placed()
+                .filter(|p| kind_at(p).is_some_and(Kind::hit))
+                .filter_map(|p| {
+                    let r = room_at(p)?;
+                    let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+                    switch_reach(&graph, stands, p.pose.at)
+                })
+                .collect();
+            let reach = (!reaches.is_empty()).then(|| Reach {
+                needs: all_of(&reaches.iter().map(|r| r.needs.as_str()).collect::<Vec<_>>()),
+                why: reaches
+                    .iter()
+                    .map(|r| r.why.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; "),
+                guess: reaches.iter().any(|r| r.guess),
+            });
             let lock = Lock {
                 room: setter_room.or_else(|| room_in_name(name)),
                 name: name.to_owned(),
                 setters,
                 named,
                 clears: played || foes,
+                reach,
+                side,
             };
             (lock, kinds)
         };
         // Each shutter's flags, and the rooms that set them.
-        for gate in shutters.iter().filter(|g| level.placement(g.hash).is_ok()) {
+        let gates = shutters.iter().chain(&lifts);
+        for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
             let mut found = BTreeMap::new();
             locks_in(&gate.expr, &mut found);
             for (name, setters) in found {
-                let (lock, kinds) = lock_of(&name, setters);
-                traced.flags.entry(name).or_insert((lock.clone(), kinds));
+                let (lock, kinds) = lock_of(&name, setters, side_of(p, rooms_of));
+                traced
+                    .flags
+                    .entry((name, map.to_owned()))
+                    .or_insert((lock.clone(), kinds));
                 traced.locks.entry(gate.hash).or_default().push(lock);
             }
         }
@@ -440,9 +403,28 @@ pub fn derive(
                 traced.locks.insert(*h, shared);
             }
         }
+        // A bomb flower Link lifts blasts what stands in reach of it, from
+        // the flower's own room.
+        let flowers: Vec<(u32, [f32; 3])> = (level.placed.iter())
+            .filter(|p| p.name.contains(flag::BOMB_FLOWER.get()))
+            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::Opens))
+            .filter_map(|p| Some((room_at(p)?, p.pose.at)))
+            .collect();
+        for (h, _, _) in obstacles {
+            let Ok(p) = level.placement(*h) else { continue };
+            let at = p.pose.at;
+            let rooms = (flowers.iter())
+                .filter(|(_, f)| {
+                    flat(*f, at) <= FLOWER_CARRY && (f[1] - at[1]).abs() <= FLOWER_RISE
+                })
+                .map(|(r, _)| *r);
+            traced.flowers.entry(*h).or_default().extend(rooms);
+        }
         // Where Link enters each room: (room, part) of each arrival spot,
         // and of the floor each arc from another room lands on.
         let mut entries: HashSet<(u32, usize)> = HashSet::new();
+        // The rooms each entry is entered from: `None` for an arrival.
+        let mut sources: HashMap<(u32, usize), BTreeSet<Option<u32>>> = HashMap::new();
         // Each arc between two parts of one room, and what stands on it.
         let mut crossings: Vec<hand::Crossing> = vec![];
         let cross = |a: usize, b: usize, path: Segment, via: rooms::Via| {
@@ -452,8 +434,9 @@ pub fn derive(
                 from: pa,
                 to: pb,
                 on: on(path.0, path.1),
-                crawl: via == rooms::Via::Crawl,
+                via,
                 puzzle: None,
+                blind: false,
             })
         };
         let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
@@ -462,8 +445,19 @@ pub fn derive(
                 && let Some(r) = room[snap.face]
             {
                 entries.insert((r, labels.part[snap.face]));
+                (sources.entry((r, labels.part[snap.face])).or_default()).insert(None);
             }
         }
+        // A hookshot target that asks more than the hookshot (Pierre, who
+        // stands there once the Scarecrow's Song calls him) is paid on
+        // each pull to it.
+        let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
+        let paid: HashMap<u64, (u64, &Kind)> = (level.placed.iter())
+            .filter_map(|p| Some((p.hash?, kind_at(p)?)))
+            .filter(|(_, k)| k.sets == Sets::TargetHookshot)
+            .filter(|(_, k)| Some(k.uses.as_str()) != rooms::Via::Hookshot.tool())
+            .map(|(h, k)| (h, (h, k)))
+            .collect();
         let mut note = |a: usize,
                         b: usize,
                         via: rooms::Via,
@@ -474,12 +468,25 @@ pub fn derive(
             let (Some(ra), Some(rb)) = (room[a], room[b]) else {
                 return;
             };
+            // A jump, drop or float through a confirmed wall: walks are
+            // already cut from the graph.
+            if confirmed.cuts(&[graph.centers[a], path.0, path.1, graph.centers[b]]) {
+                return;
+            }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
-                entries.insert((rb, labels.part[b]));
+                // A pull from one of the room's own parts lands inside it:
+                // not a way Link enters the room.
+                let pull = matches!(via, rooms::Via::Hookshot | rooms::Via::Longshot);
+                if !(pull && confirmed::split(ra).0 == rb) {
+                    entries.insert((rb, labels.part[b]));
+                    (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
+                }
                 let s = traced.seen.entry((ra, rb, via)).or_default();
+                s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
                 s.on.extend(on(path.0, path.1));
+                s.on.extend(by.and_then(|h| paid.get(&h)).copied());
             }
         };
         for (from, arcs) in graph.arcs.iter().enumerate() {
@@ -514,6 +521,49 @@ pub fn derive(
             );
             crossings.extend(cross(a, b, (from, to), rooms::Via::Drop));
         }
+        // A floor that breaks drops Link to the floor under it. The navmesh
+        // stops at its rim, so no arc crosses it: the fall runs from the
+        // rim nearest it to the floor straight under it, through it.
+        for (h, _, _) in obstacles.iter() {
+            let Ok(p) = level.placement(*h) else { continue };
+            if !BREAKING_FLOORS.iter().any(|f| p.name.contains(f)) {
+                continue;
+            }
+            let at = p.pose.at;
+            let placed = |f: usize| room[f].is_some();
+            let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
+                continue;
+            };
+            let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
+            let Some(land) = graph.floor_under(below, FALL_REACH, placed) else {
+                continue;
+            };
+            let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
+            let height = rim.at[1] - land.at[1];
+            note(
+                rim.face,
+                land.face,
+                rooms::Via::Fall,
+                height,
+                None,
+                (over, land.at),
+                height,
+            );
+        }
+        // A grotto's hole drops Link to its floor, past the hole's cover.
+        for hop in grotto::holes(&graph, &level.placed, |f| room[f].is_some()) {
+            let (path, height) = ((hop.leave, hop.land), hop.leave[1] - hop.land[1]);
+            note(
+                hop.from,
+                hop.to,
+                rooms::Via::Fall,
+                height,
+                None,
+                path,
+                height,
+            );
+            crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
+        }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));
         for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
@@ -528,6 +578,107 @@ pub fn derive(
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
             crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
         }
+        // The Hover Boots carry Link level across a gap too wide to jump,
+        // either way: the far edge may first meet floor in no room.
+        for hop in graph.gaps(limits().hover()) {
+            let (from, to) = (hop.leave, hop.land);
+            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            if width <= jump {
+                continue;
+            }
+            for (a, b, path) in [
+                (hop.from, hop.to, (from, to)),
+                (hop.to, hop.from, (to, from)),
+            ] {
+                note(a, b, rooms::Via::Hover, width, None, path, 0.0);
+                crossings.extend(cross(a, b, path, rooms::Via::Hover));
+            }
+        }
+        // A moving floor on a rail carries Link from the floor beside one of
+        // its points to another's.
+        let platform = |name: &str| {
+            kind_of
+                .get(&murmur3(name.as_bytes()))
+                .is_some_and(|k| k.sets == Sets::Platform)
+        };
+        for r in ride::in_level(romfs, level, &graph, platform)? {
+            let (path, rise) = ((r.leave, r.land), (r.leave[1] - r.land[1]).abs());
+            note(r.from, r.to, rooms::Via::Ride, rise, Some(r.by), path, 0.0);
+            crossings.extend(cross(r.from, r.to, path, rooms::Via::Ride));
+        }
+        // A hookshot pulls Link to the floor at a target's foot from floor
+        // that sees it: within the hookshot's range, or the longshot's. In
+        // an area he may drop from a target high over its ledge.
+        let range = &limits().range;
+        let hooks = (level.placed.iter())
+            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
+        for p in hooks {
+            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value, scope.is_area()) {
+                let via = match d <= range.hookshot.value {
+                    true => rooms::Via::Hookshot,
+                    false => rooms::Via::Longshot,
+                };
+                let path = (hop.leave, hop.land);
+                note(hop.from, hop.to, via, d, p.hash, path, 0.0);
+                let target = p.hash.and_then(|h| paid.get(&h)).copied();
+                crossings.extend(cross(hop.from, hop.to, path, via).map(|mut c| {
+                    c.on.extend(target);
+                    c
+                }));
+            }
+        }
+        // Gaps over floor the game data leaves out read as walks, each a
+        // guess until a live run walks it.
+        let mut floorless: HashMap<(u32, u32), usize> = HashMap::new();
+        for hop in graph.blind_gaps() {
+            let Hop {
+                from: a,
+                to: b,
+                leave: from,
+                land: to,
+            } = hop;
+            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            note(a, b, rooms::Via::Walk, width, None, (from, to), 0.0);
+            let blind = cross(a, b, (from, to), rooms::Via::Walk);
+            crossings.extend(blind.map(|c| hand::Crossing { blind: true, ..c }));
+            if let (Some(ra), Some(rb)) = (room[a], room[b]) {
+                *floorless.entry((ra, rb)).or_default() += 1;
+            }
+        }
+        for ((ra, rb), n) in floorless {
+            if let Some(s) = traced.seen.get_mut(&(ra, rb, rooms::Via::Walk)) {
+                s.floorless += n;
+            }
+        }
+        let on_floor = |p: [f32; 3]| graph.nearest_floor(p, NEAR, |f| room[f].is_some());
+        for (soil, at) in beans::planted(&soils, map) {
+            if let Some(n) = on_floor(at).and_then(|s| room[s.face]) {
+                traced.beans.entry(n).or_default().insert(soil);
+            }
+        }
+        // A bean ride from the soil's part to each landing's.
+        for ride in beans::rides(romfs, game, &soils, map)? {
+            traced.plants.insert(ride.plant, ride.soil);
+            let Some(a) = on_floor(ride.from) else {
+                continue;
+            };
+            for &land in &ride.lands {
+                let Some(b) = on_floor(land) else { continue };
+                let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
+                    continue;
+                };
+                if ra == rb {
+                    continue;
+                }
+                entries.insert((rb, labels.part[b.face]));
+                (sources.entry((rb, labels.part[b.face])).or_default()).insert(Some(ra));
+                let s = traced.seen.entry((ra, rb, rooms::Via::Ride)).or_default();
+                s.parts.insert(labels.part[a.face]);
+                let rise = (land[1] - ride.from[1]).abs();
+                s.add(rise, Some(ride.plant), (ride.from, land), false);
+                bean_links += 1;
+            }
+        }
         // The confirmed links, where the arcs they replace were.
         for p in &here.links {
             let ((ra, pa), (rb, pb)) = (p.from, p.to);
@@ -536,13 +687,16 @@ pub fn derive(
                     from: pa,
                     to: pb,
                     on: vec![],
-                    crawl: false,
+                    via: p.link.via,
                     puzzle: Some(p.link),
+                    blind: false,
                 });
                 continue;
             }
             entries.insert((rb, pb));
+            (sources.entry((rb, pb)).or_default()).insert(Some(ra));
             let s = traced.seen.entry((ra, rb, p.link.via)).or_default();
+            s.parts.insert(pa);
             s.add(0.0, None, p.at, false);
             s.puzzle = Some(p.link);
         }
@@ -555,7 +709,7 @@ pub fn derive(
             .filter(|c| match c.puzzle {
                 Some(p) => confirmed::free(p) && !p.guess,
                 None => {
-                    !c.crawl
+                    c.tool().is_none()
                         && !c.on.is_empty()
                         && c.on.iter().all(|(_, k)| k.uses == super::ALWAYS)
                 }
@@ -584,6 +738,38 @@ pub fn derive(
             false => largest(r) == Some(part),
         };
         let has_main = |r: u32| sizes.keys().any(|&(sr, p)| sr == r && main(r, p));
+        // A link leaving from a part Link reaches only across the room pays
+        // the way there, from where he enters it by any door but the one
+        // the link leads back through (the Ice Cavern's red ice walls).
+        let sources = past_shutters_from(sources, &opens);
+        // An obstacle free by kind may still wait on a flag (a tentacle).
+        let locked: HashSet<u64> = traced.locks.keys().copied().collect();
+        let pays = |(h, k): &&(u64, &Kind)| k.uses != super::ALWAYS || locked.contains(h);
+        for (&(ra, rb, _), s) in traced.seen.iter_mut() {
+            if s.puzzle.is_some() {
+                continue;
+            }
+            let start = |p: usize| match entered.contains(&ra) {
+                true => (sources.get(&(ra, p))).is_some_and(|f| f.iter().any(|&f| f != Some(rb))),
+                false => main(ra, p),
+            };
+            let cost = |w: &Vec<&hand::Crossing>| w.iter().map(|c| c.cost()).sum::<usize>();
+            let best = (s.parts.iter())
+                .filter_map(|&d| hand::way(&crossings, start, d))
+                .min_by_key(cost);
+            let Some(way) = best else { continue };
+            for c in way {
+                (s.inside.on).extend(c.on.iter().filter(pays));
+                s.inside.by.extend(c.tool().map(|_| c.via));
+                if let Some(p) = c.puzzle.filter(|p| !confirmed::free(p)) {
+                    s.inside.needs.push(p.needs.clone());
+                    s.inside.guess |= p.guess;
+                }
+            }
+            s.inside.guess |= s.inside.on.iter().any(|(_, k)| k.guess);
+            s.inside.on.sort_by_key(|(h, _)| *h);
+            s.inside.on.dedup_by_key(|(h, _)| *h);
+        }
         // Floor Link shoots from: its room's main part, out of water too
         // deep to stand in. The rest is out of bounds or swum.
         let stands = |f: usize| {
@@ -596,8 +782,10 @@ pub fn derive(
             };
             // A holder whose placement names no room (the Forest Temple's
             // Boss Key chest) takes the nearest floor's, as a guess.
-            let unnamed = check.room.is_none();
-            let Some(mut r) = check.room.or_else(|| room_within(holder, HOLDER_NEAR)) else {
+            let named_room = check.room.or_else(|| rooms_of.get(&check.hash).copied());
+            let unnamed = named_room.is_none();
+            let in_game = named_room.map(|r| confirmed::in_part(r, floor_at(holder)));
+            let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {
                 roomless.push(check.hash);
                 continue;
             };
@@ -616,6 +804,13 @@ pub fn derive(
                 };
                 walled = Some(r);
                 r = near;
+            }
+            // An area's gold skulltula over floor in no room (a roof) is
+            // hit from its map's nearest part. Dungeons keep their rules.
+            let area = scope.is_area();
+            if area && skulltula && walled.is_none() && floor_at(holder).is_none() {
+                let room_of = confirmed::split(r).0;
+                r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
             let nearest = (0..room.len())
                 .filter(|&f| room[f] == Some(r) && main(r, labels.part[f]))
@@ -644,7 +839,6 @@ pub fn derive(
                     Taken {
                         guess: blocking.iter().any(|(_, k)| k.guess),
                         on: blocking,
-                        child: false,
                         needs: vec![],
                         why,
                     }
@@ -652,7 +846,6 @@ pub fn derive(
             };
             let Taken {
                 on: blocking,
-                child,
                 needs,
                 mut why,
                 mut guess,
@@ -668,18 +861,28 @@ pub fn derive(
                     guess = true;
                 }
                 for (name, setters) in found {
-                    let (lock, kinds) = lock_of(&name, setters);
+                    let (lock, kinds) = lock_of(&name, setters, None);
                     write!(why, "; its graph waits on flag #{:08x}", lock.hash()).unwrap();
                     guess |= lock.room.is_none();
                     waits.push(format!("flag:#{:08x}", lock.hash()));
-                    traced.flags.entry(name).or_insert((lock, kinds));
+                    traced
+                        .flags
+                        .entry((name, map.to_owned()))
+                        .or_insert((lock, kinds));
                 }
             }
             let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
-            if child {
-                uses.push("child");
+            if let Some(g) = traced.gates.get(&check.hash).copied() {
+                gates_paid.insert(check.hash);
+                match g.negated {
+                    false => {
+                        uses.push(g.word);
+                        write!(why, "; it appears once {}", g.word).unwrap();
+                    }
+                    true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
+                }
             }
             let reach =
                 skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
@@ -698,6 +901,10 @@ pub fn derive(
             if let Some(high) = high {
                 why = format!("{why}; {high}");
                 guess = true;
+            }
+            if loose && graph.deep(at) {
+                uses.push(UNDER_WATER);
+                why.push_str("; under deep water");
             }
             if let Some(w) = walled {
                 why = format!("on a wall of room {w}, which has no floor; {why}");
@@ -720,7 +927,31 @@ pub fn derive(
                     )),
                     false => reach.is_none().then(|| super::words(&check.holder)),
                 });
-            traced.checks.entry(r).or_default().push(CheckOut {
+            // An area's fetched gold skulltula is taken from each part of
+            // its map its weapons reach.
+            let also = match &reach {
+                Some(reach) if area && blocking.is_empty() && walled.is_none() => {
+                    skulltula_parts(&graph, room, stands, r, at, &reach.needs)
+                }
+                _ => vec![],
+            };
+            for (part, d) in also {
+                let here = traced.checks.entry(part).or_default();
+                if !here.iter().any(|c| c.hash == check.hash) {
+                    here.push(CheckOut {
+                        hash: check.hash,
+                        name: name.clone(),
+                        needs: all_of(&uses),
+                        why: format!("{d:.1} m from this part's floor: its token stays there, in each one's range"),
+                        guess,
+                    });
+                }
+            }
+            let here = traced.checks.entry(r).or_default();
+            if here.iter().any(|c| c.hash == check.hash) {
+                continue;
+            }
+            here.push(CheckOut {
                 hash: check.hash,
                 name,
                 needs: all_of(&uses),
@@ -738,7 +969,12 @@ pub fn derive(
         &mut warnings,
     );
     let placed = confirmed.flags();
-    let (files, jumps) = room_files(&folder(dungeon.node.get()), &numbered, traced, &placed);
+    traced.parts = confirmed.parts();
+    traced.parts.extend(auto_parts);
+    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
+        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
+        .collect();
+    let (files, jumps) = room_files(&folder(&scope.node), &numbered, &maps, traced, &placed);
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,
@@ -749,165 +985,7 @@ pub fn derive(
         exitless,
         jumps,
         warnings,
+        quest_gates: gates_paid.len(),
+        bean_links,
     })
-}
-
-/// Writes `dungeon`'s baseline room files under the logic folder `dir`,
-/// first clearing the old ones, so a renamed room leaves no stale file.
-pub fn write(romfs: &Romfs, game: &Path, dungeon: &Dungeon, dir: &Path) -> Result<Derived> {
-    let book = Book::load_from(dir)?;
-    let flagmap = crate::flagmap::Graph::build(romfs)?;
-    let derived = derive(romfs, game, dungeon, &book, &flagmap)?;
-    let folder = dir.join("baseline").join(folder(dungeon.node.get()));
-    if folder.exists() {
-        for entry in std::fs::read_dir(&folder)? {
-            let path = entry?.path();
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default();
-            if name.starts_with("room-") && name.ends_with(".toml") {
-                std::fs::remove_file(&path)?;
-            }
-        }
-    }
-    for (rel, text) in &derived.files {
-        let path = dir.join(rel);
-        std::fs::create_dir_all(path.parent().context("a room file's folder")?)?;
-        std::fs::write(&path, text)?;
-    }
-    Ok(derived)
-}
-
-/// `entries` (room, part) grown across `opens`, each a pair of parts of
-/// one room with only a flag shutter between: the parts Link enters.
-fn past_shutters(
-    mut entries: HashSet<(u32, usize)>,
-    opens: &[(usize, usize)],
-) -> HashSet<(u32, usize)> {
-    loop {
-        // Every room entered at `a`: a part may hold two rooms, and
-        // picking one by the set's order made derive differ run to run.
-        let more: Vec<(u32, usize)> = (opens.iter())
-            .flat_map(|&(a, b)| {
-                (entries.iter())
-                    .filter(move |(_, p)| *p == a)
-                    .map(move |&(r, _)| (r, b))
-            })
-            .filter(|e| !entries.contains(e))
-            .collect();
-        if more.is_empty() {
-            return entries;
-        }
-        entries.extend(more);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_room_entered_between_a_shutters_leaves_is_entered_past_them() {
-        // Room 2 entered on the strip (part 7) between its shutter's leaves,
-        // the room itself past the second (part 8); part 9 is behind a web.
-        let entries = HashSet::from([(2, 7)]);
-        let found = past_shutters(entries, &[(7, 8), (3, 9)]);
-        assert_eq!(found, HashSet::from([(2, 7), (2, 8)]));
-    }
-
-    #[test]
-    fn a_path_meets_a_solid_it_passes_through() {
-        let wall = Solid {
-            name: "Obj_FakeShutter".into(),
-            hash: Some(3),
-            ring: vec![[1.9, 0.0], [2.1, 0.0], [2.1, 2.0], [1.9, 2.0]],
-            low: 0.0,
-            high: 3.0,
-        };
-        assert!(meets(&wall, [1.0, 0.0, 1.0], [3.0, 0.0, 1.0]));
-        assert!(!meets(&wall, [3.0, 0.0, 1.0], [5.0, 0.0, 1.0]));
-        // Over its top, past the margin.
-        assert!(!meets(&wall, [1.0, 4.0, 1.0], [3.0, 4.0, 1.0]));
-    }
-
-    /// `id`'s committed room files against a fresh derive, which it returns.
-    fn fresh(id: &str) -> Option<Derived> {
-        let romfs = crate::game::dev_dump()?;
-        let game = Path::new("../../dump/oot.nup");
-        let dungeon = (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.id == id)
-            .unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let flagmap = crate::flagmap::Graph::dev()?;
-        let fresh = derive(&romfs, game, dungeon, &book, flagmap).unwrap();
-        let folder = format!("baseline/{}/", folder(dungeon.node.get()));
-        let committed: Vec<(String, String)> = (rooms::FILES.iter())
-            .filter(|(path, _)| path.starts_with(&folder))
-            .map(|&(p, t)| (p.to_owned(), t.to_owned()))
-            .collect();
-        assert!(
-            fresh.files == committed,
-            "{id} room files are stale: run `zootr logic derive {id}`"
-        );
-        Some(fresh)
-    }
-
-    /// One test a dungeon, so they derive side by side.
-    macro_rules! fresh {
-        ($($test:ident: $id:literal,)*) => {$(
-            #[test]
-            #[ignore = "derives a whole dungeon from the dump: run with `--ignored` when changing derive, and take this off once its dungeon is LIVE"]
-            fn $test() {
-                needs_names!();
-                fresh($id);
-            }
-        )*};
-    }
-
-    fresh! {
-        dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
-        jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
-        forest_temple_rooms_match_a_fresh_derive: "forest-temple",
-        fire_temple_rooms_match_a_fresh_derive: "fire-temple",
-        water_temple_rooms_match_a_fresh_derive: "water-temple",
-        shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
-        spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
-        bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
-        ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
-        gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
-        ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
-    }
-
-    /// The committed Deku Tree room files match a fresh derive.
-    #[test]
-    fn the_committed_deku_tree_rooms_match_a_fresh_derive() {
-        needs_names!();
-        if !crate::game::after_merge() {
-            return;
-        }
-        let Some(fresh) = fresh("deku-tree") else {
-            return;
-        };
-        // Every room the game numbers has floor but the Skulltula alcove,
-        // whose Skulltulas hang on a wall, and every check has a room.
-        // Its gold skulltula is hit from the floor nearest it.
-        assert_eq!(fresh.floorless, [11]);
-        assert!(fresh.roomless.is_empty(), "{:?}", fresh.roomless);
-        assert!(fresh.exitless.is_empty(), "{:?}", fresh.exitless);
-        let all: String = fresh.files.iter().map(|(_, t)| t.as_str()).collect();
-        assert!(
-            all.contains("needs = \"flag:#"),
-            "a shutter waits on its flag"
-        );
-        // The navmesh also covers the tree's outer shell and pockets behind
-        // walls, which the solid walls keep out of every room: about a third
-        // of its faces (2,346, 2026-11-22).
-        assert!(
-            fresh.unplaced * 2 < fresh.faces,
-            "{} of {}",
-            fresh.unplaced,
-            fresh.faces
-        );
-    }
 }

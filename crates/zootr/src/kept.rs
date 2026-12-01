@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn keeping_one_slot_renames_it_slot_00_beside_the_sav_files() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep");
         let (from, to) = (root.join("save"), root.join("kept"));
         let write = |rel: &str, text: &str| {
             let path = from.join(rel);
@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn a_folder_with_no_slots_is_refused_and_the_old_keep_stays() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-none-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-none");
         let (from, to) = (root.join("data"), root.join("kept"));
         let nested = from.join("game/save/user/slot_00");
         std::fs::create_dir_all(&nested).unwrap();
@@ -303,7 +303,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn a_failed_copy_keeps_the_old_keep_whole() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-fail-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-fail");
         let (from, to) = (root.join("save"), root.join("kept"));
         std::fs::create_dir_all(from.join("slot_00")).unwrap();
         std::fs::write(from.join("slot_00/progress.sav"), "new").unwrap();
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn a_failed_swap_puts_the_old_keep_back() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-swap-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-swap");
         let to = root.join("kept");
         std::fs::create_dir_all(&to).unwrap();
         std::fs::write(to.join("option.sav"), "kept before").unwrap();
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn a_leftover_old_keep_is_never_deleted_when_it_is_the_only_copy() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-old-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-old");
         let (from, to, old) = (root.join("save"), root.join("kept"), root.join(".kept.old"));
         std::fs::create_dir_all(from.join("slot_00")).unwrap();
         std::fs::write(from.join("slot_00/progress.sav"), "new").unwrap();
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn slots_are_folders_named_with_two_digits() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-slots-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-slots");
         let (from, to) = (root.join("save"), root.join("kept"));
         std::fs::create_dir_all(from.join("slot_3")).unwrap();
         std::fs::write(from.join("slot_00"), "a file, not a slot").unwrap();
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn the_list_holds_only_kept_save_folders() {
-        let root = std::env::temp_dir().join(format!("zootr-keep-list-{}", std::process::id()));
+        let root = scratch::dir("zootr-keep-list");
         std::fs::create_dir_all(root.join("deku")).unwrap();
         std::fs::create_dir_all(root.join(".deku.part")).unwrap();
         std::fs::write(root.join(".DS_Store"), "").unwrap();

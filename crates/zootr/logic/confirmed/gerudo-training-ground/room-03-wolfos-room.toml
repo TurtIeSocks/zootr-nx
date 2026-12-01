@@ -1,0 +1,45 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 3
+name = "Wolfos Room"
+
+[[flag]]
+hash = 0x9961be86
+name = "Gerudo Training Ground Dungeon Room03 Step Switch"
+needs = "lens and (slingshot or bow or boomerang or hookshot)"
+why = "an eye switch only the Lens shows, then a shot"
+evidence = [
+    "game data: Eye Switch Glass Truth A 02 (10731754838093134223) at -47.3, 109.2, -110.6, behind Gerudo Glass Truth A 02 (11844376349297631037 at -47.3, 107.9, -110.1); room 3's graph (Room_03_Prefab_5a95) sets #9961be86, which opens the door to the Like Like room",
+    "both references gate the Like Like side on the Lens of Truth",
+]
+
+# The ledge to the statue room stands across a gap only a Lens shows a way over.
+[[part]]
+key = "b"
+at = "-29.2,105.98,-82.5"
+why = "the y 106 ledge at the statue room's west door, across a gap from the octagon floor (y 104)"
+evidence = ["logic explain: faces 1210 to 1212 are part 530, apart from the octagon (face 1301 ends at x -35.1, the ledge starts at x -34)"]
+
+[[part]]
+key = "b"
+at = "-25.9,105.98,-82.4"
+why = "the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on"
+evidence = ["logic explain: face at -25.9,105.98,-82.4 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 6126832166241244381, with walk arcs to the ledge and through the door"]
+
+[[link]]
+from = "-37.4,104.00,-87.5"
+to = "-29.2,105.98,-82.5"
+needs = "lens and hookshot"
+via = "hookshot"
+why = "a Glass Truth floor bridges the gap and a hookshot target stands on the ledge"
+evidence = [
+    "game data: Glass Truth A 02 14224334403996535604 at -34.7, 107.0, -82.4 over the gap, a Tricky Door Enemy 16355008226316779978 at -34.8, 104.0, -81.7 and Hook Shot Target 11147532362630946672 at -32.8, 110.0, -82.4 on the ledge",
+    "both references: Heavy Block Room to Eye Statue Upper on the Lens and the Hookshot for an adult (Archipelago is_adult and Lens and (Hookshot or a trick); Ship the same)",
+]
+
+[[link]]
+from = "-29.2,105.98,-82.5"
+to = "-37.4,104.00,-87.5"
+needs = "always"
+via = "drop"
+why = "down from the ledge to the octagon floor, 2 m below"
+evidence = ["logic explain: the ledge at y 106 over the floor at y 104"]

@@ -18,7 +18,19 @@ why = "drop 2.9 to 3.9 m"
 to = 1
 needs = "always"
 via = "jump"
-why = "level gap 0.7 to 1.5 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 1.8 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 6
+needs = "blue-fire"
+via = "walk"
+why = "confirmed: melt the red ice wall with the room's own blue fire, then on to the Block Room"
+
+[[check]]
+hash = 3253191540272036329
+name = "Ganons Castle Water Trial Left Chest"
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 14404733996390762670

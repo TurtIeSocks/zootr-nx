@@ -97,6 +97,28 @@ pub(super) enum LogicCommand {
         /// One dungeon, by its id (`deku-tree`).
         dungeon: Option<String>,
     },
+    /// Which of a dungeon's checks each age reaches from its entrance with
+    /// each item set, its rooms live and every key held, never leaving
+    /// the dungeon: one JSON line per set. An overworld area's the same,
+    /// from every way into its maps. What a comparison with another
+    /// randomizer's logic reads. Each line's `"inside"` says which ages
+    /// the dungeon's inside rule lets in with that set, or which ages
+    /// have a way into the area.
+    Sample {
+        /// The dungeon, by its id (`deku-tree`), or an overworld area by
+        /// its Banc folder in kebab case (`kokiri-forest`).
+        id: String,
+        /// A JSON file: a list of item sets, each a list of `item:` words
+        /// (`bomb-bag`), a word repeated for each copy.
+        sets: PathBuf,
+        /// Also each era's places reached with each set's final items, as
+        /// `"child_places"` and `"adult_places"`: what to read when a check
+        /// is reached and shouldn't be.
+        #[arg(long)]
+        places: bool,
+        #[command(flatten)]
+        new_game: Box<super::args::NewGame>,
+    },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,
@@ -106,7 +128,8 @@ pub(super) enum LogicCommand {
         /// The object kinds: what each needs and does, `baseline/kinds.toml`.
         #[arg(long)]
         kinds: bool,
-        /// A dungeon's room files, by its id (`deku-tree`).
+        /// A dungeon's room files, by its id (`deku-tree`), or an overworld
+        /// area's (`kokiri-forest`), printed and not written until it's live.
         dungeon: Option<String>,
         /// The logic folder to write in: a worktree's `crates/zootr/logic`.
         #[arg(long, default_value = LOGIC_DIR)]

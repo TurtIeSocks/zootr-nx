@@ -1,6 +1,14 @@
 import { expect, test } from "vitest";
 import { row } from "@/checks/fixture";
-import { areas, isDone, nameOf, update } from "@/checks/rows";
+import {
+  areas,
+  flip,
+  hintText,
+  isDone,
+  nameOf,
+  rehint,
+  update,
+} from "@/checks/rows";
 
 const rows = [
   row("1", "Kokiri Forest", "Blue Rupee chest", { checked: true }),
@@ -51,4 +59,35 @@ test("a label wins over the place, and the place over what it held", () => {
   expect(nameOf(placed)).toBe("Mido's House Back Left");
   placed.label = "by the bed";
   expect(nameOf(placed)).toBe("by the bed");
+});
+
+const hint = (hash: string) => ({ hash, item: "Hookshot", player: "Zelda" });
+
+test("a room check ticks its row, says so, and drops its hint", () => {
+  const hinted = update(rows, "4", { hint: hint("4") });
+  const room = { hash: "4", checked: true, by: "Room", ticked: 9 } as const;
+  const got = flip(hinted, room);
+  expect(got[3]).toMatchObject({ checked: true, by: "Room", hint: null });
+  const game = flip(rows, { hash: "2", checked: true, by: null, ticked: 9 });
+  expect(game[1]).toMatchObject({ checked: true, by: null, ticked: 9 });
+});
+
+test("a check got by hand says so, and unticking drops who and when", () => {
+  const got = flip(rows, { hash: "1", checked: true, by: "Hand", ticked: 9 });
+  expect(got[0]).toMatchObject({ checked: true, by: "Hand", ticked: 9 });
+  const back = flip(got, { hash: "1", checked: false, by: null, ticked: null });
+  expect(back[0]).toMatchObject({ checked: false, by: null, ticked: null });
+});
+
+test("a check the game takes over loses its tag and keeps its time", () => {
+  const got = flip(rows, { hash: "1", checked: true, by: "Hand", ticked: 9 });
+  const game = flip(got, { hash: "1", checked: true, by: null, ticked: null });
+  expect(game[0]).toMatchObject({ checked: true, by: null, ticked: 9 });
+});
+
+test("hints take the whole list, never on a done row", () => {
+  const got = rehint(rows, [hint("1"), hint("2")]);
+  expect(got.map((r) => r.hint?.hash ?? null)).toEqual([null, "2", null, null]);
+  expect(rehint(got, [])[1]?.hint).toBeNull();
+  expect(hintText(hint("2"))).toBe("Hinted: Hookshot for Zelda");
 });

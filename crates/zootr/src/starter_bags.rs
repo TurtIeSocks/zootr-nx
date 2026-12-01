@@ -13,6 +13,12 @@ use crate::settings::{Bombchus, NewGame};
 use crate::standins::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::text::{Copies, CopyLine, Says};
 
+mod wallet;
+pub use wallet::{
+    NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack, game_data as wallet_game_data,
+    name_label as wallet_label, rows as wallet_rows, take_in_opening as take_wallet,
+};
+
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
 /// pouch param that hands the bag over with the first one picked up and
 /// the packs carrying a copy of it.
@@ -184,6 +190,9 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
             pouch.keep_bag(ammo.slot);
         }
     }
+    if new_game.shuffle_kokiri_wallet {
+        pouch.take_wallet();
+    }
 }
 
 /// Each starter bag's ammo, with whether its setting shuffles the bag.
@@ -208,15 +217,24 @@ pub fn write(
             ammo.take_get(romfs, builder)?;
         }
     }
+    if new_game.shuffle_kokiri_wallet {
+        wallet::write(romfs, builder, tables)?;
+    }
+    // Every seed has the Power Bracelet, as the Magic Meter.
+    crate::power_bracelet::write(romfs, builder, tables)?;
+    // And the Bronze Scale, so the hook patch never differs by seed.
+    crate::bronze_scale::write(romfs, builder, tables)?;
     Ok(())
 }
 
 /// Each bag whose get text a seed writes, since the game has none (the
-/// small nut and stick bags came only with a first nut or stick), with
+/// small nut and stick bags came only with a first nut or stick, the
+/// Kokiri Wallet with a new game), with
 /// the bag whose lines it's copied from in every language and its own
-/// lines: name (none keeps the game's), get and caption.
+/// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
+/// get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
-const GET_TEXT: [GetText; 6] = [
+const GET_TEXT: [GetText; 9] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -233,6 +251,33 @@ const GET_TEXT: [GetText; 6] = [
             None,
             Some("You got a Deku-stick bag!"),
             Some("Now you can carry Deku sticks! This bag fits up to 10 of them."),
+        ],
+    ),
+    (
+        WALLET,
+        item::WALLET_MEDIUM,
+        [
+            None,
+            Some("You got the Kokiri Wallet!"),
+            Some("Now you can carry rupees! This wallet holds up to 200 of them."),
+        ],
+    ),
+    (
+        crate::power_bracelet::BRACELET,
+        crate::power_bracelet::WORN,
+        [
+            Some("Power Bracelet"),
+            Some("You got the Power Bracelet!"),
+            Some("Now you can lift pots and rocks."),
+        ],
+    ),
+    (
+        crate::bronze_scale::SCALE,
+        crate::bronze_scale::LIKE,
+        [
+            Some("Bronze Scale"),
+            Some("You got the Bronze Scale!"),
+            Some("Now you can swim."),
         ],
     ),
     (
@@ -275,23 +320,31 @@ const GET_TEXT: [GetText; 6] = [
 
 /// The bags whose get text a seed writes.
 #[cfg(test)]
-pub const GET_TEXTS: [&Name; 6] = [
+pub const GET_TEXTS: [&Name; 9] = [
     GET_TEXT[0].0,
     GET_TEXT[1].0,
     GET_TEXT[2].0,
     GET_TEXT[3].0,
     GET_TEXT[4].0,
     GET_TEXT[5].0,
+    GET_TEXT[6].0,
+    GET_TEXT[7].0,
+    GET_TEXT[8].0,
 ];
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
-/// Magic Meter's, which every seed has.
+/// Magic Meter's, Power Bracelet's and Bronze Scale's, which every seed
+/// has.
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let added = added(new_game);
-    let meter = crate::magic::meter::NAME;
+    let every = [
+        crate::magic::meter::NAME,
+        crate::power_bracelet::NAME,
+        crate::bronze_scale::NAME,
+    ];
     let bags = GET_TEXT
         .iter()
-        .filter(|(bag, ..)| added.contains(&bag.get()) || bag.get() == meter);
+        .filter(|(bag, ..)| added.contains(&bag.get()) || every.contains(&bag.get()));
     let new = bags
         .flat_map(|(bag, like, lines)| {
             let parts = TEXT_PARTS.iter().zip(lines);
@@ -303,6 +356,14 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 })
             })
         })
+        .chain(
+            added
+                .contains(&wallet::NAME)
+                .then(wallet::text)
+                .into_iter()
+                .flatten(),
+        )
+        .chain([crate::power_bracelet::text(), crate::bronze_scale::text()])
         .collect();
     Copies {
         file: POUCH_TEXT,
@@ -311,13 +372,16 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags it shuffles, and the Magic Meter when magic doesn't come with
+/// the bags, wallet, bracelet and scale it shuffles, and the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
     let stick = new_game
         .shuffle_stick_bag
         .then(|| item::STICK_BAG_SMALL.get());
+    let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
+    let bracelet = (new_game.shuffle_lift).then_some(crate::power_bracelet::NAME);
+    let scale = (new_game.shuffle_swim).then_some(crate::bronze_scale::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -327,6 +391,9 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .then_some(crate::magic::meter::NAME);
     nut.into_iter()
         .chain(stick)
+        .chain(wallet)
+        .chain(bracelet)
+        .chain(scale)
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
@@ -342,25 +409,70 @@ pub const JUNK: [&Name; 4] = [
 ];
 
 /// Put each of `added` in `pool` in place of the cheapest rupee it holds.
-/// One with no rupee left to take is left out. Returns each one put in,
-/// with the rupee it took.
-pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Vec<(&'a str, &'a str)> {
+/// Returns each one with the rupee it took, or refuses the seed when one
+/// finds no rupee left, naming it: left out, the item would never come.
+/// An empty pool trades nothing: plando placed every check (an
+/// Archipelago seed's world traded before it did).
+pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a str, &'a str)>> {
     let mut traded = Vec::new();
+    let mut left = Vec::new();
     for &item in added {
         let at = JUNK
             .iter()
             .find_map(|j| pool.iter().position(|i| *i == j.get()));
-        if let Some(at) = at {
-            traded.push((item, pool[at]));
-            pool[at] = item;
+        match at {
+            Some(at) => {
+                traded.push((item, pool[at]));
+                pool[at] = item;
+            }
+            None => left.push(crate::names::pretty(item)),
         }
     }
-    traded
+    ensure!(
+        left.is_empty() || pool.is_empty(),
+        "no junk rupee left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
+        left.join(", ")
+    );
+    Ok(traded)
+}
+
+/// `added` less what Link starts with, and `owned` less those: each of
+/// `owned` that `added` holds, as itself or its `level`, leaves both. An
+/// added item Link owns never joins the pool, so it takes no junk rupee.
+pub fn less_owned<'a>(
+    mut added: Vec<&'a str>,
+    owned: Vec<&'static str>,
+    level: impl Fn(&'a str) -> &'a str,
+) -> (Vec<&'a str>, Vec<&'static str>) {
+    let slots = crate::starting::swap_out(&mut added, &owned, level);
+    let added = (added.into_iter().enumerate())
+        .filter(|(at, _)| !slots.contains(&Some(*at)))
+        .map(|(_, i)| i)
+        .collect();
+    let owned = (owned.into_iter().zip(slots))
+        .filter(|(_, at)| at.is_none())
+        .map(|(i, _)| i)
+        .collect();
+    (added, owned)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_added_item_link_starts_with_leaves_both_lists() {
+        needs_names!();
+        let meter = crate::magic::meter::NAME;
+        let added = vec![bombchu_bags::BAGS[0], bombchu_bags::BAGS[2], meter];
+        // Progressive items hold Double Magic at the meter's level.
+        let double = item::FAIRY_BLESS_MP_DOUBLE.get();
+        let owned = vec![bombchu_bags::BAGS[0], double, item::SWORD_KOKIRI.get()];
+        let level = |i| if i == double { meter } else { i };
+        let (added, owned) = less_owned(added, owned, level);
+        assert_eq!(added, [bombchu_bags::BAGS[2]]);
+        assert_eq!(owned, [item::SWORD_KOKIRI.get()]);
+    }
 
     #[test]
     fn each_setting_adds_its_items() {
@@ -378,6 +490,12 @@ mod tests {
             ..game.clone()
         };
         assert_eq!(added(&climbing), [meter]);
+        // Swimming shuffled puts the Bronze Scale in the pool.
+        let swim = NewGame {
+            shuffle_swim: true,
+            ..game.clone()
+        };
+        assert_eq!(added(&swim), [crate::bronze_scale::NAME]);
         let all = NewGame {
             shuffle_nut_bag: true,
             shuffle_stick_bag: true,
@@ -395,7 +513,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = std::env::temp_dir().join(format!("zootr-bags-{}", std::process::id()));
+        let dir = scratch::dir("zootr-bags");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
@@ -460,9 +578,18 @@ mod tests {
             magic_with_first_item: true,
             ..Default::default()
         };
-        let meter = crate::magic::meter::NAME;
+        let every = [
+            crate::power_bracelet::NAME,
+            crate::bronze_scale::NAME,
+            crate::magic::meter::NAME,
+        ];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
-        assert_eq!(labels, TEXT_PARTS.map(|p| format!("{meter}{p}")));
+        let mut want: Vec<_> = (every.iter())
+            .flat_map(|n| TEXT_PARTS.map(|p| format!("{n}{p}")))
+            .collect();
+        want.push(format!("{}_Caption", crate::power_bracelet::NAME));
+        want.push(format!("{}_Caption", crate::bronze_scale::NAME));
+        assert_eq!(labels, want);
         let nuts = NewGame {
             shuffle_nut_bag: true,
             ..game.clone()
@@ -477,7 +604,7 @@ mod tests {
             bombchus: Bombchus::Bag,
             ..game
         };
-        assert_eq!(captions(&chus).new.len(), 9 + 3);
+        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4);
     }
 
     #[test]
@@ -487,13 +614,9 @@ mod tests {
         let mut pool = [red, "Item_A", green, green];
         let traded = swap_in(
             &mut pool,
-            &[
-                "Item_FakeBag",
-                "Item_FakeBag2",
-                "Item_FakeBag3",
-                "Item_FakeBag4",
-            ],
-        );
+            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
+        )
+        .unwrap();
         assert_eq!(
             pool,
             ["Item_FakeBag3", "Item_A", "Item_FakeBag", "Item_FakeBag2"]
@@ -506,5 +629,20 @@ mod tests {
                 ("Item_FakeBag3", red)
             ]
         );
+    }
+
+    #[test]
+    fn a_bag_with_no_rupee_left_refuses_the_seed() {
+        needs_names!();
+        let green = actor::T_BOX_RUPEE_GREEN.get();
+        let mut pool = [green, "Item_A"];
+        let err = swap_in(
+            &mut pool,
+            &["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"],
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("for Fake Bag2, Fake Bag3:"), "{err}");
+        assert_eq!(swap_in(&mut [], &["Item_FakeBag"]).unwrap(), []);
     }
 }

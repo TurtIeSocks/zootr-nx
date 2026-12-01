@@ -4,6 +4,18 @@ name = "Shadow Trial Core"
 
 [[link]]
 to = 8
-needs = "flag:#2bd3636f"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 13976063739260614866 shut until flag #2bd3636f; Inside Ganon Castle Switch Shutter A 01 15970872372384393881 shut until flag #2bd3636f"
+why = "walk, 1 edges"
+
+[[check]]
+hash = 1589383710068100920
+name = "Ganons Castle Shadow Trial Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10882124901681441302
+name = "Ganons Castle Shadow Trial Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"

@@ -4,39 +4,28 @@ name = "Torch Slug Corridor"
 
 [[link]]
 to = 0
-needs = "hammer"
+needs = "(hammer) and (small-key)"
 via = "walk"
-why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
+why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: small-key; Door Chain Lock A 04 14517330329424907466 on the way across the room: small-key"
 guess = true
 
 [[link]]
 to = 0
-needs = "hammer"
+needs = "(hammer) and (small-key)"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer"
+why = "level gap 1.5 m: within a running jump (2.7 m); Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: small-key; Door Chain Lock A 04 14517330329424907466 on the way across the room: small-key"
 guess = true
 
 [[link]]
-to = 1
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "jump"
-why = "level gap 1.2 to 1.5 m: within a running jump (2.7 m)"
-
-[[link]]
 to = 18
-needs = "flag:#950d163c"
+needs = "(flag:#950d163c) and (hammer) and (small-key)"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 7411802255801677123 shut until flag #950d163c; Fire Temple Switch Shutter A 01 11164201979525523373 shut until flag #950d163c"
+why = "walk, 2 edges; Switch Shutter A 02 7411802255801677123 shut until flag #950d163c; Fire Temple Switch Shutter A 01 11164201979525523373 shut until flag #950d163c; Fire Temple Hammer Slip Pillar A 02 2966013654519463067 on the way across the room: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343 on the way across the room: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: small-key; Switch Shutter A 02 8678044286117625838 on the way across the room shut until flag #950d163c; Door Chain Lock A 04 14517330329424907466 on the way across the room: small-key; Fire Temple Hammer Slip Pillar A 01 16092149592750100840 on the way across the room: hammer"
+guess = true
 
 [[flag]]
 hash = 0x950d163c
 name = "Gimmick Defeat Enemy Open Fire Temple 02"
-needs = "always"
-why = "clearing its room sets it (Enemy Torch Slug 5930553965653627978, Enemy Torch Slug 8743045069235089570, Enemy Torch Slug 9589779297860968464, Enemy Torch Slug 11775233865672791356, Enemy Torch Slug 17875235627908344469, Enemy Torch Slug 18173849526483625199): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or bow or fire"
+why = "Enemy Torch Slug sets it (6): melee or explosives or hammer or bow or fire"
 guess = true

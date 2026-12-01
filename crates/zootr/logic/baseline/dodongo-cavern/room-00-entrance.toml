@@ -4,21 +4,10 @@ name = "Entrance"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 1
-needs = "always"
-via = "step"
-why = "step up 0.8 m"
-
-[[link]]
-to = 1
-needs = "always"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[exit]]
 hash = 0x80638666

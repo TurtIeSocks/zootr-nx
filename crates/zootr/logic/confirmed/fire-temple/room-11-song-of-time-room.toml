@@ -1,0 +1,16 @@
+# Settled by game data. Overrides baseline/ by key.
+room = 11
+name = "Song of Time Room"
+
+# The cell's chest waits on its Goron's talk, which frees him; the talk
+# is his own, so no placement plays it and derive finds no setter.
+[[flag]]
+hash = 0x0fa4811b
+name = "Npc Goron 009 Delete"
+needs = "hammer and song-of-time"
+at = "-37.8,145.2,0.8"
+why = "talk to the Goron in the cell once a hammer switch (Hammer Switch A 01) opens its cage"
+evidence = [
+    "game data: Song Of Time Block A 01 12099350609518356317 at -50.8, 152.5, 0.0 stands over this Goron's Hammer Switch A 01 6562978737524389470 at -49.2, 145.2, 0.0; both references want the Song of Time for the Highest Goron chest",
+    "game data: Goron 009's talk sets the flag his cell's chest waits on, and the room's gimmick graph opens his prison cage with a hammer switch (Hammer Switch A 01), setting his cage-open flag",
+]

@@ -10,7 +10,7 @@ why = "walk, 1 edges"
 
 [[link]]
 to = 13
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 18.7 to 21.3 m into water"
 

@@ -2,25 +2,70 @@
 room = 9
 name = "Guillotine Hall"
 
+[[part]]
+key = "b"
+at = "118.6,61.41,93.2"
+why = "confirmed: the door platform to the invisible blade room, east across the pit from the hall's end"
+
+[[part]]
+key = "c"
+at = "56.9,52.47,48.6"
+why = "confirmed: the door ledge to the invisible spikes room, north across the pit floor"
+
+[[part]]
+key = "d"
+at = "48,56.44,77.5"
+why = "confirmed: the pit floor, which holds the door to the falling spikes room"
+
 [[link]]
+to = 8
+needs = "always"
+via = "ride"
+why = "ride moving floor 13764789644293427132 along its rail: a guess until a playtest"
+guess = true
+
+[[link]]
+to = "b"
+needs = "hover-boots"
+via = "walk"
+why = "confirmed: across Glass Truth A 13 (107.9, 61.4, 96.8): Link falls from the lip without Hover Boots, Lens or not, and crosses on them with the Lens off"
+
+[[link]]
+to = "d"
+needs = "hover-boots"
+via = "walk"
+why = "confirmed: down from the hall's end to the pit floor over the moving floors: a run-up hovers Link onto the first, a hover west lands on the second, and from the second he hangs on the pit floor's east lip and pulls up"
+
+[[link]]
+from = "b"
+to = 9
+needs = "hover-boots"
+via = "walk"
+why = "confirmed: back across Glass Truth A 13, as the way over"
+
+[[link]]
+from = "b"
 to = 10
 needs = "always"
 via = "walk"
 why = "walk, 5 edges"
 
-[[link]]
-to = 11
+[[check]]
+hash = 8721287453021850502
+name = "Shadow Temple Business Scrub"
 needs = "always"
-via = "walk"
-why = "walk, 3 edges"
+why = "in reach from its room"
+part = "b"
 
 [[link]]
+from = "c"
 to = 12
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+from = "c"
 to = 12
 needs = "small-key"
 via = "door"
@@ -28,13 +73,45 @@ why = "door 3785621893886752067, 12153709326086969096; Door Chain Lock A 01 4557
 guess = true
 
 [[link]]
+from = "c"
 to = 12
 needs = "always"
 via = "jump"
-why = "gap 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
+why = "gap 0.8 to 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
+
+[[link]]
+from = "c"
+to = "d"
+needs = "(longshot) and (lens)"
+via = "longshot"
+why = "longshot to target 7659651663945798898, 13074620338731332916 from 14.6 to 19.5 m, within its reach (20 m); Shadow Temple Glass Truth A 22 6448352016371616906: lens"
+guess = true
+
+[[link]]
+from = "d"
+to = 11
+needs = "always"
+via = "walk"
+why = "walk, 6 edges"
+
+[[link]]
+from = "d"
+to = "c"
+needs = "hover-boots and lens"
+via = "walk"
+why = "confirmed: across Glass Truth A 22 (56.9, 56.4, 64.0): Link falls from the pit's north rim without Hover Boots, Lens or not"
+guess = true
 
 [[check]]
-hash = 8721287453021850502
-name = "Shadow Temple Business Scrub"
+hash = 5735857708033803819
+name = "Shadow Temple B3 Guillotine Room Pot 1"
 needs = "always"
-why = "in reach from its room"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "d"
+
+[[check]]
+hash = 11474152021729303804
+name = "Shadow Temple B3 Guillotine Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+part = "d"

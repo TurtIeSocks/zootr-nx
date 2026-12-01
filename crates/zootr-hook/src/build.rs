@@ -75,6 +75,15 @@ pub struct Entries {
     pub ocarina_input: u32,
     /// Selects the drops for a request, filling the caller's empty list.
     pub select_drops: u32,
+    /// Link's lift grade getter (`PlayerStatus.LiftGrade` as 0 to 3), a
+    /// virtual slot only. See `docs/research/binary.md`.
+    pub lift_grade: u32,
+    /// The pause overlay's guide strip, set for its state (`overlay`):
+    /// `guides_set` adds Return to Start's on the System page. See
+    /// `docs/research/return-to-start.md`.
+    pub guides_set: u32,
+    /// The System page's update, each frame it's up (vtable slot 4).
+    pub system_update: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -147,6 +156,33 @@ pub struct Funcs {
     /// `SeqOneShotReleasePause`), each taking the node.
     pub request_pause: u32,
     pub release_pause: u32,
+    /// Places a system effect (the handle, &direction, &position, the
+    /// scale in `s0`): `shop_select` wraps it.
+    pub place_effect: u32,
+    /// The catch's size read (a pointer to the landed fish's component),
+    /// which `SetFishSize` writes to GameData.
+    pub fish_size: u32,
+    /// Sets an age's ZR item (the manager, age, kind, reason, flag). Kind
+    /// -1 picks the first item that age can use, or none.
+    pub zr_set: u32,
+    /// A liftable's grade (a pointer to its liftable component), which the
+    /// can-lift checks compare with Link's.
+    pub lift_target: u32,
+    /// Reads a struct's Bool member (the GameData manager, where the answer
+    /// goes, the struct, the member's hash).
+    pub member_bool: u32,
+    /// The guide strip's slot count and one slot's fill: `(overlay, count)`
+    /// and `(overlay, slot, button, guide)`.
+    pub guide_count: u32,
+    pub guide_set: u32,
+    /// Rodata: the guide names, which the guide name table (beside them)
+    /// points into. Nothing in code loads the table or `CannotWarp`, so
+    /// they're found from here (`patch::warp_guide`).
+    pub guide_base: u32,
+    /// Queues a message to an actor (the sender's messenger, unused, the
+    /// target's id and the message's kind, the payload), as a void area
+    /// sends one.
+    pub send: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -194,6 +230,22 @@ pub struct Calls {
     /// The pickup window's pouch count of the item Link got, the number it
     /// shows.
     pub pickup_count: u32,
+    /// The shop shelf's placing of its select effect, the cursor, on
+    /// the goods just selected.
+    pub shop_select: u32,
+    /// The `SetFishSize` action's call to the size read, which hands it the
+    /// landed fish.
+    pub fish_size: u32,
+    /// The pouch add's two calls to the ZR setter that put a new item on
+    /// Link's empty ZR, one per kind of add.
+    pub zr_first1: u32,
+    pub zr_first2: u32,
+    /// The two can-lift checks' calls to the target grade read.
+    pub lift_target1: u32,
+    pub lift_target2: u32,
+    /// The equip request's read of `IsGet`'s child Goron Bracelet member,
+    /// before it puts the bracelet on a child's wrist.
+    pub bracelet_worn: u32,
 }
 
 /// The branches the patch rewrites into `b`s: each where it is, and where
@@ -280,7 +332,9 @@ pub struct Vtables {
 /// Where our pieces go in `main`, and where the room for each ends. The
 /// code goes over Havok's physics trace recorder, which a patch keeps from
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
-/// a function only the recorder's dispatcher calls, dead with it, the table
+/// a function only the recorder's dispatcher calls, dead with it, more far
+/// code (`.far2`) over a dead stretch past it, and more (`.far3`) over a
+/// function only the far function calls, the table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -294,6 +348,16 @@ pub struct Regions {
     /// Mac's game rewrites, which a cheat can't write over.
     pub far: u32,
     pub far_end: u32,
+    /// The second far room (link section `.far2`), what the first has no
+    /// room for, over more of the code only the recorder's dispatcher
+    /// reaches, and where it ends.
+    pub far2: u32,
+    pub far2_end: u32,
+    /// The third far room (link section `.far3`), what the second has no
+    /// room for, over a function only the far function calls, and where
+    /// it ends.
+    pub far3: u32,
+    pub far3_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -392,6 +456,8 @@ offsets! {
     cancel_sleep = funcs.cancel_sleep,
     request_pause = funcs.request_pause,
     release_pause = funcs.release_pause,
+    guide_count = funcs.guide_count,
+    guide_set = funcs.guide_set,
 }
 
 mod v65536;
@@ -416,6 +482,9 @@ pub const V131072: Build = Build {
         resident_create: 0x94_5610,
         ocarina_input: 0x329_2070,
         select_drops: 0x2ef_45e0,
+        lift_grade: 0x2e8_78d0,
+        guides_set: 0xa6_97b0,
+        system_update: 0x33c_e600,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,
@@ -451,6 +520,15 @@ pub const V131072: Build = Build {
         cancel_sleep: 0x94_3550,
         request_pause: 0xd9_aec0,
         release_pause: 0xda_d2c0,
+        place_effect: 0x373_e690,
+        fish_size: 0x2d0_af00,
+        zr_set: 0x121_1c00,
+        lift_target: 0x2d0_c640,
+        member_bool: 0x17_9f70,
+        guide_count: 0xa6_8f60,
+        guide_set: 0xa6_acb0,
+        guide_base: 0x3f1_65d0,
+        send: 0x265_4b20,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -474,6 +552,13 @@ pub const V131072: Build = Build {
         gear_create4: 0x2e0_2934,
         gear_create5: 0x2e0_3014,
         pickup_count: 0xa6_8784,
+        shop_select: 0x288_ab90,
+        fish_size: 0x2fa_0984,
+        zr_first1: 0x111_0198,
+        zr_first2: 0x111_227c,
+        lift_target1: 0x2e5_1988,
+        lift_target2: 0x2e5_0694,
+        bracelet_worn: 0x2df_6f3c,
     },
     branches: Branches {
         gate: 0x17d_59bc,
@@ -516,6 +601,10 @@ pub const V131072: Build = Build {
         cave_end: 0x17f_58e0,
         far: 0x17f_60c0,
         far_end: 0x17f_8a1c,
+        far2: 0x17f_8d68,
+        far2_end: 0x17f_9e24,
+        far3: 0x18c_e23c,
+        far3_end: 0x18c_fa20,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

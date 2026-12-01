@@ -12,6 +12,7 @@ use super::{Entry, History, Label, store};
 use crate::game::Release;
 use crate::generate::Extras;
 use crate::icons::icons;
+use crate::rescue::record::Note;
 use crate::settings::Settings;
 use crate::share;
 use crate::shuffle::Fixed;
@@ -54,6 +55,10 @@ pub struct Summary {
     pub(super) place: Fixed,
     /// The player keeps it from trimming and Clear.
     pub(super) starred: bool,
+    /// The black screen rescues the app saw on it, oldest first.
+    pub(super) rescues: Vec<Note>,
+    /// What its mods lost to the seed or each other.
+    pub(super) custom_files: Vec<crate::overlay::ModNote>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -67,12 +72,15 @@ pub struct View {
 impl From<&Entry> for Summary {
     fn from(e: &Entry) -> Self {
         let asked = e.extras.asked();
+        let share = share::encode(e.brief.seed, &e.settings, &e.extras);
+        let called = e.called();
         Self {
             id: e.id,
             time: e.time,
             seed: e.brief.seed.to_string(),
             icons: icons(e.brief.seed, &e.settings, &e.extras),
-            share: share::encode(e.brief.seed, &e.settings, &e.extras),
+            rescues: e.rescues.iter().map(|r| r.note(&called, &share)).collect(),
+            share,
             settings: e.settings.clone(),
             label: e.label.clone(),
             chests: e.brief.chests,
@@ -96,6 +104,7 @@ impl From<&Entry> for Summary {
             audio: asked.audio,
             place: e.extras.place.clone(),
             starred: e.starred,
+            custom_files: e.brief.custom_files.clone(),
         }
     }
 }
@@ -160,7 +169,7 @@ mod tests {
 
     #[test]
     fn a_kept_view_is_read_again_only_once_the_file_changes() {
-        let path = std::env::temp_dir().join(format!("zootr-kept-{}", std::process::id()));
+        let path = scratch::dir("zootr-kept");
         std::fs::write(&path, "a").unwrap();
         let (slot, loads) = (Mutex::new(None), Cell::new(0));
         let load = || {

@@ -15,9 +15,7 @@ pub(super) fn sell(
     let mut sells = 0;
     for i in calls_to(flow, call) {
         let params = params_mut(&mut flow.events[i as usize].kind);
-        let asks = params
-            .iter()
-            .any(|(k, v)| k == "Price" && *v == Value::Int(vec![price]));
+        let asks = param_int(params, PRICE) == Some(price);
         if !asks || param(params, NAME) != Some(sold) {
             continue;
         }
@@ -32,6 +30,75 @@ pub(super) fn sell(
         said(call)
     );
     Ok(())
+}
+
+/// What a sale's call asks, and what it takes from the wallet.
+const PRICE: &Name = field::PRICE;
+const MINUS: &Name = field::MINUS_RUPEE_VALUE;
+const SET_INT: (&Name, &Name) = (
+    field::GAME_DATA_ACTOR,
+    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
+);
+
+/// Make the sale of `item` at `price` ask and take `to` rupees (Merchant
+/// Price): the calls selling `item` at `price`, the local calls passing
+/// `price` on to the talk naming it (the bean seller's), and the price Int
+/// a talk names. Once the Bool `kept` is set the Int names `price` again,
+/// for the merchant's own goods sold after the check.
+pub(super) fn reprice(
+    flow: &mut Flowchart,
+    item: &str,
+    price: i32,
+    to: i32,
+    kept: Option<&str>,
+) -> Result<()> {
+    if to == price {
+        return Ok(());
+    }
+    let mut asks = 0;
+    for event in &mut flow.events {
+        let EventKind::SubFlow { params, .. } = &mut event.kind else {
+            continue;
+        };
+        let at = param_int(params, PRICE) == Some(price);
+        if !at || param(params, NAME).is_some_and(|n| n != item) {
+            continue;
+        }
+        flows::set(params, PRICE, Value::Int(vec![to]))?;
+        if param_int(params, MINUS).is_some() {
+            flows::set(params, MINUS, Value::Int(vec![-to]))?;
+        }
+        asks += 1;
+    }
+    ensure!(asks > 0, "{} never asks {price} for {item}", flow.name);
+    let shown: Vec<u16> = (flows::events(flow, SET_INT).into_iter())
+        .filter(|(_, p)| param(p, GAME_DATA) == Some(flag::SIMPLE_SHOP_PRICE))
+        .filter(|(_, p)| param_int(p, field::VALUE) == Some(price))
+        .map(|(i, _)| i)
+        .collect();
+    for at in shown {
+        let mut new = flow.events[at as usize].kind.clone();
+        flows::set(params_mut(&mut new), field::VALUE, Value::Int(vec![to]))?;
+        let Some(kept) = kept else {
+            flow.events[at as usize].kind = new;
+            continue;
+        };
+        let links = flow.links_to(at);
+        let new = flow.push(new);
+        let ask = ask_bool(flow, kept, at, new)?;
+        links
+            .into_iter()
+            .try_for_each(|l| flow.link(l, Some(ask)))?;
+    }
+    Ok(())
+}
+
+/// An Int param's one value.
+fn param_int(params: &Params, key: &str) -> Option<i32> {
+    params.iter().find_map(|(k, v)| match v {
+        Value::Int(v) if k == key => v.first().copied(),
+        _ => None,
+    })
 }
 
 /// The param a sale shows its item by.
@@ -121,7 +188,7 @@ fn pouch_question(flow: &Flowchart, Call(_, entry): Call) -> Result<u16> {
 }
 
 /// Where the switch at `at` goes on `case`.
-fn answer(flow: &Flowchart, at: u16, case: u32) -> Result<u16> {
+pub(super) fn answer(flow: &Flowchart, at: u16, case: u32) -> Result<u16> {
     goes_on(cases(flow, at), case)
         .with_context(|| format!("{} event {at} has no case {case}", flow.name))
 }
@@ -135,7 +202,7 @@ fn cases(flow: &Flowchart, at: u16) -> &[(u32, u16)] {
 }
 
 /// The cases of the switch at `at`, to edit.
-fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
+pub(super) fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
     let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
         unreachable!("the question was found as a switch");
     };
@@ -143,8 +210,10 @@ fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
 }
 
 /// The bean seller's one hand-over gives what the sale it's in names, which
-/// is a bean in every call but the first sale's.
+/// is a bean in every call but the first sale's. That sale, his check, sells
+/// all he has: his count of beans sold goes straight to sold out.
 pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
+    sell_out_at_once(flow)?;
     let beans: Vec<u16> = calls_to(flow, &[HAND_OVER])
         .into_iter()
         .filter(|&i| {
@@ -164,6 +233,30 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
 
 /// The param a hand-over names its item by.
 const GIVEN: &Name = flow::REVEIVE_ITEM;
+
+/// The bean seller's one count of a sale adds all his stock, not one bean.
+fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
+    let adds = flows::events(flow, ADD_INT);
+    let counts: Vec<u16> = (adds.into_iter())
+        .filter(|(_, p)| param(p, flows::GAME_DATA) == Some(flag::GET_MAGIC_BEANS))
+        .map(|(i, _)| i)
+        .collect();
+    let [count] = counts[..] else {
+        bail!(
+            "{} counts bean sales {} times, not once",
+            flow.name,
+            counts.len()
+        );
+    };
+    let params = params_mut(&mut flow.events[count as usize].kind);
+    flows::set(params, field::VALUE, Value::Int(vec![crate::beans::PACK]))
+}
+
+/// The action adding its `Value` to a GameData Int.
+const ADD_INT: (&Name, &Name) = (
+    field::GAME_DATA_ACTOR,
+    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+);
 
 /// A query on `flow`'s Bool `name`: to `set` when it holds, else to `unset`.
 fn ask_bool(flow: &mut Flowchart, name: &str, set: u16, unset: u16) -> Result<u16> {
@@ -273,15 +366,85 @@ mod tests {
     }
 
     #[test]
-    fn the_sales_are_dealt_by_merchants_alone() {
+    fn the_sales_are_dealt_by_merchants_and_beans_alone() {
         let sales: Vec<_> = GIFTS.iter().filter(|g| g.is_sale()).collect();
-        assert_eq!(sales.len(), 3);
-        assert!(sales.iter().all(|g| g.setting == Some(MERCHANTS)));
+        let by = |s| sales.iter().filter(|g| g.setting == Some(s)).count();
+        assert_eq!((by(MERCHANTS), by(BEANS_SHUFFLED)), (3, 1));
+        assert_eq!(sales.len(), 4);
         let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-        assert!(sales.iter().all(|g| g.dealt(&on(&[MERCHANTS]))));
+        assert!(
+            sales
+                .iter()
+                .all(|g| g.dealt(&on(&[MERCHANTS, BEANS_SHUFFLED])))
+        );
         assert!(sales.iter().all(|g| !g.dealt(&on(&[NPC_GIFTS]))));
-        assert_eq!(flags(&on(&[MERCHANTS])), [MEDIGORON_SOLD]);
+        assert_eq!(
+            flags(&on(&[MERCHANTS])),
+            [MEDIGORON_SOLD, super::super::granny::SOLD]
+        );
         assert!(!flags(&on(&[NPC_GIFTS])).contains(&MEDIGORON_SOLD.to_string()));
+    }
+
+    /// Each line of `flow` asking `price` in a param named `key`.
+    fn asking<'a>(flow: &'a str, key: &str, price: i32) -> Vec<&'a str> {
+        let at = [format!("{key}={price} "), format!("{key}={price})")];
+        (flow.lines())
+            .filter(|l| at.iter().any(|a| l.contains(a.as_str())))
+            .collect()
+    }
+
+    /// At Merchant Price 20, each sale's check asks and takes 20, and names
+    /// 20 in its talk, while what he sells after keeps his own price.
+    #[test]
+    fn a_merchant_check_asks_and_takes_merchant_price() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let sales = GIFTS.iter().filter(|g| matches!(g.how, How::Sale { .. }));
+        for gift in sales {
+            let (_, call, sold, price) = sale(gift.flow);
+            let How::Sale { gate, .. } = gift.how else {
+                unreachable!()
+            };
+            let kept = gift.found();
+            let (_, after) = edited(&romfs, gift.flow, |f| {
+                sell(f, call, sold, price, item::HOOKSHOT)?;
+                gate.map_or(Ok(()), |g| g(f))?;
+                reprice(f, item::HOOKSHOT, price, 20, kept.as_deref())
+            });
+            let hook = format!("\"{}\"", item::HOOKSHOT);
+            let sells: Vec<&str> = after.lines().filter(|l| l.contains(&hook)).collect();
+            assert!(!sells.is_empty(), "{}", gift.giver);
+            for line in sells {
+                assert!(!asking(line, "Price", 20).is_empty(), "{line}");
+                if line.contains(&**MINUS) {
+                    assert!(!asking(line, MINUS, -20).is_empty(), "{line}");
+                }
+            }
+            let shown = |p| {
+                let shown = asking(&after, field::VALUE, p);
+                shown.iter().any(|l| l.contains(&**flag::SIMPLE_SHOP_PRICE))
+            };
+            match gift.giver {
+                // His talk names the price his local call passes on, and
+                // only his first sale asked 10.
+                "Bean seller" => assert_eq!(asking(&after, "Price", price), [""; 0]),
+                // The Int his talk names: the check's price until his Bool
+                // is set, then his own.
+                _ => assert!(shown(20) && shown(price), "{}", gift.giver),
+            }
+        }
+        let (_, call, sold, price) = sale(CARPET_MERCHANT);
+        let (_, after) = edited(&romfs, CARPET_MERCHANT, |f| {
+            sell(f, call, sold, price, item::HOOKSHOT)?;
+            sell_bombchus_after(f)?;
+            reprice(f, item::HOOKSHOT, price, 20, Some(CARPET_SOLD))
+        });
+        let bombchus = asking(&after, "Price", 90);
+        assert!(
+            bombchus.iter().any(|l| l.contains(&**CARPET_BOMBCHUS)),
+            "{after}"
+        );
     }
 
     #[test]
@@ -446,11 +609,16 @@ mod tests {
         };
         assert_eq!(beans(&before), beans(&after) + 1);
         assert!(beans(&after) >= 5);
-        // The one hand-over gives what its sale names.
+        // That sale counts all ten sold, and the one hand-over gives what
+        // its sale names.
         let (before, after) = edited(&romfs, SIMPLE_SHOP, shop);
         let lines = changed(&before, &after);
-        assert_eq!(lines.len(), 1, "{lines:#?}");
+        assert_eq!(lines.len(), 2, "{lines:#?}");
         let (was, now) = lines[0];
+        assert!(was.contains(&**flag::GET_MAGIC_BEANS), "{was}");
+        let ten = format!("Value={} ", crate::beans::PACK);
+        assert_eq!(was.replace("Value=1 ", &ten), now);
+        let (was, now) = lines[1];
         assert!(
             was.contains(&format!("{}=\"{}\"", flow::REVEIVE_ITEM, item::MAGIC_BEAN)),
             "{was}"

@@ -8,6 +8,14 @@ needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
+[[exit]]
+hash = 0xe5267de3
+name = "Desert Colossus Adult Desert Colossus From Spirit Temple Left Hand"
+
+[[exit]]
+hash = 0xfd6c24f7
+name = "Desert Colossus Child Desert Colossus From Spirit Temple Left Hand"
+
 [[arrival]]
 hash = 0x1a813bab
 name = "Spirit Temple Spirit Temple From Left Hand"

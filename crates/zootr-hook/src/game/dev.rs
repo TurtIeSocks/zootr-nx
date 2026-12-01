@@ -9,7 +9,7 @@ use super::{at, func, level_for, name, owned, shared};
 use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot, fnv,
+    ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot, fnv,
     play_event,
 };
 
@@ -26,7 +26,7 @@ type MoveTo = unsafe extern "C" fn(usize, *const f32);
 
 /// GameData name hashes.
 pub(super) const CHILD: u32 = 0xcea2_20d3;
-const LOADING: u32 = 0xef2b_60c2;
+pub(super) const LOADING: u32 = 0xef2b_60c2;
 /// Left set by an area whose exit a teleport skips, it hides the
 /// minimap.
 const NO_MINIMAP: u32 = 0x9a4d_d779;
@@ -36,7 +36,7 @@ const NO_MINIMAP: u32 = 0x9a4d_d779;
 const ADULT_MAP: u32 = 0xc1b2_9b0a;
 
 /// The event an entrance asks for to change maps.
-const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
+pub(super) const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
 /// The request block's size, with room to spare after it.
 const BLOCK: usize = 0x1b20 + 0x100;
 /// Argument kinds: a string pointer, a bool.
@@ -52,7 +52,7 @@ const ARG_VALUE: usize = 0x98;
 const STARTER: usize = 0x1950;
 const LINKS: [usize; 2] = [0x1968, 0x1950];
 /// The event manager's playing event.
-const PLAYING: usize = 0x68;
+pub(super) const PLAYING: usize = 0x68;
 /// The world's clock.
 const CLOCK: usize = 0x510;
 /// The steps from Link's components to his character controller.
@@ -137,13 +137,23 @@ pub(super) unsafe fn get_bool(main: usize, o: &Offsets, gd: usize, hash: u32) ->
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
 }
 
-unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64> {
+pub(super) unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64> {
     let get: Get = unsafe { func(main, o.get_u64) };
     let mut out = 0;
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out)
 }
 
+/// Cursor entry `i` of those the seed wrote to GameData.
+pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Cursor> {
+    let at = unsafe { get_u64(main, o, gd, Cursor::key(i, 0)) }?;
+    let by = unsafe { get_u64(main, o, gd, Cursor::key(i, 1)) }?;
+    Some(Cursor::from_words([at, by]))
+}
+
 /// Spot `i` of those the seed wrote to GameData.
+// Far: two hooks read spots, so it's no longer inlined, and neither the
+// cave nor the first far room has room for it.
+#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Spot> {
     let word = |w| unsafe { get_u64(main, o, gd, Spot::key(i, w)) };
     Some(Spot::from_words([word(0)?, word(1)?, word(2)?, word(3)?]))
@@ -156,6 +166,7 @@ pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, va
 
 /// Make Link `child` or adult. Adult also marks [`ADULT_MAP`]'s scene
 /// played, so his map shows.
+#[unsafe(link_section = ".far")]
 pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: usize, child: bool) {
     unsafe { set_bool(main, o, gd, CHILD, child) };
     if !child {
@@ -220,7 +231,8 @@ pub(super) unsafe fn playing(main: usize, o: &Offsets) -> Option<bool> {
 
 /// One argument of an event request: a name in `texts` (by index)
 /// or a bool.
-enum Arg {
+#[derive(Clone, Copy)]
+pub(super) enum Arg {
     Text(&'static [u8], usize),
     Bool(&'static [u8], bool),
 }
@@ -246,8 +258,9 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<usize, Outcome> {
 /// loads. Every dev event starts here, not only the teleport's map
 /// change. The game reads the block and its strings after the
 /// request returns, so both go in one allocation that's never
-/// freed.
-unsafe fn request_event(
+/// freed. Far: it runs only on a request, and the cave is full.
+#[unsafe(link_section = ".far2")]
+pub(super) unsafe fn request_event(
     main: usize,
     o: &Offsets,
     actor: usize,
@@ -308,6 +321,19 @@ unsafe fn request_event(
     }
 }
 
+/// A map change's arguments, as an entrance asks: the map, the spot and
+/// the boot event (texts 0 to 2), from the ground. Built in place: as a
+/// `const` its names' addresses would need relocating.
+#[inline(always)]
+pub(super) fn map_change() -> [Arg; 4] {
+    [
+        Arg::Text(b"NextBanc\0", 0),
+        Arg::Text(b"NextStartPos\0", 1),
+        Arg::Text(b"BootEventName\0", 2),
+        Arg::Bool(b"IsCheckAir\0", false),
+    ]
+}
+
 /// A teleport: the map change an entrance asks for, held back for
 /// [`GUARD`] seconds after the last.
 unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
@@ -317,13 +343,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Ou
         return Outcome::Soon;
     }
     let texts = [&mail.map, &mail.spot, unsafe { &*mail.arrive.get() }];
-    let args = [
-        Arg::Text(b"NextBanc\0", 0),
-        Arg::Text(b"NextStartPos\0", 1),
-        Arg::Text(b"BootEventName\0", 2),
-        Arg::Bool(b"IsCheckAir\0", false),
-    ];
-    let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &args) };
+    let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &map_change()) };
     if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {
@@ -443,12 +463,7 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
     if let Err(busy) = unsafe { idle(main, o) } {
         return busy;
     }
-    let mut controller = unsafe { at(actor, COMPONENTS) };
-    for off in CONTROLLER {
-        controller = controller.and_then(|p| unsafe { at(p, off) });
-    }
-    let vtable = main + o.controller_vtable as usize;
-    let Some(controller) = controller.filter(|&c| unsafe { *(c as *const usize) } == vtable) else {
+    let Some(controller) = (unsafe { controller(main, o, actor) }) else {
         return Outcome::NoController;
     };
     // Read as a 16 byte vector.
@@ -459,6 +474,18 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
         move_to(controller, point.as_ptr());
     }
     Outcome::Done
+}
+
+/// Link's character controller, checked by its vtable. Far: the warp and
+/// the swim hook both read it.
+#[unsafe(link_section = ".far")]
+pub(super) unsafe fn controller(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
+    let mut controller = unsafe { at(actor, COMPONENTS) };
+    for off in CONTROLLER {
+        controller = controller.and_then(|p| unsafe { at(p, off) });
+    }
+    let vtable = main + o.controller_vtable as usize;
+    controller.filter(|&c| unsafe { *(c as *const usize) } == vtable)
 }
 
 /// Where Link stands, for the host to check a warp held.

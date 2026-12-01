@@ -8,6 +8,46 @@ needs = "always"
 via = "walk"
 why = "walk, 10 edges"
 
+[[link]]
+to = 10
+needs = "always"
+via = "jump"
+why = "gap 1.2 m, falling up to 1.6 m: within a running jump off the edge (3.5 m for that fall)"
+
+[[link]]
+to = 10
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[check]]
+hash = 2926506116712030829
+name = "Ice Cavern Back Exit Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 3530383460685013192
+name = "Ice Cavern Back Exit Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[exit]]
+hash = 0xb201c032
+name = "Zora Fountain Child Zora Fountain From Ice Cavern Backdoor"
+
+[[exit]]
+hash = 0xe626c2d0
+name = "Zora Fountain Adult Zora Fountain From Ice Cavern Backdoor"
+
+[[arrival]]
+hash = 0x16ba04c0
+name = "Ice Cavern Entrance Pos2"
+
 [[arrival]]
 hash = 0x27dca38c
 name = "Ice Cavern Ice Cavern From Zora Fountain Backdoor Air"
+
+[[arrival]]
+hash = 0x592ee790
+name = "Ice Cavern Ice Cavern From Zora Fountain Backdoor"

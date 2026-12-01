@@ -4,9 +4,15 @@ name = "Like Like Room"
 
 [[link]]
 to = 3
-needs = "flag:#9961be86"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86"
+why = "walk, 2 edges"
+
+[[link]]
+to = 3
+needs = "always"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m)"
 
 [[check]]
 hash = 3750231902048775592
@@ -28,6 +34,13 @@ needs = "flag:#db00f008"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #db00f008"
 
 [[check]]
+hash = 7881496104962067240
+name = "Gerudo Training Ground Heavy Block Fifth Chest"
+needs = "always"
+why = "no floor of its room within a small chest's reach (1.25 m)"
+guess = true
+
+[[check]]
 hash = 11754783663699171680
 name = "Gerudo Training Ground Business Scrub Seed Chest"
 needs = "flag:#108dfa5a"
@@ -42,6 +55,6 @@ why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
 [[flag]]
 hash = 0xdb00f008
 name = "Gerudo Training Ground Dungeon Room10 Defeat Enemy"
-needs = "always"
-why = "clearing its room sets it (Enemy Like Like 304378747580028585, Enemy Like Like 12262601019028426350, Enemy Like Like 16135855386590131258): what that takes isn't traced yet"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Like Like sets it (3): melee or explosives or hammer or slingshot or bow or fire"
 guess = true

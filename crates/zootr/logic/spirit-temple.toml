@@ -294,3 +294,18 @@ hash = 916921998451178398
 name = "Iron Knuckle Chair A 02"
 needs = "silver-gauntlets and goron-bracelet and explosives and hookshot and mirror-shield"
 setting = "freestanding"
+
+# The statue's hands. The Colossus maps place their chests, but Link
+# reaches each from inside the temple, past an Iron Knuckle, as in Ship.
+# The right hand, by the right Iron Knuckle's hall: the child side's crawl
+# or the adult side's climb, the same routes as that hall's hearts.
+[[check]]
+hash = 2490063409521505179
+name = "Spirit Temple Silver Gauntlets Chest"
+needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or hammer or explosives))"
+
+# The left hand, by the left Iron Knuckle's hall on the adult side.
+[[check]]
+hash = 10012167258643363548
+name = "Spirit Temple Mirror Shield Chest"
+needs = "silver-gauntlets and goron-bracelet and explosives"

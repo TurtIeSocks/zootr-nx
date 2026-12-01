@@ -109,6 +109,8 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::HIVES,
             settings::COWS,
             settings::MERCHANTS,
+            settings::BEANS_SHUFFLED,
+            settings::PLANT_BEANS,
             "keys=start",
             "fortress-keys=start",
         ],
@@ -690,7 +692,7 @@ mod tests {
             return;
         };
         let _turn = crate::generate::INSTALLS.lock().unwrap();
-        let dir = std::env::temp_dir().join(format!("zootr-sweep-patch-{}", std::process::id()));
+        let dir = scratch::dir("zootr-sweep-patch");
         let _ = std::fs::remove_dir_all(&dir);
         let target = Target {
             name: "FakeNative".into(),

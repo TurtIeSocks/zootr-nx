@@ -2,9 +2,15 @@
 room = 20
 name = "Block Hookshot Room"
 
+[[link]]
+to = 0
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 757878043628982457 from 10.2 to 19.7 m, within its reach (20 m)"
+
 [[check]]
 hash = 3693930347660122883
-name = "Small Key 4"
+name = ""
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true

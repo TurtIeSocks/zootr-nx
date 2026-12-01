@@ -3,14 +3,26 @@ room = 0
 name = "Lobby"
 
 [[link]]
+to = 1
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16717503271093479163 from 6.9 to 9.7 m, within its reach (10 m)"
+
+[[link]]
+to = 1
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16717503271093479163 from 10.0 to 10.3 m, within its reach (20 m)"
+
+[[link]]
 to = 2
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 14.3 to 14.4 m into water"
 
 [[link]]
 to = 3
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 12145817428333806707, 13937421458905101070"
 
@@ -28,9 +40,16 @@ why = "drop 1.8 m"
 
 [[link]]
 to = 6
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
+
+[[link]]
+to = 8
+needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+via = "walk"
+why = "confirmed: the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+guess = true
 
 [[link]]
 to = 10
@@ -39,10 +58,22 @@ via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
+to = 10
+needs = "always"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
 to = 11
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
+
+[[link]]
+to = 12
+needs = "always"
+via = "swim"
+why = "confirmed: inside the north chain door, the hall's current carries Link down the river to the north platform in room 12"
 
 [[link]]
 to = 17
@@ -58,12 +89,72 @@ why = "level gap 0.8 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 17
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 12541865752730803128"
 
 [[link]]
 to = 20
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 12.8 m into water"
+why = "drop 12.8 to 12.9 m into water"
+
+[[link]]
+to = 24
+needs = "always"
+via = "jump"
+why = "gap 1.0 to 2.2 m, falling up to 4.0 m: within a running jump off the edge (4.2 m for that fall)"
+
+[[check]]
+hash = 1279554567131519582
+name = "Water Temple 2F Lobby Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true
+
+[[check]]
+hash = 3585686260179499649
+name = "Water Temple 3F Lobby Pot 1"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 4025608826386451139
+name = "Water Temple 2F Lobby Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+guess = true
+
+[[check]]
+hash = 5848096526143037248
+name = "Water Temple 3F Lobby Pot 3"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 7397402781751080416
+name = "Water Temple 3F Lobby Pot 4"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9614156843162683069
+name = "Water Temple 3F Lobby Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[exit]]
+hash = 0x890a5e70
+name = "Hyrule Field Child Outside Of Water Temple"
+
+[[exit]]
+hash = 0xe543e342
+name = "Hyrule Field Adult Outside Of Water Temple"
+
+[[arrival]]
+hash = 0x2c8af39f
+name = "Water Temple Water Temple From Lake Hylia"
+
+[[arrival]]
+hash = 0x5693d310
+name = "Water Temple Water Temple From Lake Hylia Air"

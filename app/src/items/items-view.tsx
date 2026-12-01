@@ -4,7 +4,7 @@ import { commands, type IconSize, TRACKER_MAX_GAP } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
-import { linkClass } from "@/components/styles";
+import { linkClass, noteClass } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -57,7 +57,7 @@ export function ItemsView() {
             <Background />
             <Missing />
             <Setting title="Layout">
-              <p className="text-[13px] text-ink-muted leading-[18px]">
+              <p className={noteClass}>
                 Hover a section to move, resize or hide it.
               </p>
               <Titles />
@@ -159,24 +159,51 @@ function Size() {
   );
 }
 
+/** The colors a stream keys out, one click each. */
+const KEYS = [
+  { label: "Magenta", color: "#ff00ff" },
+  { label: "Green", color: "#00ff00" },
+] as const;
+
 /** The grid's background color, for OBS to key out. The tracker can't be
- * transparent, so the hint says to key it instead. */
+ * transparent, so the hint says to key it instead. The picker takes any
+ * color; the key buttons below it are shortcuts, on a row of their own so
+ * the narrow sidebar never squeezes the picker out. */
 function Background() {
   const [background] = useItems.usePath("options.background");
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="justify-between">
-        Background
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="tracker-background">Background</Label>
         <input
+          id="tracker-background"
           type="color"
           value={background}
           onChange={(e) => set({ background: e.target.value })}
-          className="h-7 w-10 cursor-pointer rounded-sm border border-line-strong bg-transparent"
+          className="h-7 w-10 shrink-0 cursor-pointer rounded-sm border border-line-strong bg-transparent"
         />
-      </Label>
-      <p className="text-[13px] text-ink-muted leading-[18px]">
-        The tracker can't be transparent. For a stream, pick a color your
-        streaming software keys out
+      </div>
+      <div className="flex items-center gap-1">
+        {KEYS.map(({ label, color }) => (
+          <Button
+            key={color}
+            size="sm"
+            variant="ghost"
+            onClick={() => set({ background: color })}
+          >
+            <span
+              aria-hidden
+              className="size-3 rounded-sm border border-line-strong"
+              style={{ background: color }}
+            />
+            {label}
+          </Button>
+        ))}
+      </div>
+      <p className={noteClass}>
+        The tracker can't be transparent. For a stream, key out its color.
+        Magenta is safest: green also keys out green icons like the Forest
+        Medallion
       </p>
     </div>
   );
@@ -209,7 +236,7 @@ function Missing() {
           />
         </div>
       </div>
-      <p className="text-[13px] text-ink-muted leading-[18px]">
+      <p className={noteClass}>
         {missing === null
           ? "Faded into the background. If your key eats them, pick a color and opacity of their own"
           : "Laid over each missing item, so the background never shows through"}

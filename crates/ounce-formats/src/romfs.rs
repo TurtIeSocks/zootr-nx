@@ -13,13 +13,38 @@ use crate::{Dicts, Restbl, files_with_suffix, pack_file, par_map};
 pub struct Romfs {
     root: PathBuf,
     dicts: Arc<Dicts>,
+    /// Folders laid out like it that [`Romfs::read`] tries first, top
+    /// first: mods, for a preview. Empty for the game itself.
+    layers: Arc<[PathBuf]>,
 }
 
 impl Romfs {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
         let dicts = Arc::new(Dicts::load(&root)?);
-        Ok(Self { root, dicts })
+        let layers = Arc::new([]);
+        Ok(Self {
+            root,
+            dicts,
+            layers,
+        })
+    }
+
+    /// This romfs read through `layers` first, top first. Only a preview
+    /// wants one: a seed's build compares against the game itself.
+    pub fn layered(&self, layers: Vec<PathBuf>) -> Self {
+        let layers = layers.into();
+        Self {
+            layers,
+            ..self.clone()
+        }
+    }
+
+    /// The layer `rel` reads from, if one has it.
+    pub fn layer_of(&self, rel: &str) -> Option<&Path> {
+        let rel = self.resolve(rel);
+        let has = |dir: &&PathBuf| dir.join(rel.as_ref()).is_file();
+        self.layers.iter().find(has).map(PathBuf::as_path)
     }
 
     pub fn root(&self) -> &Path {
@@ -44,9 +69,10 @@ impl Romfs {
     /// A file's contents, decompressed when it is zstd. A stamped name
     /// reads this romfs's file under its own stamp ([`stamped`]).
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
+        let dir = self.layer_of(rel).unwrap_or(&self.root);
         let rel = self.resolve(rel);
         let rel = rel.as_ref();
-        let path = self.root.join(rel);
+        let path = dir.join(rel);
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         self.dicts.decompress(rel, &raw)
     }
@@ -161,11 +187,29 @@ fn ensure_ours(dir: &Path, verb: &str) -> Result<()> {
 
 /// Delete `dir` if it exists, but only when [`ensure_ours`] allows it.
 fn clear(dir: &Path) -> Result<()> {
+    clear_with(dir, |d| std::fs::remove_dir_all(d))
+}
+
+/// [`clear`], deleting with `remove`. A delete cut short (seen on the Mac:
+/// "Directory not empty", something writing into it meanwhile) may have
+/// taken the marker already, which left the folder blocking every install
+/// after. So the marker goes back on each failure, and it tries once more.
+fn clear_with(dir: &Path, remove: impl Fn(&Path) -> std::io::Result<()>) -> Result<()> {
     ensure_ours(dir, "clear")?;
     if !dir.exists() {
         return Ok(());
     }
-    std::fs::remove_dir_all(dir).with_context(|| format!("clearing {}", dir.display()))
+    let mut tries = 2;
+    loop {
+        let Err(e) = remove(dir) else { return Ok(()) };
+        if dir.exists() {
+            std::fs::write(dir.join(MARKER), b"")?;
+        }
+        tries -= 1;
+        if tries == 0 {
+            return Err(e).with_context(|| format!("clearing {}", dir.display()));
+        }
+    }
 }
 
 impl<'a> ModBuilder<'a> {
@@ -210,6 +254,11 @@ impl<'a> ModBuilder<'a> {
         self.romfs.dicts().decompress(rel, &raw)
     }
 
+    /// The romfs this builds over.
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
     /// Every file written so far, by its romfs path, in order.
     pub fn written(&self) -> &[String] {
         &self.written
@@ -243,11 +292,56 @@ impl<'a> ModBuilder<'a> {
         self.floor(rel, like, like_size, contents.len())
     }
 
+    /// Write a file the game ships but this romfs doesn't hold, so its old
+    /// size is unknown: its RESTBL entry is raised to what a new file of
+    /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
+    pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
+        let like_size = self.read(like)?.len();
+        self.write_unread_sized(rel, contents, like, like_size)
+    }
+
+    /// [`Self::write_unread`] for a `like` that is `like_size` bytes,
+    /// which may be outside the cache.
+    pub fn write_unread_sized(
+        &mut self,
+        rel: &str,
+        contents: &[u8],
+        like: &str,
+        like_size: usize,
+    ) -> Result<()> {
+        let rel = self.romfs.resolve(rel).into_owned();
+        let size = self.restbl.like(like, like_size, contents.len())?;
+        self.restbl.raise(&rel, size)?;
+        self.put(&rel, contents)?;
+        self.written.push(rel);
+        Ok(())
+    }
+
     /// Write a file the game doesn't ship, its RESTBL entry sized from
     /// `like`, a file of the same type the game ships or this mod adds.
     pub fn add(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
         let like_size = self.read(like)?.len();
+        self.add_sized(rel, contents, like, like_size)
+    }
+
+    /// [`Self::add`] for a `like` that is `like_size` bytes, which may be
+    /// outside the cache.
+    pub fn add_sized(
+        &mut self,
+        rel: &str,
+        contents: &[u8],
+        like: &str,
+        like_size: usize,
+    ) -> Result<()> {
         self.add_entry(rel, like, like_size, contents.len())?;
+        self.put(rel, contents)?;
+        self.written.push(rel.to_owned());
+        Ok(())
+    }
+
+    /// Write a file of a type the RESTBL doesn't list (streamed audio), so
+    /// with no entry.
+    pub fn add_unlisted(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         self.put(rel, contents)?;
         self.written.push(rel.to_owned());
         Ok(())
@@ -311,6 +405,11 @@ impl<'a> ModBuilder<'a> {
         }
         let (old, new) = sizes.context("no pack to edit")?;
         self.resize(param, old, new)
+    }
+
+    /// Raise `path`'s RESTBL entry to at least `size`.
+    pub fn raise(&mut self, path: &str, size: u32) -> Result<()> {
+        self.restbl.raise(path, size)
     }
 
     /// Whether `path` has a RESTBL entry: a shipped file the game sizes.
@@ -415,7 +514,7 @@ mod tests {
 
     #[test]
     fn a_stamped_name_finds_the_file_under_its_own_stamp() {
-        let root = std::env::temp_dir().join(format!("ounce-stamp-{}", std::process::id()));
+        let root = scratch::dir("ounce-stamp");
         std::fs::create_dir_all(root.join("Mals")).unwrap();
         for f in [
             "USen.Product.100.sarc.zs",
@@ -453,7 +552,7 @@ mod tests {
 
     #[test]
     fn clear_only_deletes_our_folders() {
-        let base = std::env::temp_dir().join(format!("ounce-clear-{}", std::process::id()));
+        let base = scratch::dir("ounce-clear");
         let (theirs, ours) = (base.join("theirs"), base.join("ours"));
         for dir in [&theirs, &ours] {
             std::fs::create_dir_all(dir).unwrap();
@@ -468,8 +567,37 @@ mod tests {
     }
 
     #[test]
+    fn a_delete_cut_short_leaves_the_folder_ours() {
+        let base = scratch::dir("ounce-cut");
+        let ours = base.join("ours");
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join(MARKER), b"").unwrap();
+        std::fs::write(ours.join("a.bin"), b"x").unwrap();
+        // Takes the marker, then fails, as a delete raced by a writer does.
+        let cut_short = |d: &Path| {
+            std::fs::remove_file(d.join(MARKER))?;
+            Err(std::io::Error::other("Directory not empty"))
+        };
+        assert!(clear_with(&ours, cut_short).is_err());
+        assert!(ours.join(MARKER).exists());
+        clear(&ours).unwrap();
+        assert!(!ours.exists());
+        // Cut short once, the second try clears it.
+        std::fs::create_dir_all(&ours).unwrap();
+        std::fs::write(ours.join(MARKER), b"").unwrap();
+        let tried = std::cell::Cell::new(false);
+        let once = |d: &Path| match tried.replace(true) {
+            false => cut_short(d),
+            true => std::fs::remove_dir_all(d),
+        };
+        clear_with(&ours, once).unwrap();
+        assert!(!ours.exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
     fn copy_mod_leaves_a_foreign_folder_where_it_is() {
-        let base = std::env::temp_dir().join(format!("ounce-copy-{}", std::process::id()));
+        let base = scratch::dir("ounce-copy");
         let (from, to) = (base.join("from"), base.join("theirs"));
         for dir in [&from, &to] {
             std::fs::create_dir_all(dir).unwrap();
@@ -485,7 +613,7 @@ mod tests {
 
     #[test]
     fn a_failed_swap_puts_the_old_mod_back() {
-        let base = std::env::temp_dir().join(format!("ounce-swap-{}", std::process::id()));
+        let base = scratch::dir("ounce-swap");
         let mod_dir = base.join("mod");
         std::fs::create_dir_all(&mod_dir).unwrap();
         std::fs::write(mod_dir.join(MARKER), b"").unwrap();

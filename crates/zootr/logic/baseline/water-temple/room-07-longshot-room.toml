@@ -4,21 +4,21 @@ name = "Longshot Room"
 
 [[link]]
 to = 6
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
 [[link]]
 to = 11
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 13982504798975760579"
 
 [[link]]
 to = 21
-needs = "always"
+needs = "(swim) and (longshot)"
 via = "drop"
-why = "drop 24.2 to 24.7 m into water"
+why = "drop 24.2 to 24.7 m into water; by longshot across the room: longshot"
 
 [[link]]
 to = 22
@@ -34,12 +34,12 @@ why = "level gap 1.0 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 22
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 18305078603527261656"
 
 [[check]]
 hash = 18059711820131847165
-name = "Water Temple Longshot Chest"
+name = ""
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"

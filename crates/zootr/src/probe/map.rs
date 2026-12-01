@@ -1,284 +1,321 @@
-//! A map's floor plan as JSON: its navmesh's faces by room and storey,
-//! every placement on them, and each lock with the rooms on either side.
-//! The ledger draws it.
+//! `zootr probe map`, `map-fit`, `map-off`, `map-here` and `regions`: a
+//! map's floor plan, which capture camera took its pause-map picture, what
+//! no picture shows, what Follow shows, and where its areas meet.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use clap::Subcommand;
 use ounce_formats::Romfs;
-use serde::Serialize;
 
-use super::rooms::{LOCK, LOCK_REACH, Rooms};
-use crate::checks::flat;
-use crate::key_rooms::{self, RoomKeys};
 use crate::warp;
 
-#[derive(Serialize)]
-struct Plan {
-    map: String,
-    vertices: Vec<[f32; 3]>,
-    floors: Vec<Floor>,
-    faces: Vec<Face>,
-    placed: Vec<Spot>,
-    locks: Vec<Lock>,
-    /// `None` outside a dungeon with small keys.
-    keys: Option<RoomKeys>,
+#[derive(Subcommand)]
+pub enum Probe {
+    /// A map's floor plan as JSON, for the ledger to draw: its navmesh's
+    /// faces by room, every placement, and each locked door's two rooms.
+    Map {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// Each map holding dealt checks that no pause map picture shows, and
+    /// each dealt check no map places.
+    MapOff,
+    /// What the map's Follow shows for Link at height `y` on `map`: the map
+    /// whose picture draws it, and his floor (`zootr dev here` gives each).
+    MapHere {
+        map: String,
+        #[arg(allow_negative_numbers = true)]
+        y: f32,
+        /// The dungeon room he stands in.
+        #[arg(long)]
+        room: Option<i32>,
+    },
+    /// A map's areas by the game's `LocationArea` volumes, each footprint's
+    /// size, and where one opens into another by its map icons (where Lon
+    /// Lon Ranch meets Hyrule Field on one map).
+    Regions {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// How well each pause-map area's picture fits its map at the game's
+    /// capture camera (1 is perfect), each age.
+    MapFit {
+        /// One menu area, like the Banc folder's name.
+        area: Option<String>,
+        /// With an area: draw its placements (chests red, doors blue) on its
+        /// pictures, as `OUT.0.png` (child) and `OUT.1.png` (adult).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Checks the map pins within `near` m of each other on one map and
+    /// floor, so their pins cover each other: a crate and the Gold
+    /// Skulltula inside it, a giver's gifts.
+    MapStacks {
+        #[arg(long, default_value_t = 0.5)]
+        near: f32,
+    },
+    /// How long each stage of the app's map load takes from this dump, and
+    /// how big its JSON is: the pictures' bake, the dump's areas, floors,
+    /// regions and links, every plando pin, and the installed seed's pins.
+    MapLoad,
 }
 
-/// A storey: the dungeon rooms on it, lowest first, and its mean height.
-#[derive(Serialize, Debug, PartialEq)]
-struct Floor {
-    rooms: Vec<u32>,
-    height: f32,
-}
-
-/// A navmesh face: its vertices in order, its navmesh room, and the
-/// dungeon room of the nearest placement naming one in that navmesh room.
-#[derive(Serialize)]
-struct Face {
-    ring: Vec<usize>,
-    room: usize,
-    dungeon_room: Option<u32>,
-    /// Its storey in `Plan::floors`: its room's, or the one nearest its
-    /// height when it has no room.
-    floor: usize,
-}
-
-/// A placement. Hashes are strings, past what a JS number holds.
-#[derive(Serialize)]
-struct Spot {
-    hash: Option<String>,
-    name: String,
-    label: Option<String>,
-    at: [f32; 3],
-    /// Its navmesh room (`Face::room`).
-    room: Option<usize>,
-    /// The dungeon room it names, which key logic counts by. A check
-    /// naming none needs all its dungeon's keys.
-    dungeon_room: Option<u32>,
-    /// Its storey: its face's, or the one nearest its height off the mesh.
-    floor: usize,
-}
-
-/// A lock: one per door side, the pair joined into one, and the dungeon
-/// rooms each side names.
-#[derive(Serialize)]
-struct Lock {
-    name: String,
-    at: [f32; 3],
-    floor: usize,
-    rooms: Vec<u32>,
+pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+    match probe {
+        Probe::Map { map } => self::map(romfs, game, &map),
+        Probe::MapOff => off(romfs, game),
+        Probe::MapHere { map, y, room } => here(romfs, game, &map, room, y),
+        Probe::Regions { map } => regions(romfs, &map),
+        Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
+        Probe::MapStacks { near } => stacks(romfs, game, near),
+        Probe::MapLoad => load(romfs, game),
+    }
 }
 
 pub(super) fn map(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
-    println!("{}", serde_json::to_string(&plan(romfs, game, map)?)?);
+    println!(
+        "{}",
+        serde_json::to_string(&crate::map::plan::plan(romfs, game, map)?)?
+    );
     Ok(())
 }
 
-fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
-    let level = Rooms::load(romfs, game, map)?;
-    let (mesh, placed) = (&level.mesh, &level.placed);
-    let (graph, _, roots) = level.split();
-    let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);
-    let named = warp::rooms_in(romfs, map)?;
-    let marks: Vec<(usize, [f32; 3], u32)> = placed
-        .iter()
-        .filter_map(|p| Some((room(p.pose.at)?, p.pose.at, *named.get(&p.hash?)?)))
-        .collect();
-    let rooms: Vec<Option<u32>> = (0..mesh.faces.len())
-        .map(|f| nearest(&marks, roots[f], graph.centers[f]))
-        .collect();
-    let heights: Vec<(u32, f32)> = rooms
-        .iter()
-        .zip(&graph.centers)
-        .filter_map(|(r, c)| Some(((*r)?, c[1])))
-        .collect();
-    let floors = storeys(&heights);
-    let floor_of = |r: Option<u32>, y: f32| {
-        let by_room = r.and_then(|r| floors.iter().position(|f| f.rooms.contains(&r)));
-        by_room.unwrap_or_else(|| closest(&floors, y))
-    };
-    let storey: Vec<usize> = (0..mesh.faces.len())
-        .map(|f| floor_of(rooms[f], graph.centers[f][1]))
-        .collect();
-    let face_at = |at: [f32; 3]| graph.locate(at).map(|s| s.face);
-    let on_floor =
-        |at: [f32; 3]| face_at(at).map_or_else(|| closest(&floors, at[1]), |f| storey[f]);
-    let faces = (0..mesh.faces.len())
-        .map(|f| Face {
-            ring: mesh.ring(f).iter().map(|e| e.a).collect(),
-            room: roots[f],
-            dungeon_room: rooms[f],
-            floor: storey[f],
-        })
-        .collect();
-    let mut locks: Vec<Lock> = Vec::new();
-    for p in placed.iter().filter(|p| p.name.contains(LOCK)) {
-        let side = p.hash.and_then(|h| named.get(&h).copied());
-        match locks
-            .iter_mut()
-            .find(|l| flat(l.at, p.pose.at) < LOCK_REACH)
-        {
-            Some(l) => l.rooms.extend(side.filter(|r| !l.rooms.contains(r))),
-            None => locks.push(Lock {
-                name: p.name.clone(),
-                at: p.pose.at,
-                floor: on_floor(p.pose.at),
-                rooms: side.into_iter().collect(),
-            }),
+pub(super) fn fit(
+    romfs: &Romfs,
+    game: &Path,
+    only: Option<&str>,
+    out: Option<&Path>,
+) -> Result<()> {
+    use crate::map::{art, fit};
+    for area in art::areas(romfs, game)? {
+        if only.is_some_and(|o| o != area.name) {
+            continue;
         }
-    }
-    locks.iter_mut().for_each(|l| l.rooms.sort_unstable());
-    let spots = placed
-        .iter()
-        .map(|p| Spot {
-            hash: p.hash.map(|h| h.to_string()),
-            name: p.name.clone(),
-            label: p.label.clone(),
-            at: p.pose.at,
-            room: room(p.pose.at),
-            dungeon_room: p.hash.and_then(|h| named.get(&h).copied()),
-            floor: on_floor(p.pose.at),
-        })
-        .collect();
-    let area = warp::area_of(romfs, map)?;
-    let numbered: BTreeSet<u32> = named.values().copied().collect();
-    let keys = key_rooms::rooms_of(&area, numbered);
-    Ok(Plan {
-        map: map.to_owned(),
-        vertices: mesh.vertices.clone(),
-        floors,
-        faces,
-        placed: spots,
-        locks,
-        keys,
-    })
-}
-
-/// How far apart two rooms' mean heights are when they're on different
-/// storeys. Stairs and ramps join a dungeon's heights with no gap, so
-/// storeys come from rooms, not faces.
-const STOREY: f32 = 5.0;
-
-/// A storey with fewer faces than this joins the one nearest its height.
-const LEAST: usize = 20;
-
-/// The storeys of each face's `(room, height)`: rooms by mean height,
-/// split where two neighbours differ by more than [`STOREY`].
-fn storeys(faces: &[(u32, f32)]) -> Vec<Floor> {
-    let mut by_room: BTreeMap<u32, (f32, usize)> = BTreeMap::new();
-    for &(r, y) in faces {
-        let e = by_room.entry(r).or_default();
-        *e = (e.0 + y, e.1 + 1);
-    }
-    let mut rooms: Vec<(u32, f32, usize)> = by_room
-        .into_iter()
-        .map(|(r, (sum, n))| (r, sum / n as f32, n))
-        .collect();
-    rooms.sort_by(|a, b| a.1.total_cmp(&b.1));
-    let mut groups: Vec<Vec<(u32, f32, usize)>> = Vec::new();
-    for room in rooms {
-        match groups.last_mut() {
-            Some(g) if room.1 - g.last().map_or(room.1, |l| l.1) <= STOREY => g.push(room),
-            _ => groups.push(vec![room]),
-        }
-    }
-    let mean = |g: &[(u32, f32, usize)]| {
-        let n: usize = g.iter().map(|r| r.2).sum();
-        (
-            g.iter().map(|r| r.1 * r.2 as f32).sum::<f32>() / n as f32,
-            n,
-        )
-    };
-    while let Some(i) = groups
-        .iter()
-        .position(|g| mean(g).1 < LEAST)
-        .filter(|_| groups.len() > 1)
-    {
-        let small = groups.remove(i);
-        let y = mean(&small).0;
-        let j = (0..groups.len()).min_by(|&a, &b| {
-            (mean(&groups[a]).0 - y)
-                .abs()
-                .total_cmp(&(mean(&groups[b]).0 - y).abs())
-        });
-        let into = &mut groups[j.unwrap_or(0)];
-        into.extend(small);
-        into.sort_by(|a, b| a.1.total_cmp(&b.1));
-    }
-    groups
-        .iter()
-        .map(|g| Floor {
-            rooms: g.iter().map(|r| r.0).collect(),
-            height: mean(g).0,
-        })
-        .collect()
-}
-
-/// The storey whose mean height is nearest `y`.
-fn closest(floors: &[Floor], y: f32) -> usize {
-    let off = |f: &Floor| (f.height - y).abs();
-    (0..floors.len())
-        .min_by(|&a, &b| off(&floors[a]).total_cmp(&off(&floors[b])))
-        .unwrap_or(0)
-}
-
-/// The dungeon room of the mark nearest `at` in navmesh room `room`.
-fn nearest(marks: &[(usize, [f32; 3], u32)], room: usize, at: [f32; 3]) -> Option<u32> {
-    let far = |p: [f32; 3]| (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f32>();
-    let here = marks.iter().filter(|m| m.0 == room);
-    here.min_by(|a, b| far(a.1).total_cmp(&far(b.1)))
-        .map(|m| m.2)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::known::map::FOREST_TEMPLE;
-
-    #[test]
-    fn storeys_split_at_height_gaps_and_fold_in_small_ones() {
-        let faces = |r: u32, y: f32, n: usize| std::iter::repeat_n((r, y), n);
-        let all: Vec<(u32, f32)> = faces(1, 100.0, 30)
-            .chain(faces(2, 103.0, 30))
-            .chain(faces(3, 120.0, 30))
-            .chain(faces(4, 60.0, 2))
-            .collect();
-        let floors = storeys(&all);
-        let rooms: Vec<&[u32]> = floors.iter().map(|f| f.rooms.as_slice()).collect();
-        assert_eq!(rooms, [&[4, 1, 2][..], &[3]]);
-        assert_eq!(closest(&floors, 118.0), 1);
-    }
-
-    #[test]
-    fn forest_temple_plan_has_its_locks_and_chests_on_floors() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
+        let Some(frame) = area.frame else {
+            println!("{} no camera", area.name);
+            continue;
         };
-        let plan = plan(&romfs, Path::new(crate::game::DEV_DUMP), FOREST_TEMPLE).unwrap();
-        let locks: Vec<&[u32]> = plan.locks.iter().map(|l| l.rooms.as_slice()).collect();
-        assert_eq!(
-            locks.len(),
-            6,
-            "5 small key locks and the boss's: {locks:?}"
-        );
-        assert!(
-            locks.contains(&&[0, 1][..]) && locks.contains(&&[9, 10][..]),
-            "{locks:?}"
-        );
-        assert!(plan.floors.windows(2).all(|w| w[0].height < w[1].height));
-        assert!(plan.faces.iter().all(|f| f.floor < plan.floors.len()));
-        let chests: Vec<&Spot> = plan
-            .placed
-            .iter()
-            .filter(|p| p.name.starts_with("Obj_TBox_A_") && p.room.is_some())
+        for age in 0..2 {
+            let Some(map) = &area.maps[age] else { continue };
+            let Some(pic) = (fit::check_picture(&area, age).iter())
+                .find_map(|n| art::picture(romfs, game, n).transpose())
+                .transpose()?
+            else {
+                println!("{} {map}: no picture", area.name);
+                continue;
+            };
+            let placed = warp::placements_in(romfs, map)?;
+            let uvs: Vec<[f32; 2]> = (placed.iter())
+                .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
+                .collect();
+            println!(
+                "{:.3} {} {map} {} frame {frame:?}",
+                fit::Mask::of(&pic).score(&uvs),
+                area.name,
+                pic.name
+            );
+            if let Some(out) = out.filter(|_| only.is_some()) {
+                let mut pic = pic;
+                for (p, uv) in placed.iter().zip(&uvs) {
+                    let colour = match () {
+                        _ if p.name.contains("TBox") => [230, 20, 20, 255],
+                        _ if p.name.contains("Door") => [20, 60, 230, 255],
+                        _ => [40, 40, 40, 255],
+                    };
+                    dot(&mut pic, *uv, colour);
+                }
+                std::fs::write(
+                    out.with_extension(format!("{age}.png")),
+                    crate::sprites::png(&pic)?,
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A dot on `pic` at `uv`.
+fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
+    let (cx, cy) = (
+        (uv[0] * pic.width as f32) as isize,
+        (uv[1] * pic.height as f32) as isize,
+    );
+    for dy in -9..=9_isize {
+        for dx in -9..=9_isize {
+            let (x, y) = (cx + dx, cy + dy);
+            let inside =
+                (0..pic.width as isize).contains(&x) && (0..pic.height as isize).contains(&y);
+            if dx * dx + dy * dy <= 81 && inside {
+                let i = (y as usize * pic.width + x as usize) * 4;
+                pic.rgba[i..i + 4].copy_from_slice(&colour);
+            }
+        }
+    }
+}
+
+/// What Follow shows for Link at height `y` on `map`, in `room`.
+pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
+    let floors = crate::map::pins::floors(romfs, game)?;
+    let (map, floor) = crate::map::pins::followed(&floors, map, room, y);
+    println!("{map} {}", floor.as_deref().unwrap_or("-"));
+    Ok(())
+}
+
+/// Each map holding dealt checks that no pause map picture shows, with how
+/// many and which: those off every picture's edge, and those with no picture at all.
+pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
+    use crate::map::{art, pins, sketch};
+    let mut areas = art::areas(romfs, game)?;
+    areas.extend(sketch::areas(romfs, game)?);
+    let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
+    for pin in pins::pins(romfs, game, &pins::every_check(romfs)?)? {
+        let shown = areas.iter().any(|a| {
+            a.maps.contains(&Some(pin.map.clone()))
+                && (a.pictures[0] == a.pictures[1]
+                    || a.frame.is_some_and(|[l, t, w, d]| {
+                        (l..=l + w).contains(&pin.at[0]) && (t..=t + d).contains(&pin.at[2])
+                    }))
+        });
+        if !shown {
+            let name = crate::check_names::of(pin.hash).unwrap_or("?");
+            off.entry(pin.map).or_default().push(name);
+        }
+    }
+    for (map, names) in off {
+        println!("{:4} {map}: {}", names.len(), names.join(", "));
+    }
+    // The checks no map places at all: gifts given in a flow, shop sales.
+    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let dealt = crate::checks::dealt(romfs, &new_game)?;
+    let pinned: std::collections::HashSet<u64> =
+        (pins::pins(romfs, game, &pins::every_check(romfs)?)?)
+            .into_iter()
+            .map(|p| p.hash)
             .collect();
-        assert_eq!(chests.len(), 11);
-        assert!(
-            chests.iter().all(|c| c.dungeon_room.is_some()),
-            "{:?}",
-            chests.iter().map(|c| &c.hash).collect::<Vec<_>>()
+    let unpinned: Vec<_> = dealt.iter().filter(|c| !pinned.contains(&c.hash)).collect();
+    println!("no pin: {}", unpinned.len());
+    for c in unpinned {
+        let name = crate::check_names::of(c.hash).unwrap_or("?");
+        println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
+    }
+    println!("pictures: {}", art::baked(romfs, game)?.display());
+    Ok(())
+}
+
+pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
+    let all = crate::map::regions::Regions::all(romfs)?;
+    let Some(regions) = all.get(map) else {
+        println!("{map} holds one area");
+        return Ok(());
+    };
+    for (name, size) in regions.sizes() {
+        println!("{name} {size:.0} m2");
+    }
+    for c in &regions.crossings {
+        println!(
+            "{} -> {} at {:.1},{:.1},{:.1}",
+            c.from, c.to, c.at[0], c.at[1], c.at[2]
         );
     }
+    Ok(())
+}
+
+pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
+    use crate::map::pins;
+    let pins = pins::pins(romfs, game, &pins::every_check(romfs)?)?;
+    let mut seen = vec![false; pins.len()];
+    let (mut groups, mut stacked) = (0, 0);
+    for (i, pin) in pins.iter().enumerate() {
+        if seen[i] {
+            continue;
+        }
+        let close = |q: &pins::Pin| {
+            q.map == pin.map
+                && q.floor == pin.floor
+                && (q.at[0] - pin.at[0]).hypot(q.at[2] - pin.at[2]) <= near
+        };
+        let group: Vec<usize> = (i..pins.len())
+            .filter(|&j| !seen[j] && close(&pins[j]))
+            .collect();
+        group.iter().for_each(|&j| seen[j] = true);
+        if group.len() > 1 {
+            groups += 1;
+            stacked += group.len();
+            let names: Vec<_> = (group.iter())
+                .map(|&j| crate::check_names::of(pins[j].hash).unwrap_or("?"))
+                .collect();
+            println!("{} {}: {}", group.len(), pin.map, names.join(", "));
+        }
+    }
+    println!("{groups} stacks, {stacked} pins of {}", pins.len());
+    Ok(())
+}
+
+/// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
+fn load(romfs: &Romfs, game: &Path) -> Result<()> {
+    use crate::map::{art, links, pins, regions::Regions, sketch};
+    use std::time::Instant;
+    let started = Instant::now();
+    let mut at = Instant::now();
+    let mut lap = |stage: &str, size: Option<usize>| {
+        let kb = size.map_or(String::new(), |b| format!("\t{} KB", b / 1024));
+        println!(
+            "{:>7.0} ms\t{stage}{kb}",
+            at.elapsed().as_secs_f64() * 1000.0
+        );
+        at = Instant::now();
+    };
+    fn json<T: serde::Serialize>(v: &T) -> Option<usize> {
+        serde_json::to_vec(v).map(|v| v.len()).ok()
+    }
+    let folder = art::baked(romfs, game)?;
+    lap("pictures (baked)", None);
+    let names = art::names(&folder)?;
+    lap("picture names", None);
+    let mut areas = art::areas(romfs, game)?;
+    lap("art areas", None);
+    areas.extend(sketch::areas(romfs, game)?);
+    lap("sketch areas", Some(json(&areas).unwrap_or(0)));
+    let floors: Vec<_> = (areas.iter())
+        .filter(|a| a.pictures[0] == a.pictures[1])
+        .map(|a| art::floors(&a.pictures[0], names.iter().map(String::as_str)))
+        .collect();
+    lap("floors", json(&floors));
+    let heights = pins::floors(romfs, game)?;
+    lap("heights", None);
+    let regions = Regions::all(romfs)?;
+    lap("regions", None);
+    let links = links::links(romfs, &heights, &regions)?;
+    lap("links", json(&links));
+    let doors = pins::doors(&links);
+    lap("doors", json(&doors));
+    let plando = crate::generate::plando::pins(romfs, &heights)?;
+    lap("plando pins", json(&plando));
+    let history = crate::history::History::load()?;
+    if let Ok(report) = history.installed_report() {
+        let seed = pins::pins_on(romfs, &heights, &report.spots)?;
+        lap("seed pins", json(&seed));
+        let stones = pins::stones(romfs, &heights)?;
+        lap("stones", json(&stones));
+    }
+    println!(
+        "{:>7.0} ms\ttotal",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    // What the app reads instead on a start after the first: its kept copies.
+    type Copies = (
+        Vec<art::Area>,
+        Vec<Vec<art::Floor>>,
+        Vec<links::Link>,
+        std::collections::HashMap<String, pins::Floors>,
+        std::collections::HashMap<String, Regions>,
+        crate::generate::plando::PlandoPins,
+    );
+    let copies = serde_json::to_vec(&(&areas, &floors, &links, &heights, &regions, &plando))?;
+    let at = Instant::now();
+    serde_json::from_slice::<Copies>(&copies)?;
+    let ms = at.elapsed().as_secs_f64() * 1000.0;
+    println!("{ms:>7.0} ms\tkept copies read\t{} KB", copies.len() / 1024);
+    Ok(())
 }

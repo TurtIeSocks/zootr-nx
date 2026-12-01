@@ -319,10 +319,11 @@ mod tests {
 
     /// Each sale's calls naming a level of the Hookshot's line, by the
     /// `ActorName` they sell, with what they show and the line said once
-    /// paid.
+    /// paid. Granny's shop grants inline, with nothing on display.
     #[test]
     fn a_sale_shows_and_thanks_by_the_level_it_sells() {
-        let Some(dealt) = dealt(Gift::is_sale, item::HOOKSHOT) else {
+        let sale = |g: &Gift| matches!(g.how, How::Sale { .. });
+        let Some(dealt) = dealt(sale, item::HOOKSHOT) else {
             return;
         };
         let line = [item::HOOKSHOT, item::LONGSHOT];

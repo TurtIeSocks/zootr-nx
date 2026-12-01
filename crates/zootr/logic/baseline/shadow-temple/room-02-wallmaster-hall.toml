@@ -6,11 +6,76 @@ name = "Wallmaster Hall"
 to = 1
 needs = "lens"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens"
-guess = true
+why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
 
 [[link]]
 to = 3
-needs = "always"
+needs = "lens"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+
+[[link]]
+to = 3
+needs = "lens"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+
+[[link]]
+to = 26
+needs = "lens"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 03 1144809748251420620: lens"
+
+[[check]]
+hash = 637997711414805291
+name = "Shadow Temple B1 Whispering Walls Pot 7"
+needs = "lens"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens"
+
+[[check]]
+hash = 4523454191033743159
+name = "Shadow Temple B1 Whispering Walls Pot 8"
+needs = "lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens"
+
+[[check]]
+hash = 6866982547773490759
+name = "Shadow Temple B1 Whispering Walls Pot 4"
+needs = "always"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8173592441786734389
+name = "Shadow Temple B1 Whispering Walls Pot 1"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 10043160893858466207
+name = "Shadow Temple B1 Whispering Walls Pot 6"
+needs = "lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens"
+
+[[check]]
+hash = 10301361589593592700
+name = "Shadow Temple B1 Whispering Walls Pot 5"
+needs = "lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens"
+
+[[check]]
+hash = 10334432357157409143
+name = "Shadow Temple B1 Whispering Walls Flying Pot"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 10356635971059791941
+name = "Shadow Temple B1 Whispering Walls Pot 3"
+needs = "always"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 17854956688468606247
+name = "Shadow Temple B1 Whispering Walls Pot 2"
+needs = "always"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"

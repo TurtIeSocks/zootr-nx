@@ -668,8 +668,7 @@ mod tests {
     /// `edit` run on a scratch mod of the dump named for `test`, then the
     /// child's pack as it left it.
     fn child_after(romfs: &Romfs, test: &str, edit: impl FnOnce(&mut ModBuilder)) -> ActorPack {
-        let id = std::process::id();
-        let dir = std::env::temp_dir().join(format!("zootr-ageless-items-{test}-{id}"));
+        let dir = scratch::dir(&format!("zootr-ageless-items-{test}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         edit(&mut builder);
         let child = builder.read(&pack_file(CHILD.who)).unwrap();

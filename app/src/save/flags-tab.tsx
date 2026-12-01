@@ -8,12 +8,14 @@ import { useState } from "react";
 import type { FlagGroup, FlagRow, FlagsView, Info } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
-import { divided, fieldClass } from "@/components/styles";
+import { NativeSelect } from "@/components/native-select";
+import { SearchInput } from "@/components/search-input";
+import { divided } from "@/components/styles";
 import { Tip } from "@/components/tip";
+import { TipButton } from "@/components/tip-button";
+import { CheckboxField } from "@/components/toggle-field";
 import { ChangedDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { useRequestState } from "@/lib/request";
 import { cn } from "@/lib/utils";
 import { elementKind, isArray, kindOptions, kindWord } from "@/save/flag-kinds";
@@ -65,16 +67,15 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
   const [staged, setStaged] = useUi.usePath("save.flags.staged");
   return (
     <div className="flex items-center gap-3">
-      <Input
-        aria-label="Filter flags by name, hash or label"
-        placeholder="Filter flags by name, hash or label"
+      <SearchInput
+        label="Filter flags by name, hash or label"
         boxClassName="flex-1"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
       />
-      <select
+      <NativeSelect
         aria-label="Type"
-        className={cn(fieldClass, "h-8 w-32 px-2")}
+        className="w-32"
         value={word ?? ""}
         onChange={(e) =>
           setPicked(options.find((o) => o.word === e.target.value)?.kinds ?? [])
@@ -86,31 +87,20 @@ function FlagFilters({ kinds }: { kinds: string[] }) {
             {o.word}
           </option>
         ))}
-      </select>
-      <Toggle label="Changed" checked={changed} onChange={setChanged} />
-      <Toggle label="Staged" checked={staged} onChange={setStaged} />
-    </div>
-  );
-}
-
-/** Props for {@link Toggle}. */
-interface ToggleProps {
-  label: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}
-
-/** A labelled checkbox filter. */
-function Toggle({ label, checked, onChange }: ToggleProps) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside
-    <label className="flex items-center gap-1.5 text-[13px]">
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(c) => onChange(c === true)}
+      </NativeSelect>
+      <CheckboxField
+        label="Changed"
+        checked={changed}
+        onChange={setChanged}
+        className="gap-1.5"
       />
-      {label}
-    </label>
+      <CheckboxField
+        label="Staged"
+        checked={staged}
+        onChange={setStaged}
+        className="gap-1.5"
+      />
+    </div>
   );
 }
 
@@ -222,20 +212,18 @@ function Row({ row }: { row: FlagRow }) {
             />
           )}
         </div>
-        <Tip tip={`Back to ${row.default}`}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Reset ${row.name}`}
-            className={cn(!resettable && "invisible")}
-            onClick={() => {
-              const to = row.default;
-              if (to !== null) reset.run(() => edit(0)(to));
-            }}
-          >
-            <RotateCcw />
-          </Button>
-        </Tip>
+        <TipButton
+          label={`Reset ${row.name}`}
+          tip={`Back to ${row.default}`}
+          variant="ghost"
+          className={cn(!resettable && "invisible")}
+          onClick={() => {
+            const to = row.default;
+            if (to !== null) reset.run(() => edit(0)(to));
+          }}
+        >
+          <RotateCcw />
+        </TipButton>
       </div>
       <InlineError error={reset.error} />
       {array && open && (

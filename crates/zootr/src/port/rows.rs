@@ -107,6 +107,9 @@ rows! {
         resident_create: Code,
         ocarina_input: Code,
         select_drops: Code,
+        lift_grade: Code,
+        guides_set: Code,
+        system_update: Code,
     }
     funcs: Funcs {
         setter: Code,
@@ -142,6 +145,15 @@ rows! {
         cancel_sleep: Code,
         request_pause: Code,
         release_pause: Code,
+        place_effect: Code,
+        fish_size: Code,
+        zr_set: Code,
+        lift_target: Code,
+        member_bool: Code,
+        guide_count: Code,
+        guide_set: Code,
+        guide_base: Global,
+        send: Code,
     }
     calls: Calls {
         content1: Code,
@@ -165,6 +177,13 @@ rows! {
         gear_create4: Code,
         gear_create5: Code,
         pickup_count: Code,
+        shop_select: Code,
+        fish_size: Code,
+        zr_first1: Code,
+        zr_first2: Code,
+        lift_target1: Code,
+        lift_target2: Code,
+        bracelet_worn: Code,
     }
     branches: Branches {
         gate: Code,
@@ -205,6 +224,10 @@ rows! {
         cave_end: End,
         far: Code,
         far_end: Code,
+        far2: Code,
+        far2_end: Code,
+        far3: Code,
+        far3_end: Code,
         table: Header(Rule::RodataEnd),
         table_end: Header(Rule::DataStart),
         bss_end: Header(Rule::BssEnd),

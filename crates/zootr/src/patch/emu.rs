@@ -9,9 +9,8 @@ use std::ops::Range;
 
 use unicorn_engine::{Arch, Mode, Prot, RegisterARM64 as R, Unicorn};
 
-use super::tests::PC_MAIN;
+use super::conversion::pc_main;
 use super::*;
-use crate::game::{Release, dumped_main};
 
 /// Where `main` is mapped.
 const BASE: u64 = 0x1000_0000;
@@ -88,6 +87,18 @@ fn reads(b: &Build, callee: u32) -> Reads {
         c if c == f.run_setter => Reads(2, 1, 0),
         // The pouch count: (manager, name, two flags) -> an int.
         c if c == f.count => Reads(4, 0, 32),
+        // The effect placer: (handle, &direction, &position) and the scale
+        // in s0. The shelf doesn't read its result.
+        c if c == f.place_effect => Reads(3, 1, 0),
+        // The ZR setter: (manager, age, kind, reason, flag), no result
+        // read.
+        c if c == f.zr_set => Reads(5, 0, 0),
+        // The catch's size read and a liftable's grade: (component) -> an
+        // int.
+        c if c == f.fish_size || c == f.lift_target => Reads(1, 0, 32),
+        // A struct's Bool member: (manager, &answer, struct, hash), and
+        // the hook forwards a word.
+        c if c == f.member_bool => Reads(4, 0, 64),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -115,14 +126,11 @@ fn at(offset: u32) -> u64 {
 }
 
 impl Machine {
-    /// `h`'s build of `main` with its code patches and no table, or `None`
-    /// without it (as on CI): 1.1.1's as the Mac game runs it, 1.0.0's
-    /// from the dump.
+    /// `h`'s build of `main` as the Mac game runs it, with its code
+    /// patches and no table, or `None` without that build's conversion
+    /// (as on CI).
     fn new(h: &'static Hook) -> Option<Self> {
-        let original = match h.release {
-            Release::V111 => std::fs::read(PC_MAIN).ok()?,
-            Release::V100 => dumped_main(Release::V100)?.1.clone(),
-        };
+        let original = pc_main(h.release)?;
         let r = &h.build.regions;
         let mut uc =
             Unicorn::new_with_data(Arch::ARM64, Mode::LITTLE_ENDIAN, Run::default()).unwrap();
@@ -144,7 +152,12 @@ impl Machine {
         // Every instruction outside the hook's pieces is the game's: the
         // first one past the start stops the run, unless it's where the run
         // ends.
-        let ours: [Range<u32>; 2] = [r.cave..r.cave_end, r.far..r.far_end];
+        let ours: [Range<u32>; 4] = [
+            r.cave..r.cave_end,
+            r.far..r.far_end,
+            r.far2..r.far2_end,
+            r.far3..r.far3_end,
+        ];
         uc.add_code_hook(BASE, at(r.text_end), move |uc, pc, _| {
             let ours = ours.iter().any(|r| r.contains(&((pc - BASE) as u32)));
             let run = uc.get_data_mut();
@@ -297,9 +310,16 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
 #[test]
 fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
     for mut m in machines() {
-        for (hooked, _) in hooks(&m.h.build) {
-            // The body is the whole function: every argument register.
-            let all = Reads(INTS.len(), FLOATS.len(), 64);
+        let b = m.h.build;
+        for (hooked, _) in hooks(&b) {
+            // The body is the whole function: every argument register. The
+            // lift grade getter returns an int, which its hook passes on.
+            let result = if hooked == b.entries.lift_grade {
+                32
+            } else {
+                64
+            };
+            let all = Reads(INTS.len(), FLOATS.len(), result);
             m.passes_through(
                 hooked,
                 hooked + 4,
@@ -348,7 +368,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
             let text = format!("{source}\0");
             m.uc.mem_write(name, text.as_bytes()).unwrap();
             for flags in [0, NUTS, STICKS, NUTS | STICKS] {
-                let header = encode(flags, &[], &[], &[], &[], &[], None);
+                let header = encode(flags, &[], &[], &[], &[], &[], None, &[]);
                 m.uc.mem_write(at(m.h.build.regions.table), &header)
                     .unwrap();
                 for owned in [0, NUTS, STICKS, NUTS | STICKS] {
@@ -417,7 +437,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             (RING, Credit::Int(counter, 8)),
             (KEY, Credit::Add(counter, 1)),
         ];
-        let header = encode(0, &[], &[], &credits, &[], &[], None);
+        let header = encode(0, &[], &[], &credits, &[], &[], None, &[]);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
@@ -435,6 +455,76 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
                 }
                 // Any other name: the game's own pouch count.
                 None => m.run(at(site), at(m.callee(site)), &what),
+            }
+        }
+    }
+}
+
+#[test]
+fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
+    use zootr_hook::{CURSOR_KEY, Cursor};
+
+    let entry = Cursor {
+        at: [-364, 11_196, -2_601],
+        by: [120, -85, 40],
+    };
+    for mut m in machines() {
+        let b = m.h.build;
+        let (cell, gd, pos) = (SCRATCH + 0x1000, SCRATCH + 0x2000, SCRATCH + 0x3000);
+        let mut write =
+            |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
+        write(at(b.got.gamedata), cell);
+        write(cell, gd);
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[]);
+        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        let site = b.calls.shop_select;
+        let what = format!("{} shop cursor", m.h.release.name());
+        // On the entry's slot, it moves; on goods 0.6 m off, it stays.
+        for (placed, lands) in [
+            ([-3.64, 111.96, -26.01], Some([-3.52, 111.875, -25.97])),
+            ([-3.04, 111.96, -26.01], None),
+        ] {
+            let bytes: Vec<u8> = placed.iter().flat_map(|v: &f32| v.to_le_bytes()).collect();
+            m.uc.mem_write(pos, &bytes).unwrap();
+            let set = m.set_registers();
+            m.uc.reg_write(R::X2, pos).unwrap();
+            // The entry's two words, and no entry after it.
+            let mut called = m.next_call(at(site));
+            while called == Some(b.funcs.get_u64) {
+                let (out, hash) = (m.uc.reg_read(R::X1).unwrap(), m.uc.reg_read(R::X2).unwrap());
+                let word = match (hash as u32).wrapping_sub(CURSOR_KEY) {
+                    w @ (0 | 1) => Some(entry.words()[w as usize]),
+                    _ => None,
+                };
+                if let Some(w) = word {
+                    m.uc.mem_write(out, &w.to_le_bytes()).unwrap();
+                }
+                let lr = m.uc.reg_read(R::X30).unwrap();
+                m.uc.reg_write(R::X0, word.is_some().into()).unwrap();
+                called = m.next_call(lr);
+            }
+            assert_eq!(called, Some(b.funcs.place_effect), "{what}");
+            let kept = [R::X0, R::X1, R::D0];
+            assert_eq!(
+                m.changed(&set, &kept),
+                [""; 0],
+                "{what}: the handle, direction and scale"
+            );
+            let given = m.uc.reg_read(R::X2).unwrap();
+            match lands {
+                None => assert_eq!(given, pos, "{what}: the game's own position"),
+                Some(want) => {
+                    let mut got = [0u8; 12];
+                    m.uc.mem_read(given, &mut got).unwrap();
+                    let got: Vec<f32> = (got.chunks(4))
+                        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+                        .collect();
+                    let near = got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-3);
+                    assert!(near, "{what}: placed at {got:?}, not {want:?}");
+                    let mut still = [0u8; 12];
+                    m.uc.mem_read(pos, &mut still).unwrap();
+                    assert_eq!(still.to_vec(), bytes, "{what}: the node's own copy");
+                }
             }
         }
     }
@@ -464,3 +554,22 @@ mod arrows;
 mod progressive_pickups;
 mod swap;
 mod weapon_bags;
+
+// #636: a child's first item was the Hammer, on ZR for good.
+#[test]
+fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
+    for mut m in machines() {
+        let b = m.h.build;
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[]);
+        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        for site in [b.calls.zr_first1, b.calls.zr_first2] {
+            let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());
+            let set = m.set_registers();
+            assert_eq!(m.next_call(at(site)), Some(b.funcs.zr_set), "{what}");
+            let kept = [R::X0, R::X1, R::X3, R::X4];
+            assert_eq!(m.changed(&set, &kept), [""; 0], "{what}");
+            let kind = m.uc.reg_read(R::X2).unwrap() as u32;
+            assert_eq!(kind, u32::MAX, "{what}: kind -1");
+        }
+    }
+}

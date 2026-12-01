@@ -1,0 +1,24 @@
+# Settled by game data and both references. Overrides baseline/ by key.
+room = 18
+name = "Beth Poe Room"
+
+[[flag]]
+hash = 0x71ac9d84
+name = "Third Daughter Generate"
+needs = "bow"
+why = "an arrow into the poe's painting high on the wall calls her out"
+evidence = [
+    "game data: the painting (Enemy GhostPicturePerformer Poe Beth 18040620520039402509, 34.3, 137.4, -60.4) hangs 22 m over the room's floor (Beth 1402453324411801014 at 115.4 m)",
+    "both references need the Bow for each sister (Ship LOGIC_FOREST_JOELLE / BETH on CanUse(FAIRY_BOW); Archipelago Red/Blue Poe Chest on can_use(Bow))",
+]
+
+[[flag]]
+hash = 0xa2befb49
+name = "Forest Temple Room 13 Appear Treasure Chest"
+needs = "flag:#71ac9d84 and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire)"
+why = "Beth sleeps in her painting until an arrow calls her out, then any weapon beats her"
+evidence = [
+    "playtest 2026-11-29 (Forest round 1): Beth never woke and her room's flags stayed 0 until the painting was shot",
+    "derive gave the defeat flag the poe's damage table alone, so the elevator's three poe flags needed no Bow (logic sample: Bracelet, Hookshot and Longshot with no Bow reached every basement check)",
+    "both references need the Bow for each sister (Ship LOGIC_FOREST_JOELLE / BETH; Archipelago Red/Blue Poe Chest on can_use(Bow))",
+]

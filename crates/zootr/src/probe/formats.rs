@@ -4,10 +4,10 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, Romfs, Tagfile};
+use ounce_formats::{ActorPack, Byml, BymlDoc, Romfs, Tagfile, pack_file};
 use roead::sarc::Sarc;
 
-use crate::items::scalar;
+use crate::items::{scalar, show};
 
 /// Every type a tagfile declares, with its fields.
 pub(super) fn print_types(bytes: &[u8]) -> Result<()> {
@@ -82,9 +82,18 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
     let graph = Graph::parse(&bytes)?;
     let file = ounce_formats::ainb::File::parse(&bytes)?;
     for (i, node) in graph.nodes.iter().enumerate() {
-        let children: Vec<_> = (file.children(i)?.into_iter())
-            .map(|(plug, to)| format!("{plug}:#{to}"))
-            .chain((file.links(i)?.into_iter()).map(|(kind, to)| format!("~k{kind}:#{to}")))
+        let extras = file.child_extras(i)?;
+        let children: Vec<_> = (file.children(i)?.into_iter().zip(extras))
+            .map(|((plug, to), extra)| match extra.is_empty() {
+                true => format!("{plug}:#{to}"),
+                false => format!("{plug}{extra:x?}:#{to}"),
+            })
+            .chain((file.links(i)?.into_iter().zip(file.link_extras(i)?)).map(
+                |((kind, to), extra)| match extra.is_empty() {
+                    true => format!("~k{kind}:#{to}"),
+                    false => format!("~k{kind}{extra:x?}:#{to}"),
+                },
+            ))
             .collect();
         let children = match children.is_empty() {
             true => String::new(),
@@ -250,22 +259,9 @@ pub(super) fn unpacked(
     romfs: &Romfs,
     game: &Path,
     pattern: &str,
-    mut f: impl FnMut(&str, &[u8], bool) -> Result<()>,
+    f: impl FnMut(&str, &[u8], bool) -> Result<()>,
 ) -> Result<()> {
-    crate::game::each(game, pattern, |path, data| {
-        let data = romfs.dicts().decompress(&path, &data)?;
-        match Sarc::new(&data) {
-            Ok(sarc) => {
-                for file in sarc.files() {
-                    if let Some(name) = file.name() {
-                        f(&format!("{path}/{name}"), file.data(), true)?;
-                    }
-                }
-                Ok(())
-            }
-            Err(_) => f(&path, &data, false),
-        }
-    })
+    crate::game::unpacked_where(romfs, game, |p| p.contains(pattern), f)
 }
 
 pub(super) fn grep(romfs: &Romfs, game: &Path, needle: &str, path: &str) -> Result<()> {
@@ -339,6 +335,116 @@ fn in_pack(path: &str) -> Option<(&str, &str)> {
     Some((pack.strip_prefix("Pack/Actor/")?, inner))
 }
 
+pub(super) fn pack(
+    romfs: &Romfs,
+    actor: &str,
+    file: Option<&str>,
+    mod_dir: Option<&Path>,
+    out: Option<&Path>,
+) -> Result<()> {
+    let pack = match mod_dir {
+        None => ActorPack::load(romfs, actor)?,
+        Some(dir) => {
+            let rel = pack_file(actor);
+            let at = dir.join("romfs").join(&rel);
+            let raw = std::fs::read(&at).with_context(|| format!("reading {}", at.display()))?;
+            ActorPack::from_bytes(actor, romfs.dicts().decompress(&rel, &raw)?)?
+        }
+    };
+    for name in pack.files() {
+        match file {
+            None => println!("{name}"),
+            Some(want) if name.contains(want) && out.is_some() => {
+                let dir = out.unwrap_or(Path::new("."));
+                let at = dir.join(name.rsplit('/').next().unwrap_or(&name));
+                std::fs::create_dir_all(dir)?;
+                std::fs::write(&at, pack.raw(&name).unwrap_or_default())?;
+                println!("{}", at.display());
+            }
+            Some(want) if name.contains(want) && name.ends_with(".ainb") => {
+                println!("{name}");
+                for s in strings(pack.raw(&name).unwrap_or_default()) {
+                    println!("  {s}");
+                }
+            }
+            Some(want) if name.contains(want) => {
+                println!("{name}");
+                let map = pack.resolve(&name)?.unwrap_or_default();
+                let mut keys: Vec<_> = map.iter().collect();
+                keys.sort_by_key(|(k, _)| k.as_str());
+                for (k, v) in keys {
+                    println!("  {k}: {}", show(v));
+                }
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn names(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
+    unpacked(romfs, game, path, |path, data, _| {
+        println!("{path}");
+        for name in strings(data) {
+            println!("  {name}");
+        }
+        Ok(())
+    })
+}
+
+pub(super) fn rsdb(romfs: &Romfs, game: &Path, table: &str, pattern: &str) -> Result<()> {
+    unpacked(romfs, game, &format!("RSDB/{table}."), |_, data, _| {
+        let doc = ounce_formats::BymlDoc::parse(data)?;
+        for row in doc.root.as_array()? {
+            let name = row.as_map()?.get("__RowId").map(scalar).unwrap_or_default();
+            if name.contains(pattern) {
+                println!("{name} {}", show(row));
+            }
+        }
+        Ok(())
+    })
+}
+
+pub(super) fn tags(romfs: &Romfs, game: &Path, actors: &[String]) -> Result<()> {
+    unpacked(romfs, game, "RSDB/Tag.", |_, data, _| {
+        let table = crate::rsdb::Tags::parse(data)?;
+        for actor in actors {
+            match table.of(actor) {
+                Some(on) => println!("{actor}: {}", on.join(" ")),
+                None => println!("{actor}: not listed"),
+            }
+        }
+        Ok(())
+    })
+}
+
+pub(super) fn icons(romfs: &Romfs, game: &Path, pattern: &str, out: &Path) -> Result<()> {
+    std::fs::create_dir_all(out)?;
+    unpacked(romfs, game, pattern, |path, data, member| {
+        if member && !path.ends_with(".bntx") {
+            return Ok(());
+        }
+        match ounce_formats::textures(data) {
+            Ok(all) => {
+                let redrawn = match ounce_formats::format(data) {
+                    Ok(f) if ounce_formats::redraws(f) => format!("format {f:#06x}, redrawable"),
+                    Ok(f) => format!("format {f:#06x}, not redrawable"),
+                    Err(e) => format!("format unread: {e:#}"),
+                };
+                for t in all {
+                    std::fs::write(
+                        out.join(format!("{}.png", t.name)),
+                        crate::sprites::png(&t)?,
+                    )?;
+                    println!("{}x{} {} {path} ({redrawn})", t.width, t.height, t.name);
+                }
+            }
+            Err(e) => println!("FAIL {path}: {e:#}"),
+        }
+        Ok(())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,7 +452,7 @@ mod tests {
 
     #[test]
     fn an_archive_member_lands_in_a_folder_named_for_its_archive() {
-        let out = std::env::temp_dir().join(format!("zootr-unpack-{}", std::process::id()));
+        let out = scratch::dir("zootr-unpack");
         write_under(&out, "Pack/Actor/FakeActor.pack.zs/AI/Fake.ainb", b"ai").unwrap();
         write_under(&out, "Banc/FakeMap.bcett.byml.zs", b"map").unwrap();
         let read = |p: &str| std::fs::read(out.join(p)).unwrap();

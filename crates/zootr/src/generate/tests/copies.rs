@@ -8,7 +8,7 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("keys-gen");
+    let dir = scratch::dir("keys-gen");
     let held = |r: &Report| {
         let spots = r.spots.iter().filter(|s| keys::is_key(&s.vanilla));
         spots.map(|s| s.hash).collect::<HashSet<_>>()
@@ -64,7 +64,7 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("keys-mixed");
+    let dir = scratch::dir("keys-mixed");
     let mixed = NewGame {
         keys: crate::settings::DungeonKeys::Mixed,
         ..NewGame::default()
@@ -115,7 +115,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("fortress-gen");
+    let dir = scratch::dir("fortress-gen");
     let thieves = |r: &Report| {
         let spots = r.spots.iter().filter(|s| s.holder == pickups::THIEF);
         spots.cloned().collect::<Vec<_>>()
@@ -166,7 +166,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
             "{}",
             s.item
         );
-        assert!(s.need.contains("adult"), "{}", s.need);
+        assert_eq!(s.child, Some(false), "adult only: {}", s.need);
     }
     assert_eq!(
         report
@@ -199,7 +199,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("fortress-singles");
+    let dir = scratch::dir("fortress-singles");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         crate::settings::FORTRESS_KEYS.into(),
         "singles".into(),
@@ -233,7 +233,7 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
         ("freed", "singles", 0, 0),
         ("normal", "rings", 4, 1),
     ] {
-        let dir = Scratch::new(&format!("fortress-{mode}-{keys}"));
+        let dir = scratch::dir(&format!("fortress-{mode}-{keys}"));
         let settings = crate::settings::favorites::randomizer_and(Settings::from([
             (crate::settings::FORTRESS_KEYS.into(), keys.into()),
             (crate::settings::GERUDO_FORTRESS.into(), mode.into()),
@@ -255,7 +255,7 @@ fn maps_and_compasses_deal_their_dungeon_s_copies_anywhere_and_name_it() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = Scratch::new("map-copies");
+    let dir = scratch::dir("map-copies");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         crate::settings::MAPS_COMPASSES.into(),
         true.into(),
@@ -299,7 +299,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     };
     // A Kokiri Forest pot, its vanilla drop a Blue Rupee.
     const POT: u64 = 5133775918408786238;
-    let dir = Scratch::new("pot-compass");
+    let dir = scratch::dir("pot-compass");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([
         (crate::settings::MAPS_COMPASSES.into(), true.into()),
         (crate::settings::POTS.into(), true.into()),

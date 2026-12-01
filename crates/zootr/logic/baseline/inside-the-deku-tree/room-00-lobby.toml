@@ -9,21 +9,27 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+to = 1
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
 to = 3
 needs = "always"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 19 edges"
 
 [[link]]
 to = 3
 needs = "always"
 via = "jump"
-why = "level gap 0.8 to 1.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
+why = "level gap 0.8 to 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 4
-needs = "fire"
+needs = "(swim) and (fire)"
 via = "drop"
 why = "drop 25.6 m into water; Inside The Deku Tree Spider Web A 01 278772661473487189: fire"
 
@@ -47,10 +53,28 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 3341493256150380219
+name = "Deku Tree 1F Lobby Grass 2"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 8579518566955184384
 name = "Deku Tree Map Chest"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
+
+[[check]]
+hash = 10336513835630620955
+name = "Deku Tree 1F Lobby Grass 3"
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 16002722698574188382
+name = "Deku Tree 1F Lobby Grass 1"
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 16164791133086825945

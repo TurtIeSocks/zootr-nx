@@ -3,27 +3,28 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
 
-use super::{Door, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::Doors;
+use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
+use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
 use crate::rng::Rng;
 use crate::rules::{self, Book, Ctx, Have, Need};
-use crate::settings::{self, DungeonEntrances, NewGame, Settings};
+use crate::settings::{self, NewGame, Settings};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
-/// How many door layouts a seed tries before it gives up. About one in
-/// twelve rolled layouts can be beaten with Ganon's Castle in place
-/// (Jabu-Jabu's Belly wants a child door, the child-only doors no adult
-/// boss; `probe doors` counts them), so two hundred tries fail about once in
-/// seventeen million seeds.
+/// How many door layouts a seed tries before it gives up.
 pub(crate) const DOOR_TRIES: u32 = 200;
+
+/// How many of those are rolled blind. A mix blind rolls rarely beat, like
+/// dungeon doors behind a closed Door of Time (`probe entrances` counts
+/// them), places its exits one at a time after that.
+pub(crate) const BLIND_TRIES: u32 = 20;
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
 /// and write the mod.
@@ -36,10 +37,12 @@ pub fn shuffle(
     run: &Run,
 ) -> Result<Report> {
     let mut doors = Rng::new(seed.rotate_left(29));
-    let roll = |rng: &mut Rng| Doors::roll(new_game.dungeon_entrances, &new_game.door_pins, rng);
+    let table = Table::read(romfs)?;
+    let shuffles = Shuffle::of(new_game);
+    let roll = |rng: &mut Rng| Entrances::roll(&table, shuffles, &new_game.door_pins, rng);
     let mut new_game = NewGame {
         seed,
-        doors: roll(&mut doors)?,
+        entrances: roll(&mut doors)?,
         ..new_game.clone()
     };
     run.step(Step::Checks)?;
@@ -48,7 +51,7 @@ pub fn shuffle(
     let (mut placements, filled, started, kept) = match logic {
         true => {
             let book = Book::load()?;
-            let shuffles = new_game.dungeon_entrances != DungeonEntrances::Off;
+            let shuffles = shuffles.any();
             let start = fill::start(&new_game);
             let mut data = Data::read(romfs, &checks)?;
             let mut build = |new_game: &NewGame| {
@@ -65,7 +68,7 @@ pub fn shuffle(
                 let mut reroll = shuffles && !fill::beatable(&world, &checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = NewGame {
-                        doors: Doors::default(),
+                        entrances: Entrances::default(),
                         ..new_game.clone()
                     };
                     let (world, deal) = build(&doors)?;
@@ -102,7 +105,30 @@ pub fn shuffle(
                 );
                 run.check()?;
                 tries += 1;
-                new_game.doors = roll(&mut doors)?;
+                new_game.entrances = match tries <= BLIND_TRIES {
+                    true => roll(&mut doors)?,
+                    false => {
+                        let beatable = |entrances: &Entrances| {
+                            let new_game = NewGame {
+                                entrances: entrances.clone(),
+                                ..new_game.clone()
+                            };
+                            let (world, deal) = build(&new_game)?;
+                            Ok(fill::beatable(&world, &checks, &deal, &start))
+                        };
+                        let placed = Entrances::place(
+                            &table,
+                            Shuffle::of(&new_game),
+                            &new_game.door_pins,
+                            &mut doors,
+                            beatable,
+                        )?;
+                        match placed {
+                            Some(placed) => placed,
+                            None => roll(&mut doors)?,
+                        }
+                    }
+                };
             }
         }
         false => {
@@ -161,9 +187,10 @@ pub fn shuffle(
     if let Some((world, filled)) = &filled {
         events = rounds(world, filled, &mut spots);
         let needed = fill::way(world, &have, filled);
+        let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
         for s in &mut spots {
             s.hero = needed.contains(&s.hash);
-            (s.need, s.need_items) = need(world, s.hash);
+            (s.need, s.need_items, s.need_words) = need(world, &words, s.hash);
             s.child = world.only_child(s.hash);
         }
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
@@ -174,6 +201,15 @@ pub fn shuffle(
     }
     run.step(Step::Writing)?;
     let written = write_mod(romfs, mod_dir, &drops, new_game, &hints, run)?;
+    let stones = match hints.is_empty() {
+        true => vec![],
+        false => hints::on_stones(
+            &hints::names(romfs)?,
+            &hints,
+            |a| names.area(a),
+            |i| names.dealt(i),
+        ),
+    };
     for (of, stand_in) in &written.stand_ins {
         let spot = spots.iter_mut().filter(|s| s.hash == *of);
         spot.for_each(|s| s.taken.push(crate::pickups::taken::flag(stand_in)));
@@ -187,8 +223,10 @@ pub fn shuffle(
         playthrough: vec![],
         unprovable,
         start: start(&have, new_game, &names, &started),
-        entrances: entrances(new_game),
+        entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
+        stones,
+        return_to: crate::return_start::spoiler(),
     })
 }
 
@@ -203,17 +241,77 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
         .collect()
 }
 
-/// Each door the seed shuffles, with the dungeon behind it.
-fn entrances(new_game: &NewGame) -> Vec<Door> {
-    let doors = new_game.doors.shuffled(new_game.dungeon_entrances);
-    doors
-        .map(|(door, dungeon)| Door {
-            id: door.id.into(),
-            area: door.door.into(),
-            vanilla: door.label.into(),
-            dungeon: dungeon.id.into(),
-            dungeon_name: dungeon.label.into(),
+/// Each exit the seed lists ([`Shuffle::listed`]), with where it leads: a
+/// dungeon door leading into a dungeon by the dungeons, any other by its
+/// exit and the arrival it takes. Each row carries the Bool its target sets.
+fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Door>> {
+    // Where an exit lands: the map of its pair, which stands beside its
+    // arrival, and that arrival when the two maps have other ways too.
+    let leads_as = |e: &Exit, era: Era| match e.pair.map(|p| table.exit(p).door(era)) {
+        Some((from, name)) if e.id.contains('@') => format!(
+            "{} ({})",
+            names.area(from),
+            crate::logic::regions::spelled(name)
+        ),
+        Some((from, _)) => names.area(from),
+        None => names.area(e.leads_to().unwrap_or_default()),
+    };
+    let leads = |e: &Exit| leads_as(e, Era::Child);
+    // Where a target lands each era, through its own copy or the
+    // counterpart it borrows from: the era that lands elsewhere goes in
+    // brackets, `Gerudo Fortress (child: Gerudo Valley)`.
+    let lands = |t: &Exit| -> Result<String> {
+        let [child, adult] = Era::BOTH.map(|era| match t.lent(era) {
+            Some(by) => table.index(by).map(|by| leads_as(table.exit(by), era)),
+            None => Some(leads_as(t, era)),
+        });
+        let (child, adult) = (
+            child.context("a lender not in the table")?,
+            adult.context("a lender not in the table")?,
+        );
+        Ok(match (child == adult, t.lent(Era::Child).is_some()) {
+            (true, _) => child,
+            (false, true) => format!("{adult} (child: {child})"),
+            (false, false) => format!("{child} (adult: {adult})"),
         })
+    };
+    // A dungeon's front door goes by its dungeon, as an exit and as a
+    // target. Any other exit goes by its id, and as a target by where it
+    // leads.
+    let row = |i: usize| -> Result<Door> {
+        let exit = table.exit(i);
+        let t = (table.index(new_game.entrances.target(&exit.id)))
+            .context("a target not in the table")?;
+        let target = table.exit(t);
+        let (id, area, vanilla) = match exit.kind {
+            Kind::Dungeon(Role::Into(d)) => {
+                let d = &DUNGEONS[d];
+                (d.id.into(), d.door.into(), d.label.into())
+            }
+            _ => (exit.id.clone(), names.area(&exit.from), leads(exit)),
+        };
+        let (dungeon, dungeon_name) = match target.kind {
+            Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
+            _ => (
+                target.id.clone(),
+                format!("{} from {}", lands(target)?, names.area(&target.from)),
+            ),
+        };
+        Ok(Door {
+            id,
+            area,
+            vanilla,
+            dungeon,
+            dungeon_name,
+            kind: match exit.kind {
+                Kind::Overworld => DoorKind::Overworld,
+                _ => DoorKind::Dungeon,
+            },
+            flag: reveal::flag_of(table, t),
+        })
+    };
+    (Shuffle::of(new_game).listed(table)?.into_iter())
+        .map(row)
         .collect()
 }
 
@@ -308,27 +406,16 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
-/// The rule at a check's locations, eras joined with "or", and the items
-/// it names.
-fn need(world: &World, hash: u64) -> (String, Vec<String>) {
-    let needs: Vec<&Need> = (world.locations.iter())
+/// The rule at a check's locations, each settled at its place's age and
+/// joined with "or", and the items it names.
+fn need(world: &World, words: &crate::rules::Words, hash: u64) -> (String, Vec<String>, String) {
+    let needs: Vec<(&Need, Era)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
-        .map(|l| &l.need)
+        .map(|l| (&l.need, world.places[l.place].1))
         .collect();
-    let mut texts: Vec<String> = Vec::new();
-    for text in needs.iter().map(|n| n.to_string()) {
-        if !texts.contains(&text) {
-            texts.push(text);
-        }
-    }
-    let wrap = |t: &String| match texts.len() > 1 && t.contains(' ') {
-        true => format!("({t})"),
-        false => t.clone(),
-    };
-    let text = texts.iter().map(wrap).collect::<Vec<_>>().join(" or ");
-    let mut items = BTreeSet::new();
-    needs.iter().for_each(|n| n.items(&mut items));
-    (text, items.into_iter().map(str::to_owned).collect())
+    let settled: Vec<Need> = needs.iter().map(|(n, era)| n.in_era(*era)).collect();
+    let (text, items) = crate::rules::texts(&settled.iter().collect::<Vec<_>>());
+    (text, items, words.texts(&needs).0)
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The
@@ -342,6 +429,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         random_age,
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
+        overlays: extras.overlays.clone(),
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &extras.defaults)?
     };
@@ -363,14 +451,20 @@ pub fn generate(
         ap.is_none() || extras.place.is_empty(),
         "an Archipelago seed places every item itself"
     );
+    let unrolled = ap.as_ref().and_then(|_| crate::ap::unrolled(settings));
+    ensure!(
+        unrolled.is_none(),
+        "an Archipelago seed carries what its world rolled, never {}",
+        unrolled.unwrap_or_default()
+    );
     let mut new_game = new_game(settings, extras, seed)?;
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }
     ensure!(
-        ap.is_none() || new_game.dungeon_entrances == DungeonEntrances::Off,
-        "an Archipelago seed can't shuffle dungeon entrances yet"
+        ap.is_none() || !Shuffle::of(&new_game).any(),
+        "an Archipelago seed can't shuffle entrances yet"
     );
     ensure!(
         ap.is_none() || new_game.age == Era::Child,
@@ -408,6 +502,27 @@ pub fn generate(
     Ok(report)
 }
 
+/// The logic world seed `seed` was made with, its dungeon doors as the
+/// player knows them (door and dungeon ids): the Checks tab's logic. Each
+/// other door leads nowhere.
+pub(crate) fn known_world(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    known: &[(&str, &str)],
+) -> Result<(World, crate::rules::Words)> {
+    let mut new_game = NewGame {
+        seed,
+        ..new_game(settings, extras, seed)?
+    };
+    new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
+    let checks = checks::dealt(romfs, &new_game)?;
+    let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
+    let world = World::build(romfs, &book, &ctx, &checks)?;
+    Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
+}
+
 /// A seed from the clock, for when none is given.
 pub fn time_seed() -> u64 {
     std::time::SystemTime::now()
@@ -418,7 +533,6 @@ pub fn time_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::generate::tests::Scratch;
 
     #[test]
     fn extra_fields_join_the_presets_fields() {
@@ -450,14 +564,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let dir = Scratch::new("doors");
+        let dir = scratch::dir("doors");
         let settings = crate::settings::Settings::from([
             ("shuffle-dungeon-entrances".into(), "on".into()),
             ("open-forest".into(), true.into()),
             ("kakariko-gate".into(), true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        assert_eq!(new_game.dungeon_entrances, DungeonEntrances::On);
+        assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
         for seed in [2, 3] {
             let report = shuffle(
                 &romfs,
@@ -469,5 +583,31 @@ mod tests {
             );
             assert_eq!(report.unwrap().entrances.len(), 11, "seed {seed}");
         }
+    }
+
+    /// Overworld entrances shuffle, and the spoiler lists every one: the
+    /// overworld pool's exits, each taking a different arrival.
+    #[test]
+    fn the_spoiler_lists_each_shuffled_overworld_way() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("overworld");
+        let settings = crate::settings::Settings::from([
+            (settings::OVERWORLD_ENTRANCES.into(), true.into()),
+            ("open-forest".into(), true.into()),
+            ("kakariko-gate".into(), true.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let fixed = crate::shuffle::Fixed::new();
+        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
+        let table = Table::read(&romfs).unwrap();
+        let pool = table.of_kind(Kind::Overworld).count();
+        let ways = &report.entrances;
+        assert_eq!(ways.len(), pool);
+        assert!(ways.iter().all(|d| d.kind == DoorKind::Overworld));
+        let targets: std::collections::BTreeSet<_> = ways.iter().map(|d| &d.dungeon).collect();
+        assert_eq!(targets.len(), pool, "each arrival taken once");
+        assert!(ways.iter().any(|d| d.id != d.dungeon), "something moved");
     }
 }

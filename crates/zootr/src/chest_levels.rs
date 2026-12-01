@@ -14,6 +14,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, EventKind, Flowchart, Romfs, Value};
 
 use crate::checks::{self, DROP_ACTOR, Drop, GYAML, str_field};
+use crate::chest_twins::Twins;
 use crate::copies::Sets;
 use crate::events::Flows;
 use crate::flows::{self, Model, Rewrites};
@@ -34,15 +35,15 @@ fn event(base: &str, item: &str) -> String {
 /// A chest event a copy stands in for: the row, and the flow and entry it
 /// runs.
 #[derive(Debug, PartialEq)]
-struct Base {
-    event: String,
-    flow: String,
-    entry: String,
+pub(crate) struct Base {
+    pub(crate) event: String,
+    pub(crate) flow: String,
+    pub(crate) entry: String,
 }
 
 /// The events in `runs` that run a chest flow's `Success`, or an entry
 /// named for it (`Success_` and a suffix, as Mido's), not the shared `Success_` itself.
-fn bases(runs: &BTreeMap<String, Runs>) -> Vec<Base> {
+pub(crate) fn bases(runs: &BTreeMap<String, Runs>) -> Vec<Base> {
     let success = |e: &str| {
         e == flow::SUCCESS.get() || e.starts_with(&**flow::SUCCESS_) && e != flow::SUCCESS_.get()
     };
@@ -78,12 +79,14 @@ pub struct Levels {
 
 impl Levels {
     /// The items in `drops` a copy gives: line items when progressive items
-    /// are on, and the key copies `credits` names.
+    /// are on, and the key copies `credits` names. The `twins` are bases
+    /// too.
     pub fn new(
         romfs: &Romfs,
         drops: &HashMap<u64, Drop>,
         progressive: Lines,
         credits: Vec<(String, Sets)>,
+        twins: &Twins,
     ) -> Result<Self> {
         // An add stays the hook's alone: it credits the copy from any holder,
         // so the chest adding too would count the key twice.
@@ -104,7 +107,9 @@ impl Levels {
         let bases = if items.is_empty() {
             vec![]
         } else {
-            bases(&rsdb::events(romfs)?)
+            let mut runs = rsdb::events(romfs)?;
+            runs.extend(twins.runs());
+            bases(&runs)
         };
         let lines = progressive;
         Ok(Self {
@@ -185,7 +190,7 @@ impl Levels {
 
 /// The get event chest `gyaml` runs when its placement names none, cached
 /// in `defaults`.
-fn default(
+pub(crate) fn default(
     romfs: &Romfs,
     gyaml: &str,
     defaults: &mut HashMap<String, Option<String>>,
@@ -299,6 +304,7 @@ mod tests {
                 &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
                 false,
             ),
+            &Twins::load(romfs).unwrap(),
         )
         .unwrap()
     }
@@ -316,7 +322,9 @@ mod tests {
         let drops = (1..)
             .zip(&sets)
             .map(|(n, (key, _))| (n, Drop::from(key.clone())));
-        let levels = Levels::new(&romfs, &drops.collect(), Lines::default(), sets.clone()).unwrap();
+        let twins = Twins::load(&romfs).unwrap();
+        let drops = drops.collect();
+        let levels = Levels::new(&romfs, &drops, Lines::default(), sets.clone(), &twins).unwrap();
         for (key, s) in &sets {
             let added = matches!(s, Sets::Add(..));
             assert_eq!(levels.items.contains_key(key), !added, "{key}");
@@ -324,7 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn the_bases_are_both_chest_flows_and_mido_s_chests() {
+    fn the_bases_are_both_chest_flows_and_mido_s_chests_in_both() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -333,11 +341,13 @@ mod tests {
             .map(|b| (b.flow.as_str(), b.entry.as_str()))
             .collect();
         runs.sort();
-        let small = flow::SY_TREASUREBOX_SMALL.get();
-        assert_eq!(runs.len(), 3, "{runs:?}");
-        assert_eq!(runs[0], (flow::SY_TREASUREBOX.get(), flow::SUCCESS.get()));
-        assert_eq!(runs[1], (small, flow::SUCCESS.get()));
-        assert!(runs[2].0 == small && runs[2].1.starts_with(flow::SUCCESS_.get()));
+        let (big, small) = (flow::SY_TREASUREBOX.get(), flow::SY_TREASUREBOX_SMALL.get());
+        assert_eq!(runs.len(), 4, "{runs:?}");
+        assert_eq!(runs[0], (big, flow::SUCCESS.get()));
+        // Mido's twin, for a grown chest (`chest_twins`).
+        assert!(runs[1].0 == big && runs[1].1.starts_with(flow::SUCCESS_.get()));
+        assert_eq!(runs[2], (small, flow::SUCCESS.get()));
+        assert!(runs[3].0 == small && runs[3].1.starts_with(flow::SUCCESS_.get()));
     }
 
     #[test]
@@ -348,6 +358,8 @@ mod tests {
         let flows = Flows::load(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
+        let twins = Twins::load(&romfs).unwrap();
+        twins.write_moved(&romfs, &mut rewrites).unwrap();
         levels.give(&romfs, &flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];
@@ -370,6 +382,8 @@ mod tests {
         let flows = Flows::load(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
+        let twins = Twins::load(&romfs).unwrap();
+        twins.write_moved(&romfs, &mut rewrites).unwrap();
         levels.give(&romfs, &flows, &mut rewrites).unwrap();
         for base in &levels.bases {
             let data = &rewrites[&flows::rel(&base.flow)];
@@ -477,7 +491,8 @@ mod tests {
             return;
         };
         let drops = HashMap::from([(1, Drop::from(item::HOOKSHOT.to_string()))]);
-        let off = Levels::new(&romfs, &drops, Lines::default(), vec![]).unwrap();
+        let twins = Twins::load(&romfs).unwrap();
+        let off = Levels::new(&romfs, &drops, Lines::default(), vec![], &twins).unwrap();
         assert!(off.items.is_empty() && off.bases.is_empty());
         assert_eq!(
             hookshot(&romfs).items.get(item::HOOKSHOT.get()),

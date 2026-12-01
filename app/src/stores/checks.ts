@@ -4,11 +4,16 @@ import {
   type ChecksEvent,
   commands,
   type DoorRow,
+  type Elsewhere,
   events,
+  type Held,
   type Mark,
   type Row,
+  type StandingEvent,
+  type Stone,
 } from "@/bindings";
-import { isDone, update } from "@/checks/rows";
+import { flip, isDone, rehint, restand, update } from "@/checks/rows";
+import { readInGame } from "@/checks/stones";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
 import { useSeeds } from "@/stores/seeds";
@@ -24,6 +29,14 @@ interface Checks {
   rows: Row[];
   /** The installed seed's shuffled doors, none with the setting off. */
   doors: DoorRow[];
+  /** What Link starts with in the installed seed. */
+  start: Held[];
+  /** Its gossip stones, each hint withheld until read. */
+  stones: Stone[];
+  /** The room's hints at its items in other worlds. */
+  elsewhere: Elsewhere[];
+  /** The check whose detail shows, by hash. */
+  picked: string | null;
   /** How many rows are done, kept in step with `rows`. */
   done: number;
   /** How many rows there are, kept in step with `rows`. */
@@ -40,6 +53,10 @@ export const useChecks = create<Checks>()(
       id: null,
       rows: [],
       doors: [],
+      start: [],
+      stones: [],
+      elsewhere: [],
+      picked: null,
       done: 0,
       total: 0,
     }),
@@ -52,31 +69,44 @@ useChecks.subscribePath("rows", (rows) => {
 });
 
 /** Ticks or unticks the check an event names. */
-const apply = ({ hash, checked }: ChecksEvent) =>
-  useChecks.setPath("rows", (rows) => update(rows, hash, { checked }));
+const apply = (event: ChecksEvent) =>
+  useChecks.setPath("rows", (rows) => flip(rows, event));
+
+/** Takes the statuses logic changed. */
+const stand = ({ statuses }: StandingEvent) =>
+  useChecks.setPath("rows", (rows) => restand(rows, statuses));
 
 /** Events that came while a load ran, held for after it. */
-let early: ChecksEvent[] | undefined;
+let early: (() => void)[] | undefined;
+
+/** Takes an event now, or after the load that's running. */
+const take = (event: () => void) => (early ? early.push(event) : event());
 /** The last doors sent while a load ran, which win over the load's. */
 let earlyDoors: DoorRow[] | undefined;
 
 /** Loads the installed seed's checks. The old rows stay until the new ones
  * come, and only the latest load is taken. */
 export async function load() {
-  const held: ChecksEvent[] = [];
+  const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, doors } = await call(commands.checksState());
+    const { id, rows, doors, start, stones, elsewhere } = await call(
+      commands.checksState(),
+    );
     if (early !== held) return;
     useChecks.setState((s) => ({
       ...s,
       loaded: true,
       id,
       rows,
+      start,
+      stones,
+      elsewhere,
+      picked: s.id === id ? s.picked : null,
       doors: earlyDoors ?? doors,
     }));
     useChecks.setPath("error", undefined);
-    held.forEach(apply);
+    for (const event of held) event();
   } catch (e) {
     if (early === held) useChecks.setPath("error", message(e));
   }
@@ -91,7 +121,19 @@ export async function load() {
 const started = once(async () => {
   // Listen first, then load: a flip is safe to apply twice.
   const unlisten = await events.checksEvent.listen(({ payload }) =>
-    early ? early.push(payload) : apply(payload),
+    take(() => apply(payload)),
+  );
+  const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
+    take(() => stand(payload)),
+  );
+  const unlistenHints = await events.roomHintsEvent.listen(({ payload }) =>
+    take(() => {
+      useChecks.setPath("rows", (rows) => rehint(rows, payload.hints));
+      useChecks.setPath("elsewhere", payload.elsewhere);
+    }),
+  );
+  const unlistenStones = await events.stoneReadEvent.listen(({ payload }) =>
+    take(() => useChecks.setPath("stones", (s) => readInGame(s, payload))),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
     if (early) earlyDoors = payload.doors;
@@ -103,6 +145,9 @@ const started = once(async () => {
   await load();
   return () => {
     unlisten();
+    unlistenStanding();
+    unlistenHints();
+    unlistenStones();
     unlistenDoors();
     unsubscribe();
     early = undefined;
@@ -129,6 +174,17 @@ export async function pick(door: string, dungeon: string | null) {
   await call(commands.checksPick(id, door, dungeon));
   useChecks.setPath("doors", (doors) =>
     doors.map((d) => (d.id === door ? { ...d, pick: dungeon } : d)),
+  );
+}
+
+/** Marks a gossip stone read, showing its hint, or unread again. Throws
+ * what saving failed with. */
+export async function readStone(name: string, read: boolean) {
+  const { id } = useChecks.getState();
+  if (id === null) return;
+  const hint = await call(commands.checksReadStone(id, name, read));
+  useChecks.setPath("stones", (stones) =>
+    stones.map((s) => (s.name === name ? { ...s, read, hint } : s)),
   );
 }
 

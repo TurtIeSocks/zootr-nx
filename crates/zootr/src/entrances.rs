@@ -1,19 +1,25 @@
-//! Dungeon entrance shuffle: which dungeon each dungeon's front door leads
-//! to. A door keeps its place, its leaving scene and its rule, and takes
-//! the destination of the door it stands in for. Doors are coupled: a
-//! dungeon's front exit leads back out through the door that leads in.
-//! Spirit Temple's hands and Ice Cavern's backdoor keep their targets.
+//! Entrance shuffle (total entrance shuffle spec): where each exit leads.
+//! An exit keeps its place, its leaving scene and its rule, and takes the
+//! destination of the exit it stands in for. Coupled, an exit and its way
+//! back move together; decoupled, each rolls on its own. Every kind shares
+//! one model: the [`Table`] of exits and the [`Entrances`] that move them.
 
-use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, Romfs};
+use anyhow::{Context, Result};
+use ounce_formats::Byml;
 
-use crate::checks::{self, DYNAMIC, actors, actors_mut, bancs, str_field};
+use crate::checks::{self, DYNAMIC, actors_mut, str_field};
 use crate::known::{Name, field, map};
-use crate::rng::Rng;
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
+pub mod landing;
 pub mod reveal;
+mod roll;
+mod table;
+
+pub use roll::{Entrances, Shuffle};
+use table::block_of;
+pub use table::{Block, Exit, Kind, Table, folder, kebab};
 
 const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
@@ -39,7 +45,7 @@ pub struct Dungeon {
     pub door: &'static str,
     pub node: &'static Name,
     /// Where the front door lands inside.
-    inside: &'static Name,
+    pub(crate) inside: &'static Name,
     /// Where the front exit lands outside.
     outside: &'static Name,
     /// Its boss's room, which logic lets either era reach once doors move.
@@ -159,6 +165,7 @@ pub const DUNGEONS: [Dungeon; 12] = [
 ];
 
 /// The dungeon `id` names, by its index in [`DUNGEONS`].
+#[cfg(test)]
 fn index(id: &str) -> Result<usize> {
     DUNGEONS.iter().position(|d| d.id == id).with_context(|| {
         let ids: Vec<&str> = DUNGEONS.iter().map(|d| d.id).collect();
@@ -175,101 +182,21 @@ pub fn pool(mode: DungeonEntrances) -> std::ops::Range<usize> {
     }
 }
 
-/// Which dungeon is behind each door. Both are named by their index in
-/// [`DUNGEONS`], a door by the dungeon behind it in the vanilla game.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Doors([usize; DUNGEONS.len()]);
-
-impl Default for Doors {
-    fn default() -> Self {
-        Self(std::array::from_fn(|i| i))
-    }
-}
-
-impl Doors {
-    /// The doors `mode` shuffles, with each of `pins` (`DOOR=DUNGEON`)
-    /// holding its dungeon and the rest rolled.
-    pub fn roll(mode: DungeonEntrances, pins: &[String], rng: &mut Rng) -> Result<Self> {
-        let pool: Vec<usize> = pool(mode).collect();
-        let (mut doors, mut dungeons) = (pool.clone(), pool);
-        let mut out = Self::default();
-        for pin in pins {
-            let (door, dungeon) = pin
-                .split_once('=')
-                .with_context(|| format!("{pin} isn't DOOR=DUNGEON"))?;
-            let (door, dungeon) = (index(door)?, index(dungeon)?);
-            let (Some(d), Some(x)) = (
-                doors.iter().position(|&d| d == door),
-                dungeons.iter().position(|&x| x == dungeon),
-            ) else {
-                bail!("{pin}: both must be shuffled, and each pinned once");
-            };
-            doors.remove(d);
-            dungeons.remove(x);
-            out.0[door] = dungeon;
-        }
-        rng.shuffle(&mut dungeons);
-        for (door, dungeon) in doors.into_iter().zip(dungeons) {
-            out.0[door] = dungeon;
-        }
-        Ok(out)
-    }
-
-    /// The dungeon behind `door`.
-    pub fn behind(&self, door: usize) -> usize {
-        self.0[door]
-    }
-
-    /// The door that leads into `dungeon`.
-    pub fn door_of(&self, dungeon: usize) -> usize {
-        self.0.iter().position(|&x| x == dungeon).unwrap_or(dungeon)
-    }
-
-    /// Each door that leads somewhere new, with the dungeon behind it.
-    pub fn moved(&self) -> impl Iterator<Item = (&'static Dungeon, &'static Dungeon)> + '_ {
-        (self.0.iter().enumerate())
-            .filter(|(door, dungeon)| door != *dungeon)
-            .map(|(door, &dungeon)| (&DUNGEONS[door], &DUNGEONS[dungeon]))
-    }
-
-    /// Each door `mode` shuffles, with the dungeon behind it.
-    pub fn shuffled(
-        &self,
-        mode: DungeonEntrances,
-    ) -> impl Iterator<Item = (&'static Dungeon, &'static Dungeon)> + '_ {
-        pool(mode).map(|door| (&DUNGEONS[door], &DUNGEONS[self.0[door]]))
-    }
-
-    pub fn is_vanilla(&self) -> bool {
-        self.moved().next().is_none()
-    }
-
-    /// Dungeons `a` and `b` swapped, and nothing else.
-    #[cfg(test)]
-    pub(crate) fn swapped(a: &str, b: &str) -> Self {
-        Self::cycled(&[a, b])
-    }
-
-    /// Each of `dungeons`' doors leading into the next one's dungeon, the
-    /// last into the first's, and nothing else.
-    #[cfg(test)]
-    pub(crate) fn cycled(dungeons: &[&str]) -> Self {
-        let mut doors = Self::default();
-        let ring: Vec<usize> = dungeons.iter().map(|d| index(d).unwrap()).collect();
-        for (i, &door) in ring.iter().enumerate() {
-            doors.0[door] = ring[(i + 1) % ring.len()];
-        }
-        doors
-    }
-}
-
-/// What a door is to the shuffle.
+/// What a door is to the dungeon shuffle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Role {
     /// The world side of a dungeon's front door.
     Into(usize),
     /// A dungeon's front exit.
     OutOf(usize),
+}
+
+impl Role {
+    pub fn dungeon(self) -> usize {
+        match self {
+            Role::Into(d) | Role::OutOf(d) => d,
+        }
+    }
 }
 
 /// The `Dynamic` of a door actor.
@@ -279,23 +206,10 @@ fn door_of_actor(actor: &Byml) -> Option<&Byml> {
         .flatten()
 }
 
-/// What the door with `dynamic`, in map `node`, is to the shuffle.
-fn role_of_door(node: &str, dynamic: &Byml) -> Option<Role> {
-    let get = |key: &Name| str_field(dynamic, key);
-    let maps = [
-        field::NEXT_BANC_PARAM_NAME_CHILD,
-        field::NEXT_BANC_PARAM_NAME_ADULT,
-    ];
-    role(
-        node,
-        maps.iter().filter_map(|&k| get(k)),
-        get(field::NEXT_START_POS_NAME)?,
-    )
-}
-
 /// What a door in map `node`, into one of `to` at `start`, is to the
-/// shuffle. Doors are told apart by where they land, so a dungeon's other
-/// ways out (the Spirit Temple's hands, the Ice Cavern's backdoor) stay put.
+/// dungeon shuffle. Doors are told apart by where they land, so a dungeon's
+/// other ways out (the Spirit Temple's hands, the Ice Cavern's backdoor)
+/// stay put.
 pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) -> Option<Role> {
     let to: Vec<&str> = to.into_iter().collect();
     DUNGEONS.iter().enumerate().find_map(|(i, d)| {
@@ -307,68 +221,28 @@ pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) 
     })
 }
 
-/// A door's destination, a value or nothing for each of [`BLOCK`].
-type Block = [Option<Byml>; BLOCK.len()];
-
-fn block_of(dynamic: &Byml) -> Block {
-    BLOCK.map(|key| dynamic.as_map().ok()?.get(&**key).cloned())
-}
-
-/// Each dungeon's front door's destination and its front exit's, read from
-/// the data.
-pub struct Blocks {
-    into: Vec<Block>,
-    out_of: Vec<Block>,
-}
-
-impl Blocks {
-    pub fn read(romfs: &Romfs) -> Result<Self> {
-        let mut into: Vec<Option<Block>> = vec![None; DUNGEONS.len()];
-        let mut out_of = into.clone();
-        for (file, doc) in bancs(romfs)? {
-            let doc = doc?;
-            let node = node_of(&file).0;
-            for dynamic in actors(&doc.root)?.iter().filter_map(door_of_actor) {
-                let (seen, i) = match role_of_door(&node, dynamic) {
-                    Some(Role::Into(i)) => (&mut into, i),
-                    Some(Role::OutOf(i)) => (&mut out_of, i),
-                    None => continue,
-                };
-                let block = block_of(dynamic);
-                // A door is placed in each era's copy of its map.
-                ensure!(
-                    seen[i].as_ref().is_none_or(|b| *b == block),
-                    "{}'s copies lead to different places",
-                    DUNGEONS[i].label
-                );
-                seen[i] = Some(block);
-            }
-        }
-        let all = |seen: Vec<Option<Block>>, what: &str| -> Result<Vec<Block>> {
-            (seen.into_iter().zip(&DUNGEONS))
-                .map(|(b, d)| b.with_context(|| format!("no {what} for {}", d.label)))
-                .collect()
-        };
-        Ok(Self {
-            into: all(into, "front door")?,
-            out_of: all(out_of, "front exit")?,
-        })
-    }
-}
-
-/// Points each door in Banc `file` where `doors` says, with `blocks`'
-/// arrival events. Returns how many changed.
-pub fn rewrite(file: &str, root: &mut Byml, doors: &Doors, blocks: &Blocks) -> Result<usize> {
-    let node = node_of(file).0;
+/// Points each door in Banc `file` where `entrances` says, with `table`'s
+/// blocks (the writer's copy, its arrival events renamed by the reveal).
+/// Returns how many changed.
+pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table) -> Result<usize> {
+    let (node, eras) = node_of(file);
     let mut moved = 0;
     for actor in actors_mut(root)? {
         let Some(dynamic) = door_of_actor(actor) else {
             continue;
         };
-        let block = match role_of_door(&node, dynamic) {
-            Some(Role::Into(door)) => &blocks.into[doors.behind(door)],
-            Some(Role::OutOf(dungeon)) => &blocks.out_of[doors.door_of(dungeon)],
-            None => continue,
+        let Some(exit) = table.find_door(&node, actor, dynamic) else {
+            continue;
+        };
+        let target = entrances.target(&table.exit(exit).id);
+        let target = table.index(target).context("a target not in the table")?;
+        // A map with no era boots a marker for a target landing by age.
+        let marked = (eras.len() > 1)
+            .then(|| landing::marked(table, target))
+            .flatten();
+        let block = match &marked {
+            Some(b) => b,
+            None => table.exit(target).landing(table.exit(exit).copy_in(&node)),
         };
         if block_of(dynamic) == *block {
             continue;
@@ -391,61 +265,12 @@ pub fn rewrite(file: &str, root: &mut Byml, doors: &Doors, blocks: &Blocks) -> R
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::Romfs;
+
+    use super::roll::tests::{beside, overworld};
     use super::*;
-    use crate::checks::load_banc;
-
-    fn id(i: usize) -> &'static str {
-        DUNGEONS[i].id
-    }
-
-    #[test]
-    fn a_roll_deals_each_dungeon_once_and_repeats_per_seed() {
-        let roll = |seed| Doors::roll(DungeonEntrances::On, &[], &mut Rng::new(seed)).unwrap();
-        let doors = roll(7);
-        assert_eq!(doors, roll(7));
-        assert_ne!(doors, roll(8));
-        let mut dealt = doors.0;
-        dealt.sort();
-        assert_eq!(dealt, Doors::default().0);
-        let ganon = DUNGEONS.len() - 1;
-        assert_eq!(doors.behind(ganon), ganon, "on keeps Ganon's Castle");
-        for door in 0..DUNGEONS.len() {
-            assert_eq!(doors.door_of(doors.behind(door)), door);
-        }
-    }
-
-    #[test]
-    fn off_moves_nothing() {
-        let doors = Doors::roll(DungeonEntrances::Off, &[], &mut Rng::new(1)).unwrap();
-        assert!(doors.is_vanilla());
-    }
-
-    #[test]
-    fn a_pin_holds_its_dungeon() {
-        let pins = [
-            format!("{}={}", id(0), id(4)),
-            format!("{}={}", id(4), id(0)),
-        ];
-        for seed in 0..20 {
-            let doors = Doors::roll(DungeonEntrances::On, &pins, &mut Rng::new(seed)).unwrap();
-            assert_eq!((doors.behind(0), doors.behind(4)), (4, 0));
-        }
-    }
-
-    #[test]
-    fn a_pin_must_be_shuffled_and_pinned_once() {
-        let roll = |mode, pins: &[String]| Doors::roll(mode, pins, &mut Rng::new(1));
-        let ganon = format!("{}={}", id(0), id(DUNGEONS.len() - 1));
-        assert!(roll(DungeonEntrances::On, std::slice::from_ref(&ganon)).is_err());
-        assert!(roll(DungeonEntrances::OnGanon, &[ganon]).is_ok());
-        assert!(roll(DungeonEntrances::Off, &[format!("{}={}", id(0), id(1))]).is_err());
-        let twice = [
-            format!("{}={}", id(0), id(1)),
-            format!("{}={}", id(2), id(1)),
-        ];
-        assert!(roll(DungeonEntrances::On, &twice).is_err());
-        assert!(roll(DungeonEntrances::On, &["nowhere=deku-tree".into()]).is_err());
-    }
+    use crate::checks::{actors, load_banc};
+    use crate::rng::Rng;
 
     /// Each Banc file of `node`'s maps.
     fn files(romfs: &Romfs, node: &str) -> Vec<String> {
@@ -454,18 +279,18 @@ mod tests {
             .collect()
     }
 
-    /// The doors in `node`'s maps after `doors` rewrites them: each one's
-    /// [`BLOCK`] fields, `-` for one it lacks.
+    /// The doors in `node`'s maps after `entrances` rewrites them: each
+    /// one's [`BLOCK`] fields, `-` for one it lacks.
     fn doors_in(
         romfs: &Romfs,
         node: &str,
-        doors: &Doors,
-        blocks: &Blocks,
+        entrances: &Entrances,
+        table: &Table,
     ) -> Vec<[String; BLOCK.len()]> {
         let mut out = Vec::new();
         for file in files(romfs, node) {
             let mut doc = load_banc(romfs, &file).unwrap();
-            rewrite(&file, &mut doc.root, doors, blocks).unwrap();
+            rewrite(&file, &mut doc.root, entrances, table).unwrap();
             for d in actors(&doc.root).unwrap().iter().filter_map(door_of_actor) {
                 out.push(std::array::from_fn(|i| {
                     str_field(d, BLOCK[i]).unwrap_or("-").to_owned()
@@ -476,11 +301,38 @@ mod tests {
     }
 
     #[test]
-    fn every_dungeon_has_one_front_door_and_one_front_exit() {
+    fn a_door_into_gerudo_fortress_lands_child_in_the_valley() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        Blocks::read(&romfs).unwrap();
+        let table = Table::read(&romfs).unwrap();
+        let into = |start: &Name| {
+            table
+                .exits()
+                .iter()
+                .find(|e| e.start() == start.get())
+                .unwrap()
+        };
+        let gate = into(field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY);
+        let way = (table.exits().iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = Entrances::led(&table, &[(way.id.as_str(), gate.id.as_str())]);
+        let starts = |node: &Name| -> Vec<String> {
+            let doors = doors_in(&romfs, node, &led, &table);
+            doors.into_iter().map(|d| d[2].clone()).collect()
+        };
+        let child = starts(map::KAKARIKO_VILLAGE_CHILD);
+        assert!(
+            child.contains(&field::GERUDO_VALLEY_ENTRANCE.to_string()),
+            "{child:?}"
+        );
+        let adult = starts(map::KAKARIKO_VILLAGE_ADULT);
+        assert!(
+            adult.contains(&field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY.to_string()),
+            "{adult:?}"
+        );
+        assert!(!child.contains(&field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY.to_string()));
     }
 
     #[test]
@@ -488,17 +340,17 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let blocks = Blocks::read(&romfs).unwrap();
-        let doors = Doors::swapped("deku-tree", "fire-temple");
+        let table = Table::read(&romfs).unwrap();
+        let doors = Entrances::swapped(&table, "deku-tree", "fire-temple");
         let fire = map::FIRE_TEMPLE.to_string();
-        let kokiri = doors_in(&romfs, map::KOKIRI_FOREST_CHILD, &doors, &blocks);
+        let kokiri = doors_in(&romfs, map::KOKIRI_FOREST_CHILD, &doors, &table);
         assert!(
             kokiri
                 .iter()
                 .any(|d| d[0] == fire && d[1] == fire && d[2] == fire),
             "{kokiri:?}"
         );
-        let out = doors_in(&romfs, map::FIRE_TEMPLE, &doors, &blocks);
+        let out = doors_in(&romfs, map::FIRE_TEMPLE, &doors, &table);
         let back = [
             map::KOKIRI_FOREST_CHILD.to_string(),
             map::KOKIRI_FOREST_ADULT.to_string(),
@@ -506,7 +358,7 @@ mod tests {
         ];
         assert_eq!(out.len(), 1);
         assert_eq!(out[0][..3], back[..]);
-        let crater = doors_in(&romfs, map::DEATH_MOUNTAIN_CRATER_ADULT, &doors, &blocks);
+        let crater = doors_in(&romfs, map::DEATH_MOUNTAIN_CRATER_ADULT, &doors, &table);
         let deku = map::INSIDE_THE_DEKU_TREE.to_string();
         assert!(
             crater
@@ -521,7 +373,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let blocks = Blocks::read(&romfs).unwrap();
+        let table = Table::read(&romfs).unwrap();
         let init = BLOCK
             .iter()
             .position(|f| **f == **field::INIT_EVENT_FLAG)
@@ -529,16 +381,16 @@ mod tests {
         let vanilla = doors_in(
             &romfs,
             map::DEATH_MOUNTAIN_CRATER_ADULT,
-            &Doors::default(),
-            &blocks,
+            &Entrances::default(),
+            &table,
         );
         let fire = vanilla.iter().find(|d| d[2] == **map::FIRE_TEMPLE).unwrap();
         assert_ne!(fire[init], "-");
         let kokiri = doors_in(
             &romfs,
             map::KOKIRI_FOREST_CHILD,
-            &Doors::swapped("deku-tree", "fire-temple"),
-            &blocks,
+            &Entrances::swapped(&table, "deku-tree", "fire-temple"),
+            &table,
         );
         assert!(
             kokiri
@@ -553,15 +405,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let blocks = Blocks::read(&romfs).unwrap();
-        let mut doors = Doors::default();
-        let well = index("bottom-of-the-well").unwrap();
-        doors.0.swap(0, well);
+        let table = Table::read(&romfs).unwrap();
+        let doors = Entrances::swapped(&table, "deku-tree", "bottom-of-the-well");
         let alternative = |node: &str| -> Vec<bool> {
             let mut out = Vec::new();
             for file in files(&romfs, node) {
                 let mut doc = load_banc(&romfs, &file).unwrap();
-                rewrite(&file, &mut doc.root, &doors, &blocks).unwrap();
+                rewrite(&file, &mut doc.root, &doors, &table).unwrap();
                 for d in actors(&doc.root).unwrap().iter().filter_map(door_of_actor) {
                     out.push(str_field(d, field::IS_ALTERNATIVE_GAME_DATA_BOOL).is_some());
                 }
@@ -579,20 +429,42 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let blocks = Blocks::read(&romfs).unwrap();
-        let (spirit, ice) = (
-            index("spirit-temple").unwrap(),
-            index("ice-cavern").unwrap(),
-        );
-        let mut doors = Doors::default();
-        doors.0.swap(spirit, ice);
+        let table = Table::read(&romfs).unwrap();
+        let doors = Entrances::swapped(&table, "spirit-temple", "ice-cavern");
         for (node, outside) in [
             (map::SPIRIT_TEMPLE, map::DESERT_COLOSSUS_CHILD),
             (map::ICE_CAVERN, map::ZORA_FOUNTAIN_CHILD),
         ] {
-            let exits = doors_in(&romfs, node, &doors, &blocks);
+            let exits = doors_in(&romfs, node, &doors, &table);
             let kept = exits.iter().filter(|d| d[0] == **outside).count();
             assert_eq!(kept, exits.len() - 1, "{}: {exits:?}", &**node);
+        }
+    }
+
+    #[test]
+    fn a_coupled_overworld_roll_rewrites_both_eras_and_leads_back() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let e = Entrances::roll(&table, overworld(false), &[], &mut Rng::new(4)).unwrap();
+        assert_coupled_in(&table, &e);
+        let mut moved = 0;
+        for file in checks::banc_files(&romfs).unwrap() {
+            let mut doc = load_banc(&romfs, &file).unwrap();
+            moved += rewrite(&file, &mut doc.root, &e, &table).unwrap();
+        }
+        assert!(moved > 40, "{moved} doors moved");
+    }
+
+    /// [`assert_coupled`] over the shuffled exits only: the data's fixed
+    /// exits have no way back.
+    fn assert_coupled_in(table: &Table, e: &Entrances) {
+        for (i, exit) in table.exits().iter().enumerate() {
+            if exit.kind == Kind::Overworld {
+                let there = beside(table, e, i);
+                assert_eq!(beside(table, e, there), i, "{} doesn't lead back", exit.id);
+            }
         }
     }
 }

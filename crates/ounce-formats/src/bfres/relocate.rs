@@ -125,7 +125,7 @@ pub(super) fn relocate(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
 /// Each block whose span holds `at` grown by `growth`, and each link to a
 /// block past it lengthened.
 pub(super) fn grow_blocks(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
-    let mut block = Reader(out).u16(FIRST_BLOCK)? as usize;
+    let mut block = first_block(out)?;
     while block != 0 {
         let r = Reader(out);
         let (next, size) = (r.offset(block + 4)?, r.offset(block + 8)?);
@@ -144,6 +144,23 @@ pub(super) fn grow_blocks(out: &mut [u8], at: usize, growth: usize) -> Result<()
     Ok(())
 }
 
+/// Where the first block starts. The header keeps only its offset's low 16
+/// bits, so past 64 KiB it's the first offset with those bits that holds a
+/// block's magic (`_STR`).
+fn first_block(data: &[u8]) -> Result<usize> {
+    let low = Reader(data).u16(FIRST_BLOCK)? as usize;
+    if low == 0 {
+        return Ok(0);
+    }
+    (low..data.len())
+        .step_by(0x1_0000)
+        .find(|&at| {
+            data.get(at..at + 4)
+                .is_some_and(|m| m[0] == b'_' && m[1..].iter().all(u8::is_ascii_uppercase))
+        })
+        .with_context(|| format!("no block at the header's first block offset {low:#x}"))
+}
+
 /// `out` padded with zeros to a multiple of `align`.
 pub(super) fn pad(out: &mut Vec<u8>, align: usize) {
     out.resize(out.len().next_multiple_of(align), 0);
@@ -156,4 +173,23 @@ pub(super) fn put(out: &mut [u8], at: usize, value: usize) -> Result<()> {
         .context("past the end")?
         .copy_from_slice(&value.to_le_bytes());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_first_block_past_64_kib_grows_with_the_pool() {
+        // The header keeps the block's offset in 16 bits: 0x10100 reads as
+        // 0x100, where the file holds something else entirely.
+        let block = 0x10100;
+        let mut out = vec![0u8; 0x10200];
+        out[FIRST_BLOCK..FIRST_BLOCK + 2].copy_from_slice(&0x100u16.to_le_bytes());
+        out[0x100..0x10c].copy_from_slice(&[0x7f; 12]);
+        out[block..block + 4].copy_from_slice(b"_STR");
+        put(&mut out, block + 8, 0x80).unwrap();
+        grow_blocks(&mut out, block + 0x40, 0x20).unwrap();
+        assert_eq!(Reader(&out).offset(block + 8).unwrap(), 0xa0);
+    }
 }

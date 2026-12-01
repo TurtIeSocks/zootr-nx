@@ -11,6 +11,8 @@ export interface InputProps extends React.ComponentProps<"input"> {
   /** Classes for the box around a clearable field: its layout in the row
    * (`flex-1`, a width), where `className` styles the field itself. */
   boxClassName?: string;
+  /** An icon drawn at the field's start, inside its box. */
+  icon?: React.ReactNode;
 }
 
 /** Types a × makes sense on. */
@@ -33,13 +35,14 @@ function Input({
   type,
   clearable = true,
   boxClassName,
+  icon,
   ref,
   onChange,
   ...props
 }: InputProps) {
   const own = React.useRef<HTMLInputElement | null>(null);
   const [typed, setTyped] = React.useState(Boolean(props.defaultValue));
-  const wraps = clearable && TEXT.has(type);
+  const clears = clearable && TEXT.has(type);
   const field = (
     <input
       type={type}
@@ -49,7 +52,13 @@ function Input({
         if (typeof ref === "function") ref(el);
         else if (ref) ref.current = el;
       }}
-      className={cn(fieldClass, "h-8 px-3", wraps && "pr-7", className)}
+      className={cn(
+        fieldClass,
+        "h-8 px-3",
+        clears && "pr-7",
+        icon && "pl-8",
+        className,
+      )}
       onChange={(e) => {
         setTyped(e.target.value !== "");
         onChange?.(e);
@@ -57,13 +66,21 @@ function Input({
       {...props}
     />
   );
-  if (!wraps) return field;
+  if (!clears && !icon) return field;
 
   const filled = props.value === undefined ? typed : String(props.value) !== "";
   return (
     <div className={cn("relative w-full min-w-0", boxClassName)}>
+      {icon && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2 text-ink-faint [&_svg]:size-3.5"
+        >
+          {icon}
+        </span>
+      )}
       {field}
-      {filled && !props.disabled && !props.readOnly && (
+      {clears && filled && !props.disabled && !props.readOnly && (
         <button
           type="button"
           aria-label="Clear"

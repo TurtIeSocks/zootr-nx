@@ -52,7 +52,7 @@ pub fn everything<'a>(have: &Have, pool: impl IntoIterator<Item = &'a str>) -> H
 }
 
 /// What each check holds before the deal: its vanilla item, or plando's.
-fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a str> {
+pub fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a str> {
     let free: HashSet<u64> = deal.free.iter().map(|c| c.hash).collect();
     let mut at: HashMap<u64, &str> = checks
         .iter()
@@ -408,7 +408,9 @@ mod tests {
     #[test]
     fn a_stop_between_tries_ends_the_fill_with_stopped() {
         let Some(romfs) = dev_dump() else { return };
-        let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        // On, nothing joins the pool, and the defaults hold no junk.
+        let magic = Settings::from([(crate::settings::MAGIC_WITH_FIRST_ITEM.into(), true.into())]);
+        let new_game = NewGame::from_settings(&magic, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();

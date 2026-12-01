@@ -2,6 +2,11 @@
 room = 8
 name = "Central Maze"
 
+[[part]]
+key = "b"
+at = "-2.1,105.76,-56.1"
+why = "confirmed: the catwalk over the maze's north end: its only door is the statue room's north door"
+
 [[link]]
 to = 0
 needs = "always"
@@ -10,18 +15,13 @@ why = "walk, 16 edges"
 
 [[link]]
 to = 4
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
+needs = "(longshot) and (scarecrow)"
+via = "longshot"
+why = "longshot to target 6572899987226388103 from 10.1 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
+guess = true
 
 [[link]]
-to = 4
-needs = "always"
-via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m)"
-
-[[link]]
-to = 6
+to = "6d"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
@@ -58,12 +58,6 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but n
 guess = true
 
 [[check]]
-hash = 9911316961118170383
-name = "Gerudo Training Ground Small Key Chest"
-needs = "always"
-why = "0.8 m from its room's floor, within a small chest's reach (1.25 m)"
-
-[[check]]
 hash = 10696620323243142689
 name = "Gerudo Training Ground Purple Rupee (50) Chest"
 needs = "always"
@@ -82,3 +76,31 @@ hash = 11683433230229591151
 name = "Gerudo Training Ground Arrows (3) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+
+[[link]]
+from = "b"
+to = 4
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+
+[[link]]
+from = "b"
+to = 4
+needs = "always"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
+
+[[link]]
+from = "b"
+to = 8
+needs = "always"
+via = "drop"
+why = "drop 2.1 m"
+
+[[check]]
+hash = 9911316961118170383
+name = "Gerudo Training Ground Small Key Chest"
+needs = "always"
+why = "0.8 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "b"

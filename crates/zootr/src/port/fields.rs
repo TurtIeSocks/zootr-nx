@@ -17,6 +17,10 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/arrows.rs"),
     ),
     (
+        "game/bracelet.rs",
+        include_str!("../../../zootr-hook/src/game/bracelet.rs"),
+    ),
+    (
         "game/bunny.rs",
         include_str!("../../../zootr-hook/src/game/bunny.rs"),
     ),
@@ -25,12 +29,24 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/chests.rs"),
     ),
     (
+        "game/cursor.rs",
+        include_str!("../../../zootr-hook/src/game/cursor.rs"),
+    ),
+    (
         "game/dev.rs",
         include_str!("../../../zootr-hook/src/game/dev.rs"),
     ),
     (
+        "game/fish.rs",
+        include_str!("../../../zootr-hook/src/game/fish.rs"),
+    ),
+    (
         "game/freeze.rs",
         include_str!("../../../zootr-hook/src/game/freeze.rs"),
+    ),
+    (
+        "game/landing.rs",
+        include_str!("../../../zootr-hook/src/game/landing.rs"),
     ),
     (
         "game/look.rs",
@@ -45,6 +61,10 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/refill.rs"),
     ),
     (
+        "game/rescue.rs",
+        include_str!("../../../zootr-hook/src/game/rescue.rs"),
+    ),
+    (
         "game/rt.rs",
         include_str!("../../../zootr-hook/src/game/rt.rs"),
     ),
@@ -53,12 +73,24 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/songbook.rs"),
     ),
     (
+        "game/start.rs",
+        include_str!("../../../zootr-hook/src/game/start.rs"),
+    ),
+    (
         "game/swap.rs",
         include_str!("../../../zootr-hook/src/game/swap.rs"),
     ),
     (
+        "game/swim.rs",
+        include_str!("../../../zootr-hook/src/game/swim.rs"),
+    ),
+    (
         "game/weapon_bags.rs",
         include_str!("../../../zootr-hook/src/game/weapon_bags.rs"),
+    ),
+    (
+        "game/zr.rs",
+        include_str!("../../../zootr-hook/src/game/zr.rs"),
     ),
     ("keys.rs", include_str!("../../../zootr-hook/src/keys.rs")),
     (

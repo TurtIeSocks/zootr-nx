@@ -12,7 +12,32 @@ why = "walk, 11 edges"
 to = 3
 needs = "always"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 0.7 to 2.5 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[check]]
+hash = 3105481948394149361
+name = "Ice Cavern Map Room Pot 4"
+needs = "blue-fire"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 8455825898678675056 in front: blue-fire"
+guess = true
+
+[[check]]
+hash = 7618173156337128046
+name = "Ice Cavern Map Room Pot 3"
+needs = "always"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 9643663083142689369
+name = "Ice Cavern Map Room Pot 2"
+needs = "always"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11498802739257120175
@@ -20,6 +45,12 @@ name = "Ice Cavern Upper Map Chest"
 needs = "(blue-fire) and (flag:#db47af35)"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); Red Ice A 01 3200723622177405753 in front: blue-fire; its graph waits on flag #db47af35"
 guess = true
+
+[[check]]
+hash = 15995328541699816119
+name = "Ice Cavern Map Room Pot 1"
+needs = "always"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[flag]]
 hash = 0xdb47af35

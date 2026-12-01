@@ -3,20 +3,25 @@ room = 3
 name = "Keese Corridor"
 
 [[link]]
-to = 1
-needs = "always"
+to = 2
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 14 edges; Wall Crack 15096846372281126398: explosives or hammer"
 
 [[link]]
 to = 2
 needs = "always"
-via = "walk"
-why = "walk, 30 edges"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 2
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.0 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 15096846372281126398: explosives or hammer"
 
 [[check]]
 hash = 1171854281537584829
 name = "Keese Corridor Gold Skulltula"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
-why = "1.1 m from its room's floor, in each one's range; a sword or a bomb may too, untested"
-guess = true
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+why = "1.1 m from its room's floor, within a blade's reach (2 m)"

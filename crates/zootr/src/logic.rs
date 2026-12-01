@@ -19,7 +19,9 @@ mod exits;
 mod goal;
 mod locations;
 mod play;
+pub(crate) mod regions;
 mod rooms;
+mod start;
 
 pub type Place = (String, Era);
 
@@ -106,6 +108,9 @@ pub struct Play {
     pub rounds: Vec<Vec<Got>>,
     /// Every check reached.
     pub reached: HashSet<u64>,
+    /// The round each of the world's locations was reached in, by index:
+    /// a check's sphere at each of its eras.
+    pub first: Vec<Option<usize>>,
 }
 
 /// Reads the Banc files once: places, obstacles, warp pads, and which nodes
@@ -161,6 +166,7 @@ pub struct Data<'a> {
     scan: Scan,
     alternatives: BTreeMap<String, String>,
     exits: BTreeSet<world::Exit>,
+    table: crate::entrances::Table,
     gates: BTreeMap<u64, String>,
     creation_ages: HashMap<String, HashMap<u64, Era>>,
     shop_slots: Vec<shops::Slot>,
@@ -168,6 +174,16 @@ pub struct Data<'a> {
 }
 
 impl<'a> Data<'a> {
+    /// The ages whose map has the arrival an exit of their own era taking
+    /// target `t` lands them at: logic leads every other age nowhere.
+    pub fn arrives(&self, t: usize) -> Vec<Era> {
+        let arrivals = exits::arrivals(&self.exits);
+        let t = self.table.exit(t);
+        (Era::BOTH.into_iter())
+            .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
+            .collect()
+    }
+
     pub fn read(romfs: &'a Romfs, checks: &[ItemCheck]) -> Result<Self> {
         let (shops, cows) = kinds(checks);
         Self::read_kinds(romfs, shops, cows)
@@ -198,11 +214,12 @@ impl<'a> Data<'a> {
         let spirit = map::SPIRIT_TEMPLE;
         let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
-        Ok(Self {
+        let data = Self {
             tools,
             scan,
             alternatives: world::alternatives(romfs)?,
             exits: world::exits(romfs)?,
+            table: crate::entrances::Table::read(romfs)?,
             gates: gates::gates(romfs)?,
             creation_ages: HashMap::from([(spirit_file, lobby_pots)]),
             shop_slots: match shops {
@@ -213,7 +230,40 @@ impl<'a> Data<'a> {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
-        })
+        };
+        data.lands_by_age()?;
+        Ok(data)
+    }
+
+    /// Refuses a target that lands an era nowhere, or in the other era's
+    /// map, where every door after reads the wrong age (landing by age):
+    /// its arrival needs a counterpart.
+    fn lands_by_age(&self) -> Result<()> {
+        use crate::entrances::Kind;
+        let mut wrong = Vec::new();
+        for (i, t) in self.table.exits().iter().enumerate() {
+            if t.kind == Kind::Fixed {
+                continue;
+            }
+            let arrives = self.arrives(i);
+            for era in Era::BOTH {
+                let (map, _) = t.lands_at(era, era).unwrap_or_default();
+                if !arrives.contains(&era) {
+                    wrong.push(format!("{} lands {era} Link nowhere", t.id));
+                } else if !world::node_of(map).1.contains(&era) {
+                    wrong.push(format!(
+                        "{} lands {era} Link in {map}, the other age's map",
+                        t.id
+                    ));
+                }
+            }
+        }
+        anyhow::ensure!(
+            wrong.is_empty(),
+            "give each a counterpart: {}",
+            wrong.join(", ")
+        );
+        Ok(())
     }
 }
 
@@ -255,15 +305,29 @@ impl World {
             scan,
             alternatives,
             exits,
+            table,
             gates,
             creation_ages,
             shop_slots,
             cows,
         } = data;
         let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+        let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
+            scan.warps
+                .iter()
+                .map(|(node, song, _)| (node.as_str(), song.as_str())),
+        );
+        let regions = regions::RegionPlaces::new(book, &scan.places, starts)?;
         let mut places: Vec<Place> = scan.places.iter().cloned().collect();
+        // Each added place's map, for Return to Start.
+        let mut maps = HashMap::new();
         for (room, node) in rooms.added() {
             places.extend(places_of(&scan.places, node, &room));
+            maps.insert(room, node.to_owned());
+        }
+        for (region, node) in regions.added(&scan.places) {
+            places.extend(places_of(&scan.places, node, &region));
+            maps.insert(region, node.to_owned());
         }
         let b = Build {
             book,
@@ -278,6 +342,7 @@ impl World {
             shop_slots,
             cows,
             rooms,
+            regions,
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
@@ -287,10 +352,14 @@ impl World {
             scan,
             alternatives,
             exits,
+            table,
             &b.rooms,
+            &b.regions,
             &at,
         )?);
         edges.extend(b.room_edges()?);
+        edges.extend(b.start_edges(&maps)?);
+        edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
@@ -334,7 +403,7 @@ impl World {
 fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
     DUNGEONS
         .iter()
-        .filter(|d| ctx.doors.is_some() || d.node == map::INSIDE_THE_DEKU_TREE)
+        .filter(|d| ctx.entrances.is_some() || d.node == map::INSIDE_THE_DEKU_TREE)
         .filter_map(|d| d.boss)
         .map(|b| &**b)
         .collect()
@@ -346,6 +415,7 @@ struct Build<'a> {
     ctx: &'a Ctx,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
+    regions: regions::RegionPlaces<'a>,
     /// Each place's index in the world's places.
     index: HashMap<Place, usize>,
     /// The boss rooms that count for either era ([`boss_rooms`]).
@@ -381,7 +451,8 @@ impl Build<'_> {
         for (node, song, era) in &self.scan.warps {
             edges.push(Edge {
                 from: None,
-                to: self.at(node, *era)?,
+                // Each pad's start position is named after its song.
+                to: self.lands_at(node, song, *era)?,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()
@@ -395,10 +466,10 @@ impl Build<'_> {
     fn room_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
-            let from = self.rooms.node(&room.node, room.file.room);
             for link in &room.file.link {
+                let from = self.rooms.node(&room.node, (room.file.room, link.from));
                 let need = self.book.need(&link.expr, self.ctx)?;
-                let to = self.rooms.node(&room.node, link.to);
+                let to = self.rooms.node(&room.node, (link.to, link.to_part));
                 for era in eras_of(&self.scan.places, &room.node) {
                     edges.push(Edge {
                         from: Some(self.at(&from, era)?),
@@ -433,8 +504,12 @@ impl Build<'_> {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
                 continue;
             }
+            let place = match &s.region {
+                Some(region) => self.regions.check(&s.place, region)?,
+                None => s.place.clone(),
+            };
             let places = (self.pinned(&s.place, s.era).into_iter())
-                .map(|era| (self.at(&s.place, era)).with_context(|| format!("source {}", s.name)))
+                .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
             sources.push(Source {
                 name: s.name.clone(),
@@ -450,21 +525,33 @@ impl Build<'_> {
         Ok(sources)
     }
 
-    /// A room's flag, set once Link reaches its room and meets its needs.
+    /// A room's flag, set once Link reaches its room and meets its needs,
+    /// and a soil's bean, planted the same way.
     fn room_flags(&self) -> Result<Vec<Source>> {
         let mut sources = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
-            for flag in &room.file.flag {
-                let node = self.rooms.node(&room.node, room.file.room);
+            let flags =
+                (room.file.flag.iter()).map(|f| (f.name.clone(), f.part, f.word(), &f.expr));
+            let beans = (room.file.bean.iter()).map(|b| {
+                (
+                    format!("Bean in soil {}", b.soil),
+                    b.part,
+                    b.word(),
+                    &b.expr,
+                )
+            });
+            for (name, part, item, expr) in flags.chain(beans) {
+                let part = (room.file.room, crate::rules::rooms::part_of(part));
+                let node = self.rooms.node(&room.node, part);
                 let places = (eras_of(&self.scan.places, &room.node).into_iter())
                     .map(|era| self.at(&node, era))
                     .collect::<Result<_>>()?;
                 sources.push(Source {
-                    name: flag.name.clone(),
+                    name,
                     places,
-                    item: flag.word(),
+                    item,
                     gives: Gives::Flag,
-                    need: self.book.need(&flag.expr, self.ctx)?,
+                    need: self.book.need(expr, self.ctx)?,
                 });
             }
         }
@@ -493,7 +580,7 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 pub(super) mod tests {
     use super::exits::tests::shuffled;
     use super::*;
-    use crate::entrances::Doors;
+    use crate::entrances::Entrances;
     use crate::known::{actor, map};
     use crate::scrubs;
 
@@ -556,11 +643,24 @@ pub(super) mod tests {
             );
         }
         // The Lost Woods rocks seal one grotto, not the scrubs in the open.
-        let bags = item::BOMB_BAG_SMALL.stem();
-        let bridge = need(5406759280757349546);
-        assert!(bridge.iter().all(|n| !n.contains(bags)), "{bridge:?}");
-        let grotto = need(2214083465643671502);
-        assert!(grotto.iter().all(|n| n.contains(bags)), "{grotto:?}");
+        let at = |hash| {
+            let at = world.locations.iter().filter(|l| l.hash == hash);
+            at.map(|l| &world.places[l.place]).collect::<Vec<_>>()
+        };
+        let reached = |items: &[&Name]| {
+            let mut have = crate::fill::start(&new_game);
+            items.iter().for_each(|i| have.add(i.get()));
+            world
+                .reach(&have)
+                .into_iter()
+                .cloned()
+                .collect::<BTreeSet<_>>()
+        };
+        let (bridge, grotto) = (at(5406759280757349546), at(2214083465643671502));
+        let (bare, bombs) = (reached(&[]), reached(&[item::BOMB_BAG_SMALL]));
+        assert!(bridge.iter().any(|p| bare.contains(*p)), "{bridge:?}");
+        assert!(!grotto.iter().any(|p| bare.contains(*p)), "{grotto:?}");
+        assert!(grotto.iter().any(|p| bombs.contains(*p)), "{grotto:?}");
     }
 
     #[test]
@@ -570,7 +670,7 @@ pub(super) mod tests {
         };
         let off = world(&romfs, &[]);
         assert_eq!(beaten_in(&off, "barinade"), [Era::Child]);
-        let on = shuffled(&romfs, Doors::default(), &[]);
+        let on = shuffled(&romfs, Entrances::default(), &[]);
         assert_eq!(beaten_in(&on, "barinade"), [Era::Child, Era::Adult]);
     }
 

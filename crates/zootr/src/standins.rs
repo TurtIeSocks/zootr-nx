@@ -138,11 +138,13 @@ pub enum Stand {
 }
 
 /// What a holder writes on a stand-in's placement: how far it rises, and
-/// on a shelf the turn it leans by.
+/// on a shelf the turn it leans by and its middle from its origin, where
+/// the shop cursor goes ([`crate::shops::cursors`]).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Placed {
     pub rise: f32,
     pub rotate: Option<[f32; 3]>,
+    pub middle: Option<[f32; 3]>,
 }
 
 impl Placed {
@@ -316,15 +318,55 @@ pub(crate) fn write_clone(
     name: &str,
     files: impl IntoIterator<Item = (String, BymlDoc, String)>,
 ) -> Result<()> {
-    let (pack, added) = cloned(template, files)?;
-    for (path, like, like_size, size) in &added {
-        builder.add_entry(path, like, *like_size, *size)?;
+    Added::clone_of(template, name, files)?.write(builder)
+}
+
+/// A file the mod adds, built before the builder has it: its bytes, the
+/// shipped file it's sized like, and the files inside it that take RESTBL
+/// entries of their own.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct Added {
+    pub(crate) rel: String,
+    pub(crate) like: String,
+    /// Each file inside: its path, the file it's sized like and both sizes.
+    pub(crate) entries: Vec<(String, String, usize, usize)>,
+    #[serde(skip)]
+    pub(crate) bytes: Vec<u8>,
+}
+
+impl Added {
+    /// File `rel`, `bytes`, sized like `like`.
+    pub(crate) fn file(rel: String, like: &str, bytes: Vec<u8>) -> Self {
+        Self {
+            rel,
+            like: like.to_owned(),
+            entries: Vec::new(),
+            bytes,
+        }
     }
-    builder.add(
-        &format!("Pack/Actor/{name}.pack.zs"),
-        &pack,
-        &format!("Pack/Actor/{}.pack.zs", template.name),
-    )
+
+    /// `template` as actor `name` with `files` over it, as [`write_clone`]
+    /// writes it.
+    pub(crate) fn clone_of(
+        template: &ActorPack,
+        name: &str,
+        files: impl IntoIterator<Item = (String, BymlDoc, String)>,
+    ) -> Result<Self> {
+        let (bytes, entries) = cloned(template, files)?;
+        Ok(Self {
+            rel: format!("Pack/Actor/{name}.pack.zs"),
+            like: format!("Pack/Actor/{}.pack.zs", template.name),
+            entries,
+            bytes,
+        })
+    }
+
+    pub(crate) fn write(&self, builder: &mut ModBuilder) -> Result<()> {
+        for (path, like, like_size, size) in &self.entries {
+            builder.add_entry(path, like, *like_size, *size)?;
+        }
+        builder.add(&self.rel, &self.bytes, &self.like)
+    }
 }
 
 /// `template` as actor `name` with `files` over it, built in memory, as
@@ -374,7 +416,8 @@ pub(crate) fn item_pack(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result
 }
 
 /// `item`'s pack as the seed writes it, if the seed builds it (a key or map
-/// copy, a Bombchu Bag, the Magic Meter): the dump doesn't have it.
+/// copy, a Bombchu Bag, a silver rupee copy, the Kokiri Wallet, the Magic
+/// Meter): the dump doesn't have it.
 pub(crate) fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
     if let Some(pack) = crate::key_tints::copy_pack(romfs, item, modes)? {
         return Ok(Some(pack));
@@ -383,6 +426,21 @@ pub(crate) fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<O
         return Ok(Some(pack));
     }
     if let Some(pack) = crate::bombchu_bags::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::silver::items::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::starter_bags::wallet_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::beans::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::power_bracelet::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::bronze_scale::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
     crate::magic::meter::copy_pack(romfs, item)
@@ -462,6 +520,7 @@ impl StandIn<'_> {
                 placed = Placed {
                     rise: fit.rise,
                     rotate: fit.rotate,
+                    middle: Some(fit.middle),
                 };
                 spin = fit.spin;
                 fit.pose

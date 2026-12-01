@@ -22,7 +22,9 @@ pub(crate) const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub(crate) const AREAS: &str = "LocationMsg/Location.msbt";
 pub(crate) const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// Actor prefixes that mean nothing to a player.
-const PREFIXES: [&str; 3] = ["Item_", "TBox_", "Obj_"];
+/// Longest first: our own items (`Item_Rando_`) have no game text to name
+/// them, and the prefix says nothing to a player.
+const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
 
 pub struct Names {
     areas: HashMap<String, String>,
@@ -136,7 +138,11 @@ pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
         .or_else(|| crate::map_copies::name_label(actor))
         .or_else(|| crate::foreign::name_label(actor))
         .or_else(|| crate::bombchu_bags::name_label(actor))
-        .or_else(|| crate::magic::meter::name_label(actor));
+        .or_else(|| crate::magic::meter::name_label(actor))
+        .or_else(|| crate::starter_bags::wallet_label(actor))
+        .or_else(|| crate::power_bracelet::name_label(actor))
+        .or_else(|| crate::bronze_scale::name_label(actor))
+        .or_else(|| crate::silver::items::name_label(actor));
     if let Some(label) = copy {
         return Ok(Some(label));
     }
@@ -221,5 +227,6 @@ mod tests {
         assert_eq!(pretty(item::GLASS_TRUTH), "Glass Truth");
         assert_eq!(pretty(flow::BOTTOM_OF_THE_WELL), "Bottom Of The Well");
         assert_eq!(pretty("Arrow_10"), "Arrow 10");
+        assert_eq!(pretty("Item_Rando_FakeMeter"), "Fake Meter");
     }
 }

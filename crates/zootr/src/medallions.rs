@@ -56,6 +56,9 @@ pub const FILES: [&str; 8] = [
 const SPINNER: &Name = item::AGONY_STONE;
 const SPINS: [&Name; 2] = [field::AS_REF, field::AS_INFO_REF];
 const MENU_HOST: &Name = item::MEDAL_FOREST_IMPORTANT_MENU;
+/// The model whose pose the menu's medallions play, the Forest's copy
+/// too: it stands a medallion up, face to the camera.
+const POSER: &Name = item::MEDAL_LIGHT;
 /// The songbook icons' names, before each song's number.
 const ICON: &str = "OcarinaMelodyIcon_";
 /// Each song's color: a warp song its medallion's.
@@ -117,6 +120,13 @@ pub(crate) fn medallion(item: &str) -> Option<String> {
     sprites::songs()
         .find(|(_, song)| *song == item)
         .map(|(icon, _)| format!("{}Song{icon}", HOST.stem()))
+}
+
+/// The pose that stands a song's medallion up, face to the camera, as the
+/// menu host plays it. A song lends it from the menu host at write time;
+/// a stand-in copying the song names it itself.
+pub(crate) fn pose() -> String {
+    standins::own_pose(POSER)
 }
 
 /// A song's model info path and contents naming its medallion, or `None`
@@ -301,6 +311,14 @@ mod tests {
     use crate::game::{dev_dump, packs_holding};
     use crate::known::{field, item};
     use ounce_formats::levels;
+
+    #[test]
+    fn the_menu_host_plays_the_pose_a_songs_stand_in_names() {
+        let Some(romfs) = dev_dump() else { return };
+        let menu_host = ActorPack::load(&romfs, MENU_HOST).unwrap();
+        let played = crate::heights::archives(&menu_host).unwrap();
+        assert!(played.contains(&pose()), "{played:?}");
+    }
 
     #[test]
     fn the_host_files_are_where_its_name_puts_them() {

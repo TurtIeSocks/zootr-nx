@@ -1,0 +1,461 @@
+//! A seed's checks placed on the map, each dungeon's front door on the map
+//! outside it, and the floor each dungeon check sits on.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use ounce_formats::{BymlDoc, Romfs};
+use serde::{Deserialize, Serialize};
+
+use crate::checks::banc_area;
+use crate::entrances::DUNGEONS;
+use crate::generate::Spot;
+use crate::known::actor;
+use crate::standins::float;
+
+/// Each dungeon map's floors: the base game's, not the DLC's copy.
+const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
+const DLC: &str = "AoC1/";
+
+/// Maps with no drawing, whose pins the map drops so their checks list off
+/// it: the Dream World's rest room, its chests all on one spot.
+pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
+
+/// A check where it sits.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Pin {
+    #[serde(with = "crate::generate::u64_text")]
+    #[cfg_attr(feature = "specta", specta(type = String))]
+    pub hash: u64,
+    /// The map placing it, by Banc param name.
+    pub map: String,
+    /// x, y (up), z in m.
+    pub at: [f32; 3],
+    /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
+    pub floor: Option<String>,
+}
+
+/// A gossip stone where it stands.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct StonePin {
+    /// Its instance name, which picks its line.
+    pub name: String,
+    /// The map placing it, by Banc param name, and the Banc folder it's in.
+    pub map: String,
+    pub area: String,
+    /// x, y (up), z in m.
+    pub at: [f32; 3],
+    /// Its dungeon floor's label, in a map with floors.
+    pub floor: Option<String>,
+}
+
+/// A dungeon's front door, where it stands.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct FrontDoor {
+    /// The dungeon behind it in vanilla, by `--door`'s id.
+    pub id: String,
+    pub label: String,
+    /// That dungeon's map.
+    pub dungeon: String,
+    /// The map it stands in, and where.
+    pub map: String,
+    pub at: [f32; 3],
+}
+
+/// Each spot with a placement, pinned once in each map placing it (a
+/// child and an adult map share a hash). A check no map file places stands
+/// in for another placement: a silver rupee's where its rupee does, a gift
+/// where its giver does. A dungeon check takes its floor from its name,
+/// else from its height.
+pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
+    pins_on(romfs, &floors(romfs, game)?, spots)
+}
+
+/// [`pins`] on the dungeon `floors` the caller already read.
+pub fn pins_on(
+    romfs: &Romfs,
+    floors: &HashMap<String, Floors>,
+    spots: &[Spot],
+) -> Result<Vec<Pin>> {
+    let mut stand_ins = super::givers::givers(romfs)?;
+    for (_, rupee, copy) in crate::silver::spots(romfs)? {
+        stand_ins.insert(copy, vec![rupee]);
+    }
+    let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
+    spots
+        .iter()
+        .for_each(|s| by_area.entry(&s.area).or_default().push(s));
+    let mut out = Vec::new();
+    for (area, spots) in by_area {
+        let maps = crate::warp::poses_in(romfs, area)?;
+        for spot in spots {
+            for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
+                let stand_in = stand_ins.get(&spot.hash).into_iter().flatten();
+                let pose = std::iter::once(&spot.hash)
+                    .chain(stand_in)
+                    .find_map(|h| poses.get(h))?;
+                Some((m, pose))
+            }) {
+                let map = super::art::drawn(map);
+                if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
+                    continue;
+                }
+                let floor = (floors.get(map)).map(|f| {
+                    named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, pose.at[1]))
+                });
+                out.push(Pin {
+                    hash: spot.hash,
+                    map: map.to_owned(),
+                    at: pose.at,
+                    floor,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Every named gossip stone, once in each map placing it: most stand in a
+/// child and an adult map. A stone with no name reads no line of its own,
+/// so it's left out.
+pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<StonePin>> {
+    let files = crate::checks::banc_files(romfs)?;
+    let areas: BTreeSet<&str> = files.iter().filter_map(|r| banc_area(r)).collect();
+    let mut out: Vec<StonePin> = Vec::new();
+    for area in areas {
+        let placed = crate::warp::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
+        for (map, placements) in placed {
+            let map = super::art::drawn(&map);
+            let named = (placements.iter())
+                .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
+                .filter_map(|p| Some((p.label.as_ref()?, p.pose.at)));
+            for (name, at) in named {
+                if (out.iter()).any(|s| s.name == *name && s.map == map) {
+                    continue;
+                }
+                out.push(StonePin {
+                    name: name.clone(),
+                    map: map.to_owned(),
+                    area: area.to_owned(),
+                    at,
+                    floor: floors.get(map).map(|f| f.at(at[1])),
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Every check a seed can shuffle, as the spots a seed's report lists:
+/// for dump tests and probes that pin them all.
+pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
+    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    Ok((crate::checks::dealt(romfs, &new_game)?.into_iter())
+        .map(|c| Spot {
+            custom: crate::check_names::of(c.hash)
+                .unwrap_or_default()
+                .to_owned(),
+            hash: c.hash,
+            area: c.area,
+            ..Spot::default()
+        })
+        .collect())
+}
+
+/// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map
+/// Chest".
+fn named_floor(name: &str) -> Option<String> {
+    (name.split_whitespace())
+        .find(|w| super::art::level(w).is_some())
+        .map(str::to_owned)
+}
+
+/// A dungeon map's floors, lowest first, each with its ground height, and
+/// each room's lowest and highest floor.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct Floors {
+    grounds: Vec<(i32, f32)>,
+    rooms: HashMap<i32, (i32, i32)>,
+    /// Each placement's level where a floor plan says it, by hash.
+    placed: HashMap<u64, i32>,
+}
+
+impl Floors {
+    /// A floor plan's floors: `grounds` by height, `placed` by placement.
+    pub(super) fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
+        Floors {
+            grounds,
+            rooms: HashMap::new(),
+            placed,
+        }
+    }
+
+    /// The floor placement `hash` at height `y` stands on.
+    fn of(&self, hash: u64, y: f32) -> String {
+        match self.placed.get(&hash) {
+            Some(&level) => super::art::label(level),
+            None => self.at(y),
+        }
+    }
+
+    /// The floor at height `y`: the highest whose ground is at or below it,
+    /// with a little give for a check standing on the floor's edge.
+    pub fn at(&self, y: f32) -> String {
+        super::art::label(self.level(y))
+    }
+
+    fn level(&self, y: f32) -> i32 {
+        const GIVE: f32 = 1.0;
+        (self.grounds.iter().rev())
+            .find(|(_, ground)| *ground <= y + GIVE)
+            .or(self.grounds.first())
+            .map_or(1, |f| f.0)
+    }
+
+    /// The floor the game's map shows for Link at height `y` in `room`:
+    /// his height's, kept within the room's floors (dungeon map floors
+    /// research).
+    pub fn shown(&self, room: i32, y: f32) -> String {
+        let level = self.level(y);
+        let level = match self.rooms.get(&room) {
+            Some(&(low, high)) => level.clamp(low, high),
+            None => level,
+        };
+        super::art::label(level)
+    }
+}
+
+/// Each dungeon map's floors, from `MapParam`: floor `i` is level
+/// `MinFloor + i`, where 0 is 1F and -1 is B1.
+pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
+    let found = crate::game::search(game, MAP_PARAM)?;
+    let (path, data) = (found.iter())
+        .find(|(p, _)| !p.starts_with(DLC))
+        .context("no map params")?;
+    let doc = BymlDoc::parse(&romfs.dicts().decompress(path, data)?)?;
+    let mut out = HashMap::new();
+    for (map, param) in doc.root.as_map()?.iter() {
+        let param = param.as_map()?;
+        let (Some(min), Some(list)) = (param.get("MinFloor"), param.get("Floor")) else {
+            continue;
+        };
+        let min = float(min).context("MinFloor")? as i32;
+        let grounds = (list.as_array()?.iter())
+            .map(|f| f.as_map().ok().and_then(|f| float(f.get("TransY")?)))
+            .collect::<Option<Vec<f32>>>()
+            .context("a floor without TransY")?;
+        let levels = (0..).map(|i| super::art::level_of(min + i));
+        let rooms = (param
+            .get("Room")
+            .map(|r| r.as_array())
+            .transpose()?
+            .unwrap_or_default()
+            .iter())
+        .enumerate()
+        .filter_map(|(i, room)| {
+            let list = room.as_map().ok()?.get("Floor")?.as_array().ok()?;
+            let levels: Vec<i32> = list
+                .iter()
+                .filter_map(|f| float(f).map(|f| super::art::level_of(f as i32)))
+                .collect();
+            Some((i as i32, (*levels.iter().min()?, *levels.iter().max()?)))
+        })
+        .collect();
+        out.insert(
+            map.to_string(),
+            Floors {
+                grounds: levels.zip(grounds).collect(),
+                rooms,
+                placed: HashMap::new(),
+            },
+        );
+    }
+    out.extend(super::sketch::floors(romfs, game)?);
+    Ok(out)
+}
+
+/// What Follow shows for Link at height `y` on `map` (in a dungeon, in
+/// `room`): the map whose picture draws it, and his floor where it has floors.
+pub fn followed(
+    floors: &HashMap<String, Floors>,
+    map: &str,
+    room: Option<i32>,
+    y: f32,
+) -> (String, Option<String>) {
+    let map = super::art::drawn(map).to_owned();
+    let floor = (floors.get(&map)).map(|f| match room {
+        Some(room) => f.shown(room, y),
+        None => f.at(y),
+    });
+    (map, floor)
+}
+
+/// Each dungeon's front door on every map placing it, child and adult
+/// alike: the ways in from another map among `links`.
+pub fn doors(links: &[super::links::Link]) -> Vec<FrontDoor> {
+    (DUNGEONS.iter())
+        .flat_map(|d| {
+            let dungeon = d.node.get();
+            (links.iter())
+                .filter(move |l| l.to == dungeon && l.map != dungeon)
+                .map(move |l| FrontDoor {
+                    id: d.id.to_owned(),
+                    label: d.label.to_owned(),
+                    dungeon: dungeon.to_owned(),
+                    map: l.map.clone(),
+                    at: l.at,
+                })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_gives_its_floor_and_height_gives_the_rest() {
+        assert_eq!(
+            named_floor("Fake Cavern 1F Map Chest").as_deref(),
+            Some("1F")
+        );
+        assert_eq!(
+            named_floor("Fake Well B2 Lens Chest").as_deref(),
+            Some("B2")
+        );
+        assert_eq!(named_floor("Fake Fields Big Chest"), None);
+        let floors = Floors {
+            grounds: vec![(-1, 0.0), (1, 10.0), (2, 20.0)],
+            rooms: HashMap::from([(3, (1, 1))]),
+            placed: HashMap::from([(7, 2)]),
+        };
+        assert_eq!(floors.of(7, -5.0), "2F", "a floor plan's storey wins");
+        assert_eq!(floors.of(8, -5.0), "B1");
+        assert_eq!(floors.at(-5.0), "B1");
+        assert_eq!(floors.at(9.5), "1F");
+        assert_eq!(floors.at(25.0), "2F");
+        assert_eq!(floors.shown(3, 25.0), "1F", "kept within its room's floors");
+        assert_eq!(floors.shown(9, 25.0), "2F");
+    }
+
+    /// Every dungeon check gets a floor its dungeon has a picture for.
+    #[test]
+    fn every_dungeon_check_lands_on_a_drawn_floor() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let floors = floors(&romfs, game).unwrap();
+        let pins = pins(&romfs, game, &every_check(&romfs).unwrap()).unwrap();
+        let mut pictures: Vec<String> = Vec::new();
+        crate::game::unpacked_where(
+            &romfs,
+            game,
+            |p| p.contains(super::super::art::FOLDER),
+            |_, data, _| {
+                let all = ounce_formats::textures_named(data, |_| true).unwrap_or_default();
+                pictures.extend(all.into_iter().map(|t| t.name));
+                Ok(())
+            },
+        )
+        .unwrap();
+        let mut stray = Vec::new();
+        for pin in pins.iter().filter(|p| floors.contains_key(&p.map)) {
+            let drawn = super::super::art::floors(&pin.map, pictures.iter().map(String::as_str));
+            let floor = pin.floor.as_deref().unwrap();
+            if !drawn.is_empty() && !drawn.iter().any(|f| f.label == floor) {
+                stray.push(format!("{} {} {floor}", pin.map, pin.hash));
+            }
+        }
+        assert!(pins.len() > 500, "only {} pins", pins.len());
+        assert!(stray.is_empty(), "on an undrawn floor: {stray:?}");
+    }
+
+    #[test]
+    fn stones_pin_by_name_in_each_age_s_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let stones = stones(&romfs, &floors(&romfs, game).unwrap()).unwrap();
+        let names: BTreeSet<&str> = stones.iter().map(|s| s.name.as_str()).collect();
+        let hinted: Vec<String> = crate::hints::names(&romfs).unwrap();
+        assert_eq!(names, hinted.iter().map(String::as_str).collect());
+        // Every placement is named: the unnamed pair is another actor.
+        let unnamed = crate::warp::placed_by_map(&romfs, |_| true).unwrap();
+        let unnamed = (unnamed.values().flatten())
+            .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
+            .filter(|p| p.label.is_none())
+            .count();
+        assert_eq!(unnamed, 0);
+        use crate::known::map;
+        let in_map = |m: &str| -> BTreeSet<&str> {
+            (stones.iter())
+                .filter(|s| s.map == m)
+                .map(|s| s.name.as_str())
+                .collect()
+        };
+        let child = in_map(map::KOKIRI_FOREST_CHILD);
+        assert!(!child.is_empty());
+        assert_eq!(child, in_map(map::KOKIRI_FOREST_ADULT));
+        let once: BTreeSet<(&str, &str)> = (stones.iter())
+            .map(|s| (s.name.as_str(), s.map.as_str()))
+            .collect();
+        assert_eq!(once.len(), stones.len(), "a stone pins once a map");
+        assert!(stones.iter().all(|s| !s.map.ends_with("_Alternative")));
+    }
+
+    #[test]
+    fn every_silver_rupee_check_stands_where_its_rupee_does() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let spots = crate::silver::spots(&romfs).unwrap();
+        let checks: Vec<Spot> = (spots.iter())
+            .map(|&(map, _, copy)| Spot {
+                hash: copy,
+                area: map.to_owned(),
+                ..Spot::default()
+            })
+            .collect();
+        let pinned: std::collections::HashSet<u64> = (pins(&romfs, game, &checks).unwrap())
+            .into_iter()
+            .map(|p| p.hash)
+            .collect();
+        let lost: Vec<u64> = (spots.iter())
+            .map(|s| s.2)
+            .filter(|h| !pinned.contains(h))
+            .collect();
+        assert!(lost.is_empty(), "no pin: {lost:?}");
+    }
+
+    #[test]
+    fn every_dungeon_has_its_front_door_on_a_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let links =
+            super::super::links::links(&romfs, &floors(&romfs, game).unwrap(), &regions).unwrap();
+        let doors = doors(&links);
+        // The Deku Tree's door stands in both ages' Kokiri Forest.
+        use crate::known::map;
+        let deku: Vec<&str> = (doors.iter())
+            .filter(|d| d.dungeon == **map::INSIDE_THE_DEKU_TREE)
+            .map(|d| d.map.as_str())
+            .collect();
+        assert!(deku.contains(&&**map::KOKIRI_FOREST_CHILD), "{deku:?}");
+        assert!(deku.contains(&&**map::KOKIRI_FOREST_ADULT), "{deku:?}");
+        let missing: Vec<&str> = (DUNGEONS.iter())
+            .filter(|d| !doors.iter().any(|door| door.id == d.id))
+            .map(|d| d.id)
+            .collect();
+        assert!(missing.is_empty(), "no door found for {missing:?}");
+    }
+}

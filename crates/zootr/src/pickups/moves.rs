@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, ModBuilder, Romfs};
 
 use super::drops::{pickup_for, template_for};
-use super::{DROP, Kind, NEW, SKULLTULAS, kind_of, seats, stale, steps};
+use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, seats, stale, steps};
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
 use crate::settings::NewGame;
@@ -49,8 +49,10 @@ impl Moved<'_> {
 
 /// Every holder in `checks` whose item in `drops` isn't its own, and each
 /// step's placement past a holder's own when it shows them a step at a
-/// time. Ammo still steps when a holder keeps its own drop, and a
-/// boulder's item always lies in its seat.
+/// time. Ammo still steps when a holder keeps its own drop, a boulder's
+/// item always lies in its seat, and a silver rupee's spot always gets a
+/// stand-in: the rupee placed there gives nothing of its own, even when
+/// its puzzle's copy (its check's own item) lands back on it.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Drop>,
@@ -66,14 +68,17 @@ pub fn moved<'a>(
                 kind_of(c)?.field,
                 seats::holds(c),
                 SKULLTULAS.holds(c),
+                SILVER.holds(c),
                 super::placed(c),
             ))
         })
         .collect();
     let mut out = Vec::new();
-    for (n, (of, vanilla, field, seated, hovering, holder)) in holders.into_iter().enumerate() {
+    for (n, (of, vanilla, field, seated, hovering, silver, holder)) in
+        holders.into_iter().enumerate()
+    {
         let item = gifts::item_at(drops, of, vanilla);
-        if item == vanilla && !seated && ammo::need(item, progressive).is_none() {
+        if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
             continue;
         }
         let lies = |placement, k| match seated {
@@ -175,7 +180,7 @@ pub fn write(
                     let own = ActorPack::load(romfs, &m.actor)?;
                     Placed {
                         rise: placed_rise(tables, &goods, &own, &own, None)?,
-                        rotate: None,
+                        ..Placed::default()
                     }
                 }
                 None => Placed::default(),
@@ -223,7 +228,7 @@ mod tests {
 
     use super::super::drops::LANDS;
     use super::super::{
-        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, RUTOS_LETTER, SKULLTULAS,
+        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, RUTOS_LETTER, SILVER, SKULLTULAS,
     };
     use super::*;
     use crate::checks::GYAML;
@@ -244,7 +249,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = SKULLTULAS.checks(&romfs).unwrap();
         let hash = 17067594426901953848;
-        let dir = std::env::temp_dir().join(format!("zootr-hover-{}", std::process::id()));
+        let dir = scratch::dir("zootr-hover");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let drops = HashMap::from([(hash, Drop::from(actor::OBJ_HEART.to_string()))]);
@@ -322,7 +327,7 @@ mod tests {
         assert_eq!(item(river), actor::OBJ_DEKU_STICK.get());
         assert_eq!(item(range), actor::OBJ_ARROW_BUNDLE_SMALL.get());
         assert_eq!(item(supply), actor::OBJ_HEART.get());
-        let dir = std::env::temp_dir().join(format!("zootr-own-{}", std::process::id()));
+        let dir = scratch::dir("zootr-own");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let none = HashMap::new();
@@ -354,7 +359,7 @@ mod tests {
         let check = checks.iter().find(|c| c.hash == shrub).unwrap();
         assert_eq!(check.item, actor::OBJ_HEART.get());
         assert!(checks.iter().all(|c| !c.item.starts_with(ANIMAL)));
-        let dir = std::env::temp_dir().join(format!("zootr-bugs-{}", std::process::id()));
+        let dir = scratch::dir("zootr-bugs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let none = HashMap::new();
@@ -379,7 +384,7 @@ mod tests {
         let [arrows, letter] = [&checks[0], &checks[1]].map(|c| c.hash);
         assert_eq!(checks.len(), 2);
         assert_eq!((arrows, letter), (4598657944866228526, 474136620438465634));
-        let dir = std::env::temp_dir().join(format!("zootr-lake-{}", std::process::id()));
+        let dir = scratch::dir("zootr-lake");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let moved = |drops: &HashMap<u64, Drop>, builder: &mut ModBuilder, tables: &mut Tables| {
@@ -411,6 +416,21 @@ mod tests {
     /// a Green Rupee lies as that rupee. Each keeps its placement hash, so
     /// the game's own key still marks it taken.
     #[test]
+    fn a_silver_spot_holding_its_own_copy_still_gets_a_stand_in() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = SILVER.checks(&romfs).unwrap();
+        let spot = &checks[0];
+        let drops = HashMap::new();
+        let moved = moved(&checks, &drops, crate::progressive::Lines::default());
+        let m = moved
+            .iter()
+            .find(|m| m.of == spot.hash)
+            .expect("the spot moves");
+        assert_eq!(m.item, spot.item);
+        assert!(m.built(), "{} isn't a stand-in", m.actor);
+    }
+
+    #[test]
     fn a_loose_spot_swaps_its_actor_under_its_own_hash() {
         let Some(romfs) = dev_dump() else { return };
         let checks = LOOSE.checks(&romfs).unwrap();
@@ -426,7 +446,7 @@ mod tests {
             (green, Drop::from(item::HOOKSHOT.to_string())),
             (blue, Drop::from(actor::OBJ_RUPEE_GREEN.to_string())),
         ]);
-        let dir = std::env::temp_dir().join(format!("zootr-loose-{}", std::process::id()));
+        let dir = scratch::dir("zootr-loose");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let fields = write(
@@ -477,7 +497,7 @@ mod tests {
             (pot, Drop::from(item::BOOMERANG.to_string())),
             (centred, Drop::from(item::HOOKSHOT.to_string())),
         ]);
-        let dir = std::env::temp_dir().join(format!("zootr-free-{}", std::process::id()));
+        let dir = scratch::dir("zootr-free");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let fields = write(
