@@ -76,6 +76,9 @@ const FALL_REACH: f32 = 30.0;
 /// and still take the nearest floor's room, in metres: the Forest Temple's
 /// Boss Key chest is about 7 m from Wallmaster Hall's.
 const HOLDER_NEAR: f32 = 10.0;
+/// How far past its footprint Link stands to break a rock that is itself
+/// a check, in m.
+const BESIDE: f32 = 1.0;
 
 /// The logic node that drives a shutter's lattice.
 const SHUTTER: &str = "ActorLogicShutter";
@@ -819,6 +822,31 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 let room_of = confirmed::split(r).0;
                 r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
+            // An area's rock that is itself a check (a maze boulder) is
+            // broken with its own tool from any floor beside it, a part Link
+            // enters before a pocket nothing leads into.
+            let itself = (area.then(|| floor.obstacles.iter().find(|(h, ..)| *h == check.hash)))
+                .flatten()
+                .and_then(|(h, k, solids)| {
+                    let base = confirmed::split(r).0;
+                    let f = (floor::beside(&graph.centers, solids, BESIDE).into_iter())
+                        .filter(|&f| room[f].is_some_and(|n| confirmed::split(n).0 == base))
+                        .min_by(|&a, &b| {
+                            let key = |f: usize| {
+                                let n = room[f].unwrap_or(base);
+                                (
+                                    confirmed::split(n).1 != rooms::MAIN && !entered.contains(&n),
+                                    dist(graph.centers[f], at),
+                                )
+                            };
+                            let (ka, kb) = (key(a), key(b));
+                            ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
+                        })?;
+                    Some((room[f]?, (*h, *k)))
+                });
+            if let Some((beside, _)) = itself {
+                r = beside;
+            }
             let nearest = (0..room.len())
                 .filter(|&f| room[f] == Some(r) && main(r, labels.part[f]))
                 .map(|f| (dist(graph.centers[f], at), f))
@@ -827,8 +855,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
-            let taken = match by_hand {
-                Some(kind) => {
+            let taken = match (itself, by_hand) {
+                (Some((_, own)), _) => Taken {
+                    guess: own.1.guess,
+                    why: format!("broken from the floor beside it; {}", in_front(&[own])),
+                    on: vec![own],
+                    needs: vec![],
+                },
+                (None, Some(kind)) => {
                     let taken = TakenBy {
                         graph: &graph,
                         room,
@@ -837,7 +871,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     };
                     taken.hand(kind, r, at, &|p| main(r, p), &on)
                 }
-                None => {
+                (None, None) => {
                     let blocking = nearest
                         .map(|f| on(at, graph.centers[f]))
                         .unwrap_or_default();

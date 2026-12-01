@@ -10,7 +10,7 @@ use ounce_formats::{Romfs, murmur3, par_map};
 use super::label::{self, label};
 use crate::nav::Level;
 use crate::nav::clear::grown;
-use crate::nav::shape::{Solid, parts_of};
+use crate::nav::shape::{Solid, inside, parts_of};
 use crate::rules::kinds::{Kind, Sets};
 
 /// How far round an obstacle's collision a path still meets it, in m.
@@ -41,6 +41,20 @@ fn blocks_way(solid: &Solid, way: &[[f32; 3]], area: bool) -> bool {
         (false, [_, a, b, _] | [a, b]) => meets(solid, *a, *b),
         (false, _) => false,
     }
+}
+
+/// The faces (by their `centers`) round `solids`' footprints: within
+/// `by` m of one, in none, and at its height.
+pub(super) fn beside(centers: &[[f32; 3]], solids: &[Solid], by: f32) -> Vec<usize> {
+    let rings: Vec<Vec<[f32; 2]>> = solids.iter().map(|s| grown(&s.ring, by)).collect();
+    (0..centers.len())
+        .filter(|&f| {
+            let (c, flat) = (centers[f], [centers[f][0], centers[f][2]]);
+            let level = |s: &Solid| c[1] >= s.low - ON && c[1] <= s.high + ON;
+            !solids.iter().any(|s| s.holds(flat))
+                && (solids.iter().zip(&rings)).any(|(s, r)| level(s) && inside(r, flat))
+        })
+        .collect()
 }
 
 /// Whether face corners `c` lie round `solid`, flat and in height.
@@ -236,6 +250,27 @@ mod tests {
         ];
         assert!(!blocks_way(&rock, &outside_in, false));
         assert!(blocks_way(&rock, &way, false));
+    }
+
+    /// The floor round a rock, outside its footprint and within reach of
+    /// it, is where Link stands to break it.
+    #[test]
+    fn the_floor_beside_a_rock_rings_it_outside_its_footprint() {
+        let rock = Solid {
+            name: "Obj_FakeRock".into(),
+            hash: Some(4),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 0.0,
+            high: 1.5,
+        };
+        let centers = [
+            [0.0, 0.0, 0.0],
+            [1.5, 0.0, 0.0],
+            [0.0, 0.0, -1.8],
+            [4.0, 0.0, 0.0],
+            [1.5, 5.0, 0.0],
+        ];
+        assert_eq!(beside(&centers, &[rock], 1.0), [1, 2]);
     }
 
     #[test]

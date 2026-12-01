@@ -5,7 +5,7 @@ name = "Lost Wood Adult"
 [[part]]
 key = "b"
 at = "68.97135,99.822914,-21.84375"
-why = "derived: a walk of 6849 faces"
+why = "derived: a walk of 8115 faces"
 
 [[part]]
 key = "c"
@@ -49,34 +49,29 @@ why = "derived: a walk of 204 faces"
 
 [[part]]
 key = "k"
+at = "50.239582,100.01823,-76.640625"
+why = "derived: a walk of 177 faces"
+
+[[part]]
+key = "l"
+at = "22.350504,99.99691,-75.30404"
+why = "derived: a walk of 94 faces"
+
+[[part]]
+key = "m"
 at = "15.042188,105.7875,-55.407814"
 why = "derived: a walk of 74 faces"
 
 [[part]]
-key = "l"
+key = "n"
 at = "70.208984,93.04492,-26.19336"
 why = "derived: a walk of 50 faces"
 
-[[part]]
-key = "m"
-at = "20.4375,99.97396,-74.36979"
-why = "derived: a walk of 1 faces"
-
-[[part]]
-key = "n"
-at = "51.145832,100.02604,-75.532555"
-why = "derived: a walk of 1 faces"
-
-[[part]]
-key = "o"
-at = "27.502604,99.97396,-27.080729"
-why = "derived: a walk of 1 faces"
-
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "always"
 via = "drop"
-why = "drop 3.7 to 5.0 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "drop 3.7 to 5.0 m"
 
 [[link]]
 to = "b"
@@ -100,20 +95,26 @@ why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 
 to = "k"
 needs = "always"
 via = "drop"
+why = "drop 4.2 m"
+
+[[link]]
+to = "l"
+needs = "explosives or hammer"
+via = "drop"
+why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
+
+[[link]]
+to = "m"
+needs = "always"
+via = "drop"
 why = "drop 3.6 to 4.8 m"
 
 [[link]]
-to = "k"
+to = "m"
 needs = "always"
 via = "jump"
 why = "gap 1.3 to 1.5 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall); on terrain floor no live run has walked"
 guess = true
-
-[[link]]
-to = "n"
-needs = "explosives or hammer"
-via = "drop"
-why = "drop 4.2 m; Broken Rock A 01 9751605155924795623: explosives or hammer"
 
 [[check]]
 hash = 17479747339356189279
@@ -150,6 +151,13 @@ guess = true
 
 [[link]]
 from = "b"
+to = "e"
+needs = "always"
+via = "fall"
+why = "fall"
+
+[[link]]
+from = "b"
 to = "i"
 needs = "always"
 via = "fall"
@@ -159,6 +167,20 @@ guess = true
 [[link]]
 from = "b"
 to = "k"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+
+[[link]]
+from = "b"
+to = "l"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+
+[[link]]
+from = "b"
+to = "m"
 needs = "bean:176409868210268833"
 via = "ride"
 why = "ride moving floor 13782027303849793342 along its rail: a guess until a playtest; bean plant 13782027303849793342 grows from soil 176409868210268833"
@@ -166,31 +188,31 @@ guess = true
 
 [[link]]
 from = "b"
-to = "l"
+to = "n"
 needs = "always"
 via = "drop"
 why = "drop 4.4 m"
 
-[[link]]
-from = "b"
-to = "m"
+[[check]]
+hash = 5207698098030997501
+name = "Lost Woods Green Rupee (1)"
 needs = "explosives or hammer"
-via = "walk"
-why = "walk, 3 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: explosives or hammer"
+part = "b"
 
-[[link]]
-from = "b"
-to = "n"
+[[check]]
+hash = 9751605155924795623
+name = "LW Boulder 3"
 needs = "explosives or hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: explosives or hammer"
+part = "b"
 
-[[link]]
-from = "b"
-to = "o"
+[[check]]
+hash = 12960902182455217518
+name = "Lost Woods Green Rupee (1)"
 needs = "explosives or hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 01 12960902182455217518: explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
+part = "b"
 
 [[exit]]
 hash = 0x6347d4e4
@@ -345,80 +367,45 @@ needs = "hover-boots"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
+[[link]]
+from = "k"
+to = "b"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+
+[[link]]
+from = "l"
+to = "b"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+
+[[link]]
+from = "l"
+to = "g"
+needs = "always"
+via = "fall"
+why = "fall"
+
 [[check]]
 hash = 4335656213162247230
 name = "Skulltula above the theater"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
-part = "k"
+part = "m"
 
 [[exit]]
 hash = 0x25471422
 name = "Zora River Adult Zora River Lost Wood Side"
-part = "l"
+part = "n"
 
 [[arrival]]
 hash = 0x89e441fd
 name = "Lost Wood Adult Lost Wood Zora River Side Air"
-part = "l"
+part = "n"
 
 [[arrival]]
 hash = 0xf565b078
 name = "Lost Wood Adult Lost Wood Zora River Side"
-part = "l"
-
-[[link]]
-from = "m"
-to = "b"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 3 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
-
-[[link]]
-from = "m"
-to = "g"
-needs = "explosives or hammer"
-via = "fall"
-why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
-
-[[check]]
-hash = 5207698098030997501
-name = "Lost Woods Green Rupee (1)"
-needs = "explosives or hammer"
-why = "Broken Rock A 01 5207698098030997501 in front: explosives or hammer"
-part = "m"
-
-[[link]]
-from = "n"
-to = "b"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
-
-[[check]]
-hash = 9751605155924795623
-name = "LW Boulder 3"
-needs = "explosives or hammer"
-why = "Broken Rock A 01 9751605155924795623 in front: explosives or hammer"
 part = "n"
-
-[[link]]
-from = "o"
-to = "b"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 01 12960902182455217518: explosives or hammer"
-
-[[link]]
-from = "o"
-to = "e"
-needs = "explosives or hammer"
-via = "fall"
-why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
-
-[[check]]
-hash = 12960902182455217518
-name = "Lost Woods Green Rupee (1)"
-needs = "explosives or hammer"
-why = "Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
-part = "o"
