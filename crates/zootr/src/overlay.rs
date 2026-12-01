@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ModBuilder, Msbt, Romfs};
+use ounce_formats::{ModBuilder, Msbt, Restbl, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -161,8 +161,8 @@ impl Stack {
     /// the seed at its path there, as the mod `name`: over the game's
     /// file, or added as a new one. Refuses a link and any file outside
     /// the game's romfs folders. A file the build already changed stays,
-    /// but an archive merges file by file ([`merged`]). The mod's size
-    /// table is skipped: the seed writes its own, sizing every file.
+    /// but an archive merges file by file ([`merged`]). The seed writes
+    /// its own size table, but no entry falls below the mod's own ([`floor`]).
     fn lay(
         &mut self,
         romfs: &Romfs,
@@ -174,40 +174,61 @@ impl Stack {
         walk(dir, dir, &mut files)?;
         files.sort();
         let restbl = romfs.restbl_rel()?;
+        let (tables, files): (Vec<_>, Vec<_>) =
+            (files.into_iter()).partition(|rel| romfs.resolve(rel) == restbl);
+        let read = |rel: &str| {
+            romfs
+                .dicts()
+                .decompress(rel, &std::fs::read(dir.join(rel))?)
+        };
+        let table = match tables.first() {
+            Some(rel) => Some(Restbl::parse(&read(rel)?)?),
+            None => None,
+        };
         for rel in files {
-            if romfs.resolve(&rel) == restbl {
-                log::warn!("{name}'s {rel} is skipped: the seed sizes every file itself");
-                continue;
+            let contents = read(&rel)?;
+            self.lay_file(romfs, builder, &rel, name, &contents)?;
+            if let Some(table) = &table {
+                floor(builder, table, &rel, &contents)?;
             }
-            let raw = std::fs::read(dir.join(&rel))?;
-            let contents = romfs.dicts().decompress(&rel, &raw)?;
-            let resolved = romfs.resolve(&rel).into_owned();
-            if builder.written().contains(&resolved) {
-                let game = romfs.read(&rel).ok();
-                let current = builder.read(&rel)?;
-                if game.as_ref() != Some(&current) {
-                    self.over(builder, &rel, name, game, &current, &contents)?;
-                    continue;
-                }
-            }
-            // The dump's cache holds only some of the game's files: the
-            // RESTBL knows the rest.
-            if builder.read(&rel).is_ok() {
-                builder.write(&rel, &contents)?;
-            } else if builder.has_entry(&resolved) {
-                let (like, size) = like(romfs, &rel, &mut self.seen)?;
-                builder.write_unread_sized(&rel, &contents, &like, size)?;
-            } else {
-                let (like, size) = like(romfs, &rel, &mut self.seen)?;
-                // A type the RESTBL leaves out (streamed audio) needs no entry.
-                match builder.has_entry(&like) {
-                    true => builder.add_sized(&rel, &contents, &like, size)?,
-                    false => builder.add_unlisted(&rel, &contents)?,
-                }
-            }
-            self.files.insert(rel.clone());
-            self.owners.insert(rel, name.to_owned());
         }
+        Ok(())
+    }
+
+    /// One file of the mod `name`, `contents` for `rel`: see [`Self::lay`].
+    fn lay_file(
+        &mut self,
+        romfs: &Romfs,
+        builder: &mut ModBuilder,
+        rel: &str,
+        name: &str,
+        contents: &[u8],
+    ) -> Result<()> {
+        let resolved = romfs.resolve(rel).into_owned();
+        if builder.written().contains(&resolved) {
+            let game = romfs.read(rel).ok();
+            let current = builder.read(rel)?;
+            if game.as_ref() != Some(&current) {
+                return self.over(builder, rel, name, game, &current, contents);
+            }
+        }
+        // The dump's cache holds only some of the game's files: the
+        // RESTBL knows the rest.
+        if builder.read(rel).is_ok() {
+            builder.write(rel, contents)?;
+        } else if builder.has_entry(&resolved) {
+            let (like, size) = like(romfs, rel, &mut self.seen)?;
+            builder.write_unread_sized(rel, contents, &like, size)?;
+        } else {
+            let (like, size) = like(romfs, rel, &mut self.seen)?;
+            // A type the RESTBL leaves out (streamed audio) needs no entry.
+            match builder.has_entry(&like) {
+                true => builder.add_sized(rel, contents, &like, size)?,
+                false => builder.add_unlisted(rel, contents)?,
+            }
+        }
+        self.files.insert(rel.to_owned());
+        self.owners.insert(rel.to_owned(), name.to_owned());
         Ok(())
     }
 
@@ -493,6 +514,26 @@ struct Seen {
     sizes: HashMap<String, usize>,
 }
 
+/// Raise the entry of `rel`, and of each file in it when it's an archive,
+/// to at least the mod's own `table` gives it. A new file is sized from
+/// one like it, which falls short when the game's cost grows faster than
+/// its bytes: a new animation came up hundreds of KB short and crashed
+/// the game loading it.
+fn floor(builder: &mut ModBuilder, table: &Restbl, rel: &str, contents: &[u8]) -> Result<()> {
+    let inner: Vec<String> = match contents.starts_with(b"SARC") {
+        true => (Sarc::new(contents)?.files())
+            .filter_map(|f| Some(f.name?.to_owned()))
+            .collect(),
+        false => vec![],
+    };
+    for path in std::iter::once(rel.to_owned()).chain(inner) {
+        if let Some(size) = table.get(&path).filter(|_| builder.has_entry(&path)) {
+            builder.raise(&path, size)?;
+        }
+    }
+    Ok(())
+}
+
 /// A file the game ships beside `rel`, like it ([`pick`]), and its size,
 /// which a new file's entry is sized from (its size table entry's overhead
 /// carries over). Looked up in the whole game.
@@ -590,6 +631,42 @@ mod tests {
             model.ends_with(".bfres.zs") && !model.contains("Fake"),
             "{model}"
         );
+    }
+
+    /// A mod that ships its own size table keeps at least its entries,
+    /// and one smaller than ours never shrinks it.
+    #[test]
+    fn a_mods_own_size_table_floors_its_files() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-overlay-floor");
+        _ = std::fs::remove_dir_all(&root);
+        let big = "Model/Fake_Big.Skeleton.bfres.zs";
+        let small = "Model/Fake_Small.Skeleton.bfres.zs";
+        let (like_rel, _) = like(&romfs, big, &mut Seen::default()).unwrap();
+        let skeleton = crate::game::read_any(&romfs, &like_rel).unwrap();
+        let table_rel = romfs.restbl_rel().unwrap();
+        let mut table = Restbl::parse(&romfs.read(&table_rel).unwrap()).unwrap();
+        table.add(big, 50_000_000).unwrap();
+        table.add(small, 1).unwrap();
+        let dir = root.join("fake-mod");
+        let put = |rel: &str, contents: &[u8]| {
+            let at = dir.join(rel);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, romfs.dicts().compress(rel, contents).unwrap()).unwrap();
+        };
+        put(big, &skeleton);
+        put(small, &skeleton);
+        put(&table_rel, &table.to_binary());
+        let out = root.join("mod");
+        let mut builder = ModBuilder::new(&romfs, &out).unwrap();
+        write(&romfs, &mut builder, &[dir]).unwrap();
+        builder.finish().unwrap();
+        let written = crate::game::read_built(&romfs, &out, &table_rel);
+        let written = Restbl::parse(&written).unwrap();
+        assert_eq!(written.get(big), Some(50_000_000));
+        assert!(written.get(small).unwrap() > 1);
     }
 
     /// The seed changed one line, the overlay that one and another: the
