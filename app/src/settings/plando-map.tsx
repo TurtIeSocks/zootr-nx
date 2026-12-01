@@ -1,3 +1,4 @@
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   commands,
@@ -21,10 +22,12 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { WORLD } from "@/map/levels";
 import { MapCard, type MapCardProps } from "@/map/map-card";
 import { MapView } from "@/map/map-view";
 import { useCard } from "@/map/use-card";
+import { ItemDrawer } from "@/settings/plando-drawer";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { init, useMap } from "@/stores/map";
@@ -38,7 +41,8 @@ interface PlandoMapProps {
 }
 
 /** The draft on the map: every check it can pin where it stands, a pinned
- * one drawn as its item. A click opens a check's card to pin or clear it. */
+ * one drawn as its item. A click opens a check's card to pin or clear it,
+ * or with an item picked in the drawer beside it, pins that item. */
 export function PlandoMap({ plando, options }: PlandoMapProps) {
   const [loaded] = useMap.usePath("loaded");
   const [state] = useMap.usePath("state");
@@ -101,30 +105,73 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   const checkOf = (hash: string | null) =>
     options.checks.find((c) => c.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
+  const store = useSaveConfig();
+  const [drawer, setDrawer] = useState(true);
+  const [stamp, setStamp] = useState<string | null>(null);
+  useEffect(() => {
+    if (!stamp) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setStamp(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [stamp]);
+  // Holding an item, a click pins it there, or frees a check that has it
+  // already. A check the settings don't deal still opens its card.
+  const pick = (r: Row) => {
+    const check = checkOf(r.spot.hash);
+    if (!stamp || !check || check.needs) return setPicked(r.spot.hash);
+    const hash = check.hash;
+    void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
+  };
+  const showDrawer = (open: boolean) => {
+    setDrawer(open);
+    if (!open) setStamp(null);
+  };
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex min-h-7 items-center gap-2">
+        <p className="flex-1 text-ink-muted text-xs">
+          {off > 0 &&
+            `${count(off, "check")} aren't on the map. Pin them from the table`}
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-pressed={drawer}
+          onClick={() => showDrawer(!drawer)}
+        >
+          {drawer ? (
+            <PanelRightClose className="size-4" />
+          ) : (
+            <PanelRightOpen className="size-4" />
+          )}
+          Items
+        </Button>
+      </div>
       <div
         ref={box}
-        className="flex h-[70vh] min-h-96 overflow-hidden rounded-lg border border-line"
+        className={cn(
+          "flex h-[70vh] min-h-96 overflow-hidden rounded-lg border border-line",
+          stamp && "[&_svg]:cursor-copy",
+        )}
       >
-        <MapView
-          state={state}
-          rows={rows}
-          all={rows}
-          doors={[]}
-          level={level}
-          onLevel={setLevel}
-          picked={picked}
-          onPick={(r) => setPicked(r.spot.hash)}
-          onHover={hover}
-          art
-        />
+        <div className="flex min-w-0 flex-1">
+          <MapView
+            state={state}
+            rows={rows}
+            all={rows}
+            doors={[]}
+            level={level}
+            onLevel={setLevel}
+            picked={picked}
+            onPick={pick}
+            onHover={hover}
+            art
+          />
+        </div>
+        {drawer && (
+          <ItemDrawer items={options.items} stamp={stamp} onStamp={setStamp} />
+        )}
       </div>
-      {off > 0 && (
-        <p className="text-ink-muted text-xs">
-          {count(off, "check")} aren't on the map. Pin them from the table
-        </p>
-      )}
       <PlandoCard
         check={checkOf(card.picked.hash)}
         anchor={card.picked.anchor}

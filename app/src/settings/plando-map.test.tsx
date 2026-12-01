@@ -135,3 +135,41 @@ test("a check the settings don't deal offers its setting", async () => {
   );
   await waitFor(() => expect(saved()?.settings["npc-gifts"]).toBe(true));
 });
+
+const drawer = () => screen.getByRole("complementary", { name: "Items" });
+
+test("an item picked in the drawer pins every check clicked", async () => {
+  await open();
+  fireEvent.click(within(drawer()).getByRole("button", { name: "Bombs" }));
+  expect(
+    within(drawer()).getByText("Bombs", { selector: "span" }),
+  ).toBeTruthy();
+  fireEvent.click(pinOf("Far"));
+  await waitFor(() =>
+    expect(saved()?.place).toEqual({ 1: "Item_A", 2: "Item_B" }),
+  );
+  expect(screen.queryByRole("dialog", { name: "Plando check" })).toBeNull();
+});
+
+test("the drawer's item frees a check that holds it, and Escape puts it down", async () => {
+  await open();
+  fireEvent.click(within(drawer()).getByRole("button", { name: "Hookshot" }));
+  fireEvent.click(pinOf("Near"));
+  await waitFor(() => expect(saved()?.place).toEqual({}));
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.click(pinOf("Far"));
+  expect(
+    await screen.findByRole("dialog", { name: "Plando check" }),
+  ).toBeTruthy();
+});
+
+test("the drawer's search narrows the items", async () => {
+  await open();
+  fireEvent.change(within(drawer()).getByLabelText("Search items"), {
+    target: { value: "hook" },
+  });
+  expect(
+    within(drawer()).getByRole("button", { name: "Hookshot" }),
+  ).toBeTruthy();
+  expect(within(drawer()).queryByRole("button", { name: "Bombs" })).toBeNull();
+});
