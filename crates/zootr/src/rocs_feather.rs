@@ -3,7 +3,7 @@
 //! feather item, so it's the Stone of Agony's pack and rows under its own
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, redraw, top_level};
 
 use crate::copies::{self, copied};
@@ -81,10 +81,14 @@ pub fn copied_from(hash: u32) -> Option<u32> {
     gamedata::is_get_copied_from(hash, NAME, LIKE.get())
 }
 
-/// Its rows: the Stone of Agony's, under its own name.
+/// Its rows: the Stone of Agony's, under its own name. The pouch row drops
+/// the Stone's deal, which had the Equipment page show the feather's cell
+/// only while Link held the Stone.
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
+    let plain = tables.plain_deal(&[NAME.to_owned()])?;
+    ensure!(plain == 1, "{plain} feather pouch rows");
     tables.show(NAME, LIKE, &model_name())
 }
 
@@ -125,6 +129,21 @@ pub fn text() -> CopyLine {
 mod tests {
     use super::*;
     use crate::copies::MADE;
+
+    /// The Stone's deal on the feather's pouch row made the Equipment page
+    /// show the feather's cell only while Link held the Stone.
+    #[test]
+    fn the_feather_s_pouch_row_keeps_no_deal_of_the_stone_s() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut tables = Tables::load(&romfs).unwrap();
+        rows(&mut tables).unwrap();
+        let row = crate::standins::row(&tables.pouch, NAME).unwrap();
+        let deal = row.get(crate::known::field::POUCH_SPECIAL_DEAL.get());
+        let deal = deal.unwrap().as_string().unwrap();
+        assert_eq!(deal, crate::standins::PLAIN_DEAL);
+    }
 
     #[test]
     fn the_extracted_files_are_the_look() {
