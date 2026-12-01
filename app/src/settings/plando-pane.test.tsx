@@ -231,9 +231,9 @@ test("a check the settings leave out says which setting deals it", async () => {
 test("the switch shows the pins on the map, and keeps the choice", async () => {
   show(full({}));
   await waitFor(() => expect(plandoOptions).toHaveBeenCalled());
-  fireEvent.click(screen.getByRole("button", { name: "Map" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Map" }));
   await waitFor(() => expect(screen.queryByLabelText("Check")).toBeNull());
   expect(useUi.getState().plando.view).toBe("map");
-  fireEvent.click(screen.getByRole("button", { name: "Table" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /^Table/ }));
   expect(await screen.findByLabelText("Check")).toBeTruthy();
 });

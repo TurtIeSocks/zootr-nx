@@ -1,8 +1,9 @@
-import { Loader2, X } from "lucide-react";
+import { Loader2, Map as MapIcon, Table2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands, type PlandoCheck, type PlandoOptions } from "@/bindings";
-import { Card, CardNote } from "@/components/card";
+import { CardHeader, CardNote } from "@/components/card";
 import { DataTable } from "@/components/data-table";
+import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
 import { RequestError } from "@/components/request-error";
@@ -10,7 +11,6 @@ import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
 import { call, message } from "@/lib/api";
 import { count } from "@/lib/format";
 import {
@@ -29,7 +29,7 @@ import { useSaveConfig } from "@/settings/use-save-config";
 import { useSettingLabel } from "@/settings/use-setting-label";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig, useDevTools } from "@/stores/config";
-import { type PlandoView, useUi } from "@/stores/ui";
+import { useUi } from "@/stores/ui";
 
 /** The plando draft the next seed gets, and the saved plandos to load into
  * it or keep it as. */
@@ -92,39 +92,47 @@ function useOptions(plando: Plando) {
   return { options, error, loading };
 }
 
-/** How the draft shows its pins. */
-const VIEWS = [
-  { id: "table", label: "Table" },
-  { id: "map", label: "Map" },
-] as const satisfies { id: PlandoView; label: string }[];
-
 /** The draft: its pins as a table with a row to pin an item, or on the
- * map, and the deal's error over either. */
+ * map, in folders, and the deal's error over both. */
 function Draft() {
   const pins = usePins();
   const { options, error, loading } = useOptions(pins);
   const [view, setView] = useUi.usePath("plando.view");
+  const n = Object.keys(pins).length;
   return (
     <>
-      <Segmented
-        aria-label="Show pins as"
-        options={VIEWS}
+      <DumpError error={error ?? options?.error ?? undefined} />
+      <FolderTabs
+        label="Show pins as"
         value={view}
         onValueChange={setView}
+        tabs={[
+          {
+            id: "table",
+            label: "Table",
+            icon: Table2,
+            meta: n > 0 && <FolderCount n={n} />,
+            panel: (
+              <>
+                <div className="p-4">
+                  <AddRow options={options} loading={loading} />
+                </div>
+                <Placements plando={pins} options={options} />
+              </>
+            ),
+          },
+          {
+            id: "map",
+            label: "Map",
+            icon: MapIcon,
+            panel: (
+              <div className="p-4">
+                <PlandoMap plando={pins} options={options} />
+              </div>
+            ),
+          },
+        ]}
       />
-      <DumpError error={error ?? options?.error ?? undefined} />
-      {view === "map" ? (
-        <PlandoMap plando={pins} options={options} />
-      ) : (
-        <>
-          <Card>
-            <div className="p-4">
-              <AddRow options={options} loading={loading} />
-            </div>
-          </Card>
-          <Placements plando={pins} options={options} />
-        </>
-      )}
     </>
   );
 }
@@ -233,7 +241,8 @@ function Placements({ plando, options }: PlacementsProps) {
     .sort((a, b) => sortKey(a.check).localeCompare(sortKey(b.check)));
 
   return (
-    <Card title="Pinned" meta={count(rows.length, "check")}>
+    <section className="border-line border-t">
+      <CardHeader title="Pinned" meta={count(rows.length, "check")} />
       {rows.length === 0 ? (
         <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
       ) : (
@@ -287,6 +296,6 @@ function Placements({ plando, options }: PlacementsProps) {
           })}
         </DataTable>
       )}
-    </Card>
+    </section>
   );
 }
