@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, par_join};
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
@@ -499,7 +499,9 @@ pub fn generate(
             .progress
             .extend(steps::parse_all(&gd, &extras.progress)?);
     }
-    let report = shuffle(romfs, mod_dir, seed, place, &new_game, run)?;
+    let shuffle = || shuffle(romfs, mod_dir, seed, place, &new_game, run);
+    let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
+    let report = report?;
     run.step(Step::Spoiler)?;
     let icons = icons::icons(seed, settings, extras);
     let spoiler = format!(
