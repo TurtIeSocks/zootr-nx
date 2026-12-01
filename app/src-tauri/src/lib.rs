@@ -688,6 +688,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items_icons,
             items_pop_out,
             map::map_state,
+            map::plando_pins,
             map::map_here,
             map::map_unseen,
             map::map_pop_out,

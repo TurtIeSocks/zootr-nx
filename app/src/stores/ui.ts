@@ -119,6 +119,8 @@ export interface Ui {
   ap: { rooms: Record<number, { server: string; password: string }> };
   /** The Timeline lists the areas Link loaded between its checks. */
   timeline: { areas: boolean };
+  /** The Plando page shows its pins as a table or on the map. */
+  plando: { view: PlandoView };
   /** The Items tab's banner about zootr-nx's own icons was dismissed. */
   items: { bannerDismissed: boolean };
   /** The first-launch welcome screen was finished or skipped. */
@@ -217,6 +219,7 @@ const INITIAL: Ui = {
   play: { tab: null, history: "all" },
   ap: { rooms: {} },
   timeline: { areas: true },
+  plando: { view: "table" },
   items: { bannerDismissed: false },
   welcome: { done: false },
   getStarted: { dismissed: false },
@@ -247,6 +250,9 @@ const INITIAL: Ui = {
     recent: { places: [], gives: [], values: [] },
   },
 };
+
+/** How the Plando page shows its pins. */
+export type PlandoView = "table" | "map";
 
 /** Keys the main window sets for every window. */
 const SHARED = [

@@ -7,11 +7,22 @@ import { useChecks } from "@/stores/checks";
 const SHOW = 100;
 const HIDE = 200;
 
+/** The picked mark, and a way to pick another or none. */
+export type Pick = readonly [string | null, (hash: string | null) => void];
+
+/** The Checks tab's pick, which the Map tab and its list share. */
+const useChecksPick = (): Pick => [
+  useChecks.usePath("picked")[0],
+  (hash) => useChecks.setPath("picked", hash),
+];
+
 /** The cards to show: the picked (clicked) check's, which stays, and the
  * hovered one's beside it while the pointer's there. Each sits beside its
- * mark, found by its `data-pin` within `box`. */
-export function useCard(box: React.RefObject<HTMLElement | null>) {
-  const [picked] = useChecks.usePath("picked");
+ * mark, found by its `data-pin` within `box`. `own` keeps the pick apart
+ * from the Checks tab's. */
+export function useCard(box: React.RefObject<HTMLElement | null>, own?: Pick) {
+  const shared = useChecksPick();
+  const [picked, setPicked] = own ?? shared;
   const [hover, setHover] = useState<string | null>(null);
   const timer = useRef<number>(undefined);
   const later = (ms: number, then: () => void) => {
@@ -52,6 +63,6 @@ export function useCard(box: React.RefObject<HTMLElement | null>) {
       setHover(null);
     },
     /** The picked card closes. */
-    unpick: () => useChecks.setPath("picked", null),
+    unpick: () => setPicked(null),
   };
 }

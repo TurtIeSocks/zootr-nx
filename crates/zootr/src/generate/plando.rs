@@ -1,6 +1,7 @@
 //! What a plando can pin, for the app's Plando page.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -8,10 +9,12 @@ use serde::Serialize;
 
 use super::Spot;
 use crate::checks::ItemCheck;
+use crate::map::pins::{self, LEFT_OUT, Pin};
 use crate::names::Names;
 use crate::progressive::Lines;
 use crate::settings::{self, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
+use crate::tracker::Got;
 use crate::{checks, keys, places};
 
 /// A check a plando can pin an item to, named as a seed's report names it.
@@ -36,6 +39,8 @@ pub struct PlandoCheck {
 pub struct PlandoItem {
     pub actor: String,
     pub name: String,
+    /// The Items grid's art for it, as found pins draw it.
+    pub got: Option<Got>,
 }
 
 /// What a plando can pick from with these settings, and why the deal
@@ -97,6 +102,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .map(|actor| PlandoItem {
             actor: actor.to_owned(),
             name: pool_name(&names, lines, actor),
+            got: Got::of(actor),
         })
         .collect();
     items.sort_by(|a, b| (&a.name, &a.actor).cmp(&(&b.name, &b.actor)));
@@ -106,6 +112,43 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         items,
         error: error.map(|e| format!("{e:#}")),
     })
+}
+
+/// Every check any settings deal, as a report's spots, and where each
+/// stands on the map: the Plando page's map, built once from the dump.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct PlandoPins {
+    pub spots: Vec<Spot>,
+    /// One a map placing it, none in a map with no drawing.
+    pub pins: Vec<Pin>,
+}
+
+/// [`PlandoPins`] from the dump: every check [`options`] picks from, for
+/// any settings.
+pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
+    // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
+    // and the vanilla set keeps checks a mode replaces (the fortress keys).
+    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let every = (checks::dealt(romfs, &new_game)?)
+        .into_iter()
+        .chain(checks::all(romfs)?);
+    let mut seen = BTreeSet::new();
+    let unique: Vec<_> = every.filter(|c| seen.insert(c.hash)).collect();
+    let names = Names::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
+    let mut spots: Vec<Spot> = (unique.iter())
+        .map(|c| {
+            let at = Placement {
+                check: c,
+                item: keys::pooled(c),
+            };
+            Spot::new(&at, &names)
+        })
+        .collect();
+    places::fill(romfs, &mut spots)?;
+    let mut pins = pins::pins(romfs, game, &spots)?;
+    pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
+    Ok(PlandoPins { spots, pins })
 }
 
 /// `actor`'s name in the picker. A line progressive items climb says so
@@ -181,6 +224,12 @@ mod tests {
                 .all(|c| !c.area.is_empty() && !c.place.is_empty())
         );
         assert!(got.items.iter().any(|i| i.actor == item::SWORD_KOKIRI));
+        let hookshot = got.items.iter().find(|i| i.actor == item::HOOKSHOT);
+        assert!(
+            matches!(hookshot.unwrap().got, Some(Got::Item { .. })),
+            "a grid item carries its art"
+        );
+        assert!(got.items.iter().any(|i| i.got.is_none()), "junk has no art");
         let strength = got.items.iter().find(|i| i.actor == item::GAUNTLET_GORON);
         assert_eq!(
             strength.unwrap().name,
@@ -202,5 +251,41 @@ mod tests {
         let gone = Fixed::from([(1, item::SWORD_KOKIRI.to_string())]);
         let error = options(&romfs, &settings, &gone).unwrap().error.unwrap();
         assert!(error.contains("no check with hash 1"), "{error}");
+    }
+
+    #[test]
+    fn pins_place_every_check_a_plando_can_name() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let got = pins(&romfs, game).unwrap();
+        let settings = crate::settings::favorites::randomizer();
+        let listed = options(&romfs, &settings, &Fixed::new()).unwrap().checks;
+        let spots: BTreeSet<u64> = got.spots.iter().map(|s| s.hash).collect();
+        let missing: Vec<_> = (listed.iter())
+            .filter(|c| !spots.contains(&c.hash))
+            .map(|c| format!("{} {}", c.area, c.place))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "options lists checks pins lack: {missing:?}"
+        );
+        assert!(
+            got.spots.iter().all(|s| s.kind.is_some()),
+            "each spot has its kind"
+        );
+        let pinned: BTreeSet<u64> = got.pins.iter().map(|p| p.hash).collect();
+        let on_map = listed.iter().filter(|c| pinned.contains(&c.hash)).count();
+        assert!(
+            on_map * 10 >= listed.len() * 9,
+            "{on_map} of {} on the map",
+            listed.len()
+        );
+        assert!(
+            got.pins.iter().any(|p| p.floor.is_some()),
+            "dungeon pins keep floors"
+        );
+        assert!(got.pins.iter().all(|p| !LEFT_OUT.contains(&p.map.as_str())));
     }
 }

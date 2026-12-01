@@ -1,4 +1,11 @@
-import type { PlandoCheck, PlandoItem } from "@/bindings";
+import type {
+  CheckStatus,
+  PlandoCheck,
+  PlandoItem,
+  PlandoOptions,
+  Row,
+  Spot,
+} from "@/bindings";
 import { sameEntries } from "@/lib/api";
 import { type Change, savedSets, without } from "@/lib/saved-sets";
 
@@ -43,3 +50,45 @@ export const place =
 export const unplace =
   (hash: string): Change =>
   (c) => ({ place: without(c.place, hash) });
+
+/** The map's rows for the draft `plando`, one per check `options` lists
+ * that has a spot: a pinned check done, with its item's art, a free one in
+ * logic, and one the settings don't deal never. Each takes its picker's
+ * place name. */
+export function plandoRows(
+  spots: Spot[],
+  options: PlandoOptions,
+  plando: Plando,
+): Row[] {
+  const spotOf = new Map(spots.map((s) => [s.hash, s]));
+  const items = new Map(options.items.map((i) => [i.actor, i]));
+  return options.checks.flatMap((check) => {
+    const spot = spotOf.get(check.hash);
+    if (!spot) return [];
+    const actor = plando[check.hash];
+    const item = actor === undefined ? undefined : items.get(actor);
+    const status: CheckStatus =
+      actor !== undefined ? "done" : check.needs ? "never" : "in_logic";
+    const pinned =
+      actor === undefined
+        ? {}
+        : { item: actor, item_name: item?.name ?? actor };
+    return [
+      {
+        spot: { ...spot, ...pinned },
+        checked: actor !== undefined,
+        tracked: false,
+        flag: null,
+        label: check.place,
+        mark: null,
+        status,
+        age: null,
+        first: null,
+        by: null,
+        ticked: null,
+        hint: null,
+        got: item?.got ?? null,
+      },
+    ];
+  });
+}

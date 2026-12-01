@@ -1,0 +1,137 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { PlandoOptions } from "@/bindings";
+import { row } from "@/checks/fixture";
+import { type FullConfig, full } from "@/lib/config";
+import { RequestProvider } from "@/lib/request-provider";
+import { pin, state } from "@/map/fixture";
+import { PlandoMap } from "@/settings/plando-map";
+import { useConfig } from "@/stores/config";
+import { toggleDef } from "@/test/fixtures";
+
+const setConfig = vi.fn((_c: FullConfig) =>
+  Promise.resolve({ status: "ok", data: [] }),
+);
+
+vi.mock("@/bindings", () => ({
+  commands: {
+    mapState: () =>
+      Promise.resolve({ status: "ok", data: state({ id: null, pins: [] }) }),
+    plandoPins: () =>
+      Promise.resolve({
+        status: "ok",
+        data: {
+          spots: ["1", "2", "3"].map((h) => row(h, "Fake Field", "Chest").spot),
+          pins: [
+            pin("1", "FakeField_Child", 10, 10),
+            pin("2", "FakeField_Child", 50, 50),
+            pin("3", "FakeField_Child", 30, 30),
+          ],
+        },
+      }),
+    setConfig: (c: FullConfig) => setConfig(c),
+  },
+  events: {},
+}));
+
+const check = (hash: string, place: string, needs: string | null = null) => ({
+  hash,
+  area: "Fake Field",
+  place,
+  vanilla: "Green Rupee",
+  needs,
+});
+
+const OPTIONS: PlandoOptions = {
+  checks: [
+    check("1", "Near"),
+    check("2", "Far"),
+    check("3", "Gift", "npc-gifts"),
+    check("4", "Hidden"),
+  ],
+  items: [
+    {
+      actor: "Item_A",
+      name: "Hookshot",
+      got: { kind: "item", icon: "Hookshot", glyph: "hookshot" },
+    },
+    { actor: "Item_B", name: "Bombs", got: null },
+  ],
+  error: null,
+};
+
+afterEach(() => {
+  cleanup();
+  setConfig.mockClear();
+});
+
+/** The map on Fake Field, with check 1 pinned to the Hookshot. */
+async function open() {
+  useConfig.setPath("schema", [
+    toggleDef("npc-gifts", { group: "Shuffles", label: "NPC gifts" }),
+  ]);
+  const config = full({ place: { 1: "Item_A" } });
+  useConfig.setPath("config", config);
+  render(
+    <RequestProvider>
+      <PlandoMap plando={config.place} options={OPTIONS} />
+    </RequestProvider>,
+  );
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+}
+
+const pinOf = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`^${name},`) });
+const saved = () => setConfig.mock.lastCall?.[0];
+
+test("pins draw the draft, and a check off the map is counted", async () => {
+  await open();
+  expect(pinOf("Near").getAttribute("aria-label")).toContain("Hookshot");
+  expect(pinOf("Far")).toBeTruthy();
+  expect(pinOf("Gift")).toBeTruthy();
+  expect(screen.getByText(/1 check aren't on the map/)).toBeTruthy();
+});
+
+test("a free check's card pins the item picked", async () => {
+  await open();
+  fireEvent.click(pinOf("Far"));
+  const card = await screen.findByRole("dialog", { name: "Plando check" });
+  expect(within(card).getByText("Far")).toBeTruthy();
+  fireEvent.change(within(card).getByLabelText("Item"), {
+    target: { value: "Bombs" },
+  });
+  fireEvent.click(within(card).getByRole("button", { name: "Pin" }));
+  await waitFor(() =>
+    expect(saved()?.place).toEqual({ 1: "Item_A", 2: "Item_B" }),
+  );
+});
+
+test("a pinned check's card shows its item and unpins it", async () => {
+  await open();
+  fireEvent.click(pinOf("Near"));
+  const card = await screen.findByRole("dialog", { name: "Plando check" });
+  expect((within(card).getByLabelText("Item") as HTMLInputElement).value).toBe(
+    "Hookshot",
+  );
+  fireEvent.click(within(card).getByRole("button", { name: "Unpin" }));
+  await waitFor(() => expect(saved()?.place).toEqual({}));
+});
+
+test("a check the settings don't deal offers its setting", async () => {
+  await open();
+  fireEvent.click(pinOf("Gift"));
+  const card = await screen.findByRole("dialog", { name: "Plando check" });
+  fireEvent.click(
+    within(card).getByRole("button", { name: "Turn on NPC gifts" }),
+  );
+  await waitFor(() => expect(saved()?.settings["npc-gifts"]).toBe(true));
+});

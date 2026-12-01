@@ -10,6 +10,7 @@ import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { call, message } from "@/lib/api";
 import { count } from "@/lib/format";
 import {
@@ -21,10 +22,14 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { PlandoMap } from "@/settings/plando-map";
+import { NeedsSetting } from "@/settings/plando-parts";
 import { PaneResetButton } from "@/settings/reset-button";
 import { useSaveConfig } from "@/settings/use-save-config";
+import { useSettingLabel } from "@/settings/use-setting-label";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig, useDevTools } from "@/stores/config";
+import { type PlandoView, useUi } from "@/stores/ui";
 
 /** The plando draft the next seed gets, and the saved plandos to load into
  * it or keep it as. */
@@ -52,37 +57,6 @@ export function PlandoPane() {
       <Draft />
       <RequestError />
     </RequestProvider>
-  );
-}
-
-/** The label of the setting `id`, from the schema. */
-const useSettingLabel = () => {
-  const schema = useConfig((s) => s.schema);
-  return (id: string) => schema.find((d) => d.id === id)?.label ?? id;
-};
-
-/** Props for {@link TurnOn}. */
-interface TurnOnProps {
-  /** The toggle's id. */
-  setting: string;
-}
-
-/** Turns a setting on, so the checks it deals can be pinned. */
-function TurnOn({ setting }: TurnOnProps) {
-  const label = useSettingLabel();
-  const store = useSaveConfig();
-  const { busy } = useRequest();
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      disabled={busy}
-      onClick={() =>
-        store((c) => ({ settings: { ...c.settings, [setting]: true } }))
-      }
-    >
-      Turn on {label(setting)}
-    </Button>
   );
 }
 
@@ -118,19 +92,39 @@ function useOptions(plando: Plando) {
   return { options, error, loading };
 }
 
-/** The draft: a row to pin an item, the deal's error, and what it pins. */
+/** How the draft shows its pins. */
+const VIEWS = [
+  { id: "table", label: "Table" },
+  { id: "map", label: "Map" },
+] as const satisfies { id: PlandoView; label: string }[];
+
+/** The draft: its pins as a table with a row to pin an item, or on the
+ * map, and the deal's error over either. */
 function Draft() {
   const pins = usePins();
   const { options, error, loading } = useOptions(pins);
+  const [view, setView] = useUi.usePath("plando.view");
   return (
     <>
-      <Card>
-        <div className="p-4">
-          <AddRow options={options} loading={loading} />
-        </div>
-      </Card>
+      <Segmented
+        aria-label="Show pins as"
+        options={VIEWS}
+        value={view}
+        onValueChange={setView}
+      />
       <DumpError error={error ?? options?.error ?? undefined} />
-      <Placements plando={pins} options={options} />
+      {view === "map" ? (
+        <PlandoMap plando={pins} options={options} />
+      ) : (
+        <>
+          <Card>
+            <div className="p-4">
+              <AddRow options={options} loading={loading} />
+            </div>
+          </Card>
+          <Placements plando={pins} options={options} />
+        </>
+      )}
     </>
   );
 }
@@ -197,10 +191,7 @@ function AddRow({ options, loading }: AddRowProps) {
         </Button>
       </div>
       {needs ? (
-        <div className="flex items-center gap-2 text-ink-muted text-xs">
-          Your settings don't deal this check. {label(needs)} does
-          <TurnOn setting={needs} />
-        </div>
+        <NeedsSetting setting={needs} />
       ) : (
         <p className="text-ink-muted text-xs">
           {check.trim() && !hash

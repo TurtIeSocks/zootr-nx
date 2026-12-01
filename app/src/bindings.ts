@@ -175,6 +175,8 @@ export const commands = {
 	itemsPopOut: () => typedError<null, string>(__TAURI_INVOKE("items_pop_out")),
 	/**  The map's pictures, pins and doors for the installed seed. */
 	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
+	/**  Every check a plando can pin, and where each stands on the map. */
+	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1157,6 +1159,8 @@ export type PlandoCheck = {
 export type PlandoItem = {
 	actor: string,
 	name: string,
+	/**  The Items grid's art for it, as found pins draw it. */
+	got: Got | null,
 };
 
 /**
@@ -1176,6 +1180,16 @@ export type PlandoOptions = {
 	items: PlandoItem[],
 	/**  Why the deal refuses `fixed`, if it does. */
 	error: string | null,
+};
+
+/**
+ *  Every check any settings deal, as a report's spots, and where each
+ *  stands on the map: the Plando page's map, built once from the dump.
+ */
+export type PlandoPins = {
+	spots: Spot[],
+	/**  One a map placing it, none in a map with no drawing. */
+	pins: Pin[],
 };
 
 /**  A track's kind. Tracks shuffle only within their pool. */

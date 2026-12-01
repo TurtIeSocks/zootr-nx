@@ -10,6 +10,7 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
+use zootr::generate::plando::{self, PlandoPins};
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
@@ -71,6 +72,8 @@ struct Dump {
 pub(crate) struct Maps {
     dump: Mutex<Option<(PathBuf, Arc<Dump>)>>,
     pins: Mutex<Option<(u32, Arc<Pins>)>>,
+    /// Every check a plando can pin, by the dump it came from.
+    plando: Mutex<Option<(PathBuf, Arc<PlandoPins>)>>,
 }
 
 impl Maps {
@@ -133,6 +136,20 @@ impl Maps {
         })
     }
 
+    fn plando(&self) -> anyhow::Result<Arc<PlandoPins>> {
+        let config = Config::load()?;
+        let game = icon_dump(&config)?;
+        let mut kept = self.plando.lock().unwrap();
+        if let Some((had, pins)) = kept.as_ref()
+            && *had == game
+        {
+            return Ok(pins.clone());
+        }
+        let pins = Arc::new(plando::pins(&romfs(&config)?, &game)?);
+        *kept = Some((game, pins.clone()));
+        Ok(pins)
+    }
+
     fn pins(
         &self,
         id: u32,
@@ -164,6 +181,13 @@ impl Maps {
 #[specta::specta]
 pub(crate) async fn map_state(app: AppHandle) -> Res<MapState> {
     blocking(move || app.state::<Maps>().state(&app)).await
+}
+
+/// Every check a plando can pin, and where each stands on the map.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
+    blocking(move || Ok(app.state::<Maps>().plando()?.as_ref().clone())).await
 }
 
 /// Where Link is, as the map shows it.

@@ -1,10 +1,13 @@
 import { expect, test } from "vitest";
+import type { PlandoOptions } from "@/bindings";
+import { row } from "@/checks/fixture";
 import { type FullConfig, full } from "@/lib/config";
 import {
   checkLabels,
   itemLabels,
   load,
   place,
+  plandoRows,
   remove,
   saveAs,
   savedAs,
@@ -32,7 +35,7 @@ test("labels repeat with a number so each picks one row", () => {
     "Lost Woods: Target",
   ]);
   expect(checks.get("Kokiri Forest: Mido's House (2)")?.hash).toBe("2");
-  const items = itemLabels([{ actor: "Item_A", name: "Hookshot" }]);
+  const items = itemLabels([{ actor: "Item_A", name: "Hookshot", got: null }]);
   expect(items.get("Hookshot")?.actor).toBe("Item_A");
 });
 
@@ -69,4 +72,41 @@ test("pins land in the draft, then save, load and drop", () => {
   apply(remove("A"));
   expect(c.plandos).toEqual({});
   expect(c.place).toEqual({ 7: "Item_A" });
+});
+
+test("the map's rows draw the draft: pinned with its art, free, or needing a setting", () => {
+  const spot = (hash: string) => row(hash, "Fake Field", "Chest").spot;
+  const options: PlandoOptions = {
+    checks: [
+      { ...check("1", "Fake Field", "Pinned"), needs: null },
+      { ...check("2", "Fake Field", "Junk"), needs: null },
+      { ...check("3", "Fake Field", "Free"), needs: null },
+      { ...check("4", "Fake Field", "Gift"), needs: "npc-gifts" },
+      { ...check("5", "Fake Field", "Nowhere"), needs: null },
+    ],
+    items: [
+      {
+        actor: "Item_A",
+        name: "Hookshot",
+        got: { kind: "item", icon: "Hookshot", glyph: "hookshot" },
+      },
+      { actor: "Item_B", name: "Red Rupee", got: null },
+    ],
+    error: null,
+  };
+  const rows = plandoRows(["1", "2", "3", "4"].map(spot), options, {
+    1: "Item_A",
+    2: "Item_B",
+  });
+  const by = (hash: string) => rows.find((r) => r.spot.hash === hash);
+  expect(rows.map((r) => r.spot.hash)).toEqual(["1", "2", "3", "4"]);
+  expect(by("1")).toMatchObject({
+    status: "done",
+    label: "Pinned",
+    got: { kind: "item", icon: "Hookshot" },
+    spot: { item: "Item_A", item_name: "Hookshot" },
+  });
+  expect(by("2")).toMatchObject({ status: "done", got: null });
+  expect(by("3")).toMatchObject({ status: "in_logic", got: null });
+  expect(by("4")).toMatchObject({ status: "never" });
 });
