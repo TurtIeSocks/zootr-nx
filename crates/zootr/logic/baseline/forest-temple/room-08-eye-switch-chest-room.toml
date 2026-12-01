@@ -8,22 +8,22 @@ at = "-52.6,115,2.7"
 why = "confirmed: the eye switch chest's pad, cut off from the main floor by a hole in the navmesh"
 
 [[link]]
-to = 7
+to = 9
+needs = "goron-bracelet"
+via = "climb"
+why = "confirmed: push the middle block to the wall with the Goron Bracelet and climb it to the room's top"
+
+[[link]]
+to = "7b"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
-to = 7
+to = "7b"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-
-[[link]]
-to = 9
-needs = "goron-bracelet"
-via = "climb"
-why = "confirmed: push the middle block to the wall with the Goron Bracelet and climb it to the room's top"
 
 [[link]]
 to = "b"
