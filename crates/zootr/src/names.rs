@@ -9,7 +9,7 @@ use roead::sarc::Sarc;
 
 use crate::items::component;
 use crate::keys::KeyModes;
-use crate::known::field;
+use crate::known::{Name, field, item};
 use crate::settings::DungeonKeys;
 
 /// Every dungeon dealing a ring, for naming a copy before any seed's own
@@ -25,6 +25,13 @@ pub(crate) const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// Longest first: our own items (`Item_Rando_`) have no game text to name
 /// them, and the prefix says nothing to a player.
 const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
+
+/// Items whose game text names something else: Ruto's Letter goes by its
+/// bottle's name, a Gold Skulltula Token by `Token`.
+const OWN: [(&Name, &str); 2] = [
+    (item::BOTTLE_LETTER, "Ruto's Letter"),
+    (item::TOKEN_GOLD, "Gold Skulltula Token"),
+];
 
 pub struct Names {
     areas: HashMap<String, String>,
@@ -95,6 +102,9 @@ impl Names {
     }
 
     pub fn item(&self, actor: &str) -> String {
+        if let Some((_, own)) = OWN.iter().find(|(n, _)| n.get() == actor) {
+            return (*own).to_owned();
+        }
         let copy = || crate::keys::copy_name(actor, |id| self.area(id), &self.keys);
         (self.items.get(actor).cloned())
             .or_else(copy)
@@ -160,7 +170,7 @@ pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flow, item};
+    use crate::known::{actor, flow};
 
     #[test]
     fn dump_names_areas_and_items_and_tidies_unknown_ids() {
@@ -179,6 +189,8 @@ mod tests {
         assert_eq!(missing, Vec::<&str>::new());
         assert_eq!(names.area("NoPlace"), "No Place");
         assert_eq!(names.item("Fake_Thing"), "Fake Thing");
+        assert_eq!(names.item(item::BOTTLE_LETTER.get()), "Ruto's Letter");
+        assert_eq!(names.item(item::TOKEN_GOLD.get()), "Gold Skulltula Token");
     }
 
     #[test]
