@@ -101,6 +101,9 @@ pub(super) fn edges(
             let (to_node, to_start, inside, hidden) = match target {
                 Some((t, hidden)) => {
                     let t = table.exit(t);
+                    // A target landing by age boots a marker in a map with
+                    // no era, and the hook lands Link's age.
+                    let copy = if t.splits() { e.era } else { copy };
                     let Some((to, start)) = arrival(t, copy, e.era, &arrivals) else {
                         continue;
                     };
@@ -467,6 +470,63 @@ pub(super) mod tests {
             (map::HYRULE_FIELD_CHILD, Era::Child),
         );
         assert!(field.is_empty(), "the field's way moved: {field:?}");
+    }
+
+    /// The maps each edge from a place in map `from`, for `era`, lands in,
+    /// with the place's region.
+    fn lands_from(world: &World, from: &str, era: Era) -> Vec<String> {
+        (world.edges.iter())
+            .filter_map(|e| Some((&world.places[e.from?], &world.places[e.to])))
+            .filter(|(f, t)| f.0.split('#').next() == Some(from) && f.1 == era && t.1 == era)
+            .map(|(_, t)| t.0.clone())
+            .collect()
+    }
+
+    /// A door in a map with no era boots a marker for a target landing by
+    /// age, and the hook lands Link's age: adult out of the Bottom of the
+    /// Well, led to the fortress's way into the valley, lands on the
+    /// valley's fortress side, and child at the valley's field side.
+    #[test]
+    fn a_door_with_no_era_lands_each_age_at_its_own_landing() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let led = [(
+            "bottom-of-the-well>kakariko-village",
+            "gerudo-fortress>gerudo-valley",
+        )];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let well = map::BOTTOM_OF_THE_WELL.get();
+        let side = format!("{}#gerudo-valley-fortress-side", map::GERUDO_VALLEY_ADULT);
+        let adult = lands_from(&world, well, Era::Adult);
+        assert!(adult.contains(&side), "adult: {adult:?}");
+        let child = lands_from(&world, well, Era::Child);
+        let valley = map::GERUDO_VALLEY_CHILD.get();
+        assert!(
+            child.iter().any(|m| m.split('#').next() == Some(valley)),
+            "child: {child:?}"
+        );
+        assert!(
+            !child.iter().any(|m| m.contains("fortress-side")),
+            "child: {child:?}"
+        );
+    }
+
+    /// Child Link in Ganon's Castle grounds (a dungeon door into the
+    /// castle) leaves through the gate to the child Market, not the adult
+    /// one the gate's adult copy names.
+    #[test]
+    fn child_leaves_ganons_castle_grounds_for_the_child_market() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let world = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
+        let child = lands_from(&world, map::GANON_CASTLE.get(), Era::Child);
+        let market = |m: &Name| child.iter().any(|c| c.split('#').next() == Some(m.get()));
+        assert!(market(map::MARKET_CHILD), "child: {child:?}");
+        assert!(!market(map::MARKET_ADULT), "child: {child:?}");
     }
 
     /// Rolled overworld layouts build a world in every mix: a rule whose
