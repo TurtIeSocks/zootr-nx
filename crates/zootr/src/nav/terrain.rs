@@ -17,9 +17,14 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{ActorPack, Romfs};
 
+use ounce_formats::BymlDoc;
+
 use super::mesh::Wall;
 use super::shape::place;
-use crate::warp::Placement;
+use crate::checks::str_field;
+use crate::known::field;
+use crate::standins::PARENT;
+use crate::warp::{Placement, Pose};
 
 const DIR: &str = "TerrainArc/";
 /// Samples along a tile's side: 256 cells, the last sample its far edge.
@@ -53,17 +58,22 @@ impl Tile {
     }
 }
 
-/// The level and Morton index a height file's name gives, when it's one
-/// derive reads: the root (`10`) or a level of its quadtree (`0N`).
-fn tile_key(file: &str) -> Option<(u32, u32)> {
+/// The scale, level and Morton index a height file's name gives. `10` is
+/// every terrain's root; otherwise the first digit is the scale (the
+/// terrain spans its header's size times 2^scale: `0` the dungeons, `1`
+/// Kokiri Forest, `2` the valley and its neighbours, `3` Hyrule Field,
+/// measured against their navmeshes) and the second the level.
+fn tile_key(file: &str) -> Option<(u32, u32, u32)> {
     let stem = file.strip_suffix(".hght")?;
     let (head, index) = (
         stem.get(..2)?,
         u32::from_str_radix(stem.get(2..)?, 16).ok()?,
     );
     match head.as_bytes() {
-        b"10" => Some((0, index)),
-        [b'0', n @ b'1'..=b'9'] => Some((u32::from(n - b'0'), index)),
+        b"10" => Some((0, 0, index)),
+        [s @ b'0'..=b'3', n @ b'1'..=b'9'] => {
+            Some((u32::from(s - b'0'), u32::from(n - b'0'), index))
+        }
         _ => None,
     }
 }
@@ -183,20 +193,64 @@ fn triangles(tiles: &[Tile], size: f32, top: f32) -> Vec<Vec<[[f32; 3]; 3]>> {
     chunks
 }
 
-/// The terrain placed in a level, as walls, from one walk of the dump.
-pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Wall>> {
-    let names: HashSet<&str> = placed.iter().map(|p| p.name.as_str()).collect();
+/// The terrain scene `map`'s GameBancParam names, through its `$parent`s
+/// (an adult map inherits its child map's). The overworld lays its ground
+/// this way. A dungeon's floor is its placed terrain actors: the scene
+/// Dodongo's Cavern, the Fire and the Spirit Temple name lies on 4 to 17%
+/// of their navmesh corners where their placed terrain lies on 18 to 32%,
+/// so a dungeon's scene is left out.
+pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
+    if crate::entrances::DUNGEONS
+        .iter()
+        .any(|d| d.node.get() == map)
+    {
+        return Ok(None);
+    }
+    let param = field::GAME_BANC_PARAM.get();
+    let mut rel = Some(format!("Banc/{param}/{map}.game__banc__{param}.bgyml"));
+    while let Some(at) = rel {
+        if !romfs.root().join(romfs.resolve(&at).as_ref()).exists() {
+            return Ok(None);
+        }
+        let doc = BymlDoc::parse(&romfs.read(&at)?)?;
+        if let Some(scene) = str_field(&doc.root, field::TERRAIN_SCENE_NAME) {
+            return Ok(Some(scene.to_owned()));
+        }
+        rel = str_field(&doc.root, PARENT).map(|p| {
+            let p = p.strip_prefix("Work/").unwrap_or(p);
+            format!("{}.bgyml", p.strip_suffix(".gyml").unwrap_or(p))
+        });
+    }
+    Ok(None)
+}
+
+/// The terrain in `map`, as walls, from one walk of the dump: its placed
+/// terrain actors, posed by their placements, and the scene its
+/// GameBancParam names, where the scene's own coordinates are the map's.
+pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Result<Vec<Wall>> {
+    let scene = scene_of(romfs, map)?;
+    let mut names: HashSet<&str> = placed.iter().map(|p| p.name.as_str()).collect();
+    names.extend(scene.as_deref());
     fn owner<'a>(names: &HashSet<&str>, path: &'a str) -> Option<(&'a str, &'a str)> {
         let (name, file) = path.strip_prefix(DIR)?.split_once('/')?;
         (names.contains(name) && tile_key(file).is_some()).then_some((name, file))
     }
+    let bare_tscb = scene.as_ref().map(|s| format!("{DIR}{s}.tscb"));
+    let mut scene_tscb = None;
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
+    let mut scales: HashMap<String, u32> = HashMap::new();
     crate::game::each_where(
         game,
-        |p| owner(&names, p).is_some(),
+        |p| owner(&names, p).is_some() || bare_tscb.as_deref() == Some(p),
         |path, data| {
+            if bare_tscb.as_deref() == Some(path.as_str()) {
+                scene_tscb = Some(data);
+                return Ok(());
+            }
             let (name, file) = owner(&names, &path).context("a kept path has an owner")?;
-            let (level, index) = tile_key(file).context("a kept path is a tile")?;
+            let (scale, level, index) = tile_key(file).context("a kept path is a tile")?;
+            let wide = scales.entry(name.to_owned()).or_insert(scale);
+            *wide = (*wide).max(scale);
             let (x, z) = morton(index);
             let heights = heights(&data).with_context(|| path.clone())?;
             tiles.entry(name.to_owned()).or_default().push(Tile {
@@ -210,17 +264,35 @@ pub fn walls(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Wal
     )?;
     let mut shapes: HashMap<&str, Vec<Vec<[[f32; 3]; 3]>>> = HashMap::new();
     for (name, tiles) in &tiles {
-        let pack = ActorPack::load(romfs, name)?;
-        let tscb = (pack.raw(&format!("{DIR}{name}.tscb")))
-            .with_context(|| format!("{name} has heights but no .tscb"))?;
-        let (size, top) = header(tscb).with_context(|| name.clone())?;
+        let (size, top) = if scene.as_deref() == Some(name.as_str()) {
+            let tscb = scene_tscb.as_deref();
+            header(tscb.with_context(|| format!("{name} has heights but no .tscb"))?)
+        } else {
+            let pack = ActorPack::load(romfs, name)?;
+            let tscb = (pack.raw(&format!("{DIR}{name}.tscb")))
+                .with_context(|| format!("{name} has heights but no .tscb"))?;
+            header(tscb)
+        }
+        .with_context(|| name.clone())?;
+        let size = size * (1u32 << scales.get(name).copied().unwrap_or(0)) as f32;
         shapes.insert(name, triangles(tiles, size, top));
     }
+    let wall = |name: &str, chunk: &Vec<[[f32; 3]; 3]>, pose: Option<&Pose>| {
+        let posed = chunk
+            .iter()
+            .map(|t| t.map(|v| pose.map_or(v, |p| place(v, p))))
+            .collect();
+        Wall::new(&format!("{name}{SUFFIX}"), posed)
+    };
     let mut walls = Vec::new();
     for p in placed {
         for chunk in shapes.get(p.name.as_str()).into_iter().flatten() {
-            let posed = chunk.iter().map(|t| t.map(|v| place(v, &p.pose))).collect();
-            walls.push(Wall::new(&format!("{}{SUFFIX}", p.name), posed));
+            walls.push(wall(&p.name, chunk, Some(&p.pose)));
+        }
+    }
+    for scene in scene.iter() {
+        for chunk in shapes.get(scene.as_str()).into_iter().flatten() {
+            walls.push(wall(scene, chunk, None));
         }
     }
     Ok(walls)
@@ -232,9 +304,11 @@ mod tests {
 
     #[test]
     fn a_height_file_name_gives_its_level_and_place() {
-        assert_eq!(tile_key("1000000000.hght"), Some((0, 0)));
-        assert_eq!(tile_key("020000000C.hght"), Some((2, 12)));
-        assert_eq!(tile_key("2100000003.hght"), None);
+        assert_eq!(tile_key("1000000000.hght"), Some((0, 0, 0)));
+        assert_eq!(tile_key("020000000C.hght"), Some((0, 2, 12)));
+        assert_eq!(tile_key("2100000003.hght"), Some((2, 1, 3)));
+        assert_eq!(tile_key("3700003093.hght"), Some((3, 7, 0x3093)));
+        assert_eq!(tile_key("4100000003.hght"), None);
         assert_eq!(tile_key("0100000001.mate"), None);
         // Index 12 at level 2 is x 2, z 2: x takes the low bit.
         assert_eq!(morton(12), (2, 2));
@@ -263,20 +337,16 @@ mod tests {
         assert!(both.iter().flatten().all(super::super::mesh::facing_up));
     }
 
-    /// The Deku Tree's terrain lies under its navmesh: most of the mesh's
-    /// corners over the root tile stand on it.
-    #[test]
-    fn deku_terrain_lies_under_its_navmesh() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
+    /// How many of `map`'s navmesh corners stand over its terrain, and
+    /// how many of those stand on it (within 0.3 m), with the terrain's
+    /// wall names. `None` without the dev dump.
+    fn on_terrain(map: &str) -> Option<(usize, usize, HashSet<String>)> {
+        let romfs = crate::game::dev_dump()?;
         let game = Path::new(crate::game::DEV_DUMP);
-        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let placed = crate::warp::placements_in(&romfs, deku).unwrap();
-        let walls = walls(&romfs, game, &placed).unwrap();
-        let names: HashSet<&str> = walls.iter().map(|w| w.name.as_str()).collect();
-        assert!(names.len() >= 5, "terrain of {names:?}");
-        let mesh = super::super::load(&romfs, game, deku).unwrap();
+        let placed = crate::warp::placements_in(&romfs, map).unwrap();
+        let walls = walls(&romfs, game, map, &placed).unwrap();
+        let names = walls.iter().map(|w| w.name.clone()).collect();
+        let mesh = super::super::load(&romfs, game, map).unwrap();
         let (mut over, mut on) = (0, 0);
         for v in &mesh.vertices {
             let floors: Vec<f32> = walls.iter().flat_map(|w| w.floors_at(v[0], v[2])).collect();
@@ -285,9 +355,47 @@ mod tests {
                 on += usize::from(floors.iter().any(|h| (h - v[1]).abs() < 0.3));
             }
         }
+        Some((over, on, names))
+    }
+
+    /// The Deku Tree's terrain lies under its navmesh: most of the mesh's
+    /// corners over the root tile stand on it.
+    #[test]
+    fn deku_terrain_lies_under_its_navmesh() {
+        let Some((over, on, names)) = on_terrain(crate::known::map::INSIDE_THE_DEKU_TREE.get())
+        else {
+            return;
+        };
+        assert!(names.len() >= 5, "terrain of {names:?}");
         assert!(
             over > 1000 && on * 3 > over,
             "{on} of {over} corners on terrain"
         );
+    }
+
+    /// An overworld map's terrain, named by its GameBancParam rather than
+    /// placed, lies under its navmesh in both ages (the adult map takes its
+    /// child map's scene through `$parent`), at its scale: Kokiri Forest's
+    /// at 2, the valley's at 4. The valley's floor is mostly placed pieces,
+    /// so fewer of its corners stand on terrain; at any other scale under
+    /// 2% do.
+    #[test]
+    fn overworld_terrain_lies_under_its_navmesh() {
+        use crate::known::map::*;
+        for (map, share) in [
+            (KOKIRI_FOREST_CHILD, 3),
+            (KOKIRI_FOREST_ADULT, 3),
+            (GERUDO_VALLEY_CHILD, 10),
+            (GERUDO_VALLEY_ADULT, 10),
+        ] {
+            let Some((over, on, names)) = on_terrain(map.get()) else {
+                return;
+            };
+            assert!(!names.is_empty(), "{map}: no terrain");
+            assert!(
+                over > 1000 && on * share > over,
+                "{map}: {on} of {over} corners on terrain"
+            );
+        }
     }
 }

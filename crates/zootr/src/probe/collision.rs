@@ -44,14 +44,14 @@ pub fn collision(
         })?;
     }
     if under {
-        return floors_under(romfs, game, &placed, &uses);
+        return floors_under(romfs, game, map, &placed, &uses);
     }
     let wanted: HashSet<&str> = (uses.values().flat_map(|(_, u)| u))
         .map(|u| u.name.as_str())
         .collect();
     let meshes = mesh::meshes(romfs, game, &wanted)?;
     if let Some(at) = at {
-        let walls = mesh::walls(romfs, game, &placed)?;
+        let walls = mesh::walls(romfs, game, map, &placed)?;
         return triangles_at(filter, &placed, &uses, &meshes, &walls, at);
     }
     for (actor, (count, uses)) in uses.iter().filter(|(_, (_, u))| !u.is_empty()) {
@@ -102,10 +102,11 @@ pub fn collision(
 fn floors_under(
     romfs: &Romfs,
     game: &Path,
+    map: &str,
     placed: &[warp::Placement],
     uses: &BTreeMap<&str, (usize, Vec<MeshUse>)>,
 ) -> Result<()> {
-    let walls = mesh::walls(romfs, game, placed)?;
+    let walls = mesh::walls(romfs, game, map, placed)?;
     let stands = |p: &&warp::Placement| {
         let held = p.name.starts_with("Obj_") && crate::nav::kinds::is_chest_or_pot(&p.name);
         uses[p.name.as_str()].1.is_empty()
