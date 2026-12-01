@@ -1,0 +1,235 @@
+//! Words into needs: abilities opened up, settings and flags read, and the
+//! words that stand for something else resolved ([`Book::need`]).
+
+use anyhow::{Context, Result, bail, ensure};
+
+use super::{Book, Ctx, Expr, Need, item, parse, vocab};
+use crate::settings::{ADULT_JABU, AdultJabu, value_word};
+use crate::world::Era;
+
+impl Book {
+    /// `text` parsed and resolved, for rules from outside the files.
+    pub fn resolve(&self, text: &str, ctx: &Ctx) -> Result<Need> {
+        self.need(&parse(text)?, ctx)
+    }
+
+    pub fn need(&self, expr: &Expr, ctx: &Ctx) -> Result<Need> {
+        self.expand(expr, ctx, &mut vec![])
+    }
+
+    fn expand<'a>(&'a self, expr: &'a Expr, ctx: &Ctx, path: &mut Vec<&'a str>) -> Result<Need> {
+        let many = |exprs: &'a [Expr], path: &mut Vec<&'a str>| -> Result<Vec<Need>> {
+            exprs.iter().map(|e| self.expand(e, ctx, path)).collect()
+        };
+        Ok(match expr {
+            Expr::All(exprs) => Need::All(many(exprs, path)?),
+            Expr::Any(exprs) => Need::Any(many(exprs, path)?),
+            Expr::Word(word) => {
+                if let Some(inner) = self.abilities.get(word) {
+                    ensure!(!path.contains(&word.as_str()), "`{word}` uses itself");
+                    path.push(word);
+                    let need = self.expand(inner, ctx, path)?;
+                    path.pop();
+                    need
+                } else {
+                    self.word(word, ctx)?
+                }
+            }
+        })
+    }
+
+    fn word(&self, word: &str, ctx: &Ctx) -> Result<Need> {
+        if item::names(word) {
+            return ctx.progressive(|p| item::word(word, p, ctx.lines));
+        }
+        Ok(match word {
+            "always" => Need::Always,
+            "never" => Need::Never,
+            "child" => Need::Era(Era::Child),
+            "adult" => Need::Era(Era::Adult),
+            "adult-jabu-jabu" if ctx.open.contains(&value_word(ADULT_JABU, "always")) => {
+                // Each value behind its word, so the edge is there whichever.
+                let at = |option| Need::Setting(value_word(ADULT_JABU, option));
+                let morpha = self.resolve(&vocab::id("beat:morpha")?, ctx)?;
+                Need::Any(vec![
+                    at("always"),
+                    Need::All(vec![at("after-morpha"), morpha]),
+                ])
+            }
+            "adult-jabu-jabu" => match ctx.adult_jabu {
+                AdultJabu::Off => Need::Never,
+                AdultJabu::Always => Need::Always,
+                AdultJabu::AfterMorpha => return self.resolve(&vocab::id("beat:morpha")?, ctx),
+            },
+            _ => match word.split_once(':') {
+                Some(("setting", id)) => {
+                    ensure!(self.toggles.contains(id), "no toggle `{id}`");
+                    ctx.setting(id)
+                }
+                Some(("silver", slug)) => {
+                    let (nn, _) = (crate::silver::by_slug(slug))
+                        .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
+                    crate::silver::need(nn, ctx)
+                }
+                Some(("flag", hash)) if hash.starts_with('#') => {
+                    let hex = &hash[1..];
+                    let ok = hex.len() == 8 && u32::from_str_radix(hex, 16).is_ok();
+                    ensure!(ok, "`{word}` isn't a flag's 8 hex digit hash");
+                    Need::Flag(hash.to_ascii_lowercase())
+                }
+                Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
+                // A soil's bean, planted: a room file's `[[bean]]` gives it.
+                Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
+                // Something logic can't read yet, or a GameData enum it
+                // doesn't track (a race's prize), so nothing proves it.
+                Some(("todo" | "enum", what)) if !what.is_empty() => Need::Never,
+                _ => bail!("unknown word `{word}`"),
+            },
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Have;
+    use super::super::lang;
+    use super::super::tests::{beat, ctx, have};
+    use super::*;
+    use crate::known::item;
+    use crate::settings::SilverRupees;
+
+    #[test]
+    fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = "silver:ice-cavern-block-puzzle";
+        let at = |silver| {
+            let ctx = Ctx {
+                silver,
+                ..ctx(true, &[])
+            };
+            book.resolve(word, &ctx).unwrap()
+        };
+        assert_eq!(at(SilverRupees::Vanilla), Need::Always);
+        let rupees = at(SilverRupees::Shuffled);
+        let four = (0..4).fold(Have::default(), |mut h, _| {
+            h.add(&crate::silver::rupee(3));
+            h
+        });
+        assert!(!rupees.met(&four, Era::Adult));
+        let mut five = four.clone();
+        five.add(&crate::silver::rupee(3));
+        assert!(rupees.met(&five, Era::Adult));
+        assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
+        let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
+        assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
+    }
+
+    #[test]
+    fn abilities_expand_with_era() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let hammer = book.resolve("explosives or hammer", &c).unwrap();
+        assert!(hammer.met(&have(&[item::HAMMER]), Era::Adult));
+        assert!(!hammer.met(&have(&[item::HAMMER]), Era::Child));
+        assert!(hammer.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
+        assert!(!hammer.met(&have(&[]), Era::Adult));
+    }
+
+    #[test]
+    fn adult_jabu_left_open_keeps_each_value_behind_its_word() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let mut c = ctx(true, &[]);
+        let words = ["off", "always", "after-morpha"].map(|o| value_word(ADULT_JABU, o));
+        c.open.extend(words.iter().cloned());
+        let Need::Any(forms) = book.resolve("adult-jabu-jabu", &c).unwrap() else {
+            panic!("adult Jabu-Jabu left open is an any of its values");
+        };
+        assert_eq!(forms[0], Need::Setting(words[1].clone()));
+        let Need::All(after) = &forms[1] else {
+            panic!("after Morpha is an all")
+        };
+        assert_eq!(after[0], Need::Setting(words[2].clone()));
+    }
+
+    #[test]
+    fn adult_jabu_jabu_reads_its_mode() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = |mode| {
+            let ctx = Ctx {
+                adult_jabu: mode,
+                ..ctx(true, &[])
+            };
+            book.resolve("adult-jabu-jabu", &ctx).unwrap()
+        };
+        assert!(matches!(word(AdultJabu::Off), Need::Never));
+        assert!(matches!(word(AdultJabu::Always), Need::Always));
+        let morpha = beat("morpha");
+        assert!(word(AdultJabu::AfterMorpha).met(&have(&[&morpha]), Era::Adult));
+        assert!(!word(AdultJabu::AfterMorpha).met(&have(&[]), Era::Adult));
+    }
+
+    #[test]
+    fn settings_switch_rules() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
+        let bag = &[chus[0], crate::bombchu_bags::SMALL.get()];
+        let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
+        let chus_in = |mode: &str| book.resolve("bombchus", &ctx(true, &[mode])).unwrap();
+        let (bomb_bag, free, bags) = (
+            chus_in("bombchus=bomb-bag"),
+            chus_in("bombchus=free"),
+            chus_in("bombchus=bag"),
+        );
+        assert!(!bomb_bag.met(&have(chus), Era::Child));
+        assert!(bomb_bag.met(&have(bombs), Era::Child));
+        assert!(free.met(&have(chus), Era::Child));
+        assert!(!bags.met(&have(bombs), Era::Child));
+        assert!(bags.met(&have(bag), Era::Child));
+        let sticks = |on: &[&str], items: &[&str]| {
+            let need = book.resolve("sticks", &ctx(true, on)).unwrap();
+            need.met(&have(items), Era::Child)
+        };
+        let bag = item::STICK_BAG_SMALL.get();
+        assert!(sticks(&["shuffle-stick-bag=off"], &[]));
+        assert!(!sticks(&["shuffle-stick-bag=on"], &[]));
+        assert!(sticks(&["shuffle-stick-bag=on"], &[bag]));
+        assert!(
+            book.resolve("setting:no-such-toggle", &ctx(true, &[]))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn flags_and_unknown_words() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let flag = book.resolve("flag:Fake_Flag", &c).unwrap();
+        let mut h = have(&[]);
+        assert!(!flag.met(&h, Era::Child));
+        h.set("Fake_Flag");
+        assert!(flag.met(&h, Era::Child));
+        // A room file names the same flag by its hash.
+        let hash = lang::flag_hash("Fake_Flag").unwrap();
+        let by_hash = book.resolve(&format!("flag:#{hash:08X}"), &c).unwrap();
+        assert!(by_hash.met(&h, Era::Child) && !by_hash.met(&have(&[]), Era::Child));
+        // And a flag held by its hash answers to its name.
+        let mut held = have(&[]);
+        held.set(&format!("#{hash:08X}"));
+        assert!(flag.met(&held, Era::Child) && by_hash.met(&held, Era::Child));
+        for bad in [
+            "strength",
+            "flag:",
+            "switch:Obj_A",
+            "flag:#12",
+            "flag:#zzzzzzzz",
+        ] {
+            assert!(book.resolve(bad, &c).is_err(), "{bad}");
+        }
+    }
+}

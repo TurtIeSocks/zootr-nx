@@ -57,12 +57,14 @@ evidence = [
 [[link]]
 from = "-17.2,100.48,-17.3"
 to = "-42.7,99.2,-20.3"
-needs = "zeldas-lullaby and (slingshot or bow or longshot)"
+needs = "zeldas-lullaby and goron-bracelet and iron-boots and hookshot"
 via = "walk"
-why = "the Torches Chest's room opens off the lowered-water hall through a shutter its switch raises; derive leaves the faces round that shutter without a room, so nothing reached room 8 and the chest's vanilla small key was never reachable"
+why = "the Dragon Chest's water, past the gate in the whirlpool room: off the lowered hall Link pushes the red block into its hole and sinks through the flooded passage in the Iron Boots, then on the dragon Hookshots the switch in its mouth and the target past the gate it opens; derive leaves the faces round that gate without a room, so nothing else reaches room 8"
 guess = true
 evidence = [
-    "both references reach the Torches Chest from the lowered water levels (AP: Bow or Din's Fire there, for the torches the remake replaced with a switch)",
-    "game data: room 8's two Switch Shutter A 07 stand at -41.1, 94.5, -19.5, its Switch Hit A 02 at -38.6, 94.0, -15.8; room 8's Cleared flag is set by that room's logic, and its derived rule takes a shot of 9.1 m (slingshot, bow or longshot)",
-    "no playtest has walked it yet: rounds 6 to 8 never reached the chest's island on foot",
+    "the remake guide's Water Temple walkthrough (lines 161 to 191): the red block on the west side of the drained bottom floor, the flooded passage in the Iron Boots, then the dragon's switch and the target past its gate with the Hookshot",
+    "the maintainer's playtest 2026-12-01: the Iron Boots, the Hookshot on the switch, and the gate opens to the chest",
+    "both references push the block with the first strength upgrade (Archipelago's Dragon Statue from the lowered water levels; Ship's pushed 1F block), as room 14's rule asks it for that room's red block, the same Movable Box A 05",
+    "game data: the red block, Movable Box A 05 7780761894943227482, at -21.6, 100.8, -4.5; room 8's gate, two Switch Shutter A 07, at -41.1, 94.5, -19.5",
+    "no playtest has walked the block and the passage yet",
 ]

@@ -46,8 +46,9 @@
 # Room 7, past Dark Link
 18059711820131847165 = "Water Temple 3F Longshot Chest"
 
-# Room 8, the torch room
-2503861086004941173 = "Water Temple 1F Torches Chest"
+# Room 8, the dragon whirlpool: its chest is the references' Dragon Chest, past
+# the gate the switch in the dragon's mouth opens.
+2503861086004941173 = "Water Temple 1F Dragon Chest"
 
 # Room 15
 10378828369334876242 = "Water Temple 1F Boss Key Chest"
@@ -57,8 +58,9 @@
 18317670516128277611 = "Water Temple 2F Map Room Pot 2"
 16384925224245172970 = "Water Temple 3F Map Chest"
 
-# Room 18: the chest appears once the spikes die. The remake's own spot.
-18099019250896853049 = "Water Temple 1F Spike Pit Chest"
+# Room 18, behind the bars the torches lift: the chest appears once the
+# Spikes die, and holds the references' Torches Chest key.
+18099019250896853049 = "Water Temple 1F Torches Chest"
 
 # Room 20, north of the central pillar, under water: Bow and Longshot.
 3693930347660122883 = "Water Temple 1F Central Bow Target Chest"

@@ -1,0 +1,15 @@
+# Settled by playtest and the remake guide. Overrides baseline/ by key.
+room = 8
+name = "Shell Blade Room"
+
+[[check]]
+hash = 2503861086004941173
+name = ""
+needs = "zeldas-lullaby and iron-boots and hookshot"
+why = "the Dragon Chest: with the water at its lowest, Link sinks onto the dragon in the Iron Boots, Hookshots the crystal switch in its mouth, and Hookshots the target past the gate it opens for a moment, to the chest's island"
+evidence = [
+    "the remake guide's Water Temple walkthrough (lines 131 and 179 to 191): the water drained to its lowest by Zelda's Lullaby; a whirlpool round a sunken dragon, the Iron Boots onto it, the Hookshot to the crystal switch in its mouth, then to the target past the gate; the chest holds Small Key 2",
+    "the maintainer's playtest 2026-12-01: the Iron Boots, the Hookshot on the switch, and the gate opens to the chest",
+    "playtest 2026-12-01 (a slot): the switch, Switch Hit A 02 16839548476158996659 at -38.6, 94.0, -15.8, sits just under the dragon's head (-38.6, 95.4, -17.6) in a closed swirling ring; from the water past the gate a Hookshot to target 4891222395461172432 (-47.0, 101.8, -19.5) landed Link on the chest's island and the chest gave a small key (Link was warped into that water)",
+    "both references: the Dragon Chest on the Iron Boots and the Hookshot (Ship's Dragon Room; Archipelago's Dragon Statue from the lowered water levels)",
+]
