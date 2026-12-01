@@ -1,9 +1,11 @@
-//! Goron City's door from Death Mountain Trail, made as plain as the city's
-//! other doors in every seed (#638: a black screen loading the city through
-//! it). Its leave event and both first-visit scenes go, and what they did
-//! lands elsewhere: the scenes' played flags start set, the trail Goron's
-//! talk moves the Stone of Fire quest past the child's arrival, and the
-//! opening moves the Sage of Fire quest where the adult's scene left it.
+//! Goron City's doors from Death Mountain Trail and from the crater, made as
+//! plain as the city's other doors in every seed (#638: a black screen
+//! loading the city from the trail). Their leave events and the trail
+//! door's first-visit scenes go, and what they did lands elsewhere: the
+//! scenes' played flags start set, the trail Goron's talk moves the Stone
+//! of Fire quest past the child's arrival, and the opening moves the Sage
+//! of Fire quest where the adult's scene left it. The leave events only
+//! picked a light on Darunia's son after the quest.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, EventKind, Romfs};
@@ -16,8 +18,14 @@ use crate::flows::{self, Rewrites};
 use crate::known::{Name, field, flag, flow, scene};
 use crate::steps;
 
-/// The door in each age's trail map.
-const DOORS: [u64; 2] = [8264736769153064434, 17334781132301776966];
+/// The doors into the city, in each age's trail map, then each age's
+/// crater map.
+const DOORS: [u64; 4] = [
+    8264736769153064434,
+    17334781132301776966,
+    8089621903705908612,
+    13433325421747661191,
+];
 
 /// The fields that boot its first-visit scenes, which the other doors lack.
 const SCENES: [&Name; 4] = [
@@ -145,14 +153,16 @@ pub(crate) mod tests {
             .all(|f| flags.contains(&f))
     }
 
-    /// The trail maps holding the doors, by Banc path.
-    pub(crate) fn trail_maps(romfs: &Romfs) -> Vec<String> {
-        let trail = [
+    /// The trail and crater maps holding the doors, by Banc path.
+    pub(crate) fn door_maps(romfs: &Romfs) -> Vec<String> {
+        let held = [
             map::DEATH_MOUNTAIN_TRAIL_CHILD,
             map::DEATH_MOUNTAIN_TRAIL_ADULT,
+            map::DEATH_MOUNTAIN_CRATER_CHILD,
+            map::DEATH_MOUNTAIN_CRATER_ADULT,
         ];
         (banc_files(romfs).unwrap().into_iter())
-            .filter(|f| trail.iter().any(|n| node_of(f).0 == n.get()))
+            .filter(|f| held.iter().any(|n| node_of(f).0 == n.get()))
             .filter(|f| doors(&load_banc(romfs, f).unwrap().root).len() == 1)
             .collect()
     }
@@ -177,9 +187,9 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_trail_door_into_the_city_is_plain_in_both_ages() {
+    fn the_doors_into_the_city_are_plain_in_both_ages() {
         let Some(romfs) = dev_dump() else { return };
-        let maps = trail_maps(&romfs);
+        let maps = door_maps(&romfs);
         assert_eq!(maps.len(), DOORS.len());
         for rel in maps {
             let mut root = load_banc(&romfs, &rel).unwrap().root;
@@ -193,11 +203,14 @@ pub(crate) mod tests {
     fn shuffled_doors_keep_it_plain() {
         let Some(romfs) = dev_dump() else { return };
         let table = Table::read(&romfs).unwrap();
-        let exit = (table.exits().iter())
-            .find(|e| e.id == "death-mountain-trail>goron-city")
-            .unwrap();
-        assert_eq!(exit.events()[1], "-", "its landing boots no scene");
-        for rel in trail_maps(&romfs) {
+        for id in [
+            "death-mountain-trail>goron-city",
+            "death-mountain-crater>goron-city",
+        ] {
+            let exit = table.exits().iter().find(|e| e.id == id).unwrap();
+            assert_eq!(exit.events()[1], "-", "{id}: its landing boots no scene");
+        }
+        for rel in door_maps(&romfs) {
             let mut root = load_banc(&romfs, &rel).unwrap().root;
             place(&mut root).unwrap();
             let before = root.clone();

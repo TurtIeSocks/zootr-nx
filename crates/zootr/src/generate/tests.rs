@@ -413,16 +413,16 @@ fn pickups_are_checks_with_their_options_on() {
 }
 
 #[test]
-fn goron_citys_trail_door_is_plain_in_a_built_seed() {
-    use crate::goron_door::tests::{is_plain, trail_maps};
+fn goron_citys_trail_and_crater_doors_are_plain_in_a_built_seed() {
+    use crate::goron_door::tests::{door_maps, is_plain};
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
     let dir = scratch::dir("goron-door");
     let new_game = NewGame::default();
     shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
-    let maps = trail_maps(&romfs);
-    assert_eq!(maps.len(), 2);
+    let maps = door_maps(&romfs);
+    assert_eq!(maps.len(), 4);
     for rel in maps {
         let built = crate::game::read_built(&romfs, &dir, &rel);
         assert!(is_plain(&BymlDoc::parse(&built).unwrap().root), "{rel}");
