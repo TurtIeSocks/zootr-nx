@@ -6,14 +6,15 @@ name = "Biri Tentacle Room"
 [[check]]
 hash = 13852835165271311030
 name = "Biri Tentacle Room Gold Skulltula 2"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "7.1 m from the room's upper floor (y 82.3, 3.5 m across and 6.1 m up), in each one's range; derive counts that floor as its own island and measures 11.3 m from the lower floor"
+needs = "boomerang or hookshot"
+why = "7.1 m from the room's upper floor (y 82.3, 3.5 m across and 6.1 m up), past a blade's reach: its token stays where it hung, so only a weapon that fetches it takes the check; derive counts that floor as its own island and measures 11.3 m from the lower floor"
 guess = true
 evidence = [
     "game data: face 401 (walk floor 401) at -1.9, 82.37, -91.8, a part of its own; skulltula at -2.2, 88.4, -95.0",
     "playtest 2026-11-29 (Jabu round 2): child Link stood at -1.5, 82.3, -91.5 with DungeonRoom reading 3, and after a void-out the game put him back at 2.4, 82.5, -91.2 on that floor; two Boomerang throws from there missed (aim, not range)",
     "playtest 2026-11-29 (Jabu round 3): walking in from room 2 through Ruto's hole, Link lands on that floor at 8.6, 81.8, -80.7",
-    "Archipelago: can_use(Boomerang) or can_use(Hookshot) at Jabu Jabus Belly Main; Ship: the Boomerang or the Slingshot",
+    "a gold skulltula's token stays where it hung (Bottom of the Well round 2, Spirit round 8; derive's skulltula reach, PR #692): the Slingshot kills it from 7.1 m, but its token needs the Boomerang (10 m) or the Hookshot (10 m)",
+    "Archipelago: can_use(Boomerang) or can_use(Hookshot) at Jabu Jabus Belly Main; Ship: HookshotOrBoomerang (jabujabus_belly.cpp)",
 ]
 
 [[link]]
