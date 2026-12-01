@@ -12,3 +12,30 @@ evidence = [
     "logic explain: the ledge under the chest has no navmesh face in either age's map, so no walk, jump or drop reaches it",
     "playtest 2026-12-01, Lost Woods round 2: the only way onto the ledge found was the leaf of the bean planted under the bridge, which the child plants and the adult rides; the bridge above is walled off from it",
 ]
+
+# The ledge with the Skulltula above the theater, 6 m over the bean soil
+# beside it. A rock wall stands between the woods' floor and the ledge:
+# the floor on the rock's top that derive drops and jumps from is out of
+# reach, and only the bean leaf's ride lands on the ledge.
+[[link]]
+from = "9.2,110.58,-57.9"
+to = "10.76,105.75,-57.63"
+needs = "never"
+via = "drop"
+why = "the drop onto the ledge starts on the rock's top, which no walk from the woods reaches"
+evidence = [
+    "playtest 2026-12-01, Lost Woods round 2, a slot, adult at night with no beans: a rock wall stopped Link at (22.4,100.6,-65), the token 11 m off and 5.3 m up, and its flag stayed false; as child, the same wall at (22.8,100.3,-63.8), and dev go --plan found no mesh within 1.5 m of the token",
+    "logic explain: the drop and jump into the ledge (y 105.8) start on main floor at y 109 to 110.6 on the rock beside it (faces 2181, 2196)",
+    "hand rule (beans.toml): adult and magic-beans, 6 m over the soil; Archipelago also wants the bean",
+]
+
+[[link]]
+from = "9.2,110.58,-57.9"
+to = "10.76,105.75,-57.63"
+needs = "never"
+via = "jump"
+why = "the jump onto the ledge starts on the rock's top, which no walk from the woods reaches"
+evidence = [
+    "playtest 2026-12-01, Lost Woods round 2, a slot, both ages: the rock wall stopped Link 11 m short of the token, 5.3 to 5.6 m under it",
+    "logic explain: the jump's start is main floor at y 109 to 110.6 on the rock beside the ledge (faces 2181, 2196)",
+]

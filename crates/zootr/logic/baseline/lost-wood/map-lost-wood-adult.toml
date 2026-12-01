@@ -103,19 +103,6 @@ needs = "explosives or hammer"
 via = "drop"
 why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
 
-[[link]]
-to = "m"
-needs = "always"
-via = "drop"
-why = "drop 3.6 to 4.8 m"
-
-[[link]]
-to = "m"
-needs = "jump"
-via = "jump"
-why = "gap 1.3 to 1.5 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall); on terrain floor no live run has walked"
-guess = true
-
 [[check]]
 hash = 17479747339356189279
 name = "LW Ledge Near Bridge Chest"
