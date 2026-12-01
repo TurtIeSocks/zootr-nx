@@ -32,13 +32,13 @@ why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 to = 2
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 4365440801167259198"
 
 [[link]]
 to = 15
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 11.9 to 12.0 m into water"
 
@@ -62,7 +62,7 @@ why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 to = "2b"
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
 

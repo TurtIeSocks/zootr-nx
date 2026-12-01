@@ -244,7 +244,11 @@ mod tests {
         }
         assert_eq!(
             twins(item::SCALE_SILVER),
-            [item::SCALE_SILVER, item::SCALE_GOLD]
+            [
+                item::SCALE_SILVER.get(),
+                crate::bronze_scale::SCALE.get(),
+                item::SCALE_GOLD.get()
+            ]
         );
     }
 

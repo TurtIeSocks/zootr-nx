@@ -501,16 +501,17 @@ hash = 12611601700011014094
 name = "Fishing as a child"
 place = "hyrule-field-child"
 era = "child"
-needs = "wallet"
+needs = "wallet and swim"
 
-# An adult finds the lake drained and the pond out of reach until Morpha
-# fills it again, or a scarecrow or a bean leaf lifts him there.
+# A child swims to the pond's island. An adult finds the lake drained and
+# the pond out of reach until Morpha fills it again (then he swims), or a
+# scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 11485802066891699092
 name = "Fishing as an adult"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "wallet and (beat:morpha or scarecrow or magic-beans)"
+needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
 
 # Gerudos let only members ride the course, on Epona.
 [[check]]
@@ -535,7 +536,7 @@ hash = 7640046613117969341
 name = "Diving game"
 place = "zora-domain-child"
 era = "child"
-needs = "wallet"
+needs = "wallet and swim"
 
 # The third prize comes only after the first two, each a win.
 [[check]]

@@ -4,7 +4,7 @@ name = "Like Like Cell"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 5.6 m into water"
 
@@ -16,7 +16,7 @@ why = "gap 0.8 m, falling up to 3.4 m: within a running jump off the edge (4.1 m
 
 [[link]]
 to = 1
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 4655344047118288161"
 

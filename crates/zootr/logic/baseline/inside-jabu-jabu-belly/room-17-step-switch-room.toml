@@ -16,7 +16,7 @@ why = "level gap 2.2 m: within a running jump (2.7 m); Inside Jabu Jabu Switch S
 
 [[link]]
 to = 18
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 25.4 to 25.5 m into water"
 

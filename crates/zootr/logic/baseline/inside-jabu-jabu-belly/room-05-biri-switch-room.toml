@@ -4,7 +4,7 @@ name = "Biri Switch Room"
 
 [[link]]
 to = 14
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 22.2 to 23.4 m into water"
 

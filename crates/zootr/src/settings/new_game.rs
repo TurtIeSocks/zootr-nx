@@ -104,6 +104,8 @@ pub struct NewGame {
     pub shuffle_kokiri_wallet: bool,
     /// The Power Bracelet is in the pool, and lifting needs a bracelet.
     pub shuffle_lift: bool,
+    /// The Bronze Scale is in the pool, and swimming needs a scale.
+    pub shuffle_swim: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
     pub magic_with_first_item: bool,
@@ -310,6 +312,7 @@ impl NewGame {
             shuffle_stick_bag: on(SHUFFLE_STICK_BAG),
             shuffle_kokiri_wallet: on(SHUFFLE_KOKIRI_WALLET),
             shuffle_lift: on(SHUFFLE_LIFT),
+            shuffle_swim: on(SHUFFLE_SWIM),
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
             quiet_enemies: on(QUIET_ENEMIES),
@@ -604,6 +607,7 @@ mod tests {
                 shuffle_stick_bag: false,
                 shuffle_kokiri_wallet: false,
                 shuffle_lift: false,
+                shuffle_swim: false,
                 magic_with_first_item: false,
                 quiet_navi: false,
                 quiet_enemies: false,

@@ -150,6 +150,7 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (actor::ARMOR_CHILD_GAUNTLET_GORON, Glyph::Gauntlets),
     (actor::ARMOR_ADULT_GAUNTLET_SILVER, Glyph::Gauntlets),
     (actor::ARMOR_ADULT_GAUNTLET_GOLD, Glyph::Gauntlets),
+    (crate::bronze_scale::SCALE, Glyph::Scale),
     (item::SCALE_SILVER, Glyph::Scale),
     (item::SCALE_GOLD, Glyph::Scale),
     (item::WALLET_SMALL, Glyph::Wallet),

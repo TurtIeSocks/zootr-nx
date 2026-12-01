@@ -369,6 +369,9 @@ pub enum MemCommand {
     /// address, name, position, and for an enemy the address of the Life
     /// it has left, which a write of 00000000 beats it by.
     Actors { prefix: Vec<String> },
+    /// Link's swim state: his verb, the restart point a void brings him
+    /// back to (both slots), and the water at his controller.
+    Swim,
     /// The per-placement flags (Bool64bitKey) that are set, one placement
     /// hash a line.
     Keys,

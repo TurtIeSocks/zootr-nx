@@ -4,13 +4,13 @@ name = "Boulder Corridor"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 13229780761695054046"
 
 [[link]]
 to = 12
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 13229780761695054046"
 

@@ -47,7 +47,7 @@ why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = 5
-needs = "lens"
+needs = "(swim) and (lens)"
 via = "swim"
 why = "swim 4655344047118288161; Well Glass Truth A 05 9853560857925279013: lens"
 
@@ -59,13 +59,13 @@ why = "walk, 1 edges"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 4655344047118288161"
 
 [[link]]
 to = 9
-needs = "lens"
+needs = "(swim) and (lens)"
 via = "drop"
 why = "drop 13.4 to 15.5 m into water; Well Glass Truth A 06 10537704826521811882: lens; Well Glass Truth A 13 12462351281058982672: lens; Well Glass Truth A 10 14148845468060933654: lens"
 guess = true
@@ -224,7 +224,7 @@ why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 hash = 14911602953212243797
 name = "Bottom of the Well Compass Chest"
 needs = "lens"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 09 1671068508445022978 in front: lens"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 11 6262195111094189951 in front: lens"
 
 [[check]]
 hash = 15945446340598299551

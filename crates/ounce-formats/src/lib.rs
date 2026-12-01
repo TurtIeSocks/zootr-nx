@@ -70,7 +70,7 @@ pub use murmur3::murmur3;
 pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
 pub use pack::{ActorPack, pack_file, pack_path};
 pub use par::{par_batches, par_map, threads};
-pub use rename::rename;
+pub use rename::{rename, rename_keeping};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
 pub use romfs::{ModBuilder, Romfs, copy_mod, stamped, stamped_among};

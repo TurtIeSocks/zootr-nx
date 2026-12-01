@@ -34,13 +34,13 @@ why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = 1
-needs = "lens"
+needs = "(swim) and (lens)"
 via = "swim"
 why = "swim 4655344047118288161; Well Glass Truth A 05 9853560857925279013: lens"
 
 [[link]]
 to = 9
-needs = "lens"
+needs = "(swim) and (lens)"
 via = "drop"
 why = "drop 13.5 m into water; Well Glass Truth A 10 14148845468060933654: lens"
 

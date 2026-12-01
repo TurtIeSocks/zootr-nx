@@ -179,6 +179,10 @@ pub struct Funcs {
     /// points into. Nothing in code loads the table or `CannotWarp`, so
     /// they're found from here (`patch::warp_guide`).
     pub guide_base: u32,
+    /// Queues a message to an actor (the sender's messenger, unused, the
+    /// target's id and the message's kind, the payload), as a void area
+    /// sends one.
+    pub send: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -524,6 +528,7 @@ pub const V131072: Build = Build {
         guide_count: 0xa6_8f60,
         guide_set: 0xa6_acb0,
         guide_base: 0x3f1_65d0,
+        send: 0x265_4b20,
     },
     calls: Calls {
         content1: 0x2ae_0828,

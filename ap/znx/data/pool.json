@@ -155,6 +155,14 @@
     "Progressive Scale": [
       {
         "names": [
+          "Bronze Scale"
+        ],
+        "when": {
+          "setting": "shuffle-swim"
+        }
+      },
+      {
+        "names": [
           "Silver Scale",
           "Silver Scale"
         ]
@@ -7670,7 +7678,63 @@
       "item": "Green Rupee (1)",
       "junk": true,
       "when": {
-        "setting": "shuffle-masks"
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "shuffle-nut-bag"
+              },
+              {
+                "setting": "shuffle-stick-bag"
+              },
+              {
+                "setting": "shuffle-kokiri-wallet"
+              },
+              {
+                "setting": "shuffle-lift"
+              },
+              {
+                "setting": "shuffle-swim"
+              },
+              {
+                "setting": "magic-with-first-item=off"
+              }
+            ]
+          },
+          {
+            "setting": "shuffle-masks"
+          }
+        ]
+      }
+    },
+    {
+      "count": 6,
+      "item": "Green Rupee (1)",
+      "junk": true,
+      "when": {
+        "all": [
+          {
+            "setting": "shuffle-masks"
+          },
+          {
+            "setting": "shuffle-nut-bag"
+          },
+          {
+            "setting": "shuffle-stick-bag"
+          },
+          {
+            "setting": "shuffle-kokiri-wallet"
+          },
+          {
+            "setting": "shuffle-lift"
+          },
+          {
+            "setting": "shuffle-swim"
+          },
+          {
+            "setting": "magic-with-first-item=off"
+          }
+        ]
       }
     },
     {
@@ -7679,7 +7743,68 @@
       "junk": true,
       "trappable": true,
       "when": {
-        "setting": "shuffle-masks=off"
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "shuffle-swim=off"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "shuffle-lift=off"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "shuffle-kokiri-wallet=off"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "shuffle-stick-bag=off"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "shuffle-nut-bag=off"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "shuffle-masks=off"
+              },
+              {
+                "setting": "magic-with-first-item"
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -82927,6 +83052,14 @@
             "setting": "progressive-items"
           }
         ]
+      }
+    },
+    {
+      "added": true,
+      "count": 1,
+      "item": "Bronze Scale",
+      "when": {
+        "setting": "shuffle-swim"
       }
     },
     {

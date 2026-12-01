@@ -36,6 +36,7 @@ pub mod entry;
 #[cfg(target_os = "none")]
 mod game;
 mod gear;
+pub mod ground;
 pub mod keys;
 pub mod landing;
 pub mod look;
@@ -78,7 +79,7 @@ pub use table::encode;
 pub use table::{
     BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, FREE_BOMBCHUS, Found, HEADER, Header, ICE_TRAPS, Level,
     Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
-    Slot, Table, after_grant, fnv, pick, pick_with,
+    SHUFFLED_SWIM, Slot, Table, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

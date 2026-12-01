@@ -80,6 +80,7 @@ shuffle-nut-bag = true
 shuffle-stick-bag = true
 shuffle-kokiri-wallet = true
 shuffle-lift = true
+shuffle-swim = true
 # At its widest off: the Magic Meter pooled, its line at full length.
 magic-with-first-item = false
 logic = "glitchless"

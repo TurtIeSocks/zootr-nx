@@ -24,7 +24,7 @@ guess = true
 
 [[link]]
 to = 9
-needs = "always"
+needs = "swim"
 via = "drop"
 why = "drop 17.2 to 20.2 m into water"
 

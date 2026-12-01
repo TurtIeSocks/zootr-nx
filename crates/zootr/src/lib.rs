@@ -26,6 +26,7 @@ mod bombchus;
 mod bombs;
 mod bottles;
 mod bridge;
+mod bronze_scale;
 pub mod build;
 mod carpenters;
 mod check_names;

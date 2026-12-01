@@ -4,7 +4,7 @@ name = "River"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 1422046250980934076"
 

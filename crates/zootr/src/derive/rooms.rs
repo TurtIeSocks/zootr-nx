@@ -47,7 +47,8 @@ use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, loose_reach, skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
+    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
+    switch_reach,
 };
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
@@ -900,6 +901,10 @@ pub fn derive(
             if let Some(high) = high {
                 why = format!("{why}; {high}");
                 guess = true;
+            }
+            if loose && graph.deep(at) {
+                uses.push(UNDER_WATER);
+                why.push_str("; under deep water");
             }
             if let Some(w) = walled {
                 why = format!("on a wall of room {w}, which has no floor; {why}");

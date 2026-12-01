@@ -67,6 +67,7 @@ pub const V65536: Build = Build {
         guide_count: 0x4c_7ac0,
         guide_set: 0x4c_78d0,
         guide_base: 0x3eb_6ac0,
+        send: 0x260_5680,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,

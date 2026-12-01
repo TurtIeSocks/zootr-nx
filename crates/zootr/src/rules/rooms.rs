@@ -162,6 +162,7 @@ impl Via {
             Via::Hover => Some("hover-boots"),
             Via::Hookshot => Some("hookshot"),
             Via::Longshot => Some("longshot"),
+            Via::Swim => Some("swim"),
             _ => None,
         }
     }

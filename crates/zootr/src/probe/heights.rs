@@ -30,10 +30,11 @@ const SAME: f32 = 1e-4;
 /// Every holder the build can show, with the actor whose `ActorInfo` box
 /// stands in when its model has no readable vertices.
 fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
-    // The rows a seed adds for the Kokiri Wallet and the Power Bracelet,
-    // which show like any item.
+    // The rows a seed adds for the Kokiri Wallet, the Power Bracelet and
+    // the Bronze Scale, which show like any item.
     crate::starter_bags::wallet_rows(tables)?;
     crate::power_bracelet::rows(tables)?;
+    crate::bronze_scale::rows(tables)?;
     let checks = crate::checks::all(romfs)?;
     let slots = crate::shops::slots(romfs)?;
     let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
@@ -84,12 +85,16 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
         let (pack, row) = match (medallions::medallion(item), progressive::worn(item)) {
             (Some(_), _) => (ActorPack::load(romfs, item)?, item.clone()),
             (None, Some(worn)) => (ActorPack::load(romfs, worn)?, worn.to_string()),
-            // The seed builds the Kokiri Wallet's and Power Bracelet's packs.
+            // The seed builds the Kokiri Wallet's, Power Bracelet's and
+            // Bronze Scale's packs.
             (None, None) => match crate::starter_bags::wallet_pack(romfs, item)? {
                 Some(pack) => (pack, item.clone()),
                 None => match crate::power_bracelet::copy_pack(romfs, item)? {
                     Some(pack) => (pack, item.clone()),
-                    None => (ActorPack::load(romfs, item)?, item.clone()),
+                    None => match crate::bronze_scale::copy_pack(romfs, item)? {
+                        Some(pack) => (pack, item.clone()),
+                        None => (ActorPack::load(romfs, item)?, item.clone()),
+                    },
                 },
             },
         };

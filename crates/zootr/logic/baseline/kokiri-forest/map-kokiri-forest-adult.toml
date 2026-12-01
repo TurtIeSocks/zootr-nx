@@ -178,7 +178,7 @@ why = "drop 1.7 to 4.9 m"
 [[link]]
 from = "c"
 to = "g"
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 2008575174944930525"
 
@@ -598,7 +598,7 @@ part = "f"
 [[link]]
 from = "g"
 to = "c"
-needs = "always"
+needs = "swim"
 via = "swim"
 why = "swim 2008575174944930525"
 

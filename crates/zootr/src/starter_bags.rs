@@ -222,6 +222,8 @@ pub fn write(
     }
     // Every seed has the Power Bracelet, as the Magic Meter.
     crate::power_bracelet::write(romfs, builder, tables)?;
+    // And the Bronze Scale, so the hook patch never differs by seed.
+    crate::bronze_scale::write(romfs, builder, tables)?;
     Ok(())
 }
 
@@ -232,7 +234,7 @@ pub fn write(
 /// lines: name (none keeps the game's, or the copy's own, `wallet::text`),
 /// get and caption.
 type GetText = (&'static Name, &'static Name, [Option<&'static str>; 3]);
-const GET_TEXT: [GetText; 8] = [
+const GET_TEXT: [GetText; 9] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -267,6 +269,15 @@ const GET_TEXT: [GetText; 8] = [
             Some("Power Bracelet"),
             Some("You got the Power Bracelet!"),
             Some("Now you can lift pots and rocks."),
+        ],
+    ),
+    (
+        crate::bronze_scale::SCALE,
+        crate::bronze_scale::LIKE,
+        [
+            Some("Bronze Scale"),
+            Some("You got the Bronze Scale!"),
+            Some("Now you can swim."),
         ],
     ),
     (
@@ -309,7 +320,7 @@ const GET_TEXT: [GetText; 8] = [
 
 /// The bags whose get text a seed writes.
 #[cfg(test)]
-pub const GET_TEXTS: [&Name; 8] = [
+pub const GET_TEXTS: [&Name; 9] = [
     GET_TEXT[0].0,
     GET_TEXT[1].0,
     GET_TEXT[2].0,
@@ -318,13 +329,19 @@ pub const GET_TEXTS: [&Name; 8] = [
     GET_TEXT[5].0,
     GET_TEXT[6].0,
     GET_TEXT[7].0,
+    GET_TEXT[8].0,
 ];
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
-/// Magic Meter's and Power Bracelet's, which every seed has.
+/// Magic Meter's, Power Bracelet's and Bronze Scale's, which every seed
+/// has.
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let added = added(new_game);
-    let every = [crate::magic::meter::NAME, crate::power_bracelet::NAME];
+    let every = [
+        crate::magic::meter::NAME,
+        crate::power_bracelet::NAME,
+        crate::bronze_scale::NAME,
+    ];
     let bags = GET_TEXT
         .iter()
         .filter(|(bag, ..)| added.contains(&bag.get()) || every.contains(&bag.get()));
@@ -346,7 +363,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 .into_iter()
                 .flatten(),
         )
-        .chain([crate::power_bracelet::text()])
+        .chain([crate::power_bracelet::text(), crate::bronze_scale::text()])
         .collect();
     Copies {
         file: POUCH_TEXT,
@@ -355,7 +372,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags, wallet and bracelet it shuffles, and the Magic Meter when magic doesn't come with
+/// the bags, wallet, bracelet and scale it shuffles, and the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
@@ -364,6 +381,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .then(|| item::STICK_BAG_SMALL.get());
     let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
     let bracelet = (new_game.shuffle_lift).then_some(crate::power_bracelet::NAME);
+    let scale = (new_game.shuffle_swim).then_some(crate::bronze_scale::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -375,6 +393,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(stick)
         .chain(wallet)
         .chain(bracelet)
+        .chain(scale)
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
@@ -471,6 +490,12 @@ mod tests {
             ..game.clone()
         };
         assert_eq!(added(&climbing), [meter]);
+        // Swimming shuffled puts the Bronze Scale in the pool.
+        let swim = NewGame {
+            shuffle_swim: true,
+            ..game.clone()
+        };
+        assert_eq!(added(&swim), [crate::bronze_scale::NAME]);
         let all = NewGame {
             shuffle_nut_bag: true,
             shuffle_stick_bag: true,
@@ -553,12 +578,17 @@ mod tests {
             magic_with_first_item: true,
             ..Default::default()
         };
-        let every = [crate::power_bracelet::NAME, crate::magic::meter::NAME];
+        let every = [
+            crate::power_bracelet::NAME,
+            crate::bronze_scale::NAME,
+            crate::magic::meter::NAME,
+        ];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
         let mut want: Vec<_> = (every.iter())
             .flat_map(|n| TEXT_PARTS.map(|p| format!("{n}{p}")))
             .collect();
         want.push(format!("{}_Caption", crate::power_bracelet::NAME));
+        want.push(format!("{}_Caption", crate::bronze_scale::NAME));
         assert_eq!(labels, want);
         let nuts = NewGame {
             shuffle_nut_bag: true,
@@ -574,7 +604,7 @@ mod tests {
             bombchus: Bombchus::Bag,
             ..game
         };
-        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4);
+        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4);
     }
 
     #[test]
