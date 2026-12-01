@@ -16,6 +16,7 @@ mod beans;
 mod climbs;
 mod collision;
 mod colors;
+mod door_events;
 mod exefs;
 mod filter;
 mod formats;
@@ -286,6 +287,17 @@ pub enum Probe {
     /// Arrival points a teleport can go to, as `MAP/SPOT`, whose text
     /// contains this, any case.
     Places { filter: Option<String> },
+    /// Doors between maps and each event their params boot beyond the
+    /// generic leave (`leave`, then the first-visit `init` and `add`): its
+    /// guard flag, how the arrival skip handles it, then what it does by
+    /// itself (quest steps it moves, events it hands off to, states it
+    /// writes), most wiring first. Keeps lines holding this, any case.
+    DoorEvents {
+        filter: Option<String>,
+        /// Also the doors' generic leaves.
+        #[arg(long)]
+        all: bool,
+    },
     /// A map's rails (or one, by hash): the points a moving floor or a
     /// walker follows, in order.
     Rails { map: String, hash: Option<u64> },
@@ -771,6 +783,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             }
             Ok(())
         }
+        Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Beans => beans::beans(romfs, game),
         Probe::Exits { node } => exits(romfs, &node),

@@ -21,6 +21,7 @@ use crate::gates;
 use crate::known::{field, flag};
 
 mod actors;
+mod effects;
 mod flows;
 mod placed;
 mod query;
@@ -31,6 +32,7 @@ mod tables;
 
 pub(crate) use scene::reads as graph_reads;
 
+pub use effects::Effects;
 pub use query::*;
 pub use quest_gates::Gate;
 
@@ -144,6 +146,11 @@ impl Link {
 }
 
 impl Graph {
+    /// Every flow the graph was built from.
+    pub fn flows(&self) -> Option<&Flows> {
+        self.flows.as_ref()
+    }
+
     /// The dev dump's graph, built once for every test: a build holds
     /// close to a gigabyte, so each test building its own ran the test
     /// runner out of memory.
