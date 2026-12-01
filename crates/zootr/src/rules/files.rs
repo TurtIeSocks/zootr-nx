@@ -316,8 +316,12 @@ impl Book {
     fn take_room_checks(&mut self) {
         let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
         for room in self.rooms.iter().filter(|r| r.live) {
+            // Each part of a map a check is taken from holds one rule.
             for c in &room.file.check {
-                copies.entry(c.hash).or_default().push((room, c));
+                let these = copies.entry(c.hash).or_default();
+                if !these.iter().any(|(r, _)| std::ptr::eq(*r, room)) {
+                    these.push((room, c));
+                }
             }
         }
         let mut entries = vec![];

@@ -1,6 +1,8 @@
 //! What hits a gold skulltula: the weapons whose range reaches it from
 //! its room's floor.
 
+use std::collections::BTreeSet;
+
 use super::confirmed::split;
 use crate::nav::graph::{Graph, dist};
 use crate::nav::limits::limits;
@@ -85,6 +87,34 @@ pub(super) fn skulltula_part(
 ) -> Option<u32> {
     let mine = |f: usize| room[f].is_some_and(|n| split(n).0 == of) && stands(f);
     room[graph.nearest_floor(at, REACH_MAX, mine)?.face]
+}
+
+/// The other parts of `from`'s room from whose floor every weapon a
+/// fetched gold skulltula's `needs` names reaches it: it's taken from any
+/// of them. One a blade takes stays in its own part.
+pub(super) fn skulltula_parts(
+    graph: &Graph,
+    room: &[Option<u32>],
+    stands: impl Fn(usize) -> bool,
+    from: u32,
+    at: [f32; 3],
+    needs: &str,
+) -> Vec<(u32, f32)> {
+    let words: Vec<&str> = needs.split(" or ").collect();
+    if !words.iter().all(|w| FETCH.contains(w)) {
+        return vec![];
+    }
+    let parts: BTreeSet<u32> = (room.iter().flatten().copied())
+        .filter(|&k| k != from && split(k).0 == split(from).0)
+        .collect();
+    (parts.into_iter())
+        .filter_map(|k| {
+            let floor = graph.nearest_floor(at, REACH_MAX, |f| room[f] == Some(k) && stands(f))?;
+            let d = dist(floor.at, at);
+            let reach = limits().reaching(d);
+            words.iter().all(|w| reach.contains(w)).then_some((k, d))
+        })
+        .collect()
 }
 
 /// What hits a switch any attack fires, at `at`, past a blade's reach
@@ -206,5 +236,30 @@ mod tests {
             Some(1),
             "another room's floor"
         );
+    }
+
+    /// The Sacred Forest Meadow's adult gold skulltula hangs by the maze
+    /// top, and the meadow below is in its weapons' range too: it's taken
+    /// from every part both weapons reach, never from one only the
+    /// longshot reaches.
+    #[test]
+    fn a_fetched_gold_skulltula_is_taken_from_every_part_in_range() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 4.0),
+            quad(6.0, 0.0, 8.0, 4.0, 2.0),
+            quad(14.0, 0.0, 16.0, 4.0, 0.0),
+            quad(4.5, 0.0, 5.5, 4.0, 4.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let (a, b, c) = (1, 1 | 2 << 16, 1 | 3 << 16);
+        let room = [Some(b), Some(a), Some(c), Some(2)];
+        let at = [2.0, 6.2, 2.0];
+        let needs = skulltula_reach(&g, |f| room[f] == Some(b), at).needs;
+        assert_eq!(needs, "boomerang or hookshot");
+        let parts = skulltula_parts(&g, &room, |_| true, b, at, &needs);
+        assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
+        let low = [2.0, 5.1, 2.0];
+        let blade = skulltula_reach(&g, |f| room[f] == Some(b), low).needs;
+        assert!(skulltula_parts(&g, &room, |_| true, b, low, &blade).is_empty());
     }
 }

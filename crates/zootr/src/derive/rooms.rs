@@ -47,7 +47,8 @@ use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_reach, switch_reach,
+    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
+    switch_reach,
 };
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
@@ -606,12 +607,13 @@ pub fn derive(
             crossings.extend(cross(r.from, r.to, path, rooms::Via::Ride));
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
-        // that sees it: within the hookshot's range, or the longshot's.
+        // that sees it: within the hookshot's range, or the longshot's. In
+        // an area he may drop from a target high over its ledge.
         let range = &limits().range;
         let hooks = (level.placed.iter())
             .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
         for p in hooks {
-            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value) {
+            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value, scope.is_area()) {
                 let via = match d <= range.hookshot.value {
                     true => rooms::Via::Hookshot,
                     false => rooms::Via::Longshot,
@@ -925,6 +927,26 @@ pub fn derive(
                     )),
                     false => reach.is_none().then(|| super::words(&check.holder)),
                 });
+            // An area's fetched gold skulltula is taken from each part of
+            // its map its weapons reach.
+            let also = match &reach {
+                Some(reach) if area && blocking.is_empty() && walled.is_none() => {
+                    skulltula_parts(&graph, room, stands, r, at, &reach.needs)
+                }
+                _ => vec![],
+            };
+            for (part, d) in also {
+                let here = traced.checks.entry(part).or_default();
+                if !here.iter().any(|c| c.hash == check.hash) {
+                    here.push(CheckOut {
+                        hash: check.hash,
+                        name: name.clone(),
+                        needs: all_of(&uses),
+                        why: format!("{d:.1} m from this part's floor: its token stays there, in each one's range"),
+                        guess,
+                    });
+                }
+            }
             let here = traced.checks.entry(r).or_default();
             if here.iter().any(|c| c.hash == check.hash) {
                 continue;

@@ -184,7 +184,7 @@ pub struct Link {
     pub expr: Expr,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub hash: u64,
@@ -402,8 +402,16 @@ impl Entry for Check {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    /// A check stands in each part of its map it's taken from: a
+    /// confirmed entry stands for each.
+    fn loose(&self) -> Option<String> {
+        Some(self.key())
+    }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
+    }
+    fn copy(&self) -> Option<Self> {
+        Some(self.clone())
     }
 }
 
