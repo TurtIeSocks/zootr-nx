@@ -26,8 +26,9 @@ const LEFT: (f32, f32) = (0.09, 0.35);
 const CUT: (f32, f32) = (16.0, 40.0);
 
 /// The Stone of Agony's model `host` with the quill of `quill` (the
-/// Graveyard house's model) in its stone's place, both faces, and its
-/// frame hidden.
+/// Graveyard house's model) in its frame's place, both faces, and its
+/// stone hidden. The frame's material reads the albedo; the stone's is a
+/// green crystal its parameters color, which would show the quill green.
 pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
     // The buffer holds every level of detail: the finest, the vertices its
     // triangles use, numbered afresh.
@@ -46,13 +47,13 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
     };
     let (positions, uvs) = (pick("_p0")?, pick("_u0")?);
     let normal = *pick("_n0")?.first().context("no quill")?;
-    let own = skinned_lods(host, STONE)?;
+    let own = skinned_lods(host, FRAME)?;
     let first = own.first().and_then(|l| l.vertices.first());
-    let first = first.context("no stone")?;
+    let first = first.context("no frame")?;
     let normal_w = unpack(first.normal)[3];
 
     // Turned about the vertical so the card faces +Z, then centred across,
-    // scaled to the item's height and stood on the stone's base: the get
+    // scaled to the item's height and stood on the frame's base: the get
     // pose lifts the item by the stone's hull, which is far smaller.
     let yaw = (-normal[0]).atan2(normal[2]);
     let (sin, cos) = yaw.sin_cos();
@@ -96,8 +97,8 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
         lod.indices
             .extend([front[0], front[2], front[1]].map(|i| (n + i) as u16));
     }
-    let data = replace_mesh_skinned(host, STONE, &vec![lod; own.len()])?;
-    hide_shape(&data, FRAME)
+    let data = replace_mesh_skinned(host, FRAME, &vec![lod; own.len()])?;
+    hide_shape(&data, STONE)
 }
 
 /// The lowest and highest corner of `points`.

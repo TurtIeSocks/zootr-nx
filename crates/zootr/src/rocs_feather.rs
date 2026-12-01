@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(model_name().len(), LIKE.get().len());
     }
 
-    /// The model holds the quill on both faces, in the stone's place, and
+    /// The model holds the quill on both faces, in the frame's place, and
     /// the icon shows the feather in its colors on a clear canvas.
     #[test]
     fn the_quill_takes_the_stones_place() {
@@ -147,7 +147,7 @@ mod tests {
         };
         let host = romfs.read(FILES[0]).unwrap();
         let built = model::mesh(&romfs.read(QUILL_MODEL).unwrap(), &host).unwrap();
-        let lods = ounce_formats::skinned_lods(&built, look::STONE).unwrap();
+        let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();
         // The finest quill's 12 vertices, on each face.
         assert_eq!(lods[0].vertices.len(), 24);
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
