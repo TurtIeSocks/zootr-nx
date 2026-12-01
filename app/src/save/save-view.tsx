@@ -21,7 +21,6 @@ import { type Loaded, useLoad } from "@/lib/use-load";
 import { FlagsTab } from "@/save/flags-tab";
 import { ItemsTab } from "@/save/items-tab";
 import { PresetsTab } from "@/save/presets-tab";
-import { RescueNote } from "@/save/rescue-note";
 import { SlotList } from "@/save/slot-list";
 import {
   discard,
@@ -50,8 +49,6 @@ interface ViewKey {
 const loadSlots = (_version: number) => call(commands.saveSlots());
 const loadItems = ({ slot, pending }: ViewKey) =>
   call(commands.saveItems(slot, pending));
-const loadRescue = ({ slot, pending }: ViewKey) =>
-  call(commands.saveRescue(slot, pending));
 const loadFlags = ({ slot, pending, query }: ViewKey & { query: FlagQuery }) =>
   call(commands.saveFlags(slot, pending, query));
 const loadPresets = (_: null) => commands.savePresets();
@@ -136,15 +133,7 @@ function SlotTabs({ slot, version }: { slot: number; version: number }) {
 
 function ItemsLoader({ viewKey }: { viewKey: ViewKey }) {
   const items = useLoad(loadItems, viewKey, true);
-  const rescue = useLoad(loadRescue, viewKey, true);
-  return (
-    <>
-      {rescue.status === "ok" && rescue.data && (
-        <RescueNote rescue={rescue.data} />
-      )}
-      <Loading loaded={items}>{(v) => <ItemsTab view={v} />}</Loading>
-    </>
-  );
+  return <Loading loaded={items}>{(v) => <ItemsTab view={v} />}</Loading>;
 }
 
 function FlagsLoader({ viewKey }: { viewKey: ViewKey }) {

@@ -135,8 +135,6 @@ export const commands = {
 	saveStage: (slot: number, pending: Pending) => typedError<Staged, string>(__TAURI_INVOKE("save_stage", { slot, pending })),
 	/**  The Flags tab. */
 	saveFlags: (slot: number, pending: Pending, query: FlagQuery) => typedError<FlagsView, string>(__TAURI_INVOKE("save_flags", { slot, pending, query })),
-	/**  The slot's last black screen rescue, `None` when it had none. */
-	saveRescue: (slot: number, pending: Pending) => typedError<SaveRescue | null, string>(__TAURI_INVOKE("save_rescue", { slot, pending })),
 	/**
 	 *  Write the pending edits to a slot, keeping a backup. Refused while the
 	 *  game runs, or when the file changed since `stamp`.
@@ -1313,9 +1311,17 @@ export type Requires = {
 	holds: string | null,
 };
 
+/**  A new issue's title and body. The app adds its version. */
 export type RescueIssue = {
 	title: string,
 	body: string,
+};
+
+/**  A kept rescue as the app shows it. */
+export type RescueNote = {
+	time: number,
+	says: string,
+	issue: RescueIssue,
 };
 
 /**  A room hint at one of our checks: who the item there is for. */
@@ -1385,18 +1391,6 @@ export type SavePreset = {
 	name: string,
 	label: string,
 	what: string,
-};
-
-/**
- *  The save editor's rescue: how many, where Link last got stuck and as
- *  which age, the exit that led there, and the issue to file.
- */
-export type SaveRescue = {
-	count: number,
-	stuck: string,
-	age: string,
-	exit: string | null,
-	issue: RescueIssue,
 };
 
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Dungeons";
@@ -1763,6 +1757,8 @@ export type Summary = {
 	place: { [key in string]: string },
 	/**  The player keeps it from trimming and Clear. */
 	starred: boolean,
+	/**  The black screen rescues the app saw on it, oldest first. */
+	rescues: RescueNote[],
 	/**  What its mods lost to the seed or each other. */
 	custom_files: string[],
 };

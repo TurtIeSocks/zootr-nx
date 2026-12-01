@@ -1,4 +1,5 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   cleanup,
   fireEvent,
@@ -22,6 +23,11 @@ const picked = vi.fn(async () => "/seeds/AP_1_P1_Link.apznx" as string | null);
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: () => picked(),
   save: vi.fn(),
+}));
+
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
+vi.mock("@tauri-apps/api/app", () => ({
+  getVersion: () => Promise.resolve("1.2.3"),
 }));
 
 afterEach(() => {
@@ -296,6 +302,31 @@ test("a stored test setup shows in the overview and opens from there", () => {
   expect(tile.getByText("1 item")).toBeTruthy();
   fireEvent.click(button(/^Test Setup/));
   expect(useUi.getState()).toMatchObject({ tab: "Settings", section: "test" });
+});
+
+test("a rescue on the installed seed says where Link got stuck and opens a filled-in issue", async () => {
+  const issue = {
+    title: "Black screen: FakeCastle/FakeEntrance",
+    body: "Seed: #6",
+  };
+  const says = "Link got stuck at FakeCastle/FakeEntrance as child.";
+  show({ ...seed, rescues: [{ time: 100, says, issue }] });
+  expect(
+    card("Installed").getByText(`Black screen rescue. ${says}`),
+  ).toBeTruthy();
+  fireEvent.click(button("Report on GitHub"));
+  await waitFor(() => expect(openUrl).toHaveBeenCalled());
+  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
+  expect(url.searchParams.get("title")).toBe(issue.title);
+  expect(url.searchParams.get("body")).toBe(
+    "Seed: #6\nApp version: 1.2.3\n\nWhat happened:\n",
+  );
+  openTab("History");
+  // The installed card and its history row.
+  expect(screen.getAllByText("Black screen")).toHaveLength(2);
+  cleanup();
+  show(seed);
+  expect(screen.queryByText(/Black screen/)).toBeNull();
 });
 
 test("a plando seed carries its own badge beside a test one", () => {

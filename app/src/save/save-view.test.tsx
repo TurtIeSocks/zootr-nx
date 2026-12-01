@@ -1,4 +1,3 @@
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   cleanup,
   fireEvent,
@@ -14,7 +13,6 @@ import type {
   Intent,
   ItemsView,
   Pending,
-  SaveRescue,
   SlotRow,
 } from "@/bindings";
 import { SaveView } from "@/save/save-view";
@@ -172,15 +170,6 @@ const saveWrite = vi.fn(
   },
 );
 
-/** The slot's rescue, none unless a test sets one. */
-let rescue: SaveRescue | null = null;
-const saveRescue = vi.fn(() => ok(rescue));
-
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("@tauri-apps/api/app", () => ({
-  getVersion: () => Promise.resolve("1.2.3"),
-}));
-
 vi.mock("@/bindings", () => ({
   commands: {
     saveSlots: () => saveSlots(),
@@ -188,7 +177,6 @@ vi.mock("@/bindings", () => ({
     saveClick: (s: number, p: Pending, at: number, i: Intent) =>
       saveClick(s, p, at, i),
     saveFlags: (s: number, p: Pending, q: FlagQuery) => saveFlags(s, p, q),
-    saveRescue: () => saveRescue(),
     saveStage: (s: number, p: Pending) => saveStage(s, p),
     savePresets: () =>
       Promise.resolve([{ name: "fake-done", label: "Fake done", what: "x" }]),
@@ -199,7 +187,6 @@ vi.mock("@/bindings", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  rescue = null;
   stamps.set(2, 2_000);
   stamps.set(0, 1_000);
 });
@@ -476,33 +463,4 @@ test("a preset stages and unstages", async () => {
   expect(useUi.getPath("save.presets")).toEqual(["fake-done"]);
   fireEvent.click(preset);
   expect(useUi.getPath("save.presets")).toEqual([]);
-});
-
-test("a save with no rescue shows no note", async () => {
-  await open();
-  expect(screen.queryByText(/Black screen rescues/)).toBeNull();
-});
-
-test("a rescue in the save says where Link got stuck and opens a filled-in issue", async () => {
-  rescue = {
-    count: 2,
-    stuck: "FakeCastle/FakeEntrance",
-    age: "child",
-    exit: "Fake Village to Fake Castle",
-    issue: { title: "Black screen: FakeCastle/FakeEntrance", body: "Seed: #6" },
-  };
-  await open();
-  const note = await screen.findByText(/Black screen rescues: 2/);
-  expect(note.textContent).toBe(
-    "Black screen rescues: 2. Last stuck at FakeCastle/FakeEntrance as child, through Fake Village to Fake Castle.",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Report on GitHub" }));
-  await waitFor(() => expect(openUrl).toHaveBeenCalled());
-  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
-  expect(url.searchParams.get("title")).toBe(
-    "Black screen: FakeCastle/FakeEntrance",
-  );
-  expect(url.searchParams.get("body")).toBe(
-    "Seed: #6\nApp version: 1.2.3\n\nWhat happened:\n",
-  );
 });

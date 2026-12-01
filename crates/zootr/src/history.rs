@@ -15,6 +15,7 @@ use crate::config::{Config, Target};
 use crate::game::Release;
 use crate::generate::{Extras, Report};
 use crate::places;
+use crate::rescue::record::Rescue;
 use crate::settings::{self, Settings, SettingsVersion};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
@@ -125,6 +126,9 @@ pub struct Entry {
     /// The maps Link arrived in while the app watched, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub visits: Vec<Visit>,
+    /// The black screen rescues the app saw, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rescues: Vec<Rescue>,
     /// The gossip stones the player has read, by name.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub read: BTreeSet<String>,
@@ -318,6 +322,7 @@ impl History {
             picks: BTreeMap::new(),
             ticks: BTreeMap::new(),
             visits: Vec::new(),
+            rescues: Vec::new(),
             read: BTreeSet::new(),
             starred: false,
         });
