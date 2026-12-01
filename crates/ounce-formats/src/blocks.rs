@@ -49,17 +49,30 @@ const HEADER: usize = ENDPOINT_MODE + ENDPOINT_MODE_BITS;
 /// or two on whichever weight grid that fits decodes nearest.
 pub fn astc(texels: &[Rgba], w: usize, h: usize) -> [u8; 16] {
     let solid = astc_solid(average(texels));
-    two_color(texels, w, h)
-        .chain([solid])
-        .min_by_key(|b| error(b, texels, w, h))
-        .unwrap_or(solid)
+    let mut nearest = (u64::MAX, solid);
+    for block in two_color(texels, w, h).chain([solid]) {
+        let error = error(&block, texels, w, h);
+        // The first of the nearest wins.
+        if error < nearest.0 {
+            nearest = (error, block);
+        }
+        // Nothing decodes nearer than exactly: the grids left aren't tried.
+        if error == 0 {
+            break;
+        }
+    }
+    nearest.1
 }
+
+/// The most texels a block holds, 12 by 12.
+const MOST_TEXELS: usize = 144;
 
 /// The summed squared difference between `block` decoded and `texels`, or
 /// the most there is when it doesn't decode.
 fn error(block: &[u8; 16], texels: &[Rgba], w: usize, h: usize) -> u64 {
-    let mut px = vec![0u32; w * h];
-    if texture2ddecoder::decode_astc(block, w, h, w, h, &mut px).is_err() {
+    let mut px = [0u32; MOST_TEXELS];
+    let px = &mut px[..w * h];
+    if texture2ddecoder::decode_astc(block, w, h, w, h, px).is_err() {
         return u64::MAX;
     }
     px.iter()
