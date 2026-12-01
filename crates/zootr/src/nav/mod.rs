@@ -56,6 +56,7 @@ pub mod shove;
 #[cfg(test)]
 pub(crate) mod sim;
 pub mod sink;
+pub mod stitch;
 pub mod terrain;
 pub mod trace;
 pub mod water;
@@ -111,7 +112,7 @@ pub fn flat_dir(a: [f32; 3], b: [f32; 3]) -> [f32; 2] {
 }
 
 /// A map's navmesh file, decompressed, or `None` for a map whose mesh
-/// comes in tiles instead (Hyrule Field, under `Phive/StitchedNavMesh`).
+/// comes in tiles instead (Hyrule Field's, [`stitch`]).
 pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Vec<u8>>> {
     dump_file(romfs, game, &format!("Phive/{}/{map}.", field::NAV_MESH))
 }
@@ -126,12 +127,12 @@ pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8
     }
 }
 
-/// A map's navmesh. A tiled map reads as an empty mesh, since the tools
-/// don't stitch tiles yet, and a walk there goes in a straight line.
+/// A map's navmesh, its tiles stitched for a tiled map. A map with
+/// neither reads as an empty mesh.
 pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<NavMesh> {
     match navmesh_file(romfs, game, map)? {
         Some(bytes) => NavMesh::parse(&bytes),
-        None => Ok(NavMesh::default()),
+        None => Ok(stitch::stitched(&stitch::tiles(romfs, game, map)?)),
     }
 }
 

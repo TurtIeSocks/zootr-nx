@@ -376,9 +376,9 @@ mod tests {
     /// An overworld map's terrain, named by its GameBancParam rather than
     /// placed, lies under its navmesh in both ages (the adult map takes its
     /// child map's scene through `$parent`), at its scale: Kokiri Forest's
-    /// at 2, the valley's at 4. The valley's floor is mostly placed pieces,
-    /// so fewer of its corners stand on terrain; at any other scale under
-    /// 2% do.
+    /// at 2, the valley's at 4, Hyrule Field's at 3, under its stitched
+    /// tiles. The valley's floor is mostly placed pieces, so fewer of its
+    /// corners stand on terrain; at any other scale under 2% do.
     #[test]
     fn overworld_terrain_lies_under_its_navmesh() {
         use crate::known::map::*;
@@ -387,6 +387,8 @@ mod tests {
             (KOKIRI_FOREST_ADULT, 3),
             (GERUDO_VALLEY_CHILD, 10),
             (GERUDO_VALLEY_ADULT, 10),
+            (HYRULE_FIELD_CHILD, 4),
+            (HYRULE_FIELD_ADULT, 4),
         ] {
             let Some((over, on, names)) = on_terrain(map.get()) else {
                 return;

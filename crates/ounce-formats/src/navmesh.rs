@@ -53,6 +53,17 @@ pub struct Border {
     pub beyond: Option<f32>,
 }
 
+/// A link a stitched navmesh's tile keeps to a neighbour's: a border edge
+/// of one of its faces and the stretch of a border edge it meets in the
+/// other tile, each side named by its tile's section id. The tiles are
+/// meshed apart, so the two edges' corners rarely coincide.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Connection {
+    pub sections: [u32; 2],
+    pub faces: [usize; 2],
+    pub edges: [usize; 2],
+}
+
 const NONE: u32 = u32::MAX;
 
 fn index(o: Obj, name: &str) -> Result<u32> {
@@ -62,12 +73,18 @@ fn index(o: Obj, name: &str) -> Result<u32> {
 impl NavMesh {
     /// Reads the `NavMesh` root of a Phive navmesh file.
     pub fn parse(bytes: &[u8]) -> Result<Self> {
+        Self::read(&root(&Tagfile::parse(bytes)?)?)
+    }
+
+    /// Reads a stitched navmesh's tile: its mesh, and its connections to
+    /// the tiles round it.
+    pub fn parse_tile(bytes: &[u8]) -> Result<(Self, Vec<Connection>)> {
         let file = Tagfile::parse(bytes)?;
-        let roots = file.roots()?;
-        let (_, mesh) = roots
-            .iter()
-            .find(|(name, _)| name == "NavMesh")
-            .context("no NavMesh root")?;
+        let mesh = root(&file)?;
+        Ok((Self::read(&mesh)?, connections(&mesh)?))
+    }
+
+    fn read(mesh: &Obj) -> Result<Self> {
         let up: [f32; 4] = mesh.field("up")?.field("up")?.floats()?;
         ensure!(
             up[..3] == [0.0, 1.0, 0.0],
@@ -195,6 +212,45 @@ impl NavMesh {
         out.sort_by(|a, b| a.distance.total_cmp(&b.distance));
         out
     }
+}
+
+/// A navmesh file's `NavMesh` root.
+fn root(file: &Tagfile) -> Result<Obj<'_>> {
+    let roots = file.roots()?;
+    let (_, mesh) = (roots.into_iter())
+        .find(|(name, _)| name == "NavMesh")
+        .context("no NavMesh root")?;
+    Ok(mesh)
+}
+
+/// The connections in a navmesh's streaming sets: none in a map's own
+/// file.
+fn connections(mesh: &Obj) -> Result<Vec<Connection>> {
+    let mut out = vec![];
+    for set in mesh.array("streamingSets")? {
+        let Some(set) = set.field("streamingSet")?.deref()? else {
+            continue;
+        };
+        let sections = [
+            set.field("aSectionUid")?.u32()?,
+            set.field("bSectionUid")?.u32()?,
+        ];
+        for c in set.array("meshConnections")? {
+            let [a, b] = [c.field("aFaceEdgeIndex")?, c.field("bFaceEdgeIndex")?];
+            out.push(Connection {
+                sections,
+                faces: [
+                    index(a, "faceIndex")? as usize,
+                    index(b, "faceIndex")? as usize,
+                ],
+                edges: [
+                    index(a, "edgeIndex")? as usize,
+                    index(b, "edgeIndex")? as usize,
+                ],
+            });
+        }
+    }
+    Ok(out)
 }
 
 /// The point on segment a..b nearest `p`, measured flat.
