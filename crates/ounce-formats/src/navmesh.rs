@@ -310,6 +310,8 @@ pub fn closest(a: [f32; 3], b: [f32; 3], p: [f32; 3]) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::TAU;
+
     use super::*;
 
     /// A 2x2 square at height `y` from x0, as one face, edges listed `a..`.
@@ -352,7 +354,7 @@ mod tests {
             let (far, size) = ([10.0, 500.0, 8000.0][i % 3], [0.02, 1.0, 30.0][i / 3 % 3]);
             let middle = [0; 2].map(|_| (roll(seed) - 0.5) * 2.0 * far);
             let thin = if i % 5 == 0 { 1e-4 } else { 1.0 };
-            let mut turns: Vec<f32> = (0..3 + i % 4).map(|_| roll(seed) * 6.28).collect();
+            let mut turns: Vec<f32> = (0..3 + i % 4).map(|_| roll(seed) * TAU).collect();
             turns.sort_by(f32::total_cmp);
             let corners: Vec<[f32; 2]> = (turns.iter())
                 .map(|t| {
