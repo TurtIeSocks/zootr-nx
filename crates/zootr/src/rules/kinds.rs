@@ -1,4 +1,4 @@
-//! Object kinds: what each dungeon object needs and does, in
+//! Object kinds: what each placed object and enemy needs and does, in
 //! `logic/baseline/kinds.toml` from `zootr logic derive --kinds`, with
 //! `logic/confirmed/kinds.toml` laid over it (room reach spec).
 

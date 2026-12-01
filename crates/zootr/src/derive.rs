@@ -9,11 +9,9 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
 
 use crate::checks::{GYAML, actors, bancs, str_field};
-use crate::entrances::DUNGEONS;
 use crate::rules::kinds::{FILE, Sets};
 use crate::rules::quote;
 use crate::tools::{PREFIXES, Tools, hurts, is_object};
-use crate::world::node_of;
 
 pub mod rooms;
 
@@ -83,22 +81,14 @@ fn hit_switch(romfs: &Romfs, gyaml: &str) -> Result<bool> {
     Ok(pack.files().iter().any(|f| f.contains(SWITCH_HIT)))
 }
 
-/// Every object kind placed in a dungeon, its boss room included.
-fn dungeon_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
-    let in_dungeon = |node: &str| {
-        DUNGEONS.iter().any(|d| {
-            node.starts_with(d.node.get()) || d.boss.is_some_and(|b| node.starts_with(b.get()))
-        })
-    };
+/// Every object and enemy kind placed in any map.
+fn placed_kinds(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let mut kinds = BTreeSet::new();
-    for (file, doc) in bancs(romfs)? {
-        if !in_dungeon(&node_of(&file).0) {
-            continue;
-        }
+    for (_, doc) in bancs(romfs)? {
         for actor in actors(&doc?.root)? {
             let gyaml = str_field(actor, GYAML).unwrap_or_default();
-            // The rest of a dungeon's actors are enemies, people, scenery
-            // models and managers.
+            // The rest of a map's actors are people, scenery models and
+            // managers.
             if is_object(gyaml) || gyaml.starts_with(ENEMY) {
                 kinds.insert(gyaml.to_owned());
             }
@@ -138,7 +128,7 @@ pub struct KindsText {
 pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
-    for gyaml in dungeon_kinds(romfs)? {
+    for gyaml in placed_kinds(romfs)? {
         if gyaml.starts_with(ENEMY) {
             let (uses, why) =
                 hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));

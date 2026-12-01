@@ -76,3 +76,42 @@ evidence = [
     "the high-place variant shares the Beamos's damage table and wasn't hit in either playtest: guess",
     "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
 ]
+
+[[kind]]
+hash = 0x18939330
+name = "Broken Rock A 02"
+uses = "hammer"
+sets = "opens"
+why = "a red boulder: only the Megaton Hammer breaks it, a blast doesn't"
+evidence = [
+    "game data: its pack carries the cracked rock's life and damage table but no chemical part, unlike every rock a blast breaks (Broken Rock A 01, the Goron City and Death Mountain Trail rocks, the cracked walls), which all carry the stone material",
+    "game data: our checks name its placements red boulders (Goron City's maze, the Fire Temple), and Death Mountain Trail's two Gold Skulltulas above Dodongo's Cavern and on the falling-rock path sit 1.3 to 1.4 m over one each",
+    "the remake guide: both of those Skulltulas are behind red rocks smashed with the Megaton Hammer; two boulders that bombs can't break seal the crater's Great Fairy, and the hammer smashes the valley's boulders by the tent",
+    "both references: Ship breaks every bronze boulder (Goron City's maze, the trail, the crater, the valley) with the Megaton Hammer only; Archipelago gates the trail's Skulltula above Dodongo's Cavern on the hammer",
+    "game data disagrees on paper: its damage table takes a bomb at 100 (probe hurts), the same table as Broken Rock A 01's",
+]
+
+[[kind]]
+hash = 0xf9641ce5
+name = "Death Mt Trail Broken Rock A 01"
+uses = "explosives or goron-bracelet"
+sets = "opens"
+why = "the rock before Dodongo's Cavern: a blast breaks it, a bomb or the bomb flower above it pulled and dropped"
+evidence = [
+    "game data: one placement, child only (Dodongo Cavern Crack Rock, at -47.6, 108.9, -19.7), with a bomb flower placed for it alone above (Bomb Flower Grass For Break Death Mt Trail Broken Rock A 01, at -34.6, 123.8, -12.5)",
+    "game data: its pack has the stone material but no life or damage table, so no blade or hammer blow breaks it: only a blast",
+    "both references: Dodongo's Cavern's entryway takes explosives or a strength upgrade (Ship: HasExplosives or the Goron Bracelet; Archipelago: has_explosives or a strength upgrade), the adult side being open",
+]
+
+[[kind]]
+hash = 0x1148ddb8
+name = "Lift Rock A 02"
+uses = "lift"
+sets = "opens"
+guess = true
+why = "a small rock lifted as Lift Rock A 01 is: the tool table read no grade in its pack and guessed the Golden Gauntlets from its name"
+evidence = [
+    "game data: one placement, Kokiri Forest's child map at -45.8, 111.8, -27.8; its pack is Lift Rock A 01's model, shapes, destruction and small rock reactions with an AI of its own (a Kokiri cutscene names it)",
+    "game data: its pack holds no lift grade of its own; Lift Rock A 01's is None (the bracelet's), and nothing in Kokiri Forest asks for gauntlets in either reference",
+    "unverified live: a playtest lifting it bare-handed settles it",
+]
