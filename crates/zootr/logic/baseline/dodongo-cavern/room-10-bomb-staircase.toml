@@ -21,7 +21,7 @@ why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = 11
-needs = "explosives or hammer or goron-bracelet"
+needs = "(jump) and (explosives or hammer or goron-bracelet)"
 via = "jump"
 why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
@@ -76,7 +76,7 @@ why = "walk, 21 edges"
 [[link]]
 from = "b"
 to = "1b"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.0 to 2.5 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
 guess = true

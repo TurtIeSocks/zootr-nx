@@ -164,6 +164,7 @@ impl Via {
             Via::Hookshot => Some("hookshot"),
             Via::Longshot => Some("longshot"),
             Via::Swim => Some("swim"),
+            Via::Jump => Some("jump"),
             _ => None,
         }
     }

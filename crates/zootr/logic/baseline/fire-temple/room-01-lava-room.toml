@@ -28,7 +28,7 @@ why = "walk, 3 edges"
 
 [[link]]
 to = 19
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m)"
 
@@ -40,15 +40,15 @@ why = "walk, 3 edges"
 
 [[link]]
 to = 21
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m)"
 
 [[link]]
 to = "b"
-needs = "always"
+needs = "jump"
 via = "jump"
-why = "confirmed: across the lava room's platforms to the south ones, where the moving floor starts"
+why = "confirmed: across the lava room's platforms to the south ones, where the moving floor starts: hops between them"
 guess = true
 
 [[check]]
