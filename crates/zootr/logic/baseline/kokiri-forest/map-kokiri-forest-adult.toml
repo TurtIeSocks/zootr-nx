@@ -15,7 +15,7 @@ why = "derived: a walk of 21670 faces"
 [[part]]
 key = "d"
 at = "-9.255208,119.166664,-37.742188"
-why = "derived: a walk of 1929 faces"
+why = "derived: a walk of 1921 faces"
 
 [[part]]
 key = "e"
@@ -147,12 +147,6 @@ name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room; lies 11.6 m from its room's floor, past a walk's reach; what takes it isn't traced"
 guess = true
-
-[[check]]
-hash = 7116603238806634901
-name = "Kokiri Forest Adult Gold Skulltula"
-needs = "boomerang or hookshot"
-why = "7.1 m from its room's floor: its token stays there, in each one's range"
 
 [[link]]
 from = "c"
@@ -314,6 +308,13 @@ hash = 6890402875059286502
 name = "KF Weeding Yard Adult Grass 1"
 needs = "always"
 why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 7116603238806634901
+name = "Kokiri Forest Adult Gold Skulltula"
+needs = "boomerang or hookshot"
+why = "6.0 m from its room's floor: its token stays there, in each one's range"
 part = "c"
 
 [[check]]
@@ -527,6 +528,13 @@ to = "c"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "d"
+to = "h"
+needs = "song-of-storms"
+via = "fall"
+why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
 
 [[link]]
 from = "d"

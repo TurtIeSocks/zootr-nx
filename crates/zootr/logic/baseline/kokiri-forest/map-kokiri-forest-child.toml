@@ -15,7 +15,7 @@ why = "derived: a walk of 33202 faces"
 [[part]]
 key = "d"
 at = "-12.1015625,119.404686,-39.467186"
-why = "derived: a walk of 2946 faces"
+why = "derived: a walk of 2940 faces"
 
 [[part]]
 key = "e"
@@ -590,6 +590,13 @@ to = "c"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "d"
+to = "h"
+needs = "song-of-storms"
+via = "fall"
+why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
 
 [[link]]
 from = "d"
