@@ -348,7 +348,12 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             };
             print!(
                 "{}",
-                crate::derive::rooms::explain::explain(romfs, game, dungeon_of(&dungeon)?, &ask)?
+                crate::derive::rooms::explain::explain(
+                    romfs,
+                    game,
+                    &scope_of(romfs, &dungeon)?,
+                    &ask
+                )?
             );
         }
         LogicCommand::Audit { dungeon } => {
@@ -503,9 +508,25 @@ fn derive(
     let Some(id) = dungeon else {
         return Ok(());
     };
-    let dungeon = dungeon_of(&id)?;
-    let d = crate::derive::rooms::write(romfs, game, dungeon, dir)?;
-    println!("{} room files for {}", d.files.len(), dungeon.label);
+    let scope = scope_of(romfs, &id)?;
+    // An overworld area's derive is a report until its area goes live.
+    let area = scope.maps.iter().any(|(_, seed)| seed.is_some());
+    let d = if area {
+        crate::derive::rooms::report(romfs, game, &scope, dir)?
+    } else {
+        crate::derive::rooms::write(romfs, game, &scope, dir)?
+    };
+    if area {
+        for (path, text) in &d.files {
+            println!("# {path}\n{text}");
+        }
+    }
+    let verb = if area {
+        "derived, not written,"
+    } else {
+        "written"
+    };
+    println!("{} room files {verb} for {}", d.files.len(), scope.label);
     println!("{} of {} faces in no room", d.unplaced, d.faces);
     if !d.exitless.is_empty() {
         println!("exits in no room: {:?}", d.exitless);
@@ -536,6 +557,21 @@ fn derive(
 fn set_way(dir: &Path, way: &rules::Way, needs: &str) -> Result<()> {
     println!("{}", rules::set_way(dir, way, needs)?.display());
     Ok(())
+}
+
+/// A dungeon by its id (`deku-tree`), or an overworld area by its Banc
+/// folder's in words with dashes (`kokiri-forest`).
+fn scope_of(romfs: &Romfs, id: &str) -> Result<crate::derive::rooms::Scope> {
+    use crate::derive::rooms::Scope;
+    if let Ok(dungeon) = dungeon_of(id) {
+        return Scope::dungeon(romfs, dungeon);
+    }
+    let files = checks::banc_files(romfs)?;
+    let area = (files.iter())
+        .filter_map(|rel| rel.strip_prefix("Banc/")?.split('/').next())
+        .find(|a| crate::rules::rooms::folder(a) == id)
+        .with_context(|| format!("no dungeon or area `{id}`"))?;
+    Scope::area(romfs, area)
 }
 
 fn dungeon_of(id: &str) -> Result<&'static crate::entrances::Dungeon> {

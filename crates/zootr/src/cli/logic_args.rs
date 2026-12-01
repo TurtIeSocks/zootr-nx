@@ -125,7 +125,8 @@ pub(super) enum LogicCommand {
         /// The object kinds: what each needs and does, `baseline/kinds.toml`.
         #[arg(long)]
         kinds: bool,
-        /// A dungeon's room files, by its id (`deku-tree`).
+        /// A dungeon's room files, by its id (`deku-tree`), or an overworld
+        /// area's (`kokiri-forest`), printed and not written until it's live.
         dungeon: Option<String>,
         /// The logic folder to write in: a worktree's `crates/zootr/logic`.
         #[arg(long, default_value = LOGIC_DIR)]

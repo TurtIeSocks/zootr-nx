@@ -1,5 +1,5 @@
-//! What a dungeon's derive reads from the game: its maps, and every
-//! check with its name in words.
+//! What a derive reads from the game: its scope's maps, and every check
+//! with its name in words.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -10,14 +10,64 @@ use crate::checks::ItemCheck;
 use crate::entrances::Dungeon;
 use crate::known::{Name, actor};
 
-/// The maps of `dungeon`: its own, by either age, never its boss's.
-pub(super) fn maps(romfs: &Romfs, dungeon: &Dungeon) -> Result<BTreeSet<String>> {
-    let node = dungeon.node.get();
+/// What one derive covers: a dungeon's maps, or an overworld area's.
+pub struct Scope {
+    /// Its node, which names its folder and its confirmed files.
+    pub node: String,
+    pub label: String,
+    /// Its maps, each with the room its placements seed when the game
+    /// numbers none there: an overworld map is one room.
+    pub maps: Vec<(String, Option<u32>)>,
+    /// Its boss's map, whose exit the rule files add.
+    pub boss: Option<String>,
+}
+
+impl Scope {
+    /// `dungeon`'s own maps, by either age, never its boss's: the game
+    /// numbers their rooms.
+    pub fn dungeon(romfs: &Romfs, dungeon: &Dungeon) -> Result<Self> {
+        let node = dungeon.node.get();
+        let boss = dungeon.boss.map(|b| b.get().to_owned());
+        let maps = (map_names(romfs)?.into_iter())
+            .filter(|m| m.starts_with(node) && boss.as_ref().is_none_or(|b| !m.starts_with(b)))
+            .map(|m| (m, None))
+            .collect();
+        Ok(Self {
+            node: node.to_owned(),
+            label: dungeon.label.to_owned(),
+            maps,
+            boss,
+        })
+    }
+
+    /// The overworld `area` (its Banc folder, `KokiriForest`): each of its
+    /// age maps is one room, numbered in name order. Demo maps (cutscene
+    /// stages) are left out.
+    pub fn area(romfs: &Romfs, area: &str) -> Result<Self> {
+        let files = crate::checks::banc_files(romfs)?;
+        let names: BTreeSet<String> = (files.iter())
+            .filter(|rel| rel.strip_prefix("Banc/").and_then(|r| r.split('/').next()) == Some(area))
+            .map(|rel| crate::warp::map_of(rel).to_owned())
+            .filter(|m| m.starts_with(area))
+            .collect();
+        anyhow::ensure!(!names.is_empty(), "no maps in the area `{area}`");
+        let maps = (names.into_iter().zip(1..))
+            .map(|(m, n)| (m, Some(n)))
+            .collect();
+        Ok(Self {
+            node: area.to_owned(),
+            label: crate::derive::words(area),
+            maps,
+            boss: None,
+        })
+    }
+}
+
+/// Every map the Banc files place.
+fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let files = crate::checks::banc_files(romfs)?;
     Ok((files.iter())
-        .map(|rel| crate::warp::map_of(rel))
-        .filter(|m| m.starts_with(node) && dungeon.boss.is_none_or(|b| !m.starts_with(b.get())))
-        .map(str::to_owned)
+        .map(|rel| crate::warp::map_of(rel).to_owned())
         .collect())
 }
 
