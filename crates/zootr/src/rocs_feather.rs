@@ -15,6 +15,7 @@ use crate::text::{CopyLine, Says};
 
 mod look;
 mod model;
+mod outline;
 pub use look::FILES;
 use look::{ICON, QUILL_MODEL, QUILL_TEXTURE};
 
@@ -91,7 +92,7 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
     let quill = top_level(&romfs.read(QUILL_TEXTURE)?)?;
-    let mesh = model::mesh(&romfs.read(QUILL_MODEL)?, &host.model)?;
+    let mesh = model::mesh(&romfs.read(QUILL_MODEL)?, &quill, &host.model)?;
     let albedo = |rgba: &mut [u8]| {
         let (w, h) = host.albedo_size();
         rgba.copy_from_slice(&model::albedo(&quill, w, h));
@@ -138,7 +139,8 @@ mod tests {
         assert_eq!(model_name().len(), LIKE.get().len());
     }
 
-    /// The model holds the quill on both faces, in the frame's place, and
+    /// The model holds the feather's outline on both faces, in the frame's
+    /// place, and
     /// the icon shows the feather in its colors on a clear canvas.
     #[test]
     fn the_quill_takes_the_stones_place() {
@@ -146,10 +148,13 @@ mod tests {
             return;
         };
         let host = romfs.read(FILES[0]).unwrap();
-        let built = model::mesh(&romfs.read(QUILL_MODEL).unwrap(), &host).unwrap();
+        let quill = top_level(&romfs.read(QUILL_TEXTURE).unwrap()).unwrap();
+        let card = romfs.read(QUILL_MODEL).unwrap();
+        let built = model::mesh(&card, &quill, &host).unwrap();
         let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();
-        // The finest quill's 12 vertices, on each face.
-        assert_eq!(lods[0].vertices.len(), 24);
+        // The feather's outline, not the card's 12 vertices, on each face.
+        let n = lods[0].vertices.len();
+        assert!(n % 2 == 0 && n > 200, "{n} vertices");
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(l, h), y| (l.min(y), h.max(y)));
         assert!((hi - lo - 0.3).abs() < 1e-3, "{lo}..{hi}");

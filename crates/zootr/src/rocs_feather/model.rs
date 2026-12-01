@@ -9,6 +9,7 @@ use ounce_formats::{
 };
 
 use super::look::{FRAME, QUILL, STONE};
+use super::outline::trace;
 use crate::colors::paint::{Color, luma};
 
 /// The feather's height in the model, in m: the Silver Scale stands about
@@ -23,24 +24,21 @@ const LEFT: (f32, f32) = (0.09, 0.35);
 /// The quill texture has no alpha: its feathers are pale on black, and
 /// the card is cut out by brightness. Below the first a texel is the
 /// black around them, above the second all feather.
-const CUT: (f32, f32) = (16.0, 40.0);
+pub(super) const CUT: (f32, f32) = (16.0, 40.0);
 
-/// The Stone of Agony's model `host` with the quill of `quill` (the
-/// Graveyard house's model) in its frame's place, both faces, and its
-/// stone hidden. The frame's material reads the albedo; the stone's is a
-/// green crystal its parameters color, which would show the quill green.
-pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
-    // The buffer holds every level of detail: the finest, the vertices its
-    // triangles use, numbered afresh.
-    let all = triangles(quill, QUILL)?;
-    let mut used: Vec<usize> = all.clone();
+/// The Stone of Agony's model `host` with the feather of `quill` (its
+/// texture) in its frame's place, both faces, and its stone hidden. The
+/// frame's material reads the albedo; the stone's is a green crystal its
+/// parameters color, which would show the quill green. The material draws
+/// every texel, so the mesh is the feather's outline, laid out as the
+/// Graveyard house's quill card (`card`, its model) lays the texture.
+pub(super) fn mesh(card: &[u8], quill: &Texture, host: &[u8]) -> Result<Vec<u8>> {
+    // The buffer holds every level of detail: the finest's vertices.
+    let mut used = triangles(card, QUILL)?;
     used.sort_unstable();
     used.dedup();
-    let tris: Vec<usize> = (all.iter())
-        .map(|i| used.binary_search(i).unwrap_or_default())
-        .collect();
     let pick = |name| -> Result<Vec<[f32; 4]>> {
-        let a = attribute(quill, QUILL, name)?;
+        let a = attribute(card, QUILL, name)?;
         used.iter()
             .map(|&i| a.get(i).copied().context("an index past the quill"))
             .collect()
@@ -52,14 +50,31 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
     let first = first.context("no frame")?;
     let normal_w = unpack(first.normal)[3];
 
-    // Turned about the vertical so the card faces +Z, then centred across,
-    // scaled to the item's height and stood on the frame's base: the get
-    // pose lifts the item by the stone's hull, which is far smaller.
+    // The card turned about the vertical to face +Z, and where it puts each
+    // UV; then the feather traced within the card's left crop.
     let yaw = (-normal[0]).atan2(normal[2]);
     let (sin, cos) = yaw.sin_cos();
-    let turned: Vec<[f32; 3]> = (positions.iter())
-        .map(|p| [p[0] * cos + p[2] * sin, p[1], -p[0] * sin + p[2] * cos])
+    let card_xy: Vec<[f32; 2]> = (positions.iter())
+        .map(|p| [p[0] * cos + p[2] * sin, p[1]])
         .collect();
+    let card_uv: Vec<[f32; 2]> = uvs.iter().map(|uv| [uv[0], uv[1]]).collect();
+    let place = affine(&card_uv, &card_xy).context("a flat quill card")?;
+    let (uv_lo, uv_hi) = bounds2(&card_uv);
+    let feather = trace(
+        quill,
+        [uv_lo[0].max(LEFT.0), uv_lo[1]],
+        [uv_hi[0].min(LEFT.1), uv_hi[1]],
+    );
+    let turned: Vec<[f32; 3]> = (feather.uvs.iter())
+        .map(|&uv| {
+            let [x, y] = place(uv);
+            [x, y, 0.0]
+        })
+        .collect();
+
+    // Centred across, scaled to the item's height and stood on the frame's
+    // base: the get pose lifts the item by the stone's hull, which is far
+    // smaller.
     let (lo, hi) = bounds(&turned);
     let scale = HEIGHT / (hi[1] - lo[1]).max(1e-6);
     let mid: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
@@ -72,7 +87,7 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
 
     let mut lod = SkinnedLod::default();
     for side in [1.0f32, -1.0] {
-        for (p, uv) in placed.iter().zip(&uvs) {
+        for (p, uv) in placed.iter().zip(&feather.uvs) {
             lod.vertices.push(SkinnedVertex {
                 position: *p,
                 uv: [uv[0], uv[1]],
@@ -84,7 +99,7 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
     }
     let n = placed.len();
     ensure!(2 * n <= 1 << 16, "a quill of {n} vertices");
-    for tri in tris.as_chunks::<3>().0 {
+    for tri in &feather.tris {
         // Each face wound to face its own way.
         let [a, b, c] = tri.map(|i| placed[i]);
         let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -99,6 +114,53 @@ pub(super) fn mesh(quill: &[u8], host: &[u8]) -> Result<Vec<u8>> {
     }
     let data = replace_mesh_skinned(host, FRAME, &vec![lod; own.len()])?;
     hide_shape(&data, STONE)
+}
+
+/// The lowest and highest corner of 2D `points`.
+fn bounds2(points: &[[f32; 2]]) -> ([f32; 2], [f32; 2]) {
+    let (lo, hi) = bounds(&points.iter().map(|p| [p[0], p[1], 0.0]).collect::<Vec<_>>());
+    ([lo[0], lo[1]], [hi[0], hi[1]])
+}
+
+/// The affine map that best takes each of `from` to the same place in
+/// `to` (least squares), or `None` when `from` lies on a line.
+fn affine(from: &[[f32; 2]], to: &[[f32; 2]]) -> Option<impl Fn([f32; 2]) -> [f32; 2]> {
+    // The normal equations, one row per term of a·u + b·v + c.
+    let mut m = [[0.0f64; 3]; 3];
+    let mut r = [[0.0f64; 3]; 2];
+    for (f, t) in from.iter().zip(to) {
+        let row = [f[0] as f64, f[1] as f64, 1.0];
+        for i in 0..3 {
+            for j in 0..3 {
+                m[i][j] += row[i] * row[j];
+            }
+            for k in 0..2 {
+                r[k][i] += row[i] * t[k] as f64;
+            }
+        }
+    }
+    let det = |m: &[[f64; 3]; 3]| {
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    };
+    let d = det(&m);
+    if d.abs() < 1e-12 {
+        return None;
+    }
+    // Cramer's rule: each coefficient swaps its column for the sums.
+    let solve = |sums: [f64; 3]| -> [f64; 3] {
+        std::array::from_fn(|c| {
+            let mut mc = m;
+            for (row, s) in mc.iter_mut().zip(sums) {
+                row[c] = s;
+            }
+            det(&mc) / d
+        })
+    };
+    let (x, y) = (solve(r[0]), solve(r[1]));
+    let at = |k: [f64; 3], uv: [f32; 2]| (k[0] * uv[0] as f64 + k[1] * uv[1] as f64 + k[2]) as f32;
+    Some(move |uv: [f32; 2]| [at(x, uv), at(y, uv)])
 }
 
 /// The lowest and highest corner of `points`.
@@ -222,6 +284,19 @@ mod tests {
         assert_eq!(coverage(CUT.0), 0);
         assert_eq!(coverage(CUT.1), 255);
         assert_eq!(coverage(150.0), 255);
+    }
+
+    #[test]
+    fn affine_maps_uvs_where_the_card_puts_them() {
+        let uv = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
+        let xy = uv.map(|[u, v]| [2.0 * u - v + 3.0, 0.5 * v - 1.0]);
+        let place = affine(&uv, &xy).unwrap();
+        let [x, y] = place([0.5, 0.25]);
+        assert!(
+            (x - 3.75).abs() < 1e-5 && (y + 0.875).abs() < 1e-5,
+            "{x},{y}"
+        );
+        assert!(affine(&[[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]], &[[0.0; 2]; 3]).is_none());
     }
 
     #[test]
