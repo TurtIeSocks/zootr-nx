@@ -119,15 +119,15 @@ mod tests {
 
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zootr-ui-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir.join("ui.json")
+    /// A scratch folder; the test's file is its `ui.json`.
+    fn scratch(name: &str) -> scratch::Scratch {
+        scratch::dir(&format!("zootr-ui-{name}"))
     }
 
     #[test]
     fn each_window_keeps_its_own_part() {
-        let path = scratch("parts");
+        let dir = scratch("parts");
+        let path = dir.join("ui.json");
         assert!(load(&path, MAIN).unwrap().own.is_none());
         save(&path, MAIN, json!({"tab": "Live"}), json!({})).unwrap();
         save(&path, "dev", json!({"open": true}), json!({})).unwrap();
@@ -138,7 +138,8 @@ mod tests {
 
     #[test]
     fn only_the_main_window_sets_the_shared_part() {
-        let path = scratch("shared");
+        let dir = scratch("shared");
+        let path = dir.join("ui.json");
         let dark = json!({"theme": "dark"});
         assert!(save(&path, MAIN, json!({}), dark.clone()).unwrap());
         assert!(!save(&path, MAIN, json!({}), dark.clone()).unwrap());
@@ -148,7 +149,8 @@ mod tests {
 
     #[test]
     fn a_file_cut_short_starts_over() {
-        let path = scratch("cut");
+        let dir = scratch("cut");
+        let path = dir.join("ui.json");
         save(&path, MAIN, json!({"tab": "Live"}), json!({})).unwrap();
         std::fs::write(&path, "{\"main\": {\"ta").unwrap();
         assert!(load(&path, MAIN).unwrap().own.is_none());

@@ -62,8 +62,8 @@ mod tests {
 
     #[test]
     fn a_preset_file_reads_and_a_huge_one_is_refused() {
-        let dir = std::env::temp_dir().join(format!("zootr-targets-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = scratch::dir("zootr-targets");
+        std::fs::create_dir_all(&*dir).unwrap();
         let small = dir.join("target.json");
         std::fs::write(&small, "{}").unwrap();
         assert_eq!(read_preset(&small).unwrap(), "{}");
@@ -74,6 +74,5 @@ mod tests {
             .unwrap();
         let err = read_preset(&huge).unwrap_err().to_string();
         assert!(err.contains("too big"), "{err}");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
