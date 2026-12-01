@@ -19,15 +19,15 @@ impl tauri_specta::Event for VisitEvent {
 }
 
 /// Seed `id`'s timeline. The installed seed's counts every check its
-/// tracker has, those done before the app watched too.
+/// tracker has, those done before the app watched too, beside every kept
+/// tick.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn timeline(app: AppHandle, id: u32) -> Res<Timeline> {
     blocking(move || {
         let history = History::load()?;
         let entry = history.get(id)?;
-        let checked = (app.state::<Checks>().checked(&app, id))
-            .unwrap_or_else(|| timeline::checked_by(entry));
+        let checked = (app.state::<Checks>().checked(&app, id)).unwrap_or_default();
         let romfs = romfs(&Config::load()?)?;
         timeline::timeline(entry, &history.report(id)?, &checked, &romfs)
     })

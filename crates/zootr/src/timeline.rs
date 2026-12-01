@@ -67,8 +67,8 @@ pub fn checked_by(entry: &Entry) -> BTreeSet<u64> {
 }
 
 /// `entry`'s timeline, over `report`'s spots in `checked` (the tracker's
-/// set for the installed seed, else [`checked_by`]), with each map named
-/// by `romfs`.
+/// set for the installed seed) or [`checked_by`] `entry`, with each map
+/// named by `romfs`.
 pub fn timeline(
     entry: &Entry,
     report: &Report,
@@ -100,6 +100,9 @@ fn assemble(
     checked: &BTreeSet<u64>,
     mut area: impl FnMut(&str) -> Option<(String, String)>,
 ) -> Timeline {
+    // A tick stays once kept: a tracker reading another save, or none,
+    // doesn't take a check back off the run.
+    let checked: BTreeSet<u64> = checked.union(&checked_by(entry)).copied().collect();
     let mut timeline = Timeline::default();
     let mut moments = Vec::new();
     // Two maps of one area in a row are one load, the first.
@@ -249,6 +252,18 @@ mod tests {
         assert_eq!(t.untimed[0].time, None);
         // Only the checked ones.
         assert_eq!(built(&history, &report, &[1]).untimed, []);
+    }
+
+    #[test]
+    fn a_kept_tick_stays_when_the_tracker_reads_it_unchecked() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let (mut history, report) = seed(&[item::HOOKSHOT.get(), item::HOOKSHOT.get()]);
+        history.tick(1, &[1], &[], 100).unwrap();
+        let t = built(&history, &report, &[]);
+        assert_eq!(moments(&t), [(Some(100), "check 1".to_string())]);
+        assert_eq!(t.untimed, []);
     }
 
     #[test]

@@ -164,7 +164,8 @@ export const commands = {
 	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
 	/**
 	 *  Seed `id`'s timeline. The installed seed's counts every check its
-	 *  tracker has, those done before the app watched too.
+	 *  tracker has, those done before the app watched too, beside every kept
+	 *  tick.
 	 */
 	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
 	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
