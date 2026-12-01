@@ -12,6 +12,9 @@ import { type PlayTab, useUi } from "@/stores/ui";
 interface Shell {
   /** The seed whose spoiler History opened, as it was when clicked. */
   spoiler?: Summary;
+  /** The seed whose timeline History opened, in place of the installed
+   * seed's. */
+  timeline?: number;
   /** The installed seed whose spoiler was revealed. */
   revealed?: number;
   /** The seed being labelled, as it was when clicked, so a poll never
@@ -107,3 +110,12 @@ export const openCheckText = (hash: string, edit: Edit) =>
 
 /** Closes the check text dialog. */
 export const closeCheckText = () => useShell.setPath("checkText", undefined);
+
+/** Opens the Timeline page on History's seed `id`. */
+export function openTimeline(id: number) {
+  useShell.setPath("timeline", id);
+  go({ tab: "Timeline" });
+}
+
+/** Points the Timeline page at the installed seed again. */
+export const closeTimeline = () => useShell.setPath("timeline", undefined);

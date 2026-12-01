@@ -166,8 +166,10 @@ impl Seed {
     }
 
     /// Sends what `flips` changed: doors, checks, stones read, and logic
-    /// again when Link's `held` items or the checks moved.
-    fn flipped(&mut self, app: &AppHandle, flips: &Flips, held: bool) {
+    /// again when Link's `held` items or the checks moved. Checks `live`
+    /// are stamped with the time they ticked, else none: they were done
+    /// while nothing watched.
+    fn flipped(&mut self, app: &AppHandle, flips: &Flips, held: bool, live: bool) {
         if flips.doors
             && let Ok(history) = History::load()
             && let Ok(entry) = history.get(self.id)
@@ -178,7 +180,7 @@ impl Seed {
             .emit(app);
             self.restand(app, entry);
         }
-        let at = self.tick(flips);
+        let at = self.tick(flips, live);
         send(app, flips, None, at);
         for name in &flips.stones {
             let hint = self.report.stones.iter().find(|h| &h.name == name);
@@ -304,13 +306,22 @@ impl Checks {
         })
     }
 
+    /// Every spot checked in seed `id`, when it's the installed one: the
+    /// save's and the game's, not only the ones that ticked.
+    pub(crate) fn checked(&self, app: &AppHandle, id: u32) -> Option<BTreeSet<u64>> {
+        self.state(app).ok().filter(|state| state.id == Some(id))?;
+        let seed = self.0.lock().unwrap();
+        let s = seed.as_ref().filter(|s| s.id == id)?;
+        Some(s.tracker.checked().clone())
+    }
+
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
         let Some(s) = &mut *self.0.lock().unwrap() else {
             return;
         };
         let flips = s.tracker.change(change);
         let held = s.standing.as_mut().is_some_and(|st| st.change(change));
-        s.flipped(app, &flips, held);
+        s.flipped(app, &flips, held, true);
     }
 
     /// Takes the flags already set in the game as a live session attached,
@@ -321,7 +332,7 @@ impl Checks {
             return;
         };
         let flips = s.tracker.add(tracker::in_live(base));
-        s.flipped(app, &flips, false);
+        s.flipped(app, &flips, false, false);
     }
 
     /// Takes what the Archipelago room says about the installed seed.
@@ -344,7 +355,7 @@ impl Checks {
         match note {
             Note::RoomChecked(spots) => {
                 let flips = s.tracker.room(spots.iter().copied());
-                let at = s.tick(&flips);
+                let at = s.tick(&flips, true);
                 send(app, &flips, Some(By::Room), at);
                 if !flips.checked.is_empty() {
                     s.update(app);
@@ -371,7 +382,7 @@ impl Checks {
             return;
         }
         let flips = s.tracker.hand([spot], got);
-        let at = s.tick(&flips);
+        let at = s.tick(&flips, true);
         send(app, &flips, Some(By::Hand), at);
         if !flips.checked.is_empty() || !flips.unchecked.is_empty() {
             s.update(app);
@@ -407,18 +418,18 @@ impl Checks {
 }
 
 impl Seed {
-    /// Keeps when `flips` checked its spots, now, and forgets the times of
-    /// those it unchecked. The time, when it checked any.
-    fn tick(&self, flips: &Flips) -> Option<u32> {
+    /// Keeps when `flips` checked its spots, now, when `live`, and forgets
+    /// the times of those it unchecked. The time, when it stamped any.
+    fn tick(&self, flips: &Flips, live: bool) -> Option<u32> {
         if flips.checked.is_empty() && flips.unchecked.is_empty() {
             return None;
         }
-        let at = (SystemTime::now().duration_since(UNIX_EPOCH)).map_or(0, |d| d.as_secs() as u32);
-        let kept = edit_history(|h| h.tick(self.id, &flips.checked, &flips.unchecked, at));
+        let at = now();
+        let kept = edit_history(|h| tick(h, self.id, flips, live, at));
         if let Err(e) = kept {
             eprintln!("zootr-app: no tick times for seed {}: {e}", self.id);
         }
-        (!flips.checked.is_empty()).then_some(at)
+        (live && !flips.checked.is_empty()).then_some(at)
     }
 
     /// [`Seed::stand`] again, keeping what Link holds.
@@ -426,6 +437,19 @@ impl Seed {
         let old = self.standing.take();
         self.stand(app, entry, |h| old.as_ref()?.value(h));
     }
+}
+
+/// The time now, in Unix seconds.
+pub(crate) fn now() -> u32 {
+    (SystemTime::now().duration_since(UNIX_EPOCH)).map_or(0, |d| d.as_secs() as u32)
+}
+
+/// Stamps the spots `flips` checked `at` in seed `id`'s ticks, when `live`,
+/// and forgets those it unchecked. A check an attach found was done while
+/// nothing watched, so it has no time to give.
+fn tick(h: &mut History, id: u32, flips: &Flips, live: bool, at: u32) -> anyhow::Result<()> {
+    let checked = if live { &flips.checked[..] } else { &[] };
+    h.tick(id, checked, &flips.unchecked, at)
 }
 
 /// Sends each spot `flips` checked or unchecked, those checked `by` whoever
@@ -510,4 +534,51 @@ pub(crate) fn checks_read_stone(id: u32, name: String, read: bool) -> Res<Option
 pub(crate) fn checks_details(app: AppHandle, hash: String) -> Res<Details> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     Ok(app.state::<Checks>().details(hash))
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr::generate::Extras;
+    use zootr::history::Label;
+    use zootr::settings::Settings;
+
+    use super::*;
+
+    /// A history holding seed 1, which has no spots.
+    fn history() -> History {
+        let report = serde_json::json!({
+            "seed": "1",
+            "spots": [],
+            "defaults": [],
+            "actors": 0,
+            "files": 0,
+        });
+        let mut history = History::default();
+        let report = serde_json::from_value(report).unwrap();
+        history.add(Settings::new(), Extras::default(), Label::default(), report);
+        history
+    }
+
+    #[test]
+    fn an_attach_stamps_no_ticks_and_a_live_flip_does() {
+        let mut history = history();
+        let flips = Flips {
+            checked: vec![1, 2],
+            ..Default::default()
+        };
+        tick(&mut history, 1, &flips, false, 100).unwrap();
+        assert!(history.get(1).unwrap().ticks.is_empty());
+        tick(&mut history, 1, &flips, true, 200).unwrap();
+        assert_eq!(
+            history.get(1).unwrap().ticks,
+            BTreeMap::from([(1, 200), (2, 200)])
+        );
+        // Either way, an unchecked spot forgets its time.
+        let flips = Flips {
+            unchecked: vec![1],
+            ..Default::default()
+        };
+        tick(&mut history, 1, &flips, false, 300).unwrap();
+        assert_eq!(history.get(1).unwrap().ticks, BTreeMap::from([(2, 200)]));
+    }
 }

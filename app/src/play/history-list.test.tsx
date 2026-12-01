@@ -129,3 +129,12 @@ test("only the installed seed picked, Delete stays off", () => {
   fireEvent.click(row("Seed 1"));
   expect((button("Delete 0") as HTMLButtonElement).disabled).toBe(true);
 });
+
+test("a row's Timeline button opens the Timeline page on that seed", () => {
+  show(seeds(2));
+  fireEvent.click(
+    within(row("Seed 1")).getByRole("button", { name: "Timeline" }),
+  );
+  expect(useShell.getState().timeline).toBe(1);
+  expect(useUi.getState().tab).toBe("Timeline");
+});

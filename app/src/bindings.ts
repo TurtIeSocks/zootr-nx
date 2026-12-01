@@ -162,6 +162,11 @@ export const commands = {
 	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
 	/**  What a check of the installed seed lacks, by logic. */
 	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
+	/**
+	 *  Seed `id`'s timeline. The installed seed's counts every check its
+	 *  tracker has, those done before the app watched too.
+	 */
+	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
 	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
@@ -249,6 +254,7 @@ export const events = {
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
+	visitEvent: makeEvent<VisitEvent, VisitEvent>("visit-event"),
 };
 
 /* Constants */
@@ -1056,6 +1062,13 @@ export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } |
 /**  A palette left alone or drawn when the seed is built. */
 export type Mode = "vanilla" | "random";
 
+/**  Something that happened in a run. */
+export type Moment = {
+	/**  Unix seconds, when the app saw it. */
+	time: number | null,
+	what: What,
+};
+
 /**
  *  An event and where it falls in the stream, so a page that loads
  *  mid-session can tell which events its snapshot already holds.
@@ -1777,6 +1790,20 @@ export type TestSetup = {
 	expect?: string,
 };
 
+/**  A run's checks and area loads. */
+export type Timeline = {
+	/**
+	 *  Checks done before any tick time: before tracking, or while the app
+	 *  was closed.
+	 */
+	untimed: Moment[],
+	/**
+	 *  Oldest first. A check and a load in the same second keep the load
+	 *  first.
+	 */
+	moments: Moment[],
+};
+
 /**  One track as the pane lists it. */
 export type TrackView = {
 	id: string,
@@ -1838,12 +1865,25 @@ export type View = {
 	entries: Summary[],
 };
 
+/**  Link arrived in a map the installed seed's timeline hadn't just had. */
+export type VisitEvent = string;
+
 /**  A hand exit into an area, or (no `from`) what being inside it needs. */
 export type WayIn = {
 	from: string | null,
 	to: string,
 	needs: string,
 };
+
+/**  What a [`Moment`] was. */
+export type What = 
+/**  A check done, and what it gave. */
+{ kind: "check"; hash: string; name: string; area_name: string; item_name: string; got: Got } | 
+/**
+ *  Link arrived in an area.
+ *  Its age, from the map, when the map has one: a dungeon's has none.
+ */
+{ kind: "area"; area_name: string; age: Age | null };
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

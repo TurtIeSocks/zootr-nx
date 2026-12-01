@@ -25,6 +25,7 @@ import { init as initLive } from "@/stores/live";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
+import { TimelineView } from "@/timeline/timeline-view";
 
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
@@ -33,6 +34,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Checks: ChecksView,
   Map: MapTab,
   Items: ItemsView,
+  Timeline: TimelineView,
   Live: LiveView,
   Spoiler: SpoilerView,
   Settings: SettingsView,
@@ -43,6 +45,7 @@ const FILLS: (Tab | "Settings")[] = [
   "Checks",
   "Map",
   "Items",
+  "Timeline",
   "Live",
   "Spoiler",
 ];

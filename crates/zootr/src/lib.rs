@@ -143,6 +143,7 @@ pub mod starting;
 pub mod steps;
 pub mod sweep;
 mod text;
+pub mod timeline;
 mod tools;
 pub mod tracker;
 mod trade_chain;

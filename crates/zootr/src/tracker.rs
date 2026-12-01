@@ -144,7 +144,7 @@ pub enum Got {
 
 impl Got {
     /// None for what the grid has no art for.
-    fn of(item: &str) -> Option<Self> {
+    pub(crate) fn of(item: &str) -> Option<Self> {
         if crate::ice_traps::is_trap(item) {
             return Some(Self::Trap);
         }

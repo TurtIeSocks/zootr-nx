@@ -40,6 +40,7 @@ mod live_tab;
 mod map;
 mod save_editor;
 mod targets;
+mod timeline;
 mod ui;
 mod update;
 
@@ -681,6 +682,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_pick,
             checks::checks_read_stone,
             checks::checks_details,
+            timeline::timeline,
             items::items_state,
             items::items_options,
             items_icons,
@@ -723,6 +725,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::StandingEvent,
             checks::StoneReadEvent,
             items::ItemsEvent,
+            timeline::VisitEvent,
             archipelago::ApEvent,
             ui::UiShared
         ])
