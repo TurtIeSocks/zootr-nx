@@ -350,7 +350,7 @@ impl Cell {
 /// What a gauntlet runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Run {
-    /// The tour, every cell, then the loads.
+    /// The tour, every cell, then the loads and persist.
     Full,
     /// The tour, one item kind of each group at every holder kind, then
     /// the loads' quick kinds.
@@ -363,6 +363,9 @@ pub enum Run {
     Items,
     /// Every module-made holder dealt each load kind, its map loaded.
     Loads,
+    /// The `holders` row's cells got, then reloaded without a save and
+    /// with one.
+    Persist,
 }
 
 impl Run {
@@ -377,7 +380,7 @@ impl Run {
         match self {
             Run::Full | Run::Loads if !quick => &loads::KINDS,
             Run::Full | Run::Loads | Run::Quick => &loads::QUICK,
-            Run::Places | Run::Holders | Run::Items => &[],
+            Run::Places | Run::Holders | Run::Items | Run::Persist => &[],
         }
     }
 
@@ -385,7 +388,7 @@ impl Run {
     pub fn cells(self) -> Vec<Cell> {
         let every = || (0..HOLDERS.len()).flat_map(|h| (0..ITEMS.len()).map(move |i| (h, i)));
         match self {
-            Run::Places | Run::Loads => vec![],
+            Run::Places | Run::Loads | Run::Persist => vec![],
             Run::Full => every().map(|(h, i)| Cell::at(h, i)).collect(),
             Run::Quick => (every().filter(|&(_, i)| ITEMS[i].quick))
                 .map(|(h, i)| Cell::at(h, i))
@@ -401,6 +404,17 @@ impl Run {
                     ..Cell::at(SMALL_CHEST, i)
                 })
                 .collect(),
+        }
+    }
+}
+
+impl Run {
+    /// The cells its persist pass reloads: the `holders` row, none for a
+    /// run without one.
+    pub fn persists(self) -> Vec<Cell> {
+        match self {
+            Run::Full | Run::Persist => Run::Holders.cells(),
+            _ => vec![],
         }
     }
 }
@@ -500,6 +514,14 @@ mod tests {
             assert!(run.loads(false).is_empty(), "{run:?}");
         }
         assert!(Run::Loads.cells().is_empty() && !Run::Loads.tours());
+    }
+
+    #[test]
+    fn full_and_persist_reload_the_holders_row() {
+        assert_eq!(Run::Persist.persists(), Run::Holders.cells());
+        assert_eq!(Run::Full.persists(), Run::Holders.cells());
+        assert!(Run::Persist.cells().is_empty() && Run::Persist.loads(false).is_empty());
+        assert!(Run::Quick.persists().is_empty() && Run::Items.persists().is_empty());
     }
 
     #[test]
