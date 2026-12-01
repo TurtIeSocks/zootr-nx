@@ -228,7 +228,7 @@ const PROGRESSIVE: &[&Name] = &[
 /// The label of the line [`PROGRESSIVE`] keys by `id`.
 fn line_label(id: &str) -> Option<&'static str> {
     let key = PROGRESSIVE.iter().find(|n| n.get() == id)?;
-    crate::progressive::named(key.get()).map(|l| l.label)
+    crate::progressive::named(*key).map(|l| l.label)
 }
 
 fn find(table: &[(&Name, &'static str)], id: &str) -> Option<&'static str> {

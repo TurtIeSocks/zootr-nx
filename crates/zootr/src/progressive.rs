@@ -156,8 +156,11 @@ impl Line {
 }
 
 /// The line `actor` is any level of, its drop or its pouch name.
-pub fn named(actor: &str) -> Option<&'static Line> {
-    let holds = |l: &&Line| l.levels.iter().any(|&(d, p)| d == actor || p == actor);
+pub fn named<A: ?Sized>(actor: &A) -> Option<&'static Line>
+where
+    Name: PartialEq<A>,
+{
+    let holds = |l: &&Line| l.levels.iter().any(|&(d, p)| *d == *actor || *p == *actor);
     NAMED.iter().find(holds)
 }
 
