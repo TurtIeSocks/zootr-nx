@@ -402,6 +402,11 @@ impl<'a> ModBuilder<'a> {
         self.resize(param, old, new)
     }
 
+    /// Raise `path`'s RESTBL entry to at least `size`.
+    pub fn raise(&mut self, path: &str, size: u32) -> Result<()> {
+        self.restbl.raise(path, size)
+    }
+
     /// Whether `path` has a RESTBL entry: a shipped file the game sizes.
     pub fn has_entry(&self, path: &str) -> bool {
         self.restbl.get(path).is_some()
