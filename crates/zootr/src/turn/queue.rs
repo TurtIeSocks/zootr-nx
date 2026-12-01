@@ -36,6 +36,11 @@ pub struct Game {
     /// The session the maintainer last took it from, told so once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bumped: Option<String>,
+    /// The hook patch's hash (FNV-1a, 8 hex digits) its last build baked
+    /// in, as the service read it from the build's manifest. Unknown when
+    /// it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baked: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -59,6 +64,11 @@ pub struct Waiter {
     /// Wants this game alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<String>,
+    /// The hash of the hook patch its session has installed: a free game
+    /// whose last build baked the same one is offered first, so the game
+    /// needn't be rebuilt. Never waited for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -160,14 +170,32 @@ impl Queue {
     }
 
     /// The first game not `claimed` that `fits`, one with no sweep on it
-    /// before one a sweep would have to leave.
-    fn pick(&self, claimed: &[bool], fits: impl Fn(&Game) -> bool) -> Option<usize> {
+    /// before one a sweep would have to leave, and among those one baked
+    /// with the `patch` asked for before one that isn't. A match only
+    /// orders the games that fit: it never makes a waiter pass one up.
+    fn pick(
+        &self,
+        claimed: &[bool],
+        patch: Option<&str>,
+        fits: impl Fn(&Game) -> bool,
+    ) -> Option<usize> {
         let fit = |(j, g): &(usize, &Game)| !claimed[*j] && self.room(*j, claimed) && fits(g);
+        let unbaked = |g: &Game| patch.is_none() || g.baked.as_deref() != patch;
         // The first of the least: ties keep the games' order.
         (self.games.iter().enumerate())
             .filter(fit)
-            .min_by_key(|(_, g)| g.sweep.is_some())
+            .min_by_key(|(_, g)| (g.sweep.is_some(), unbaked(g)))
             .map(|(j, _)| j)
+    }
+
+    /// Record the patch hash each game's last build baked in, by name.
+    /// Games the list lacks keep none.
+    pub fn set_baked(&mut self, baked: &[(String, String)]) {
+        for g in &mut self.games {
+            g.baked = (baked.iter())
+                .find(|(name, _)| *name == g.name)
+                .map(|(_, hash)| hash.clone());
+        }
     }
 
     /// How many of `m`'s games are played or `claimed` this tick: by a
@@ -201,6 +229,22 @@ impl Queue {
         on: Option<&str>,
         now: i64,
     ) -> Result<usize> {
+        self.join_patch(session, note, urgent, both, on, None, now)
+    }
+
+    /// [`join`](Self::join), with the hash of the hook patch the session
+    /// has installed, so it's offered a game baked with it first.
+    #[allow(clippy::too_many_arguments)]
+    pub fn join_patch(
+        &mut self,
+        session: &str,
+        note: &str,
+        urgent: bool,
+        both: bool,
+        on: Option<&str>,
+        patch: Option<&str>,
+        now: i64,
+    ) -> Result<usize> {
         if session.is_empty() {
             bail!("name the session with --session");
         }
@@ -230,6 +274,7 @@ impl Queue {
                 since,
                 both,
                 on: on.map(Into::into),
+                patch: patch.map(str::to_ascii_lowercase),
             },
         );
         Ok(at + 1)
@@ -398,10 +443,11 @@ impl Queue {
         let mut i = 0;
         while i < self.waiting.len() {
             let session = self.waiting[i].session.clone();
+            let patch = self.waiting[i].patch.clone();
             if self.waiting[i].both {
                 let chosen: Option<Vec<usize>> = (self.machines().iter())
                     .map(|&m| {
-                        self.pick(&claimed, |g| {
+                        self.pick(&claimed, patch.as_deref(), |g| {
                             machine(&g.name) == m && Self::open_to(g, &session)
                         })
                     })
@@ -439,7 +485,7 @@ impl Queue {
                     && g.reserved.as_deref() == kept.then_some(session.as_str())
                     && on.as_deref().is_none_or(|o| suits(o, &g.name))
             };
-            let Some(j) = self.pick(&claimed, free) else {
+            let Some(j) = self.pick(&claimed, patch.as_deref(), free) else {
                 i += 1;
                 continue;
             };
@@ -573,6 +619,58 @@ mod tests {
         assert_eq!(q.waiting[0].session, "c");
         assert!(q.free("a"));
         assert_eq!(granted(&mut q, 4), [pair("c", "near")]);
+    }
+
+    fn baked(q: &mut Queue, near: &str, far: &str) {
+        q.set_baked(&[("near".into(), near.into()), ("far".into(), far.into())]);
+    }
+
+    fn join_with(q: &mut Queue, session: &str, patch: Option<&str>) {
+        q.join_patch(session, "", false, false, None, patch, 0)
+            .unwrap();
+    }
+
+    #[test]
+    fn a_free_game_baked_with_the_waiter_s_patch_beats_an_earlier_free_one() {
+        let mut q = queue();
+        baked(&mut q, "aaaaaaaa", "bbbbbbbb");
+        join_with(&mut q, "a", Some("BBBBBBBB"));
+        assert_eq!(granted(&mut q, 1), [pair("a", "far")]);
+    }
+
+    #[test]
+    fn with_no_match_or_no_hash_the_first_free_game_is_granted() {
+        let mut q = queue();
+        baked(&mut q, "aaaaaaaa", "bbbbbbbb");
+        join_with(&mut q, "a", Some("cccccccc"));
+        join_with(&mut q, "b", None);
+        assert_eq!(granted(&mut q, 1), [pair("a", "near"), pair("b", "far")]);
+        let mut q = queue();
+        join_with(&mut q, "a", Some("bbbbbbbb"));
+        assert_eq!(granted(&mut q, 1), [pair("a", "near")]);
+    }
+
+    #[test]
+    fn a_busy_matching_game_is_never_waited_for() {
+        let mut q = queue();
+        baked(&mut q, "aaaaaaaa", "bbbbbbbb");
+        join_with(&mut q, "a", None);
+        q.games[1].holder = Some(Hold::default());
+        q.games[1].holder.as_mut().unwrap().seen = 1;
+        join_with(&mut q, "b", Some("bbbbbbbb"));
+        assert_eq!(granted(&mut q, 1), [pair("a", "near")]);
+        assert!(q.waiting.iter().any(|w| w.session == "b"));
+        q.free("a");
+        assert_eq!(granted(&mut q, 2), [pair("b", "near")]);
+    }
+
+    #[test]
+    fn order_among_sessions_stays_when_patches_differ() {
+        let mut q = queue();
+        baked(&mut q, "aaaaaaaa", "bbbbbbbb");
+        join_with(&mut q, "a", Some("bbbbbbbb"));
+        join_with(&mut q, "b", Some("bbbbbbbb"));
+        assert_eq!(granted(&mut q, 1), [pair("a", "far"), pair("b", "near")]);
     }
 
     #[test]

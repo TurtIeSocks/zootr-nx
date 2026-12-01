@@ -50,6 +50,7 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
         urgent,
         both,
         on,
+        patch,
         run,
         ..
     } = args;
@@ -67,12 +68,17 @@ fn queued(config: &TurnConfig, args: TurnArgs) -> Result<()> {
             std::process::exit(code);
         }
         Some("join") => {
+            let patch = match patch {
+                Some(path) => Some(turn::baked::hash_of(&path)?),
+                None => None,
+            };
             let place = config.ask(Ask::Join {
                 session,
                 note,
                 urgent,
                 both,
                 on: (!on.is_empty()).then_some(on),
+                patch,
             })?;
             println!("number {} in line", place.place.unwrap_or_default());
         }

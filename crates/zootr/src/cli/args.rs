@@ -137,6 +137,11 @@ pub(super) struct TurnArgs {
     /// machine's name (`other`) takes any of its slots (`other-2`).
     #[arg(long, default_value = "")]
     pub on: String,
+    /// `join` with the hook patch this session has installed (its
+    /// `exefs/zootr.pchtxt`): a free game already baked with it is
+    /// granted first. Never waited for.
+    #[arg(long)]
+    pub patch: Option<std::path::PathBuf>,
     /// `build`'s command, after `--`: run once the machine named with
     /// `--on` has room, counting as one of its games while it runs.
     #[arg(last = true)]

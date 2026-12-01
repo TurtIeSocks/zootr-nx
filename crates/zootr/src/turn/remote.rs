@@ -71,6 +71,10 @@ pub enum Ask {
         both: bool,
         #[serde(default)]
         on: Option<String>,
+        /// The hash of the session's installed hook patch: a free game
+        /// baked with it comes first. A server from before ignores it.
+        #[serde(default)]
+        patch: Option<String>,
     },
     Wait {
         session: String,
