@@ -260,7 +260,8 @@ impl<'b> Confirmed<'b> {
     /// the part's [`node`].
     pub fn cut(&self, graph: &Graph, labels: &mut Labels) -> Result<()> {
         let mut keys: HashMap<(u32, usize), Key> = HashMap::new();
-        for e in &self.parts {
+        let on_map: HashSet<u32> = labels.room.iter().flatten().map(|&n| split(n).0).collect();
+        for e in self.parts.iter().filter(|e| on_map.contains(&e.room)) {
             let Some(snap) = floor_at(graph, e.it.at) else {
                 continue;
             };
@@ -280,11 +281,13 @@ impl<'b> Confirmed<'b> {
     }
 
     /// Each part's node, with its first entry's spot and why.
-    pub fn parts(&self) -> BTreeMap<u32, (Point, String)> {
+    pub fn parts(&self) -> BTreeMap<u32, (Point, String, Option<String>)> {
         let mut out = BTreeMap::new();
         for e in &self.parts {
             let why = format!("confirmed: {}", e.it.why);
-            out.entry(node(e.room, e.it.key)).or_insert((e.it.at, why));
+            let region = e.it.region.clone();
+            out.entry(node(e.room, e.it.key))
+                .or_insert((e.it.at, why, region));
         }
         out
     }
@@ -651,6 +654,19 @@ mod tests {
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         assert!(c.locate(&g, &labels).unwrap().links.is_empty());
         assert!(err(c.finish()).contains("in any map"));
+    }
+
+    /// A part, like a link, stands only on the map that holds its room.
+    #[test]
+    fn a_part_skips_a_map_without_its_room() {
+        let (m, mut labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let part = "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
+        let rooms = [room(3, part)];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        let before = labels.room.clone();
+        c.cut(&g, &mut labels).unwrap();
+        assert_eq!(labels.room, before);
     }
 
     #[test]

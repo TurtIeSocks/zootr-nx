@@ -221,7 +221,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         confirmed.cut(&graph, &mut labels)?;
         if seed.is_some() {
-            let held = walks::held(level, &check_hashes);
+            let mut kept = check_hashes.clone();
+            kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            let held = walks::held(level, &kept);
             auto_parts.extend(walks::cut(&graph, &mut labels, &held));
         }
         let here = confirmed.locate(&graph, &labels)?;

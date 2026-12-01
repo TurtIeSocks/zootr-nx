@@ -93,7 +93,13 @@ impl Build<'_> {
         // A check its rule puts in a region of its map stands there.
         let region = |where_: Vec<Place>| match rule.and_then(|r| r.region.as_deref()) {
             Some(region) if !pocketed => (where_.into_iter())
-                .map(|(node, era)| Ok((self.regions.check(&node, region)?, era)))
+                .map(|(node, era)| {
+                    let part = self.rooms.region(&node, region);
+                    Ok((
+                        part.map_or_else(|| self.regions.check(&node, region), Ok)?,
+                        era,
+                    ))
+                })
                 .collect::<Result<Vec<Place>>>(),
             _ => Ok(where_),
         };

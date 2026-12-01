@@ -24,6 +24,8 @@ pub(super) struct RoomPlaces {
     /// Each live check's dungeon node and part, by hash: an area's check
     /// in both its age maps, in each.
     checks: HashMap<u64, Vec<(String, Part)>>,
+    /// The part standing for a hand region, by its node and the region.
+    regions: HashMap<(String, String), Part>,
 }
 
 struct Rooms {
@@ -62,6 +64,12 @@ impl RoomPlaces {
                 for c in &r.file.check {
                     (out.checks.entry(c.hash).or_default())
                         .push((node.to_owned(), (n, part_of(c.part))));
+                }
+                for p in &r.file.part {
+                    if let Some(region) = &p.region {
+                        out.regions
+                            .insert((node.to_owned(), region.clone()), (n, p.key));
+                    }
                 }
             }
             // The front door's part, not a boss stage's way back: the place
@@ -113,6 +121,12 @@ impl RoomPlaces {
             Some(_) if part == MAIN => format!("{node}#{room:02}"),
             Some(_) => format!("{node}#{room:02}{part}"),
         }
+    }
+
+    /// The place of the part of `node`'s map that stands for hand region
+    /// `region`, once its area is live.
+    pub fn region(&self, node: &str, region: &str) -> Option<String> {
+        (self.regions.get(&(node.to_owned(), region.to_owned()))).map(|&p| self.node(node, p))
     }
 
     /// The place nodes the parts add, with the dungeon node each stands in.
@@ -248,6 +262,25 @@ mod tests {
         assert_eq!(places.check(1), [("FakeDungeon#03b".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
         assert_eq!(added, [("FakeDungeon#03b".to_owned(), "FakeDungeon")]);
+    }
+
+    /// A part that stands for a hand region takes a hand rule naming it.
+    #[test]
+    fn a_part_stands_for_its_hand_region() {
+        let vale = format!(
+            "room = 2\nname = \"Vale\"\n[[arrival]]\nhash = {}\nname = \"in\"\n\
+             [[part]]\nkey = \"b\"\nat = \"1,2,3\"\nwhy = \"den\"\nregion = \"fake-den\"\n",
+            spot("FakeVale", "Front")
+        );
+        let rooms = [room("FakeVale", &vale)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeVale", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert_eq!(
+            places.region("FakeVale", "fake-den").as_deref(),
+            Some("FakeVale#02b")
+        );
+        assert_eq!(places.region("FakeVale", "fake-hall"), None);
+        assert_eq!(places.region("FakeField", "fake-den"), None);
     }
 
     #[test]

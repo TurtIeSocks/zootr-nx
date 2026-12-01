@@ -15,6 +15,36 @@ use crate::rules::kinds::{Kind, Sets};
 /// How far round an obstacle's collision a path still meets it, in m.
 const ON: f32 = 0.5;
 
+/// How long an edge of floor round an overworld obstacle may be, in m:
+/// finer than the gaps Link fits through between the Goron City maze's
+/// rocks.
+const FINE: f32 = 0.5;
+/// How far round an obstacle's footprint the floor is cut fine, in m.
+const ROUND: f32 = 0.5;
+
+/// Whether the straight path from `a` to `b` passes through `solid`.
+/// Over an overworld's open floor (`area`), a path that starts and ends
+/// within it stands in it, as on the floor of a rock's own part.
+fn blocks(solid: &Solid, a: [f32; 3], b: [f32; 3], area: bool) -> bool {
+    let within = |p: [f32; 3]| solid.holds([p[0], p[2]]);
+    meets(solid, a, b) && !(area && within(a) && within(b))
+}
+
+/// Whether face corners `c` lie round `solid`, flat and in height.
+fn round(solid: &Solid, c: &[[f32; 3]]) -> bool {
+    let at = |i: usize| span(c.iter().map(|v| v[i]));
+    let of = |i: usize| span(solid.ring.iter().map(|v| v[i]));
+    let near = |(lo, hi): (f32, f32), (a, b): (f32, f32), by: f32| lo <= b + by && hi >= a - by;
+    near(at(0), of(0), ROUND)
+        && near(at(2), of(1), ROUND)
+        && near(at(1), (solid.low, solid.high), ON)
+}
+
+/// The least and most of `xs`.
+fn span(xs: impl Iterator<Item = f32>) -> (f32, f32) {
+    xs.fold((f32::MAX, f32::MIN), |(lo, hi), x| (lo.min(x), hi.max(x)))
+}
+
 /// Whether the straight path from `a` to `b` passes through `solid`.
 fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
     // Exactly, not by samples: a Deku shutter is 0.11 m thick, and the
@@ -33,6 +63,8 @@ pub(super) struct Floor<'k> {
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
+    /// An overworld map: its floor is cut fine round its obstacles.
+    area: bool,
 }
 
 impl<'k> Floor<'k> {
@@ -68,11 +100,23 @@ impl<'k> Floor<'k> {
         // No collision floor under a shutter or a web: a doorway joins its
         // rooms through the navmesh, where the obstacle stands on the way.
         let under: Vec<Solid> = obstacles.iter().flat_map(|(_, _, s)| s.clone()).collect();
-        let level = level.with_floors(romfs, &under)?;
+        let mut level = level.with_floors(romfs, &under)?;
+        let area = seed.is_some();
+        if area {
+            // Link passes between two rocks only where his girth fits, as
+            // the navmesh keeps him from a wall.
+            let girth = level.mesh.erosion;
+            for s in obstacles.iter_mut().flat_map(|(_, _, s)| s.iter_mut()) {
+                s.ring = crate::nav::clear::grown(&s.ring, girth);
+            }
+            let solids: Vec<&Solid> = obstacles.iter().flat_map(|(_, _, s)| s).collect();
+            level = level.refined(|c| solids.iter().any(|s| round(s, c)), FINE);
+        }
         Ok(Self {
             level,
             rooms_of,
             obstacles,
+            area,
         })
     }
 
@@ -91,7 +135,7 @@ impl<'k> Floor<'k> {
     /// The obstacles standing on the way from `a` to `b`.
     pub fn on(&self, a: [f32; 3], b: [f32; 3]) -> Vec<(u64, &'k Kind)> {
         (self.obstacles.iter())
-            .filter(|(_, _, solids)| solids.iter().any(|s| meets(s, a, b)))
+            .filter(|(_, _, solids)| solids.iter().any(|s| blocks(s, a, b, self.area)))
             .map(|(h, k, _)| (*h, *k))
             .collect()
     }
@@ -122,5 +166,35 @@ mod tests {
         assert!(!meets(&wall, [3.0, 0.0, 1.0], [5.0, 0.0, 1.0]));
         // Over its top, past the margin.
         assert!(!meets(&wall, [1.0, 4.0, 1.0], [3.0, 4.0, 1.0]));
+    }
+
+    /// On an overworld's open floor a path within a rock stands in it: the
+    /// floor under it is the rock's own part, and only a path in or out
+    /// passes through it.
+    #[test]
+    fn a_path_within_a_rock_stands_in_it_on_open_floor() {
+        let rock = Solid {
+            name: "Obj_FakeRock".into(),
+            hash: Some(4),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 0.0,
+            high: 1.5,
+        };
+        let (a, b, out) = ([-0.5, 0.0, 0.0], [0.5, 0.0, 0.2], [2.0, 0.0, 0.0]);
+        assert!(!blocks(&rock, a, b, true));
+        assert!(blocks(&rock, a, b, false), "a dungeon keeps its rules");
+        assert!(blocks(&rock, b, out, true));
+        assert!(round(
+            &rock,
+            &[[1.3, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 0.0, 2.0]]
+        ));
+        assert!(!round(
+            &rock,
+            &[[1.6, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 0.0, 2.0]]
+        ));
+        assert!(!round(
+            &rock,
+            &[[0.0, 3.0, 0.0], [1.0, 3.0, 0.0], [1.0, 3.0, 1.0]]
+        ));
     }
 }
