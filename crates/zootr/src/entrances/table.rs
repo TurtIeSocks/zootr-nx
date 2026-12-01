@@ -13,7 +13,7 @@ use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::world::{Era, node_of};
 
-mod by_age;
+pub(super) mod by_age;
 
 /// A door's destination, a value or nothing for each of [`BLOCK`].
 pub type Block = [Option<Byml>; BLOCK.len()];
@@ -23,13 +23,13 @@ pub(super) fn block_of(dynamic: &Byml) -> Block {
 }
 
 /// `block`'s field `key`, if it names one.
-fn field_of<'a>(block: &'a Block, key: &Name) -> Option<&'a str> {
+pub(super) fn field_of<'a>(block: &'a Block, key: &Name) -> Option<&'a str> {
     let at = BLOCK.iter().position(|k| *k == key)?;
     block[at].as_ref()?.as_string().ok().map(|s| s.as_str())
 }
 
 /// The map `era`'s Link loads through `block`.
-fn map_of(block: &Block, era: Era) -> Option<&str> {
+pub(super) fn map_of(block: &Block, era: Era) -> Option<&str> {
     field_of(
         block,
         match era {
@@ -163,6 +163,12 @@ impl Exit {
     /// The exit `era`'s landing is borrowed from, by id, if it is.
     pub fn lent(&self, era: Era) -> Option<&str> {
         self.lent[era as usize].as_deref()
+    }
+
+    /// Whether its landing differs by age: a merged castle exit's, or one
+    /// with an era's landing borrowed.
+    pub fn splits(&self) -> bool {
+        self.adult_door.is_some() || self.lent.iter().any(Option::is_some)
     }
 
     fn maps(&self) -> impl Iterator<Item = &str> {

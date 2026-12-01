@@ -300,6 +300,20 @@ pub(super) enum DevCommand {
     Age,
     /// Set the time of day.
     Time { hour: u32 },
+    /// Wait for the next map change to reserve, then rewrite where it
+    /// sends Link: `MAP SPOT EVENT`, an empty text leaving that one alone.
+    Redirect {
+        map: String,
+        spot: String,
+        #[arg(default_value = "")]
+        event: String,
+        /// How long to wait for a door.
+        #[arg(long, default_value_t = 60)]
+        secs: u64,
+        /// Wait this long after the reserve before writing (ms).
+        #[arg(long, default_value_t = 0)]
+        after: u64,
+    },
     /// Move a quest to one of its steps, as the game's own flows do, e.g.
     /// `SageOfSpirit Step02`.
     Step { challenge: String, step: String },

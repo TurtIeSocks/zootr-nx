@@ -12,13 +12,14 @@ use crate::known::{Name, field, map};
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
+pub mod landing;
 pub mod reveal;
 mod roll;
 mod table;
 
 pub use roll::{Entrances, Shuffle};
 use table::block_of;
-pub use table::{Exit, Kind, Table, folder, kebab};
+pub use table::{Block, Exit, Kind, Table, folder, kebab};
 
 const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
@@ -224,7 +225,7 @@ pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) 
 /// blocks (the writer's copy, its arrival events renamed by the reveal).
 /// Returns how many changed.
 pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table) -> Result<usize> {
-    let (node, _) = node_of(file);
+    let (node, eras) = node_of(file);
     let mut moved = 0;
     for actor in actors_mut(root)? {
         let Some(dynamic) = door_of_actor(actor) else {
@@ -235,7 +236,14 @@ pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table
         };
         let target = entrances.target(&table.exit(exit).id);
         let target = table.index(target).context("a target not in the table")?;
-        let block = table.exit(target).landing(table.exit(exit).copy_in(&node));
+        // A map with no era boots a marker for a target landing by age.
+        let marked = (eras.len() > 1)
+            .then(|| landing::marked(table, target))
+            .flatten();
+        let block = match &marked {
+            Some(b) => b,
+            None => table.exit(target).landing(table.exit(exit).copy_in(&node)),
+        };
         if block_of(dynamic) == *block {
             continue;
         }

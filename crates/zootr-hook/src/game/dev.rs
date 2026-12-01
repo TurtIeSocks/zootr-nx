@@ -137,7 +137,7 @@ pub(super) unsafe fn get_bool(main: usize, o: &Offsets, gd: usize, hash: u32) ->
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
 }
 
-unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64> {
+pub(super) unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64> {
     let get: Get = unsafe { func(main, o.get_u64) };
     let mut out = 0;
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out)

@@ -15,7 +15,7 @@ use crate::world::Era;
 /// adult to Ganon's Castle grounds), and its ways back: each pair of
 /// single-era exits, by their arrivals (the child's, then the adult's),
 /// becomes one exit with an id of its own, landing by age.
-pub(super) const MERGED: [(&Name, &Name, &str); 2] = [
+pub(in crate::entrances) const MERGED: [(&Name, &Name, &str); 2] = [
     (
         field::HYRULE_CASTLE_ENTRANCE,
         field::GANON_CASTLE_ENTRANCE,
@@ -32,7 +32,7 @@ pub(super) const MERGED: [(&Name, &Name, &str); 2] = [
 /// era lands at a counterpart's in the same area. Gerudo Fortress has no
 /// child map, and child Link in the adult one reads adult to every door
 /// after it, so child lands in the valley.
-pub(super) const BORROWED: [(&Name, Era, &Name); 7] = [
+pub(in crate::entrances) const BORROWED: [(&Name, Era, &Name); 7] = [
     (
         field::GRAVE_YARD_KAKARIKO_WINDMILL_SIDE,
         Era::Child,

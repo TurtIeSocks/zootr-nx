@@ -114,6 +114,21 @@ fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlM
 /// one seed's values into another, and the save layout stays as it is.
 /// Refuses a hash any table already has.
 pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
+    let values: Vec<_> = values.iter().map(|&(h, v)| (h, Byml::U64(v))).collect();
+    add_unsaved(root, "UInt64", &values)
+}
+
+/// [`add_u64s`] for the `String64` table, each `(hash, text)`.
+pub fn add_unsaved_string64s(root: &mut Byml, texts: &[(u32, &str)]) -> Result<()> {
+    let texts: Vec<_> = texts
+        .iter()
+        .map(|&(h, t)| (h, Byml::String(t.into())))
+        .collect();
+    add_unsaved(root, STRING64, &texts)
+}
+
+/// [`add_u64s`] for table `kind`, each value already typed.
+fn add_unsaved(root: &mut Byml, kind: &str, values: &[(u32, Byml)]) -> Result<()> {
     let data = root.as_map()?.get("Data").context("no Data")?.as_map()?;
     let hashes: HashSet<i64> = (data.iter())
         .filter(|(kind, _)| kind.as_str() != KEYED)
@@ -124,7 +139,7 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
     if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&i64::from(*h))) {
         bail!("{} already has an entry {hash:#010x}", flag::GAME_DATA);
     }
-    let entries = table(root, "UInt64")?;
+    let entries = table(root, kind)?;
     let unsaved = |e: &&Byml| {
         let file = e
             .as_map()
@@ -133,13 +148,13 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
         file.is_some_and(|f| int(f).ok() == Some(-1))
     };
     let template = (entries.iter().find(unsaved))
-        .context("the UInt64 table has no unsaved entry to copy")?
+        .with_context(|| format!("the {kind} table has no unsaved entry to copy"))?
         .as_map()?
         .clone();
-    for &(hash, value) in values {
+    for (hash, value) in values {
         let mut entry = template.clone();
-        entry.insert("Hash".into(), typed(template.get("Hash"), hash)?);
-        entry.insert(field::DEFAULT_VALUE.to_string().into(), Byml::U64(value));
+        entry.insert("Hash".into(), typed(template.get("Hash"), *hash)?);
+        entry.insert(field::DEFAULT_VALUE.to_string().into(), value.clone());
         entries.push(Byml::Map(entry));
     }
     Ok(())
@@ -690,6 +705,23 @@ mod tests {
             add_u64s(&mut doc.root, &values[..1]).is_err(),
             "added twice"
         );
+    }
+
+    #[test]
+    fn unsaved_string64s_keep_their_texts() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        add_unsaved_string64s(&mut doc.root, &[(0xfa4e_0003, "FakeVale_Child")]).unwrap();
+        let entries = table(&mut doc.root, STRING64).unwrap();
+        let e = entries.iter().find(|e| has_hash(e, 0xfa4e_0003)).unwrap();
+        let e = e.as_map().unwrap();
+        assert_eq!(
+            e[&**field::DEFAULT_VALUE],
+            Byml::String("FakeVale_Child".into())
+        );
+        assert_eq!(int(&e[&**field::SAVE_FILE_INDEX]).unwrap(), -1);
     }
 
     #[test]
