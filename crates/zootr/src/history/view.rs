@@ -54,6 +54,8 @@ pub struct Summary {
     pub(super) place: Fixed,
     /// The player keeps it from trimming and Clear.
     pub(super) starred: bool,
+    /// What its mods lost to the seed or each other.
+    pub(super) custom_files: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -96,6 +98,7 @@ impl From<&Entry> for Summary {
             audio: asked.audio,
             place: e.extras.place.clone(),
             starred: e.starred,
+            custom_files: e.brief.custom_files.clone(),
         }
     }
 }

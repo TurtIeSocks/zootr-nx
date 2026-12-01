@@ -84,30 +84,3 @@ test("the update check switch saves its inverse", async () => {
     }),
   );
 });
-
-test("custom files save a folder, and none once cleared", async () => {
-  const setConfig = vi
-    .spyOn(commands, "setConfig")
-    .mockResolvedValue({ status: "ok", data: [] });
-  const config = full({ overlay: "/mine" });
-  useConfig.setPath("config", config);
-  render(<AppSettings />);
-  const field = () => screen.getByLabelText("Custom Files") as HTMLInputElement;
-  // Game Dump's Save comes first.
-  const save = () =>
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Save" })[1] as HTMLElement,
-    );
-  expect(field().value).toBe("/mine");
-  fireEvent.change(field(), { target: { value: " /other " } });
-  save();
-  await vi.waitFor(() =>
-    expect(setConfig).toHaveBeenCalledWith({ ...config, overlay: "/other" }),
-  );
-  act(() => useConfig.setPath("config.overlay", "/other"));
-  fireEvent.change(field(), { target: { value: "" } });
-  save();
-  await vi.waitFor(() =>
-    expect(setConfig).toHaveBeenLastCalledWith({ ...config, overlay: null }),
-  );
-});

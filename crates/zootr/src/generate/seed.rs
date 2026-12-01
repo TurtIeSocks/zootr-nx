@@ -429,7 +429,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         random_age,
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
-        overlay: extras.overlay.clone(),
+        overlays: extras.overlays.clone(),
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &extras.defaults)?
     };

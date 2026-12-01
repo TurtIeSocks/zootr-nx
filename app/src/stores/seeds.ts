@@ -86,6 +86,8 @@ interface Seeds {
   stopping: boolean;
   /** The target `steps` rebuilt, or null when they generated a seed. */
   rebuilt: string | null;
+  /** What the last generated seed's mods lost to the seed or each other. */
+  modNotes: string[];
   /** The History entry being installed, or null while none is. */
   installing: number | null;
 }
@@ -107,6 +109,7 @@ export const useSeeds = create<Seeds>()(
       generating: false,
       stopping: false,
       rebuilt: null,
+      modNotes: [],
       installing: null,
     }),
   ),
@@ -316,6 +319,7 @@ async function stepping(
   );
   useSeeds.setPath("steps", { rows: [], end: null, secs: 0, total, ap });
   useSeeds.setPath("rebuilt", rebuilt);
+  useSeeds.setPath("modNotes", []);
   useSeeds.setPath("generating", true);
   try {
     await send(channel);
@@ -342,9 +346,15 @@ const installed = () => STEPS.findIndex((s) => s.step === "installing") + 1;
  * to History. `seed` is typed in, or null for random. */
 export const generate = (seed: string | null, install = true) =>
   run(() =>
-    stepping((steps) => call(commands.generate(seed, install, steps)), {
-      total: install ? installed() : installed() - 1,
-    }),
+    stepping(
+      async (steps) => {
+        const made = await call(commands.generate(seed, install, steps));
+        useSeeds.setPath("modNotes", made.custom_files);
+      },
+      {
+        total: install ? installed() : installed() - 1,
+      },
+    ),
   );
 /** Installs one slot of an Archipelago multiworld from its `.apznx`. */
 export const generateAp = (path: string) =>

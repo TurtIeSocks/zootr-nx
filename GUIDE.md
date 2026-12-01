@@ -292,21 +292,29 @@ folder. To share your own, use Copy or Download on a target, or
 `zootr target export NAME`.
 Both write your home folder back as `~`.
 
-## Custom files
+## Mods
 
-A folder of your own files, laid out like the game's romfs, that every seed
-gets written over it last. Set it in App › Settings › Custom Files, or pass
-`shuffle --overlay DIR`. Leave it empty for none.
+Folders of files laid out like the game's romfs (a mod's own folder works
+too, when its files sit in a `romfs/` inside). Add them in App › Settings ›
+Mods, switch each on or off, and drag them into order. On the command line,
+pass `shuffle --overlay DIR` once for each, the first on top.
 
-- A file at a path the game has replaces the game's file.
+- Higher in the list wins: where two mods change the same file, the higher
+  one's goes in. Settings shows each overlap under the lower mod.
+- The seed wins over every mod. Item names, hints, maps and the seed's
+  other changes stay, so a mod never breaks a seed.
+- An archive both sides changed (a pack, a language's text) merges file by
+  file, and text line by line: each mod adds what nothing above it
+  changed.
+- Your Colors and Audio apply on top of the mods: a tunic color paints the
+  mod's tunic, a song swap moves the mod's songs.
+- After each seed, the app lists what each mod lost and to whom (the CLI
+  prints a `mods:` line each).
 - A file at a new path is added, sized from a file like it in the same
   folder of the game.
-- An archive the seed also changed (a pack, a language's text) merges file
-  by file, and text line by line: your changes go in, but where the seed
-  changed the same file or line, the seed's stays, with a warning in the log.
-- Any other file the seed changed is still replaced, with a warning.
 - A size table (`ResourceSizeTable`) is skipped: the seed writes its own,
   sized for your files too.
+- Code patches (`exefs/`) aren't applied, only the mod's files.
 - Links, paths outside the folder and files outside any of the game's
   folders are refused.
 
@@ -315,7 +323,7 @@ and writes it into the seed the way the game stores it.
 
 ### Swapping a model
 
-`zootr model import` writes a custom files folder that puts your glTF's
+`zootr model import` writes a mod folder that puts your glTF's
 meshes in place of a model's shapes. Start from the model you're replacing:
 
 ```sh
@@ -356,10 +364,10 @@ maps = ["Nrm", "Rgh", "AO"]
 ```
 
 ```sh
-zootr model import --base MODEL --gltf my.gltf --map map.toml --out custom-files/
+zootr model import --base MODEL --gltf my.gltf --map map.toml --out my-model/
 ```
 
-Shapes the map doesn't name are hidden. Point Custom Files at `custom-files/`
+Shapes the map doesn't name are hidden. Add `my-model/` in Settings › Mods
 and generate a seed.
 
 ## The CLI
@@ -384,6 +392,6 @@ cargo run -p zootr -- --game path/to/oot.nup shuffle --help
 | `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `logic`, `probe` | Research: questions about the game's data |
 | `selftest` | Round-trip the game's files through the format code |
 | `set-drop` | Make one placed actor drop a different item |
-| `model` | Export a model to glTF, or import a glTF over one as custom files |
+| `model` | Export a model to glTF, or import a glTF over one as a mod |
 
 `zootr help <command>` explains each one.

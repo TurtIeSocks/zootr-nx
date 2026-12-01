@@ -150,7 +150,7 @@ impl Previews {
             let here: Vec<_> = here
                 .filter(|j| j.write.texture().is_some_and(|t| t.key() == texture.key()))
                 .collect();
-            paint_jobs(&mut rgba, &here)?;
+            paint_jobs(&mut rgba, &here, true)?;
         }
         Ok((vanilla, rgba))
     }

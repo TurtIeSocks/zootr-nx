@@ -1,109 +1,318 @@
-//! A local folder of files in romfs layout, laid over every seed last:
-//! custom files the player keeps on their own machine.
+//! Mods: local folders of files in romfs layout, laid over every seed in
+//! the player's order, before Audio and Colors, which apply on top.
 
-use std::collections::HashMap;
-use std::path::{Component, Path};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{ModBuilder, Msbt, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
+use serde::Serialize;
 
-/// Each file under `dir` (stored as the game stores it) written into the
-/// seed at its path there: over the game's file, or added as a new one.
-/// Refuses a link and any file outside the game's romfs folders. An
-/// archive the seed changed too merges file by file ([`merged`]). The
-/// overlay's size table is skipped: the seed writes its own, sizing every
-/// file it holds, the overlay's included.
-/// Warns for each other file an earlier step of the seed wrote.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, dir: &Path) -> Result<()> {
-    let mut files = Vec::new();
-    walk(dir, dir, &mut files)?;
-    files.sort();
-    let mut seen = Seen::default();
-    let restbl = romfs.restbl_rel()?;
-    for rel in files {
-        if romfs.resolve(&rel) == restbl {
-            log::warn!("the overlay's {rel} is skipped: the seed sizes every file itself");
-            continue;
-        }
-        let raw = std::fs::read(dir.join(&rel))?;
-        let contents = romfs.dicts().decompress(&rel, &raw)?;
-        let resolved = romfs.resolve(&rel).into_owned();
-        if builder.written().contains(&resolved) {
-            if contents.starts_with(b"SARC") {
-                let game = romfs.read(&rel)?;
-                let m = merged(&game, &builder.read(&rel)?, &contents)?;
-                for inner in &m.both {
-                    log::warn!("the overlay's {rel}/{inner} is left as the seed wrote it");
-                }
-                sized(builder, &m)?;
-                builder.write(&rel, &m.data)?;
-                continue;
-            }
-            log::warn!("the overlay replaces {rel}, which this seed already changed");
-        }
-        // The dump's cache holds only some of the game's files: the RESTBL
-        // knows the rest.
-        if builder.read(&rel).is_ok() {
-            builder.write(&rel, &contents)?;
-        } else if builder.has_entry(&resolved) {
-            let (like, size) = like(romfs, &rel, &mut seen)?;
-            builder.write_unread_sized(&rel, &contents, &like, size)?;
-        } else {
-            let (like, size) = like(romfs, &rel, &mut seen)?;
-            // A type the RESTBL leaves out (streamed audio) needs no entry.
-            match builder.has_entry(&like) {
-                true => builder.add_sized(&rel, &contents, &like, size)?,
-                false => builder.add_unlisted(&rel, &contents)?,
-            }
-        }
+/// A mod folder as zootr reads it: its `romfs/` when it holds one (how
+/// mods ship), else the folder itself.
+pub fn root(dir: &Path) -> PathBuf {
+    let romfs = dir.join("romfs");
+    match romfs.is_dir() {
+        true => romfs,
+        false => dir.to_path_buf(),
     }
-    Ok(())
 }
 
-/// An archive [`merged`]: its bytes, the files left as the seed wrote
-/// them, and each file put in, with its size before (`None` if new) and
-/// after, which its own RESTBL entry follows.
+/// The folder a mod was picked at, above its `romfs/` when picked there.
+fn base(dir: &Path) -> &Path {
+    match dir.file_name() == Some("romfs".as_ref()) {
+        true => dir.parent().unwrap_or(dir),
+        false => dir,
+    }
+}
+
+/// A mod's name, as warnings and the app say it: its folder's.
+pub fn name(dir: &Path) -> String {
+    let dir = base(dir);
+    dir.file_name().map_or_else(
+        || dir.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
+/// A mod's files, as the app lists them.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Listing {
+    /// Each file's path in the game, sorted.
+    pub files: Vec<String>,
+    /// Whether it ships code patches too (`exefs/`), which zootr doesn't
+    /// apply.
+    pub code: bool,
+}
+
+/// What the mod at `dir` holds, or `None` if the folder is gone.
+pub fn list(dir: &Path) -> Result<Option<Listing>> {
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    let root = root(dir);
+    let mut files = Vec::new();
+    walk(&root, &root, &mut files)?;
+    files.sort();
+    let code = base(dir).join("exefs").is_dir();
+    Ok(Some(Listing { files, code }))
+}
+
+/// The mods in `dirs` (top first) laid over the seed in turn ([`lay`]):
+/// what the seed or a higher mod changed stays, a lower mod fills in only
+/// what's still the game's. A folder that's gone is skipped. Comes back
+/// with a line for each mod that lost something, saying to whom, and the
+/// files the mods wrote whole.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, dirs: &[PathBuf]) -> Result<Laid> {
+    let mut stack = Stack::default();
+    let mut notes = Vec::new();
+    for dir in dirs {
+        let name = name(dir);
+        if !dir.is_dir() {
+            log::warn!("the mod {name} is skipped: {} is gone", dir.display());
+            notes.push(format!("{name}: folder not found, skipped"));
+            continue;
+        }
+        stack.lay(romfs, builder, &root(dir), &name)?;
+    }
+    notes.extend(stack.notes());
+    let files = stack.files.into_iter().collect();
+    Ok(Laid { notes, files })
+}
+
+/// What [`write`] did.
+#[derive(Debug, Default)]
+pub struct Laid {
+    /// One line per mod and who kept what it lost.
+    pub notes: Vec<String>,
+    /// Each file a mod put in (a whole file, or an archive it merged
+    /// into), which Colors paints without its check against the game.
+    pub files: Vec<String>,
+}
+
+/// A piece of a mod that something above it already changed.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Clash {
+    /// A whole file, or one in an archive (`rel/inner`).
+    File,
+    /// A text line.
+    Line,
+    /// A new text line its file can't take.
+    Refused,
+}
+
+/// The mods laid so far: who put each piece and what each lost.
+#[derive(Default)]
+struct Stack {
+    seen: Seen,
+    /// The mod that put each file (`rel`), file in an archive
+    /// (`rel/inner`) and text line (`rel/inner:label`).
+    owners: HashMap<String, String>,
+    /// How many pieces each mod lost, by kind and who kept them (`None`
+    /// for the seed).
+    lost: BTreeMap<(String, Clash, Option<String>), usize>,
+    /// Each file a mod put in, whole or merged into.
+    files: BTreeSet<String>,
+}
+
+impl Stack {
+    /// Each file under `dir` (stored as the game stores it) written into
+    /// the seed at its path there, as the mod `name`: over the game's
+    /// file, or added as a new one. Refuses a link and any file outside
+    /// the game's romfs folders. A file the build already changed stays,
+    /// but an archive merges file by file ([`merged`]). The mod's size
+    /// table is skipped: the seed writes its own, sizing every file.
+    fn lay(
+        &mut self,
+        romfs: &Romfs,
+        builder: &mut ModBuilder,
+        dir: &Path,
+        name: &str,
+    ) -> Result<()> {
+        let mut files = Vec::new();
+        walk(dir, dir, &mut files)?;
+        files.sort();
+        let restbl = romfs.restbl_rel()?;
+        for rel in files {
+            if romfs.resolve(&rel) == restbl {
+                log::warn!("{name}'s {rel} is skipped: the seed sizes every file itself");
+                continue;
+            }
+            let raw = std::fs::read(dir.join(&rel))?;
+            let contents = romfs.dicts().decompress(&rel, &raw)?;
+            let resolved = romfs.resolve(&rel).into_owned();
+            if builder.written().contains(&resolved) {
+                let game = romfs.read(&rel).ok();
+                let current = builder.read(&rel)?;
+                if game.as_ref() != Some(&current) {
+                    self.over(builder, &rel, name, game, &current, &contents)?;
+                    continue;
+                }
+            }
+            // The dump's cache holds only some of the game's files: the
+            // RESTBL knows the rest.
+            if builder.read(&rel).is_ok() {
+                builder.write(&rel, &contents)?;
+            } else if builder.has_entry(&resolved) {
+                let (like, size) = like(romfs, &rel, &mut self.seen)?;
+                builder.write_unread_sized(&rel, &contents, &like, size)?;
+            } else {
+                let (like, size) = like(romfs, &rel, &mut self.seen)?;
+                // A type the RESTBL leaves out (streamed audio) needs no entry.
+                match builder.has_entry(&like) {
+                    true => builder.add_sized(&rel, &contents, &like, size)?,
+                    false => builder.add_unlisted(&rel, &contents)?,
+                }
+            }
+            self.files.insert(rel.clone());
+            self.owners.insert(rel, name.to_owned());
+        }
+        Ok(())
+    }
+
+    /// The mod `name`'s `contents` for `rel`, which the build already
+    /// changed to `current`: an archive merges, anything else stays.
+    fn over(
+        &mut self,
+        builder: &mut ModBuilder,
+        rel: &str,
+        name: &str,
+        game: Option<Vec<u8>>,
+        current: &[u8],
+        contents: &[u8],
+    ) -> Result<()> {
+        if !(contents.starts_with(b"SARC") && current.starts_with(b"SARC")) {
+            if current != contents {
+                self.lose(name, Clash::File, &[rel.to_owned()]);
+            }
+            return Ok(());
+        }
+        let m = merged(game.as_deref(), current, contents)?;
+        for (inner, label, clash) in &m.left {
+            let mut keys = vec![format!("{rel}/{inner}"), rel.to_owned()];
+            if let Some(label) = label {
+                keys.insert(0, format!("{rel}/{inner}:{label}"));
+            }
+            self.lose(name, clash.clone(), &keys);
+        }
+        for key in &m.owned {
+            self.owners.insert(format!("{rel}/{key}"), name.to_owned());
+        }
+        if !m.put.is_empty() {
+            sized(builder, &m)?;
+            builder.write(rel, &m.data)?;
+            self.files.insert(rel.to_owned());
+        }
+        Ok(())
+    }
+
+    /// The mod `name` lost the piece `keys[0]` to whoever holds the first
+    /// of `keys` (the seed if none).
+    fn lose(&mut self, name: &str, clash: Clash, keys: &[String]) {
+        let at = &keys[0];
+        let owner = keys.iter().find_map(|k| self.owners.get(k)).cloned();
+        let by = owner.as_deref().unwrap_or("the seed");
+        match clash {
+            Clash::Refused => log::warn!("{name}'s {at} is a new line its file can't take"),
+            _ => log::warn!("{name}'s {at} is left as {by} wrote it"),
+        }
+        *self
+            .lost
+            .entry((name.to_owned(), clash, owner))
+            .or_default() += 1;
+    }
+
+    /// A line for each mod and kind of piece it lost, and to whom.
+    fn notes(&self) -> Vec<String> {
+        let count = |n: usize, one: &str| match n {
+            1 => format!("1 {one}"),
+            _ => format!("{n} {one}s"),
+        };
+        (self.lost.iter())
+            .map(|((name, clash, owner), &n)| {
+                let to = match owner {
+                    Some(o) => format!("left to {o}"),
+                    None => "left as the seed wrote them".to_owned(),
+                };
+                match clash {
+                    Clash::File => format!("{name}: {} {to}", count(n, "file")),
+                    Clash::Line => format!("{name}: {} {to}", count(n, "text line")),
+                    Clash::Refused => {
+                        format!(
+                            "{name}: {} their files can't take",
+                            count(n, "new text line")
+                        )
+                    }
+                }
+            })
+            .collect()
+    }
+}
+
+/// An archive [`merged`]: its bytes, the pieces left as the build had
+/// them (file, line label, kind), the pieces put in (`inner` whole, or
+/// `inner:label`), and each file put in, with its size before (`None` if
+/// new) and after, which its own RESTBL entry follows.
 struct Merged {
     data: Vec<u8>,
-    both: Vec<String>,
+    left: Vec<(String, Option<String>, Clash)>,
+    owned: Vec<String>,
     put: Vec<(String, Option<usize>, usize)>,
 }
 
-/// The overlay's archive `ours` (a pack, a language's text) laid over the
-/// seed's file by file, against the `game`'s: each file the overlay
-/// changed or added goes in, but where the seed changed it too the seed's
-/// stays, and its name comes back to warn of. A message file both changed
-/// merges line by line instead ([`merged_lines`]).
-fn merged(game: &[u8], seed: &[u8], ours: &[u8]) -> Result<Merged> {
-    let (game, theirs, mine) = (Sarc::new(game)?, Sarc::new(ours)?, Sarc::new(seed)?);
+/// The mod's archive `ours` (a pack, a language's text) laid over the
+/// build's `current` file by file, against the `game`'s (`None` for an
+/// archive the game lacks): each file the mod changed or added goes in,
+/// but where the build changed it too the build's stays and comes back.
+/// A message file both changed merges line by line instead
+/// ([`merged_lines`]).
+fn merged(game: Option<&[u8]>, current: &[u8], ours: &[u8]) -> Result<Merged> {
+    let game = game.map(Sarc::new).transpose()?;
+    let (theirs, mine) = (Sarc::new(ours)?, Sarc::new(current)?);
     let mut writer = SarcWriter::from_sarc(&mine);
-    let (mut both, mut put) = (Vec::new(), Vec::new());
+    let (mut left, mut owned, mut put) = (Vec::new(), Vec::new(), Vec::new());
     for file in theirs.files() {
         let Some(name) = file.name else {
             continue;
         };
-        let (old, new, current) = (game.get_data(name), file.data, mine.get_data(name));
+        let old = game.as_ref().and_then(|g| g.get_data(name));
+        let (new, current) = (file.data, mine.get_data(name));
         if old == Some(new) || current == Some(new) {
             continue;
         }
         let data = match current {
             Some(_) if current != old && !name.ends_with(".msbt") => {
-                both.push(name.to_owned());
+                left.push((name.to_owned(), None, Clash::File));
                 continue;
             }
             Some(cur) if current != old => {
-                let (data, lines) = merged_lines(old, cur, new)?;
-                both.extend(lines.into_iter().map(|l| format!("{name}:{l}")));
-                data
+                let lines = merged_lines(old, cur, new)?;
+                for (label, clash) in lines.left {
+                    left.push((name.to_owned(), Some(label), clash));
+                }
+                owned.extend(lines.set.iter().map(|l| format!("{name}:{l}")));
+                if lines.set.is_empty() {
+                    continue;
+                }
+                lines.data
             }
-            _ => new.to_vec(),
+            _ => {
+                owned.push(name.to_owned());
+                new.to_vec()
+            }
         };
         put.push((name.to_owned(), current.map(<[u8]>::len), data.len()));
         writer.add_file(name, data);
     }
     let data = writer.to_binary();
-    Ok(Merged { data, both, put })
+    Ok(Merged {
+        data,
+        left,
+        owned,
+        put,
+    })
 }
 
 /// Size the RESTBL entry of each file `m` put in: one the table lists
@@ -137,14 +346,22 @@ fn sized(builder: &mut ModBuilder, m: &Merged) -> Result<()> {
     Ok(())
 }
 
-/// The overlay's message file `ours` laid over the seed's line by line,
-/// against the game's `old`: each line the overlay changed goes in, but
-/// where the seed changed it too the seed's stays, and its label comes
-/// back. So does a new line the seed's file can't take.
-fn merged_lines(old: Option<&[u8]>, seed: &[u8], ours: &[u8]) -> Result<(Vec<u8>, Vec<String>)> {
+/// A message file [`merged_lines`]: its bytes, the lines left as the
+/// build had them (or refused), and the lines set.
+struct Lines {
+    data: Vec<u8>,
+    left: Vec<(String, Clash)>,
+    set: Vec<String>,
+}
+
+/// The mod's message file `ours` laid over the build's `current` line by
+/// line, against the game's `old`: each line the mod changed goes in, but
+/// where the build changed it too the build's stays and its label comes
+/// back. So does a new line the file can't take.
+fn merged_lines(old: Option<&[u8]>, current: &[u8], ours: &[u8]) -> Result<Lines> {
     let old = old.map(Msbt::parse).transpose()?;
-    let (mut mine, theirs) = (Msbt::parse(seed)?, Msbt::parse(ours)?);
-    let mut both = Vec::new();
+    let (mut mine, theirs) = (Msbt::parse(current)?, Msbt::parse(ours)?);
+    let (mut left, mut set) = (Vec::new(), Vec::new());
     for label in theirs.labels()? {
         let new = theirs.get(label)?;
         let was = match &old {
@@ -156,12 +373,15 @@ fn merged_lines(old: Option<&[u8]>, seed: &[u8], ours: &[u8]) -> Result<(Vec<u8>
             continue;
         }
         if current != was {
-            both.push(label.to_owned());
+            left.push((label.to_owned(), Clash::Line));
         } else if mine.set(label, &new.unwrap_or_default()).is_err() {
-            both.push(format!("{label} (a new line its file can't take)"));
+            left.push((label.to_owned(), Clash::Refused));
+        } else {
+            set.push(label.to_owned());
         }
     }
-    Ok((mine.to_binary(), both))
+    let data = mine.to_binary();
+    Ok(Lines { data, left, set })
 }
 
 /// Every file under `at`, as paths from `root` with `/` between parts.
@@ -300,7 +520,7 @@ mod tests {
 
         let mut builder = ModBuilder::new(&romfs, &mod_dir).unwrap();
         builder.write(model, &link).unwrap();
-        write(&romfs, &mut builder, &dir).unwrap();
+        write(&romfs, &mut builder, std::slice::from_ref(&dir)).unwrap();
         assert!(builder.has_entry(&new));
         builder.finish().unwrap();
         for rel in [model, new.as_str()] {
@@ -359,12 +579,13 @@ mod tests {
         let (a, b) = (labels[0].as_str(), labels[1].as_str());
         let seed = edit(&[(a, "Fake seed")]);
         let ours = edit(&[(a, "Fake overlay"), (b, "Fake overlay too")]);
-        let m = merged(&game, &seed, &ours).unwrap();
-        let (merged, both) = (Sarc::new(&m.data[..]).unwrap(), m.both);
+        let m = merged(Some(&game), &seed, &ours).unwrap();
+        let (merged, left, owned) = (Sarc::new(&m.data[..]).unwrap(), m.left, m.owned);
         let m = Msbt::parse(merged.get_data(&name).unwrap()).unwrap();
         assert_eq!(m.get(a).unwrap(), Some(said("Fake seed")));
         assert_eq!(m.get(b).unwrap(), Some(said("Fake overlay too")));
-        assert_eq!(both, [format!("{name}:{a}")]);
+        assert_eq!(owned, [format!("{name}:{b}")]);
+        assert_eq!(left, [(name, Some(a.to_owned()), Clash::Line)]);
     }
 
     /// A pack the seed and the overlay both changed: the overlay's other
@@ -401,18 +622,116 @@ mod tests {
             w.add_file(new, changed(b, 3));
             w.to_binary()
         };
-        let m = merged(&game, &seed, &ours).unwrap();
+        let m = merged(Some(&game), &seed, &ours).unwrap();
         let out = Sarc::new(&m.data[..]).unwrap();
         assert_eq!(out.get_data(a).unwrap(), changed(a, 1));
         assert_eq!(out.get_data(b).unwrap(), changed(b, 2));
         assert_eq!(out.get_data(new).unwrap(), changed(b, 3));
-        assert_eq!(m.both, [a]);
+        assert_eq!(m.left, [(a.to_owned(), None, Clash::File)]);
+        assert_eq!(m.owned, [b, new]);
         let put: Vec<_> = m
             .put
             .iter()
             .map(|(n, was, _)| (n.as_str(), was.is_some()))
             .collect();
         assert_eq!(put, [(b, true), (new, false)]);
+    }
+
+    /// Two mods over a seed that changed one text line: the top mod wins
+    /// what both changed, the seed keeps its own line, what only one mod
+    /// changed goes in, and each mod's losses are named with who kept them.
+    #[test]
+    fn mods_stack_top_first_under_the_seed() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-overlay-stack");
+        _ = std::fs::remove_dir_all(&root);
+        let put = |m: &str, rel: &str, contents: &[u8]| {
+            let at = root.join(m).join("romfs").join(rel);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, romfs.dicts().compress(rel, contents).unwrap()).unwrap();
+        };
+        let rel = crate::text::archives(&romfs).unwrap().remove(0);
+        let game = romfs.read(&rel).unwrap();
+        let sarc = Sarc::new(&game[..]).unwrap();
+        let (inner, msbt) = (sarc.files())
+            .filter_map(|f| Some((f.name?.to_owned(), Msbt::parse(f.data).ok()?)))
+            .find(|(n, m)| n.ends_with(".msbt") && m.labels().is_ok_and(|l| l.len() >= 3))
+            .unwrap();
+        let labels: Vec<String> = (msbt.labels().unwrap().iter())
+            .map(|l| l.to_string())
+            .collect();
+        let said = |text: &str| vec![ounce_formats::Part::Text(text.into())];
+        let edit = |lines: &[(&str, &str)]| {
+            let mut m = Msbt::parse(sarc.get_data(&inner).unwrap()).unwrap();
+            for (label, text) in lines {
+                m.set(label, &said(text)).unwrap();
+            }
+            replace_file(&game, &inner, &m.to_binary()).unwrap()
+        };
+        let (l0, l1, l2) = (labels[0].as_str(), labels[1].as_str(), labels[2].as_str());
+        put("top", &rel, &edit(&[(l0, "Fake top"), (l1, "Fake top")]));
+        put("low", &rel, &edit(&[(l1, "Fake low"), (l2, "Fake low")]));
+        let mut textures: Vec<_> = std::fs::read_dir(romfs.root().join("Tex"))
+            .unwrap()
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter(|n| n.ends_with(".bntx.zs"))
+            .collect();
+        textures.sort();
+        let tex = format!("Tex/{}", textures[0]);
+        let changed = |tag: u8| {
+            let mut data = romfs.read(&tex).unwrap();
+            *data.last_mut().unwrap() ^= tag;
+            data
+        };
+        put("top", &tex, &changed(1));
+        put("low", &tex, &changed(2));
+
+        let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
+        builder.write(&rel, &edit(&[(l0, "Fake seed")])).unwrap();
+        let dirs = ["top", "low", "gone"].map(|m| root.join(m));
+        let laid = write(&romfs, &mut builder, &dirs).unwrap();
+        let out = builder.read(&rel).unwrap();
+        let out = Sarc::new(&out[..]).unwrap();
+        let out = Msbt::parse(out.get_data(&inner).unwrap()).unwrap();
+        assert_eq!(out.get(l0).unwrap(), Some(said("Fake seed")));
+        assert_eq!(out.get(l1).unwrap(), Some(said("Fake top")));
+        assert_eq!(out.get(l2).unwrap(), Some(said("Fake low")));
+        assert_eq!(builder.read(&tex).unwrap(), changed(1));
+        assert_eq!(
+            laid.notes,
+            [
+                "gone: folder not found, skipped",
+                "low: 1 file left to top",
+                "low: 1 text line left to top",
+                "top: 1 text line left as the seed wrote them",
+            ]
+        );
+        let mut files = vec![rel, tex];
+        files.sort();
+        assert_eq!(laid.files, files);
+    }
+
+    /// A mod picked at its own folder or at its `romfs/` reads the same,
+    /// named for the folder above, and says it ships code patches.
+    #[test]
+    fn a_mod_is_read_from_its_romfs_folder() {
+        let dir = scratch::dir("zootr-overlay-list");
+        _ = std::fs::remove_dir_all(&dir);
+        let at = dir.join("FakeMod");
+        std::fs::create_dir_all(at.join("romfs/Tex")).unwrap();
+        std::fs::create_dir_all(at.join("exefs")).unwrap();
+        std::fs::write(at.join("romfs/Tex/Fake.bntx.zs"), b"").unwrap();
+        let want = Listing {
+            files: vec!["Tex/Fake.bntx.zs".into()],
+            code: true,
+        };
+        for picked in [at.clone(), at.join("romfs")] {
+            assert_eq!(name(&picked), "FakeMod");
+            assert_eq!(list(&picked).unwrap(), Some(want.clone()));
+        }
+        assert_eq!(list(&dir.join("Gone")).unwrap(), None);
     }
 
     #[cfg(unix)]

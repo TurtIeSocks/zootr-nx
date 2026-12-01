@@ -144,6 +144,14 @@ fn config() -> Res<Config> {
     Config::load().map_err(text)
 }
 
+/// What the mod at `path` holds, for the Mods list, or `None` if the
+/// folder is gone.
+#[tauri::command]
+#[specta::specta]
+async fn mod_files(path: PathBuf) -> Res<Option<zootr::overlay::Listing>> {
+    blocking(move || zootr::overlay::list(&path)).await
+}
+
 /// Refuse a changed test setup whose quest step names a quest or step the
 /// game doesn't have, saying which. Setups already saved aren't read
 /// again, and without a game dump there is nothing to check against.
@@ -270,7 +278,7 @@ async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
-        let overlay = config.overlay.clone();
+        let overlays = extras.overlays.clone();
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
@@ -283,10 +291,10 @@ async fn generate(
                 extras,
             ),
         };
-        // A share code leaves colors, music and custom files out: the seed
-        // takes this machine's.
+        // A share code leaves colors, music and mods out: the seed takes
+        // this machine's.
         let extras = generate::Extras {
-            overlay,
+            overlays,
             ..extras.styled(drafts, seed)?
         };
         record(&app, steps, seed, settings, extras, install)
@@ -633,6 +641,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             schema,
             built_in_favorites,
             config,
+            mod_files,
             set_config,
             generate,
             share_settings,

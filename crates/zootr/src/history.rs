@@ -60,7 +60,7 @@ pub struct History {
 
 /// What lists and trimming read of a seed's report, kept in the index so
 /// they never open the report's file.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Brief {
     pub seed: u64,
     /// How many spots it has.
@@ -73,6 +73,9 @@ pub struct Brief {
     pub kept: Option<u32>,
     /// The build of the game it was made for.
     pub release: Release,
+    /// What its mods lost to the seed or each other ([`Written`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_files: Vec<String>,
 }
 
 impl From<&Report> for Brief {
@@ -83,6 +86,7 @@ impl From<&Report> for Brief {
             changed: r.changed() as u32,
             kept: Some(r.kept() as u32),
             release: r.written.release,
+            custom_files: r.written.custom_files.clone(),
         }
     }
 }
@@ -552,6 +556,7 @@ pub(crate) mod tests {
                 files: 2,
                 stand_ins: vec![],
                 release: Default::default(),
+                custom_files: vec![],
             },
         }
     }

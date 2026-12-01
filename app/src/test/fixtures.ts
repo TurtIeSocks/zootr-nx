@@ -22,6 +22,7 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   audio: {},
   place: {},
   starred: false,
+  custom_files: [],
   ...patch,
 });
 
