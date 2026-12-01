@@ -12,7 +12,7 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::{field, flag};
-use crate::nav::graph::{Cross, Hop, Via, dist};
+use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
@@ -20,12 +20,14 @@ use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
+pub use derived::{Derived, Jump};
 pub use files::{report, write};
 pub use inputs::Scope;
 use inputs::checks_and_names;
 
 mod beans;
 mod confirmed;
+mod derived;
 mod entries;
 pub mod explain;
 mod files;
@@ -40,12 +42,13 @@ mod reach;
 mod render;
 mod ride;
 mod seen;
+mod tuning;
 mod walks;
 
 use entries::{past_shutters, past_shutters_from};
 use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
-use label::path_of;
+use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
     REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
@@ -55,87 +58,13 @@ use reach::{
 pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
+use tuning::{
+    BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
+    SHUTTER, WITH,
+};
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
-
-/// How far from the floor an exit's trigger box may sit and still take
-/// its room, in metres.
-const NEAR: f32 = 6.0;
-
-/// Floors that break under Link, by a name fragment: a bomb or the hammer
-/// opens a cracked floor, and he falls through it to the floor below.
-const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
-/// How far a breaking floor's fall runs from above it to below it, in m.
-const FLOOR_DEPTH: f32 = 1.0;
-/// How far down a fall through a breaking floor may land, in m: King
-/// Dodongo's arena lies 18.5 m under the floor that drops Link in.
-const FALL_REACH: f32 = 30.0;
-
-/// How far from the floor a holder whose placement names no room may sit
-/// and still take the nearest floor's room, in metres: the Forest Temple's
-/// Boss Key chest is about 7 m from Wallmaster Hall's.
-const HOLDER_NEAR: f32 = 10.0;
-
-/// The logic node that drives a shutter's lattice.
-const SHUTTER: &str = "ActorLogicShutter";
-
-/// How near an obstacle stands to a locked one to share its locks, in m: a
-/// Deku shutter's leaves stand 0.4 m out from its frame.
-const WITH: f32 = 1.0;
-/// How far from a blast obstacle a bomb flower still blasts it, flat, in
-/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's cracks have
-/// flowers 9.8 to 14.9 m off, where both references take the Goron
-/// Bracelet. A guess until a live run carries one that far.
-const FLOWER_CARRY: f32 = 16.0;
-/// How far above or below the obstacle the flower may stand, in m: one
-/// on another floor isn't carried to it.
-const FLOWER_RISE: f32 = 2.0;
-
-fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
-    match via {
-        Via::Walk => (rooms::Via::Walk, None),
-        Via::Door(h) => (rooms::Via::Door, h),
-        Via::Drop => (rooms::Via::Drop, None),
-        Via::Step => (rooms::Via::Step, None),
-        Via::Climb(h) => (rooms::Via::Climb, h),
-        Via::Crawl(h) => (rooms::Via::Crawl, h),
-        Via::Swim(h) => (rooms::Via::Swim, h),
-    }
-}
-
-/// One dungeon's room files, by path under `logic/`, and what derive
-/// couldn't place.
-pub struct Derived {
-    pub files: Vec<(String, String)>,
-    pub faces: usize,
-    /// Faces no named placement reaches.
-    pub unplaced: usize,
-    /// Rooms the game numbers that got no floor.
-    pub floorless: Vec<u32>,
-    /// Checks in no room, by hash.
-    pub roomless: Vec<u64>,
-    /// Exits in no room, by name in words.
-    pub exitless: Vec<String>,
-    /// Each jump and hover link, at its narrowest: where a playtest settles it.
-    pub jumps: Vec<Jump>,
-    /// What a confirmed entry and the level disagree on, short of an error.
-    pub warnings: Vec<String>,
-    /// The quest-gated placements derive paid a word for: checks, and
-    /// obstacles a link may meet.
-    pub quest_gates: usize,
-    /// The bean rides derive linked, one per landing in another part.
-    pub bean_links: usize,
-}
-
-/// A jump or hover link at its narrowest gap.
-pub struct Jump {
-    pub via: rooms::Via,
-    pub from: u32,
-    pub to: u32,
-    pub width: f32,
-    pub at: Segment,
-}
 
 /// `uses` joined: each kept once, more than one in brackets with `and`.
 fn all_of(uses: &[&str]) -> String {
@@ -217,11 +146,13 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let graph = graph;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
-        let mut labels = floor.labels(&graph);
+        let mut labels = floor.labels(&graph, |w| confirmed.cuts(w));
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         confirmed.cut(&graph, &mut labels)?;
         if seed.is_some() {
-            let held = walks::held(level, &check_hashes);
+            let mut kept = check_hashes.clone();
+            kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            let held = walks::held(level, &kept);
             auto_parts.extend(walks::cut(&graph, &mut labels, &held));
         }
         let here = confirmed.locate(&graph, &labels)?;
@@ -438,7 +369,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             (own && !here.takes_parts_arc(pa, pb, via)).then(|| hand::Crossing {
                 from: pa,
                 to: pb,
-                on: on(path.0, path.1),
+                on: floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]),
                 via,
                 puzzle: None,
                 blind: false,
@@ -490,8 +421,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
-                s.on.extend(on(path.0, path.1));
-                s.on.extend(by.and_then(|h| paid.get(&h)).copied());
+                let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
+                let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());
+                // An area's edges are ways round its rocks; a dungeon door's
+                // leaves and locks stand on different edges of one way.
+                match scope.is_area() {
+                    true => s.cross(on),
+                    false => s.on.extend(on),
+                }
             }
         };
         for (from, arcs) in graph.arcs.iter().enumerate() {
@@ -817,6 +754,31 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 let room_of = confirmed::split(r).0;
                 r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
+            // An area's rock that is itself a check (a maze boulder) is
+            // broken with its own tool from any floor beside it, a part Link
+            // enters before a pocket nothing leads into.
+            let itself = (area.then(|| floor.obstacles.iter().find(|(h, ..)| *h == check.hash)))
+                .flatten()
+                .and_then(|(h, k, solids)| {
+                    let base = confirmed::split(r).0;
+                    let f = (floor::beside(&graph.centers, solids, BESIDE).into_iter())
+                        .filter(|&f| room[f].is_some_and(|n| confirmed::split(n).0 == base))
+                        .min_by(|&a, &b| {
+                            let key = |f: usize| {
+                                let n = room[f].unwrap_or(base);
+                                (
+                                    confirmed::split(n).1 != rooms::MAIN && !entered.contains(&n),
+                                    dist(graph.centers[f], at),
+                                )
+                            };
+                            let (ka, kb) = (key(a), key(b));
+                            ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
+                        })?;
+                    Some((room[f]?, (*h, *k)))
+                });
+            if let Some((beside, _)) = itself {
+                r = beside;
+            }
             let nearest = (0..room.len())
                 .filter(|&f| room[f] == Some(r) && main(r, labels.part[f]))
                 .map(|f| (dist(graph.centers[f], at), f))
@@ -825,8 +787,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
-            let taken = match by_hand {
-                Some(kind) => {
+            let taken = match (itself, by_hand) {
+                (Some((_, own)), _) => Taken {
+                    guess: own.1.guess,
+                    why: format!("broken from the floor beside it; {}", in_front(&[own])),
+                    on: vec![own],
+                    needs: vec![],
+                },
+                (None, Some(kind)) => {
                     let taken = TakenBy {
                         graph: &graph,
                         room,
@@ -835,7 +803,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     };
                     taken.hand(kind, r, at, &|p| main(r, p), &on)
                 }
-                None => {
+                (None, None) => {
                     let blocking = nearest
                         .map(|f| on(at, graph.centers[f]))
                         .unwrap_or_default();

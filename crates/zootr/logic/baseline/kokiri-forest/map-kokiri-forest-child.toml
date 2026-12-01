@@ -10,12 +10,12 @@ why = "derived: a walk of 40316 faces"
 [[part]]
 key = "c"
 at = "113.22266,116.38672,-31.048828"
-why = "derived: a walk of 33202 faces"
+why = "derived: a walk of 35577 faces"
 
 [[part]]
 key = "d"
 at = "-12.1015625,119.404686,-39.467186"
-why = "derived: a walk of 2940 faces"
+why = "derived: a walk of 3253 faces"
 
 [[part]]
 key = "e"
@@ -30,7 +30,7 @@ why = "derived: a walk of 907 faces"
 [[part]]
 key = "g"
 at = "-74.47266,118.71094,33.68164"
-why = "derived: a walk of 760 faces"
+why = "derived: a walk of 862 faces"
 
 [[part]]
 key = "h"
@@ -79,13 +79,98 @@ why = "derived: a walk of 289 faces"
 
 [[part]]
 key = "q"
+at = "-50.5778,121.549805,-63.286785"
+why = "derived: a walk of 219 faces"
+
+[[part]]
+key = "r"
 at = "-136.3789,137.47656,-72.166016"
 why = "derived: a walk of 209 faces"
 
 [[part]]
-key = "r"
+key = "s"
+at = "-61.277996,112.54069,-39.847332"
+why = "derived: a walk of 82 faces"
+
+[[part]]
+key = "t"
 at = "-81.859375,121.85156,34.052734"
 why = "derived: a walk of 80 faces"
+
+[[part]]
+key = "u"
+at = "-64.13053,112.74609,-37.92513"
+why = "derived: a walk of 70 faces"
+
+[[part]]
+key = "v"
+at = "-42.86955,111.51473,-27.583496"
+why = "derived: a walk of 56 faces"
+
+[[part]]
+key = "w"
+at = "-45.912518,111.848915,-31.058187"
+why = "derived: a walk of 55 faces"
+
+[[part]]
+key = "x"
+at = "-45.865643,111.7745,-27.868652"
+why = "derived: a walk of 55 faces"
+
+[[part]]
+key = "y"
+at = "-63.51888,116.46094,-18.96224"
+why = "derived: a walk of 51 faces"
+
+[[part]]
+key = "z"
+at = "-46.350506,111.78638,-26.18522"
+why = "derived: a walk of 42 faces"
+
+[[part]]
+key = "aa"
+at = "-62.265625,116.32015,-20.243164"
+why = "derived: a walk of 41 faces"
+
+[[part]]
+key = "ab"
+at = "-0.87093097,113.19531,29.905111"
+why = "derived: a walk of 37 faces"
+
+[[part]]
+key = "ac"
+at = "-47.92285,111.94662,-28.888672"
+why = "derived: a walk of 36 faces"
+
+[[part]]
+key = "ad"
+at = "-43.610107,111.56905,-27.163168"
+why = "derived: a walk of 35 faces"
+
+[[part]]
+key = "ae"
+at = "-43.809002,111.64364,-30.028809"
+why = "derived: a walk of 35 faces"
+
+[[part]]
+key = "af"
+at = "-46.805096,111.903404,-30.313965"
+why = "derived: a walk of 32 faces"
+
+[[part]]
+key = "ag"
+at = "-48.145306,111.90475,-26.878092"
+why = "derived: a walk of 29 faces"
+
+[[part]]
+key = "ah"
+at = "-44.92619,111.64559,-25.42334"
+why = "derived: a walk of 23 faces"
+
+[[part]]
+key = "ai"
+at = "-1.6580404,113.1875,30.500814"
+why = "derived: a walk of 15 faces"
 
 [[link]]
 to = "e"
@@ -178,6 +263,134 @@ needs = "swim"
 via = "swim"
 why = "swim 16961545400400099485"
 
+[[link]]
+from = "c"
+to = "s"
+needs = "lift"
+via = "walk"
+why = "walk, 28 edges; Lift Rock A 01 14765439090025621259: lift"
+
+[[link]]
+from = "c"
+to = "u"
+needs = "lift"
+via = "walk"
+why = "walk, 23 edges; Lift Rock A 01 5556420768102851394: lift"
+
+[[link]]
+from = "c"
+to = "u"
+needs = "(hover-boots) and (lift)"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5556420768102851394: lift"
+
+[[link]]
+from = "c"
+to = "v"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 13321954940214063371: lift"
+
+[[link]]
+from = "c"
+to = "w"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 16857565298886773615: lift"
+
+[[link]]
+from = "c"
+to = "x"
+needs = "lift"
+via = "walk"
+why = "walk, 23 edges; Lift Rock A 01 2661037609348760452: lift; Lift Rock A 02 6257885313885825332: lift"
+guess = true
+
+[[link]]
+from = "c"
+to = "y"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 9296345993092817586: lift"
+
+[[link]]
+from = "c"
+to = "z"
+needs = "lift"
+via = "walk"
+why = "walk, 17 edges; Lift Rock A 01 7243630621233515413: lift"
+
+[[link]]
+from = "c"
+to = "aa"
+needs = "lift"
+via = "walk"
+why = "walk, 18 edges; Lift Rock A 01 15339892171811522074: lift"
+
+[[link]]
+from = "c"
+to = "ab"
+needs = "lift"
+via = "walk"
+why = "walk, 25 edges; Lift Rock A 01 9810178254940844962: lift"
+
+[[link]]
+from = "c"
+to = "ac"
+needs = "lift"
+via = "walk"
+why = "walk, 15 edges; Lift Rock A 01 16780156705177292663: lift; Lift Rock A 01 17186151219195818834: lift"
+
+[[link]]
+from = "c"
+to = "ad"
+needs = "lift"
+via = "walk"
+why = "walk, 16 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 8795160036094865435: lift; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "c"
+to = "ae"
+needs = "lift"
+via = "walk"
+why = "walk, 21 edges; Lift Rock A 01 4182932136190668163: lift; Lift Rock A 01 13219695470225186387: lift"
+
+[[link]]
+from = "c"
+to = "af"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 4164292104786619976: lift; Lift Rock A 01 6429280567576879719: lift"
+
+[[link]]
+from = "c"
+to = "ag"
+needs = "lift"
+via = "walk"
+why = "walk, 16 edges; Lift Rock A 01 13002777795600434992: lift; Lift Rock A 01 16780156705177292663: lift; Lift Rock A 01 17186151219195818834: lift"
+
+[[link]]
+from = "c"
+to = "ah"
+needs = "lift"
+via = "walk"
+why = "walk, 6 edges; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "c"
+to = "ai"
+needs = "lift"
+via = "walk"
+why = "walk, 12 edges; Lift Rock A 01 7313645087345190627: lift"
+
+[[link]]
+from = "c"
+to = "ai"
+needs = "lift"
+via = "jump"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Lift Rock A 01 7313645087345190627: lift; on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 1106450200910772173
 name = "KF Behind Shop Child Grass 1"
@@ -225,9 +438,8 @@ part = "c"
 hash = 2661037609348760452
 name = "KF Rock Circle Rock 7"
 needs = "lift"
-why = "Lift Rock A 01 8795160036094865435 in front: lift; Lift Rock A 02 6257885313885825332 in front: lift; Lift Rock A 01 2661037609348760452 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 2661037609348760452 in front: lift"
 part = "c"
-guess = true
 
 [[check]]
 hash = 2882450735448834595
@@ -244,17 +456,10 @@ why = "in reach from its room"
 part = "c"
 
 [[check]]
-hash = 4164292104786619976
-name = "Kokiri Forest Rock"
-needs = "lift"
-why = "Lift Rock A 01 4164292104786619976 in front: lift"
-part = "c"
-
-[[check]]
 hash = 4182932136190668163
 name = "KF Rock Circle Child Rock 10"
 needs = "lift"
-why = "Lift Rock A 01 4182932136190668163 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 4182932136190668163 in front: lift"
 part = "c"
 
 [[check]]
@@ -290,7 +495,7 @@ part = "c"
 hash = 5556420768102851394
 name = "KF Near Midos House Child Rock 1"
 needs = "lift"
-why = "Lift Rock A 01 5556420768102851394 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 5556420768102851394 in front: lift"
 part = "c"
 
 [[check]]
@@ -304,21 +509,21 @@ part = "c"
 hash = 6429280567576879719
 name = "KF Rock Circle Child Rock 4"
 needs = "lift"
-why = "Lift Rock A 01 6429280567576879719 in front: lift; Lift Rock A 01 4164292104786619976 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 6429280567576879719 in front: lift"
 part = "c"
 
 [[check]]
 hash = 7243630621233515413
 name = "KF Rock Circle Child Rock 8"
 needs = "lift"
-why = "Lift Rock A 01 7243630621233515413 in front: lift; Lift Rock A 01 8795160036094865435 in front: lift; Lift Rock A 01 12045642716728132811 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 7243630621233515413 in front: lift"
 part = "c"
 
 [[check]]
 hash = 7313645087345190627
 name = "KF Behind Sarias House Child Rock 1"
 needs = "lift"
-why = "Lift Rock A 01 7313645087345190627 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 7313645087345190627 in front: lift"
 part = "c"
 
 [[check]]
@@ -329,17 +534,10 @@ why = "in reach from its room"
 part = "c"
 
 [[check]]
-hash = 8795160036094865435
-name = "KF Rock Circle Child Rock 11"
-needs = "lift"
-why = "Lift Rock A 01 8795160036094865435 in front: lift"
-part = "c"
-
-[[check]]
 hash = 9296345993092817586
 name = "KF Near Know It All House Child Rock 1"
 needs = "lift"
-why = "Lift Rock A 01 9296345993092817586 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 9296345993092817586 in front: lift"
 part = "c"
 
 [[check]]
@@ -374,7 +572,7 @@ part = "c"
 hash = 9810178254940844962
 name = "KF Behind Sarias House Child Rock 2"
 needs = "lift"
-why = "Lift Rock A 01 9810178254940844962 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 9810178254940844962 in front: lift"
 part = "c"
 
 [[check]]
@@ -399,13 +597,6 @@ why = "in reach from its room"
 part = "c"
 
 [[check]]
-hash = 12045642716728132811
-name = "Kokiri Forest Rock"
-needs = "lift"
-why = "Lift Rock A 01 8795160036094865435 in front: lift; Lift Rock A 01 12045642716728132811 in front: lift"
-part = "c"
-
-[[check]]
 hash = 12744945159394614918
 name = "Recovery Heart"
 needs = "always"
@@ -420,31 +611,10 @@ why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
-hash = 13002777795600434992
-name = "KF Rock Circle Child Rock 3"
-needs = "lift"
-why = "Lift Rock A 01 13002777795600434992 in front: lift; Lift Rock A 01 16780156705177292663 in front: lift"
-part = "c"
-
-[[check]]
-hash = 13219695470225186387
-name = "Kokiri Forest Rock"
-needs = "lift"
-why = "Lift Rock A 01 4182932136190668163 in front: lift; Lift Rock A 01 13219695470225186387 in front: lift"
-part = "c"
-
-[[check]]
 hash = 13297194429826823773
 name = "KF Behind Shop Child Grass 2"
 needs = "always"
 why = "in reach from its room"
-part = "c"
-
-[[check]]
-hash = 13321954940214063371
-name = "KF Rock Circle Child Rock 13"
-needs = "lift"
-why = "Lift Rock A 01 13321954940214063371 in front: lift"
 part = "c"
 
 [[check]]
@@ -465,7 +635,7 @@ part = "c"
 hash = 14765439090025621259
 name = "KF Near Midos House Child Rock 2"
 needs = "lift"
-why = "Lift Rock A 01 14765439090025621259 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 14765439090025621259 in front: lift"
 part = "c"
 
 [[check]]
@@ -479,7 +649,7 @@ part = "c"
 hash = 15339892171811522074
 name = "KF Near Know It All House Child Rock 2"
 needs = "lift"
-why = "Lift Rock A 01 15339892171811522074 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 15339892171811522074 in front: lift"
 part = "c"
 
 [[check]]
@@ -490,17 +660,10 @@ why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
-hash = 16780156705177292663
-name = "Kokiri Forest Rock"
-needs = "lift"
-why = "Lift Rock A 01 13002777795600434992 in front: lift; Lift Rock A 01 16780156705177292663 in front: lift"
-part = "c"
-
-[[check]]
 hash = 16857565298886773615
 name = "KF Rock Circle Child Rock 6"
 needs = "lift"
-why = "Lift Rock A 01 16857565298886773615 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 16857565298886773615 in front: lift"
 part = "c"
 
 [[check]]
@@ -514,7 +677,7 @@ part = "c"
 hash = 17186151219195818834
 name = "KF Rock Circle Child Rock 1"
 needs = "lift"
-why = "Lift Rock A 01 17186151219195818834 in front: lift"
+why = "broken from the floor beside it; Lift Rock A 01 17186151219195818834 in front: lift"
 part = "c"
 
 [[bean]]
@@ -593,13 +756,6 @@ why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 from = "d"
-to = "h"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
-
-[[link]]
-from = "d"
 to = "p"
 needs = "always"
 via = "drop"
@@ -611,6 +767,13 @@ to = "p"
 needs = "always"
 via = "jump"
 why = "gap 0.7 to 1.2 m, falling up to 3.0 m: within a running jump off the edge (3.9 m for that fall)"
+
+[[link]]
+from = "d"
+to = "q"
+needs = "song-of-storms"
+via = "walk"
+why = "walk, 66 edges; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
 
 [[exit]]
 hash = 0x454bb4e7
@@ -656,7 +819,7 @@ guess = true
 
 [[link]]
 from = "g"
-to = "r"
+to = "t"
 needs = "always"
 via = "climb"
 why = "confirmed: from the boulder maze onto the Kokiri Sword chest's block, 3.1 m up: the data shows no way, and both references take the child there with nothing"
@@ -693,7 +856,7 @@ guess = true
 
 [[link]]
 from = "k"
-to = "r"
+to = "t"
 needs = "always"
 via = "jump"
 why = "gap 3.0 to 3.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
@@ -755,14 +918,35 @@ why = "in reach from its room"
 part = "p"
 
 [[link]]
-from = "r"
+from = "q"
+to = "d"
+needs = "song-of-storms"
+via = "walk"
+why = "walk, 66 edges; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
+
+[[link]]
+from = "q"
+to = "h"
+needs = "always"
+via = "fall"
+why = "fall"
+
+[[link]]
+from = "s"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 28 edges; Lift Rock A 01 14765439090025621259: lift"
+
+[[link]]
+from = "t"
 to = "g"
 needs = "always"
 via = "drop"
 why = "drop 3.0 to 3.2 m"
 
 [[link]]
-from = "r"
+from = "t"
 to = "g"
 needs = "always"
 via = "jump"
@@ -773,4 +957,300 @@ hash = 16757992849254467386
 name = "Kokiri Sword chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "r"
+part = "t"
+
+[[link]]
+from = "u"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 23 edges; Lift Rock A 01 5556420768102851394: lift"
+
+[[link]]
+from = "u"
+to = "c"
+needs = "(hover-boots) and (lift)"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5556420768102851394: lift"
+
+[[link]]
+from = "v"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 13321954940214063371: lift"
+
+[[link]]
+from = "v"
+to = "ad"
+needs = "lift"
+via = "walk"
+why = "walk, 1 edges; Lift Rock A 01 13321954940214063371: lift"
+
+[[link]]
+from = "v"
+to = "ae"
+needs = "lift"
+via = "walk"
+why = "walk, 2 edges; Lift Rock A 01 13321954940214063371: lift"
+
+[[link]]
+from = "w"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 16857565298886773615: lift"
+
+[[link]]
+from = "w"
+to = "ae"
+needs = "lift"
+via = "walk"
+why = "walk, 2 edges; Lift Rock A 01 16857565298886773615: lift"
+
+[[link]]
+from = "w"
+to = "af"
+needs = "lift"
+via = "walk"
+why = "walk, 5 edges; Lift Rock A 01 4164292104786619976: lift; Lift Rock A 01 6429280567576879719: lift; Lift Rock A 01 16857565298886773615: lift"
+
+[[link]]
+from = "x"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 23 edges; Lift Rock A 01 2661037609348760452: lift; Lift Rock A 02 6257885313885825332: lift"
+guess = true
+
+[[link]]
+from = "y"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 9296345993092817586: lift"
+
+[[link]]
+from = "y"
+to = "aa"
+needs = "lift"
+via = "walk"
+why = "walk, 5 edges; Lift Rock A 01 9296345993092817586: lift; Lift Rock A 01 15339892171811522074: lift"
+
+[[link]]
+from = "z"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 17 edges; Lift Rock A 01 7243630621233515413: lift"
+
+[[link]]
+from = "z"
+to = "ad"
+needs = "lift"
+via = "walk"
+why = "walk, 4 edges; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "z"
+to = "ah"
+needs = "lift"
+via = "walk"
+why = "walk, 1 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 12045642716728132811: lift"
+
+[[check]]
+hash = 12045642716728132811
+name = "Kokiri Forest Rock"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 12045642716728132811 in front: lift"
+part = "z"
+
+[[link]]
+from = "aa"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 18 edges; Lift Rock A 01 15339892171811522074: lift"
+
+[[link]]
+from = "aa"
+to = "y"
+needs = "lift"
+via = "walk"
+why = "walk, 5 edges; Lift Rock A 01 9296345993092817586: lift; Lift Rock A 01 15339892171811522074: lift"
+
+[[link]]
+from = "ab"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 25 edges; Lift Rock A 01 9810178254940844962: lift"
+
+[[link]]
+from = "ac"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 15 edges; Lift Rock A 01 16780156705177292663: lift; Lift Rock A 01 17186151219195818834: lift"
+
+[[link]]
+from = "ac"
+to = "ag"
+needs = "lift"
+via = "walk"
+why = "walk, 3 edges; Lift Rock A 01 16780156705177292663: lift"
+
+[[link]]
+from = "ad"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 16 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 8795160036094865435: lift; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "ad"
+to = "v"
+needs = "lift"
+via = "walk"
+why = "walk, 1 edges; Lift Rock A 01 13321954940214063371: lift; Lift Rock A 01 8795160036094865435 on the way across the room: lift"
+
+[[link]]
+from = "ad"
+to = "z"
+needs = "lift"
+via = "walk"
+why = "walk, 4 edges; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "ad"
+to = "ah"
+needs = "lift"
+via = "walk"
+why = "walk, 10 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 8795160036094865435: lift"
+
+[[check]]
+hash = 8795160036094865435
+name = "KF Rock Circle Child Rock 11"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 8795160036094865435 in front: lift"
+part = "ad"
+
+[[link]]
+from = "ae"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 21 edges; Lift Rock A 01 4182932136190668163: lift; Lift Rock A 01 13219695470225186387: lift"
+
+[[link]]
+from = "ae"
+to = "v"
+needs = "lift"
+via = "walk"
+why = "walk, 2 edges; Lift Rock A 01 13321954940214063371: lift; Lift Rock A 01 13219695470225186387 on the way across the room: lift"
+
+[[link]]
+from = "ae"
+to = "w"
+needs = "lift"
+via = "walk"
+why = "walk, 2 edges; Lift Rock A 01 16857565298886773615: lift; Lift Rock A 01 4182932136190668163 on the way across the room: lift"
+
+[[check]]
+hash = 13219695470225186387
+name = "Kokiri Forest Rock"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 13219695470225186387 in front: lift"
+part = "ae"
+
+[[check]]
+hash = 13321954940214063371
+name = "KF Rock Circle Child Rock 13"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 13321954940214063371 in front: lift"
+part = "ae"
+
+[[link]]
+from = "af"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 19 edges; Lift Rock A 01 4164292104786619976: lift; Lift Rock A 01 6429280567576879719: lift"
+
+[[link]]
+from = "af"
+to = "w"
+needs = "lift"
+via = "walk"
+why = "walk, 5 edges; Lift Rock A 01 4164292104786619976: lift; Lift Rock A 01 6429280567576879719: lift; Lift Rock A 01 16857565298886773615: lift"
+
+[[check]]
+hash = 4164292104786619976
+name = "Kokiri Forest Rock"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 4164292104786619976 in front: lift"
+part = "af"
+
+[[link]]
+from = "ag"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 16 edges; Lift Rock A 01 13002777795600434992: lift; Lift Rock A 01 16780156705177292663: lift; Lift Rock A 01 17186151219195818834: lift"
+
+[[link]]
+from = "ag"
+to = "ac"
+needs = "lift"
+via = "walk"
+why = "walk, 3 edges; Lift Rock A 01 16780156705177292663: lift"
+
+[[check]]
+hash = 13002777795600434992
+name = "KF Rock Circle Child Rock 3"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 13002777795600434992 in front: lift"
+part = "ag"
+
+[[check]]
+hash = 16780156705177292663
+name = "Kokiri Forest Rock"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 01 16780156705177292663 in front: lift"
+part = "ag"
+
+[[link]]
+from = "ah"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 6 edges; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "ah"
+to = "z"
+needs = "lift"
+via = "walk"
+why = "walk, 1 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 12045642716728132811: lift"
+
+[[link]]
+from = "ah"
+to = "ad"
+needs = "lift"
+via = "walk"
+why = "walk, 10 edges; Lift Rock A 01 7243630621233515413: lift; Lift Rock A 01 8795160036094865435: lift"
+
+[[link]]
+from = "ai"
+to = "c"
+needs = "lift"
+via = "walk"
+why = "walk, 12 edges; Lift Rock A 01 7313645087345190627: lift"
+
+[[link]]
+from = "ai"
+to = "c"
+needs = "lift"
+via = "jump"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Lift Rock A 01 7313645087345190627: lift; on terrain floor no live run has walked"
+guess = true

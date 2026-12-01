@@ -50,6 +50,7 @@ pub mod mesh;
 mod near;
 pub mod picture;
 pub mod reach;
+pub mod refine;
 pub mod route;
 pub mod scene;
 pub mod shape;
@@ -243,6 +244,21 @@ impl Level {
         self.terrain = floors::on_terrain(&self.walls, &kept);
         self.mesh = floors::joined(&navmesh, &kept);
         Ok(self)
+    }
+
+    /// The level with each face `wants` asks for cut until no edge of it
+    /// is longer than `size` ([`refine::refined`]).
+    pub fn refined(mut self, wants: impl Fn(&[[f32; 3]]) -> bool, size: f32) -> Self {
+        let (mesh, from) = refine::refined(&self.mesh, wants, size);
+        if let Some(first) = self.floors {
+            let start = from.iter().position(|&f| f >= first).unwrap_or(from.len());
+            self.terrain = (from[start..].iter())
+                .map(|&f| self.terrain.get(f - first) == Some(&true))
+                .collect();
+            self.floors = Some(start);
+        }
+        self.mesh = mesh;
+        self
     }
 
     /// Whether face `f` is collision floor on terrain.

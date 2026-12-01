@@ -47,6 +47,10 @@ pub struct Part {
     pub key: super::Key,
     pub at: Point,
     pub why: String,
+    /// The hand region it stands for: a hand rule's `region` names it
+    /// once its area is live.
+    #[serde(default)]
+    pub region: Option<String>,
     #[serde(default)]
     pub evidence: Vec<String>,
 }

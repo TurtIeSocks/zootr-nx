@@ -13,11 +13,13 @@ use crate::rules::rooms;
 /// The faces a walk with nothing on it needs to be a part of its own.
 const BIG_WALK: usize = 200;
 
-/// Where the things a part is for stand: checks, arrivals and exits.
-pub(super) fn held(level: &Level, checks: &BTreeSet<u64>) -> Vec<[f32; 3]> {
+/// Where the things a part is for stand: the placements in `kept`
+/// (checks, obstacles: the floor under a rock is its own part), arrivals
+/// and exits.
+pub(super) fn held(level: &Level, kept: &BTreeSet<u64>) -> Vec<[f32; 3]> {
     (level.placed.iter())
         .filter(|p| {
-            p.hash.is_some_and(|h| checks.contains(&h))
+            p.hash.is_some_and(|h| kept.contains(&h))
                 || p.name == flag::START_POS.get()
                 || p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get()
         })
@@ -33,7 +35,7 @@ pub(super) fn cut(
     graph: &Graph,
     labels: &mut Labels,
     held: &[[f32; 3]],
-) -> BTreeMap<u32, (rooms::Point, String)> {
+) -> BTreeMap<u32, (rooms::Point, String, Option<String>)> {
     let on = |p: [f32; 3]| {
         graph.locate(p).map(|s| s.face).or_else(|| {
             (graph.centers.iter().enumerate())
@@ -58,12 +60,14 @@ pub(super) fn cut(
     for (&(r, w), &(size, first)) in &sizes {
         by_room.entry(r).or_default().push((size, w, first));
     }
+    // A confirmed part keeps its key.
+    let taken: BTreeSet<u32> = labels.room.iter().flatten().copied().collect();
     let (mut keys, mut parts, mut dropped) = (HashMap::new(), BTreeMap::new(), BTreeSet::new());
     let mut small = BTreeSet::new();
     for (r, mut walks) in by_room {
         walks.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
         // A scrap of floor with nothing on it would be a part no rule needs.
-        let (main, rest) = walks.split_at(1);
+        let rest = &walks[1..];
         let (parts_of, scraps): (Vec<_>, Vec<_>) =
             (rest.iter()).partition(|(size, w, _)| *size >= BIG_WALK || kept.contains(w));
         dropped.extend(scraps.into_iter().map(|&(_, w, _)| (r, w)));
@@ -72,13 +76,16 @@ pub(super) fn cut(
                 .filter(|(size, ..)| *size < BIG_WALK)
                 .map(|&&(_, w, _)| (r, w)),
         );
-        for (k, &(size, w, first)) in main.iter().chain(parts_of).enumerate().skip(1) {
-            let key = rooms::Key(u16::try_from(k).unwrap_or(u16::MAX));
+        let mut free = (1..=u16::MAX)
+            .map(rooms::Key)
+            .filter(|&k| !taken.contains(&confirmed::node(r, k)));
+        for &(size, w, first) in parts_of {
+            let key = free.next().unwrap_or(rooms::Key(u16::MAX));
             keys.insert((r, w), key);
             let why = format!("derived: a walk of {size} faces");
             parts.insert(
                 confirmed::node(r, key),
-                (rooms::Point(graph.centers[first]), why),
+                (rooms::Point(graph.centers[first]), why, None),
             );
         }
     }
@@ -161,5 +168,27 @@ mod tests {
         let b = confirmed::node(1, rooms::Key(1));
         assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [b]);
         assert_eq!(labels.room, [Some(1), Some(b), Some(b), Some(b), None]);
+    }
+
+    /// Three floors apart, the last a confirmed part `b`: the walk with a
+    /// check on it takes the next key free, not `b`.
+    #[test]
+    fn a_derived_part_takes_a_key_no_confirmed_part_has() {
+        let mesh = mesh(&[
+            quad(0.0, 0.0, 30.0, 30.0, 0.0),
+            quad(40.0, 0.0, 42.0, 2.0, 0.0),
+            quad(50.0, 0.0, 52.0, 2.0, 0.0),
+        ]);
+        let graph = Graph::build_with_lava(&mesh, &[], step_up(), &[]);
+        let b = confirmed::node(2, rooms::Key(1));
+        let mut labels = Labels {
+            room: vec![Some(2), Some(2), Some(b)],
+            part: vec![0, 1, 2],
+            walk: vec![0, 1, 2],
+        };
+        let parts = cut(&graph, &mut labels, &[[41.0, 0.0, 1.0]]);
+        let c = confirmed::node(2, rooms::Key(2));
+        assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [c]);
+        assert_eq!(labels.room, [Some(2), Some(c), Some(b)]);
     }
 }

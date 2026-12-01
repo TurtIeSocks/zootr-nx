@@ -187,13 +187,15 @@ era = "child"
 needs = "sarias-song"
 region = "goron-city-darunias-chamber"
 
-# Link the Goron, stopped with a bomb as he rolls.
+# Link the Goron, stopped with a bomb as he rolls, or with a bomb flower
+# dropped from the floor above (the maintainer's play, 2026-12-01; the bow
+# only helps the timing). His damage table doesn't rate arrows.
 [[check]]
 hash = 13001102097072792655
 name = "Link the Goron"
 place = "goron-city-adult"
 era = "adult"
-needs = "explosives"
+needs = "explosives or goron-bracelet"
 
 # King Zora, thawed with blue fire. Once Morpha falls the domain thaws on
 # its own, the King sends Link to the shop, and the shopkeeper hands over

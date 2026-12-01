@@ -68,8 +68,8 @@ pub(super) struct Traced<'k> {
     pub checks: BTreeMap<u32, Vec<CheckOut>>,
     /// Each room's exits and arrival spots, by key, with their names.
     pub spots: BTreeMap<(u32, &'static str), BTreeMap<u32, String>>,
-    /// Each confirmed part's node, with its spot and why.
-    pub parts: BTreeMap<u32, (rooms::Point, String)>,
+    /// Each part's node, with its spot, why, and the hand region it stands for.
+    pub parts: BTreeMap<u32, (rooms::Point, String, Option<String>)>,
     /// The quest step gating each placement a rule word promises.
     pub gates: HashMap<u64, super::quests::Gate>,
     /// The soils the child plants a bean in, by node.
@@ -112,13 +112,14 @@ pub(super) fn room_files(
             }
         };
         let mut nodes = vec![room];
-        for (&n, (at, why)) in traced.parts.iter().filter(|(n, _)| split(**n).0 == room) {
+        for (&n, (at, why, region)) in traced.parts.iter().filter(|(n, _)| split(**n).0 == room) {
             let key = quote(&split(n).1.to_string());
-            let fields = [
+            let mut fields = vec![
                 ("key", key),
                 ("at", quote(&at.to_string())),
                 ("why", quote(why)),
             ];
+            fields.extend(region.as_deref().map(|r| ("region", quote(r))));
             entry("part", &fields, false);
             nodes.push(n);
         }
