@@ -220,7 +220,8 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 /// as a JSON line. A dungeon's from its entrance, rooms live and every key
 /// held; an overworld area's (`kokiri-forest`) from every way into its
 /// maps, as logic stands. Neither leaves its own places. The first line
-/// names each check: its rule file's name and its Archipelago name.
+/// names each check: its rule file's name, its Archipelago name and the
+/// eras whose maps hold it.
 pub(super) fn logic_sample(
     romfs: &Romfs,
     new_game: &NewGame,
@@ -249,7 +250,7 @@ pub(super) fn logic_sample(
         .map(|(h, n)| {
             (
                 h.to_string(),
-                serde_json::json!({"name": n, "ap": ap.get(h)}),
+                serde_json::json!({"name": n, "ap": ap.get(h), "eras": scope.eras(*h)}),
             )
         })
         .collect();
@@ -384,6 +385,20 @@ impl<'w> Scope<'w> {
             kept,
             from,
         })
+    }
+
+    /// The eras whose maps hold the check: a grass tuft in an adult map is
+    /// the adult's alone, and no item set makes it the child's.
+    fn eras(&self, hash: u64) -> Vec<String> {
+        [crate::world::Era::Child, crate::world::Era::Adult]
+            .into_iter()
+            .filter(|&era| {
+                (self.world.locations.iter()).any(|l| {
+                    l.hash == hash && self.kept[l.place] && self.world.places[l.place].1 == era
+                })
+            })
+            .map(|era| era.to_string())
+            .collect()
     }
 
     /// Whether play at `era` may go to the place at `i`.
@@ -709,6 +724,10 @@ mod tests {
             !reached(Era::Adult).contains(&sword),
             "not through the child's map"
         );
+        // The cow grotto's adult grass and child grass: each in one map.
+        let trail = scope("death-mountain-trail").unwrap();
+        assert_eq!(trail.eras(11830620217139163618), ["adult"]);
+        assert_eq!(trail.eras(4790064441201624663), ["child"]);
         let fortress = scope("gerudo-fortress").unwrap();
         assert!(
             fortress.from[Era::Child as usize].is_empty(),
