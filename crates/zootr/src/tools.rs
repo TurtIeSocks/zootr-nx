@@ -19,9 +19,15 @@ pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
 /// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
 const NAMED: &[&str] = &["WallCrack"];
 
+/// A grotto's cover: scenery, but it stands over the hole.
+const COVER: &str = "HidingHoleCover";
+/// The cover the Song of Storms clears, by the base its pack holds: the
+/// game's own spelling.
+const STORM: &str = "DisappearSrom";
+
 /// Whether an actor is an object, which only can be an obstacle.
 pub(crate) fn is_object(gyaml: &str) -> bool {
-    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml)
+    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml) || gyaml.contains(COVER)
 }
 
 /// The sensor a fake wall's pack holds where Link passes through it.
@@ -63,6 +69,10 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("DoorChainLock", Some("small-key")),
         (field::SPIDER_WEB, Some("explosives or fire")),
         ("DiggingHoleSoil", Some("digging")),
+        // A grotto's air wall stands for neither cover; the cover's pack
+        // says which it is.
+        (actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get(), None),
+        (COVER, Some("explosives")),
         // Leaves floating on water, not bean rides: they sit below and far
         // from every bean patch, and in maps that have none. The ride grows
         // from the patch's soil, so a check above a patch says
@@ -217,6 +227,14 @@ impl<'a> Tools<'a> {
         {
             let why = "a pass-through area: unseen without the Lens";
             return Ok(Said::Rule(LENS.into(), why.into()));
+        }
+        if pack
+            .files()
+            .iter()
+            .any(|f| f.contains(COVER) && f.contains(STORM))
+        {
+            let why = "a grotto cover on the storm cover's base";
+            return Ok(Said::Rule("song-of-storms".into(), why.into()));
         }
         let Some(param) = pack.actor_param()? else {
             return Ok(Said::Nothing);
@@ -510,6 +528,28 @@ mod tests {
             }
         }
         panic!("no placement {hash} in {area}")
+    }
+
+    /// A grotto's cover is a piece of scenery that stands in the way: the
+    /// storm grass the Song of Storms clears, the rock a bomb breaks. The
+    /// air wall in the hole is neither.
+    #[test]
+    fn grotto_covers_need_the_storm_or_a_bomb() {
+        assert_eq!(guess(actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get()), None);
+        assert!(guess(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01.get()).is_some());
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let storm = tools
+            .of_actor(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01)
+            .unwrap();
+        assert_eq!(storm.as_deref(), Some("song-of-storms"));
+        let bomb = tools
+            .of_actor(actor::LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01)
+            .unwrap();
+        assert!(
+            bomb.is_some_and(|r| r.contains("explosives")),
+            "a bomb rock"
+        );
     }
 
     #[test]

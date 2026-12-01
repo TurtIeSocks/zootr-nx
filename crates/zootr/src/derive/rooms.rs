@@ -29,6 +29,7 @@ mod entries;
 pub mod explain;
 mod files;
 mod floor;
+mod grotto;
 mod hand;
 mod inputs;
 mod label;
@@ -542,6 +543,20 @@ pub fn derive(
                 (over, land.at),
                 height,
             );
+        }
+        // A grotto's hole drops Link to its floor, past the hole's cover.
+        for hop in grotto::holes(&graph, &level.placed, |f| room[f].is_some()) {
+            let (path, height) = ((hop.leave, hop.land), hop.leave[1] - hop.land[1]);
+            note(
+                hop.from,
+                hop.to,
+                rooms::Via::Fall,
+                height,
+                None,
+                path,
+                height,
+            );
+            crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
         }
         // Level jumps fall nothing; a leap falls from its edge to its floor.
         let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));
