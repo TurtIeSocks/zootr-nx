@@ -20,7 +20,7 @@ pub struct Sweep {
 impl Queue {
     /// Sweep `name` asks to run on `game`: yes once no one holds it, the
     /// maintainer isn't playing, and no one waits who could have a game
-    /// now, and the machine plays one game at most besides ([`room`]). A
+    /// now, and the machine plays one game at most besides (`Queue::room`). A
     /// `both` waiter counts only once every machine is open to it, an `on`
     /// waiter only for a game it [`suits`]. Another sweep on the game keeps
     /// it until it stops or lapses ([`tick`](Self::tick)); the same sweep
