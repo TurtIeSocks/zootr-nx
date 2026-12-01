@@ -411,11 +411,17 @@ impl Ctx<'_> {
                 let at = self.at(rules, found.clone());
                 Row::add(&mut checks, hash, (n, seeds.len()), row, at)?;
             }
+            // A flag each age's map sets is one event, set at either's spots.
+            let mut by_name: BTreeMap<&str, Vec<(usize, &Need)>> = BTreeMap::new();
             let sources = seed.world.sources.iter();
             for s in sources.filter(|s| reach.sources.contains(&s.name)) {
-                let at = self.at(rules, s.places.iter().map(|&p| (p, &s.need)).collect());
-                let row = json!({ "name": s.name });
-                Row::add(&mut events, s.name.clone(), (n, seeds.len()), row, at)?;
+                let spots = s.places.iter().map(|&p| (p, &s.need));
+                by_name.entry(&s.name).or_default().extend(spots);
+            }
+            for (name, spots) in by_name {
+                let at = self.at(rules, spots);
+                let row = json!({ "name": name });
+                Row::add(&mut events, name.to_owned(), (n, seeds.len()), row, at)?;
             }
         }
         Ok((checks, events))
