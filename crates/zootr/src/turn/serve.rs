@@ -37,6 +37,12 @@ fn now() -> i64 {
 }
 
 impl Shared {
+    /// The free memory a build waits for, unless the service is told
+    /// not to look.
+    fn memory(&self) -> Option<u64> {
+        self.serve.check_memory.then(mem_available_kb).flatten()
+    }
+
     /// Written beside the state file, then renamed over it, so a kill
     /// mid-write never leaves a half-written queue.
     fn save(&self, q: &Queue) {
@@ -119,10 +125,7 @@ impl Shared {
                 name,
                 machine,
                 note,
-            } => {
-                answer.yes =
-                    Some(q.build_start(&name, &machine, &note, now(), mem_available_kb())?)
-            }
+            } => answer.yes = Some(q.build_start(&name, &machine, &note, now(), self.memory())?),
             Ask::BuildRenew { name } => q.build_renew(&name, now())?,
             Ask::BuildDone { name } => q.build_done(&name),
         }
@@ -239,6 +242,7 @@ mod tests {
             serve: Some(ServeConfig {
                 listen: format!("127.0.0.1:{port}"),
                 state: dir.join("queue.json"),
+                check_memory: false,
                 ..ServeConfig::default()
             }),
         };
