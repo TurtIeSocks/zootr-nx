@@ -129,10 +129,16 @@ jobs:
         include:
           - name: macos-arm64
             os: macos-latest
+          # A nightly's version (0.21.0-nightly.…) is refused by WiX,
+          # whose prerelease must be a number, and by rpm, which allows
+          # no `-`. Its builds leave those bundles out. latest.json then
+          # points Windows at NSIS, and Linux keeps the AppImage.
           - name: windows-x86_64
             os: windows-latest
+            nightly-bundles: nsis
           - name: linux-x86_64
             os: ubuntu-24.04
+            nightly-bundles: appimage,deb
     runs-on: ${{ matrix.os }}
     steps:
       - name: Keep LF line endings
@@ -237,9 +243,7 @@ jobs:
       # build.runner, set for macOS only in tauri.macos.conf.json, is a
       # shell script that signs debug builds for `tauri dev`. A release
       # build has nothing for it to do, so `--runner cargo` skips it.
-      # Without a release id (a warm-up run) it only builds. A nightly
-      # builds no MSI on Windows: WiX refuses a version whose prerelease
-      # isn't a number, so its latest.json points Windows at NSIS.
+      # Without a release id (a warm-up run) it only builds.
       - name: Build the app and attach it
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
@@ -257,7 +261,7 @@ jobs:
           args: >-
             --runner cargo
             ${{ env.TAGGED != 'true' && '--config src-tauri/no-updater.conf.json' || '' }}
-            ${{ inputs.version != '' && runner.os == 'Windows' && '--bundles nsis' || '' }}
+            ${{ inputs.version != '' && matrix.nightly-bundles && format('--bundles {0}', matrix.nightly-bundles) || '' }}
           releaseId: ${{ needs.draft.outputs.id }}
           # Names without the version, so the README can link each OS's
           # file under releases/latest/download. The matrix name, not
