@@ -59,6 +59,7 @@ mod flags;
 mod flows;
 mod foliage;
 mod foreign;
+mod fountain;
 pub mod game;
 pub mod gamedata;
 pub mod gates;

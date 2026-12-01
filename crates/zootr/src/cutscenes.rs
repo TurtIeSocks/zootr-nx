@@ -16,7 +16,7 @@ use crate::events::{self, Flows};
 use crate::flows::{self, Rewrites};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, map, scene};
-use crate::{arrivals, checks, cut, gifts};
+use crate::{arrivals, checks, cut, fountain, gifts};
 
 /// Setting id, label, and the name prefixes after `Dm_`. `SY` (system
 /// events) and `Title` (title screen demos) aren't areas.
@@ -434,6 +434,9 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     }
     if skips.great_deku {
         flags.extend(great_deku_flags());
+    }
+    if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(a)) {
+        fountain::trim(romfs, &mut out)?;
     }
     let skipped = picked.iter().copied().chain(cuts.iter().map(|(c, _)| *c));
     flags.extend(arrivals::visits(all, skipped.map(|c| c.name.as_str())));
