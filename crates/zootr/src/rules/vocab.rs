@@ -141,6 +141,10 @@ pub const IMPLIES: &[(&str, &Name, &str)] = &[
     ("event:met-zelda", flow::DOOR_OF_TIME, "Step02"),
     ("event:moat-scene", flow::DOOR_OF_TIME, "Step05"),
     ("beat:phantom-ganon", flow::SAGE_OF_FOREST, "Complete"),
+    ("beat:volvagia", flow::SAGE_OF_FIRE, "Complete"),
+    ("beat:morpha", flow::SAGE_OF_WATER, "Complete"),
+    ("beat:bongo-bongo", flow::SAGE_OF_SHADOW, "Complete"),
+    ("beat:twinrova", flow::SAGE_OF_SPIRIT, "Complete"),
 ];
 
 /// A place node. A word with no era is a dungeon or a boss room.

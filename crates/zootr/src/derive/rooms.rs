@@ -30,6 +30,7 @@ mod hand;
 mod inputs;
 mod label;
 mod locks;
+pub mod quests;
 mod reach;
 mod render;
 mod ride;

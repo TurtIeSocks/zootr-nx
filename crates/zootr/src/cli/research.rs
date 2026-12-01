@@ -537,6 +537,18 @@ fn derive(
     if !d.floorless.is_empty() {
         println!("rooms with no floor: {:?}", d.floorless);
     }
+    if area {
+        let gated = crate::derive::rooms::quests::gated(romfs, &scope)?;
+        println!("{} placements a quest step adds or removes", gated.len());
+        for g in &gated {
+            let held = if g.check { " (a check)" } else { "" };
+            let word = g.word.unwrap_or("no word");
+            println!(
+                "  {} {} {}{held}: {}, {word}",
+                g.map, g.actor, g.hash, g.presence
+            );
+        }
+    }
     for w in &d.warnings {
         println!("warning: {w}");
     }
