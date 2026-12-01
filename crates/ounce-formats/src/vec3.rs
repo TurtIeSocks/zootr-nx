@@ -1,13 +1,16 @@
 //! Sums on points and directions in the world, `[x, y, z]`.
 
+#[inline]
 pub fn add(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     std::array::from_fn(|i| a[i] + b[i])
 }
 
+#[inline]
 pub fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     std::array::from_fn(|i| a[i] - b[i])
 }
 
+#[inline]
 pub fn scale(a: [f32; 3], s: f32) -> [f32; 3] {
     a.map(|x| x * s)
 }

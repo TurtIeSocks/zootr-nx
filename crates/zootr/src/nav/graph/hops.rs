@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use ounce_formats::closest;
+use ounce_formats::par_map;
 
 use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, dist};
 use crate::nav::limits::limits;
@@ -40,8 +41,9 @@ impl<'a> Graph<'a> {
     /// back across the same line.
     pub fn gaps(&self, reach: f32) -> Vec<Hop> {
         let mut found = self.gaps_out(reach);
+        let ways: HashSet<(usize, usize)> = found.iter().map(|h| (h.from, h.to)).collect();
         let back: Vec<Hop> = (found.iter())
-            .filter(|h| !found.iter().any(|o| o.from == h.to && o.to == h.from))
+            .filter(|h| !ways.contains(&(h.to, h.from)))
             .map(|h| Hop {
                 from: h.to,
                 to: h.from,
@@ -53,11 +55,17 @@ impl<'a> Graph<'a> {
         found
     }
 
+    /// The hop `hop` finds from each border edge, in the borders' order.
+    /// Each edge is looked at alone, so they're spread over the cores.
+    fn hops_out(&self, hop: impl Fn(&Border) -> Option<Hop> + Sync) -> Vec<Hop> {
+        let found = par_map(&self.borders(), hop);
+        found.into_iter().flatten().collect()
+    }
+
     /// Each gap a border edge's midpoint looks straight out across.
     fn gaps_out(&self, reach: f32) -> Vec<Hop> {
         let rise = self.step_up;
-        let mut found = vec![];
-        for b in self.borders() {
+        self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
             let mut d = LOOK;
             while d <= reach {
@@ -67,20 +75,19 @@ impl<'a> Graph<'a> {
                     .filter(|g| (g.height - mid[1]).abs() <= rise);
                 if let Some(g) = level {
                     let land = [past[0], g.height, past[2]];
-                    if g.face != face && d > LOOK && !self.leap_walled(mid, land) {
-                        found.push(Hop {
-                            from: face,
-                            to: g.face,
-                            leave: mid,
-                            land,
-                        });
-                    }
-                    break;
+                    let hop = Hop {
+                        from: face,
+                        to: g.face,
+                        leave: mid,
+                        land,
+                    };
+                    let clear = g.face != face && d > LOOK && !self.leap_walled(mid, land);
+                    return clear.then_some(hop);
                 }
                 d += STEP;
             }
-        }
-        found
+            None
+        })
     }
 
     /// Each gap Link clears by running off an edge onto floor below it,
@@ -95,40 +102,38 @@ impl<'a> Graph<'a> {
         let far = l.leap(fall);
         // The highest floor under `p`, from a step over it to a fall under.
         let under = |p: [f32; 3]| {
-            (self.faces_near(p[0], p[2], 0.0).into_iter())
+            (self.faces_over(p[0], p[2]))
                 .filter_map(|f| Some((f, self.mesh.height_on(f, p[0], p[2])?)))
                 .filter(|&(_, h)| h <= p[1] + rise && h >= p[1] - fall)
                 .max_by(|a, b| a.1.total_cmp(&b.1))
         };
-        let mut found = vec![];
-        for b in self.borders() {
+        self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
             // Floor just past the edge: he walks on or drops, no leap.
             if under(b.at(LOOK)).is_some() {
-                continue;
+                return None;
             }
             let mut d = LOOK + STEP;
             while d <= far {
                 let past = b.at(d);
                 if let Some((floor, h)) = under(past) {
                     let land = [past[0], h, past[2]];
+                    let hop = Hop {
+                        from: face,
+                        to: floor,
+                        leave: mid,
+                        land,
+                    };
                     let low = mid[1] - h >= DROP_MIN;
                     let far_enough = d <= l.leap(mid[1] - h);
                     let known = self.solid_under(mid) && self.solid_under(land);
-                    if low && floor != face && far_enough && known && !self.leap_walled(mid, land) {
-                        found.push(Hop {
-                            from: face,
-                            to: floor,
-                            leave: mid,
-                            land,
-                        });
-                    }
-                    break;
+                    let clear = low && floor != face && far_enough && known;
+                    return (clear && !self.leap_walled(mid, land)).then_some(hop);
                 }
                 d += STEP;
             }
-        }
-        found
+            None
+        })
     }
 
     /// Each hookshot pull to the target at `at`, with how far it shoots:
@@ -151,7 +156,7 @@ impl<'a> Graph<'a> {
         let sees = |from: [f32; 3]| {
             let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
             let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
-            !self.solid.iter().any(|w| w.crosses(from, end))
+            !self.solid.crosses(from, end)
         };
         let mesh = self.mesh;
         let mut spots: Vec<(f32, usize, [f32; 3])> = (self.faces_near(at[0], at[2], reach))
@@ -198,7 +203,7 @@ impl<'a> Graph<'a> {
         }
         let unknown = |p: [f32; 3]| {
             let (top, deep) = ([p[0], p[1] + LOOK, p[2]], [p[0], p[1] - BLIND_DEPTH, p[2]]);
-            !self.solid.iter().any(|w| w.crosses(top, deep))
+            !self.solid.crosses(top, deep)
                 && (self.unread.iter())
                     .any(|s| s.holds([p[0], p[2]]) && p[1] >= s.low - LOOK && p[1] <= s.high + LOOK)
         };
@@ -221,8 +226,7 @@ impl<'a> Graph<'a> {
                 .all(|d| unknown(at(d)) && self.floor(at(d), LOOK).is_none())
         };
         let part = self.walk_parts();
-        let mut found = vec![];
-        for b in self.borders() {
+        self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
             // The nearest floor ahead of the edge, not straight out of it:
             // a doorway's edges run slantwise to the way through. The edge
@@ -235,19 +239,14 @@ impl<'a> Graph<'a> {
                     && (q[1] - mid[1]).abs() <= d * BLIND_SLOPE
                     && open(mid, q)
             };
-            let Some(land) = self.nearest(mid, BLIND_REACH, ahead) else {
-                continue;
-            };
-            if !self.leap_walled(mid, land.at) {
-                found.push(Hop {
-                    from: face,
-                    to: land.face,
-                    leave: mid,
-                    land: land.at,
-                });
-            }
-        }
-        found
+            let land = self.nearest(mid, BLIND_REACH, ahead)?;
+            (!self.leap_walled(mid, land.at)).then_some(Hop {
+                from: face,
+                to: land.face,
+                leave: mid,
+                land: land.at,
+            })
+        })
     }
 
     /// Each edge off which Link falls further than a drop, into water deep
@@ -255,35 +254,29 @@ impl<'a> Graph<'a> {
     /// under the water.
     pub fn plunges(&self) -> Vec<Hop> {
         let drop = limits().drop();
-        let mut found = vec![];
-        for b in self.borders() {
+        self.hops_out(|b| {
             let (face, mid, past) = (b.face, b.mid, b.at(LOOK));
             // Floor level past the edge: he walks on, no fall.
             if self.floor(past, DROP_MIN).is_some() {
-                continue;
+                return None;
             }
             // The first floor Link meets on the way down.
-            let under = (self.faces_near(past[0], past[2], 0.0).into_iter())
+            let under = (self.faces_over(past[0], past[2]))
                 .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
                 .filter(|&(_, h)| h < mid[1] - DROP_MIN)
                 .max_by(|a, b| a.1.total_cmp(&b.1));
-            let Some((floor, h)) = under.filter(|&(_, h)| h < mid[1] - drop) else {
-                continue;
-            };
+            let (floor, h) = under.filter(|&(_, h)| h < mid[1] - drop)?;
             let wet = (self.waters.iter()).any(|w| {
                 w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
             });
             let land = [past[0], h, past[2]];
-            if wet && floor != face && !self.leap_walled(mid, land) {
-                found.push(Hop {
-                    from: face,
-                    to: floor,
-                    leave: mid,
-                    land,
-                });
-            }
-        }
-        found
+            (wet && floor != face && !self.leap_walled(mid, land)).then_some(Hop {
+                from: face,
+                to: floor,
+                leave: mid,
+                land,
+            })
+        })
     }
 
     /// Each face's walkable part: faces joined by shared edges alone.
@@ -415,7 +408,7 @@ mod tests {
                 quad(far, 0.0, far + 2.0, 2.0, rise),
             ]);
             let walls = Walls {
-                solid,
+                solid: solid.into(),
                 unread,
                 ..Walls::default()
             };

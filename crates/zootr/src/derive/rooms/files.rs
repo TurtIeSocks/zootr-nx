@@ -14,8 +14,9 @@ use crate::rules::rooms::folder;
 /// folder `dir`'s rules, without writing them.
 pub fn report(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
     let book = Book::load_from(dir)?;
-    let flagmap = crate::flagmap::Graph::build(romfs)?;
-    derive(romfs, game, scope, &book, &flagmap)
+    derive(romfs, game, scope, &book, || {
+        crate::flagmap::Graph::build(romfs)
+    })
 }
 
 /// Writes `scope`'s baseline room files under the logic folder `dir`,
@@ -57,7 +58,7 @@ mod tests {
         let book = crate::rules::Book::load().unwrap();
         let flagmap = crate::flagmap::Graph::dev()?;
         let scope = Scope::of(&romfs, id).unwrap();
-        let fresh = derive(&romfs, game, &scope, &book, flagmap).unwrap();
+        let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let folder = format!("baseline/{}/", folder(&scope.node));
         let committed: Vec<(String, String)> = (rooms::FILES.iter())
             .filter(|(path, _)| path.starts_with(&folder))

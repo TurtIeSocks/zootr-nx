@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::{Romfs, murmur3, par_map};
 
 use super::label::{self, label};
 use crate::nav::Level;
@@ -74,6 +74,18 @@ impl<'k> Floor<'k> {
             rooms_of,
             obstacles,
         })
+    }
+
+    /// Each of `maps` with its room (see [`Floor::of`]), in their order. A
+    /// map's floor hangs on no other map's: all are read at once, over the
+    /// cores.
+    pub fn each(
+        romfs: &Romfs,
+        game: &Path,
+        maps: &[(String, Option<u32>)],
+        kinds: &HashMap<u32, &'k Kind>,
+    ) -> Vec<Result<Self>> {
+        par_map(maps, |(map, seed)| Self::of(romfs, game, map, *seed, kinds))
     }
 
     /// The obstacles standing on the way from `a` to `b`.
