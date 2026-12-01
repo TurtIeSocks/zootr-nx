@@ -58,8 +58,9 @@
 18317670516128277611 = "Water Temple 2F Map Room Pot 2"
 16384925224245172970 = "Water Temple 3F Map Chest"
 
-# Room 18: the chest appears once the spikes die. The remake's own spot.
-18099019250896853049 = "Water Temple 1F Spike Pit Chest"
+# Room 18, behind the bars the torches lift: the chest appears once the
+# Spikes die, and holds the references' Torches Chest key.
+18099019250896853049 = "Water Temple 1F Torches Chest"
 
 # Room 20, north of the central pillar, under water: Bow and Longshot.
 3693930347660122883 = "Water Temple 1F Central Bow Target Chest"

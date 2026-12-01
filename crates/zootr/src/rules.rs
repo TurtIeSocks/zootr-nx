@@ -564,6 +564,21 @@ mod tests {
     }
 
     #[test]
+    fn the_water_temples_torches_light_from_an_arrow_through_the_lit_one() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(false, &[]);
+        let cleared = (water_room(&book, 17).flag.iter())
+            .find(|f| f.name == "Water Temple Room17 Cleared")
+            .unwrap();
+        let needs = book.need(&cleared.expr, &c).unwrap();
+        let lullaby: [&str; 2] = [item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
+        assert!(!needs.met(&have(&lullaby), Era::Adult));
+        let bow: [&str; 3] = [lullaby[0], lullaby[1], item::RANGE_BOW];
+        assert!(needs.met(&have(&bow), Era::Adult));
+    }
+
+    #[test]
     fn sheik_in_the_crater_is_past_the_gap_and_the_heat() {
         needs_names!();
         let book = Book::load().unwrap();

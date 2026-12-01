@@ -24,6 +24,8 @@ const RENAMED: &[(u64, &str)] = &[
     (135, "SFM Near FT Grotto Chest"),
     // The chest past the dragon's gate, not the torch room's (2026-12-01).
     (453, "Water Temple 1F Dragon Chest"),
+    // The torch room's own chest, the name 453 wrongly held (2026-12-01).
+    (491, "Water Temple 1F Torches Chest"),
 ];
 const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");

@@ -16,9 +16,12 @@ evidence = [
 [[flag]]
 hash = 0x4b9c4e36
 name = "Water Temple Room17 Cleared"
-needs = "zeldas-lullaby and (sticks or fire)"
-why = "the two candles that open the spike pit stand on the room's floor, under the high water until the Lullaby lowers it; then a flame lights them"
+needs = "zeldas-lullaby and (sticks or fire or bow)"
+why = "the two candles that open the spike pit (the Torches Chest's room) stand on the room's floor, under the high water until the Lullaby lowers it; then a flame lights them, or an arrow shot through the lit candle beside them"
 evidence = [
+    "the remake guide's Water Temple walkthrough (lines 137 to 149): of the three torches by the barred door only one is lit; arrows fired through it light the other two, as Din's Fire does, and the bars lift on the Torches Chest's room (Small Key 1)",
+    "game data: the lit candle, Candle Stick A 02 2905589865072309625 at 20.0, 101.0, -4.4, in room 17 beside the two unlit ones; its fuel never burns out",
+    "both references: the Torches Chest on the Bow or Din's Fire (Archipelago, Lowered Water Levels)",
     "playtest round 6 (a slot): at the high water the candle sat 8.6 m under swimming Link; with the room's water level written low the floor was dry, Din's Fire lit both candles and the flag went 00 to 01",
     "game data: candles 9007828650575639763 (32.0, 100.0, -8.3) and 12722396972096441373 (32.0, 100.0, -0.7) at the floor, y 100.0",
 ]
