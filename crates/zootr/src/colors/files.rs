@@ -109,6 +109,32 @@ const LINK: [&str; 6] = [
     "Model/Obj_Armor_Child_Normal.Obj_Armor_Child_Normal.bfres.zs",
 ];
 
+/// Link's models, each once: his own and the ones his palettes' views
+/// draw (the tunics he wears). A mod may draw another in any one's place.
+pub fn link_models() -> Vec<&'static str> {
+    let link = |id: &str| super::palette(id).is_ok_and(|p| p.group == super::Group::Link);
+    let views = VIEWS.iter().filter(|(id, _)| link(id));
+    let viewed = views.flat_map(|(_, vs)| vs.iter().flat_map(|v| v.models.iter().copied()));
+    let mut out: Vec<&str> = Vec::new();
+    for model in LINK.into_iter().chain(viewed) {
+        if !out.contains(&model) {
+            out.push(model);
+        }
+    }
+    out
+}
+
+/// The palettes that paint by material on a model a mod draws in place
+/// of Link's, each with the letter its copies there are marked with: the
+/// tunic's and hair's are their copies' own.
+pub const MATERIAL_MARKS: [(&str, u8); 5] = [
+    ("kokiri-tunic", b'K'),
+    ("hair", b'L'),
+    ("goron-tunic", b'G'),
+    ("zora-tunic", b'Z'),
+    ("leather", b'B'),
+];
+
 // Kokiri Tunic. His cap's and sleeves' cloth is Mido's too, so it's
 // painted as a copy.
 pub const CLOTH_TILE: Tex = Tex {

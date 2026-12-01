@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use roead::byml::Byml;
 use roead::sarc::Sarc;
 
+use super::bodies::{Bodies, read_layered};
 use super::files::{EYE_LAYERS, PLAYER_BASE, views};
 use super::preview::file_name;
 
@@ -64,13 +65,22 @@ pub fn labels(id: &str) -> Vec<&'static str> {
 pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String>)> {
     let view = (views(id).get(view)).with_context(|| format!("{id} has no view {view}"))?;
     let palette = super::palette(id)?;
+    let read = |p: &str| read_layered(romfs, p);
+    let bodies = Bodies::read(&read);
+    let landed = super::bodies::landed(romfs, palette);
     let paints = |albedo: &str| {
         let mut textures = palette.writes.iter().filter_map(|w| w.texture());
         textures.any(|t| t.stem() == Some(albedo))
+            || landed
+                .iter()
+                .any(|(t, _, redraws)| *redraws && file_name(t) == albedo)
     };
     let mut drawn: Vec<Drawn> = Vec::new();
     for (i, path) in view.models.iter().enumerate() {
-        let mut mine = shapes(&romfs.read(path)?, &paints).with_context(|| path.to_string())?;
+        // The model the game draws there; a worn armor's hidden materials
+        // are still Link's, named by his actor.
+        let model = bodies.drawn(path);
+        let mut mine = shapes(&read(model)?, &paints).with_context(|| model.to_string())?;
         if let (0, Some(pack)) = (i, view.worn) {
             let hidden = hidden(romfs, path, pack)?;
             mine.retain(|d| !hidden.contains(&d.material));
@@ -97,10 +107,7 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
 /// Whether texture `name` is an albedo: `…_Alb`, or a numbered variant of
 /// one (`…_Alb.00`).
 pub(crate) fn is_albedo(name: &str) -> bool {
-    let base = name
-        .rsplit_once('.')
-        .filter(|(_, n)| n.bytes().all(|b| b.is_ascii_digit()));
-    base.map_or(name, |(base, _)| base).ends_with("_Alb")
+    super::unvaried(name).0.ends_with("_Alb")
 }
 
 /// The materials of Link's model `link` that the armor in pack `pack`
