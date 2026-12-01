@@ -16,7 +16,9 @@ use crate::text::{CopyLine, Says};
 
 /// The message once Link is back: its label and words.
 const LINE: &str = "Rando_Rescued";
-const SAYS: &str = "Something went wrong there. Link was brought back.\nPlease report it: the app has the details.";
+/// Link can't move after a rescue until the game restarts (the stuck
+/// state outlives a return to the title), so the message asks for one.
+const SAYS: &str = "Something went wrong there. Link was brought back.\nPlease restart the game before playing on,\nand report it: the app has the details.";
 
 const PREFIX: &str = "Rando_Rescue_";
 /// The String64s, in the hook's order: pending, last good, failed.
