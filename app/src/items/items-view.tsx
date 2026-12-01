@@ -166,37 +166,39 @@ const KEYS = [
 ] as const;
 
 /** The grid's background color, for OBS to key out. The tracker can't be
- * transparent, so the hint says to key it instead. */
+ * transparent, so the hint says to key it instead. The picker takes any
+ * color; the key buttons below it are shortcuts, on a row of their own so
+ * the narrow sidebar never squeezes the picker out. */
 function Background() {
   const [background] = useItems.usePath("options.background");
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor="tracker-background">Background</Label>
-        <div className="flex items-center gap-1">
-          {KEYS.map(({ label, color }) => (
-            <Button
-              key={color}
-              size="sm"
-              variant="ghost"
-              onClick={() => set({ background: color })}
-            >
-              <span
-                aria-hidden
-                className="size-3 rounded-sm border border-line-strong"
-                style={{ background: color }}
-              />
-              {label}
-            </Button>
-          ))}
-          <input
-            id="tracker-background"
-            type="color"
-            value={background}
-            onChange={(e) => set({ background: e.target.value })}
-            className="h-7 w-10 cursor-pointer rounded-sm border border-line-strong bg-transparent"
-          />
-        </div>
+        <input
+          id="tracker-background"
+          type="color"
+          value={background}
+          onChange={(e) => set({ background: e.target.value })}
+          className="h-7 w-10 shrink-0 cursor-pointer rounded-sm border border-line-strong bg-transparent"
+        />
+      </div>
+      <div className="flex items-center gap-1">
+        {KEYS.map(({ label, color }) => (
+          <Button
+            key={color}
+            size="sm"
+            variant="ghost"
+            onClick={() => set({ background: color })}
+          >
+            <span
+              aria-hidden
+              className="size-3 rounded-sm border border-line-strong"
+              style={{ background: color }}
+            />
+            {label}
+          </Button>
+        ))}
       </div>
       <p className={noteClass}>
         The tracker can't be transparent. For a stream, key out its color.
