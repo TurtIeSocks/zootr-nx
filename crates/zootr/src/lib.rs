@@ -63,6 +63,7 @@ pub mod gates;
 mod gear;
 pub mod generate;
 mod gifts;
+mod goron_door;
 mod goron_pot;
 mod grant;
 mod graphs;

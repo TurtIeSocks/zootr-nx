@@ -29,9 +29,10 @@ use crate::world::Era;
 use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
     cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, fish, foreign, gamedata,
-    gifts, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys, map_copies,
-    medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs, sheik_crater, shops,
-    spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests, twins,
+    gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
+    map_copies, medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs,
+    sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests,
+    twins,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -146,6 +147,8 @@ fn opening(
         ..new_game.skips.clone()
     };
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
+    flags.extend(goron_door::flags(all));
+    goron_door::talk(romfs, &mut rewrites)?;
     if new_game.quiet_navi {
         navi::quiet(romfs, &mut rewrites)?;
     }
@@ -179,8 +182,9 @@ fn opening(
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     starting::grant(romfs, &mut rewrites, &grants)?;
-    starting::replay(romfs, &mut rewrites, &new_game.progress)?;
-    steps::hold(romfs, &mut rewrites, all, &new_game.progress)?;
+    let progress = [vec![goron_door::progress()], new_game.progress.clone()].concat();
+    starting::replay(romfs, &mut rewrites, &progress)?;
+    steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites)?;
     if let Some(spawn) = boot(new_game) {
@@ -864,6 +868,28 @@ mod tests {
                 key.hash
             );
         }
+    }
+
+    #[test]
+    fn every_seed_lands_what_goron_citys_trail_door_did() {
+        use crate::goron_door::tests::{
+            flags_land, opening_stops_darunias_son, talk_skips_the_arrival,
+        };
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::load(&romfs).unwrap();
+        let (rewrites, flags) =
+            flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+        let read = |name: &crate::known::Name| {
+            let flow = ounce_formats::Flowchart::parse(&rewrites[&crate::flows::rel(name)]);
+            flow.unwrap().unwrap()
+        };
+        assert!(talk_skips_the_arrival(&read(
+            crate::known::flow::GET_STONE_OF_FIRE
+        )));
+        assert!(opening_stops_darunias_son(&read(starting::OPENING)));
+        assert!(flags_land(&flags), "{flags:?}");
     }
 
     #[test]
