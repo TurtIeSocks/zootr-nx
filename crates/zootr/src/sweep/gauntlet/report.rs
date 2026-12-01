@@ -49,6 +49,18 @@ pub enum Outcome {
 }
 
 impl Outcome {
+    /// Why it came out so: `pass` for a pass.
+    pub fn why(&self) -> &str {
+        match self {
+            Outcome::Pass => "pass",
+            Outcome::Fail(w)
+            | Outcome::Refused(w)
+            | Outcome::NoTrigger(w)
+            | Outcome::Harness(w)
+            | Outcome::Lost(w) => w,
+        }
+    }
+
     fn mark(&self) -> &'static str {
         match self {
             Outcome::Pass => "✅",

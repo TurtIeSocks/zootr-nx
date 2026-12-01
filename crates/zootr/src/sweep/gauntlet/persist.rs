@@ -22,6 +22,7 @@ use crate::play::Input;
 use crate::settings::Settings;
 use crate::sweep::judge::Judge;
 use crate::sweep::night::{self, CALM, LOOK, Live, Night, Round, append};
+use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::verdict::Verdict;
 use crate::tracker::{Flag, Tracker};
 
@@ -96,22 +97,33 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             bail!("the game's save folder isn't known");
         };
         let before = newest(dir)?;
-        let start = Instant::now();
-        while let Err(e) = live.dev.play(autosave::EVENT) {
-            if start.elapsed() > CALM {
-                return Err(e);
+        // A menu or shop screen can take the event without saving: back out
+        // of it and ask once more.
+        for _ in 0..2 {
+            let start = Instant::now();
+            while let Err(e) = live.dev.play(autosave::EVENT) {
+                if start.elapsed() > CALM {
+                    return Err(e);
+                }
+                self.input.press("A")?;
+                sleep(LOOK);
             }
-            self.input.press("A")?;
-            sleep(LOOK);
-        }
-        let start = Instant::now();
-        while start.elapsed() < SAVE_WAIT {
-            if newest(dir)? > before {
-                return Ok(());
+            let start = Instant::now();
+            while start.elapsed() < SAVE_WAIT {
+                if newest(dir)? > before {
+                    return Ok(());
+                }
+                sleep(LOOK / 4);
             }
-            sleep(LOOK / 4);
+            for _ in 0..3 {
+                self.input.press("B")?;
+                sleep(LOOK);
+            }
         }
-        bail!("{} didn't save within {SAVE_WAIT:?}", autosave::EVENT)
+        bail!(
+            "{} didn't save within {SAVE_WAIT:?}, twice",
+            autosave::EVENT
+        )
     }
 
     /// The persist pass on `seed`: each of `cells` got, reloaded with no
@@ -154,76 +166,116 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let unplanned =
                 |why: String| json!({"gauntlet": row::UNPLANNED, "cell": name, "why": why});
             let Some(spot) = planned.iter().find(|p| p.spot.hash == c.holder) else {
-                append(
-                    &rows,
-                    &unplanned(format!("the seed plans no spot at holder {}", c.holder)),
-                )?;
+                let why = format!("the seed plans no spot at holder {}", c.holder);
+                append(&rows, &unplanned(why))?;
                 continue;
             };
             let Some(flag) = tracker.flag(c.holder) else {
-                append(
-                    &rows,
-                    &unplanned(format!("no flag says holder {} was checked", c.holder)),
-                )?;
+                let why = format!("no flag says holder {} was checked", c.holder);
+                append(&rows, &unplanned(why))?;
                 continue;
             };
-            let first = night::at_known(spot, &known);
-            let used = |night: &mut Self, live: &Live, why: &str| {
-                let tag = json!({"gauntlet": row::PERSIST_USE, "cell": name, "use": why});
-                night.spot(&live.dev, &at, &first, &format!("{name} ({why})"), &tag)
+            let cell = Persisted {
+                first: night::at_known(spot, &known),
+                trap: ITEMS[c.item_kind].name == grid::ICE_TRAP,
+                name,
+                flag,
             };
-            let passed = |v: &Verdict| {
-                let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
-                report::outcome(&serde_json::to_value(v).unwrap_or_default(), trap)
+            let clean = match self.persist_cell(&mut live, &at, &cell) {
+                Ok(clean) => clean,
+                Err(e) => {
+                    cell.record(&at, None, &Outcome::Harness(format!("{e:#}")))?;
+                    false
+                }
             };
-            let record = |variant: Variant, outcome: &Outcome| {
-                let name = format!("{name} ({})", variant.name());
-                append(
-                    &rows,
-                    &json!({"gauntlet": row::PERSIST, "name": name, "outcome": outcome}),
-                )
-            };
-            let verdict = used(self, &live, "get")?;
-            let outcome = passed(&verdict);
-            if outcome != Outcome::Pass {
-                // Nothing to reload: both variants take the get's outcome.
-                for v in [Variant::Reload, Variant::Save] {
-                    record(v, &outcome)?;
-                }
-                if verdict.broke() || night::stuck(&verdict) {
-                    live = self.start()?;
-                    self.save(&live)?;
-                }
-                continue;
-            }
-            live = self.resume(&live)?;
-            let kept = got(&live.dev, self.gd, flag)?;
-            record(Variant::Reload, &judge(Variant::Reload, kept, false))?;
-            if !kept {
-                let again = used(self, &live, "get again")?;
-                let outcome = passed(&again);
-                if outcome != Outcome::Pass {
-                    record(
-                        Variant::Save,
-                        &Outcome::Harness(format!("the get again: {outcome:?}")),
-                    )?;
-                    live = self.start()?;
-                    self.save(&live)?;
-                    continue;
-                }
-            }
-            self.save(&live)?;
-            live = self.resume(&live)?;
-            let kept = got(&live.dev, self.gd, flag)?;
-            let again = used(self, &live, "use again")?;
-            let gave = passed(&again) == Outcome::Pass;
-            record(Variant::Save, &judge(Variant::Save, kept, gave))?;
-            if again.broke() || night::stuck(&again) {
+            if !clean {
                 live = self.start()?;
                 self.save(&live)?;
             }
         }
         Ok(Go::On)
+    }
+
+    /// Persist `cell` on `live`'s game: its get, the reload with no save,
+    /// then the saved reload and its holder used again, unless its trigger
+    /// plays the event itself. Whether the game is still fit for the next
+    /// cell.
+    fn persist_cell(&mut self, live: &mut Live, at: &Round, cell: &Persisted) -> Result<bool> {
+        let verdict = self.used(live, at, cell, "get")?;
+        match cell.outcome(&verdict) {
+            Outcome::Pass => {}
+            // Nothing was got, so nothing reloads.
+            o @ (Outcome::NoTrigger(_) | Outcome::Refused(_)) => {
+                cell.record(at, None, &o)?;
+                return Ok(true);
+            }
+            o => {
+                cell.record(at, None, &Outcome::Harness(format!("the get: {}", o.why())))?;
+                return Ok(!verdict.broke() && !night::stuck(&verdict));
+            }
+        }
+        *live = self.resume(live)?;
+        let kept = got(&live.dev, self.gd, cell.flag)?;
+        let reload = Variant::Reload;
+        cell.record(at, Some(reload), &judge(reload, kept, false))?;
+        if !kept {
+            let again = self.used(live, at, cell, "get again")?;
+            let outcome = cell.outcome(&again);
+            if outcome != Outcome::Pass {
+                bail!("the get again: {}", outcome.why());
+            }
+        }
+        self.save(live)?;
+        *live = self.resume(live)?;
+        let kept = got(&live.dev, self.gd, cell.flag)?;
+        let gave = match cell.first.trigger {
+            // Playing the event skips the holder's own check (a Great
+            // Fairy's appeared flag), so it gives whatever the save holds.
+            Trigger::Play { .. } => false,
+            _ => match self.used(live, at, cell, "use again")? {
+                Verdict::Nothing => false,
+                Verdict::Pass | Verdict::WrongItem(_) | Verdict::Substituted(_) => true,
+                other => bail!("the use again: {}", cell.outcome(&other).why()),
+            },
+        };
+        cell.record(at, Some(Variant::Save), &judge(Variant::Save, kept, gave))?;
+        Ok(true)
+    }
+
+    /// Sweep `cell`'s holder once, the row tagged `why`.
+    fn used(&mut self, live: &Live, at: &Round, cell: &Persisted, why: &str) -> Result<Verdict> {
+        let tag = json!({"gauntlet": row::PERSIST_USE, "cell": cell.name, "use": why});
+        let name = format!("{} ({why})", cell.name);
+        self.spot(&live.dev, at, &cell.first, &name, &tag)
+    }
+}
+
+/// A `holders` cell the persist pass reloads.
+struct Persisted {
+    name: String,
+    /// Its spot, from the side earlier nights reached it.
+    first: Planned,
+    /// Its check's own flag.
+    flag: Flag,
+    /// It holds an ice trap.
+    trap: bool,
+}
+
+impl Persisted {
+    fn outcome(&self, v: &Verdict) -> Outcome {
+        report::outcome(&serde_json::to_value(v).unwrap_or_default(), self.trap)
+    }
+
+    /// Its row for `variant`, or for the cell when none was reached.
+    fn record(&self, at: &Round, variant: Option<Variant>, outcome: &Outcome) -> Result<()> {
+        let name = match variant {
+            Some(v) => format!("{} ({})", self.name, v.name()),
+            None => self.name.clone(),
+        };
+        append(
+            at.rows,
+            &json!({"gauntlet": row::PERSIST, "name": name, "outcome": outcome}),
+        )
     }
 }
 
