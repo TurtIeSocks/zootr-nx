@@ -56,6 +56,7 @@ pub mod flag;
 pub mod flow;
 pub mod item;
 pub mod map;
+pub mod pane;
 pub mod scene;
 pub mod texture;
 

@@ -13,6 +13,7 @@ use crate::known::{Name, hash, item};
 use crate::standins::{Tables, clone_pack, write_clone};
 use crate::text::{CopyLine, Says};
 
+mod cell;
 mod look;
 mod model;
 mod outline;
@@ -87,7 +88,7 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.show(NAME, LIKE, &model_name())
 }
 
-/// Its model, icon, pack and rows. Every seed has it, as the Bronze
+/// Its model, icon, pack, rows and pause menu cell. Every seed has it, as the Bronze
 /// Scale, so starting with it works either way.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
@@ -102,6 +103,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     let template = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &template, NAME, copied(&template, NAME, &name)?)?;
     rows(tables)?;
+    cell::write(builder)?;
     let data = romfs.read(ICON)?;
     let t = icon(romfs)?;
     builder
