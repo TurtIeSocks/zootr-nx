@@ -51,6 +51,7 @@ fn a_skipped_scene_leaves_no_fade_behind() {
         (flow::GET_STONE_OF_FIRE, scene::GORON_0030),
         (flow::DOOR_OF_TIME, scene::TIME_TEMPLE_0010),
         (flow::GOTO_HYRULE_CASTLE, scene::HRL_CASTLE_0030),
+        (flow::GOTO_HYRULE_CASTLE, scene::HRL_CASTLE_0060),
     ];
     for (caller, played) in sites {
         let found = swapped

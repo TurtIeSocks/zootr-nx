@@ -3,7 +3,10 @@
 //! it. With the scene swapped for its played flag (`cut::swap`) that
 //! wrapper was all that stayed: a blink, as child Link first walks up to
 //! Darunia. Its fades go, and what they covered: waits, Link's and Navi's
-//! warps, camera moves. Flags, quest steps, talks and grants stay.
+//! warps, camera moves. Flags, quest steps, talks and grants stay. A caller
+//! that instead fades out right after a scene that ended on black, to set
+//! the next moment up unseen, holds a black screen just the same (Zelda,
+//! once she has given the letter): that hold goes too.
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Link, Romfs};
@@ -119,7 +122,7 @@ pub(crate) fn swapped(f: &Flowchart, at: u16, scene: &str) -> bool {
 /// Whether `flag` still stands between a fade-out and a fade-in.
 #[cfg(test)]
 pub(crate) fn wrapped(f: &Flowchart, flag: u16) -> bool {
-    fade_out(f, flag).is_some() && !on_from(f, flag).0.is_empty()
+    wrap(f, flag).is_some_and(|(_, from)| !on_from(f, from).0.is_empty())
 }
 
 /// Whether event `e` fades back in.
@@ -129,14 +132,14 @@ pub(crate) fn fades_in(f: &Flowchart, e: u16) -> bool {
 }
 
 /// Removes the wrapper around `flag`, the played flag a skipped scene's
-/// transition became: the nearest fade-out before it, the first fade-in on
-/// each way on from it, and every cover between. A flow without both
-/// fades, or with a stop between the fade-out and the flag, is left as it is.
+/// transition became: its fade-out (`wrap`), the first fade-in on each way
+/// on from it, and every cover between. A flow without both fades, or with
+/// a stop between the fade-out and the flag, is left as it is.
 pub(crate) fn unwrap(f: &mut Flowchart, flag: u16) -> Result<()> {
-    let Some(out) = fade_out(f, flag) else {
+    let Some((out, from)) = wrap(f, flag) else {
         return Ok(());
     };
-    let (ins, covered) = on_from(f, flag);
+    let (ins, covered) = on_from(f, from);
     if ins.is_empty() {
         return Ok(());
     }
@@ -144,6 +147,22 @@ pub(crate) fn unwrap(f: &mut Flowchart, flag: u16) -> Result<()> {
         remove(f, e)?;
     }
     Ok(())
+}
+
+/// The fade-out that wraps `flag`, and where its fade-ins are looked for
+/// from: the nearest fade-out before the flag, or else one right after it,
+/// holding the black the scene used to end on.
+fn wrap(f: &Flowchart, flag: u16) -> Option<(u16, u16)> {
+    (fade_out(f, flag).map(|out| (out, flag))).or_else(|| hold(f, flag).map(|out| (out, out)))
+}
+
+/// A fade-out right after `flag`, past nothing but flags and steps: the
+/// caller keeping the screen black while it sets the next moment up, as
+/// after Zelda's last scene.
+fn hold(f: &Flowchart, flag: u16) -> Option<u16> {
+    (chain(f, flag).skip(1).take(BACK))
+        .find(|&e| role(f, e) != Role::Pass)
+        .filter(|&e| role(f, e) == Role::FadeOut)
 }
 
 /// The fade-out before `flag`: on its one way back, or as a branch of a fork
@@ -201,11 +220,13 @@ fn chain(f: &Flowchart, e: u16) -> impl Iterator<Item = u16> + '_ {
     .take(ON)
 }
 
-/// From `flag` on, up to a fade-in or a stop on every way: the fade-ins
+/// On from `from`, up to a fade-in or a stop on every way: the fade-ins
 /// reached, and the covers passed.
-fn on_from(f: &Flowchart, flag: u16) -> (Vec<u16>, Vec<u16>) {
+fn on_from(f: &Flowchart, from: u16) -> (Vec<u16>, Vec<u16>) {
     let (mut ins, mut covered, mut seen) = (Vec::new(), Vec::new(), Vec::new());
-    let mut todo = vec![(flag, 0)];
+    let mut todo: Vec<_> = (after(&f.events[from as usize].kind).into_iter())
+        .map(|e| (e, 1))
+        .collect();
     while let Some((e, depth)) = todo.pop() {
         if seen.contains(&e) || depth > ON {
             continue;
@@ -372,7 +393,11 @@ mod tests {
         }
         // The others' fade-in is the gifts grant's, which the skip alone
         // doesn't add (`generate::tests::skips`).
-        let expected = [scene::GORON_0020, scene::TIME_TEMPLE_0010];
+        let expected = [
+            scene::GORON_0020,
+            scene::TIME_TEMPLE_0010,
+            scene::HRL_CASTLE_0060,
+        ];
         for scene in expected {
             assert!(unwrapped.contains(scene.get()), "{scene} lost no wrapper");
         }
