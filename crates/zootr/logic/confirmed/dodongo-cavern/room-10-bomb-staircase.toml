@@ -13,6 +13,19 @@ evidence = [
     "game data: the staircase pots stand at y 110.5 on walk floor 9374 (face 10842 at -55.5, 110.55, -57.2)",
 ]
 
+# The closet at the ladder's top is part of the stair's top too: the
+# ladder rises from the top's floor, and a drop from the closet lands on
+# it, so the closet in main read as a free way past the stair.
+[[part]]
+key = "b"
+at = "-48.8,115.36,-59.3"
+why = "the closet at the top of the ladder over the stair's top landing, reached only from that landing"
+evidence = [
+    "game data: Ladder A 04 1553792366831309427 rises from -49.0, 108.2, -56.8 to 115.1; the closet floor is walk floor 10467 (face 18152 at -48.8, 115.36, -59.3), whose only ways out are that ladder and a 4.6 m drop to the landing (wf 9374)",
+    "game data: a new file loads the stair unblown (the stair cutscene's played flag defaults false and only that cutscene sets it; the stair's logic graph reads it to drop the stair)",
+    "playtest 2026-12-01, a slot: with that flag false, after a reload, neither age climbed the unblown stair past y 103.7",
+]
+
 [[link]]
 to = "b"
 needs = "explosives or goron-bracelet or dins-fire"

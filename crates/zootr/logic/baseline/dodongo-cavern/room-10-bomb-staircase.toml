@@ -28,22 +28,9 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges"
-
-[[link]]
-to = "b"
-needs = "explosives or goron-bracelet or dins-fire or goron-bracelet"
-via = "climb"
-why = "climb 1553792366831309427; Dodongo Cave Broken Stair A 01 7755736649088098775: explosives or goron-bracelet or dins-fire or goron-bracelet, a bomb flower in reach"
-guess = true
-
-[[link]]
-to = "b"
-needs = "always"
-via = "jump"
-why = "gap 0.8 to 1.8 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
 
 [[check]]
 hash = 8470399761714006011
@@ -60,16 +47,9 @@ why = "0.6 m from its room's floor, within a small chest's reach (1.25 m); Wall 
 [[link]]
 from = "b"
 to = 10
-needs = "always"
+needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges"
-
-[[link]]
-from = "b"
-to = 10
-needs = "explosives or goron-bracelet or dins-fire"
-via = "climb"
-why = "climb 1553792366831309427; Dodongo Cave Broken Stair A 01 7755736649088098775: explosives or goron-bracelet or dins-fire"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
 
 [[link]]
 from = "b"
