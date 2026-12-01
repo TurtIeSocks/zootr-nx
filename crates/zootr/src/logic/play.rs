@@ -88,7 +88,7 @@ impl World {
                         let s = &self.sources[*i];
                         match s.gives {
                             Gives::Item => have.add(&s.item),
-                            Gives::Flag => drop(have.flags.insert(s.item.clone())),
+                            Gives::Flag => have.set(&s.item),
                         }
                     }
                 }
@@ -240,7 +240,7 @@ mod tests {
         };
         let play = world.play(&Have::default(), &HashMap::new());
         assert!(play.reached.contains(&1));
-        assert!(play.have.flags.contains(flag) && play.have.items.is_empty());
+        assert!(play.have.flags().contains(flag) && play.have.items.is_empty());
         assert_eq!(play.rounds.len(), 2, "the flag first, then the check");
     }
 

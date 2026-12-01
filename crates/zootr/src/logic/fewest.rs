@@ -131,7 +131,7 @@ impl Fewest {
             fewest: self,
             held,
             pool,
-            flags: have.flags.iter().filter_map(|f| flag_hash(f)).collect(),
+            flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
             places: vec![None; world.places.len()],
             sources: vec![None; world.sources.len()],
         };

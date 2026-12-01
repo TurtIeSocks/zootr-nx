@@ -36,9 +36,7 @@ pub fn start(new_game: &NewGame) -> Have {
         };
         match name.strip_prefix("IsGet.") {
             Some(actor) => have.add(actor),
-            None => {
-                have.flags.insert(name.to_owned());
-            }
+            None => have.set(name),
         }
     }
     have

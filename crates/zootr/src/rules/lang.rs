@@ -58,7 +58,9 @@ pub enum Need {
 #[derive(Clone, Debug, Default)]
 pub struct Have {
     pub items: HashMap<String, u32>,
-    pub flags: HashSet<String>,
+    flags: HashSet<String>,
+    /// Each held flag's hash, so asking for one hashes it alone.
+    hashes: HashSet<u32>,
 }
 
 impl Have {
@@ -66,10 +68,20 @@ impl Have {
         *self.items.entry(actor.to_owned()).or_default() += 1;
     }
 
+    /// Hold `flag`, named or as `#hash`.
+    pub fn set(&mut self, flag: &str) {
+        self.hashes.extend(flag_hash(flag));
+        self.flags.insert(flag.to_owned());
+    }
+
+    /// Every flag held, as it was set.
+    pub fn flags(&self) -> &HashSet<String> {
+        &self.flags
+    }
+
     /// Whether Link holds `flag`, named or as `#hash`, either way round.
     pub fn flag(&self, flag: &str) -> bool {
-        self.flags.contains(flag)
-            || flag_hash(flag).is_some_and(|h| self.flags.iter().any(|f| flag_hash(f) == Some(h)))
+        self.flags.contains(flag) || flag_hash(flag).is_some_and(|h| self.hashes.contains(&h))
     }
 }
 

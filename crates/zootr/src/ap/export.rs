@@ -209,7 +209,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
             .iter()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
         let rule = all(words.collect());
-        for f in start.flags.difference(&base_seed.start.flags) {
+        for f in (start.flags()).difference(base_seed.start.flags()) {
             flag_settings
                 .entry(f.clone())
                 .or_default()

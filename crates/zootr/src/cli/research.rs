@@ -297,12 +297,9 @@ pub(super) fn logic_sample(
             };
             let play = world.play_in(from, &inside, &|_| true, start, &HashMap::new());
             if era == crate::world::Era::Child {
-                let beans = play
-                    .have
-                    .flags
-                    .iter()
-                    .filter(|f| f.starts_with(rules::rooms::BEAN));
-                planted.flags.extend(beans.cloned());
+                let beans =
+                    (play.have.flags().iter()).filter(|f| f.starts_with(rules::rooms::BEAN));
+                beans.for_each(|bean| planted.set(bean));
             }
             let mut got: Vec<u64> = (play.reached.into_iter())
                 .filter(|h| scope.checks.contains_key(h))
