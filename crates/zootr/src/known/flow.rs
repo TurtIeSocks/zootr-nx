@@ -193,6 +193,7 @@ pub const SAGE_OF_FIRE: &Name = &n!(0xdebde68e90e09e64);
 pub const SAGE_OF_FIRE_MELODY_GET_FIRE: &Name = &n!(0x2c89129ffedd65db);
 pub const SAGE_OF_FIRE_NAVI_SCORCHING: &Name = &n!(0x780533dbda5faad7);
 pub const SAGE_OF_FOREST: &Name = &n!(0xe455cf02e398d6f9);
+pub const SAGE_OF_SHADOW: &Name = &n!(0xcee1a2568a1c3b24);
 pub const SAGE_OF_SPIRIT: &Name = &n!(0x2ea35737f9f26d71);
 pub const SAGE_OF_SPIRIT_RESCUE_CARPENTER: &Name = &n!(0x340cf0e8909e2145);
 pub const SAGE_OF_WATER: &Name = &n!(0x336cf77a134d362f);
