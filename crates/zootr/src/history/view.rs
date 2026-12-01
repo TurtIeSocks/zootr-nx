@@ -58,7 +58,7 @@ pub struct Summary {
     /// The black screen rescues the app saw on it, oldest first.
     pub(super) rescues: Vec<Note>,
     /// What its mods lost to the seed or each other.
-    pub(super) custom_files: Vec<String>,
+    pub(super) custom_files: Vec<crate::overlay::ModNote>,
 }
 
 #[derive(Clone, Debug, Serialize)]

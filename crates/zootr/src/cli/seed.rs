@@ -194,7 +194,7 @@ fn install(
         println!("{notice}");
     }
     for note in &report.written.custom_files {
-        println!("mods: {note}");
+        println!("mods: {}", note.line);
     }
     if installed || unplaced || args.history {
         let label = Label {

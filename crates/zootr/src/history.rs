@@ -76,7 +76,7 @@ pub struct Brief {
     pub release: Release,
     /// What its mods lost to the seed or each other ([`Written`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub custom_files: Vec<String>,
+    pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
 impl From<&Report> for Brief {

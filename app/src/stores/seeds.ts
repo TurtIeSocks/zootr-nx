@@ -7,6 +7,7 @@ import {
   commands,
   type End,
   type Label,
+  type ModNote,
   STEPS,
   type Status,
   type Step,
@@ -94,7 +95,7 @@ interface Seeds {
   /** The target `steps` rebuilt, or null when they generated a seed. */
   rebuilt: string | null;
   /** What the last generated seed's mods lost to the seed or each other. */
-  modNotes: string[];
+  modNotes: ModNote[];
   /** The History entry being installed, or null while none is. */
   installing: number | null;
 }

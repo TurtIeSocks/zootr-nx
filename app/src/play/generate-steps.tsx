@@ -1,5 +1,6 @@
 import { Check, CircleAlert, CircleStop, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { ModNote } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { linkClass } from "@/components/styles";
 import { message } from "@/lib/api";
@@ -11,6 +12,9 @@ import {
   stepName,
   useSeeds,
 } from "@/stores/seeds";
+
+/** A note naming this many pieces or fewer shows them without a click. */
+const OPEN_UP_TO = 5;
 
 /** How long a step runs before its hint shows, in milliseconds. */
 const HINT_AFTER = 10_000;
@@ -51,11 +55,29 @@ function ModNotes() {
         <span>Some mods overlap, so parts of them were left out:</span>
         <ul aria-label="Mod overlaps" className="list-disc pl-4">
           {notes.map((note) => (
-            <li key={note}>{note}</li>
+            <li key={note.line}>
+              <Note note={note} />
+            </li>
           ))}
         </ul>
       </div>
     </Callout>
+  );
+}
+
+/** One note, which opens to the pieces it counts: open already when they
+ * are few, since a text mod can lose hundreds of lines. */
+function Note({ note }: { note: ModNote }) {
+  if (note.pieces.length === 0) return note.line;
+  return (
+    <details open={note.pieces.length <= OPEN_UP_TO}>
+      <summary className="cursor-pointer">{note.line}</summary>
+      <ul className="max-h-48 overflow-auto pl-1 font-mono text-[12px] text-ink-muted">
+        {note.pieces.map((piece) => (
+          <li key={piece}>{piece}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
