@@ -99,7 +99,7 @@ mod tests {
             }
             let start = start_of(*era);
             let at = world.places.iter().position(|p| *p == start).unwrap();
-            let seen = world.seen_in(i, &|_| true, &Have::default());
+            let seen = world.seen_in(&[i], &|_| true, &Have::default());
             assert!(seen[at], "{node} {era} never gets back to {start:?}");
         }
     }
@@ -119,7 +119,7 @@ mod tests {
                 let entrance = (world.places.iter())
                     .position(|p| p.0 == d.node.get() && p.1 == *era)
                     .unwrap();
-                let seen = world.seen_in(i, &ours, &Have::default());
+                let seen = world.seen_in(&[i], &ours, &Have::default());
                 assert!(seen[entrance], "{node} {era} never gets back to {}", d.id);
             }
         }

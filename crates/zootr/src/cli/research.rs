@@ -216,10 +216,11 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     Ok(())
 }
 
-/// `zootr logic sample`: for each item set, the dungeon's checks each age
-/// reaches from its entrance, rooms live and every key held, as a JSON
-/// line. The first line names each check: its room file's name and its
-/// Archipelago name.
+/// `zootr logic sample`: for each item set, the checks each age reaches
+/// as a JSON line. A dungeon's from its entrance, rooms live and every key
+/// held; an overworld area's (`kokiri-forest`) from every way into its
+/// maps, as logic stands. Neither leaves its own places. The first line
+/// names each check: its rule file's name and its Archipelago name.
 pub(super) fn logic_sample(
     romfs: &Romfs,
     new_game: &NewGame,
@@ -228,26 +229,23 @@ pub(super) fn logic_sample(
     places: bool,
 ) -> Result<()> {
     let new_game = new_game.resolve()?;
-    let dungeon = dungeon_of(id)?;
-    let node = dungeon.node.get();
-    let book = rules::Book::load()?.with_live(&rules::rooms::folder(node));
+    let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.id == id);
+    let book = match dungeon {
+        Some(d) => rules::Book::load()?.with_live(&rules::rooms::folder(d.node.get())),
+        None => rules::Book::load()?,
+    };
     let mut every = checks::all(romfs)?;
     every.extend(crate::pickups::every(romfs)?);
     let ctx = rules::Ctx::new(&new_game);
     let world = logic::World::build(romfs, &book, &ctx, &every)?;
-    // Play starts inside, past the door that carries this rule.
-    let enter = book.inside(node, &ctx)?;
-    let rooms: HashMap<u64, &str> = (book.rooms.iter())
-        .filter(|r| r.node == node)
-        .flat_map(|r| r.file.check.iter().map(|c| (c.hash, c.name.as_str())))
-        .collect();
+    let scope = Scope::new(&world, &book, &ctx, dungeon, id)?;
     let mut ap = HashMap::new();
-    for c in every.iter().filter(|c| rooms.contains_key(&c.hash)) {
+    for c in every.iter().filter(|c| scope.checks.contains_key(&c.hash)) {
         // Named one at a time: one Archipelago can't name fails only itself.
         let name = crate::ap::names::locations(romfs, std::slice::from_ref(c));
         ap.extend(name.ok().and_then(|mut n| n.pop_first()));
     }
-    let names: serde_json::Map<String, serde_json::Value> = (rooms.iter())
+    let names: serde_json::Map<String, serde_json::Value> = (scope.checks.iter())
         .map(|(h, n)| {
             (
                 h.to_string(),
@@ -256,11 +254,6 @@ pub(super) fn logic_sample(
         })
         .collect();
     println!("{}", serde_json::Value::Object(names));
-    let boss = dungeon.boss.map(|b| b.get());
-    let inside = |i: usize| {
-        let n = world.places[i].0.as_str();
-        n == node || n.strip_prefix(node).is_some_and(|r| r.starts_with('#')) || Some(n) == boss
-    };
     let sets: Vec<Vec<String>> = serde_json::from_str(&std::fs::read_to_string(sets)?)?;
     for set in sets {
         let mut have = fill::start(&new_game);
@@ -274,23 +267,20 @@ pub(super) fn logic_sample(
             have.add(actor.get());
         }
         let mut line = serde_json::Map::new();
-        let can_enter = |era| enter.met(&have, era);
-        line.insert(
-            "inside".into(),
-            serde_json::json!({
-                "child": can_enter(crate::world::Era::Child),
-                "adult": can_enter(crate::world::Era::Adult),
-            }),
-        );
-        for era in [crate::world::Era::Child, crate::world::Era::Adult] {
-            let from = world.places.iter().position(|p| p.0 == node && p.1 == era);
-            let Some(from) = from else {
+        let eras = [crate::world::Era::Child, crate::world::Era::Adult];
+        let let_in: serde_json::Map<String, serde_json::Value> = (eras.iter())
+            .map(|&era| (era.to_string(), scope.lets_in(&have, era).into()))
+            .collect();
+        line.insert("inside".into(), let_in.into());
+        for era in eras {
+            let (from, inside) = (&scope.from[era as usize], |i| scope.inside(i, era));
+            if from.is_empty() {
                 line.insert(era.to_string(), serde_json::json!([]));
                 continue;
-            };
+            }
             let play = world.play_in(from, &inside, &|_| true, &have, &HashMap::new());
             let mut got: Vec<u64> = (play.reached.into_iter())
-                .filter(|h| rooms.contains_key(h))
+                .filter(|h| scope.checks.contains_key(h))
                 .collect();
             got.sort_unstable();
             line.insert(era.to_string(), serde_json::json!(got));
@@ -318,6 +308,97 @@ pub(super) fn logic_sample(
         println!("{}", serde_json::Value::Object(line));
     }
     Ok(())
+}
+
+/// What `logic sample` samples: a dungeon or an overworld area, its checks
+/// by hash with their rule files' names, and the places it keeps.
+struct Scope<'w> {
+    world: &'w logic::World,
+    /// The dungeon's inside rule, or `None` for an area.
+    enter: Option<rules::Need>,
+    checks: HashMap<u64, String>,
+    /// Whether each place is the dungeon's or the area's, in either era.
+    kept: Vec<bool>,
+    /// Where play starts in each era: the dungeon's entrance, or every way
+    /// into the area's maps.
+    from: [Vec<usize>; 2],
+}
+
+impl<'w> Scope<'w> {
+    fn new(
+        world: &'w logic::World,
+        book: &rules::Book,
+        ctx: &rules::Ctx,
+        dungeon: Option<&'static crate::entrances::Dungeon>,
+        id: &str,
+    ) -> Result<Self> {
+        use crate::world::Era;
+        let places = &world.places;
+        let (enter, checks, kept, from) = match dungeon {
+            Some(d) => {
+                let (node, boss) = (d.node.get(), d.boss.map(|b| b.get()));
+                let kept = (places.iter())
+                    .map(|(n, _)| {
+                        n == node
+                            || n.strip_prefix(node).is_some_and(|r| r.starts_with('#'))
+                            || Some(n.as_str()) == boss
+                    })
+                    .collect();
+                let checks = (book.rooms.iter())
+                    .filter(|r| r.node == node)
+                    .flat_map(|r| r.file.check.iter().map(|c| (c.hash, c.name.clone())))
+                    .collect();
+                let at = |era| {
+                    let at = places.iter().position(|p| p.0 == node && p.1 == era);
+                    at.into_iter().collect()
+                };
+                // Play starts inside, past the door that carries this rule.
+                let enter = Some(book.inside(node, ctx)?);
+                (enter, checks, kept, [at(Era::Child), at(Era::Adult)])
+            }
+            None => {
+                // A dungeon room's place is its map's, `{node}#{room}`.
+                let dungeon = |n: &str| {
+                    let node = n.split_once('#').map_or(n, |(node, _)| node);
+                    (crate::entrances::DUNGEONS.iter()).any(|d| d.node == node)
+                };
+                let kept: Vec<bool> = (places.iter())
+                    .map(|(n, _)| !dungeon(n) && logic::regions::area(n) == id)
+                    .collect();
+                let name = |h| book.check(h).map_or(String::new(), |c| c.name.clone());
+                let checks: HashMap<u64, String> = (world.locations.iter())
+                    .filter(|l| kept[l.place])
+                    .map(|l| (l.hash, name(l.hash)))
+                    .collect();
+                anyhow::ensure!(!checks.is_empty(), "no dungeon or area `{id}`");
+                // An area's other era is past the Temple of Time, outside it.
+                let ways_in = |era| world.arrivals(era, &|i| kept[i] && places[i].1 == era);
+                let from = [ways_in(Era::Child), ways_in(Era::Adult)];
+                (None, checks, kept, from)
+            }
+        };
+        Ok(Scope {
+            world,
+            enter,
+            checks,
+            kept,
+            from,
+        })
+    }
+
+    /// Whether play at `era` may go to the place at `i`.
+    fn inside(&self, i: usize, era: crate::world::Era) -> bool {
+        self.kept[i] && (self.enter.is_some() || self.world.places[i].1 == era)
+    }
+
+    /// Whether `have` lets `era` in: the dungeon's inside rule, or for an
+    /// area, whether it has a way in at that era.
+    fn lets_in(&self, have: &rules::Have, era: crate::world::Era) -> bool {
+        match &self.enter {
+            Some(enter) => enter.met(have, era),
+            None => !self.from[era as usize].is_empty(),
+        }
+    }
 }
 
 pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand) -> Result<()> {
@@ -590,4 +671,53 @@ fn dungeon_of(id: &str) -> Result<&'static crate::entrances::Dungeon> {
     (crate::entrances::DUNGEONS.iter())
         .find(|d| d.id == id)
         .with_context(|| format!("no dungeon `{id}`"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::Era;
+
+    #[test]
+    fn an_area_samples_its_maps_checks_from_every_way_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = rules::Book::load().unwrap();
+        let new_game = crate::settings::NewGame::default();
+        let ctx = rules::Ctx::new(&new_game);
+        let mut every = checks::all(&romfs).unwrap();
+        every.extend(crate::pickups::every(&romfs).unwrap());
+        let world = logic::World::build(&romfs, &book, &ctx, &every).unwrap();
+        let scope = |id| Scope::new(&world, &book, &ctx, None, id);
+        let forest = scope("kokiri-forest").unwrap();
+        // The Kokiri Sword chest, behind the child's crawlspace.
+        let sword = 16757992849254467386;
+        assert!(forest.checks.contains_key(&sword));
+        assert!(
+            forest.from.iter().all(|f| !f.is_empty()),
+            "both ages walk in"
+        );
+        let reached = |era: Era| {
+            let inside = |i| forest.inside(i, era);
+            let from = &forest.from[era as usize];
+            let have = fill::start(&new_game);
+            (world.play_in(from, &inside, &|_| true, &have, &HashMap::new())).reached
+        };
+        assert!(reached(Era::Child).contains(&sword));
+        assert!(
+            !reached(Era::Adult).contains(&sword),
+            "not through the child's map"
+        );
+        let fortress = scope("gerudo-fortress").unwrap();
+        assert!(
+            fortress.from[Era::Child as usize].is_empty(),
+            "the adult's map alone"
+        );
+        assert!(!fortress.from[Era::Adult as usize].is_empty());
+        assert!(
+            scope("inside-the-deku-tree").is_err(),
+            "a dungeon goes by its id"
+        );
+    }
 }

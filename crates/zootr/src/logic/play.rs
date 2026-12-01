@@ -39,15 +39,15 @@ impl World {
     /// Collect everything reachable from `START`, starting with `start`,
     /// with `items` at the checks that hold them, round by round.
     pub fn play(&self, start: &Have, items: &HashMap<u64, &str>) -> Play {
-        self.play_in(self.start(), &|_| true, &|_| true, start, items)
+        self.play_in(&[self.start()], &|_| true, &|_| true, start, items)
     }
 
-    /// [`World::play`] from the place `from`, never leaving the places
-    /// `inside` keeps (a dungeon's rooms, for `logic sample`), and taking
-    /// only the sources `sources` keeps.
+    /// [`World::play`] from the places `from`, never leaving the places
+    /// `inside` keeps (a dungeon's rooms or an area's maps, for `logic
+    /// sample`), and taking only the sources `sources` keeps.
     pub fn play_in(
         &self,
-        from: usize,
+        from: &[usize],
         inside: &dyn Fn(usize) -> bool,
         sources: &dyn Fn(&Source) -> bool,
         start: &Have,
@@ -55,7 +55,7 @@ impl World {
     ) -> Play {
         let mut have = start.clone();
         let mut seen = vec![false; self.places.len()];
-        seen[from] = true;
+        from.iter().for_each(|&f| seen[f] = true);
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
         let mut first = vec![None; self.locations.len()];
         let mut rounds = Vec::new();
@@ -110,7 +110,7 @@ impl World {
     pub fn firsts(&self, start: &Have, reached: &HashSet<u64>) -> HashMap<u64, Era> {
         let without = |era: Era| {
             let keep = |s: &Source| !s.places.iter().all(|&p| self.places[p].1 == era);
-            let play = self.play_in(self.start(), &|_| true, &keep, start, &HashMap::new());
+            let play = self.play_in(&[self.start()], &|_| true, &keep, start, &HashMap::new());
             play.reached
         };
         let lost = [without(Era::Child), without(Era::Adult)];
@@ -138,21 +138,34 @@ impl World {
 
     /// Which places are reachable with `have`, without collecting anything.
     pub(crate) fn seen(&self, have: &Have) -> Vec<bool> {
-        self.seen_in(self.start(), &|_| true, have)
+        self.seen_in(&[self.start()], &|_| true, have)
     }
 
-    /// [`World::seen`] from the place `from`, never leaving the places
+    /// [`World::seen`] from the places `from`, never leaving the places
     /// `inside` keeps.
     pub(crate) fn seen_in(
         &self,
-        from: usize,
+        from: &[usize],
         inside: &dyn Fn(usize) -> bool,
         have: &Have,
     ) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
-        seen[from] = true;
+        from.iter().for_each(|&f| seen[f] = true);
         self.grow(&mut seen, have, inside);
         seen
+    }
+
+    /// The places `inside` keeps in `era` that a way in from a place it
+    /// doesn't keep lands at: where `logic sample` enters an area.
+    pub fn arrivals(&self, era: Era, inside: &dyn Fn(usize) -> bool) -> Vec<usize> {
+        let mut out: Vec<usize> = (self.edges.iter())
+            .filter(|e| e.from.is_some_and(|f| !inside(f)))
+            .filter(|e| inside(e.to) && self.places[e.to].1 == era)
+            .map(|e| e.to)
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// Every place reachable with `have`, without collecting anything.
@@ -274,6 +287,70 @@ mod tests {
             goal: vec![],
             start: 0,
         }
+    }
+
+    /// A vale's two child places and its adult map, and a hill beside it
+    /// in each era. The hill's ways in land on the vale's floor, a warp
+    /// lands on its ledge, and the ledge is a climb from the floor.
+    fn vale() -> World {
+        let place = |name: &str, era| (name.to_owned(), era);
+        let edge = |from, to| Edge {
+            from,
+            to,
+            need: Need::Always,
+        };
+        World {
+            places: vec![
+                place("FakeVale_Child", Era::Child),
+                place("FakeVale_Child#fake-ledge", Era::Child),
+                place("FakeHill_Child", Era::Child),
+                place("FakeVale_Adult", Era::Adult),
+                place("FakeHill_Adult", Era::Adult),
+            ],
+            edges: vec![
+                edge(Some(2), 0),
+                edge(Some(0), 2),
+                edge(Some(0), 1),
+                edge(None, 1),
+                edge(Some(4), 3),
+            ],
+            locations: vec![(1, 1), (2, 2), (3, 3)]
+                .into_iter()
+                .map(|(hash, place)| Location {
+                    hash,
+                    place,
+                    need: Need::Always,
+                })
+                .collect(),
+            sources: vec![],
+            obstacles: BTreeMap::new(),
+            goal: vec![],
+            start: 2,
+        }
+    }
+
+    #[test]
+    fn an_area_is_entered_where_ways_in_from_outside_land() {
+        let world = vale();
+        let inside = |p: usize| super::super::regions::area(&world.places[p].0) == "fake-vale";
+        assert_eq!(
+            world.arrivals(Era::Child, &inside),
+            vec![0],
+            "not the warp's ledge"
+        );
+        assert_eq!(world.arrivals(Era::Adult, &inside), vec![3]);
+        let play = world.play_in(
+            &[0, 3],
+            &inside,
+            &|_| true,
+            &Have::default(),
+            &HashMap::new(),
+        );
+        assert_eq!(
+            play.reached,
+            HashSet::from([1, 3]),
+            "both eras, never the hill"
+        );
     }
 
     #[test]

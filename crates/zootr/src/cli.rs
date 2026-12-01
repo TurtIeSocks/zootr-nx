@@ -161,13 +161,13 @@ pub fn run() -> Result<()> {
         Command::Logic {
             edit:
                 Some(LogicCommand::Sample {
-                    dungeon,
+                    id,
                     sets,
                     places,
                     new_game,
                 }),
             ..
-        } => logic_sample(&romfs()?, &new_game, &dungeon, &sets, places),
+        } => logic_sample(&romfs()?, &new_game, &id, &sets, places),
         Command::Logic {
             edit: Some(edit), ..
         } => {

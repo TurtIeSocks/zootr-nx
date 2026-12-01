@@ -99,12 +99,15 @@ pub(super) enum LogicCommand {
     },
     /// Which of a dungeon's checks each age reaches from its entrance with
     /// each item set, its rooms live and every key held, never leaving
-    /// the dungeon: one JSON line per set. What a comparison with another
+    /// the dungeon: one JSON line per set. An overworld area's the same,
+    /// from every way into its maps. What a comparison with another
     /// randomizer's logic reads. Each line's `"inside"` says which ages
-    /// the dungeon's inside rule lets in with that set.
+    /// the dungeon's inside rule lets in with that set, or which ages
+    /// have a way into the area.
     Sample {
-        /// The dungeon, by its id (`deku-tree`).
-        dungeon: String,
+        /// The dungeon, by its id (`deku-tree`), or an overworld area by
+        /// its Banc folder in kebab case (`kokiri-forest`).
+        id: String,
         /// A JSON file: a list of item sets, each a list of `item:` words
         /// (`bomb-bag`), a word repeated for each copy.
         sets: PathBuf,
