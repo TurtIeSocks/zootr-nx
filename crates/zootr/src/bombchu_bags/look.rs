@@ -155,7 +155,6 @@ const fn look(host: &'static Name, copy: &'static str) -> Look {
         copy,
         matte: false,
         glows: false,
-        flat: false,
     }
 }
 

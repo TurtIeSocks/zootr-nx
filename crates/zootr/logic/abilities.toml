@@ -23,10 +23,6 @@ lift = "item:power-bracelet or setting:shuffle-lift=off"
 # above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims
 # from the start.
 swim = "item:bronze-scale or setting:shuffle-swim=off"
-# Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
-# Feather. Jumping unshuffled, he jumps from the start. Running off a
-# ledge only drops him, so a drop needs no word.
-jump = "item:rocs-feather or setting:shuffle-jump=off"
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
 push = "lift"

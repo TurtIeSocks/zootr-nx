@@ -11,7 +11,6 @@ use serde_json::{Value, json};
 use crate::colors::model::is_albedo;
 
 mod import;
-pub(crate) use import::flat;
 pub use import::{Imported, Map, import};
 
 /// What [`export`] wrote.

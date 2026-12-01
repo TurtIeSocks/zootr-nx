@@ -5,8 +5,8 @@ name = "Rotating Floor Room"
 [[link]]
 to = 29
 needs = "always"
-via = "walk"
-why = "confirmed: from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump"
+via = "jump"
+why = "confirmed: from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece"
 
 [[check]]
 hash = 845052341770025044
