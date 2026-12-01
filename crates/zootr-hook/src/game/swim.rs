@@ -65,7 +65,7 @@ type Send = unsafe extern "C" fn(usize, usize, *const To, *const Payload) -> i32
 /// `actor` is the actor whose update the hook is in; the offsets are
 /// this build's.
 #[inline(never)]
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
     if table.flags & SHUFFLED_SWIM == 0 {
         return;
@@ -119,7 +119,7 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
 }
 
 /// Whether Link owns a scale, or the game isn't up to say.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far3")]
 unsafe fn scaled(main: usize, o: &crate::Offsets) -> bool {
     unsafe {
         let Some(gd) = dev::single(main, o.gamedata) else {

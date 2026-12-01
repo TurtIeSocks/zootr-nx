@@ -6,8 +6,8 @@ use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use crate::Mailbox;
-use crate::rescue::Watch;
 use crate::ground::Ground;
+use crate::rescue::Watch;
 use crate::ui::Store;
 
 /// An age swap in place under way (`Ask::AgeHere`), one step a frame:

@@ -478,7 +478,7 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
 
 /// Link's character controller, checked by its vtable. Far: the warp and
 /// the swim hook both read it.
-#[unsafe(link_section = ".far2")]
+#[unsafe(link_section = ".far")]
 pub(super) unsafe fn controller(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
     let mut controller = unsafe { at(actor, COMPONENTS) };
     for off in CONTROLLER {

@@ -68,7 +68,7 @@ fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
 /// pale or bright) joined to the icon's centre. A ring of the drop's water,
 /// a deep saturated teal, keeps out the bright water and grey rim past it.
 fn scale(t: &ounce_formats::Texture) -> Vec<usize> {
-    let (w, h) = (t.width as usize, t.height as usize);
+    let (w, h) = (t.width, t.height);
     let on = |i: usize| {
         let px = &t.rgba[i * 4..i * 4 + 4];
         let (_, s, v) = paint::hsv([px[0], px[1], px[2]]);

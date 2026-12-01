@@ -921,8 +921,7 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
-/// and between events forget the last credit. In `.far2`: the cave has
-/// no room for it.
+/// and between events forget the last credit.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
