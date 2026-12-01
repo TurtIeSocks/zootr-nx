@@ -7,6 +7,7 @@
 //! from its renamed keys, in its own order.
 
 use anyhow::{Result, ensure};
+use memchr::memmem::Finder;
 
 /// `data` with every `from` replaced by `to`, which must be as long, and
 /// its dictionaries rebuilt.
@@ -25,15 +26,15 @@ pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Resul
     let kept: Vec<_> = (keep.iter())
         .flat_map(|k| {
             let k = k.as_bytes();
-            let at = (2..data.len().saturating_sub(k.len())).filter(move |&i| {
-                data[i..].starts_with(k) && key(data, i - 2) == Some(i..i + k.len())
-            });
-            at.map(move |i| i..i + k.len())
+            let named = everywhere(data, k)
+                .filter(move |&i| i >= 2 && key(data, i - 2) == Some(i..i + k.len()));
+            named.map(move |i| i..i + k.len())
         })
         .collect();
     let mut out = data.to_vec();
     let mut at = 0;
-    while let Some(i) = out[at..].windows(from.len()).position(|w| w == from) {
+    let finder = Finder::new(from);
+    while let Some(i) = finder.find(&out[at..]) {
         if !kept.iter().any(|k| k.contains(&(at + i))) {
             out[at + i..at + i + to.len()].copy_from_slice(to);
         }
@@ -50,6 +51,17 @@ pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Resul
         }
     }
     Ok(out)
+}
+
+/// Every place `word` starts in `data`, ones that overlap too.
+fn everywhere<'a>(data: &'a [u8], word: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
+    let finder = Finder::new(word);
+    let mut from = 0;
+    std::iter::from_fn(move || {
+        let i = from + finder.find(data.get(from..)?)?;
+        from = i + 1;
+        Some(i)
+    })
 }
 
 /// A dictionary at `at`, and where each key's bytes are, root left out.
@@ -197,6 +209,12 @@ mod tests {
     fn every_copy_is_renamed_in_place() {
         let out = rename(b"\x02Item_A.Item_A\0Mt_Item_A_Alb", "Item_A", "Item_B").unwrap();
         assert_eq!(out, b"\x02Item_B.Item_B\0Mt_Item_B_Alb");
+    }
+
+    #[test]
+    fn a_word_is_found_where_it_overlaps_itself() {
+        assert_eq!(everywhere(b"aaaab", b"aa").collect::<Vec<_>>(), [0, 1, 2]);
+        assert_eq!(everywhere(b"ab", b"abc").count(), 0);
     }
 
     #[test]

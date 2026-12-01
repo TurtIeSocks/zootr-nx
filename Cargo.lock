@@ -3007,6 +3007,7 @@ name = "ounce-formats"
 version = "0.20.0"
 dependencies = [
  "anyhow",
+ "memchr",
  "roead",
  "scratch",
  "texture2ddecoder",
