@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use texture2ddecoder as tex;
 
 use crate::blocks::{self, Rgba};
-use crate::par::par_map;
+use crate::par::{par_map, threads};
 use crate::reader::Reader;
 
 #[derive(Clone)]
@@ -118,23 +118,58 @@ fn decode(info: &Info, raw: &[u8], width: usize, height: usize, gobs: usize) -> 
     let (bw, bh, bytes) = kind.block();
     let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
     let linear = deswizzle(raw, cols * bytes, rows, bytes, gobs)?;
-    let mut pixels = vec![0u32; width * height];
-    let decoded = match kind {
-        Kind::Rgba8 => return Ok(linear[..width * height * 4].to_vec()),
-        Kind::Bc1 => tex::decode_bc1(&linear, width, height, &mut pixels),
-        Kind::Bc2 => tex::decode_bc2(&linear, width, height, &mut pixels),
-        Kind::Bc3 => tex::decode_bc3(&linear, width, height, &mut pixels),
-        Kind::Bc4 => tex::decode_bc4(&linear, width, height, &mut pixels),
-        Kind::Bc5 => tex::decode_bc5(&linear, width, height, &mut pixels),
-        Kind::Bc7 => tex::decode_bc7(&linear, width, height, &mut pixels),
-        Kind::Astc(..) => tex::decode_astc(&linear, width, height, bw, bh, &mut pixels),
+    let band = match width * height < BANDED {
+        true => rows,
+        false => rows.div_ceil(2 * threads()),
     };
-    decoded.map_err(|e| anyhow::anyhow!("{}: {e}", info.name))?;
-    Ok(pixels
-        .iter()
-        .flat_map(|&p| blocks::from_packed(p))
-        .collect())
+    decode_bands(kind, &linear, width, height, band.max(1))
+        .map_err(|e| anyhow::anyhow!("{}: {e}", info.name))
 }
+
+/// `linear`, a level's blocks row by row, decoded to row-major RGBA8,
+/// `band` rows of blocks to a core: a block decodes alone, so the texels
+/// are the same however the rows are shared out.
+fn decode_bands(
+    kind: Kind,
+    linear: &[u8],
+    width: usize,
+    height: usize,
+    band: usize,
+) -> Result<Vec<u8>, &'static str> {
+    if kind == Kind::Rgba8 {
+        return Ok(linear[..width * height * 4].to_vec());
+    }
+    let (bw, bh, bytes) = kind.block();
+    let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
+    let bands: Vec<usize> = (0..rows).step_by(band).collect();
+    let decoded = par_map(&bands, |&from| {
+        let to = (from + band).min(rows);
+        let tall = (to * bh).min(height) - from * bh;
+        let blocks = &linear[from * cols * bytes..to * cols * bytes];
+        let mut pixels = vec![0u32; width * tall];
+        match kind {
+            Kind::Rgba8 => unreachable!("returned above"),
+            Kind::Bc1 => tex::decode_bc1(blocks, width, tall, &mut pixels),
+            Kind::Bc2 => tex::decode_bc2(blocks, width, tall, &mut pixels),
+            Kind::Bc3 => tex::decode_bc3(blocks, width, tall, &mut pixels),
+            Kind::Bc4 => tex::decode_bc4(blocks, width, tall, &mut pixels),
+            Kind::Bc5 => tex::decode_bc5(blocks, width, tall, &mut pixels),
+            Kind::Bc7 => tex::decode_bc7(blocks, width, tall, &mut pixels),
+            Kind::Astc(..) => tex::decode_astc(blocks, width, tall, bw, bh, &mut pixels),
+        }?;
+        let rgba = pixels.iter().flat_map(|&p| blocks::from_packed(p));
+        Ok(rgba.collect::<Vec<u8>>())
+    });
+    let mut rgba = Vec::with_capacity(width * height * 4);
+    for band in decoded {
+        rgba.extend(band?);
+    }
+    Ok(rgba)
+}
+
+/// The fewest texels a level has for its rows to be decoded on more than
+/// one core: under it, starting the threads costs more than they save.
+const BANDED: usize = 1 << 16;
 
 /// Every mip level of a file's first texture, decoded.
 pub fn levels(data: &[u8]) -> Result<Vec<Texture>> {
@@ -531,6 +566,59 @@ mod tests {
         assert_eq!(gob_address(0, 8, 4, 2), 512);
         assert_eq!(gob_address(64, 0, 4, 2), 1024);
         assert_eq!(gob_address(0, 16, 4, 2), 4096);
+    }
+
+    /// Any blocks at all, whole or a few rows at a time, decode to the
+    /// same texels, at a size no block divides.
+    #[test]
+    fn rows_of_blocks_decode_alike_however_they_are_shared_out() {
+        let kinds = [
+            Kind::Bc1,
+            Kind::Bc2,
+            Kind::Bc3,
+            Kind::Bc4,
+            Kind::Bc5,
+            Kind::Bc7,
+            Kind::Astc(4, 4),
+            Kind::Astc(6, 6),
+            Kind::Astc(8, 8),
+        ];
+        let (width, height) = (70usize, 45usize);
+        for kind in kinds {
+            let (bw, bh, bytes) = kind.block();
+            let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
+            let mut state = 0x2545_f491_4f6c_dd1du64;
+            let mut any = || {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                (state >> 56) as u8
+            };
+            // Bytes at random are a block to every format but ASTC, whose
+            // blocks are encoded from texels at random, every other one
+            // of one color.
+            let linear: Vec<u8> = (0..cols * rows)
+                .flat_map(|block| match kind {
+                    Kind::Astc(..) => {
+                        let flat = [any(), any(), any(), any()];
+                        let texels: Vec<Rgba> = (0..bw * bh)
+                            .map(|_| match block % 2 {
+                                0 => [any(), any(), any(), any()],
+                                _ => flat,
+                            })
+                            .collect();
+                        blocks::astc(&texels, bw, bh).to_vec()
+                    }
+                    _ => (0..bytes).map(|_| any()).collect(),
+                })
+                .collect();
+            let whole = decode_bands(kind, &linear, width, height, rows).unwrap();
+            assert_eq!(whole.len(), width * height * 4, "{kind:?}");
+            for band in [1, 3] {
+                let banded = decode_bands(kind, &linear, width, height, band).unwrap();
+                assert!(banded == whole, "{kind:?} in bands of {band}");
+            }
+        }
     }
 
     #[test]
