@@ -1,6 +1,7 @@
 //! What hits a gold skulltula: the weapons whose range reaches it from
 //! its room's floor.
 
+use super::confirmed::split;
 use crate::nav::graph::{Graph, dist};
 use crate::nav::limits::limits;
 
@@ -70,6 +71,20 @@ pub(super) fn skulltula_reach(
         why: format!("{d:.1} m from its room's floor: its token stays there, in each one's range"),
         guess: false,
     }
+}
+
+/// The part of room `of` with the floor `stands` keeps nearest the gold
+/// skulltula at `at`, within [`REACH_MAX`]: where it's hit from when it
+/// hangs over floor in no room.
+pub(super) fn skulltula_part(
+    graph: &Graph,
+    room: &[Option<u32>],
+    stands: impl Fn(usize) -> bool,
+    of: u32,
+    at: [f32; 3],
+) -> Option<u32> {
+    let mine = |f: usize| room[f].is_some_and(|n| split(n).0 == of) && stands(f);
+    room[graph.nearest_floor(at, REACH_MAX, mine)?.face]
 }
 
 /// What hits a switch any attack fires, at `at`, past a blade's reach
@@ -164,5 +179,28 @@ mod tests {
         assert!(!high.guess);
         let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0]);
         assert_eq!(far.needs, "longshot");
+    }
+
+    /// Kokiri Forest's Twins' house: the adult's gold skulltula hangs over
+    /// a roof in no room, nearer the village below than the room's main
+    /// part, which only out-of-bounds terrain reaches.
+    #[test]
+    fn a_gold_skulltula_over_roomless_floor_takes_the_nearest_part() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 0.0),
+            quad(10.0, 0.0, 14.0, 4.0, 5.0),
+            quad(0.0, 0.0, 4.0, 4.0, 5.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let part_c = 1 | 2 << 16;
+        let room = [Some(part_c), Some(1), None];
+        let at = [2.0, 6.0, 2.0];
+        assert_eq!(skulltula_part(&g, &room, |_| true, 1, at), Some(part_c));
+        let other = [Some(2), Some(1), None];
+        assert_eq!(
+            skulltula_part(&g, &other, |_| true, 1, at),
+            Some(1),
+            "another room's floor"
+        );
     }
 }
