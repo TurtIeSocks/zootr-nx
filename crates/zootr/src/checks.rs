@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches, par_map};
 
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
@@ -144,6 +144,22 @@ pub fn load_bancs(romfs: &Romfs, files: Vec<String>) -> Walk<'_, Arc<BymlDoc>> {
         })),
         None => Box::new(par_batches(files, load)),
     }
+}
+
+/// What `read` makes of each of `files` and its doc, in the files' order,
+/// read on every core: for a walk whose maps each answer alone. The docs
+/// are a held seed's, else each core parses its own, one at a time.
+pub fn each_banc<T: Send>(
+    romfs: &Romfs,
+    files: &[String],
+    read: impl Fn(&str, &BymlDoc) -> Result<T> + Sync,
+) -> Result<Vec<T>> {
+    let held = parsed::docs(romfs)?;
+    let one = |rel: &String| match held.as_ref().and_then(|held| held.0.get(rel)) {
+        Some(doc) => read(rel, doc),
+        None => read(rel, &load_banc(romfs, rel)?),
+    };
+    par_map(files, one).into_iter().collect()
 }
 
 /// [`bancs`] for a caller that changes each doc. It takes the docs a seed
