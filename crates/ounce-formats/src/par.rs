@@ -43,7 +43,14 @@ impl Drop for Place {
 /// the rest. A call made from inside another shares the same threads: with
 /// none free it runs on its caller's alone. A panic in `f` panics here.
 pub fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let places = Place::take(items.len().saturating_sub(1));
+    par_few(items, usize::MAX, f)
+}
+
+/// [`par_map`] with no more than `most` of `items` in work at once, for
+/// work that holds much memory an item. The threads it leaves free help
+/// the calls made from inside it.
+pub fn par_few<T: Sync, R: Send>(items: &[T], most: usize, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let places = Place::take(items.len().min(most).saturating_sub(1));
     if places.is_empty() {
         return items.iter().map(f).collect();
     }
@@ -195,6 +202,20 @@ mod tests {
         let items: Vec<u32> = (0..1000).collect();
         let got: Vec<(u32, u32)> = par_batches(items, |n| n * 2).collect();
         assert_eq!(got, (0..1000).map(|n| (n, n * 2)).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_few_at_once_keeps_no_more_in_work_and_the_order() {
+        let items: Vec<u32> = (0..24).collect();
+        let (busy, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let got = par_few(&items, 2, |n| {
+            most.fetch_max(busy.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            busy.fetch_sub(1, Ordering::SeqCst);
+            n * 2
+        });
+        assert_eq!(got, (0..24).map(|n| n * 2).collect::<Vec<_>>());
+        assert!(most.load(Ordering::SeqCst) <= 2);
     }
 
     #[test]
