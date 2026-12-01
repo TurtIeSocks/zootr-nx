@@ -118,6 +118,7 @@ pub(super) fn flows(
 ) -> Result<(Rewrites, Vec<String>)> {
     let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
     deals(romfs, all, &mut rewrites, new_game, drops, reads)?;
+    crate::wrapper::pass(romfs, all, &mut rewrites)?;
     Ok((rewrites, flags))
 }
 

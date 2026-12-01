@@ -159,5 +159,6 @@ pub mod warp;
 mod water_temple;
 mod woods_tunnel;
 mod world;
+mod wrapper;
 
 pub mod cli;
