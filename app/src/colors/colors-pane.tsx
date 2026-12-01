@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Segmented } from "@/components/ui/segmented";
 import { call, message } from "@/lib/api";
-import { palettes as kept, paletteKey, readPalettes } from "@/lib/catalogs";
+import { palettes as kept, readPalettes, usePaletteKey } from "@/lib/catalogs";
 import {
   type Mode,
   modeOf,
@@ -39,6 +39,7 @@ import {
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
+import { onMods } from "@/settings/mods";
 import { PaneActions } from "@/settings/reset-button";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
@@ -99,9 +100,7 @@ export function ColorsPane() {
 
 /** Every palette, and why the catalog couldn't be read. */
 function useCatalog() {
-  const [game] = useConfig.usePath("config.game");
-  const [art] = useConfig.usePath("config.game_assets");
-  const key = paletteKey(game, art);
+  const key = usePaletteKey();
   const [palettes, setPalettes] = useState(() => kept.get(key));
   const [error, setError] = useState<string>();
   useEffect(() => {
@@ -118,6 +117,9 @@ function useCatalog() {
   }, [key]);
   return { palettes: palettes ?? [], loading: !palettes && !error, error };
 }
+
+/** A file's name, without its folders. */
+const fileName = (path: string) => path.split("/").at(-1) ?? path;
 
 /** The ids Randomize may change: every palette this
  * dump can paint. */
@@ -152,6 +154,9 @@ function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
   const [colors] = useConfig.usePath("config.colors");
   const [art] = useConfig.usePath("config.game_assets");
   const [game] = useConfig.usePath("config.game");
+  const [mods] = useConfig.usePath("config.overlays");
+  /** The on mods: a change draws every preview again through them. */
+  const modded = onMods(mods);
   const [group, setGroup] = useState<Group>("link");
   const [selected, setSelected] = useState<string>();
   /** Colors the pickers hold that haven't saved yet, by palette. */
@@ -200,15 +205,16 @@ function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
       {current && (
         <div className="lg:sticky lg:top-4 lg:self-start">
           {previews && group === "hud" ? (
-            <HudPreview palettes={shown} picked={picked} />
+            <HudPreview key={modded} palettes={shown} picked={picked} />
           ) : previews ? (
             <PreviewPanel
+              key={modded}
               palette={current}
               picked={picked(current)}
               saved={saved(current)}
               note={
                 colors[current.id] === "random"
-                  ? "Random: drawn at build, shown in vanilla"
+                  ? `Random: drawn at build, shown ${modded ? "unpainted" : "in vanilla"}`
                   : undefined
               }
             />
@@ -362,6 +368,12 @@ function PaletteRow({
       {palette.problem && (
         <p className="w-full text-danger text-xs">
           This dump can't be painted here: {palette.problem}
+        </p>
+      )}
+      {palette.unpainted.length > 0 && (
+        <p className="w-full text-ink-muted text-xs">
+          Seeds leave {palette.unpainted.map(fileName).join(", ")} as your mod
+          has it: its version can't take the color.
         </p>
       )}
     </li>

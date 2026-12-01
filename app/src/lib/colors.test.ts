@@ -17,6 +17,7 @@ const TUNIC: PaletteView = {
   group: "link",
   vanilla: ["#40522b"],
   names: [],
+  unpainted: [],
   views: [],
   sheets: 7,
   problem: null,

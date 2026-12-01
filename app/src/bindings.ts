@@ -1137,6 +1137,11 @@ export type PaletteView = {
 	views: string[],
 	/**  Why this dump can't paint it, when it can't. */
 	problem: string | null,
+	/**
+	 *  Its files an on mod has that seeds leave as the mod has them
+	 *  ([`Previews::unpainted`]).
+	 */
+	unpainted: string[],
 };
 
 /**
