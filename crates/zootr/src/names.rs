@@ -9,7 +9,7 @@ use roead::sarc::Sarc;
 
 use crate::items::component;
 use crate::keys::KeyModes;
-use crate::known::field;
+use crate::known::{Name, field, item};
 use crate::settings::DungeonKeys;
 
 /// Every dungeon dealing a ring, for naming a copy before any seed's own
@@ -26,10 +26,19 @@ pub(crate) const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// them, and the prefix says nothing to a player.
 const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
 
+/// Items whose game text names something else: Ruto's Letter goes by its
+/// bottle's name, a Gold Skulltula Token by `Token`.
+const OWN: [(&Name, &str); 2] = [
+    (item::BOTTLE_LETTER, "Ruto's Letter"),
+    (item::TOKEN_GOLD, "Gold Skulltula Token"),
+];
+
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<String, String>,
-    progressive: bool,
+    /// The seed's lines, with progressive items on: [`Self::dealt`] names
+    /// a level of a line they climb by its line.
+    progressive: Option<crate::progressive::Lines>,
     /// How the seed deals each dungeon's keys, which names its ring copy.
     keys: KeyModes,
 }
@@ -60,15 +69,15 @@ impl Names {
         Ok(Self {
             areas,
             items,
-            progressive: false,
+            progressive: None,
             keys: rings(),
         })
     }
 
-    /// Name dealt items as a seed with progressive items deals them.
-    pub fn progressive(self, progressive: bool) -> Self {
+    /// Name dealt items as a seed with `lines` deals them.
+    pub fn progressive(self, lines: crate::progressive::Lines) -> Self {
         Self {
-            progressive,
+            progressive: lines.progressive.then_some(lines),
             ..self
         }
     }
@@ -93,19 +102,22 @@ impl Names {
     }
 
     pub fn item(&self, actor: &str) -> String {
+        if let Some((_, own)) = OWN.iter().find(|(n, _)| n.get() == actor) {
+            return (*own).to_owned();
+        }
         let copy = || crate::keys::copy_name(actor, |id| self.area(id), &self.keys);
         (self.items.get(actor).cloned())
             .or_else(copy)
             .unwrap_or_else(|| pretty(actor))
     }
 
-    /// What a check gives, as the seed deals it: a line's [label] with
-    /// progressive items on, else [`Self::item`].
-    ///
-    /// [label]: crate::progressive::label
+    /// What a check gives, as the seed deals it: with progressive items
+    /// on, a level of a line they climb by its line's label
+    /// (`Progressive Hookshot`), else [`Self::item`].
     pub fn dealt(&self, actor: &str) -> String {
-        let label = crate::progressive::label(actor).filter(|_| self.progressive);
-        label.map_or_else(|| self.item(actor), str::to_owned)
+        let climbs = self.progressive.and_then(|l| l.climbs(actor));
+        let line = climbs.and_then(|_| crate::progressive::named(actor));
+        line.map_or_else(|| self.item(actor), |l| l.label.to_owned())
     }
 }
 
@@ -158,7 +170,7 @@ pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flow, item};
+    use crate::known::{actor, flow};
 
     #[test]
     fn dump_names_areas_and_items_and_tidies_unknown_ids() {
@@ -177,6 +189,8 @@ mod tests {
         assert_eq!(missing, Vec::<&str>::new());
         assert_eq!(names.area("NoPlace"), "No Place");
         assert_eq!(names.item("Fake_Thing"), "Fake Thing");
+        assert_eq!(names.item(item::BOTTLE_LETTER.get()), "Ruto's Letter");
+        assert_eq!(names.item(item::TOKEN_GOLD.get()), "Gold Skulltula Token");
     }
 
     #[test]

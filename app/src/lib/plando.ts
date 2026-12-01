@@ -39,6 +39,14 @@ export const itemLabels = (items: PlandoItem[]) => {
   return out;
 };
 
+/** What an item is found by: its name, and a progressive line's levels. */
+export const itemText = (item: PlandoItem) =>
+  [item.name, ...item.levels].join(" ");
+
+/** A progressive line's levels as its tip lists them, lowest first. */
+export const levelsTip = (item: PlandoItem) =>
+  item.levels.length > 0 ? item.levels.join(" → ") : undefined;
+
 /** Whether two plandos pin the same items, whatever order their keys came
  * in. */
 export const samePins = (a: Plando, b: Plando) => sameEntries(a, b);

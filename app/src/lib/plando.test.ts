@@ -36,7 +36,7 @@ test("labels repeat with a number so each picks one row", () => {
   ]);
   expect(checks.get("Kokiri Forest: Mido's House (2)")?.hash).toBe("2");
   const items = itemLabels([
-    { actor: "Item_A", name: "Hookshot", got: null, section: null },
+    { actor: "Item_A", name: "Hookshot", levels: [], got: null, section: null },
   ]);
   expect(items.get("Hookshot")?.actor).toBe("Item_A");
 });
@@ -45,6 +45,7 @@ test("items sharing a name are listed once, by the first", () => {
   const rupee = (actor: string) => ({
     actor,
     name: "Blue Rupee",
+    levels: [],
     got: null,
     section: null,
   });
@@ -102,10 +103,17 @@ test("the map's rows draw the draft: pinned with its art, free, or needing a set
       {
         actor: "Item_A",
         name: "Hookshot",
+        levels: [],
         got: { kind: "item", icon: "Hookshot", glyph: "hookshot" },
         section: "Inventory",
       },
-      { actor: "Item_B", name: "Red Rupee", got: null, section: null },
+      {
+        actor: "Item_B",
+        name: "Red Rupee",
+        levels: [],
+        got: null,
+        section: null,
+      },
     ],
     outside: [],
     error: null,

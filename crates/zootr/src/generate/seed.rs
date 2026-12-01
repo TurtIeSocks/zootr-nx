@@ -166,7 +166,7 @@ pub fn shuffle(
         .flat_map(|p| [p.check.item.as_str(), p.item])
         .chain(have.items.keys().map(String::as_str));
     let names = (Names::load(romfs, actors)?)
-        .progressive(new_game.progressive)
+        .progressive(crate::progressive::Lines::of(new_game))
         .keys(new_game.key_modes())
         .foreign(&new_game.foreign);
     let mut spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();

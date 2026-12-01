@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
-use crate::narrowing::{Let, allowed, asks_at, shuffleable};
+use crate::narrowing::{Let, allowed, shuffleable};
 use crate::progressive::Lines;
 use crate::rng::Rng;
 use crate::settings::{MET_ZELDA, NewGame};
@@ -16,6 +16,7 @@ use crate::starting;
 use crate::{bottles, cows, gifts, presets};
 
 mod drops;
+mod plando;
 pub use drops::drops;
 
 /// One shuffled chest, for the spoiler log.
@@ -173,49 +174,6 @@ impl<'a> Dealer<'a, '_> {
             true => pooled(c),
             false => self.level(pooled(c)),
         }
-    }
-
-    /// Plando's placements, each at the level the pool holds it.
-    fn plando(&self) -> Result<Vec<Placement<'a>>> {
-        let mut placed = Vec::new();
-        let mut seen = HashSet::new();
-        for (&hash, item) in self.fixed {
-            let main = crate::pickups::variants::canonical(hash);
-            let check = self.checks.iter().find(|c| c.hash == main);
-            let check = check.with_context(|| format!("no check with hash {hash}"))?;
-            let item = self.level(item);
-            if !seen.insert(main) {
-                bail!("check {main} has more than one fixed placement");
-            }
-            let progressive = self.new_game.progressive;
-            if let Some(gift) = gifts::of(check).filter(|_| asks_at(check, item, progressive)) {
-                bail!(
-                    "{} can't give {item}: what it gives depends on what Link has, and a gift can't check",
-                    gift.giver
-                );
-            }
-            placed.push(Placement { check, item });
-        }
-        Ok(placed)
-    }
-
-    /// Place the story items a setting starts Link with at their checks,
-    /// so the pool holds no second.
-    fn pin_story(&self, placed: &mut Vec<Placement<'a>>) -> Result<()> {
-        for (hash, item) in gifts::pinned(&self.new_game.on) {
-            match self.fixed.get(&hash) {
-                Some(own) if own == item => continue,
-                Some(own) => {
-                    bail!("check {hash} holds {item} with this game's settings, not {own}")
-                }
-                None => {}
-            }
-            let check = (self.checks.iter()).find(|c| c.hash == hash && shuffleable(c, self.open));
-            if let Some(check) = check {
-                placed.push(Placement { check, item });
-            }
-        }
-        Ok(())
     }
 
     /// The checks kept holding their own item, the free checks, and the
@@ -397,8 +355,8 @@ mod tests {
 
     use super::*;
     use crate::ammo;
-    use crate::narrowing::MAPS_COMPASSES;
     use crate::narrowing::tests::chest;
+    use crate::narrowing::{MAPS_COMPASSES, asks_at};
 
     /// The game's own magic, so the pool holds only the checks' items.
     pub(super) fn game(vanilla: bool, start: &[&str]) -> NewGame {
@@ -514,19 +472,6 @@ mod tests {
     }
 
     #[test]
-    fn plando_takes_its_item_out_of_the_pool() {
-        needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
-        let fixed = Fixed::from([(1, "Item_C".into())]);
-        let p = shuffle(&checks, 7, &fixed, &game(false, &[])).unwrap();
-        assert_eq!(p.len(), 3);
-        assert_eq!(holding(&p, 1), "Item_C");
-        let mut rest = [holding(&p, 2), holding(&p, 3)];
-        rest.sort();
-        assert_eq!(rest, ["Item_A", "Item_B"]);
-    }
-
-    #[test]
     fn vanilla_leaves_unplaced_chests_alone() {
         needs_names!();
         let checks = [chest(1, "Item_A"), chest(2, "Item_B")];
@@ -585,17 +530,6 @@ mod tests {
         assert_eq!((holding(&p, 1), holding(&p, 2)), ("Item_A", "Item_B"));
         let deal = deal(&checks, &none, &game(true, &["deku-shield"])).unwrap();
         assert!(deal.started.is_empty());
-    }
-
-    #[test]
-    fn plando_still_places_a_starting_item() {
-        needs_names!();
-        let sword = item::SWORD_KOKIRI.get();
-        let checks = [chest(1, sword), chest(2, "Item_B")];
-        let fixed = Fixed::from([(2, sword.to_string())]);
-        let p = shuffle(&checks, 7, &fixed, &game(false, &["kokiri-sword"])).unwrap();
-        assert_eq!(holding(&p, 2), sword);
-        assert_eq!(holding(&p, 1), "Item_B");
     }
 
     #[test]

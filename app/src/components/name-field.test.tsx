@@ -50,3 +50,17 @@ test("typing narrows the list to the names holding every word", () => {
   fireEvent.focus(screen.getByLabelText("Item"));
   expect(suggested()).toEqual(["Fairy Bow"]);
 });
+
+test("a name is found by what else it's known by", () => {
+  render(
+    <NameField
+      label="Item"
+      names={["Progressive Hookshot", "Fairy Bow"]}
+      value="longshot"
+      onChange={() => {}}
+      also={(n) => (n === "Progressive Hookshot" ? ["Longshot"] : [])}
+    />,
+  );
+  fireEvent.focus(screen.getByLabelText("Item"));
+  expect(suggested()).toEqual(["Progressive Hookshot"]);
+});

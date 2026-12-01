@@ -9,7 +9,6 @@ import {
   type Spot,
 } from "@/bindings";
 import { LoadGate } from "@/components/load-gate";
-import { NameField } from "@/components/name-field";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
@@ -28,6 +27,7 @@ import { MapCard, type MapCardProps } from "@/map/map-card";
 import { MapView } from "@/map/map-view";
 import { useCard } from "@/map/use-card";
 import { ItemDrawer } from "@/settings/plando-drawer";
+import { ItemField } from "@/settings/plando-item-field";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { init, useMap } from "@/stores/map";
@@ -269,9 +269,8 @@ function PinItem({ check, current, options }: PinItemProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-2">
-        <NameField
-          label="Item"
-          names={[...items.keys()]}
+        <ItemField
+          items={items}
           value={item}
           onChange={setItem}
           onEnter={pin}

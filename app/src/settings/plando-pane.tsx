@@ -22,6 +22,7 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { ItemField } from "@/settings/plando-item-field";
 import { PlandoMap } from "@/settings/plando-map";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { PaneResetButton } from "@/settings/reset-button";
@@ -182,9 +183,8 @@ function AddRow({ options, loading }: AddRowProps) {
             return off ? `needs ${label(off)}` : undefined;
           }}
         />
-        <NameField
-          label="Item"
-          names={[...items.keys()]}
+        <ItemField
+          items={items}
           value={item}
           onChange={setItem}
           onEnter={pin}

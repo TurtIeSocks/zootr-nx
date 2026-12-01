@@ -17,59 +17,189 @@ use crate::magic::meter;
 use crate::settings::{Bombchus, NewGame};
 
 /// Each line lowest level first: the actor a chest drops, then the pouch
-/// name Link owns it as. Every level any seed has: [`Lines`] says which
-/// one seed has.
-pub const LINES: [&[(&Name, &Name)]; 12] = [
-    &[same(item::HOOKSHOT), same(item::LONGSHOT)],
-    &[
-        same(crate::power_bracelet::BRACELET),
-        (item::GAUNTLET_GORON, actor::ARMOR_CHILD_GAUNTLET_GORON),
-        (item::GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_SILVER),
-        (item::GAUNTLET_GOLD, actor::ARMOR_ADULT_GAUNTLET_GOLD),
-    ],
-    &[same(item::OCARINA_FAIRY), same(item::OCARINA_TIME)],
-    &[
-        same(crate::bronze_scale::SCALE),
-        same(item::SCALE_SILVER),
-        same(item::SCALE_GOLD),
-    ],
-    &[
-        same(crate::starter_bags::WALLET),
-        same(item::WALLET_MEDIUM),
-        same(item::WALLET_LARGE),
-    ],
-    &[
-        same(item::BOMB_BAG_SMALL),
-        same(item::BOMB_BAG_MEDIUM),
-        same(item::BOMB_BAG_LARGE),
-    ],
-    &[
-        (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
-        same(item::QUIVER_MEDIUM),
-        same(item::QUIVER_LARGE),
-    ],
-    &[
-        (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
-        same(item::BULLET_BAG_MEDIUM),
-        same(item::BULLET_BAG_LARGE),
-    ],
-    &[
-        same(item::STICK_BAG_SMALL),
-        same(item::STICK_BAG_MEDIUM),
-        same(item::STICK_BAG_LARGE),
-    ],
-    &[
-        same(item::NUT_BAG_SMALL),
-        same(item::NUT_BAG_MEDIUM),
-        same(item::NUT_BAG_LARGE),
-    ],
-    &[
-        same(bombchu_bags::SMALL),
-        same(bombchu_bags::MEDIUM),
-        same(bombchu_bags::LARGE),
-    ],
-    &[same(meter::METER), same(item::FAIRY_BLESS_MP_DOUBLE)],
+/// name Link owns it as, under the name every surface calls the line by.
+/// Every level any seed has: [`Lines`] says which one seed has. The labels
+/// are the Archipelago names the world released (`ap/names.rs`).
+pub const NAMED: [Line; 12] = [
+    Line {
+        label: "Progressive Hookshot",
+        levels: &[same(item::HOOKSHOT), same(item::LONGSHOT)],
+    },
+    Line {
+        label: "Progressive Strength Upgrade",
+        levels: &[
+            same(crate::power_bracelet::BRACELET),
+            (item::GAUNTLET_GORON, actor::ARMOR_CHILD_GAUNTLET_GORON),
+            (item::GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_SILVER),
+            (item::GAUNTLET_GOLD, actor::ARMOR_ADULT_GAUNTLET_GOLD),
+        ],
+    },
+    Line {
+        label: "Progressive Ocarina",
+        levels: &[same(item::OCARINA_FAIRY), same(item::OCARINA_TIME)],
+    },
+    Line {
+        label: "Progressive Scale",
+        levels: &[
+            same(crate::bronze_scale::SCALE),
+            same(item::SCALE_SILVER),
+            same(item::SCALE_GOLD),
+        ],
+    },
+    Line {
+        label: "Progressive Wallet",
+        levels: &[
+            same(crate::starter_bags::WALLET),
+            same(item::WALLET_MEDIUM),
+            same(item::WALLET_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Bomb Bag",
+        levels: &[
+            same(item::BOMB_BAG_SMALL),
+            same(item::BOMB_BAG_MEDIUM),
+            same(item::BOMB_BAG_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Bow",
+        levels: &[
+            (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
+            same(item::QUIVER_MEDIUM),
+            same(item::QUIVER_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Slingshot",
+        levels: &[
+            (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
+            same(item::BULLET_BAG_MEDIUM),
+            same(item::BULLET_BAG_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Deku Stick Bag",
+        levels: &[
+            same(item::STICK_BAG_SMALL),
+            same(item::STICK_BAG_MEDIUM),
+            same(item::STICK_BAG_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Deku Nut Bag",
+        levels: &[
+            same(item::NUT_BAG_SMALL),
+            same(item::NUT_BAG_MEDIUM),
+            same(item::NUT_BAG_LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Bombchu Bag",
+        levels: &[
+            same(bombchu_bags::SMALL),
+            same(bombchu_bags::MEDIUM),
+            same(bombchu_bags::LARGE),
+        ],
+    },
+    Line {
+        label: "Progressive Magic Meter",
+        levels: &[same(meter::METER), same(item::FAIRY_BLESS_MP_DOUBLE)],
+    },
 ];
+
+/// Each line's levels, as [`NAMED`] lists them.
+pub const LINES: [&[Level]; 12] = {
+    let mut out: [&[Level]; 12] = [&[]; 12];
+    let mut i = 0;
+    while i < out.len() {
+        out[i] = NAMED[i].levels;
+        i += 1;
+    }
+    out
+};
+
+/// An upgrade line: what every surface calls it, and its levels.
+#[derive(Debug, PartialEq)]
+pub struct Line {
+    /// `Progressive Hookshot`.
+    pub label: &'static str,
+    pub levels: &'static [Level],
+}
+
+const ID: &str = "Rando_Progressive_";
+const WORD: &str = "progressive-";
+
+impl Line {
+    /// The label without its `Progressive `: `Bombchu Bag`.
+    pub fn name(&self) -> &'static str {
+        &self.label["Progressive ".len()..]
+    }
+
+    /// The id that stands for the line where an item id goes:
+    /// `Rando_Progressive_BombchuBag`. It isn't an actor: a line is dealt
+    /// as its first level.
+    pub fn id(&self) -> String {
+        format!("{ID}{}", self.name().replace(' ', ""))
+    }
+
+    /// The word that stands for it where `--start` takes words:
+    /// `progressive-bombchu-bag`.
+    pub fn word(&self) -> String {
+        format!("{WORD}{}", self.name().to_lowercase().replace(' ', "-"))
+    }
+
+    /// Its highest level's drop, which every seed's line keeps.
+    pub fn top(&self) -> &'static str {
+        self.levels[self.levels.len() - 1].0.get()
+    }
+}
+
+/// The line `actor` is any level of, its drop or its pouch name.
+pub fn named<A: ?Sized>(actor: &A) -> Option<&'static Line>
+where
+    Name: PartialEq<A>,
+{
+    let holds = |l: &&Line| l.levels.iter().any(|&(d, p)| *d == *actor || *p == *actor);
+    NAMED.iter().find(holds)
+}
+
+/// Every line's [`Line::id`], for the lists that offer item ids.
+pub fn ids() -> impl Iterator<Item = String> {
+    NAMED.iter().map(Line::id)
+}
+
+/// `items` with each line's id as a level of the line: its first the
+/// first time, the next each time it repeats, its top past the end.
+pub fn leveled(items: &[String]) -> Vec<String> {
+    let mut seen: Vec<&Line> = vec![];
+    let level = |item: &String, seen: &mut Vec<&'static Line>| {
+        let Some(line) = by_id(item) else {
+            return item.clone();
+        };
+        let at = seen.iter().filter(|&&l| l == line).count();
+        seen.push(line);
+        line.levels[at.min(line.levels.len() - 1)]
+            .0
+            .get()
+            .to_owned()
+    };
+    items.iter().map(|i| level(i, &mut seen)).collect()
+}
+
+/// The line [`Line::id`] names.
+pub fn by_id(id: &str) -> Option<&'static Line> {
+    id.starts_with(ID)
+        .then(|| NAMED.iter().find(|l| l.id() == id))
+        .flatten()
+}
+
+/// The line [`Line::word`] names.
+pub fn by_word(word: &str) -> Option<&'static Line> {
+    (word.starts_with(WORD))
+        .then(|| NAMED.iter().find(|l| l.word() == word))
+        .flatten()
+}
 
 /// One level of a line: the actor a chest drops, then its pouch name.
 pub type Level = (&'static Name, &'static Name);
@@ -228,6 +358,7 @@ pub(crate) fn line(actor: &str) -> Option<&'static [(&'static Name, &'static Nam
 }
 
 /// The first level of `actor`'s line, or `actor` outside every line.
+#[cfg(test)]
 pub fn first(actor: &str) -> &str {
     line(actor).map_or(actor, |l| l[0].0.get())
 }
@@ -239,13 +370,6 @@ pub fn levels(actor: &str) -> Vec<&'static str> {
     levels
         .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
         .collect()
-}
-
-/// What a seed with progressive items calls any level of `actor`'s line,
-/// where its first level's name would mislead: the Bracelet's line holds
-/// both gauntlets.
-pub fn label(actor: &str) -> Option<&'static str> {
-    (first(actor) == crate::power_bracelet::BRACELET.get()).then_some("Strength")
 }
 
 /// Whether `actor` is a level of some line.
@@ -308,18 +432,46 @@ mod tests {
     }
 
     #[test]
-    fn every_strength_level_is_strength_and_no_other_line_is() {
+    fn every_strength_level_names_the_strength_upgrade_line() {
         needs_names!();
         for strength in [
             crate::power_bracelet::BRACELET,
             item::GAUNTLET_GORON,
-            item::GAUNTLET_SILVER,
+            actor::ARMOR_ADULT_GAUNTLET_SILVER,
             item::GAUNTLET_GOLD,
         ] {
-            assert_eq!(label(strength), Some("Strength"));
+            let line = named(strength.get()).unwrap();
+            assert_eq!(line.label, "Progressive Strength Upgrade");
         }
-        assert_eq!(label(item::HOOKSHOT), None);
-        assert_eq!(label(item::BOMB_BAG_SMALL), None);
+        assert_eq!(
+            named(item::HOOKSHOT.get()).unwrap().label,
+            "Progressive Hookshot"
+        );
+        assert_eq!(named("Item_FakeSword"), None);
+    }
+
+    #[test]
+    fn every_line_is_found_by_its_id_and_its_word() {
+        let chu = &NAMED[10];
+        assert_eq!(chu.id(), "Rando_Progressive_BombchuBag");
+        assert_eq!(chu.word(), "progressive-bombchu-bag");
+        for line in &NAMED {
+            assert!(line.label.starts_with("Progressive "), "{}", line.label);
+            assert_eq!(by_id(&line.id()), Some(line));
+            assert_eq!(by_word(&line.word()), Some(line));
+        }
+        assert_eq!(by_id("Rando_Progressive_FakeThing"), None);
+        assert_eq!(by_word("bombchu-bag"), None);
+    }
+
+    #[test]
+    fn a_repeated_line_id_hands_its_next_level() {
+        needs_names!();
+        let hook = named(item::HOOKSHOT.get()).unwrap().id();
+        let items = [hook.clone(), "Item_FakeSword".into(), hook.clone(), hook];
+        let got = leveled(&items);
+        let (shot, long) = (item::HOOKSHOT.get(), item::LONGSHOT.get());
+        assert_eq!(got, [shot, "Item_FakeSword", long, long]);
     }
 
     #[test]

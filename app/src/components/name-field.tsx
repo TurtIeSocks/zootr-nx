@@ -20,6 +20,8 @@ export interface NameFieldProps {
   note?: (name: string) => string | undefined;
   /** Names suggested ahead of the rest, in this order: the starred ones. */
   first?: string[];
+  /** What else a name is found by, such as a progressive line's levels. */
+  also?: (name: string) => string[];
 }
 
 /** `names`, those in `first` ahead of the rest in `first`'s order. */
@@ -44,12 +46,18 @@ export function NameField({
   onEnter,
   note,
   first = [],
+  also,
 }: NameFieldProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
   const listed = ahead(names, first);
-  const shown = !open ? [] : value.trim() ? matching(listed, value) : listed;
+  const text = (n: string) => [n, ...(also?.(n) ?? [])].join(" ");
+  const shown = !open
+    ? []
+    : value.trim()
+      ? matching(listed, value, 50, text)
+      : listed;
 
   const show = () => {
     setOpen(true);
