@@ -389,9 +389,15 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             }
         })
         .collect();
-    let mut checks = BTreeSet::new();
-    for c in rooms.iter().flat_map(|r| &r.file.check) {
-        ensure!(checks.insert(c.hash), "check {} is in two rooms", c.hash);
+    // A check both of an area's age maps place is in each map's room.
+    let mut checks: BTreeMap<u64, &Room> = BTreeMap::new();
+    for r in &rooms {
+        for c in &r.file.check {
+            if let Some(other) = checks.insert(c.hash, r) {
+                let maps = other.node != r.node && other.folder == r.folder;
+                ensure!(maps, "check {} is in two rooms", c.hash);
+            }
+        }
     }
     Ok(rooms)
 }
@@ -785,6 +791,48 @@ mod tests {
         let err = load(&[(&at("baseline"), BASE), (&at("confirmed"), &other)]).unwrap_err();
         assert!(format!("{err:#}").contains("no baseline room"), "{err:#}");
         assert!(load(&[(&format!("baseline/{area}/map-fake-vale.toml"), BASE)]).is_err());
+    }
+
+    /// A check both of an area's age maps place stands in each map's room,
+    /// under each map's rule in that map's era. Two rooms of one map
+    /// still can't share one.
+    #[test]
+    fn an_area_check_in_both_age_maps_takes_each_maps_rule() {
+        needs_names!();
+        let (child, adult) = (
+            map::KOKIRI_FOREST_CHILD.get(),
+            map::KOKIRI_FOREST_ADULT.get(),
+        );
+        let area = areas::area(child);
+        let at = |node: &str| format!("baseline/{area}/{}", areas::file(node));
+        let adult_room = BASE
+            .replace("room = 4", "room = 3")
+            .replace("to = 0", "to = 3")
+            .replace(
+                "needs = \"slingshot\"\n        why = \"superset\"",
+                "needs = \"bow\"\n        why = \"superset\"",
+            );
+        let files = [(at(child), BASE.to_owned()), (at(adult), adult_room)];
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let book = crate::rules::Book::from_parts(crate::rules::files::FILES, &files)
+            .unwrap()
+            .with_live(&area);
+        let needs = book.check(1).unwrap().needs.to_string();
+        assert!(
+            needs.contains("adult") && needs.contains("child") && needs.contains("bow"),
+            "{needs}"
+        );
+        let twice = (BASE.replace("hash = 0x1a2b3c4d", "hash = 0x1a2b3c4e"))
+            .replace("room = 4", "room = 5");
+        let err = load(&[
+            (&format!("baseline/{}/room-04.toml", deku()), BASE),
+            (&format!("baseline/{}/room-05.toml", deku()), &twice),
+        ])
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
     }
 
     /// A ride's `bean:<soil>` needs a soil some room plants, and the book

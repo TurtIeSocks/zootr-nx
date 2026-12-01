@@ -19,8 +19,9 @@ pub(super) type Part = (u32, crate::rules::rooms::Key);
 #[derive(Default)]
 pub(super) struct RoomPlaces {
     dungeons: BTreeMap<String, Rooms>,
-    /// Each live check's dungeon node and part, by hash.
-    checks: HashMap<u64, (String, Part)>,
+    /// Each live check's dungeon node and part, by hash: an area's check
+    /// in both its age maps, in each.
+    checks: HashMap<u64, Vec<(String, Part)>>,
 }
 
 struct Rooms {
@@ -57,8 +58,8 @@ impl RoomPlaces {
                         .map(|s| (s.hash, (n, part_of(s.part)))),
                 );
                 for c in &r.file.check {
-                    out.checks
-                        .insert(c.hash, (node.to_owned(), (n, part_of(c.part))));
+                    (out.checks.entry(c.hash).or_default())
+                        .push((node.to_owned(), (n, part_of(c.part))));
                 }
             }
             // The front door's part, not a boss stage's way back: the place
@@ -145,10 +146,11 @@ impl RoomPlaces {
         Ok(self.node(to, *part))
     }
 
-    /// The place node of a live check's part, and its dungeon's node.
-    pub fn check(&self, hash: u64) -> Option<(String, &str)> {
-        let (node, part) = self.checks.get(&hash)?;
-        Some((self.node(node, *part), node))
+    /// The place node of each of a live check's parts, and its map's node.
+    pub fn check(&self, hash: u64) -> Vec<(String, &str)> {
+        (self.checks.get(&hash).into_iter().flatten())
+            .map(|(node, part)| (self.node(node, *part), node.as_str()))
+            .collect()
     }
 }
 
@@ -205,10 +207,7 @@ mod tests {
                 .unwrap(),
             "FakeDungeon#07"
         );
-        assert_eq!(
-            places.check(1),
-            Some(("FakeDungeon#07".into(), "FakeDungeon"))
-        );
+        assert_eq!(places.check(1), [("FakeDungeon#07".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
         assert_eq!(added, [("FakeDungeon#07".to_owned(), "FakeDungeon")]);
         // Outside a live dungeon nothing moves, and an exit in no room is an error.
@@ -234,10 +233,7 @@ mod tests {
             places.arrive("FakeDungeon", "Front").unwrap(),
             "FakeDungeon"
         );
-        assert_eq!(
-            places.check(1),
-            Some(("FakeDungeon#03b".into(), "FakeDungeon"))
-        );
+        assert_eq!(places.check(1), [("FakeDungeon#03b".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
         assert_eq!(added, [("FakeDungeon#03b".to_owned(), "FakeDungeon")]);
     }
