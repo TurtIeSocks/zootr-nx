@@ -217,7 +217,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let graph = graph;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
-        let mut labels = floor.labels(&graph);
+        let mut labels = floor.labels(&graph, |w| confirmed.cuts(w));
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         confirmed.cut(&graph, &mut labels)?;
         if seed.is_some() {

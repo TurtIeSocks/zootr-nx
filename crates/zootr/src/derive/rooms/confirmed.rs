@@ -226,28 +226,30 @@ impl<'b> Confirmed<'b> {
     /// node, so the way runs through each end face's centre, as an edge's
     /// does: one wide triangle under the wall can't carry Link across it.
     pub fn wall(&self, graph: &mut Graph) {
-        for e in &self.walls {
-            let (p, q, tall) = (e.it.from.0, e.it.to.0, e.it.tall);
-            for f in 0..graph.arcs.len() {
-                let start = graph.centers[f];
-                let centers = &graph.centers;
-                let before = graph.arcs[f].len();
-                graph.arcs[f].retain(|arc| {
-                    let (a, b) = match arc.cross {
-                        Cross::Edge(_) => (start, centers[arc.to]),
-                        Cross::Link {
-                            via: NavVia::Walk | NavVia::Step,
-                            from,
-                            to,
-                        } => (from, to),
-                        Cross::Link { .. } => return true,
-                    };
-                    !walls_off_way(&[start, a, b, centers[arc.to]], p, q, tall)
-                });
-                if graph.arcs[f].len() < before {
-                    e.found.set(true);
+        for f in 0..graph.arcs.len() {
+            let start = graph.centers[f];
+            let centers = &graph.centers;
+            graph.arcs[f].retain(|arc| {
+                let (a, b) = match arc.cross {
+                    Cross::Edge(_) => (start, centers[arc.to]),
+                    Cross::Link {
+                        via: NavVia::Walk | NavVia::Step,
+                        from,
+                        to,
+                    } => (from, to),
+                    Cross::Link { .. } => return true,
+                };
+                let way = [start, a, b, centers[arc.to]];
+                // Every wall on the way cuts it, so two on one line both do.
+                let mut kept = true;
+                for e in &self.walls {
+                    if walls_off_way(&way, e.it.from.0, e.it.to.0, e.it.tall) {
+                        e.found.set(true);
+                        kept = false;
+                    }
                 }
-            }
+                kept
+            });
         }
     }
 
@@ -703,6 +705,12 @@ mod tests {
         assert!(!crosses(&g), "a walk across the wall stays");
         assert!(g.arcs[0].iter().any(|a| a.to == 1), "a walk beside it goes");
         c.finish().unwrap();
+        // Two files' walls on one line each cut it: neither cuts nothing.
+        let mut g = Graph::build(&m, &[], graph::step_up());
+        let twice = [room(2, wall), room(3, wall)];
+        let c = Confirmed::of(&twice, "fake-temple", |_| true).unwrap();
+        c.wall(&mut g);
+        c.finish().unwrap();
         let away = [room(2, &wall.replace("6,0,", "20,0,"))];
         let c = Confirmed::of(&away, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
@@ -712,6 +720,24 @@ mod tests {
         let c = Confirmed::of(&high, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
         assert!(crosses(&g), "a wall well above the floor stops nothing");
+    }
+
+    /// A jump across a wall's line joins no parts either: the labels'
+    /// level gaps stop at it as a walk does.
+    #[test]
+    fn a_wall_parts_floor_a_jump_across_it_would_join() {
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
+        let g = Graph::build(&m, &[], graph::step_up());
+        let part = |blocked: &dyn Fn([f32; 3], [f32; 3]) -> bool| {
+            super::super::label::label(&g, &[], &HashMap::new(), usize::MAX, blocked).part
+        };
+        let open = part(&|_, _| false);
+        assert_eq!(open[0], open[1], "a jump joins them");
+        let wall = "[[wall]]\nfrom = \"2.5,0,-1\"\nto = \"2.5,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
+        let rooms = [room(2, wall)];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        let walled = part(&|a, b| c.cuts(&[a, b]));
+        assert_ne!(walled[0], walled[1]);
     }
 
     #[test]

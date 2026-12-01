@@ -140,11 +140,16 @@ impl<'k> Floor<'k> {
             .collect()
     }
 
-    /// Each face's room, labelled over `graph`.
-    pub fn labels(&self, graph: &crate::nav::graph::Graph) -> label::Labels {
+    /// Each face's room, labelled over `graph`, nothing crossing a way
+    /// `walled` says a confirmed wall stands on.
+    pub fn labels(
+        &self,
+        graph: &crate::nav::graph::Graph,
+        walled: impl Fn(&[[f32; 3]]) -> bool,
+    ) -> label::Labels {
         let first = self.level.floors.unwrap_or(usize::MAX);
         label(graph, &self.level.placed, &self.rooms_of, first, |a, b| {
-            !self.on(a, b).is_empty()
+            !self.on(a, b).is_empty() || walled(&[a, b])
         })
     }
 }

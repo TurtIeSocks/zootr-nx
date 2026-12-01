@@ -71,7 +71,7 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
     for (map, seed) in &scope.maps {
         let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kinds)?);
         let graph = floor.level.graph();
-        let labels = floor.labels(&graph);
+        let labels = floor.labels(&graph, |_| false);
         let room = &labels.room;
         if let Some(at) = ask.at {
             let near: Vec<usize> = (0..graph.centers.len())
@@ -319,7 +319,7 @@ mod tests {
         for (map, seed) in &Scope::dungeon(&romfs, gtg).unwrap().maps {
             let floor = Floor::of(&romfs, game, map, *seed, &kinds).unwrap();
             let graph = floor.level.graph();
-            let room = floor.labels(&graph).room;
+            let room = floor.labels(&graph, |_| false).room;
             assert!(graph.lava.iter().any(|&l| l), "no face on lava");
             let lava_to_hammer = |a: usize, b: usize| room[a] == Some(6) && room[b] == Some(5);
             let walks: Vec<(usize, usize)> = (graph.arcs.iter().enumerate())
