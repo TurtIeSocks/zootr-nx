@@ -3,7 +3,7 @@ room = 22
 name = "Floormaster Room"
 
 [[link]]
-to = 12
+to = "12d"
 needs = "flag:#0ad068f9"
 via = "walk"
 why = "walk, 1 edges; Switch Shutter A 02 10409417497029550440 shut until flag #0ad068f9; Forest Temple Switch Shutter A 03 12998759442067131061 shut until flag #0ad068f9"

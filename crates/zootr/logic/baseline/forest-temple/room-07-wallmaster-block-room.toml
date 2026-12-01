@@ -2,13 +2,34 @@
 room = 7
 name = "Wallmaster Block Room"
 
+[[part]]
+key = "b"
+at = "-76.4,114.1,13"
+why = "confirmed: the upper ledge (floor 1638, 4.5 m over the floor), which walks into room 8 and only drops back"
+
 [[link]]
+to = 8
+needs = "goron-bracelet"
+via = "climb"
+why = "confirmed: push the block with the Goron Bracelet and climb it to the eye switch chest room's floor"
+guess = true
+
+[[link]]
+from = "b"
+to = 7
+needs = "always"
+via = "drop"
+why = "drop 4.7 m"
+
+[[link]]
+from = "b"
 to = 8
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+from = "b"
 to = 8
 needs = "hover-boots"
 via = "hover"

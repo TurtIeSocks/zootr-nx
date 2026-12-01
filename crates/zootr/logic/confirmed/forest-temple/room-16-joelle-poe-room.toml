@@ -11,3 +11,14 @@ evidence = [
     "game data: the painting (Enemy GhostPicturePerformer Poe Joelle 920046478468319226) hangs at 137.4 m, 22.7 m over the room's floor at 114.7 m",
     "both references need the Bow for each sister (Ship LOGIC_FOREST_JOELLE / BETH on CanUse(FAIRY_BOW); Archipelago Red/Blue Poe Chest on can_use(Bow))",
 ]
+
+[[flag]]
+hash = 0xfa3b4acc
+name = "Forest Temple Room 12 Appear Treasure Chest"
+needs = "flag:#16282cdb and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire)"
+why = "Joelle sleeps in her painting until an arrow calls her out, then any weapon beats her"
+evidence = [
+    "as Beth's twin room: a playtest (2026-11-29, Forest round 1) saw Beth never wake, her flags at 0, with her painting unshot; Joelle's room wasn't played",
+    "derive gave the defeat flag the poe's damage table alone, so the elevator's three poe flags needed no Bow (logic sample: Bracelet, Hookshot and Longshot with no Bow reached every basement check)",
+    "both references need the Bow for each sister (Ship LOGIC_FOREST_JOELLE / BETH; Archipelago Red/Blue Poe Chest on can_use(Bow))",
+]

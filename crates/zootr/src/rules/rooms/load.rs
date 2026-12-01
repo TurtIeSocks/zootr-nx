@@ -672,21 +672,7 @@ mod tests {
     }
 
     #[test]
-    fn a_room_check_waits_for_its_dungeon_to_go_live() {
-        needs_names!();
-        let forest = format!("baseline/{}/room-04.toml", folder(map::FOREST_TEMPLE.get()));
-        let book =
-            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&forest, BASE)]).unwrap();
-        assert!(!book.rooms[0].live, "the Forest Temple isn't live yet");
-        let hand = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
-        assert_eq!(
-            book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
-            hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
-        );
-    }
-
-    #[test]
-    fn every_live_name_is_a_dungeon_folder() {
+    fn every_dungeon_is_live_and_nothing_else() {
         needs_names!();
         let folders: Vec<String> = DUNGEONS.iter().map(|d| folder(d.node.get())).collect();
         for live in LIVE {
@@ -694,6 +680,11 @@ mod tests {
                 folders.iter().any(|f| f == live),
                 "LIVE `{live}` is no dungeon's folder: {folders:?}"
             );
+        }
+        // Every dungeon reads its room logic: a room file is no longer a
+        // hand rule's stand-in anywhere.
+        for f in &folders {
+            assert!(LIVE.contains(&f.as_str()), "`{f}` isn't LIVE");
         }
     }
 

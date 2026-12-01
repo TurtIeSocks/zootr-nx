@@ -188,12 +188,13 @@ pub(super) fn room_files(
                 .collect();
             confirmed_here.sort_by_key(|f| f.hash);
             for f in confirmed_here {
-                let fields = [
+                let mut fields = vec![
                     ("hash", format!("0x{:08x}", f.hash)),
                     ("name", quote(&f.name)),
                     ("needs", quote(&f.needs)),
                     ("why", quote(&format!("confirmed: {}", f.why))),
                 ];
+                fields.extend(f.part.map(|k| ("part", quote(&k.to_string()))));
                 entry("flag", &fields, f.guess);
             }
             for table in ["exit", "arrival"] {

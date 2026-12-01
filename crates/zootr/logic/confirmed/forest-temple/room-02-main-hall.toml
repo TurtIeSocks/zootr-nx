@@ -105,19 +105,20 @@ evidence = ["game data: derive's level gap of 3.5 m (limits.toml: running jump 2
 # Through the flooded sewer from the west courtyard's pool.
 [[link]]
 to = "b"
-needs = "iron-boots or item:silver-scale*2"
+needs = "never"
 via = "swim"
-why = "the west courtyard's pool joins the east courtyard's under water: the Iron Boots walk it, the Golden Scale swims it"
-guess = true
+why = "the main hall has no water to swim from: the sewer under the courtyards is entered from a courtyard, not the hall"
 evidence = [
-    "game data: water planes 4365440801167259198 (-29.0, 98.4, -37.1, west courtyard) and 6526670197347426122 (34.2, 98.5, -40.1, east courtyard)",
-    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots, then on to the NE courtyard",
+    "game data: the main hall's floor is y 100.0 with no water plane over it; the courtyards' planes 4365440801167259198 (-29.0, 98.4, -37.1) and 6526670197347426122 (34.2, 98.5, -40.1) lie outside the hall",
+    "both references reach the sewer from a courtyard (Ship: the sewer from the northwest and northeast courtyards' lower regions; Archipelago: the well from the courtyards' high balconies), never from the lobby",
 ]
 
 [[link]]
 to = 14
-needs = "iron-boots or item:silver-scale*2"
+needs = "never"
 via = "swim"
-why = "as the swim to b"
-guess = true
-evidence = ["both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots, then on to the NE courtyard"]
+why = "as the swim to b: no water in the main hall"
+evidence = [
+    "game data: the main hall's floor is y 100.0 with no water plane over it; the courtyards' planes 4365440801167259198 (-29.0, 98.4, -37.1) and 6526670197347426122 (34.2, 98.5, -40.1) lie outside the hall",
+    "both references reach the sewer from a courtyard (Ship: the sewer from the northwest and northeast courtyards' lower regions; Archipelago: the well from the courtyards' high balconies), never from the lobby",
+]

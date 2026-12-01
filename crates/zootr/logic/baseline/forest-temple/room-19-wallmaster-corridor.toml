@@ -14,3 +14,10 @@ needs = "always"
 via = "walk"
 why = "confirmed: into the east twisted corridor, on to the Twist Switch Room's chained door"
 guess = true
+
+[[link]]
+to = "14d"
+needs = "bow or dins-fire"
+via = "drop"
+why = "confirmed: a square opening in the landing's floor drops Link 17 m into the Falling Ceiling Room's pool; he reaches the landing once the frozen eye is melted and the corridor twisted, which takes the Bow or Din's Fire"
+guess = true

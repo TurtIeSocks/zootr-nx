@@ -12,6 +12,11 @@ key = "c"
 at = "-31.9,113.93,-48"
 why = "confirmed: the high ledge over the west courtyard with the step switch that drains the sewer"
 
+[[part]]
+key = "d"
+at = "-49.7,107,-17.5"
+why = "confirmed: the courtyard's upper ledge: the Floormaster room's door, the shutter to the lamp elevator room and the drops to the courtyard"
+
 [[link]]
 to = 2
 needs = "song-of-time"
@@ -32,18 +37,6 @@ via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
-to = 21
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
-to = 22
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
 to = "b"
 needs = "always"
 via = "drop"
@@ -55,11 +48,17 @@ needs = "always"
 via = "climb"
 why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
 
+[[link]]
+to = "d"
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
 [[check]]
 hash = 10970805784153267902
 name = "Vine Courtyard Gold Skulltula"
 needs = "longshot"
-why = "9.5 m from its room's floor: its token stays there, in each one's range"
+why = "11.9 m from its room's floor: its token stays there, in each one's range"
 
 [[flag]]
 hash = 0xaa9dc048
@@ -72,6 +71,7 @@ hash = 0xeb6e7c9e
 name = "Forest Temple Room 12 Sewer Drained"
 needs = "always"
 why = "confirmed: stepping on the ledge's switch plays the water-level drop and removes the sewer's water plane 4365440801167259198 (the plane's presence is the negated state the switch sets)"
+part = "c"
 guess = true
 
 [[link]]
@@ -101,3 +101,24 @@ to = 15
 needs = "always"
 via = "jump"
 why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
+
+[[link]]
+from = "d"
+to = 12
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
+[[link]]
+from = "d"
+to = 21
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
+[[link]]
+from = "d"
+to = 22
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"

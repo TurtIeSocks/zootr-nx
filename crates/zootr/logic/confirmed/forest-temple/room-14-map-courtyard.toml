@@ -21,19 +21,6 @@ evidence = [
     "game data: floor 56 (x 39.8 to 62.2, y 104 to 105.5) carries Step Switch 15952851340812126071 at 51.2, 104.0, -37.2 and walks on to room 24 at 51.9, 104.06, -57.7; no navmesh arc rises to it from the courtyard (y 99)",
 ]
 
-# Up from the courtyard ground to the balcony: the Longshot's target.
-[[link]]
-from = "24.6,99.03,-42.8"
-to = "43.0,105.50,-40.9"
-needs = "longshot"
-via = "longshot"
-why = "the balcony's Hookshot target is the only way up from the courtyard ground: 12.4 m from it, past the Hookshot and within the Longshot"
-guess = true
-evidence = [
-    "game data: Hook Shot Target A 01 7861713398700387905 at 34.8, 105.5, -39.9 on the balcony's edge; the ground face 427 at 24.6, 99.03, -42.8 is 12.4 m from it (limits.toml: hookshot 10, longshot 20); no navmesh arc rises from the ground to the balcony",
-    "both references: NE Courtyard Lower to the switch balcony on the Longshot (Ship forest_temple.cpp; Archipelago high balconies)",
-]
-
 # Down the east courtyard's flooded well to its floor (room 15).
 [[link]]
 to = 15
