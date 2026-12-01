@@ -421,6 +421,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         },
         DevCommand::Age => game.switch_age(romfs, &dev::places(romfs)?)?,
         DevCommand::Time { hour } => game.ask(&Request::Time(hour))?.into(),
+        DevCommand::Redirect {
+            map,
+            spot,
+            event,
+            secs,
+            after,
+        } => game.redirect([&map, &spot, &event], secs, after)?,
         DevCommand::Step { challenge, step } => {
             steps::check(&recorder::gamedata(romfs)?, &challenge, &step)?;
             let done = game.ask(&Request::Step(challenge.clone(), step.clone()))?;
