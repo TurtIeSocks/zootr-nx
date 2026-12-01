@@ -13,6 +13,16 @@ evidence = [
     "hand rule kept by the maintainer's word (2026-12-01): the door and the rolling Goron take precise timing and were covered before, so their rules stay as they were",
 ]
 
+# The gap up to the maze level at x -20.75: derive hops it both ways.
+[[wall]]
+from = "-21.3,114.0,19.4"
+to = "-20.2,114.0,19.4"
+tall = 1.5
+why = "the 2.0 m gap 0.98 m up from -20.75, 113.17, 20.4 to -20.75, 114.15, 18.4 is no way up: the floor north of the low end slopes down into a corridor"
+evidence = [
+    "play (2026-12-01, child, gc-hops, 4 tries): a walk, a standing jump and two run-up jumps north from the low end never rise above 113.3; Link slides down the slope and ends at -21.19, 111.98, 16.58, at a wall at -20.78, 112.72, 19.39, at -20.96, 112.29, 17.76 and at -20.88, 112.54, 18.78",
+]
+
 # Darunia's chamber, where the crater's way in lands.
 [[part]]
 key = "b"

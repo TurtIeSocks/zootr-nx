@@ -240,23 +240,22 @@ impl<'b> Confirmed<'b> {
                     } => (from, to),
                     Cross::Link { .. } => return true,
                 };
-                let way = [start, a, b, centers[arc.to]];
-                // Every wall on the way cuts it, so two on one line both do.
-                let mut kept = true;
-                for e in &self.walls {
-                    if walls_off_way(&way, e.it.from.0, e.it.to.0, e.it.tall) {
-                        e.found.store(true, Relaxed);
-                        kept = false;
-                    }
-                }
-                kept
+                !self.cuts(&[start, a, b, centers[arc.to]])
             });
         }
     }
 
     /// Whether the way through `way`'s points crosses any `[[wall]]`.
+    /// Every wall on it is found, so two on one line both are.
     pub fn cuts(&self, way: &[[f32; 3]]) -> bool {
-        (self.walls.iter()).any(|e| walls_off_way(way, e.it.from.0, e.it.to.0, e.it.tall))
+        let mut cut = false;
+        for e in &self.walls {
+            if walls_off_way(way, e.it.from.0, e.it.to.0, e.it.tall) {
+                e.found.store(true, Relaxed);
+                cut = true;
+            }
+        }
+        cut
     }
 
     /// Cuts each `[[part]]`'s walk floor out of its room: its faces take
@@ -724,7 +723,8 @@ mod tests {
     }
 
     /// A jump across a wall's line joins no parts either: the labels'
-    /// level gaps stop at it as a walk does.
+    /// level gaps stop at it as a walk does, and a wall that stops only a
+    /// jump is found.
     #[test]
     fn a_wall_parts_floor_a_jump_across_it_would_join() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
@@ -739,6 +739,7 @@ mod tests {
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let walled = part(&|w| c.cuts(w));
         assert_ne!(walled[0], walled[1]);
+        c.finish().unwrap();
     }
 
     #[test]

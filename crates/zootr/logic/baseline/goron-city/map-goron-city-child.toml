@@ -330,7 +330,13 @@ guess = true
 to = "i"
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 19 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
+why = "walk, 46 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
+
+[[link]]
+to = "i"
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 01 3009822989781876601: explosives or hammer"
 
 [[link]]
 to = "l"
@@ -382,10 +388,35 @@ via = "walk"
 why = "walk, 15 edges; Broken Rock A 01 1144847674319821543: explosives or hammer"
 
 [[link]]
+to = "w"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 1 edges; Broken Rock A 01 3009822989781876601: explosives or hammer"
+
+[[link]]
+to = "x"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 11 edges; Lift Rock B 01 10821248355098448742: silver-gauntlets"
+
+[[link]]
 to = "z"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 22 edges; Bomb Flower A 03 4272217655544259361: goron-bracelet"
+
+[[link]]
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer) and (hammer)"
+via = "walk"
+why = "walk, 64 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Lift Rock B 01 545076192133350996: silver-gauntlets; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11492358040392662459: silver-gauntlets; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 14579027738236428127: silver-gauntlets"
+
+[[link]]
+to = "ac"
+needs = "explosives or hammer or goron-bracelet"
+via = "walk"
+why = "walk, 7 edges; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach"
+guess = true
 
 [[link]]
 to = "ae"
@@ -403,7 +434,7 @@ why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845
 to = "af"
 needs = "explosives or hammer or goron-bracelet"
 via = "walk"
-why = "walk, 4 edges; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "walk, 11 edges; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
@@ -432,16 +463,29 @@ via = "walk"
 why = "walk, 16 edges; Bomb Flower A 03 17366219847654875798: goron-bracelet"
 
 [[link]]
+to = "aj"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 19 edges; Wall Crack 3921114376291107533: explosives or hammer; Wall Crack 8707685800385094154: explosives or hammer"
+
+[[link]]
+to = "aj"
+needs = "explosives or hammer"
+via = "jump"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
 to = "an"
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 8707685800385094154: explosives or hammer"
+why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
 to = "ap"
 needs = "(goron-bracelet) and (explosives or hammer or goron-bracelet)"
 via = "walk"
-why = "walk, 1 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach; on terrain floor no live run has walked"
+why = "walk, 13 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
@@ -457,10 +501,34 @@ needs = "melee or explosives or hammer or slingshot or bow or boomerang or hooks
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
+hash = 1144847674319821543
+name = "GC Upper Staircase Boulder 2"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 1144847674319821543 in front: explosives or hammer"
+
+[[check]]
 hash = 1176975953041865014
 name = "GC Maze Chest 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+
+[[check]]
+hash = 1632991845137831542
+name = "GC Boulder Maze Child Rock"
+needs = "lift"
+why = "broken from the floor beside it; Lift Rock A 03 1632991845137831542 in front: lift"
+
+[[check]]
+hash = 3009822989781876601
+name = "GC Upper Staircase Boulder 4"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 3009822989781876601 in front: explosives or hammer"
+
+[[check]]
+hash = 3721220525082878677
+name = "GC Upper Staircase Boulder 3"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: explosives or hammer"
 
 [[check]]
 hash = 4402942101476009858
@@ -475,6 +543,12 @@ needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
+hash = 6224093172612549845
+name = "GC Maze Boulder 9"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 6224093172612549845 in front: explosives or hammer"
+
+[[check]]
 hash = 6278492438802004667
 name = "GC Upper Staircase Child Pot 2"
 needs = "always"
@@ -485,6 +559,12 @@ hash = 7233425345132106189
 name = "GC Lower Staircase Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[check]]
+hash = 8438942300162055419
+name = "GC Middle Floor Child Boulder"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Goron Broken Rock A 01 8438942300162055419 in front: explosives or hammer"
 
 [[check]]
 hash = 8694345348366441423
@@ -499,6 +579,18 @@ needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
+hash = 10821248355098448742
+name = "GC Maze Child Silver Rock 3"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 10821248355098448742 in front: silver-gauntlets"
+
+[[check]]
+hash = 11492358040392662459
+name = "GC Maze Child Silver Rock 6"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 11492358040392662459 in front: silver-gauntlets"
+
+[[check]]
 hash = 14647422914070455120
 name = "GC Maze Chest 2"
 needs = "always"
@@ -509,6 +601,13 @@ hash = 16954699510563627060
 name = "GC Lower Staircase Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+
+[[flag]]
+hash = 0x18b018c1
+name = "Hiding Hole Is In Player"
+needs = "always"
+why = "clearing its room sets it (Event Request Actor 3708058014882593669, Event Request Actor 6033540517731368668): what that takes isn't traced yet"
+guess = true
 
 [[exit]]
 hash = 0xb0cd4191
@@ -546,7 +645,7 @@ from = "b"
 to = "ac"
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 5 edges; Wall Crack 12783164907437496571: explosives or hammer"
+why = "walk, 10 edges; Wall Crack 12783164907437496571: explosives or hammer"
 
 [[check]]
 hash = 5321285816867041493
@@ -664,12 +763,12 @@ needs = "hammer"
 via = "walk"
 why = "walk, 29 edges; Broken Rock A 02 14465858715163701812: hammer"
 
-[[check]]
-hash = 14465858715163701812
-name = "GC Maze Red Boulder 6"
-needs = "explosives or hammer"
-why = "Broken Rock A 01 16929684490549965748 in front: explosives or hammer"
-part = "e"
+[[link]]
+from = "e"
+to = "aa"
+needs = "(explosives or hammer) and (hammer)"
+via = "walk"
+why = "walk, 25 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: explosives or hammer"
 
 [[link]]
 from = "f"
@@ -694,11 +793,46 @@ why = "no floor of its room within a small chest's reach (1.25 m); its graph wai
 part = "f"
 guess = true
 
-[[check]]
-hash = 12350172607562201215
-name = "GC Maze Red Boulder 4"
+[[flag]]
+hash = 0x0bc2dc95
+name = "Goron City Secret Hole Appear Treasure Box Clear"
 needs = "always"
-why = "in reach from its room"
+why = "Sign Board A 01 sets it (12): always"
+part = "f"
+
+[[flag]]
+hash = 0x7416e5c6
+name = "Goron City Secret Hole Appear Treasure Box Faild"
+needs = "always"
+why = "Sign Board A 01 sets it (12): always"
+part = "f"
+
+[[link]]
+from = "g"
+to = "k"
+needs = "hammer"
+via = "walk"
+why = "walk, 1 edges; Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "g"
+to = "k"
+needs = "hammer"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "g"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 30 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
+
+[[check]]
+hash = 1326474780527120523
+name = "GC Maze Boulder 5"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 1326474780527120523 in front: explosives or hammer"
 part = "g"
 
 [[link]]
@@ -716,61 +850,110 @@ via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); Broken Rock A 01 6224093172612549845: explosives or hammer; on terrain floor no live run has walked"
 guess = true
 
-[[check]]
-hash = 6224093172612549845
-name = "GC Maze Boulder 9"
-needs = "always"
-why = "in reach from its room"
-part = "h"
+[[link]]
+from = "h"
+to = "aa"
+needs = "(hammer) and (explosives or hammer)"
+via = "walk"
+why = "walk, 36 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer"
 
 [[link]]
 from = "i"
 to = 2
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 19 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
+why = "walk, 46 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
 
 [[link]]
 from = "i"
 to = 2
-needs = "always"
+needs = "explosives or hammer"
 via = "drop"
-why = "drop 4.9 m"
+why = "drop 4.9 m; Broken Rock A 01 1144847674319821543 on the way across the room: explosives or hammer"
+
+[[link]]
+from = "i"
+to = 2
+needs = "(hover-boots) and (explosives or hammer)"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 01 3009822989781876601: explosives or hammer"
+
+[[link]]
+from = "i"
+to = "u"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 11 edges; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
+
+[[link]]
+from = "i"
+to = "w"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer"
 
 [[check]]
 hash = 16561044195918001352
 name = "GC Upper Staircase Boulder 1"
-needs = "always"
-why = "in reach from its room"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 16561044195918001352 in front: explosives or hammer"
 part = "i"
 
+[[link]]
+from = "j"
+to = "k"
+needs = "hammer"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer"
+
+[[link]]
+from = "j"
+to = "aa"
+needs = "(hammer) and (explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 33 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
 [[check]]
-hash = 6958775698257163131
-name = "GC Maze Red Boulder 2"
-needs = "always"
-why = "in reach from its room"
+hash = 15677699532769498187
+name = "GC Maze Boulder 2"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 15677699532769498187 in front: explosives or hammer"
 part = "j"
+
+[[link]]
+from = "k"
+to = "g"
+needs = "hammer"
+via = "walk"
+why = "walk, 1 edges; Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "k"
+to = "g"
+needs = "hammer"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "k"
+to = "j"
+needs = "hammer"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer"
 
 [[link]]
 from = "k"
 to = "r"
 needs = "(explosives or hammer) and (hammer)"
 via = "walk"
-why = "walk, 1 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer"
+why = "walk, 2 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer"
 
 [[link]]
 from = "k"
 to = "aa"
-needs = "explosives or hammer"
+needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
 via = "walk"
-why = "walk, 8 edges; Broken Rock A 01 15677699532769498187: explosives or hammer"
-
-[[check]]
-hash = 2748115100431371354
-name = "GC Maze Red Boulder 3"
-needs = "always"
-why = "in reach from its room"
-part = "k"
+why = "walk, 32 edges; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
 [[link]]
 from = "l"
@@ -786,12 +969,12 @@ needs = "silver-gauntlets"
 via = "jump"
 why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); Lift Rock B 01 14579027738236428127: silver-gauntlets"
 
-[[check]]
-hash = 14579027738236428127
-name = "GC Maze Child Silver Rock 1"
-needs = "always"
-why = "in reach from its room"
-part = "l"
+[[link]]
+from = "l"
+to = "aa"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 15 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Lift Rock B 01 14579027738236428127: silver-gauntlets"
 
 [[link]]
 from = "m"
@@ -802,16 +985,23 @@ why = "walk, 1 edges; Broken Rock A 01 568594831719413463: explosives or hammer;
 
 [[link]]
 from = "m"
+to = "aa"
+needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 38 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "m"
 to = "aq"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 568594831719413463: explosives or hammer"
 
 [[check]]
-hash = 568594831719413463
-name = "GC Maze Boulder 7"
-needs = "always"
-why = "in reach from its room"
+hash = 11484764291747851444
+name = "GC Maze Child Silver Rock 18"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 11484764291747851444 in front: silver-gauntlets"
 part = "m"
 
 [[link]]
@@ -828,13 +1018,6 @@ needs = "explosives or hammer"
 via = "walk"
 why = "walk, 19 edges; Goron Broken Rock A 01 8438942300162055419: explosives or hammer"
 
-[[check]]
-hash = 8438942300162055419
-name = "GC Middle Floor Child Boulder"
-needs = "always"
-why = "in reach from its room"
-part = "n"
-
 [[link]]
 from = "o"
 to = "e"
@@ -842,18 +1025,32 @@ needs = "hammer"
 via = "walk"
 why = "walk, 29 edges; Broken Rock A 02 14465858715163701812: hammer"
 
-[[check]]
-hash = 16929684490549965748
-name = "GC Maze Boulder 8"
-needs = "always"
-why = "in reach from its room"
-part = "o"
+[[link]]
+from = "p"
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets; Lift Rock B 01 12963031563960909618: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer"
 
 [[check]]
-hash = 13752329688808041417
-name = "GC Maze Boulder 4"
-needs = "always"
-why = "in reach from its room"
+hash = 6498511388530733920
+name = "GC Maze Child Silver Rock 11"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 6498511388530733920 in front: silver-gauntlets"
+part = "p"
+
+[[check]]
+hash = 7556337954071136043
+name = "GC Maze Child Silver Rock 12"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 7556337954071136043 in front: silver-gauntlets"
+part = "p"
+
+[[check]]
+hash = 12963031563960909618
+name = "GC Maze Child Silver Rock 15"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 12963031563960909618 in front: silver-gauntlets"
 part = "p"
 
 [[link]]
@@ -863,11 +1060,18 @@ needs = "hammer"
 via = "walk"
 why = "walk, 4 edges; Broken Rock A 02 3559172832032073716: hammer"
 
+[[link]]
+from = "q"
+to = "aa"
+needs = "(silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 21 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets"
+
 [[check]]
-hash = 3559172832032073716
-name = "GC Maze Red Boulder 1"
-needs = "always"
-why = "in reach from its room"
+hash = 6958775698257163131
+name = "GC Maze Red Boulder 2"
+needs = "hammer"
+why = "broken from the floor beside it; Broken Rock A 02 6958775698257163131 in front: hammer"
 part = "q"
 
 [[link]]
@@ -875,20 +1079,41 @@ from = "r"
 to = "k"
 needs = "(explosives or hammer) and (hammer)"
 via = "walk"
-why = "walk, 1 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer"
+why = "walk, 2 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer"
+
+[[link]]
+from = "r"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 41 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 12963031563960909618: silver-gauntlets"
 
 [[check]]
-hash = 1326474780527120523
-name = "GC Maze Boulder 5"
-needs = "always"
-why = "in reach from its room"
+hash = 1916559377689826651
+name = "GC Maze Child Silver Rock 13"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 1916559377689826651 in front: silver-gauntlets"
 part = "r"
 
 [[check]]
-hash = 1493583863851704702
-name = "GC Maze Boulder 6"
-needs = "always"
-why = "in reach from its room"
+hash = 12350172607562201215
+name = "GC Maze Red Boulder 4"
+needs = "hammer"
+why = "broken from the floor beside it; Broken Rock A 02 12350172607562201215 in front: hammer"
+part = "r"
+
+[[link]]
+from = "s"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 6785494683290852906: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets"
+
+[[check]]
+hash = 12491554049947605427
+name = "GC Maze Child Silver Rock 14"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 12491554049947605427 in front: silver-gauntlets"
 part = "s"
 
 [[link]]
@@ -900,17 +1125,17 @@ why = "walk, 5 edges; Broken Rock A 01 13404489088146365032: explosives or hamme
 
 [[link]]
 from = "t"
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 11492358040392662459: silver-gauntlets; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
+[[link]]
+from = "t"
 to = "ak"
 needs = "(explosives or hammer) and (silver-gauntlets)"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets"
-
-[[check]]
-hash = 13404489088146365032
-name = "GC Maze Boulder 1"
-needs = "always"
-why = "in reach from its room"
-part = "t"
 
 [[link]]
 from = "u"
@@ -919,54 +1144,61 @@ needs = "explosives or hammer"
 via = "walk"
 why = "walk, 15 edges; Broken Rock A 01 1144847674319821543: explosives or hammer"
 
-[[check]]
-hash = 1144847674319821543
-name = "GC Upper Staircase Boulder 2"
-needs = "always"
-why = "in reach from its room"
-part = "u"
+[[link]]
+from = "u"
+to = "i"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 11 edges; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer; Broken Rock A 01 16561044195918001352: explosives or hammer"
 
-[[check]]
-hash = 17416500912328700779
-name = "GC Maze Child Silver Rock 7"
-needs = "always"
-why = "in reach from its room"
-part = "v"
+[[link]]
+from = "v"
+to = "aa"
+needs = "(hammer) and (silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 29 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets"
 
-[[check]]
-hash = 3009822989781876601
-name = "GC Upper Staircase Boulder 4"
-needs = "always"
-why = "in reach from its room"
-part = "w"
+[[link]]
+from = "w"
+to = 2
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 1 edges; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677 on the way across the room: explosives or hammer"
 
-[[check]]
-hash = 3721220525082878677
-name = "GC Upper Staircase Boulder 3"
-needs = "always"
-why = "in reach from its room"
-part = "w"
+[[link]]
+from = "w"
+to = "i"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 1144847674319821543: explosives or hammer; Broken Rock A 01 3009822989781876601: explosives or hammer; Broken Rock A 01 3721220525082878677: explosives or hammer"
+
+[[link]]
+from = "x"
+to = 2
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 11 edges; Lift Rock B 01 10821248355098448742: silver-gauntlets"
+
+[[link]]
+from = "x"
+to = "aa"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 13 edges; Lift Rock B 01 10821248355098448742: silver-gauntlets; Lift Rock B 01 11492358040392662459: silver-gauntlets"
 
 [[link]]
 from = "x"
 to = "ai"
 needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 1 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 10821248355098448742: silver-gauntlets"
+why = "walk, 5 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 10821248355098448742: silver-gauntlets"
 
-[[check]]
-hash = 545076192133350996
-name = "GC Maze Child Silver Rock 4"
-needs = "silver-gauntlets"
-why = "Lift Rock B 01 11492358040392662459 in front: silver-gauntlets"
-part = "x"
-
-[[check]]
-hash = 10821248355098448742
-name = "GC Maze Child Silver Rock 3"
-needs = "always"
-why = "in reach from its room"
-part = "x"
+[[link]]
+from = "y"
+to = "aa"
+needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 12963031563960909618: silver-gauntlets"
 
 [[link]]
 from = "y"
@@ -974,13 +1206,6 @@ to = "aq"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 3 edges; Lift Rock B 01 11484764291747851444: silver-gauntlets"
-
-[[check]]
-hash = 11484764291747851444
-name = "GC Maze Child Silver Rock 18"
-needs = "hammer"
-why = "Broken Rock A 02 12350172607562201215 in front: hammer"
-part = "y"
 
 [[link]]
 from = "z"
@@ -991,38 +1216,367 @@ why = "walk, 22 edges; Bomb Flower A 03 4272217655544259361: goron-bracelet"
 
 [[link]]
 from = "aa"
+to = 2
+needs = "(silver-gauntlets) and (explosives or hammer) and (hammer)"
+via = "walk"
+why = "walk, 64 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Lift Rock B 01 545076192133350996: silver-gauntlets; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11492358040392662459: silver-gauntlets; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 14579027738236428127: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "e"
+needs = "(explosives or hammer) and (hammer)"
+via = "walk"
+why = "walk, 25 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "g"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 30 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "aa"
+to = "h"
+needs = "(hammer) and (explosives or hammer)"
+via = "walk"
+why = "walk, 36 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "j"
+needs = "(hammer) and (explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 33 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
+[[link]]
+from = "aa"
 to = "k"
+needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+via = "walk"
+why = "walk, 32 edges; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "l"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 15 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Lift Rock B 01 14579027738236428127: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "m"
+needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 38 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "aa"
+to = "p"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets; Lift Rock B 01 12963031563960909618: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "q"
+needs = "(silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 21 edges; Lift Rock B 01 38670353231231228: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "r"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 41 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 12963031563960909618: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "s"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 6785494683290852906: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "t"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 11492358040392662459: silver-gauntlets; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "v"
+needs = "(hammer) and (silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 29 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "x"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 13 edges; Lift Rock B 01 10821248355098448742: silver-gauntlets; Lift Rock B 01 11492358040392662459: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "y"
+needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 24 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer; Lift Rock B 01 11484764291747851444: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 12963031563960909618: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ab"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 6785494683290852906: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "aa"
+to = "ad"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 25 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ai"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 10 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ak"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 22 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 11492358040392662459: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "am"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 21 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ao"
+needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+via = "walk"
+why = "walk, 17 edges; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "aq"
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 8 edges; Broken Rock A 01 15677699532769498187: explosives or hammer"
+why = "walk, 6 edges; Broken Rock A 01 6224093172612549845: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "at"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 19 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Lift Rock B 01 6785494683290852906: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "aa"
+to = "au"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 6785494683290852906: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer"
+
+[[link]]
+from = "aa"
+to = "av"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 9 edges; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 15781396066988928273: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "aw"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 9 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets; Lift Rock B 01 15781396066988928273: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ax"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 12 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 11484764291747851444: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ay"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 12 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "az"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 8 edges; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets; Lift Rock B 01 38670353231231228 on the way across the room: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "ba"
+needs = "(hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets; Lift Rock B 01 14579027738236428127: silver-gauntlets"
+
+[[link]]
+from = "aa"
+to = "bb"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 4 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
 
 [[check]]
-hash = 15677699532769498187
-name = "GC Maze Boulder 2"
+hash = 38670353231231228
+name = "GC Maze Child Silver Rock 2"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 38670353231231228 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 350218654240957402
+name = "GC Maze Boulder 3"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 350218654240957402 in front: explosives or hammer"
+part = "aa"
+
+[[check]]
+hash = 1493583863851704702
+name = "GC Maze Boulder 6"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 1493583863851704702 in front: explosives or hammer"
+part = "aa"
+
+[[check]]
+hash = 2214331431043654664
+name = "GC Maze Red Boulder 5"
 needs = "hammer"
-why = "Broken Rock A 02 2748115100431371354 in front: hammer"
+why = "broken from the floor beside it; Broken Rock A 02 2214331431043654664 in front: hammer"
+part = "aa"
+
+[[check]]
+hash = 2422338022893952129
+name = "GC Maze Child Silver Rock 16"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 2422338022893952129 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 2748115100431371354
+name = "GC Maze Red Boulder 3"
+needs = "hammer"
+why = "broken from the floor beside it; Broken Rock A 02 2748115100431371354 in front: hammer"
+part = "aa"
+
+[[check]]
+hash = 3559172832032073716
+name = "GC Maze Red Boulder 1"
+needs = "hammer"
+why = "broken from the floor beside it; Broken Rock A 02 3559172832032073716 in front: hammer"
 part = "aa"
 
 [[check]]
 hash = 6785494683290852906
 name = "GC Maze Child Silver Rock 17"
-needs = "always"
-why = "in reach from its room"
-part = "ab"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 6785494683290852906 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 11637168303145778371
+name = "GC Maze Child Silver Rock 5"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 11637168303145778371 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 14465858715163701812
+name = "GC Maze Red Boulder 6"
+needs = "hammer"
+why = "broken from the floor beside it; Broken Rock A 02 14465858715163701812 in front: hammer"
+part = "aa"
+
+[[check]]
+hash = 14579027738236428127
+name = "GC Maze Child Silver Rock 1"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 14579027738236428127 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 16175312741172529423
+name = "GC Maze Child Silver Rock 8"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 16175312741172529423 in front: silver-gauntlets"
+part = "aa"
+
+[[check]]
+hash = 16929684490549965748
+name = "GC Maze Boulder 8"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 16929684490549965748 in front: explosives or hammer"
+part = "aa"
+
+[[check]]
+hash = 17416500912328700779
+name = "GC Maze Child Silver Rock 7"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 17416500912328700779 in front: silver-gauntlets"
+part = "aa"
+
+[[link]]
+from = "ab"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 31 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 6785494683290852906: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "ac"
+to = 2
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 7 edges; Wall Crack 12783164907437496571: explosives or hammer"
 
 [[link]]
 from = "ac"
 to = "b"
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 5 edges; Wall Crack 12783164907437496571: explosives or hammer"
+why = "walk, 10 edges; Wall Crack 12783164907437496571: explosives or hammer"
 
-[[check]]
-hash = 6498511388530733920
-name = "GC Maze Child Silver Rock 11"
-needs = "always"
-why = "in reach from its room"
-part = "ad"
+[[link]]
+from = "ac"
+to = "af"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 9 edges; Wall Crack 12783164907437496571: explosives or hammer"
+
+[[link]]
+from = "ac"
+to = "ap"
+needs = "goron-bracelet"
+via = "walk"
+why = "walk, 5 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet"
+
+[[link]]
+from = "ad"
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 25 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
 
 [[link]]
 from = "ae"
@@ -1038,19 +1592,12 @@ needs = "lift"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845137831542: lift"
 
-[[check]]
-hash = 1632991845137831542
-name = "GC Boulder Maze Child Rock"
-needs = "always"
-why = "in reach from its room"
-part = "ae"
-
 [[link]]
 from = "af"
 to = 2
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 4 edges; Wall Crack 12783164907437496571: explosives or hammer"
+why = "walk, 11 edges; Wall Crack 12783164907437496571: explosives or hammer"
 
 [[link]]
 from = "af"
@@ -1059,6 +1606,13 @@ needs = "explosives or hammer"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); Wall Crack 12783164907437496571: explosives or hammer; on terrain floor no live run has walked"
 guess = true
+
+[[link]]
+from = "af"
+to = "ac"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 9 edges; Wall Crack 12783164907437496571: explosives or hammer"
 
 [[link]]
 from = "ag"
@@ -1086,7 +1640,21 @@ from = "ai"
 to = "x"
 needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 1 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 10821248355098448742: silver-gauntlets"
+why = "walk, 5 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 10821248355098448742: silver-gauntlets"
+
+[[link]]
+from = "ai"
+to = "aa"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 10 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets"
+
+[[check]]
+hash = 545076192133350996
+name = "GC Maze Child Silver Rock 4"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 545076192133350996 in front: silver-gauntlets"
+part = "ai"
 
 [[check]]
 hash = 3870071239709713434
@@ -1095,6 +1663,49 @@ needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "ai"
 
+[[check]]
+hash = 11305720140610233108
+name = "GC Maze Child Silver Rock 9"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 11305720140610233108 in front: silver-gauntlets"
+part = "ai"
+
+[[link]]
+from = "aj"
+to = 2
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 19 edges; Wall Crack 3921114376291107533: explosives or hammer; Wall Crack 8707685800385094154: explosives or hammer"
+
+[[link]]
+from = "aj"
+to = 2
+needs = "explosives or hammer"
+via = "jump"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "aj"
+to = "al"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Wall Crack 13998689331476538657: explosives or hammer; Wall Crack 13982487283639748188 on the way across the room: explosives or hammer"
+
+[[link]]
+from = "aj"
+to = "an"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 12 edges; Wall Crack 8707685800385094154: explosives or hammer"
+
+[[link]]
+from = "aj"
+to = "as"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 15 edges; Wall Crack 13982487283639748188: explosives or hammer; Wall Crack 8707685800385094154 on the way across the room: explosives or hammer"
+
 [[link]]
 from = "ak"
 to = "t"
@@ -1102,41 +1713,76 @@ needs = "(explosives or hammer) and (silver-gauntlets)"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets"
 
+[[link]]
+from = "ak"
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 22 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 11492358040392662459: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
+
 [[check]]
-hash = 16175312741172529423
-name = "GC Maze Child Silver Rock 8"
-needs = "always"
-why = "in reach from its room"
+hash = 13404489088146365032
+name = "GC Maze Boulder 1"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 13404489088146365032 in front: explosives or hammer"
 part = "ak"
 
 [[check]]
-hash = 7556337954071136043
-name = "GC Maze Child Silver Rock 12"
-needs = "always"
-why = "in reach from its room"
-part = "am"
+hash = 15781396066988928273
+name = "GC Maze Child Silver Rock 10"
+needs = "silver-gauntlets"
+why = "broken from the floor beside it; Lift Rock B 01 15781396066988928273 in front: silver-gauntlets"
+part = "ak"
+
+[[link]]
+from = "al"
+to = "aj"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 24 edges; Wall Crack 13998689331476538657: explosives or hammer"
+
+[[link]]
+from = "am"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 21 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15781396066988928273: silver-gauntlets"
 
 [[link]]
 from = "an"
 to = 2
 needs = "explosives or hammer"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 8707685800385094154: explosives or hammer"
+why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
-[[check]]
-hash = 1916559377689826651
-name = "GC Maze Child Silver Rock 13"
-needs = "always"
-why = "in reach from its room"
-part = "ao"
+[[link]]
+from = "an"
+to = "aj"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 12 edges; Wall Crack 8707685800385094154: explosives or hammer"
+
+[[link]]
+from = "ao"
+to = "aa"
+needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+via = "walk"
+why = "walk, 17 edges; Lift Rock B 01 1916559377689826651: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
 [[link]]
 from = "ap"
 to = 2
 needs = "(goron-bracelet) and (explosives or hammer or goron-bracelet)"
 via = "walk"
-why = "walk, 1 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach; on terrain floor no live run has walked"
+why = "walk, 13 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet; Wall Crack 12783164907437496571: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
+
+[[link]]
+from = "ap"
+to = "ac"
+needs = "goron-bracelet"
+via = "walk"
+why = "walk, 5 edges; Bomb Flower A 03 2068038311963044087: goron-bracelet"
 
 [[link]]
 from = "aq"
@@ -1152,72 +1798,107 @@ needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 3 edges; Lift Rock B 01 11484764291747851444: silver-gauntlets"
 
+[[link]]
+from = "aq"
+to = "aa"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 01 6224093172612549845: explosives or hammer"
+
 [[check]]
-hash = 2214331431043654664
-name = "GC Maze Red Boulder 5"
-needs = "always"
-why = "in reach from its room"
+hash = 568594831719413463
+name = "GC Maze Boulder 7"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 568594831719413463 in front: explosives or hammer"
 part = "aq"
 
-[[check]]
-hash = 2422338022893952129
-name = "GC Maze Child Silver Rock 16"
-needs = "always"
-why = "in reach from its room"
-part = "at"
+[[link]]
+from = "as"
+to = "aj"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 15 edges; Wall Crack 13982487283639748188: explosives or hammer"
+
+[[link]]
+from = "at"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+via = "walk"
+why = "walk, 19 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Lift Rock B 01 6785494683290852906: silver-gauntlets; Lift Rock B 01 12491554049947605427: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer"
+
+[[link]]
+from = "au"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 6785494683290852906: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer"
 
 [[check]]
-hash = 12491554049947605427
-name = "GC Maze Child Silver Rock 14"
-needs = "always"
-why = "in reach from its room"
+hash = 13752329688808041417
+name = "GC Maze Boulder 4"
+needs = "explosives or hammer"
+why = "broken from the floor beside it; Broken Rock A 01 13752329688808041417 in front: explosives or hammer"
 part = "au"
 
-[[check]]
-hash = 350218654240957402
-name = "GC Maze Boulder 3"
-needs = "always"
-why = "in reach from its room"
-part = "av"
-
-[[check]]
-hash = 11305720140610233108
-name = "GC Maze Child Silver Rock 9"
-needs = "always"
-why = "in reach from its room"
-part = "aw"
-
-[[check]]
-hash = 12963031563960909618
-name = "GC Maze Child Silver Rock 15"
-needs = "always"
-why = "in reach from its room"
-part = "ax"
-
-[[check]]
-hash = 11492358040392662459
-name = "GC Maze Child Silver Rock 6"
-needs = "always"
-why = "in reach from its room"
-part = "ay"
-
-[[check]]
-hash = 11637168303145778371
-name = "GC Maze Child Silver Rock 5"
+[[link]]
+from = "av"
+to = "aa"
 needs = "silver-gauntlets"
-why = "Lift Rock B 01 17416500912328700779 in front: silver-gauntlets"
-part = "az"
+via = "walk"
+why = "walk, 9 edges; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 11305720140610233108 on the way across the room: silver-gauntlets"
 
-[[check]]
-hash = 38670353231231228
-name = "GC Maze Child Silver Rock 2"
-needs = "always"
-why = "in reach from its room"
-part = "ba"
+[[link]]
+from = "av"
+to = "aw"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 5 edges; Lift Rock B 01 15781396066988928273: silver-gauntlets; Lift Rock B 01 11305720140610233108 on the way across the room: silver-gauntlets"
 
-[[check]]
-hash = 15781396066988928273
-name = "GC Maze Child Silver Rock 10"
-needs = "always"
-why = "in reach from its room"
-part = "bb"
+[[link]]
+from = "aw"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 9 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets; Lift Rock B 01 15781396066988928273: silver-gauntlets"
+
+[[link]]
+from = "aw"
+to = "av"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 5 edges; Lift Rock B 01 15781396066988928273: silver-gauntlets"
+
+[[link]]
+from = "ax"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 12 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2422338022893952129: silver-gauntlets; Lift Rock B 01 11484764291747851444: silver-gauntlets"
+
+[[link]]
+from = "ay"
+to = "aa"
+needs = "(silver-gauntlets) and (explosives or hammer)"
+via = "walk"
+why = "walk, 12 edges; Lift Rock B 01 545076192133350996: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 16175312741172529423: silver-gauntlets"
+
+[[link]]
+from = "az"
+to = "aa"
+needs = "(explosives or hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 8 edges; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 17416500912328700779: silver-gauntlets"
+
+[[link]]
+from = "ba"
+to = "aa"
+needs = "(hammer) and (silver-gauntlets)"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11637168303145778371: silver-gauntlets; Lift Rock B 01 14579027738236428127: silver-gauntlets"
+
+[[link]]
+from = "bb"
+to = "aa"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 4 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lift Rock B 01 7556337954071136043: silver-gauntlets; Lift Rock B 01 11305720140610233108: silver-gauntlets; Lift Rock B 01 16175312741172529423: silver-gauntlets"
