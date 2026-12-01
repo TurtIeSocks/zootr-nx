@@ -604,12 +604,13 @@ pub fn derive(
             crossings.extend(cross(r.from, r.to, path, rooms::Via::Ride));
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
-        // that sees it: within the hookshot's range, or the longshot's.
+        // that sees it: within the hookshot's range, or the longshot's. In
+        // an area he may drop from a target high over its ledge.
         let range = &limits().range;
         let hooks = (level.placed.iter())
             .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
         for p in hooks {
-            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value) {
+            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value, scope.is_area()) {
                 let via = match d <= range.hookshot.value {
                     true => rooms::Via::Hookshot,
                     false => rooms::Via::Longshot,
