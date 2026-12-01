@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -464,19 +465,20 @@ impl<'a> ModBuilder<'a> {
         }
     }
 
-    /// Compress every pending file at once, then write each in the order
-    /// it came, so a file written twice keeps its last contents.
+    /// Compress and write every pending file at once, each on the core
+    /// that compressed it.
     fn flush(&mut self) -> Result<()> {
         let dicts = self.romfs.dicts();
         let pending = std::mem::take(&mut self.pending);
         self.pending_bytes = 0;
-        let compressed = par_map(&pending, |(rel, contents)| dicts.compress(rel, contents));
-        for ((rel, _), bytes) in pending.iter().zip(compressed) {
-            let path = self.staging.join("romfs").join(rel);
+        let root = self.staging.join("romfs");
+        let write = |(rel, contents): &&(String, Vec<u8>)| -> Result<()> {
+            let path = root.join(rel);
             std::fs::create_dir_all(path.parent().expect("romfs paths have a parent"))?;
-            std::fs::write(&path, bytes?).with_context(|| format!("writing {}", path.display()))?;
-        }
-        Ok(())
+            std::fs::write(&path, dicts.compress(rel, contents)?)
+                .with_context(|| format!("writing {}", path.display()))
+        };
+        par_map(&latest(&pending), write).into_iter().collect()
     }
 
     /// Write the RESTBL, swap the new mod in and return the romfs paths
@@ -489,6 +491,19 @@ impl<'a> ModBuilder<'a> {
         swap_in(&self.staging, &self.mod_dir)?;
         Ok(self.written)
     }
+}
+
+/// Each file's last contents among `pending`, in the order they came: a
+/// file written twice keeps its last, so only that is written.
+fn latest(pending: &[(String, Vec<u8>)]) -> Vec<&(String, Vec<u8>)> {
+    let last: HashMap<&str, usize> = (pending.iter().enumerate())
+        .map(|(i, (rel, _))| (rel.as_str(), i))
+        .collect();
+    let latest = pending
+        .iter()
+        .enumerate()
+        .filter(|(i, (rel, _))| last[rel.as_str()] == *i);
+    latest.map(|(_, file)| file).collect()
 }
 
 /// Replace `mod_dir` whole with `staging`, keeping it until the move lands.
@@ -573,6 +588,13 @@ mod tests {
         assert!(!same_but_stamp("a.Product.1.b", "a.Product.1.c"));
         assert!(!same_but_stamp("a.Product..b", "a.Product..b"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_written_twice_keeps_its_last_contents() {
+        let file = |rel: &str, byte| (rel.to_owned(), vec![byte]);
+        let pending = [file("a", 1), file("b", 2), file("a", 3)];
+        assert_eq!(latest(&pending), [&pending[1], &pending[2]]);
     }
 
     #[test]
