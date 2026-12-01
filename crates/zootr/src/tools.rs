@@ -535,9 +535,10 @@ mod tests {
     /// air wall in the hole is neither.
     #[test]
     fn grotto_covers_need_the_storm_or_a_bomb() {
+        // The names resolve from the dump.
+        let Some(romfs) = dev_dump() else { return };
         assert_eq!(guess(actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get()), None);
         assert!(guess(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01.get()).is_some());
-        let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         let storm = tools
             .of_actor(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01)
