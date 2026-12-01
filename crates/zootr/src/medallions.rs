@@ -7,8 +7,8 @@ pub(crate) mod paint;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture, Vertex, edit_vertices, redraw, rename,
-    textures_named, top_level, vertices,
+    ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture, Vertex, edit_vertices, par_map, redraw,
+    rename, textures_named, top_level, vertices,
 };
 
 use crate::known::{Name, field, item};
@@ -160,15 +160,13 @@ pub fn write<'a>(
     let host_model = model_path(HOST);
     let model = flatten_face(&romfs.read(&host_model)?)?;
     // Each with its first level decoded, once for every song: a copy's
-    // texels are the host's.
-    let textures = KINDS
-        .iter()
-        .map(|kind| {
-            let data = romfs.read(&texture_path(HOST, kind.suffix()))?;
-            let host = top_level(&data)?;
-            Ok((*kind, data, host))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    // texels are the host's. They're big, so each is read on its own core.
+    let textures = par_map(&KINDS, |kind| {
+        let data = romfs.read(&texture_path(HOST, kind.suffix()))?;
+        let host = top_level(&data)?;
+        Ok((*kind, data, host))
+    });
+    let textures = textures.into_iter().collect::<Result<Vec<_>>>()?;
     let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
     let (spinner, menu_host) = (
         ActorPack::load(romfs, SPINNER)?,
