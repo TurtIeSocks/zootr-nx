@@ -21,6 +21,7 @@ mod blocks;
 mod bntx;
 pub mod bwav;
 mod byml_doc;
+mod cityhash;
 mod crc32;
 mod dds;
 mod evfl;
@@ -58,6 +59,7 @@ pub use bntx::{
     textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
+pub use cityhash::city_hash64;
 pub use crc32::crc32;
 pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
