@@ -272,12 +272,17 @@ impl<'a> Graph<'a> {
     }
 
     /// The graph with a link both ways up each of `climbs` whose foot and
-    /// top [`Graph::climb_ends`] finds.
-    pub fn with_climbs(mut self, climbs: &[Climb]) -> Self {
+    /// top [`Graph::climb_ends`] finds. With collision floor from face
+    /// `floors` on, a foot on it also has the navmesh's floor beside it.
+    pub fn with_climbs(mut self, climbs: &[Climb], floors: Option<usize>) -> Self {
         for c in climbs {
-            if let Ok((foot, top)) = self.climb_ends(c) {
-                self.link(foot.face, top.face, Via::Climb(c.hash), foot.at, top.at);
-                self.link(top.face, foot.face, Via::Climb(c.hash), top.at, foot.at);
+            let Ok((foot, top)) = self.climb_ends(c) else {
+                continue;
+            };
+            let ledge = floors.and_then(|first| self.navmesh_foot(c, foot.face, top, first));
+            for low in std::iter::once(foot).chain(ledge) {
+                self.link(low.face, top.face, Via::Climb(c.hash), low.at, top.at);
+                self.link(top.face, low.face, Via::Climb(c.hash), top.at, low.at);
             }
         }
         self.climbs_into_water();
@@ -314,6 +319,23 @@ impl<'a> Graph<'a> {
             return Err(NoClimb::NoRise);
         }
         Ok((foot, top))
+    }
+
+    /// The navmesh floor a climb starts from when its foot lands on
+    /// collision floor (face `first` on): the nearest under its middle,
+    /// within [`CLIMB_REACH`], that rises to its `top`. Kokiri Forest's
+    /// vine hangs past the path Link grabs it from, down to a scrap of
+    /// floor under the path that only the vine reaches.
+    fn navmesh_foot(&self, c: &Climb, foot: usize, top: Snap, first: usize) -> Option<Snap> {
+        if foot < first {
+            return None;
+        }
+        let middle = (c.foot[1] + c.top[1]) / 2.0;
+        let at = [c.foot[0], middle, c.foot[2]];
+        let low = |q: [f32; 3]| q[1] <= middle && !self.sunk(q);
+        let navmesh = self.nearest(at, CLIMB_REACH, |f, q| f < first && low(q))?;
+        let rises = top.at[1] - navmesh.at[1] >= STEP_MIN;
+        (navmesh.face != top.face && rises).then_some(navmesh)
     }
 
     /// The graph with `solids` for its routes to go round.
@@ -587,12 +609,34 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.2, 0.0),
             quad(0.0, 0.6, 2.0, 4.0, 4.0),
         ]);
-        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()]);
+        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()], None);
         assert_eq!(links(&g, 0), [(1, Via::Climb(Some(9)))]);
         // Down, the 4 m ledge is also within the drop limit.
         let down = links(&g, 1);
         assert!(down.contains(&(0, Via::Climb(Some(9)))), "{down:?}");
         assert!(down.contains(&(0, Via::Drop)), "{down:?}");
+    }
+
+    /// Kokiri Forest's vine hangs 3 m past the path Link grabs it from,
+    /// down to a scrap of collision floor under the path.
+    #[test]
+    fn a_vine_hanging_past_the_navmesh_climbs_from_it_too() {
+        let vine = Climb {
+            top: [1.0, 6.1, 0.4],
+            ..ladder()
+        };
+        let m = mesh(&[
+            quad(0.0, -3.0, 2.0, -1.2, 2.9),
+            quad(0.0, 0.6, 2.0, 4.0, 6.1),
+            quad(0.0, -0.5, 2.0, 0.2, 0.0),
+        ]);
+        let climb = |floors| Graph::build(&m, &[], step_up()).with_climbs(&[vine.clone()], floors);
+        let g = climb(Some(2));
+        assert!(links(&g, 2).contains(&(1, Via::Climb(Some(9)))));
+        assert!(links(&g, 0).contains(&(1, Via::Climb(Some(9)))));
+        assert!(links(&g, 1).contains(&(0, Via::Climb(Some(9)))));
+        // All navmesh, the foot is the floor at its foot alone.
+        assert!(!links(&climb(None), 0).contains(&(1, Via::Climb(Some(9)))));
     }
 
     #[test]
@@ -603,7 +647,7 @@ mod tests {
         ]);
         let g = Graph::build(&m, &[], step_up());
         assert_eq!(g.climb_ends(&ladder()), Err(NoClimb::Top));
-        assert!(links(&g.with_climbs(&[ladder()]), 0).is_empty());
+        assert!(links(&g.with_climbs(&[ladder()], None), 0).is_empty());
     }
 
     #[test]

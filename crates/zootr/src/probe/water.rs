@@ -61,7 +61,7 @@ pub fn water(
     }
     let swum = crossings.iter().filter(|c| c.not.is_none()).count();
     println!("{swum} of {} crossings swim", crossings.len());
-    let dry = Graph::build(&level.mesh, &level.placed, step_up()).with_climbs(&level.climbs);
+    let dry = Graph::build(&level.mesh, &level.placed, step_up()).with_climbs(&level.climbs, None);
     println!(
         "islands of {ISLAND} faces or more: {} without swims, {} with",
         islands(&dry),
