@@ -42,26 +42,11 @@ fn load(text: &str) -> Result<Vec<Entry>> {
     Ok(table.check)
 }
 
-/// Whether the check `hash` is listed as impossible.
-pub fn listed(hash: u64) -> bool {
-    LISTED.iter().any(|e| e.hash == hash)
-}
-
+/// Every check kind a setting deals, on: the seed the list is checked
+/// against.
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    use super::*;
-    use crate::fill;
-    use crate::game::dev_dump;
-    use crate::logic::World;
-    use crate::rules::{Book, Ctx};
-    use crate::settings::{NewGame, Settings};
-    use crate::shuffle::{Fixed, deal};
-
-    /// Every check kind a setting deals, on.
+pub(crate) fn every_kind() -> crate::settings::Settings {
     const KINDS: &[&str] = &[
-        "beans",
         "boss-hearts",
         "chests",
         "cows",
@@ -85,6 +70,29 @@ mod tests {
         "songs",
         "trade-chain",
     ];
+    let mut settings: crate::settings::Settings = (KINDS.iter())
+        .map(|k| (k.to_string(), true.into()))
+        .collect();
+    settings.insert("beans".into(), "shuffled".into());
+    settings
+}
+
+/// Whether the check `hash` is listed as impossible.
+pub fn listed(hash: u64) -> bool {
+    LISTED.iter().any(|e| e.hash == hash)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+    use crate::fill;
+    use crate::game::dev_dump;
+    use crate::logic::World;
+    use crate::rules::{Book, Ctx};
+    use crate::settings::NewGame;
+    use crate::shuffle::{Fixed, deal};
 
     #[test]
     fn the_list_reads() {
@@ -101,10 +109,7 @@ mod tests {
     #[test]
     fn the_list_is_every_check_logic_reaches_no_copy_of() {
         let Some(romfs) = dev_dump() else { return };
-        let kinds = KINDS.iter().map(|k| (k.to_string(), true.into()));
-        let mut settings = Settings::from_iter(kinds);
-        settings.insert("beans".into(), "shuffled".into());
-        let settings = crate::settings::favorites::randomizer_and(settings);
+        let settings = crate::settings::favorites::randomizer_and(every_kind());
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();

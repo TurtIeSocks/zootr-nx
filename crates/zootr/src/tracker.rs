@@ -366,7 +366,8 @@ impl Tracker {
     }
 
     /// The Checks tab's rows for a seed's history entry and report, with
-    /// `label` giving each flag's label.
+    /// `label` giving each flag's label. Checks left out as impossible
+    /// have none.
     pub fn rows(
         &self,
         entry: &Entry,
@@ -403,7 +404,9 @@ impl Tracker {
                 got: Got::of(&spot.item),
             }
         };
-        report.spots.iter().map(row).collect()
+        // A check generation left as impossible is no row.
+        let shown = report.spots.iter().filter(|s| !s.impossible);
+        shown.map(row).collect()
     }
 
     pub fn checked(&self) -> &BTreeSet<u64> {
@@ -709,6 +712,18 @@ mod tests {
             got,
             [Some(hookshot), Some(Got::Trap), Some(Got::Elsewhere), None]
         );
+    }
+
+    #[test]
+    fn a_check_generation_left_as_impossible_is_no_row() {
+        let gone = Spot {
+            impossible: true,
+            ..spot(2)
+        };
+        let (history, report) = one_entry(vec![spot(1), gone]);
+        let rows = mido().rows(history.get(1).unwrap(), &report, None, |_| None);
+        let hashes: Vec<u64> = rows.iter().map(|r| r.spot.hash).collect();
+        assert_eq!(hashes, [1]);
     }
 
     #[test]

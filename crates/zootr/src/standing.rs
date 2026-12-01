@@ -11,7 +11,7 @@ use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
 use crate::ledger::{WayIn, place_name, ways_by_node};
-use crate::logic::{Edge, World};
+use crate::logic::{Edge, Fewest, World};
 use crate::rules::{Have, Need, Term, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
@@ -19,16 +19,19 @@ use crate::world::Era;
 use ounce_formats::Romfs;
 
 /// A check's standing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "snake_case")]
 pub enum CheckStatus {
     Done,
     InLogic,
-    OutOfLogic,
-    /// Logic has it, but nothing reaches it at either age.
-    Never,
-    /// No seed's logic to ask, or logic has no copy of it.
+    /// The fewest items found that get Link to it and get it, from what he
+    /// holds: each item actor, once per copy (`logic::Fewest`).
+    Needs {
+        items: Vec<String>,
+    },
+    /// No seed's logic to ask, logic has no copy of it, no items get Link
+    /// to it, or generation left it out as impossible.
     Unknown,
 }
 
@@ -67,6 +70,7 @@ pub struct Details {
 /// last asked.
 pub struct Standing {
     world: World,
+    fewest: Fewest,
     words: Words,
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
@@ -79,6 +83,10 @@ pub struct Standing {
     reached: HashSet<u64>,
     /// The age each one-age check reached needs something done as first.
     first: HashMap<u64, Age>,
+    /// The fewest items found that get each check Link can't get yet.
+    needs: HashMap<u64, Vec<String>>,
+    /// The checks generation left out as impossible (`Spot::impossible`).
+    left: HashSet<u64>,
     statuses: HashMap<u64, CheckStatus>,
 }
 
@@ -106,6 +114,7 @@ impl Standing {
             .map(|(node, ways)| (node.to_owned(), ways))
             .collect();
         Ok(Self {
+            fewest: Fewest::new(&world),
             world,
             words,
             keys,
@@ -114,6 +123,8 @@ impl Standing {
             have: Have::default(),
             reached: HashSet::new(),
             first: HashMap::new(),
+            needs: HashMap::new(),
+            left: HashSet::new(),
             statuses: HashMap::new(),
         })
     }
@@ -160,10 +171,21 @@ impl Standing {
             .map(|(h, era)| (h, Age::of(era)))
             .collect();
         (self.have, self.reached) = (play.have, play.reached);
+        self.left = (spots.iter().filter(|s| s.impossible))
+            .map(|s| s.hash)
+            .collect();
+        // What there is still to find: the items at the checks left.
+        let mut pool: HashMap<&str, u32> = HashMap::new();
+        let open = |s: &&Spot| !s.impossible && !checked.contains(&s.hash);
+        for spot in spots.iter().filter(open) {
+            *pool.entry(&spot.item).or_default() += 1;
+        }
+        self.needs = self.fewest.count(&self.world, &self.have, &pool);
         let mut changed = vec![];
         for spot in spots {
             let status = self.status(spot.hash, checked.contains(&spot.hash));
-            if self.statuses.insert(spot.hash, status) != Some(status) {
+            if self.statuses.get(&spot.hash) != Some(&status) {
+                self.statuses.insert(spot.hash, status.clone());
                 changed.push((spot.hash, status));
             }
         }
@@ -197,14 +219,17 @@ impl Standing {
     pub fn status(&self, hash: u64, checked: bool) -> CheckStatus {
         if checked {
             CheckStatus::Done
-        } else if !self.world.locations.iter().any(|l| l.hash == hash) {
+        } else if self.left.contains(&hash) {
             CheckStatus::Unknown
-        } else if self.world.never(hash) {
-            CheckStatus::Never
         } else if self.reached.contains(&hash) {
             CheckStatus::InLogic
         } else {
-            CheckStatus::OutOfLogic
+            match self.needs.get(&hash) {
+                Some(items) if !items.is_empty() => CheckStatus::Needs {
+                    items: items.clone(),
+                },
+                _ => CheckStatus::Unknown,
+            }
         }
     }
 
@@ -369,6 +394,110 @@ mod tests {
         s.update(&[], &[], &BTreeSet::new());
     }
 
+    /// The items the check `hash` needs as of the last update, when it
+    /// reads Needs.
+    fn needs(s: &Standing, hash: u64) -> Option<Vec<String>> {
+        match s.status(hash, false) {
+            CheckStatus::Needs { items } => Some(items),
+            _ => None,
+        }
+    }
+
+    /// The Deku Tree basement's first Gold Skulltula, behind the Slingshot
+    /// once inside.
+    const DEKU_BASEMENT_GS: u64 = 16101480770659370603;
+    /// The Gold Skulltula above Gohma's room: the Slingshot and a bomb bag.
+    const DEKU_GOHMA_GS: u64 = 17501688996789643983;
+    /// Gerudo Valley's rock past the big bridge in the child's map, listed
+    /// impossible (`logic/impossible.toml`).
+    const CHILD_ROCK: u64 = 239101719535991464;
+
+    /// Link starts with the Kokiri Sword, as test seeds do.
+    fn sword() -> Held {
+        Held {
+            item: crate::known::item::SWORD_KOKIRI.get().into(),
+            name: String::new(),
+            count: 1,
+            from: vec![],
+            via: None,
+        }
+    }
+
+    #[test]
+    fn a_check_generation_left_as_impossible_reads_unknown() {
+        let rocks = Settings::from([(crate::settings::ROCKS.into(), true.into())]);
+        let Some(mut s) = standing(&rocks, &[]) else {
+            return;
+        };
+        let left = Spot {
+            impossible: true,
+            ..spot(CHILD_ROCK, "")
+        };
+        s.update(&[], &[left], &BTreeSet::new());
+        assert_eq!(s.status(CHILD_ROCK, false), CheckStatus::Unknown);
+    }
+
+    #[test]
+    fn a_check_behind_one_item_needs_that_item() {
+        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let Some(mut s) = standing(&skulltulas, &[]) else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
+        assert_eq!(
+            needs(&s, DEKU_BASEMENT_GS),
+            Some(vec![slingshot.to_owned()])
+        );
+    }
+
+    #[test]
+    fn a_check_two_items_away_needs_both() {
+        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let Some(mut s) = standing(&skulltulas, &[]) else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let mut items = needs(&s, DEKU_GOHMA_GS).expect("Needs");
+        items.sort();
+        let bombs = crate::known::item::BOMB_BAG_SMALL.get();
+        let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
+        assert_eq!(items, [bombs, slingshot]);
+    }
+
+    /// Times a tracker update on a seed with every check kind dealt, from
+    /// a new file: the counts' budget is 50 ms (needs-n-items spec). Run
+    /// it in release: `cargo test --release -p zootr --lib -- --ignored
+    /// standing::tests::a_full_seed --nocapture`.
+    #[test]
+    #[ignore = "a timing run, in release"]
+    fn a_full_seed_counts_within_its_budget() {
+        let Some(mut s) = standing(&crate::impossible::every_kind(), &[]) else {
+            return;
+        };
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        let spots: Vec<Spot> = hashes.iter().map(|&h| spot(h, "")).collect();
+        let runs = 10;
+        let (mut update, mut count) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
+        for _ in 0..runs {
+            s.statuses.clear();
+            let at = std::time::Instant::now();
+            s.update(&[sword()], &spots, &BTreeSet::new());
+            update += at.elapsed();
+            let at = std::time::Instant::now();
+            let n = s.fewest.count(&s.world, &s.have, &HashMap::new());
+            count += at.elapsed();
+            assert!(!n.is_empty());
+        }
+        let (update, count) = (update / runs, count / runs);
+        eprintln!(
+            "{} checks, {} places: update {update:?}, the count alone {count:?}",
+            spots.len(),
+            s.world.places.len()
+        );
+        assert!(count.as_millis() < 50, "{count:?}");
+    }
+
     fn spot(hash: u64, item: &str) -> Spot {
         Spot {
             hash,
@@ -442,7 +571,10 @@ mod tests {
         s.update(&[], &spots, &BTreeSet::new());
         assert_eq!(s.status(MIDO, false), CheckStatus::InLogic);
         assert_eq!(s.status(MIDO, true), CheckStatus::Done);
-        assert_eq!(s.status(WATER, false), CheckStatus::OutOfLogic);
+        assert!(
+            needs(&s, WATER).is_some_and(|n| n.len() > 1),
+            "the boots and the way there"
+        );
         assert_eq!(s.age(WATER), Some(Age::Adult));
         assert_eq!(s.status(1, false), CheckStatus::Unknown, "no such check");
     }
@@ -474,7 +606,7 @@ mod tests {
         assert!(held.needs.iter().all(|t| t.met), "{held:?}");
         s.load(|_| None);
         s.update(&[], &[], &BTreeSet::new());
-        assert_eq!(s.status(GROTTO, false), CheckStatus::OutOfLogic);
+        assert!(needs(&s, GROTTO).is_some(), "{:?}", s.status(GROTTO, false));
         let lacks = s.details(GROTTO);
         assert!(
             (lacks.ways_in.iter()).any(|w| w.needs.contains("Explosives")),
@@ -590,8 +722,8 @@ mod tests {
         };
         assert_eq!(
             hidden,
-            CheckStatus::OutOfLogic,
-            "nobody knows where its door leads"
+            CheckStatus::Unknown,
+            "nobody knows where its door leads, so no items get there"
         );
         assert_eq!(map_chest(&[(deku, deku)]), Some(CheckStatus::InLogic));
     }
