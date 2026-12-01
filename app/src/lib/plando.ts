@@ -30,8 +30,14 @@ function unique<T>(rows: T[], label: (row: T) => string): Map<string, T> {
 export const checkLabels = (checks: PlandoCheck[]) =>
   unique(checks, (c) => `${c.area}: ${c.place}`);
 
-/** Each item by the label its picker shows, its name. */
-export const itemLabels = (items: PlandoItem[]) => unique(items, (i) => i.name);
+/** Each item by the label its picker shows, its name. Items that share a
+ * name give the same thing (a chest's Blue Rupee and a loose one), so the
+ * first stands for them all. */
+export const itemLabels = (items: PlandoItem[]) => {
+  const out = new Map<string, PlandoItem>();
+  for (const i of items) if (!out.has(i.name)) out.set(i.name, i);
+  return out;
+};
 
 /** Whether two plandos pin the same items, whatever order their keys came
  * in. */

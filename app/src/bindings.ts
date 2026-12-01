@@ -1174,6 +1174,11 @@ export type PlandoItem = {
 	name: string,
 	/**  The Items grid's art for it, as found pins draw it. */
 	got: Got | null,
+	/**
+	 *  The Items page's section it shows in. None for a pickup (rupees,
+	 *  ammo, refills), which the page doesn't show.
+	 */
+	section: Section | null,
 };
 
 /**

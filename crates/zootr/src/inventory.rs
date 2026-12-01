@@ -294,14 +294,42 @@ pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
         }
     };
     let cell = || {
-        GRID.iter().find_map(|s| {
-            let tier = s.tiers.iter().find(|&&t| t == actor)?;
-            Some(s.icon.unwrap_or(tier))
-        })
+        let (_, s) = own_cell(actor)?;
+        let tier = s.tiers.iter().find(|&&t| t == actor)?;
+        Some(s.icon.unwrap_or(tier))
     };
     let bottle = || crate::bottles::is_bottle(actor).then_some(item::BOTTLE);
     let icon = dungeon.or_else(cell).or_else(bottle)?;
     Some((icon.get(), Glyph::of(icon)))
+}
+
+/// The cell that draws `actor` as itself, else the first that holds it,
+/// with its index: a bag's is its Upgrades cell, not its ammo's.
+fn own_cell(actor: &str) -> Option<(usize, &'static Slot)> {
+    let holding = || (GRID.iter().enumerate()).filter(|(_, s)| s.tiers.iter().any(|&t| t == actor));
+    (holding().find(|(_, s)| s.icon.is_none())).or_else(|| holding().next())
+}
+
+/// Where the Items page shows what `actor` gives: its section and, within
+/// it, its cell's index in the grid. A dungeon's copy (a key, map,
+/// compass or silver rupee) is in Dungeons, a bottle in the first
+/// bottle's cell. None for what the page doesn't show (rupees, ammo).
+pub fn place(actor: &str) -> Option<(Section, usize)> {
+    let actor = pickups::grid_actor(actor).map_or(actor, |n| n.get());
+    let dungeon = keys::is_small(actor)
+        || keys::is_boss(actor)
+        || crate::map_copies::template(actor).is_some()
+        || crate::silver::copy_of(actor).is_some();
+    if dungeon {
+        return Some((Dungeons, 0));
+    }
+    let bottle = || {
+        let first = GRID.iter().position(|s| s.icon == Some(item::BOTTLE))?;
+        crate::bottles::is_bottle(actor).then_some((first, &GRID[first]))
+    };
+    own_cell(actor)
+        .or_else(bottle)
+        .map(|(at, s)| (s.section, at))
 }
 
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,

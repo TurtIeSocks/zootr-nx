@@ -61,8 +61,9 @@ const OPTIONS: PlandoOptions = {
       actor: "Item_A",
       name: "Hookshot",
       got: { kind: "item", icon: "Hookshot", glyph: "hookshot" },
+      section: "Inventory",
     },
-    { actor: "Item_B", name: "Bombs", got: null },
+    { actor: "Item_B", name: "Bombs", got: null, section: null },
   ],
   outside: [
     {
@@ -70,6 +71,7 @@ const OPTIONS: PlandoOptions = {
         actor: "Item_C",
         name: "Hover Boots",
         got: { kind: "item", icon: "HoverBoots", glyph: "hover-boots" },
+        section: "Equipment",
       },
       why: "started",
     },
@@ -195,4 +197,16 @@ test("an item outside the pool is greyed and can't be picked", async () => {
     await screen.findByRole("dialog", { name: "Plando check" }),
   ).toBeTruthy();
   expect(setConfig).not.toHaveBeenCalled();
+});
+
+test("the drawer groups items as the Items page does, pickups last", async () => {
+  await open();
+  const headings = within(drawer())
+    .getAllByRole("heading")
+    .map((h) => h.textContent);
+  expect(headings).toEqual(["Items", "Equipment", "Rupees, ammo and refills"]);
+  const equipment = within(drawer()).getByRole("region", { name: "Equipment" });
+  expect(
+    within(equipment).getByRole("button", { name: "Hover Boots" }),
+  ).toBeTruthy();
 });

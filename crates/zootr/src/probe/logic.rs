@@ -389,8 +389,23 @@ pub(super) fn plando(
 ) -> Result<()> {
     base.extend(settings.iter().cloned());
     let got = crate::generate::plando::options(romfs, &base, &Default::default())?;
+    let art = |i: &crate::generate::plando::PlandoItem| match &i.got {
+        Some(g) => format!("{g:?}"),
+        None => "no art".into(),
+    };
     for i in &got.items {
-        println!("item\t{}\t{}", i.actor, i.name);
+        println!("item\t{:?}\t{}\t{}\t{}", i.section, i.actor, i.name, art(i));
+    }
+    for o in &got.outside {
+        let i = &o.item;
+        println!(
+            "outside\t{:?}\t{}\t{}\t{:?}\t{}",
+            i.section,
+            i.actor,
+            i.name,
+            o.why,
+            art(i)
+        );
     }
     for c in &got.checks {
         let needs = c.needs.as_deref().unwrap_or("");

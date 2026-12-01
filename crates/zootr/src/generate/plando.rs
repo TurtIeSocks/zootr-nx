@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use super::Spot;
 use crate::checks::ItemCheck;
+use crate::inventory::Section;
 use crate::map::pins::{self, LEFT_OUT, Pin};
 use crate::names::Names;
 use crate::progressive::Lines;
@@ -41,6 +42,39 @@ pub struct PlandoItem {
     pub name: String,
     /// The Items grid's art for it, as found pins draw it.
     pub got: Option<Got>,
+    /// The Items page's section it shows in. None for a pickup (rupees,
+    /// ammo, refills), which the page doesn't show.
+    pub section: Option<Section>,
+    /// Its place in the Items page's order, pickups last: the lists sort
+    /// by it.
+    #[serde(skip)]
+    order: (usize, usize),
+}
+
+impl PlandoItem {
+    fn new(actor: &str, name: String) -> Self {
+        let place = crate::inventory::place(actor);
+        let section = place.map(|(s, _)| s);
+        let rank = |s| Section::ALL.iter().position(|&a| a == s).unwrap_or(0);
+        let pickup = crate::inventory::pickups::order(actor);
+        let order = match (place, pickup) {
+            (Some((s, at)), _) => (rank(s), at),
+            (None, Some(at)) => (Section::ALL.len(), at),
+            (None, None) => (Section::ALL.len() + 1, 0),
+        };
+        Self {
+            actor: actor.to_owned(),
+            name,
+            got: crate::inventory::pickups::art(actor),
+            section,
+            order,
+        }
+    }
+
+    /// The lists' order: the Items page's, then by name.
+    fn key(&self) -> (usize, usize, &str, &str) {
+        (self.order.0, self.order.1, &self.name, &self.actor)
+    }
 }
 
 /// Why a plando can't pin an item with these settings.
@@ -131,17 +165,13 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         })
         .collect();
     checks.sort_by(|a, b| (&a.area, &a.place, a.hash).cmp(&(&b.area, &b.place, b.hash)));
-    let item = |actor: &str| PlandoItem {
-        actor: actor.to_owned(),
-        name: pool_name(&names, lines, actor),
-        got: crate::inventory::pickups::art(actor),
-    };
+    let item = |actor: &str| PlandoItem::new(actor, pool_name(&names, lines, actor));
     let mut items: Vec<PlandoItem> = pool.iter().map(|a| item(a)).collect();
-    items.sort_by(|a, b| (&a.name, &a.actor).cmp(&(&b.name, &b.actor)));
+    items.sort_by(|a, b| a.key().cmp(&b.key()));
     let mut outside: Vec<OutsideItem> = (outside.iter())
         .map(|(a, &why)| OutsideItem { item: item(a), why })
         .collect();
-    outside.sort_by(|a, b| (&a.item.name, &a.item.actor).cmp(&(&b.item.name, &b.item.actor)));
+    outside.sort_by(|a, b| a.item.key().cmp(&b.item.key()));
     let error = shuffle::deal(&dealt, fixed, &new_game).err();
     Ok(PlandoOptions {
         checks,
@@ -273,6 +303,41 @@ mod tests {
             .collect();
         assert_eq!(bare, Vec::<String>::new(), "items the drawer draws bare");
         assert!(got.outside.iter().all(|o| o.item.got.is_some()));
+    }
+
+    #[test]
+    fn a_bag_and_a_filled_bottle_show_themselves() {
+        let Some(_romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let icon = |actor: &Name| match PlandoItem::new(actor, String::new()).got {
+            Some(Got::Item { icon, .. }) => icon,
+            other => panic!("{actor:?}: {other:?}"),
+        };
+        // Not the Bombs cell's bomb, nor an empty bottle.
+        assert_eq!(icon(item::BOMB_BAG_SMALL), item::BOMB_BAG_SMALL.get());
+        assert_eq!(icon(item::BOTTLE_MILK), item::BOTTLE_MILK.get());
+    }
+
+    #[test]
+    fn items_list_in_the_items_pages_order_pickups_last() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let every = crate::ledger::every_shuffle();
+        let got = options(&romfs, &every, &Fixed::new()).unwrap();
+        let rank = |s: Option<Section>| {
+            s.map_or(Section::ALL.len(), |s| {
+                Section::ALL.iter().position(|&a| a == s).unwrap()
+            })
+        };
+        let ranks: Vec<_> = got.items.iter().map(|i| rank(i.section)).collect();
+        assert!(ranks.is_sorted(), "{ranks:?}");
+        let bag = got
+            .items
+            .iter()
+            .find(|i| i.actor == item::BOMB_BAG_SMALL.get());
+        assert_eq!(bag.and_then(|i| i.section), Some(Section::Upgrades));
     }
 
     #[test]

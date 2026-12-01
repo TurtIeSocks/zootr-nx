@@ -1,6 +1,6 @@
 import { Search, X } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
-import type { Outside, OutsideItem, PlandoItem } from "@/bindings";
+import { useMemo, useState } from "react";
+import type { Outside, OutsideItem, PlandoItem, Section } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { GotArt } from "@/items/got-art";
@@ -23,9 +23,31 @@ const WHY: Record<Outside, string> = {
   "not-dealt": "No check these settings shuffle holds it",
 };
 
-/** Every item the game has, as the Items grid draws it, beside the map:
- * the pool's to pick, then the rest greyed, saying why. The one picked is
- * stamped onto each pin clicked until it's put down. */
+/** The drawer's groups in the Items page's order, by their heading:
+ * pickups (no section) last. */
+const GROUPS: [Section | null, string][] = [
+  ["Inventory", "Items"],
+  ["Trade", "Trade"],
+  ["Masks", "Masks"],
+  ["Equipment", "Equipment"],
+  ["Upgrades", "Upgrades"],
+  ["Quest", "Quest"],
+  ["Songs", "Songs"],
+  ["Stones", "Spiritual Stones"],
+  ["Medallions", "Medallions"],
+  ["Dungeons", "Dungeon items"],
+  [null, "Rupees, ammo and refills"],
+];
+
+/** One row: an item, and why it can't be pinned if it can't. */
+interface Row {
+  item: PlandoItem;
+  why?: string;
+}
+
+/** Every item the game has, as the Items page orders it, beside the map:
+ * each group's pool items to pick, then the rest greyed, saying why. The
+ * one picked is stamped onto each pin clicked until it's put down. */
 export function ItemDrawer({
   items,
   outside,
@@ -33,24 +55,30 @@ export function ItemDrawer({
   onStamp,
 }: ItemDrawerProps) {
   const [query, setQuery] = useState("");
-  const { pool, rest } = useMemo(() => {
+  const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const hit = (i: PlandoItem) => i.name.toLowerCase().includes(q);
-    // One tile a name, as the table's picker lists them: the pool names a
-    // chest's rupee and a loose one alike.
-    const labels = itemLabels(items);
-    const seen = new Set(labels.keys());
-    const rest = outside.filter(
-      (o) => !seen.has(o.item.name) && seen.add(o.item.name) && hit(o.item),
-    );
-    return { pool: [...labels.values()].filter(hit), rest };
+    const pool = itemLabels(items);
+    const rest = itemLabels(outside.map((o) => o.item));
+    const why = new Map(outside.map((o) => [o.item.actor, WHY[o.why]]));
+    const rows: Row[] = [
+      ...pool.values(),
+      ...[...rest].filter(([name]) => !pool.has(name)).map(([, i]) => i),
+    ]
+      .filter((i) => i.name.toLowerCase().includes(q))
+      .map((item) => ({ item, why: why.get(item.actor) }));
+    return GROUPS.map(([section, heading]) => ({
+      heading,
+      rows: rows.filter((r) => r.item.section === section),
+    })).filter((g) => g.rows.length > 0);
   }, [items, outside, query]);
   const picked = items.find((i) => i.actor === stamp);
-  const started = rest.filter((o) => o.why === "started").length;
+  const started = new Set(
+    outside.filter((o) => o.why === "started").map((o) => o.item.name),
+  ).size;
   return (
     <aside
       aria-label="Items"
-      className="flex w-72 shrink-0 flex-col border-line border-l bg-surface"
+      className="flex w-80 shrink-0 flex-col border-line border-l bg-surface"
     >
       <label className="flex items-center gap-2 border-line border-b px-3 py-2">
         <Search className="size-4 shrink-0 text-ink-faint" />
@@ -63,35 +91,37 @@ export function ItemDrawer({
           className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-faint"
         />
       </label>
-      <div className="flex-1 overflow-y-auto p-3">
-        <Tiles>
-          {pool.map((i) => (
-            <Tile
-              key={i.actor}
-              item={i}
-              pressed={i.actor === stamp}
-              onClick={() => onStamp(i.actor === stamp ? null : i.actor)}
-            />
-          ))}
-        </Tiles>
-        {rest.length > 0 && (
-          <>
-            <p className="mt-4 font-medium text-ink-muted text-xs">
-              Outside the pool
-            </p>
-            <p className="mb-2 text-ink-faint text-xs">
-              {started > 0 && `You start with ${started}. `}
-              Pin one by taking it out of Inventory or turning on its shuffle
-            </p>
-            <Tiles>
-              {rest.map((o) => (
-                <Tile key={o.item.actor} item={o.item} why={WHY[o.why]} />
-              ))}
-            </Tiles>
-          </>
+      <div className="flex-1 overflow-y-auto pb-2">
+        {outside.length > 0 && (
+          <p className="px-3 pt-2 text-ink-faint text-xs">
+            {started > 0 && `You start with ${started}. `}
+            Greyed items aren't in the pool: take one out of Inventory or turn
+            on its shuffle to pin it
+          </p>
         )}
-        {pool.length + rest.length === 0 && (
-          <p className="text-ink-muted text-xs">No item matches</p>
+        {groups.map((g) => (
+          <section key={g.heading} aria-label={g.heading}>
+            <h3 className="sticky top-0 z-10 bg-surface px-3 pt-3 pb-1 font-medium text-ink-muted text-xs">
+              {g.heading}
+            </h3>
+            <ul className="px-1.5">
+              {g.rows.map(({ item, why }) => (
+                <li key={item.actor}>
+                  <ItemRow
+                    item={item}
+                    why={why}
+                    pressed={item.actor === stamp}
+                    onClick={() =>
+                      onStamp(item.actor === stamp ? null : item.actor)
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        {groups.length === 0 && (
+          <p className="px-3 pt-3 text-ink-muted text-xs">No item matches</p>
         )}
       </div>
       <div className="flex min-h-11 items-center gap-2 border-line border-t px-3 py-2 text-[13px]">
@@ -120,46 +150,44 @@ export function ItemDrawer({
   );
 }
 
-/** A grid of {@link Tile}s. */
-function Tiles({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-5 gap-1.5">{children}</div>;
-}
-
-/** Props for {@link Tile}. */
-interface TileProps {
+/** Props for {@link ItemRow}. */
+interface ItemRowProps {
   item: PlandoItem;
-  pressed?: boolean;
-  onClick?: () => void;
+  pressed: boolean;
+  onClick: () => void;
   /** Why it can't be picked: greys it, and its tip says so. */
   why?: string;
 }
 
-/** One item's art, to pick, or greyed with why it can't be. */
-function Tile({ item, pressed, onClick, why }: TileProps) {
-  return (
-    <Tip tip={why ? `${item.name}: ${why}` : item.name}>
-      <button
-        type="button"
-        aria-label={item.name}
-        aria-pressed={why ? undefined : pressed}
-        aria-disabled={!!why}
-        onClick={why ? undefined : onClick}
+/** One item, its art and name, to pick, or greyed with why it can't be. */
+function ItemRow({ item, pressed, onClick, why }: ItemRowProps) {
+  const row = (
+    <button
+      type="button"
+      aria-label={item.name}
+      aria-pressed={why ? undefined : pressed}
+      aria-disabled={!!why}
+      onClick={why ? undefined : onClick}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-md border border-transparent px-1.5 py-1 text-left text-[13px] transition-colors duration-(--duration-fast)",
+        why
+          ? "cursor-default text-ink-faint"
+          : "cursor-pointer hover:bg-surface-hover",
+        pressed && "border-primary bg-primary/10 hover:bg-primary/15",
+      )}
+    >
+      <span
         className={cn(
-          "flex aspect-square items-center justify-center rounded-md border border-transparent p-1.5 transition-colors duration-(--duration-fast)",
-          why
-            ? "cursor-default opacity-35 grayscale"
-            : "cursor-pointer hover:bg-surface-hover",
-          pressed && "border-primary bg-primary/10 hover:bg-primary/15",
+          "flex size-6 shrink-0 items-center justify-center",
+          why && "opacity-40 grayscale",
         )}
       >
-        {item.got ? (
-          <GotArt got={item.got} />
-        ) : (
-          <span className="line-clamp-2 text-[9px] text-ink-muted leading-tight">
-            {item.name}
-          </span>
-        )}
-      </button>
-    </Tip>
+        {item.got && <GotArt got={item.got} />}
+      </span>
+      <span className="line-clamp-2 min-w-0 flex-1 leading-tight">
+        {item.name}
+      </span>
+    </button>
   );
+  return why ? <Tip tip={why}>{row}</Tip> : row;
 }

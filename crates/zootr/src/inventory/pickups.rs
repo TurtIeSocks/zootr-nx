@@ -35,6 +35,22 @@ const GEAR: [(&Name, &Name); 5] = [
     (crate::starter_bags::WALLET, item::WALLET_SMALL),
 ];
 
+/// The bottles the grid draws empty (its cells hold any), which show
+/// their own icon here.
+const BOTTLED: [&Name; 11] = [
+    item::BOTTLE_MILK,
+    item::BOTTLE_RED_POTION,
+    item::BOTTLE_GREEN_POTION,
+    item::BOTTLE_BLUE_POTION,
+    item::BOTTLE_FAIRY,
+    item::BOTTLE_FISH,
+    item::BOTTLE_BUG,
+    item::BOTTLE_POE,
+    item::BOTTLE_BIG_POE,
+    actor::ITEM_BOTTLE_BLUE_FIRE,
+    item::BOTTLE_LETTER,
+];
+
 /// Each pickup, the icon it shows, and its glyph.
 const JUNK: [(&Name, Icon, Glyph); 34] = [
     (
@@ -191,7 +207,14 @@ pub(crate) fn icons() -> impl Iterator<Item = &'static str> {
         Icon::Dump(name) => Some(name.get()),
         _ => None,
     });
-    dump.chain([SILVER_RUPEE, SILVER_POUCH])
+    let bottled = BOTTLED.iter().map(|b| b.get());
+    dump.chain(bottled).chain([SILVER_RUPEE, SILVER_POUCH])
+}
+
+/// Where a pickup comes in the pickups' own order (rupees, then ammo,
+/// then refills), for what the Items page doesn't show.
+pub fn order(actor: &str) -> Option<usize> {
+    JUNK.iter().position(|j| j.0 == actor)
 }
 
 /// The icons painted from dump icon `name`, `t`, by their own names: the
@@ -220,6 +243,10 @@ pub fn art(actor: &str) -> Option<Got> {
         true => (Icon::Painted(SILVER_POUCH), Glyph::Wallet),
         false => (Icon::Painted(SILVER_RUPEE), Glyph::Rupee),
     });
+    let bottled = || {
+        let b = BOTTLED.iter().find(|&&b| b == actor)?;
+        Some((Icon::Dump(b), Glyph::Bottle))
+    };
     let junk = || JUNK.iter().find(|j| j.0 == actor).map(|j| (j.1, j.2));
     let pickup = |(icon, glyph)| {
         let icon = match icon {
@@ -233,5 +260,7 @@ pub fn art(actor: &str) -> Option<Got> {
             glyph,
         }
     };
-    Got::of(actor).or_else(|| silver.or_else(junk).map(pickup))
+    let own = silver.or_else(bottled).map(pickup);
+    own.or_else(|| Got::of(actor))
+        .or_else(|| junk().map(pickup))
 }

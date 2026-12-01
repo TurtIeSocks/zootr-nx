@@ -43,8 +43,8 @@ const OPTIONS: PlandoOptions = {
     },
   ],
   items: [
-    { actor: "Item_A", name: "Hookshot", got: null },
-    { actor: "Item_B", name: "Bombs", got: null },
+    { actor: "Item_A", name: "Hookshot", got: null, section: null },
+    { actor: "Item_B", name: "Bombs", got: null, section: null },
   ],
   outside: [],
   error: null,
