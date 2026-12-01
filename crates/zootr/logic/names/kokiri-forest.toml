@@ -165,8 +165,11 @@
 11400416564850751157 = "KF Weeding Yard Child Grass 3"
 13009491718918701905 = "KF Weeding Yard Adult Grass 3"
 
-# By the bridge out to Hyrule Field. The scrub is OoTR's LW Deku Scrub
-# Near Bridge, placed in this map too. The chest sits on the ledge above,
-# reached by the bean ride from the soil north of the bridge.
-182031956235860994 = "KF Deku Scrub Near Bridge" # guess: the same scrub as LW Deku Scrub Near Bridge, as this map places it
+# By the bridge out to Hyrule Field. This corner is the Lost Woods map's
+# first clearing, drawn here as scenery behind an invisible wall off the
+# bridge: its gossip stone, soil, scrub and ledge chest stand at one
+# offset from their Lost Woods twins. The scrub sells under its twin's
+# flag. The chest sits on the ledge above, reached by the bean ride from
+# the soil north of the bridge.
+182031956235860994 = "KF Deku Scrub Near Bridge" # the scenery twin of LW Deku Scrub Near Bridge
 4349272251343787229 = "KF Ledge Near Bridge Chest"
