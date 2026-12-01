@@ -177,7 +177,7 @@ mod tests {
         assert!(n.is_multiple_of(2) && n > 200, "{n} vertices");
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(l, h), y| (l.min(y), h.max(y)));
-        assert!((hi - lo - 0.3).abs() < 1e-3, "{lo}..{hi}");
+        assert!((hi - lo - model::HEIGHT).abs() < 1e-3, "{lo}..{hi}");
         let t = icon(&romfs).unwrap();
         let clear = t.rgba.chunks(4).filter(|px| px[3] == 0).count();
         let violet = (t.rgba.chunks(4))

@@ -12,8 +12,11 @@ use super::outline::trace;
 use crate::colors::paint::{Color, luma};
 
 /// The feather's height in the model, in m: the Silver Scale stands about
-/// 0.23.
-const HEIGHT: f32 = 0.3;
+/// 0.23. At 0.3 the get window's camera cut its tip off.
+pub(super) const HEIGHT: f32 = 0.2;
+/// How far the feather's base sits below the frame's, in m. On the frame's
+/// base it floated a head above Link's raised hands.
+const SINK: f32 = 0.04;
 /// Ship's Roc's Feather, at its tip and at its shaft.
 const TIP: Color = [44, 187, 200];
 const SHAFT: Color = [101, 34, 255];
@@ -34,11 +37,12 @@ pub(super) fn mesh(feather: &Texture, host: &[u8]) -> Result<Vec<u8>> {
     let normal_w = unpack_w(first.normal);
     let base = (own[0].vertices.iter())
         .map(|v| v.position[1])
-        .fold(f32::MAX, f32::min);
+        .fold(f32::MAX, f32::min)
+        - SINK;
 
     // Texels to metres: the feather's length the item's height, centred
-    // across, its base on the frame's base (the get pose lifts the item by
-    // the stone's hull, which is far smaller).
+    // across, its base just under the frame's base (the get pose lifts the
+    // item by the stone's hull, which is far smaller).
     let outline = trace(feather);
     let (lo, hi) = extent(feather).context("no feather")?;
     let (w, h) = (feather.width as f32, feather.height as f32);
