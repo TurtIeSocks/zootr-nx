@@ -1,5 +1,6 @@
 //! UI layouts (`.buil` in `UI/Layout2Archive/*.blarc`): the color
-//! palette each one keeps.
+//! palette each one keeps, read and changed in place, and the whole
+//! layout as a [`Tree`] to add panes to.
 //!
 //! A layout is a `BFFH` file. Its palette is a table of RGBA floats whose
 //! header, at 0x2c0, is `[u64 entries][u32 count][u32 stride]`. A material
@@ -13,6 +14,13 @@
 use anyhow::{Result, ensure};
 
 use crate::reader::Reader;
+
+mod edit;
+mod schema;
+mod tree;
+
+pub use edit::{add_part, anim_targets, key_pane, move_pane};
+pub use tree::{Named, Obj, Slot, Tree};
 
 /// Where the palette's header is.
 const PALETTE: usize = 0x2c0;
