@@ -239,8 +239,11 @@ impl Table {
                 let Some(dynamic) = door_of_actor(actor) else {
                     continue;
                 };
-                let block = block_of(dynamic);
                 let name = str_field(actor, "Name").unwrap_or_default().to_owned();
+                if crate::woods_tunnel::unmade(&name) {
+                    continue;
+                }
+                let block = block_of(dynamic);
                 let to = Exit::with(String::new(), [block.clone(), block.clone()]);
                 let to = format!("{:?} {}", Era::BOTH.map(|era| to.map(era)), to.start());
                 let entry = (seen.entry((folder(&node).to_owned(), to, name)))
