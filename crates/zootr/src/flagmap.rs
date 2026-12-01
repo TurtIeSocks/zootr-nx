@@ -188,7 +188,7 @@ impl Graph {
         flows::add(&mut g, &flows, &gamedata);
         let wiring = gates::wiring(romfs)?;
         scene::add(&mut g, &wiring, &gamedata);
-        g.scene = (wiring.graphs.into_iter())
+        g.scene = (std::sync::Arc::unwrap_or_clone(wiring.graphs).into_iter())
             .map(|(name, graph)| (gates::path(&name), graph))
             .collect();
         let packs = actors::add(&mut g, romfs, &gamedata)?;
