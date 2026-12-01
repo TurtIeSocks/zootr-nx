@@ -28,6 +28,8 @@ pub(super) struct Seen<'k> {
     pub by: BTreeSet<u64>,
     /// The obstacle kinds standing on it, by placement.
     pub on: BTreeMap<u64, &'k Kind>,
+    /// The obstacles on each edge it was seen on: each a way across.
+    pub ways: BTreeSet<BTreeSet<u64>>,
     /// Where it was seen with the least metric: the place to test it.
     pub at: Segment,
     /// The furthest a jump on it falls, in m: 0 for a level gap.
@@ -55,7 +57,7 @@ pub(super) struct Inside<'k> {
     pub guess: bool,
 }
 
-impl Seen<'_> {
+impl<'k> Seen<'k> {
     pub fn add(&mut self, metric: f32, by: Option<u64>, at: Segment, terrain: bool) {
         self.firm |= !terrain;
         if self.count == 0 || metric < self.least {
@@ -68,6 +70,26 @@ impl Seen<'_> {
         self.least = self.least.min(metric);
         self.most = self.most.max(metric);
         self.by.extend(by);
+    }
+
+    /// The obstacles on one edge it was seen on.
+    pub fn cross(&mut self, on: impl IntoIterator<Item = (u64, &'k Kind)>) {
+        let on: Vec<(u64, &Kind)> = on.into_iter().collect();
+        self.ways.insert(on.iter().map(|(h, _)| *h).collect());
+        self.on.extend(on);
+    }
+
+    /// The ways across that ask no more than another does. A way past
+    /// nothing counts only if every way is: an edge beside a thin door
+    /// misses its footprint.
+    fn least_ways(&self) -> Vec<&BTreeSet<u64>> {
+        let past: Vec<&BTreeSet<u64>> = self.ways.iter().filter(|w| !w.is_empty()).collect();
+        if past.is_empty() {
+            return self.ways.iter().collect();
+        }
+        (past.iter().copied())
+            .filter(|w| !past.iter().any(|o| o != w && o.is_subset(w)))
+            .collect()
     }
 }
 
@@ -191,8 +213,26 @@ pub(super) fn link(
             needs.push(format!("({}) or {}", all_of(&paid), g.word));
         }
     };
+    // Each edge is a way across: any one of them, past all it holds.
+    let mut paid: HashMap<u64, Vec<String>> = HashMap::new();
     for (h, k) in &s.on {
-        pay(h, k, "", &mut needs);
+        pay(h, k, "", paid.entry(*h).or_default());
+    }
+    let ways = s.least_ways();
+    let all = |w: &BTreeSet<u64>| -> Vec<String> {
+        (w.iter())
+            .flat_map(|h| paid.get(h).into_iter().flatten().cloned())
+            .collect()
+    };
+    match &ways[..] {
+        [] => needs.extend(s.on.keys().flat_map(|h| paid[h].clone())),
+        [one] => needs.extend(all(one)),
+        many => {
+            let each: Vec<String> = (many.iter())
+                .map(|w| all_of(&all(w).iter().map(String::as_str).collect::<Vec<_>>()))
+                .collect();
+            needs.push(any_of(&each));
+        }
     }
     let inside = &s.inside;
     for (h, k) in inside.on.iter().filter(|(h, _)| !s.on.contains_key(h)) {
@@ -266,6 +306,26 @@ fn wait_on(
     }
 }
 
+/// `ways` as one rule: any of them, each kept once, `always` if one is.
+fn any_of(ways: &[String]) -> String {
+    let mut kept: Vec<&str> = vec![];
+    for w in ways {
+        if w == ALWAYS {
+            return ALWAYS.to_owned();
+        }
+        if !kept.contains(&w.as_str()) {
+            kept.push(w);
+        }
+    }
+    match &kept[..] {
+        [one] => (*one).to_owned(),
+        many => (many.iter())
+            .map(|w| format!("({w})"))
+            .collect::<Vec<_>>()
+            .join(" or "),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -321,6 +381,48 @@ mod tests {
         let (once, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(false));
         assert_eq!(once, "always");
         assert!(why.contains("stands only once"), "{why}");
+    }
+
+    /// Two edges are two ways across: one past a hammer rock, one past a
+    /// bomb rock, so explosives alone get across. A way past both rocks
+    /// asks more than either, so it adds nothing.
+    #[test]
+    fn each_edge_is_its_own_way_across() {
+        let rock = |uses: &str| -> Kind {
+            toml::from_str(&format!(
+                "hash = 1\nname = \"Fake Rock\"\nuses = \"{uses}\"\nsets = \"opens\"\nwhy = \"fake\""
+            ))
+            .unwrap()
+        };
+        let (red, brown) = (rock("hammer"), rock("explosives or hammer"));
+        let mut s = Seen::default();
+        for way in [
+            vec![(7, &red)],
+            vec![(8, &brown)],
+            vec![(7, &red), (8, &brown)],
+        ] {
+            s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+            s.cross(way);
+        }
+        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "(hammer) or (explosives or hammer)");
+        assert!(
+            why.contains("Fake Rock 7") && why.contains("Fake Rock 8"),
+            "{why}"
+        );
+        let mut one = Seen::default();
+        one.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        one.cross([(7, &red), (8, &brown)]);
+        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &one, &Traced::default());
+        assert_eq!(needs, "(hammer) and (explosives or hammer)");
+        // An edge beside a thin door misses its footprint: no way round it.
+        let mut door = Seen::default();
+        for way in [vec![], vec![(7, &red)]] {
+            door.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+            door.cross(way);
+        }
+        let (needs, ..) = link(rooms::Via::Walk, (1, 2), &door, &Traced::default());
+        assert_eq!(needs, "hammer");
     }
 
     #[test]

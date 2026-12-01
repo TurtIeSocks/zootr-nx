@@ -495,8 +495,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
-                s.on.extend(floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]));
-                s.on.extend(by.and_then(|h| paid.get(&h)).copied());
+                let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
+                let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());
+                // An area's edges are ways round its rocks; a dungeon door's
+                // leaves and locks stand on different edges of one way.
+                match scope.is_area() {
+                    true => s.cross(on),
+                    false => s.on.extend(on),
+                }
             }
         };
         for (from, arcs) in graph.arcs.iter().enumerate() {

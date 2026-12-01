@@ -626,7 +626,7 @@ why = "walk, 13 edges; Bomb Flower A 03 11013514348003146524: goron-bracelet"
 
 [[link]]
 to = "bn"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 54 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer"
 
@@ -890,7 +890,7 @@ why = "walk, 10 edges; Broken Rock A 01 16929684490549965748: explosives or hamm
 [[link]]
 from = "g"
 to = "bn"
-needs = "(explosives or hammer) and (hammer)"
+needs = "explosives or hammer"
 via = "walk"
 why = "walk, 17 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: explosives or hammer"
 
@@ -904,7 +904,7 @@ why = "walk, 6 edges; Broken Rock A 02 2748115100431371354: hammer"
 [[link]]
 from = "h"
 to = "bn"
-needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 36 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
@@ -976,7 +976,7 @@ why = "level gap 1.2 m: within a running jump (2.7 m); Broken Rock A 02 12350172
 [[link]]
 from = "j"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+needs = "(explosives or hammer) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 28 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
 
@@ -998,7 +998,7 @@ guess = true
 [[link]]
 from = "k"
 to = "bn"
-needs = "(hammer) and (explosives or hammer)"
+needs = "(hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 20 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer"
 
@@ -1054,7 +1054,7 @@ why = "walk, 7 edges; Broken Rock A 01 15677699532769498187: explosives or hamme
 [[link]]
 from = "m"
 to = "bn"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 27 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
@@ -1082,7 +1082,7 @@ why = "walk, 21 edges; Broken Rock A 01 3009822989781876601: explosives or hamme
 [[link]]
 from = "o"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 41 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
@@ -1145,7 +1145,7 @@ why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: explosives or
 [[link]]
 from = "q"
 to = "ag"
-needs = "(goron-bracelet) and (explosives or hammer)"
+needs = "goron-bracelet"
 via = "walk"
 why = "walk, 5 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet; Goron Broken Rock A 01 8668774813841012997: explosives or hammer"
 
@@ -1215,7 +1215,7 @@ why = "walk, 6 edges; Broken Rock A 01 568594831719413463: explosives or hammer"
 [[link]]
 from = "s"
 to = "bn"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 45 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer"
 
@@ -1250,7 +1250,7 @@ why = "walk, 5 edges; Broken Rock A 02 3559172832032073716: hammer"
 [[link]]
 from = "u"
 to = "bn"
-needs = "(hammer) and (silver-gauntlets)"
+needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 24 edges; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
@@ -1306,7 +1306,7 @@ part = "w"
 [[link]]
 from = "x"
 to = "bn"
-needs = "(silver-gauntlets) and (hammer)"
+needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 33 edges; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 17551874513910786007: silver-gauntlets"
 
@@ -1362,14 +1362,14 @@ why = "walk, 4 edges; Broken Rock A 01 13404489088146365032: explosives or hamme
 [[link]]
 from = "aa"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 40 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 1270547072074120036: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
 from = "ab"
 to = "bn"
-needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 13961964070919136206: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
@@ -1418,7 +1418,7 @@ why = "level gap 0.7 m: within a running jump (2.7 m); Bomb Flower A 03 78275696
 [[link]]
 from = "af"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
@@ -1432,7 +1432,7 @@ why = "walk, 11 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet"
 [[link]]
 from = "ag"
 to = "q"
-needs = "(goron-bracelet) and (explosives or hammer or goron-bracelet)"
+needs = "goron-bracelet"
 via = "walk"
 why = "walk, 5 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet; Goron Broken Rock A 01 8668774813841012997: explosives or hammer or goron-bracelet, a bomb flower in reach"
 guess = true
@@ -1440,7 +1440,7 @@ guess = true
 [[link]]
 from = "ah"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 27 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
@@ -1454,7 +1454,7 @@ why = "walk, 7 edges; Broken Rock A 01 15677699532769498187: explosives or hamme
 [[link]]
 from = "ai"
 to = "bn"
-needs = "(silver-gauntlets) and (hammer)"
+needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets"
 
@@ -1581,7 +1581,7 @@ why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Bomb Flower A 03 2
 [[link]]
 from = "ar"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 22 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
@@ -1616,14 +1616,14 @@ why = "walk, 2 edges; Lift Rock B 01 2869001768010422195: silver-gauntlets"
 [[link]]
 from = "at"
 to = "bn"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
 from = "au"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
@@ -1637,7 +1637,7 @@ part = "au"
 [[link]]
 from = "av"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
@@ -1665,7 +1665,7 @@ why = "walk, 17 edges; Bomb Flower A 03 3696732274688834923: goron-bracelet"
 [[link]]
 from = "ay"
 to = "bn"
-needs = "(hammer) and (silver-gauntlets) and (explosives or hammer)"
+needs = "(hammer) or (silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
@@ -1749,7 +1749,7 @@ why = "walk, 6 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets"
 [[link]]
 from = "bf"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets"
 
@@ -1763,14 +1763,14 @@ why = "walk, 10 edges; Broken Rock A 01 16929684490549965748: explosives or hamm
 [[link]]
 from = "bg"
 to = "bn"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 11 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bi"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+needs = "(explosives or hammer) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
@@ -1784,7 +1784,7 @@ part = "bi"
 [[link]]
 from = "bj"
 to = "bn"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 13 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer"
 
@@ -1819,49 +1819,49 @@ why = "walk, 4 edges; Broken Rock A 01 6224093172612549845: explosives or hammer
 [[link]]
 from = "bl"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bm"
 to = "bn"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 9 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = 1
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 54 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
 from = "bn"
 to = "g"
-needs = "(explosives or hammer) and (hammer)"
+needs = "explosives or hammer"
 via = "walk"
 why = "walk, 17 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: explosives or hammer"
 
 [[link]]
 from = "bn"
 to = "h"
-needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 36 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
 [[link]]
 from = "bn"
 to = "j"
-needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+needs = "(explosives or hammer) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 28 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
 from = "bn"
 to = "k"
-needs = "(hammer) and (explosives or hammer)"
+needs = "(hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 20 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: explosives or hammer"
 
@@ -1875,28 +1875,28 @@ why = "walk, 20 edges; Lift Rock B 01 11667504005524267399: silver-gauntlets"
 [[link]]
 from = "bn"
 to = "m"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 27 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
 [[link]]
 from = "bn"
 to = "o"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 41 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "s"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 45 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
 from = "bn"
 to = "u"
-needs = "(hammer) and (silver-gauntlets)"
+needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 24 edges; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
@@ -1910,7 +1910,7 @@ why = "walk, 19 edges; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lif
 [[link]]
 from = "bn"
 to = "x"
-needs = "(silver-gauntlets) and (hammer)"
+needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 33 edges; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 17551874513910786007: silver-gauntlets"
 
@@ -1924,70 +1924,70 @@ why = "walk, 29 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lif
 [[link]]
 from = "bn"
 to = "aa"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 40 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 1270547072074120036: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "ab"
-needs = "(silver-gauntlets) and (hammer) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (hammer) or (explosives or hammer)"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 13961964070919136206: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
 [[link]]
 from = "bn"
 to = "af"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "ah"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 27 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Broken Rock A 01 15677699532769498187: explosives or hammer; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "ai"
-needs = "(silver-gauntlets) and (hammer)"
+needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "ar"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 22 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "at"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 01 6224093172612549845: explosives or hammer; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
 from = "bn"
 to = "au"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "av"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "ay"
-needs = "(hammer) and (silver-gauntlets) and (explosives or hammer)"
+needs = "(hammer) or (silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: explosives or hammer"
 
@@ -2001,28 +2001,28 @@ why = "walk, 9 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift
 [[link]]
 from = "bn"
 to = "bf"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 350218654240957402: explosives or hammer; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "bg"
-needs = "(explosives or hammer) and (hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 11 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "bi"
-needs = "(explosives or hammer) and (silver-gauntlets) and (hammer)"
+needs = "(explosives or hammer) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: explosives or hammer; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "bj"
-needs = "(silver-gauntlets) and (explosives or hammer)"
+needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 13 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer"
 
@@ -2036,21 +2036,21 @@ why = "walk, 4 edges; Broken Rock A 01 6224093172612549845: explosives or hammer
 [[link]]
 from = "bn"
 to = "bl"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 568594831719413463: explosives or hammer; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "bm"
-needs = "(explosives or hammer) and (silver-gauntlets)"
+needs = "(explosives or hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 9 edges; Broken Rock A 01 1326474780527120523: explosives or hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets"
 
 [[link]]
 from = "bn"
 to = "bo"
-needs = "(hammer) and (silver-gauntlets)"
+needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
@@ -2190,7 +2190,7 @@ part = "bn"
 [[link]]
 from = "bo"
 to = "bn"
-needs = "(hammer) and (silver-gauntlets)"
+needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
