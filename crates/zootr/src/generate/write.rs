@@ -692,9 +692,7 @@ impl<'a> Parts<'a> {
             day_skulltulas::write(romfs, builder)?;
         }
         sheik_crater::write(romfs, builder)?;
-        if new_game.on.contains(presets::JABU_OPEN) {
-            jabu_mouth::write(romfs, builder)?;
-        }
+        jabu_mouth::write(romfs, builder, new_game.on.contains(presets::JABU_OPEN))?;
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
             romfs, builder, tables, pieces, drops, new_game,

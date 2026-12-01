@@ -1,21 +1,60 @@
-//! Jabu-Jabu opening his mouth as Link swims up, under the Jabu-Jabu open
-//! preset. The fountain's group makes the two areas that open and keep open
-//! his mouth only once the Water quest is past `Step08`, which the first
-//! arrival in his belly moves it to. So without the fish he stayed shut
-//! until Link had been inside once.
+//! Jabu-Jabu's fountain group, in every seed: his mouth's door made from
+//! the start, and under the Jabu-Jabu open preset his mouth opening as Link
+//! swims up.
+//!
+//! The door is what starts the arrival from his belly: a map change starts
+//! its boot event from the actor named after its arrival point, and only
+//! the door bears that name (the arrival point alone starts nothing, live
+//! 2026-12-01). The group made the door only once his mouth had opened, so
+//! any way out of his belly before the fish (a decoupled exit, a teleport)
+//! hung on a black screen. Made always, it still takes Link in only once
+//! the mouth opens: its area sits behind the air wall that stands while
+//! the mouth is shut.
+//!
+//! The group makes the two areas that open and keep open his mouth only
+//! once the Water quest is past `Step08`, which the first arrival in his
+//! belly moves it to. So without the fish he stayed shut until Link had
+//! been inside once.
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_formats::{ModBuilder, Romfs};
 
 use crate::graphs::logic;
 use crate::known::{field, map};
 
-/// Writes the fountain group with its mouth areas made from the start. The
-/// adult copy (Adult Jabu-Jabu) runs the same group, so it opens for both.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+/// Writes the fountain group with its door made from the start, and with
+/// `open` (the Jabu-Jabu open preset) its mouth areas too. The adult copy
+/// (Adult Jabu-Jabu) runs the same group, so both ages get both.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, open: bool) -> Result<()> {
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
-    builder.write(&module, &opened(&romfs.read(&module)?)?)
+    let door = door_made(&romfs.read(&module)?)?;
+    builder.write(&module, &if open { opened(&door)? } else { door })
+}
+
+/// `module` with its dungeon entrance (the door and its area) made always,
+/// not only while `JabJabOpenedMouth` is on.
+fn door_made(module: &[u8]) -> Result<Vec<u8>> {
+    let g = Graph::parse(module)?;
+    let create = field::PREFAB_ALL_CREATE.get();
+    let gated: Vec<usize> = (g.nodes.iter().enumerate())
+        .filter(|(_, n)| (n.inputs.iter()).any(|i| i.name == create && !i.sources.is_empty()))
+        .map(|(i, _)| i)
+        .collect();
+    let [entrance] = gated[..] else {
+        bail!(
+            "Jabu's group gates {} prefabs, not his door's one",
+            gated.len()
+        );
+    };
+    let mut f = File::parse(module)?;
+    f.unlink(entrance, create, &Value::Bool(true))?;
+    f.unlink(
+        entrance,
+        field::PREFAB_ALL_DELETE.get(),
+        &Value::Bool(false),
+    )?;
+    f.to_bytes()
 }
 
 /// `module` with every area whose making waits on something made always.
@@ -43,6 +82,24 @@ fn opened(module: &[u8]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_door_stands_before_the_mouth_opens() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+        let new = door_made(&romfs.read(&module).unwrap()).unwrap();
+        let g = Graph::parse(&new).unwrap();
+        let gates = [
+            field::PREFAB_ALL_CREATE.get(),
+            field::PREFAB_ALL_DELETE.get(),
+        ];
+        let linked = (g.nodes.iter().flat_map(|n| &n.inputs))
+            .filter(|i| gates.contains(&&*i.name) && !i.sources.is_empty())
+            .count();
+        assert_eq!(linked, 0, "the door's prefab still waits on the mouth");
+    }
 
     #[test]
     fn both_mouth_areas_stand_from_the_start() {
