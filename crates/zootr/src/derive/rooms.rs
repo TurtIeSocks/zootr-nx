@@ -10,7 +10,6 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
-use crate::entrances::Dungeon;
 use crate::known::{field, flag};
 use crate::nav::graph::{Cross, Hop, Via, dist};
 use crate::nav::limits::limits;
@@ -20,7 +19,8 @@ use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
-use inputs::{checks_and_names, maps};
+pub use inputs::Scope;
+use inputs::checks_and_names;
 
 mod confirmed;
 mod entries;
@@ -34,6 +34,7 @@ mod reach;
 mod render;
 mod ride;
 mod seen;
+mod walks;
 
 use entries::{past_shutters, past_shutters_from};
 use floor::Floor;
@@ -146,12 +147,12 @@ fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
     book.kinds.iter().map(|k| (k.hash, k)).collect()
 }
 
-/// The room files of `dungeon`, from its navmesh, its placements, its
+/// The room files of `scope`, from its navmeshes, its placements, its
 /// logic graphs and `book`'s kinds and check names.
 pub fn derive(
     romfs: &Romfs,
     game: &Path,
-    dungeon: &Dungeon,
+    scope: &Scope,
     book: &Book,
     flagmap: &crate::flagmap::Graph,
 ) -> Result<Derived> {
@@ -163,9 +164,10 @@ pub fn derive(
     let chest_gates = crate::gates::trace(romfs)?;
     let chest_gate = |h: u64| chest_gates.iter().find(|g| g.hash == h);
     let (checks, named) = checks_and_names(romfs)?;
+    let check_hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
     let game_data = crate::gamedata::GameData::load(romfs)?;
     let in_game = |h: u32| game_data.entry(h).is_some();
-    let confirmed = confirmed::Confirmed::of(&book.rooms, dungeon.node.get(), in_game)?;
+    let confirmed = confirmed::Confirmed::of(&book.rooms, &scope.node, in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
     let mut roomless = vec![];
@@ -174,8 +176,9 @@ pub fn derive(
     let mut numbered = BTreeSet::new();
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
-    for map in maps(romfs, dungeon)? {
-        let floor = Floor::of(romfs, game, &map, &kind_of)?;
+    let mut auto_parts = BTreeMap::new();
+    for (map, seed) in &scope.maps {
+        let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kind_of)?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
         let mut graph = level.graph();
         confirmed.wall(&mut graph);
@@ -185,6 +188,10 @@ pub fn derive(
         let mut labels = floor.labels(&graph);
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         confirmed.cut(&graph, &mut labels)?;
+        if seed.is_some() {
+            let held = walks::held(level, &check_hashes);
+            auto_parts.extend(walks::cut(&graph, &mut labels, &held));
+        }
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
@@ -264,7 +271,7 @@ pub fn derive(
         let added = (book.exits.iter()).filter(|r| r.added && r.from == map);
         for rule in added {
             let name = name_of(&rule.to, NO_START_POS);
-            match boss.filter(|_| dungeon.boss.is_some_and(|b| b.get() == rule.to)) {
+            match boss.filter(|_| scope.boss.as_ref().is_some_and(|b| *b == rule.to)) {
                 Some(r) => drop(
                     traced
                         .spots
@@ -701,8 +708,9 @@ pub fn derive(
             };
             // A holder whose placement names no room (the Forest Temple's
             // Boss Key chest) takes the nearest floor's, as a guess.
-            let unnamed = check.room.is_none();
-            let in_game = check.room.map(|r| confirmed::in_part(r, floor_at(holder)));
+            let named_room = check.room.or_else(|| rooms_of.get(&check.hash).copied());
+            let unnamed = named_room.is_none();
+            let in_game = named_room.map(|r| confirmed::in_part(r, floor_at(holder)));
             let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {
                 roomless.push(check.hash);
                 continue;
@@ -821,7 +829,11 @@ pub fn derive(
                     )),
                     false => reach.is_none().then(|| super::words(&check.holder)),
                 });
-            traced.checks.entry(r).or_default().push(CheckOut {
+            let here = traced.checks.entry(r).or_default();
+            if here.iter().any(|c| c.hash == check.hash) {
+                continue;
+            }
+            here.push(CheckOut {
                 hash: check.hash,
                 name,
                 needs: all_of(&uses),
@@ -840,7 +852,8 @@ pub fn derive(
     );
     let placed = confirmed.flags();
     traced.parts = confirmed.parts();
-    let (files, jumps) = room_files(&folder(dungeon.node.get()), &numbered, traced, &placed);
+    traced.parts.extend(auto_parts);
+    let (files, jumps) = room_files(&folder(&scope.node), &numbered, traced, &placed);
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,
@@ -854,13 +867,19 @@ pub fn derive(
     })
 }
 
-/// Writes `dungeon`'s baseline room files under the logic folder `dir`,
-/// first clearing the old ones, so a renamed room leaves no stale file.
-pub fn write(romfs: &Romfs, game: &Path, dungeon: &Dungeon, dir: &Path) -> Result<Derived> {
+/// `scope`'s room files as derive would write them, under the logic
+/// folder `dir`'s rules, without writing them.
+pub fn report(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
     let book = Book::load_from(dir)?;
     let flagmap = crate::flagmap::Graph::build(romfs)?;
-    let derived = derive(romfs, game, dungeon, &book, &flagmap)?;
-    let folder = dir.join("baseline").join(folder(dungeon.node.get()));
+    derive(romfs, game, scope, &book, &flagmap)
+}
+
+/// Writes `scope`'s baseline room files under the logic folder `dir`,
+/// first clearing the old ones, so a renamed room leaves no stale file.
+pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
+    let derived = report(romfs, game, scope, dir)?;
+    let folder = dir.join("baseline").join(folder(&scope.node));
     if folder.exists() {
         for entry in std::fs::read_dir(&folder)? {
             let path = entry?.path();
@@ -894,7 +913,8 @@ mod tests {
             .unwrap();
         let book = crate::rules::Book::load().unwrap();
         let flagmap = crate::flagmap::Graph::dev()?;
-        let fresh = derive(&romfs, game, dungeon, &book, flagmap).unwrap();
+        let scope = Scope::dungeon(&romfs, dungeon).unwrap();
+        let fresh = derive(&romfs, game, &scope, &book, flagmap).unwrap();
         let folder = format!("baseline/{}/", folder(dungeon.node.get()));
         let committed: Vec<(String, String)> = (rooms::FILES.iter())
             .filter(|(path, _)| path.starts_with(&folder))

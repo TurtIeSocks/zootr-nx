@@ -36,17 +36,27 @@ pub(super) struct Floor<'k> {
 }
 
 impl<'k> Floor<'k> {
-    /// `map` as a child: how deep he wades, his crawls. The spec's adult
-    /// pass comes later, with age in `needs`.
+    /// `map`, with the rooms the game numbers in it, or with every
+    /// placement in room `seed` (an overworld map is one room). A dungeon
+    /// map is read as a child (how deep he wades, his crawls): age lives
+    /// in its `needs`. An overworld map is read at its own age.
     pub fn of(
         romfs: &Romfs,
         game: &Path,
         map: &str,
+        seed: Option<u32>,
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
         let mut level = Level::of(romfs, game, map)?;
-        level.child = true;
-        let rooms_of = crate::warp::rooms_in(romfs, map)?;
+        let rooms_of = match seed {
+            Some(room) => (level.placed.iter())
+                .filter_map(|p| Some((p.hash?, room)))
+                .collect(),
+            None => {
+                level.child = true;
+                crate::warp::rooms_in(romfs, map)?
+            }
+        };
         let mut obstacles = vec![];
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))

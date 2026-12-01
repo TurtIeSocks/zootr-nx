@@ -480,7 +480,7 @@ fn walls_off_way(way: &[[f32; 3]], p: [f32; 3], q: [f32; 3], tall: f32) -> bool 
 }
 
 /// Each face's node: a walk floor `keys` names takes its part's.
-fn cut(
+pub(super) fn cut(
     room: &[Option<u32>],
     walk: &[usize],
     keys: &HashMap<(u32, usize), Key>,
