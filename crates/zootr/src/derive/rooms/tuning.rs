@@ -1,0 +1,38 @@
+//! The distances and names derive reads rooms by: how near a thing stands
+//! to a floor, how far a fall or a carried flower reaches.
+
+/// How far from the floor an exit's trigger box may sit and still take
+/// its room, in metres.
+pub(super) const NEAR: f32 = 6.0;
+
+/// Floors that break under Link, by a name fragment: a bomb or the hammer
+/// opens a cracked floor, and he falls through it to the floor below.
+pub(super) const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
+/// How far a breaking floor's fall runs from above it to below it, in m.
+pub(super) const FLOOR_DEPTH: f32 = 1.0;
+/// How far down a fall through a breaking floor may land, in m: King
+/// Dodongo's arena lies 18.5 m under the floor that drops Link in.
+pub(super) const FALL_REACH: f32 = 30.0;
+
+/// How far from the floor a holder whose placement names no room may sit
+/// and still take the nearest floor's room, in metres: the Forest Temple's
+/// Boss Key chest is about 7 m from Wallmaster Hall's.
+pub(super) const HOLDER_NEAR: f32 = 10.0;
+/// How far past its footprint Link stands to break a rock that is itself
+/// a check, in m.
+pub(super) const BESIDE: f32 = 1.0;
+
+/// The logic node that drives a shutter's lattice.
+pub(super) const SHUTTER: &str = "ActorLogicShutter";
+
+/// How near an obstacle stands to a locked one to share its locks, in m: a
+/// Deku shutter's leaves stand 0.4 m out from its frame.
+pub(super) const WITH: f32 = 1.0;
+/// How far from a blast obstacle a bomb flower still blasts it, flat, in
+/// m: Link carries one for six 1 s blinks. Dodongo's Cavern's cracks have
+/// flowers 9.8 to 14.9 m off, where both references take the Goron
+/// Bracelet. A guess until a live run carries one that far.
+pub(super) const FLOWER_CARRY: f32 = 16.0;
+/// How far above or below the obstacle the flower may stand, in m: one
+/// on another floor isn't carried to it.
+pub(super) const FLOWER_RISE: f32 = 2.0;

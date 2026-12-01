@@ -8,6 +8,7 @@ use ounce_formats::par_map;
 
 use super::Segment;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
+use crate::rules::rooms;
 use crate::warp::Placement;
 
 /// The widest level gap a room spreads across, in m: a short hop over a
@@ -32,6 +33,19 @@ impl PartialOrd for Far {
 impl Ord for Far {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.0.total_cmp(&other.0)
+    }
+}
+
+/// The rules' way across, and the thing it waits on, for a navmesh link's.
+pub(super) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
+    match via {
+        Via::Walk => (rooms::Via::Walk, None),
+        Via::Door(h) => (rooms::Via::Door, h),
+        Via::Drop => (rooms::Via::Drop, None),
+        Via::Step => (rooms::Via::Step, None),
+        Via::Climb(h) => (rooms::Via::Climb, h),
+        Via::Crawl(h) => (rooms::Via::Crawl, h),
+        Via::Swim(h) => (rooms::Via::Swim, h),
     }
 }
 
