@@ -124,7 +124,8 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let unique: Vec<_> = dealt.iter().filter(|c| seen.insert(c.hash)).collect();
     let skipped = skipped(romfs, &every, settings, &seen)?;
     let listed = (unique.iter().map(|c| (*c, None)))
-        .chain(skipped.values().map(|(id, c)| (c, Some(id.clone()))));
+        .chain(skipped.values().map(|(id, c)| (c, Some(id.clone()))))
+        .filter(|(c, _)| pinnable(c));
     let (listed, needs): (Vec<&ItemCheck>, Vec<Option<String>>) = listed.unzip();
     let pool = pool_of(&dealt, &new_game)?;
     let mut unstarted = settings.clone();
@@ -201,7 +202,9 @@ pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
         .into_iter()
         .chain(checks::all(romfs)?);
     let mut seen = BTreeSet::new();
-    let unique: Vec<_> = every.filter(|c| seen.insert(c.hash)).collect();
+    let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
+        .filter(pinnable)
+        .collect();
     let names = Names::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
     let mut spots: Vec<Spot> = (unique.iter())
         .map(|c| {
@@ -216,6 +219,13 @@ pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
     let mut pins = pins::pins(romfs, game, &spots)?;
     pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
     Ok(PlandoPins { spots, pins })
+}
+
+/// Whether a plando may pin `c`: not one the maintainer keeps out for good
+/// (the Treasure Chest Game's room chests, Dampe's repeat prizes), which
+/// the deal keeps vanilla under every setting.
+fn pinnable(c: &ItemCheck) -> bool {
+    !crate::ledger::kept_out(c)
 }
 
 /// The items `new_game` deals over `dealt` with nothing pinned, once each.
@@ -444,5 +454,17 @@ mod tests {
             "dungeon pins keep floors"
         );
         assert!(got.pins.iter().all(|p| !LEFT_OUT.contains(&p.map.as_str())));
+        let kept_out: BTreeSet<u64> = (checks::all(&romfs).unwrap().iter())
+            .filter(|c| crate::ledger::kept_out(c))
+            .map(|c| c.hash)
+            .collect();
+        assert!(
+            !kept_out.is_empty(),
+            "the Treasure Chest Game's room chests"
+        );
+        assert!(got.spots.iter().all(|s| !kept_out.contains(&s.hash)));
+        let every = crate::ledger::every_shuffle();
+        let options = options(&romfs, &every, &Fixed::new()).unwrap();
+        assert!(options.checks.iter().all(|c| !kept_out.contains(&c.hash)));
     }
 }
