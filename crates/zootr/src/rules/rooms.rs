@@ -1,6 +1,7 @@
 //! Room files: `logic/baseline/<dungeon>/room-NN-<name>.toml`, written by
 //! `zootr logic derive`, and `logic/confirmed/<dungeon>/room-NN-<name>.toml`,
-//! written from playtests. Only NN keys a file: the name is for people. A
+//! written from playtests. Only NN keys a file: the name is for people. An
+//! overworld area's map is one room, `<tier>/<area>/map-<map>.toml`. A
 //! confirmed entry replaces the baseline entry with its key, and one whose
 //! key the baseline lacks is an error (room reach spec). One without
 //! evidence is a guess.
@@ -18,6 +19,7 @@ use serde::Deserialize;
 use super::Expr;
 use super::files::always;
 
+pub mod areas;
 mod load;
 mod spots;
 pub mod write;
@@ -92,6 +94,8 @@ pub struct RoomFile {
     pub part: Vec<Part>,
     /// Walls the collision misses (confirmed walls spec).
     pub wall: Vec<Wall>,
+    /// The soils the child plants a bean in here.
+    pub bean: Vec<Bean>,
 }
 
 impl RoomFile {
@@ -231,6 +235,37 @@ impl Flag {
         format!("#{:08x}", self.hash)
     }
 }
+
+/// A soft soil the child plants a bean in, once he reaches it and meets
+/// `needs`: what `bean:<soil>` names, the adult's ride from that soil
+/// (overworld reach spec, decision 5).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bean {
+    /// The soil's placement, the same in both age maps.
+    pub soil: u64,
+    pub needs: String,
+    #[expect(dead_code, reason = "for people: logic reads its needs")]
+    pub why: String,
+    #[serde(default)]
+    pub guess: bool,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+    /// The part of the room it's in, when not [`MAIN`].
+    pub part: Option<Key>,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+}
+
+impl Bean {
+    /// How rules name its ride: `bean:<soil>`.
+    pub fn word(&self) -> String {
+        format!("{BEAN}{}", self.soil)
+    }
+}
+
+/// The prefix of a bean's word.
+pub const BEAN: &str = "bean:";
 
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
@@ -387,6 +422,22 @@ impl Entry for Flag {
     }
 }
 
+impl Entry for Bean {
+    fn unproven(&mut self) -> Result<()> {
+        self.guess = true;
+        Ok(())
+    }
+    fn key(&self) -> String {
+        format!("bean {}", self.soil)
+    }
+    fn evidence(&self) -> &[String] {
+        &self.evidence
+    }
+    fn adopt(&mut self, base: &Self) {
+        self.part = self.part.or(base.part);
+    }
+}
+
 impl Entry for Spot {
     fn key(&self) -> String {
         format!("spot #{:08x}", self.hash)
@@ -433,10 +484,12 @@ pub const LIVE: &[&str] = &[
 /// One room, its confirmed entries laid over its baseline.
 #[derive(Debug)]
 pub struct Room {
-    /// The dungeon's node in the world graph.
+    /// Its node in the world graph: the dungeon's, or the area map's.
     pub node: String,
+    /// Its folder under each tier: the dungeon's, or the area's.
+    pub folder: String,
     pub file: RoomFile,
-    /// Whether its dungeon is in [`LIVE`].
+    /// Whether its dungeon is in [`LIVE`], or its area in [`areas::LIVE`].
     pub live: bool,
     /// Its confirmed entries that name a spot, for derive.
     pub spots: Spots,

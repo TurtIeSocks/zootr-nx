@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
 
 use crate::known::{field, flag};
@@ -19,12 +19,15 @@ use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
+pub use files::{report, write};
 pub use inputs::Scope;
 use inputs::checks_and_names;
 
+mod beans;
 mod confirmed;
 mod entries;
 pub mod explain;
+mod files;
 mod floor;
 mod hand;
 mod inputs;
@@ -113,6 +116,11 @@ pub struct Derived {
     pub jumps: Vec<Jump>,
     /// What a confirmed entry and the level disagree on, short of an error.
     pub warnings: Vec<String>,
+    /// The quest-gated placements derive paid a word for: checks, and
+    /// obstacles a link may meet.
+    pub quest_gates: usize,
+    /// The bean rides derive linked, one per landing in another part.
+    pub bean_links: usize,
 }
 
 /// A jump or hover link at its narrowest gap.
@@ -168,9 +176,21 @@ pub fn derive(
     let check_hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
     let game_data = crate::gamedata::GameData::load(romfs)?;
     let in_game = |h: u32| game_data.entry(h).is_some();
-    let confirmed = confirmed::Confirmed::of(&book.rooms, &scope.node, in_game)?;
+    let confirmed = confirmed::Confirmed::of(&book.rooms, &folder(&scope.node), in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
+    // An area's quest steps add and take away placements, and its soils
+    // grow bean rides (overworld reach spec, decisions 13 and 5).
+    let (gated, soils) = match scope.is_area() {
+        true => (
+            quests::gated(romfs, scope)?,
+            crate::beans::rides::soils(romfs)?,
+        ),
+        false => (vec![], vec![]),
+    };
+    let mut bean_links = 0;
+    traced.gates = quests::gates(&gated);
+    let mut gates_paid = BTreeSet::new();
     let mut roomless = vec![];
     let exits = crate::world::exits(romfs)?;
     let mut exitless = vec![];
@@ -181,6 +201,8 @@ pub fn derive(
     for (map, seed) in &scope.maps {
         let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kind_of)?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
+        let gated = obstacles.iter().map(|(h, ..)| *h);
+        gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
         let mut graph = level.graph();
         confirmed.wall(&mut graph);
         let graph = graph;
@@ -606,6 +628,35 @@ pub fn derive(
                 s.floorless += n;
             }
         }
+        let on_floor = |p: [f32; 3]| graph.nearest_floor(p, NEAR, |f| room[f].is_some());
+        for (soil, at) in beans::planted(&soils, map) {
+            if let Some(n) = on_floor(at).and_then(|s| room[s.face]) {
+                traced.beans.entry(n).or_default().insert(soil);
+            }
+        }
+        // A bean ride from the soil's part to each landing's.
+        for ride in beans::rides(romfs, game, &soils, map)? {
+            traced.plants.insert(ride.plant, ride.soil);
+            let Some(a) = on_floor(ride.from) else {
+                continue;
+            };
+            for &land in &ride.lands {
+                let Some(b) = on_floor(land) else { continue };
+                let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
+                    continue;
+                };
+                if ra == rb {
+                    continue;
+                }
+                entries.insert((rb, labels.part[b.face]));
+                (sources.entry((rb, labels.part[b.face])).or_default()).insert(Some(ra));
+                let s = traced.seen.entry((ra, rb, rooms::Via::Ride)).or_default();
+                s.parts.insert(labels.part[a.face]);
+                let rise = (land[1] - ride.from[1]).abs();
+                s.add(rise, Some(ride.plant), (ride.from, land), false);
+                bean_links += 1;
+            }
+        }
         // The confirmed links, where the arcs they replace were.
         for p in &here.links {
             let ((ra, pa), (rb, pb)) = (p.from, p.to);
@@ -791,6 +842,16 @@ pub fn derive(
             let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
+            if let Some(g) = traced.gates.get(&check.hash).copied() {
+                gates_paid.insert(check.hash);
+                match g.negated {
+                    false => {
+                        uses.push(g.word);
+                        write!(why, "; it appears once {}", g.word).unwrap();
+                    }
+                    true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
+                }
+            }
             let reach =
                 skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
             if let Some(reach) = &reach {
@@ -854,7 +915,10 @@ pub fn derive(
     let placed = confirmed.flags();
     traced.parts = confirmed.parts();
     traced.parts.extend(auto_parts);
-    let (files, jumps) = room_files(&folder(&scope.node), &numbered, traced, &placed);
+    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
+        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
+        .collect();
+    let (files, jumps) = room_files(&folder(&scope.node), &numbered, &maps, traced, &placed);
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,
@@ -865,124 +929,7 @@ pub fn derive(
         exitless,
         jumps,
         warnings,
+        quest_gates: gates_paid.len(),
+        bean_links,
     })
-}
-
-/// `scope`'s room files as derive would write them, under the logic
-/// folder `dir`'s rules, without writing them.
-pub fn report(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
-    let book = Book::load_from(dir)?;
-    let flagmap = crate::flagmap::Graph::build(romfs)?;
-    derive(romfs, game, scope, &book, &flagmap)
-}
-
-/// Writes `scope`'s baseline room files under the logic folder `dir`,
-/// first clearing the old ones, so a renamed room leaves no stale file.
-pub fn write(romfs: &Romfs, game: &Path, scope: &Scope, dir: &Path) -> Result<Derived> {
-    let derived = report(romfs, game, scope, dir)?;
-    let folder = dir.join("baseline").join(folder(&scope.node));
-    if folder.exists() {
-        for entry in std::fs::read_dir(&folder)? {
-            let path = entry?.path();
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default();
-            if name.starts_with("room-") && name.ends_with(".toml") {
-                std::fs::remove_file(&path)?;
-            }
-        }
-    }
-    for (rel, text) in &derived.files {
-        let path = dir.join(rel);
-        std::fs::create_dir_all(path.parent().context("a room file's folder")?)?;
-        std::fs::write(&path, text)?;
-    }
-    Ok(derived)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// `id`'s committed room files against a fresh derive, which it returns.
-    fn fresh(id: &str) -> Option<Derived> {
-        let romfs = crate::game::dev_dump()?;
-        let game = Path::new("../../dump/oot.nup");
-        let dungeon = (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.id == id)
-            .unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let flagmap = crate::flagmap::Graph::dev()?;
-        let scope = Scope::dungeon(&romfs, dungeon).unwrap();
-        let fresh = derive(&romfs, game, &scope, &book, flagmap).unwrap();
-        let folder = format!("baseline/{}/", folder(dungeon.node.get()));
-        let committed: Vec<(String, String)> = (rooms::FILES.iter())
-            .filter(|(path, _)| path.starts_with(&folder))
-            .map(|&(p, t)| (p.to_owned(), t.to_owned()))
-            .collect();
-        assert!(
-            fresh.files == committed,
-            "{id} room files are stale: run `zootr logic derive {id}`"
-        );
-        Some(fresh)
-    }
-
-    /// One test a dungeon, side by side. Not LIVE: ignored, run with `--ignored`.
-    macro_rules! fresh {
-        ($($(#[$m:meta])* $test:ident: $id:literal,)*) => {$(
-            #[test]
-            $(#[$m])*
-            fn $test() {
-                needs_names!();
-                fresh($id);
-            }
-        )*};
-    }
-
-    fresh! {
-        dodongos_cavern_rooms_match_a_fresh_derive: "dodongos-cavern",
-        jabu_jabu_rooms_match_a_fresh_derive: "jabu-jabu",
-        forest_temple_rooms_match_a_fresh_derive: "forest-temple",
-        fire_temple_rooms_match_a_fresh_derive: "fire-temple",
-        water_temple_rooms_match_a_fresh_derive: "water-temple",
-        shadow_temple_rooms_match_a_fresh_derive: "shadow-temple",
-        spirit_temple_rooms_match_a_fresh_derive: "spirit-temple",
-        bottom_of_the_well_rooms_match_a_fresh_derive: "bottom-of-the-well",
-        ice_cavern_rooms_match_a_fresh_derive: "ice-cavern",
-        gerudo_training_ground_rooms_match_a_fresh_derive: "gerudo-training-ground",
-        ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
-    }
-
-    /// The committed Deku Tree room files match a fresh derive.
-    #[test]
-    fn the_committed_deku_tree_rooms_match_a_fresh_derive() {
-        needs_names!();
-        if !crate::game::after_merge() {
-            return;
-        }
-        let Some(fresh) = fresh("deku-tree") else {
-            return;
-        };
-        // Every room the game numbers has floor but the Skulltula alcove,
-        // whose Skulltulas hang on a wall, and every check has a room.
-        // Its gold skulltula is hit from the floor nearest it.
-        assert_eq!(fresh.floorless, [11]);
-        assert!(fresh.roomless.is_empty(), "{:?}", fresh.roomless);
-        assert!(fresh.exitless.is_empty(), "{:?}", fresh.exitless);
-        let all: String = fresh.files.iter().map(|(_, t)| t.as_str()).collect();
-        assert!(
-            all.contains("needs = \"flag:#"),
-            "a shutter waits on its flag"
-        );
-        // The navmesh also covers the tree's outer shell and pockets behind
-        // walls, which the solid walls keep out of every room: about a third
-        // of its faces (2,346, 2026-11-22).
-        assert!(
-            fresh.unplaced * 2 < fresh.faces,
-            "{} of {}",
-            fresh.unplaced,
-            fresh.faces
-        );
-    }
 }

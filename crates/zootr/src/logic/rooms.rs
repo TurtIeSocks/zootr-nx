@@ -1,11 +1,14 @@
 //! A live dungeon's room parts as places of their own (room parts spec).
 //! The part Link enters by keeps the dungeon's place, so every door into
 //! the dungeon still lands there; each other part is a place named after
-//! its room and part, joined by the room files' links.
+//! its room and part, joined by the room files' links. A live area's map
+//! is one room, and the part an age's start, or else an exit, lands in
+//! keeps the map's place.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
+use zootr_hook::starts::From;
 
 use crate::entrances::DUNGEONS;
 use crate::rules::rooms::{MAIN, Room, part_of, spot};
@@ -18,8 +21,9 @@ pub(super) type Part = (u32, crate::rules::rooms::Key);
 #[derive(Default)]
 pub(super) struct RoomPlaces {
     dungeons: BTreeMap<String, Rooms>,
-    /// Each live check's dungeon node and part, by hash.
-    checks: HashMap<u64, (String, Part)>,
+    /// Each live check's dungeon node and part, by hash: an area's check
+    /// in both its age maps, in each.
+    checks: HashMap<u64, Vec<(String, Part)>>,
 }
 
 struct Rooms {
@@ -56,8 +60,8 @@ impl RoomPlaces {
                         .map(|s| (s.hash, (n, part_of(s.part)))),
                 );
                 for c in &r.file.check {
-                    out.checks
-                        .insert(c.hash, (node.to_owned(), (n, part_of(c.part))));
+                    (out.checks.entry(c.hash).or_default())
+                        .push((node.to_owned(), (n, part_of(c.part))));
                 }
             }
             // The front door's part, not a boss stage's way back: the place
@@ -65,7 +69,13 @@ impl RoomPlaces {
             let front = (DUNGEONS.iter())
                 .find(|d| d.node.get() == node)
                 .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
-            let entrance = front
+            // An age's start keeps its map's place, in the part it lands in.
+            let start = (crate::return_start::starts().into_iter())
+                .filter(|s| matches!(s.from, From::Child | From::Adult))
+                .filter_map(|s| s.to)
+                .filter(|to| to.map == node)
+                .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
+            let entrance = (front.or(start))
                 .or_else(|| {
                     (exits.iter())
                         .filter(|e| e.to == node && e.from != node)
@@ -140,10 +150,11 @@ impl RoomPlaces {
         Ok(self.node(to, *part))
     }
 
-    /// The place node of a live check's part, and its dungeon's node.
-    pub fn check(&self, hash: u64) -> Option<(String, &str)> {
-        let (node, part) = self.checks.get(&hash)?;
-        Some((self.node(node, *part), node))
+    /// The place node of each of a live check's parts, and its map's node.
+    pub fn check(&self, hash: u64) -> Vec<(String, &str)> {
+        (self.checks.get(&hash).into_iter().flatten())
+            .map(|(node, part)| (self.node(node, *part), node.as_str()))
+            .collect()
     }
 }
 
@@ -157,6 +168,7 @@ mod tests {
         let file: RoomFile = toml::from_str(text).unwrap();
         Room {
             node: node.into(),
+            folder: crate::rules::rooms::folder(node),
             file,
             live: true,
             spots: Default::default(),
@@ -199,10 +211,7 @@ mod tests {
                 .unwrap(),
             "FakeDungeon#07"
         );
-        assert_eq!(
-            places.check(1),
-            Some(("FakeDungeon#07".into(), "FakeDungeon"))
-        );
+        assert_eq!(places.check(1), [("FakeDungeon#07".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
         assert_eq!(added, [("FakeDungeon#07".to_owned(), "FakeDungeon")]);
         // Outside a live dungeon nothing moves, and an exit in no room is an error.
@@ -228,10 +237,7 @@ mod tests {
             places.arrive("FakeDungeon", "Front").unwrap(),
             "FakeDungeon"
         );
-        assert_eq!(
-            places.check(1),
-            Some(("FakeDungeon#03b".into(), "FakeDungeon"))
-        );
+        assert_eq!(places.check(1), [("FakeDungeon#03b".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
         assert_eq!(added, [("FakeDungeon#03b".to_owned(), "FakeDungeon")]);
     }

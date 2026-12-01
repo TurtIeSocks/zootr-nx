@@ -311,13 +311,33 @@ impl Book {
     }
 
     /// Each live room's check in place of the hand rule for it, which is
-    /// kept for the audit.
+    /// kept for the audit. A check both of an area's age maps place takes
+    /// each map's rule in that map's era.
     fn take_room_checks(&mut self) {
-        let live = self.rooms.iter().filter(|r| r.live);
-        for check in live.flat_map(|r| &r.file.check) {
+        let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
+        for room in self.rooms.iter().filter(|r| r.live) {
+            for c in &room.file.check {
+                copies.entry(c.hash).or_default().push((room, c));
+            }
+        }
+        let mut entries = vec![];
+        for (hash, copies) in copies {
+            let needs = match &copies[..] {
+                [(_, c)] => c.expr.clone(),
+                many => Expr::Any(
+                    (many.iter())
+                        .map(|(r, c)| {
+                            let eras = crate::world::node_of(&r.node).1;
+                            let era = eras.iter().map(|e| Expr::Word(e.to_string()));
+                            Expr::All(vec![Expr::Any(era.collect()), c.expr.clone()])
+                        })
+                        .collect(),
+                ),
+            };
+            let check = copies[0].1;
             let entry = CheckEntry {
                 name: check.name.clone(),
-                needs: check.expr.clone(),
+                needs,
                 place: None,
                 region: None,
                 // A setting may leave it undealt, like a gold skulltula. Its
@@ -326,20 +346,20 @@ impl Book {
                 room: true,
                 quest_gate_ok: check.quest_gate_ok.clone(),
             };
-            if let Some(hand) = self.checks.insert(check.hash, entry) {
-                self.hand.entry(check.hash).or_insert(hand);
+            entries.push((hash, entry));
+        }
+        for (hash, entry) in entries {
+            if let Some(hand) = self.checks.insert(hash, entry) {
+                self.hand.entry(hash).or_insert(hand);
             }
         }
     }
 
-    /// The book with the dungeon in `folder` live, as if it were in
-    /// [`rooms::LIVE`]: what `logic sample` reads.
+    /// The book with the dungeon or area in `folder` live, as if it were
+    /// in [`rooms::LIVE`] or [`rooms::areas::LIVE`]: what `logic sample`
+    /// reads.
     pub(crate) fn with_live(mut self, folder: &str) -> Self {
-        for room in self
-            .rooms
-            .iter_mut()
-            .filter(|r| rooms::folder(&r.node) == folder)
-        {
+        for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;
         }
         self.take_room_checks();

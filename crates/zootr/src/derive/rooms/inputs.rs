@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::checks::ItemCheck;
@@ -38,6 +38,25 @@ impl Scope {
             maps,
             boss,
         })
+    }
+
+    /// A dungeon by its id (`deku-tree`), or an overworld area by its
+    /// folder (`kokiri-forest`).
+    pub fn of(romfs: &Romfs, id: &str) -> Result<Self> {
+        if let Some(dungeon) = crate::entrances::DUNGEONS.iter().find(|d| d.id == id) {
+            return Self::dungeon(romfs, dungeon);
+        }
+        let files = crate::checks::banc_files(romfs)?;
+        let area = (files.iter())
+            .filter_map(|rel| rel.strip_prefix("Banc/")?.split('/').next())
+            .find(|a| crate::rules::rooms::folder(a) == id)
+            .with_context(|| format!("no dungeon or area `{id}`"))?;
+        Self::area(romfs, area)
+    }
+
+    /// Whether it's an overworld area, whose maps are one room each.
+    pub fn is_area(&self) -> bool {
+        self.maps.iter().any(|(_, seed)| seed.is_some())
     }
 
     /// The overworld `area` (its Banc folder, `KokiriForest`): each of its

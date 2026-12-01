@@ -146,7 +146,7 @@ impl Here<'_, '_> {
 impl<'b> Confirmed<'b> {
     /// The spot entries of the rooms of the dungeon at `node`, each flag's
     /// hash one GameData has (`in_game`).
-    pub fn of(rooms: &'b [Room], node: &str, in_game: impl Fn(u32) -> bool) -> Result<Self> {
+    pub fn of(rooms: &'b [Room], folder: &str, in_game: impl Fn(u32) -> bool) -> Result<Self> {
         let mut out = Confirmed {
             links: vec![],
             flags: vec![],
@@ -154,7 +154,7 @@ impl<'b> Confirmed<'b> {
             parts: vec![],
             walls: vec![],
         };
-        for r in rooms.iter().filter(|r| r.node == node) {
+        for r in rooms.iter().filter(|r| r.folder == folder) {
             let room = r.file.room;
             out.links
                 .extend(r.spots.link.iter().map(|l| Entry::of(room, l)));
@@ -533,6 +533,7 @@ mod tests {
         };
         Room {
             node: "FakeTemple".into(),
+            folder: "fake-temple".into(),
             file,
             live: false,
             spots,
@@ -556,7 +557,7 @@ mod tests {
             1,
             "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n",
         )];
-        let confirmed = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let confirmed = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         confirmed.cut(&g, &mut labels).unwrap();
         assert_eq!(labels.room[..2], [Some(1), Some(node(1, Key(1)))]);
         confirmed.finish().unwrap();
@@ -591,7 +592,7 @@ mod tests {
             ]
             .concat(),
         )];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let here = c.locate(&g, &labels).unwrap();
         assert_eq!(here.links.len(), 2);
         assert_eq!((here.links[0].from, here.links[0].to), ((1, 0), (2, 2)));
@@ -607,7 +608,7 @@ mod tests {
         let (m, labels) = row();
         let g = Graph::build(&m, &[], graph::step_up());
         let rooms = [room(1, &link("1,0,1", "5,0,1", "never", "jump"))];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let here = c.locate(&g, &labels).unwrap();
         assert!(here.links.is_empty(), "a removal adds nothing");
         assert!(err(c.finish()).contains("no arc there by jump"));
@@ -621,7 +622,7 @@ mod tests {
         let g = Graph::build(&m, &[], graph::step_up());
         let locate = |r: Room| {
             let rooms = [r];
-            let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+            let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
             c.locate(&g, &labels).map(|_| ()).and_then(|_| c.finish())
         };
         let wrong = locate(room(2, &link("1,0,1", "5,0,1", "always", "walk")));
@@ -642,13 +643,13 @@ mod tests {
         let g = Graph::build(&m, &[], graph::step_up());
         let claim = "[[floor]]\nat = \"9,0,1\"\nwhy = \"fake\"\n";
         let rooms = [room(2, claim)];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         c.claim(&g, &mut labels, |_, _| false).unwrap();
         assert_eq!(labels.room, [Some(1), Some(1), Some(2), Some(2), Some(2)]);
         c.finish().unwrap();
         let (_, mut labels) = row();
         let taken = [room(2, &claim.replace("9,0,1", "1,0,1"))];
-        let c = Confirmed::of(&taken, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&taken, "fake-temple", |_| true).unwrap();
         assert!(err(c.claim(&g, &mut labels, |_, _| false)).contains("room 1's already"));
     }
 
@@ -665,18 +666,18 @@ mod tests {
         let wall =
             "[[wall]]\nfrom = \"6,0,-1\"\nto = \"6,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
         let rooms = [room(2, wall)];
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
         assert!(!crosses(&g), "a walk across the wall stays");
         assert!(g.arcs[0].iter().any(|a| a.to == 1), "a walk beside it goes");
         c.finish().unwrap();
         let away = [room(2, &wall.replace("6,0,", "20,0,"))];
-        let c = Confirmed::of(&away, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&away, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
         assert!(err(c.finish()).contains("cuts no walk"));
         let high = [room(2, &wall.replace("6,0,", "6,5,"))];
         let mut g = Graph::build(&m, &[], graph::step_up());
-        let c = Confirmed::of(&high, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&high, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
         assert!(crosses(&g), "a wall well above the floor stops nothing");
     }
@@ -687,8 +688,8 @@ mod tests {
         let g = Graph::build(&m, &[], graph::step_up());
         let flag = "[[flag]]\nhash = 0x1a2b3c4d\nname = \"Fake Room Cleared\"\nat = \"5,0,1\"\nneeds = \"always\"\nwhy = \"fake fight\"\n";
         let rooms = [room(2, flag)];
-        assert!(err(Confirmed::of(&rooms, "FakeTemple", |_| false)).contains("isn't in GameData"));
-        let c = Confirmed::of(&rooms, "FakeTemple", |_| true).unwrap();
+        assert!(err(Confirmed::of(&rooms, "fake-temple", |_| false)).contains("isn't in GameData"));
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         c.place_flags(&g, &labels).unwrap();
         c.finish().unwrap();
         assert_eq!(c.flags()[&0x1a2b3c4d].0, 2);
@@ -699,7 +700,7 @@ mod tests {
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].contains("a setter is in room 1"));
         let wrong = [room(1, flag)];
-        let c = Confirmed::of(&wrong, "FakeTemple", |_| true).unwrap();
+        let c = Confirmed::of(&wrong, "fake-temple", |_| true).unwrap();
         assert!(err(c.place_flags(&g, &labels)).contains("not this file's"));
     }
 }

@@ -452,7 +452,7 @@ impl Build<'_> {
             edges.push(Edge {
                 from: None,
                 // Each pad's start position is named after its song.
-                to: self.at(&self.regions.arrive(node, song), *era)?,
+                to: self.lands_at(node, song, *era)?,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()
@@ -525,22 +525,33 @@ impl Build<'_> {
         Ok(sources)
     }
 
-    /// A room's flag, set once Link reaches its room and meets its needs.
+    /// A room's flag, set once Link reaches its room and meets its needs,
+    /// and a soil's bean, planted the same way.
     fn room_flags(&self) -> Result<Vec<Source>> {
         let mut sources = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
-            for flag in &room.file.flag {
-                let part = (room.file.room, crate::rules::rooms::part_of(flag.part));
+            let flags =
+                (room.file.flag.iter()).map(|f| (f.name.clone(), f.part, f.word(), &f.expr));
+            let beans = (room.file.bean.iter()).map(|b| {
+                (
+                    format!("Bean in soil {}", b.soil),
+                    b.part,
+                    b.word(),
+                    &b.expr,
+                )
+            });
+            for (name, part, item, expr) in flags.chain(beans) {
+                let part = (room.file.room, crate::rules::rooms::part_of(part));
                 let node = self.rooms.node(&room.node, part);
                 let places = (eras_of(&self.scan.places, &room.node).into_iter())
                     .map(|era| self.at(&node, era))
                     .collect::<Result<_>>()?;
                 sources.push(Source {
-                    name: flag.name.clone(),
+                    name,
                     places,
-                    item: flag.word(),
+                    item,
                     gives: Gives::Flag,
-                    need: self.book.need(&flag.expr, self.ctx)?,
+                    need: self.book.need(expr, self.ctx)?,
                 });
             }
         }

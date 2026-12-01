@@ -99,8 +99,10 @@ impl Build<'_> {
         };
         if pocketed {
             where_.push(start_of(self.ctx.age));
-        } else if let Some((room, node)) = self.rooms.check(check.hash) {
-            where_.extend(places_of(places, node, &room));
+        } else if let rooms @ [_, ..] = &self.rooms.check(check.hash)[..] {
+            for (room, node) in rooms {
+                where_.extend(places_of(places, node, room));
+            }
         } else if let Some((node, era)) = rule.and_then(|r| r.place.clone()) {
             where_.extend(
                 self.pinned(&node, era)

@@ -70,11 +70,19 @@ impl<'a> RegionPlaces<'a> {
             .iter()
             .map(|(n, _)| (map_word(n), folder(n)))
             .collect();
+        // A live area's map files place its checks and arrivals instead.
+        let live: BTreeSet<&str> = (book.rooms.iter())
+            .filter(|r| r.live)
+            .map(|r| r.folder.as_str())
+            .collect();
         let mut out = Self::default();
         for region in &book.regions {
             let map = (words.get(region.map.as_str())).with_context(|| {
                 format!("region {}'s map {} has no place", region.name, region.map)
             })?;
+            if live.contains(crate::rules::rooms::folder(map).as_str()) {
+                continue;
+            }
             out.maps.entry((*map).to_owned()).or_default().push(region);
         }
         let mut known: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();

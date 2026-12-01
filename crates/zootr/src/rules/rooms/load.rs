@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, folder, part_of};
+use super::{
+    BEAN, Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, areas, folder, part_of,
+};
 use crate::entrances::DUNGEONS;
 use crate::rules::{parse, vocab};
 
@@ -16,25 +18,45 @@ enum Tier {
     Confirmed,
 }
 
-/// `tier/dungeon/room-NN-<name>.toml` (or `room-NN.toml`) as its tier,
-/// the dungeon's node and NN.
-fn path(path: &str) -> Result<(Tier, String, u32)> {
+/// Where a room file sits: its tier, its folder, its node, and its room
+/// number when the file name carries one.
+struct At {
+    tier: Tier,
+    folder: String,
+    node: String,
+    number: Option<u32>,
+}
+
+/// `tier/dungeon/room-NN-<name>.toml` (or `room-NN.toml`), or an area's
+/// `tier/area/map-<map>.toml`, whose number is in the file.
+fn path(path: &str) -> Result<At> {
     let parts: Vec<&str> = path.split('/').collect();
-    let (tier, dungeon, file) = match parts[..] {
-        ["baseline", dungeon, file] => (Tier::Baseline, dungeon, file),
-        ["confirmed", dungeon, file] => (Tier::Confirmed, dungeon, file),
+    let (tier, dir, file) = match parts[..] {
+        ["baseline", dir, file] => (Tier::Baseline, dir, file),
+        ["confirmed", dir, file] => (Tier::Confirmed, dir, file),
         _ => bail!("not tier/dungeon/room-NN-<name>.toml"),
     };
+    let at = |node: String, number| At {
+        tier,
+        folder: dir.to_owned(),
+        node,
+        number,
+    };
+    if file.starts_with("map-") {
+        let node = areas::node(dir, file)
+            .with_context(|| format!("no map `{file}` in an area `{dir}`"))?;
+        return Ok(at(node, None));
+    }
     let node = (DUNGEONS.iter())
         .map(|d| d.node.get())
-        .find(|n| folder(n) == dungeon)
-        .with_context(|| format!("no dungeon `{dungeon}`"))?;
+        .find(|n| folder(n) == dir)
+        .with_context(|| format!("no dungeon `{dir}`"))?;
     let number = (file.strip_prefix("room-"))
         .and_then(|f| f.strip_suffix(".toml"))
         .and_then(|f| f.split('-').next())
         .and_then(|n| n.parse().ok())
         .context("not room-NN-<name>.toml")?;
-    Ok((tier, node.to_owned(), number))
+    Ok(at(node.to_owned(), Some(number)))
 }
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
@@ -95,6 +117,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
         );
         let named = (file.check.iter().map(|c| (c.key(), c.part)))
             .chain(file.flag.iter().map(|f| (f.key(), f.part)))
+            .chain(file.bean.iter().map(|b| (b.key(), b.part)))
             .chain(
                 file.exit
                     .iter()
@@ -174,6 +197,7 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.check)?;
     unique(&file.flag)?;
     unique(&file.knowledge)?;
+    unique(&file.bean)?;
     for k in &file.knowledge {
         k.shaped().with_context(|| k.key())?;
     }
@@ -188,6 +212,9 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for f in &mut file.flag {
         f.expr = rule(&f.needs).with_context(|| f.key())?;
+    }
+    for b in &mut file.bean {
+        b.expr = rule(&b.needs).with_context(|| b.key())?;
     }
     Ok(())
 }
@@ -210,19 +237,58 @@ fn check_named(
     Ok(())
 }
 
+/// The `bean:` words `expr` names.
+fn beans_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
+    match expr {
+        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| beans_named(e, out)),
+        Expr::Word(w) if w.starts_with(BEAN) => out.push(w),
+        Expr::Word(_) => {}
+    }
+}
+
+/// Each ride a link names grows from a soil some `[[bean]]` plants: the
+/// soil in the child's map, the ride in the adult's.
+fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
+    let planted: BTreeSet<String> = (rooms.values())
+        .flat_map(|(file, _)| file.bean.iter().map(super::Bean::word))
+        .collect();
+    for ((node, n), (file, _)) in rooms {
+        for l in &file.link {
+            let mut named = vec![];
+            beans_named(&l.expr, &mut named);
+            for word in named {
+                ensure!(
+                    planted.contains(word),
+                    "{node} room {n}: {} needs {word}, which no [[bean]] plants",
+                    l.key()
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Every room, confirmed over baseline, each rule parsed.
 pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
     let mut rooms: BTreeMap<(String, u32), (RoomFile, Spots)> = BTreeMap::new();
+    let mut folders: BTreeMap<String, String> = BTreeMap::new();
     let mut confirmed = Vec::new();
     for &(name, text) in files
         .iter()
         .filter(|(n, _)| !n.ends_with(crate::rules::kinds::FILE))
     {
         let at = || format!("logic/{name}");
-        let (tier, node, number) = path(name).with_context(at)?;
+        let At {
+            tier,
+            folder,
+            node,
+            number,
+        } = path(name).with_context(at)?;
         let mut file: RoomFile = toml::from_str(text).with_context(at)?;
+        let number = number.unwrap_or(file.room);
         ensure!(file.room == number, "{}: says room {}", at(), file.room);
         parse_rules(&mut file).with_context(at)?;
+        folders.insert(node.clone(), folder);
         match tier {
             Tier::Baseline => {
                 let spotted = !file.spot_link.is_empty()
@@ -301,6 +367,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
             overlay(&mut base.flag, file.flag)?;
+            overlay(&mut base.bean, file.bean)?;
             add(&mut base.knowledge, file.knowledge)?;
             overlay(&mut base.exit, file.exit)?;
             overlay(&mut base.arrival, file.arrival)
@@ -308,18 +375,29 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
         lay().with_context(at)?;
     }
     check_named(&rooms, named)?;
+    check_beans(&rooms)?;
     check_parts(&rooms)?;
     let rooms: Vec<Room> = (rooms.into_iter())
-        .map(|((node, _), (file, spots))| Room {
-            live: LIVE.contains(&folder(&node).as_str()),
-            node,
-            file,
-            spots,
+        .map(|((node, _), (file, spots))| {
+            let folder = folders.get(&node).cloned().unwrap_or_default();
+            Room {
+                live: LIVE.contains(&folder.as_str()) || areas::LIVE.contains(&folder.as_str()),
+                node,
+                folder,
+                file,
+                spots,
+            }
         })
         .collect();
-    let mut checks = BTreeSet::new();
-    for c in rooms.iter().flat_map(|r| &r.file.check) {
-        ensure!(checks.insert(c.hash), "check {} is in two rooms", c.hash);
+    // A check both of an area's age maps place is in each map's room.
+    let mut checks: BTreeMap<u64, &Room> = BTreeMap::new();
+    for r in &rooms {
+        for c in &r.file.check {
+            if let Some(other) = checks.insert(c.hash, r) {
+                let maps = other.node != r.node && other.folder == r.folder;
+                ensure!(maps, "check {} is in two rooms", c.hash);
+            }
+        }
     }
     Ok(rooms)
 }
@@ -686,6 +764,98 @@ mod tests {
         for f in &folders {
             assert!(LIVE.contains(&f.as_str()), "`{f}` isn't LIVE");
         }
+    }
+
+    /// An area's map file is a room of its map, numbered in the file, and
+    /// waits for its area to go live: until then the hand rules stand.
+    #[test]
+    fn a_map_check_waits_for_its_area_to_go_live() {
+        needs_names!();
+        let child = map::KOKIRI_FOREST_CHILD.get();
+        let area = areas::area(child);
+        let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
+        let book =
+            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&at("baseline"), BASE)])
+                .unwrap();
+        let room = &book.rooms[0];
+        assert_eq!((room.node.as_str(), room.file.room), (child, 4));
+        assert!(!room.live, "no area is live yet");
+        let hand = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
+        assert_eq!(
+            book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
+            hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
+        );
+        assert!(book.with_live(&area).rooms[0].live);
+        // A confirmed file for the map names the baseline's room.
+        let other = BASE.replace("room = 4", "room = 5");
+        let err = load(&[(&at("baseline"), BASE), (&at("confirmed"), &other)]).unwrap_err();
+        assert!(format!("{err:#}").contains("no baseline room"), "{err:#}");
+        assert!(load(&[(&format!("baseline/{area}/map-fake-vale.toml"), BASE)]).is_err());
+    }
+
+    /// A check both of an area's age maps place stands in each map's room,
+    /// under each map's rule in that map's era. Two rooms of one map
+    /// still can't share one.
+    #[test]
+    fn an_area_check_in_both_age_maps_takes_each_maps_rule() {
+        needs_names!();
+        let (child, adult) = (
+            map::KOKIRI_FOREST_CHILD.get(),
+            map::KOKIRI_FOREST_ADULT.get(),
+        );
+        let area = areas::area(child);
+        let at = |node: &str| format!("baseline/{area}/{}", areas::file(node));
+        let adult_room = BASE
+            .replace("room = 4", "room = 3")
+            .replace("to = 0", "to = 3")
+            .replace(
+                "needs = \"slingshot\"\n        why = \"superset\"",
+                "needs = \"bow\"\n        why = \"superset\"",
+            );
+        let files = [(at(child), BASE.to_owned()), (at(adult), adult_room)];
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let book = crate::rules::Book::from_parts(crate::rules::files::FILES, &files)
+            .unwrap()
+            .with_live(&area);
+        let needs = book.check(1).unwrap().needs.to_string();
+        assert!(
+            needs.contains("adult") && needs.contains("child") && needs.contains("bow"),
+            "{needs}"
+        );
+        let twice = (BASE.replace("hash = 0x1a2b3c4d", "hash = 0x1a2b3c4e"))
+            .replace("room = 4", "room = 5");
+        let err = load(&[
+            (&format!("baseline/{}/room-04.toml", deku()), BASE),
+            (&format!("baseline/{}/room-05.toml", deku()), &twice),
+        ])
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
+    }
+
+    /// A ride's `bean:<soil>` needs a soil some room plants, and the book
+    /// reads it as the flag that planting gives.
+    #[test]
+    fn a_bean_ride_needs_its_soil_planted() {
+        let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:77\"");
+        let err = load(&[(&at("baseline"), &ride)]).unwrap_err();
+        assert!(format!("{err:#}").contains("no [[bean]] plants"), "{err:#}");
+        let planted = format!(
+            "{ride}\n[[bean]]\nsoil = 77\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
+        );
+        let rooms = load(&[(&at("baseline"), &planted)]).unwrap();
+        let bean = &rooms[0].file.bean[0];
+        assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
+        needs_names!();
+        let book = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
+        let ctx = crate::rules::Ctx::for_checks();
+        assert_eq!(
+            book.resolve("bean:77", &ctx).unwrap(),
+            crate::rules::Need::Flag("bean:77".into())
+        );
+        assert!(book.resolve("bean:soil", &ctx).is_err());
     }
 
     #[test]
