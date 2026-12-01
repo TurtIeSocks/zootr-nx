@@ -23,7 +23,7 @@ use crate::world::NO_START_POS;
 pub use derived::{Derived, Jump};
 pub use files::each;
 pub use inputs::Scope;
-use inputs::checks_and_names;
+use inputs::Whole;
 
 mod beans;
 mod confirmed;
@@ -60,7 +60,7 @@ pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
-    SHUTTER, WITH,
+    WITH,
 };
 
 /// A straight path between two points, or a link's two ends.
@@ -102,14 +102,15 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let kind_of = kinds_by_hash(book);
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
     let jump = limits().level_jump();
-    let shutters = crate::gates::trace_inputs(romfs, SHUTTER, &["Open"])?;
-    let lifts = crate::gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS])?;
-    let chest_gates = crate::gates::trace(romfs)?;
-    let chest_gate = |h: u64| chest_gates.iter().find(|g| g.hash == h);
-    let (checks, named) = checks_and_names(romfs)?;
-    let check_hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
-    let game_data = crate::gamedata::GameData::load(romfs)?;
-    let in_game = |h: u32| game_data.entry(h).is_some();
+    // A scope's floors are its own work. The flag map and the rest of what
+    // it reads of the whole game are every scope's: read beside them.
+    let floors = || Floor::each(romfs, game, &scope.maps, &kind_of);
+    let (floors, (whole, flagmap)) = par_join(floors, || par_join(|| Whole::of(romfs), flagmap));
+    let (whole, flagmap) = (whole?, flagmap?);
+    let flagmap: &crate::flagmap::Graph = flagmap.borrow();
+    let chest_gate = |h: u64| whole.chest_gates.iter().find(|g| g.hash == h);
+    let check_hashes: BTreeSet<u64> = whole.checks.iter().map(|c| c.hash).collect();
+    let in_game = |h: u32| whole.game_data.entry(h).is_some();
     let confirmed = confirmed::Confirmed::of(&book.rooms, &folder(&scope.node), in_game)?;
     let mut warnings = vec![];
     let mut traced = Traced::default();
@@ -126,16 +127,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     traced.gates = quests::gates(&gated);
     let mut gates_paid = BTreeSet::new();
     let mut roomless = vec![];
-    let exits = crate::world::exits(romfs)?;
     let mut exitless = vec![];
     let mut numbered = BTreeSet::new();
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
-    // The flag map hangs on no map's floor: both are built at once.
-    let (flagmap, floors) = par_join(flagmap, || Floor::each(romfs, game, &scope.maps, &kind_of));
-    let flagmap = flagmap?;
-    let flagmap: &crate::flagmap::Graph = flagmap.borrow();
     for ((map, seed), floor) in scope.maps.iter().zip(floors) {
         let (map, floor) = (map.as_str(), floor?);
         let (level, rooms_of, obstacles) = (&floor.level, &floor.rooms_of, &floor.obstacles);
@@ -183,7 +179,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         };
         let room_near = |p: &Placement| room_within(p, NEAR);
         let setter_rooms = |h: u32| {
-            let played = flagmap.played_by(&game_data.bare(h)).into_iter();
+            let played = flagmap.played_by(&whole.game_data.bare(h)).into_iter();
             played
                 .filter_map(|p| room_at(level.placement(p).ok()?))
                 .collect()
@@ -214,7 +210,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 .map(|(_, s)| s);
             (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
         };
-        for e in exits.iter().filter(|e| e.from == map) {
+        for e in whole.exits.iter().filter(|e| e.from == map) {
             let name = name_of(&e.to, &e.to_start);
             match e.name.as_deref().and_then(exit_placed) {
                 Some(r) => drop(
@@ -306,7 +302,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             (lock, kinds)
         };
         // Each shutter's flags, and the rooms that set them.
-        let gates = shutters.iter().chain(&lifts);
+        let gates = whole.shutters.iter().chain(&whole.lifts);
         for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
             let mut found = BTreeMap::new();
             locks_in(&gate.expr, &mut found);
@@ -718,7 +714,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
         // Each check: what stands between it and its room's main part.
-        for check in &checks {
+        for check in &whole.checks {
             let Ok(holder) = level.placement(check.hash) else {
                 continue;
             };
@@ -894,7 +890,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 guess = true;
             }
             let name = (book.check(check.hash).map(|c| c.name.clone()))
-                .or_else(|| named.get(&check.hash).cloned())
+                .or_else(|| whole.named.get(&check.hash).cloned())
                 .or_else(|| match is_chest(&check.holder) {
                     true => Some(format!(
                         "{} Chest",

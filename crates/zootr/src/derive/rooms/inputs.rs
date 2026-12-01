@@ -2,14 +2,21 @@
 //! with its name in words.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, par_join};
 
+use super::ride;
+use super::tuning::SHUTTER;
 use crate::checks::{ItemCheck, banc_area, banc_files};
 use crate::entrances::{DUNGEONS, Dungeon};
+use crate::gamedata::GameData;
+use crate::gates::{self, Gate};
 use crate::known::{Name, actor};
+use crate::per_dump::PerDump;
 use crate::rules::rooms::{areas, folder};
+use crate::world::Exit;
 
 /// What one derive covers: a dungeon's maps, or an overworld area's.
 pub struct Scope {
@@ -144,7 +151,7 @@ const LOOSE_NAMES: [(&Name, &str); 5] = [
 /// Every check, every pickup kind included whatever the settings deal,
 /// and each one's name in words, but a gold skulltula's, which takes its
 /// room's name.
-pub(super) fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
+fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
     let by_room = |c: &ItemCheck| crate::pickups::SKULLTULAS.holds(c);
@@ -163,6 +170,53 @@ pub(super) fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap
         named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
     }
     Ok((checks, named))
+}
+
+/// What a derive reads of the whole game, the same for every scope: read
+/// once a dump, its parts side by side.
+pub(super) struct Whole {
+    /// What opens each shutter, what starts each lift, and what each chest
+    /// waits on.
+    pub shutters: Vec<Gate>,
+    pub lifts: Vec<Gate>,
+    pub chest_gates: Vec<Gate>,
+    /// Every check, and its name in words by its hash.
+    pub checks: Vec<ItemCheck>,
+    pub named: HashMap<u64, String>,
+    pub game_data: GameData,
+    pub exits: BTreeSet<Exit>,
+}
+
+impl Whole {
+    /// The dump's, read the first time it's asked.
+    pub fn of(romfs: &Romfs) -> Result<Arc<Self>> {
+        static KEPT: PerDump<Arc<Whole>> = PerDump::new();
+        KEPT.get(romfs, || Self::read(romfs).map(Arc::new))
+    }
+
+    fn read(romfs: &Romfs) -> Result<Self> {
+        let logic = || {
+            let shutters = || gates::trace_inputs(romfs, SHUTTER, &["Open"]);
+            let lifts = || gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS]);
+            par_join(shutters, || par_join(lifts, || gates::trace(romfs)))
+        };
+        let rest = || {
+            let exits = || crate::world::exits(romfs);
+            par_join(exits, || (checks_and_names(romfs), GameData::load(romfs)))
+        };
+        let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
+            par_join(logic, rest);
+        let (checks, named) = checks?;
+        Ok(Self {
+            shutters: shutters?,
+            lifts: lifts?,
+            chest_gates: chest_gates?,
+            checks,
+            named,
+            game_data: game_data?,
+            exits: exits?,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -242,5 +296,14 @@ mod tests {
             let live = areas::LIVE.contains(&folder(&area.node).as_str());
             assert_eq!(area.written(), live, "{}", area.node);
         }
+    }
+
+    #[test]
+    fn the_whole_games_inputs_are_read_once_a_dump() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (first, again) = (Whole::of(&romfs).unwrap(), Whole::of(&romfs).unwrap());
+        assert!(Arc::ptr_eq(&first, &again));
     }
 }
