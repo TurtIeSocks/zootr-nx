@@ -1,6 +1,8 @@
 //! A graph's walls: which walks, jumps and falls an invisible or solid wall
 //! stops, and where a fall starts from a ledge.
 
+use ounce_formats::par_map;
+
 use super::super::mesh::{WallSet, Walls};
 use super::{Arc, BODY, Cross, DROP_MIN, Graph, RADIUS, Via, body_hits};
 
@@ -32,31 +34,44 @@ impl<'a> Graph<'a> {
     /// through.
     pub fn with_walls(mut self, walls: &'a Walls) -> Self {
         (self.walls, self.solid, self.unread) = (&walls.air, &walls.solid, &walls.unread);
-        for f in 0..self.arcs.len() {
-            let mut arcs = std::mem::take(&mut self.arcs[f]);
-            arcs.retain(|arc| {
-                let path = match arc.cross {
-                    // A swim crosses open water: a wall standing out of it
-                    // over the line between the shores stops it. Tested at
-                    // a swimmer's head, off the shores' own edges.
-                    Cross::Link {
-                        via: Via::Swim(h),
-                        from,
-                        to,
-                    } => return !self.swim_walled(h, from, to),
-                    Cross::Link {
-                        via: Via::Drop,
-                        from,
-                        to,
-                    } => vec![from, to],
-                    _ => match self.walk_path(f, arc) {
-                        Some(path) => path,
-                        None => return true,
-                    },
-                };
-                !(path.windows(2)).any(|leg| self.walled(leg[0], leg[1]))
-            });
-            self.arcs[f] = arcs;
+        self.keeping(|graph, f, arc| {
+            let path = match arc.cross {
+                // A swim crosses open water: a wall standing out of it
+                // over the line between the shores stops it. Tested at
+                // a swimmer's head, off the shores' own edges.
+                Cross::Link {
+                    via: Via::Swim(h),
+                    from,
+                    to,
+                } => return !graph.swim_walled(h, from, to),
+                Cross::Link {
+                    via: Via::Drop,
+                    from,
+                    to,
+                } => vec![from, to],
+                _ => match graph.walk_path(f, arc) {
+                    Some(path) => path,
+                    None => return true,
+                },
+            };
+            !(path.windows(2)).any(|leg| graph.walled(leg[0], leg[1]))
+        })
+    }
+
+    /// The graph with only the arcs `keep` says to keep, asked of each
+    /// with the face it leaves. No answer hangs on another's, so the faces
+    /// are spread over the cores.
+    pub(in crate::nav) fn keeping(
+        mut self,
+        keep: impl Fn(&Self, usize, &Arc) -> bool + Sync,
+    ) -> Self {
+        let faces: Vec<usize> = (0..self.arcs.len()).collect();
+        let kept = par_map(&faces, |&f| -> Vec<bool> {
+            self.arcs[f].iter().map(|arc| keep(&self, f, arc)).collect()
+        });
+        for (arcs, kept) in self.arcs.iter_mut().zip(kept) {
+            let mut kept = kept.into_iter();
+            arcs.retain(|_| kept.next().unwrap_or(true));
         }
         self
     }

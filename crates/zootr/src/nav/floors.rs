@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{add, cross, dot, sub};
-use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs};
+use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_hits};
@@ -340,7 +340,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         let waist = |v: [f32; 3]| [v[0], v[1] + WAIST, v[2]];
         (0..3).any(|i| round.crosses(waist(t[i]), waist(t[(i + 1) % 3])))
     };
-    let kept: Vec<Tri> = (walls.solid.iter())
+    let flat: Vec<(Tri, bool)> = (walls.solid.iter())
         .filter(|w| w.ridable && !w.name.ends_with(&step))
         .flat_map(|w| {
             let terrain = w.name.ends_with(super::terrain::SUFFIX);
@@ -348,17 +348,21 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         })
         .filter(|(t, _)| key(t[0]) != key(t[1]) && key(t[1]) != key(t[2]) && key(t[0]) != key(t[2]))
         .filter(|(t, _)| floor_normal(t) && facing_up(t))
-        .filter(|(t, _)| !obstacles.iter().any(|o| under(o, t)))
-        .filter(|(t, terrain)| {
-            let m = middle(t);
-            !navmesh_has(m)
-                && !wet(m)
-                && !roofed(m)
-                && !round.inside(m)
-                && !(*terrain
-                    && (walled(t) || obstacles.iter().chain(shapes).any(|o| beside(o, t))))
-        })
-        .map(|(t, _)| t)
+        .collect();
+    // What's on, round and over each triangle is the slow part, and one
+    // triangle's answer hangs on no other's: over the cores.
+    let open = par_map(&flat, |(t, terrain)| {
+        let m = middle(t);
+        !obstacles.iter().any(|o| under(o, t))
+            && !navmesh_has(m)
+            && !wet(m)
+            && !roofed(m)
+            && !round.inside(m)
+            && !(*terrain && (walled(t) || obstacles.iter().chain(shapes).any(|o| beside(o, t))))
+    });
+    let kept: Vec<Tri> = (flat.into_iter().zip(open))
+        .filter(|(_, open)| *open)
+        .map(|((t, _), _)| t)
         .collect();
     // Join triangles that share a corner.
     let mut sets = DisjointSet::new(kept.len());
@@ -482,9 +486,13 @@ impl<'a> Graph<'a> {
     /// or head is cut: unlike the navmesh, a floor's triangles run on
     /// under the walls stood on them.
     pub fn with_floors(mut self, first: usize, walls: &Walls) -> Self {
-        for b in self.borders() {
+        // The floor past each edge hangs on no link, so it's found for
+        // all of them at once, over the cores, before any is linked.
+        let borders = self.borders();
+        let floors = par_map(&borders, |b| self.floor(b.at(LOOK), STEP_MIN));
+        for (b, g) in borders.iter().zip(floors) {
             let past = b.at(LOOK);
-            let Some(g) = self.floor(past, STEP_MIN) else {
+            let Some(g) = g else {
                 continue;
             };
             if g.face == b.face || (b.face < first && g.face < first) {
@@ -495,40 +503,35 @@ impl<'a> Graph<'a> {
             self.link(g.face, b.face, Via::Walk, to, b.mid);
         }
         let round = Round::of(walls);
-        for f in 0..self.arcs.len() {
-            let mut arcs = std::mem::take(&mut self.arcs[f]);
-            arcs.retain(|arc| {
-                if f < first && arc.to < first {
-                    return true;
-                }
-                let path = match arc.cross {
-                    Cross::Link {
-                        via: Via::Drop,
-                        from,
-                        to,
-                    } => {
-                        // Off the edge, then straight down: no ceiling or
-                        // floor between him and where he lands.
-                        let over = [to[0], from[1], to[2]];
-                        let fall = round.crosses(
-                            [to[0], from[1] + BODY[0], to[2]],
-                            [to[0], to[1] + CEILING_OVER, to[2]],
-                        );
-                        if fall {
-                            return false;
-                        }
-                        vec![from, over]
+        self.keeping(|graph, f, arc| {
+            if f < first && arc.to < first {
+                return true;
+            }
+            let path = match arc.cross {
+                Cross::Link {
+                    via: Via::Drop,
+                    from,
+                    to,
+                } => {
+                    // Off the edge, then straight down: no ceiling or
+                    // floor between him and where he lands.
+                    let over = [to[0], from[1], to[2]];
+                    let fall = round.crosses(
+                        [to[0], from[1] + BODY[0], to[2]],
+                        [to[0], to[1] + CEILING_OVER, to[2]],
+                    );
+                    if fall {
+                        return false;
                     }
-                    _ => match self.walk_path(f, arc) {
-                        Some(path) => path,
-                        None => return true,
-                    },
-                };
-                !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
-            });
-            self.arcs[f] = arcs;
-        }
-        self
+                    vec![from, over]
+                }
+                _ => match graph.walk_path(f, arc) {
+                    Some(path) => path,
+                    None => return true,
+                },
+            };
+            !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
+        })
     }
 }
 
