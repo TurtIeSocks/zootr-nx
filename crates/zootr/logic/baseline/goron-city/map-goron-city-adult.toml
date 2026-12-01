@@ -716,10 +716,6 @@ why = "clearing its room sets it (Event Request Actor 6115640235304844469, Event
 guess = true
 
 [[exit]]
-hash = 0xa3d2b10f
-name = "Lost Wood Adult Lost Wood Goron City Side After"
-
-[[exit]]
 hash = 0xc3dae3a2
 name = "Death Mountain Trail Adult Mountain Trail Goron City Side"
 

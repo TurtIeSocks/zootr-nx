@@ -613,10 +613,6 @@ guess = true
 hash = 0xb0cd4191
 name = "Death Mountain Trail Child Mountain Trail Goron City Side"
 
-[[exit]]
-hash = 0xcbd21d24
-name = "Lost Wood Child Lost Wood Goron City Side After"
-
 [[arrival]]
 hash = 0x0d952e28
 name = "Goron City Child Return From Dream World"
