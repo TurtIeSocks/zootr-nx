@@ -120,13 +120,16 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
 }
 
 pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
-    let seed = args.seed.unwrap_or_else(generate::time_seed);
-    let drafts = generate::Drafts {
-        colors: args.draft()?,
-        audio: args.audio_draft()?,
-    };
-    let extras = args.extras().styled(drafts, seed)?;
-    install(game, seed, args.settings(), extras, args.install)
+    let first = args.seed.unwrap_or_else(generate::time_seed);
+    for seed in first..=first.saturating_add(args.again) {
+        let drafts = generate::Drafts {
+            colors: args.draft()?,
+            audio: args.audio_draft()?,
+        };
+        let extras = args.extras().styled(drafts, seed)?;
+        install(game, seed, args.settings(), extras, args.install.clone())?;
+    }
+    Ok(())
 }
 
 /// The mod for one slot of an Archipelago multiworld.
