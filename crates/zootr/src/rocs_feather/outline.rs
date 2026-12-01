@@ -113,7 +113,8 @@ fn blur(light: &mut [f32], cw: usize, ch: usize) {
 /// the outline closes, lit in its holes (the vanes' dark grooves), and
 /// dark at every lit patch but the largest (specks, the other feather).
 fn solid(light: &mut [f32], cw: usize, ch: usize) {
-    let border = |i: usize| i % cw == 0 || i / cw == 0 || i % cw == cw - 1 || i / cw == ch - 1;
+    let border =
+        |i: usize| i.is_multiple_of(cw) || i / cw == 0 || i % cw == cw - 1 || i / cw == ch - 1;
     for (i, l) in light.iter_mut().enumerate() {
         if border(i) {
             *l = 0.0;

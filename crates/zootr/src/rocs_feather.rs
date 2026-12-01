@@ -154,7 +154,7 @@ mod tests {
         let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();
         // The feather's outline, not the card's 12 vertices, on each face.
         let n = lods[0].vertices.len();
-        assert!(n % 2 == 0 && n > 200, "{n} vertices");
+        assert!(n.is_multiple_of(2) && n > 200, "{n} vertices");
         let ys = lods[0].vertices.iter().map(|v| v.position[1]);
         let (lo, hi) = ys.fold((f32::MAX, f32::MIN), |(l, h), y| (l.min(y), h.max(y)));
         assert!((hi - lo - 0.3).abs() < 1e-3, "{lo}..{hi}");
