@@ -151,6 +151,9 @@ pub fn placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
             if str_field(actor, checks::GYAML) != Some(EXIT_ACTOR) {
                 continue;
             }
+            if str_field(actor, "Name").is_some_and(crate::woods_tunnel::unmade) {
+                continue;
+            }
             let Some(dynamic) = actor.as_map()?.get(crate::checks::DYNAMIC) else {
                 continue;
             };

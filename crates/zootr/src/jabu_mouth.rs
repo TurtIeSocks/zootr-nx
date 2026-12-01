@@ -16,11 +16,11 @@
 //! belly moves it to. So without the fish he stayed shut until Link had
 //! been inside once.
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_formats::{ModBuilder, Romfs};
 
-use crate::graphs::logic;
+use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};
 
 /// Writes the fountain group with its door made from the start, and with
@@ -32,29 +32,13 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, open: bool) -> Result<()> 
     builder.write(&module, &if open { opened(&door)? } else { door })
 }
 
-/// `module` with its dungeon entrance (the door and its area) made always,
-/// not only while `JabJabOpenedMouth` is on.
+/// `module` with his mouth's dungeon entrance (the door and its area) made
+/// always, not only while `JabJabOpenedMouth` is on.
 fn door_made(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
-    let create = field::PREFAB_ALL_CREATE.get();
-    let gated: Vec<usize> = (g.nodes.iter().enumerate())
-        .filter(|(_, n)| (n.inputs.iter()).any(|i| i.name == create && !i.sources.is_empty()))
-        .map(|(i, _)| i)
-        .collect();
-    let [entrance] = gated[..] else {
-        bail!(
-            "Jabu's group gates {} prefabs, not his door's one",
-            gated.len()
-        );
-    };
-    let mut f = File::parse(module)?;
-    f.unlink(entrance, create, &Value::Bool(true))?;
-    f.unlink(
-        entrance,
-        field::PREFAB_ALL_DELETE.get(),
-        &Value::Bool(false),
-    )?;
-    f.to_bytes()
+    entrance_sets_made(
+        module,
+        &[(field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_EAE9, true)],
+    )
 }
 
 /// `module` with every area whose making waits on something made always.
