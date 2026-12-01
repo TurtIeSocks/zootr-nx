@@ -308,6 +308,9 @@ impl Start {
         if word == ARSENAL {
             return KIT.iter().try_for_each(|&(w, n)| self.add(w, n));
         }
+        if let Some(line) = crate::progressive::by_word(word) {
+            return self.climb(word, line, n);
+        }
         check_count(word, n)?;
         let Some(actor) = actor_of(word)? else {
             self.0.insert(word.into(), n);
@@ -323,6 +326,25 @@ impl Start {
         }
         self.0.insert(word.into(), n);
         Ok(())
+    }
+
+    /// The first `n` levels of `line`, each by its own word: the levels a
+    /// new game can start with, lowest first.
+    fn climb(&mut self, word: &str, line: &crate::progressive::Line, n: i32) -> Result<()> {
+        let levels = line.levels.iter().map(|&(_, pouch)| word_of(pouch));
+        let levels: Vec<_> = levels
+            .filter_map(Result::ok)
+            .filter(|w| parse(w).is_ok())
+            .collect();
+        let fits = usize::try_from(n).is_ok_and(|n| (1..=levels.len()).contains(&n));
+        if !fits {
+            bail!(
+                "{word} takes 1 to {} levels: {}",
+                levels.len(),
+                levels.join(", ")
+            );
+        }
+        levels[..n as usize].iter().try_for_each(|w| self.add(w, 1))
     }
 
     /// The hearts it starts with: a new game's three, one per heart
@@ -560,8 +582,11 @@ pub fn parse(arg: &str) -> Result<(String, i32)> {
 /// Every word `--start` takes.
 pub fn words() -> String {
     let items = WORDS.iter().filter(|(_, a)| !barred(a)).map(|(w, _)| *w);
-    let all = items.chain([HEARTS, RUPEE_WORD, NONE, ARSENAL]);
-    all.collect::<Vec<_>>().join(", ")
+    let all = items
+        .chain([HEARTS, RUPEE_WORD, NONE, ARSENAL])
+        .map(str::to_owned);
+    let lines = crate::progressive::NAMED.iter().map(|l| l.word());
+    all.chain(lines).collect::<Vec<_>>().join(", ")
 }
 
 /// Whether grid actor `a` is a stone or medallion, which no new game
@@ -677,6 +702,20 @@ mod tests {
         );
         let none = Settings::from([(SETTING.into(), serde_json::json!({}))]);
         assert_eq!(Start::from_settings(&none).unwrap(), Start::default());
+    }
+
+    #[test]
+    fn a_lines_word_starts_with_its_first_levels() {
+        needs_names!();
+        let mut bow = Start::default();
+        bow.add("progressive-bow", 2).unwrap();
+        assert_eq!(bow, Start::of(&["bow", "big-quiver"]));
+        let mut hook = Start::default();
+        hook.add("progressive-hookshot", 2).unwrap();
+        assert_eq!(hook, Start::of(&["longshot"]));
+        let err = parse("progressive-hookshot=3").unwrap_err();
+        assert!(err.to_string().contains("1 to 2 levels"), "{err}");
+        assert!(words().contains("progressive-bombchu-bag"));
     }
 
     #[test]

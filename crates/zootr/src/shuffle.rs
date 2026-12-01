@@ -8,7 +8,7 @@ use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
 use crate::narrowing::{Let, allowed, asks_at, shuffleable};
-use crate::progressive::Lines;
+use crate::progressive::{self, Lines};
 use crate::rng::Rng;
 use crate::settings::{MET_ZELDA, NewGame};
 use crate::starter_bags;
@@ -165,6 +165,25 @@ impl<'a> Dealer<'a, '_> {
         }
     }
 
+    /// A pinned item at the level the pool holds it. A line's id
+    /// (`Rando_Progressive_Hookshot`) pins the line, which only a seed with
+    /// progressive items deals.
+    fn pinned(&self, item: &'a str) -> Result<&'a str> {
+        let Some(line) = progressive::by_id(item) else {
+            return Ok(self.level(item));
+        };
+        if !self.new_game.progressive {
+            let levels: Vec<_> = line.levels.iter().map(|(d, _)| d.get()).collect();
+            bail!(
+                "{item} needs progressive items on: pin one level instead ({})",
+                levels.join(", ")
+            );
+        }
+        let levels = self.lines.climbs(line.top());
+        let levels = levels.with_context(|| format!("this seed has no {}", line.label))?;
+        Ok(levels[0].0.get())
+    }
+
     /// `c`'s own item as it's dealt. Gifts come in a fixed order, Saria's
     /// first, so they keep their own item rather than a line's first level
     /// they couldn't swap.
@@ -183,7 +202,7 @@ impl<'a> Dealer<'a, '_> {
             let main = crate::pickups::variants::canonical(hash);
             let check = self.checks.iter().find(|c| c.hash == main);
             let check = check.with_context(|| format!("no check with hash {hash}"))?;
-            let item = self.level(item);
+            let item = self.pinned(item)?;
             if !seen.insert(main) {
                 bail!("check {main} has more than one fixed placement");
             }
@@ -524,6 +543,29 @@ mod tests {
         let mut rest = [holding(&p, 2), holding(&p, 3)];
         rest.sort();
         assert_eq!(rest, ["Item_A", "Item_B"]);
+    }
+
+    #[test]
+    fn a_lines_id_pins_its_first_level_with_progressive_items_alone() {
+        needs_names!();
+        // A rupee for the Magic Meter progressive items add.
+        let green = starter_bags::JUNK[0].get();
+        let checks = [chest(1, "Item_A"), chest(2, green)];
+        let hookshot = progressive::named(item::HOOKSHOT.get()).unwrap();
+        let fixed = Fixed::from([(1, hookshot.id())]);
+        let on = NewGame {
+            progressive: true,
+            ..game(false, &[])
+        };
+        let p = shuffle(&checks, 7, &fixed, &on).unwrap();
+        assert_eq!(holding(&p, 1), &**item::HOOKSHOT);
+        let Err(off) = shuffle(&checks, 7, &fixed, &game(false, &[])) else {
+            panic!("a line's id pinned with progressive items off");
+        };
+        assert!(
+            off.to_string().contains("needs progressive items on"),
+            "{off}"
+        );
     }
 
     #[test]

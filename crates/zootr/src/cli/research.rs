@@ -136,6 +136,13 @@ pub(super) fn items(romfs: &Romfs) -> Result<()> {
             i.actor,
         );
     }
+    // A line isn't an actor: its id stands for the level Link needs next.
+    for id in crate::progressive::ids() {
+        println!(
+            "{:<8} {:<11} {:<11} {:<4} {:>3}  {id}",
+            "line", "-", "-", "-", 0
+        );
+    }
     Ok(())
 }
 

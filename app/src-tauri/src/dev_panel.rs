@@ -76,9 +76,9 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
         Ok(GameOptions {
             places: places.iter().map(ToString::to_string).collect(),
             spawns: zootr::spawn::destinations(&romfs)?.into_iter().collect(),
-            items: zootr::items::scan(&romfs)?
-                .into_iter()
+            items: (zootr::items::scan(&romfs)?.into_iter())
                 .map(|i| i.actor)
+                .chain(zootr::progressive::ids())
                 .collect(),
             names,
             quests: zootr::steps::quests(&gd),

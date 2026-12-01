@@ -294,8 +294,10 @@ pub(super) enum Command {
         channels: usize,
     },
     /// Give Link an item in the running game, by its actor name, with
-    /// the game's own grant, run by our hook on Link's next update. The
-    /// menu shows it the next time it opens. Needs macOS or a target with a bridge.
+    /// the game's own grant, run by our hook on Link's next update. A
+    /// line's id (`Rando_Progressive_Hookshot`, from `items`) gives the
+    /// level Link needs next, once per count. The menu shows it the next
+    /// time it opens. Needs macOS or a target with a bridge.
     Give {
         actor: String,
         /// How many, for items with a count.
@@ -535,7 +537,9 @@ pub(super) struct Shuffle {
     #[arg(long)]
     pub(super) seed: Option<u64>,
     /// Plando: put an item in a chest, by its hash from `census` or a
-    /// spoiler. The rest are shuffled around it. Repeatable.
+    /// spoiler. The rest are shuffled around it. With progressive items
+    /// on, a line's id (`Rando_Progressive_Hookshot`) or any of its levels
+    /// pins the line. Repeatable.
     #[arg(long, value_name = "HASH=ITEM", value_parser = placement)]
     place: Vec<(u64, String)>,
     /// Set one placement field by hand for a test, e.g.
@@ -567,7 +571,8 @@ pub(super) struct Shuffle {
     #[arg(long, value_name = "MAP/SPOT")]
     spawn: Option<String>,
     /// Hand a new game this pouch item, by actor from `items`. Chests keep
-    /// theirs. Repeatable.
+    /// theirs. A line's id (`Rando_Progressive_Hookshot`) hands its next
+    /// level each time it repeats. Repeatable.
     #[arg(long, value_name = "ITEM")]
     give: Vec<String>,
     /// Move a quest on in a new game's opening, as `CHALLENGE=STEP` like
@@ -860,7 +865,7 @@ impl Shuffle {
             defaults: self.new_game.edits.clone(),
             place: self.place.iter().cloned().collect(),
             spawn: self.spawn.clone(),
-            give: self.give.clone(),
+            give: crate::progressive::leveled(&self.give),
             progress: self.progress.clone(),
             fields: self.field.clone(),
             doors: self.door.clone(),

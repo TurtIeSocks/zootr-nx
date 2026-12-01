@@ -544,8 +544,17 @@ impl<M: Memory> Dev<M> {
     /// Give Link `count` of an item, as `zootr give` does: the game's own
     /// grant once, then the count written over its stock.
     /// A dungeon key given in its dungeon is also counted there, as a
-    /// chest's would be ([`setup::key_counter`]).
+    /// chest's would be ([`setup::key_counter`]). A line's id
+    /// (`Rando_Progressive_Hookshot`) gives `count` levels, each the one Link
+    /// needs next.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
+        if let Some(line) = crate::progressive::by_id(actor) {
+            // A line gives the level Link needs next, as a chest does.
+            for _ in 0..count {
+                self.give_level(line.top())?;
+            }
+            return Ok(());
+        }
         let jobs = plan_give(gd, actor, count)?;
         let counter = key_counter(&self.state()?.map, actor);
         let before = match &counter {
