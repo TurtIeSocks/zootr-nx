@@ -17,8 +17,29 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x0bbea847
+name = "Air Wall Animal"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1fe7b8e1
+name = "Air Wall Animal Generate Nav Mesh"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xdb1dfd2e
 name = "Air Wall Base"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x66e4d5da
+name = "Air Wall Base For NPC Standing Position"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -33,6 +54,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0xf2bb01bc
 name = "Air Wall Character Sight Generate Nav Mesh"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7dbad3d1
+name = "Air Wall Character Sight Generate Nav Mesh Body"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -60,6 +88,13 @@ why = "its name; its pack says nothing"
 guess = true
 
 [[kind]]
+hash = 0x8eeb2a7e
+name = "Air Wall Cucco Generate Nav Mesh"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x7d611fa4
 name = "Air Wall Dedicated Enemy"
 uses = "always"
@@ -81,6 +116,49 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x60ba0b88
+name = "Air Wall Enemy Poe"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xff39c458
+name = "Air Wall Exclude Npc"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8a549104
+name = "Air Wall Exclude Npc And Animal"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2a5589aa
+name = "Air Wall Hiding Hole Cover"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4c50d135
+name = "Air Wall Hit Bomb Cube"
+uses = "explosives"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x29d91ab1
+name = "Air Wall Hit Only Bomb"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x05707c05
 name = "Air Wall Hookshot"
 uses = "always"
@@ -95,8 +173,22 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xee7455b5
+name = "Air Wall Lure And Fishing Line"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xbcbd0bfe
 name = "Air Wall No Hit Foot Step Cube"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x925f6caa
+name = "Air Wall No Hit Foot Step For Land Lake Hrl Rock B 02"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -151,8 +243,36 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xfbeec797
+name = "Air Wall Rolling Rock"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x15a9c088
 name = "Amos Statue A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf04ae3fd
+name = "Arrow Fire"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x45cd0e14
+name = "Attention Rock A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x3a456a98
+name = "Attention Rock A 03"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -207,8 +327,50 @@ sets = "opens"
 why = "lift grade Low"
 
 [[kind]]
+hash = 0xd77199f7
+name = "Bomb Flower Grass For Break Obj Death Mt Trail Broken Rock A 01"
+uses = "goron-bracelet"
+sets = "opens"
+why = "lift grade Low"
+
+[[kind]]
+hash = 0xebfd177b
+name = "Bottle Letter"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x37ded9af
+name = "Broken Box A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x189fabed
+name = "Broken Box A 01 Dream"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x217b626e
+name = "Broken Box A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xb3a226a2
 name = "Broken Box A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2d642142
+name = "Broken Box A 06"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -303,12 +465,26 @@ why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
 
 [[kind]]
+hash = 0x98dda06f
+name = "Chair Bomb Boring Market"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xa1d79b9f
 name = "Chemical Collision For Candle Stick A 01"
 uses = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
+
+[[kind]]
+hash = 0xf4239bba
+name = "Common Bed A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
 
 [[kind]]
 hash = 0xe11c29e4
@@ -327,6 +503,20 @@ why = "no obstacle"
 [[kind]]
 hash = 0x8e40d250
 name = "Common Fragment Broken Iron Rock A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x46fd28b6
+name = "Common Fragment Broken Iron Rock B 00"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xff541686
+name = "Common Fragment Broken Iron Rock B 01"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -423,6 +613,134 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xe018e73a
+name = "Crumbling Ganon Castle Crack Wall A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0xfacd9fbe
+name = "Crumbling Ganon Castle Crumbling Background A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5b2259d9
+name = "Crumbling Ganon Castle Crumbling Background A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5d25fe93
+name = "Crumbling Ganon Castle Crumbling Background A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa983a20d
+name = "Crumbling Ganon Castle Crumbling Platform A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x02de99bd
+name = "Crumbling Ganon Castle Crumbling Platform A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa3d7d27c
+name = "Crumbling Ganon Castle Crumbling Platform A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x764b1021
+name = "Crumbling Ganon Castle Crumbling Platform A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x82c1752e
+name = "Crumbling Ganon Castle Crumbling Platform A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0b7a74c9
+name = "Crumbling Ganon Castle Crumbling Rubble A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc6719197
+name = "Crumbling Ganon Castle Hook Shot Target A 01"
+uses = "hookshot"
+sets = "target:hookshot"
+why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
+guess = true
+
+[[kind]]
+hash = 0x02ec84c3
+name = "Death Mt Crater Lava Fall A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5bfb91e3
+name = "Death Mt Crater Lava Fall A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xff039449
+name = "Death Mt Crater Lava Fall A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x25c47d5c
+name = "Death Mt Crater Signboard A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xfccdb662
+name = "Death Mt Crater Warp Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf9641ce5
+name = "Death Mt Trail Broken Rock A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x83bba7de
+name = "Death Mt Trail Signboard A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x7e8f6867
 name = "Deku Move Floor A 01"
 uses = "always"
@@ -437,6 +755,48 @@ uses = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
+
+[[kind]]
+hash = 0xc23af74f
+name = "Deku Nut"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb5bbc9a8
+name = "Deku Seed"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7c4d155b
+name = "Deku Stick"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbc6305ce
+name = "Desert Colossus Crack Wall A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x4d7aae75
+name = "Desert Colossus Rock Place A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf23cdfb7
+name = "Desert Colossus Warp Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
 
 [[kind]]
 hash = 0xe91e9891
@@ -590,6 +950,20 @@ sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
+hash = 0x57099e62
+name = "Door A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5ffe262c
+name = "Door A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x3a6ef2c2
 name = "Door Chain Lock A 01"
 uses = "small-key"
@@ -628,6 +1002,132 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x5070c9f1
+name = "Door Hinge A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x88c515e0
+name = "Door Hinge A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7913494b
+name = "Door NPCHouse A"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5bd5357f
+name = "Door NPCHouse B"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4567eac4
+name = "Door Pods Room"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x22596525
+name = "Door Shop Anything"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe5792b13
+name = "Door Shop Bomb Boring"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x48b3d6b8
+name = "Door Shop Bomb Chu"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x933ee03d
+name = "Door Shop Hit Target"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xeb19c270
+name = "Door Shop Mask"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4b915a4a
+name = "Door Shop Medicine"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0e749433
+name = "Door Shop Treasure Box"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x06811207
+name = "Dream Battle Stone Monument A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf3e7a354
+name = "Dream Battle Stone Monument A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe668c639
+name = "Dream Battle Stone Monument A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xfe11cd31
+name = "Dream Trophy Statue A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf5b34394
+name = "Dream Trophy Statue A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7f28b671
+name = "Dream Trophy Statue A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x46ec0d0e
 name = "Dream World Timer Manager"
 uses = "always"
@@ -637,6 +1137,34 @@ why = "no obstacle"
 [[kind]]
 hash = 0x74b521f0
 name = "Dungeon Small Key"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc7217536
+name = "Dungeon Small Key Gerudo Fortress 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x11fbe812
+name = "Dungeon Small Key Gerudo Fortress 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x949c1ba1
+name = "Dungeon Small Key Gerudo Fortress 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x78a12b79
+name = "Dungeon Small Key Gerudo Fortress 04"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -658,11 +1186,43 @@ why = "hurt by ThrustWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fir
 guess = true
 
 [[kind]]
+hash = 0x9fb0d7e4
+name = "Enemy Amos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x86ad5045
+name = "Enemy Amos Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xfbbb7b77
 name = "Enemy Anubis"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xef62c9bb
+name = "Enemy Anubis Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8154cc9f
+name = "Enemy Anubis Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -674,6 +1234,22 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0x0dd2df79
+name = "Enemy Baby Dodongo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x90ee428d
+name = "Enemy Baby Dodongo Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xe9e0d6df
 name = "Enemy Bari"
 uses = "melee or explosives or hammer or boomerang or hookshot or fire"
@@ -682,11 +1258,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Boomerang, Hookshot, Fire; how it figh
 guess = true
 
 [[kind]]
+hash = 0x085780b2
+name = "Enemy Bari Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3c2d9717
+name = "Enemy Bari Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x9751cfde
+name = "Enemy Beamos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x166a0a2d
+name = "Enemy Beamos Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -706,11 +1314,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Boomerang, Hookshot, Fire; how it figh
 guess = true
 
 [[kind]]
+hash = 0xa0397554
+name = "Enemy Biri Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xa8818aba
+name = "Enemy Biri Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x2072325a
 name = "Enemy Bubble Blue"
 uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3e86838c
+name = "Enemy Bubble Blue Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x718ff7bc
+name = "Enemy Bubble Blue Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -730,6 +1370,46 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire
 guess = true
 
 [[kind]]
+hash = 0xd0085159
+name = "Enemy Bubble Green Big Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xbd48338f
+name = "Enemy Bubble Green Big Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xd80dc20e
+name = "Enemy Bubble Green Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x38098791
+name = "Enemy Bubble Green Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x10f91a80
+name = "Enemy Bubble Green Haribote"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x9088387b
 name = "Enemy Bubble Red"
 uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
@@ -738,11 +1418,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire
 guess = true
 
 [[kind]]
+hash = 0xcf12096a
+name = "Enemy Bubble Red Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4a9b6052
+name = "Enemy Bubble Red Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x7e965363
 name = "Enemy Bubble White"
 uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x1dadda21
+name = "Enemy Bubble White Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x95df554d
+name = "Enemy Bubble White Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -770,6 +1482,14 @@ why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
 
 [[kind]]
+hash = 0x0361e1c6
+name = "Enemy Counter A 08"
+uses = "always"
+sets = "flag"
+why = "no obstacle; name `EnemyCounter`: flag"
+guess = true
+
+[[kind]]
 hash = 0xaa839586
 name = "Enemy Counter A 09"
 uses = "always"
@@ -786,11 +1506,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xf8283161
+name = "Enemy Crazy Floor Tile Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xfc55947b
+name = "Enemy Crazy Floor Tile Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x100f858f
 name = "Enemy Dead Hand"
 uses = "melee or explosives or hammer or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x45033743
+name = "Enemy Dead Hand Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -802,11 +1546,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't trace
 guess = true
 
 [[kind]]
+hash = 0xe64d67eb
+name = "Enemy Dead Hand Hand Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x201cc54e
+name = "Enemy Dead Hand Hand Sub Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x501a66a3
 name = "Enemy Dekubaba"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xa31c3bba
+name = "Enemy Dekubaba Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xb854b5ba
+name = "Enemy Dekubaba Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -818,11 +1594,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Boomerang, Hookshot, 
 guess = true
 
 [[kind]]
+hash = 0x549b7609
+name = "Enemy Dekubaba Withered Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x4ad6d730
 name = "Enemy Dinolfos"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5cd03d2c
+name = "Enemy Dinolfos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7b29a9a5
+name = "Enemy Dinolfos Haribote"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -834,11 +1634,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xb1a39f52
+name = "Enemy Dodongo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe66e56f5
+name = "Enemy Dodongo Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xffb3beb9
 name = "Enemy Dungeon Boss Barinade"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe5c91c8c
+name = "Enemy Dungeon Boss Barinade Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc0e85f2a
+name = "Enemy Dungeon Boss Barinade Jellyfish Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -850,11 +1682,27 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0x5a42a320
+name = "Enemy Dungeon Boss Bongo Bongo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xd9d9fe27
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xadfddede
+name = "Enemy Dungeon Boss Bongo Bongo Left Hand Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -866,11 +1714,51 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0x952e544f
+name = "Enemy Dungeon Boss Bongo Bongo Right Hand Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x2e908456
 name = "Enemy Dungeon Boss Dodongo"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x53ae3901
+name = "Enemy Dungeon Boss Dodongo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x2b9afb24
+name = "Enemy Dungeon Boss Ganon"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x03239fae
+name = "Enemy Dungeon Boss Ganon Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x069efa3b
+name = "Enemy Dungeon Boss Ganon Second Half Battle"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -882,11 +1770,27 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0x65723551
+name = "Enemy Dungeon Boss Ganondorf Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x593c9652
 name = "Enemy Dungeon Boss Gohma"
 uses = "melee or explosives or hammer or slingshot or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x76bf6cc6
+name = "Enemy Dungeon Boss Gohma Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -898,11 +1802,27 @@ why = "its damage table zeroes every hit; how it fights isn't traced"
 guess = true
 
 [[kind]]
+hash = 0xff16d983
+name = "Enemy Dungeon Boss Kotake Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xfb62d0d6
 name = "Enemy Dungeon Boss Koume"
 uses = "never"
 sets = "defeat"
 why = "its damage table zeroes every hit; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xfff44b6d
+name = "Enemy Dungeon Boss Koume Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -914,11 +1834,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0x42ea311e
+name = "Enemy Dungeon Boss Morpha Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x222deded
+name = "Enemy Dungeon Boss Morpha Tentacle Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xa78dceab
 name = "Enemy Dungeon Boss Phantom Ganon"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x34cdc868
+name = "Enemy Dungeon Boss Phantom Ganon Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -930,11 +1874,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0x580f072a
+name = "Enemy Dungeon Boss Twinrova Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x021b9599
 name = "Enemy Dungeon Boss Volvagia"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x54ba72c4
+name = "Enemy Dungeon Boss Volvagia Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5085e84b
+name = "Enemy Flock Guay Manager"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -946,11 +1914,51 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0xee06d7ab
+name = "Enemy Floormaster Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7120c69a
+name = "Enemy Floormaster Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3a094088
+name = "Enemy Floormaster Little Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x0778c81e
 name = "Enemy Floormaster Truth"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6052895d
+name = "Enemy Flying Pot Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x0f92eccc
+name = "Enemy Flying Pot Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -983,6 +1991,22 @@ name = "Enemy Freezard"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xaa612497
+name = "Enemy Freezard Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5df434f3
+name = "Enemy Freezard Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1066,8 +2090,80 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0xf645d7b1
+name = "Enemy Gibdo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xb44f3046
+name = "Enemy Gibdo Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xe3c6f86e
 name = "Enemy Gohma Egg"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x20d783d8
+name = "Enemy Gohma Egg Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6778a160
+name = "Enemy Gohma Larva Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6ba0e232
+name = "Enemy Gohma Larva Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xfa1341ed
+name = "Enemy Guay Boss Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x66a8b4bc
+name = "Enemy Guay Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x08c73fb0
+name = "Enemy Guay Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf6fc2105
+name = "Enemy Guay Fixed"
 uses = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
@@ -1082,11 +2178,27 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0x8eeb41a3
+name = "Enemy Iron Knuckle Black Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x64e545c4
 name = "Enemy Iron Knuckle Silver"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe69a060d
+name = "Enemy Iron Knuckle Silver Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1098,11 +2210,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fir
 guess = true
 
 [[kind]]
+hash = 0xde162756
+name = "Enemy Iron Knuckle White Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xe75c3490
 name = "Enemy Keese"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xa3ba9993
+name = "Enemy Keese Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x976a57cc
+name = "Enemy Keese Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1114,11 +2250,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0x22251f6e
+name = "Enemy Keese Fire Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x92b38f7a
+name = "Enemy Keese Fire Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x85a68fcb
 name = "Enemy Keese Ice"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5b7e4c7d
+name = "Enemy Keese Ice Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x08c29b63
+name = "Enemy Keese Ice Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1138,11 +2306,67 @@ why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
+hash = 0x45bff9b4
+name = "Enemy Leever Big Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe290ac06
+name = "Enemy Leever Big Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6e37d35a
+name = "Enemy Leever Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8f1a0284
+name = "Enemy Leever Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8b3078ef
+name = "Enemy Leever Fixed"
+uses = "melee or explosives or hammer or slingshot or bow or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xa455a312
 name = "Enemy Like Like"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x1cc838bf
+name = "Enemy Like Like Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xec0e225c
+name = "Enemy Like Like Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1162,11 +2386,27 @@ why = "hurt by SmallWeapon, Hammer, Arrow, Hookshot; how it fights isn't traced"
 guess = true
 
 [[kind]]
+hash = 0x352ec1f0
+name = "Enemy Middle Boss Big Octo Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x692bf267
 name = "Enemy Middle Boss Dark Link"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x38959c01
+name = "Enemy Middle Boss Dark Link Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1178,11 +2418,75 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang; how
 guess = true
 
 [[kind]]
+hash = 0xec72ecda
+name = "Enemy Middle Boss Flare Dancer Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xdc5c87ec
+name = "Enemy Middle Boss Flare Dancer Fire Body Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x04f56cec
+name = "Enemy Middle Boss Gerudo Thief"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x1da88846
+name = "Enemy Middle Boss Gerudo Thief 02"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5e1a303a
+name = "Enemy Middle Boss Gerudo Thief 03"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7523728f
+name = "Enemy Middle Boss Gerudo Thief 04"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x50aa5d9e
+name = "Enemy Middle Boss Gerudo Thief Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xdf31cb9a
 name = "Enemy Middle Boss Iron Knuckle Nabooru"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xac84fed9
+name = "Enemy Middle Boss Iron Knuckle Nabooru Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1194,6 +2498,14 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0xed54feaf
+name = "Enemy Middle Boss Lizalfos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x436c4b90
 name = "Enemy Middle Boss Poe Meg"
 uses = "melee or explosives or hammer or bow or hookshot or fire"
@@ -1202,8 +2514,152 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Hookshot, Fire; how it fights i
 guess = true
 
 [[kind]]
+hash = 0x4289269d
+name = "Enemy Middle Boss Poe Meg Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x06dfc97e
+name = "Enemy Moblin"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x74b2db7f
+name = "Enemy Moblin Club"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xb2b07806
+name = "Enemy Moblin Club Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc2df0e25
+name = "Enemy Moblin Club Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4d5f8e53
+name = "Enemy Moblin Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xd0485c4b
+name = "Enemy Moblin Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xb443b717
 name = "Enemy Octorok"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc225b148
+name = "Enemy Octorok Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3fe163d7
+name = "Enemy Octorok Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xcd059a3c
+name = "Enemy Peahat"
+uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x98c4287e
+name = "Enemy Peahat Aircraft Carrier"
+uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x00ead0d2
+name = "Enemy Peahat Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x91360e1a
+name = "Enemy Peahat Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc840e164
+name = "Enemy Peahat Larva Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x56156ae0
+name = "Enemy Peahat Larva Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x72056ac4
+name = "Enemy Peahat Larva Independent"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x57c14fd4
+name = "Enemy Phantom Ganon Horse Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7edb9c2d
+name = "Enemy Poe"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
@@ -1218,11 +2674,131 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xfdc3885f
+name = "Enemy Poe Amy Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xeb3e5482
+name = "Enemy Poe Amy Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x2fa24fbe
 name = "Enemy Poe Beth"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x94add14f
+name = "Enemy Poe Beth Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x170ab1dd
+name = "Enemy Poe Beth Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf21777c6
+name = "Enemy Poe Big"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xb6a4d787
+name = "Enemy Poe Big Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe6e2ceba
+name = "Enemy Poe Big Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x2a0f8299
+name = "Enemy Poe Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x63413db4
+name = "Enemy Poe Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xab776a4b
+name = "Enemy Poe Flat"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7a7b4867
+name = "Enemy Poe Flat Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc52f1cc6
+name = "Enemy Poe Flat Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xfa4feb17
+name = "Enemy Poe Hyrule"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xa0aa6839
+name = "Enemy Poe Hyrule Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x2c7fe618
+name = "Enemy Poe Hyrule Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1234,11 +2810,83 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0x18971cbb
+name = "Enemy Poe Joelle Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4c09f367
+name = "Enemy Poe Joelle Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x516590b8
+name = "Enemy Poe Sharp"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xedc91c21
+name = "Enemy Poe Sharp Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe73ebf8f
+name = "Enemy Poe Sharp Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x2e4fca4e
 name = "Enemy Re Dead"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x24fd74ff
+name = "Enemy Re Dead Always Respawn"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4227626c
+name = "Enemy Re Dead Climax Only"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xd3ea2bf4
+name = "Enemy Re Dead Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8257753d
+name = "Enemy Re Dead Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1250,8 +2898,32 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xfccd8dcb
+name = "Enemy Scrub Business Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x754eef33
+name = "Enemy Scrub Business Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x0cc7f211
 name = "Enemy Scrub Business Leaf"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x00365e03
+name = "Enemy Scrub Business Leaf Dictionary"
 uses = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
@@ -1274,8 +2946,104 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xa2394b4b
+name = "Enemy Scrub Deku Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3a94a305
+name = "Enemy Scrub Deku Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xe5de73bb
 name = "Enemy Scrub Deku Leaf"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf240bcf4
+name = "Enemy Scrub Deku Leaf Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xeb906432
+name = "Enemy Scrub Forest Stage"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xb3fcfd66
+name = "Enemy Scrub Forest Stage Elder"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x141a9212
+name = "Enemy Scrub Forest Stage Elder Leaf"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x0ea8d91e
+name = "Enemy Scrub Forest Stage Leaf"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xe21b048c
+name = "Enemy Scrub Mad"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x9917ab95
+name = "Enemy Scrub Mad Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x246da743
+name = "Enemy Scrub Mad Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x058c7534
+name = "Enemy Scrub Mad Leaf"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7bb98830
+name = "Enemy Scrub Mad Leaf Dictionary"
 uses = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
@@ -1298,11 +3066,67 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Boomerang, Hookshot, Fire; how 
 guess = true
 
 [[kind]]
+hash = 0x2968a167
+name = "Enemy Shabom Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf776a5a6
+name = "Enemy Shabom Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x2a5a4611
 name = "Enemy Shell Blade"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7fbe5c30
+name = "Enemy Shell Blade Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6a3afb4b
+name = "Enemy Shell Blade Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc352f264
+name = "Enemy Skull Kid"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x50be8a7e
+name = "Enemy Skull Kid Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x7d91907a
+name = "Enemy Skull Kid Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1314,11 +3138,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0xe44468b3
+name = "Enemy Skulltula Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xc4344516
+name = "Enemy Skulltula Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x07b99dec
 name = "Enemy Skulltula Gold"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x40a9b5ad
+name = "Enemy Skulltula Gold Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xed8c5549
+name = "Enemy Skulltula Gold Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1338,11 +3194,75 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hoo
 guess = true
 
 [[kind]]
+hash = 0xce3a136a
+name = "Enemy Skullwalltula Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8c7a4bd1
+name = "Enemy Skullwalltula Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x336c8a74
 name = "Enemy Spike"
 uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xefb41195
+name = "Enemy Spike Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x1e0deafb
+name = "Enemy Spike Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x0fb051a5
+name = "Enemy Spike Stone Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x5f3db496
+name = "Enemy Stalchild Big Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4d2da425
+name = "Enemy Stalchild Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf2eaa56c
+name = "Enemy Stalchild Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1354,11 +3274,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0x577abab5
+name = "Enemy Stalfos Always Respawn"
+uses = "melee or explosives or hammer or slingshot or bow or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6713a248
+name = "Enemy Stalfos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x74fac2c4
 name = "Enemy Stalfos For Child"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x0231c765
+name = "Enemy Stalfos Haribote"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1370,11 +3314,35 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0x971164e3
+name = "Enemy Stalfos Weak Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xd2c5d73b
 name = "Enemy Stinger"
 uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xefdec464
+name = "Enemy Stinger Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x4e4d2eab
+name = "Enemy Stinger Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1394,11 +3362,67 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Boomerang, Hookshot, Fire; how 
 guess = true
 
 [[kind]]
+hash = 0x4d3cbc2e
+name = "Enemy Tailpasaran Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x8ae6c9e5
+name = "Enemy Tailpasaran Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x336071f1
 name = "Enemy Tektite Blue"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xf311c6d2
+name = "Enemy Tektite Blue Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0xa78ecdf0
+name = "Enemy Tektite Blue Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x9acc5cfd
+name = "Enemy Tektite Red"
+uses = "melee or explosives or hammer or slingshot or bow or fire"
+sets = "defeat"
+why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x73c377d5
+name = "Enemy Tektite Red Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x851d1b78
+name = "Enemy Tektite Red Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1434,11 +3458,43 @@ why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't trace
 guess = true
 
 [[kind]]
+hash = 0x1ab8890e
+name = "Enemy Torch Slug Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x98ec0044
+name = "Enemy Torch Slug Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x7b604ffd
 name = "Enemy Tricky Door"
 uses = "explosives or hammer"
 sets = "defeat"
 why = "hurt by Bomb, Hammer; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x0dffbd83
+name = "Enemy Tricky Door Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x3a47f42f
+name = "Enemy Tricky Door Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1450,11 +3506,43 @@ why = "hurt by Bomb, Hammer; how it fights isn't traced"
 guess = true
 
 [[kind]]
+hash = 0x43abe6cc
+name = "Enemy Tricky Door Spirit Temple Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x502e25f7
+name = "Enemy Tricky Door Spirit Temple Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0xc5898880
 name = "Enemy Wallmaster"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x50fb6f7b
+name = "Enemy Wallmaster Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x6dba4109
+name = "Enemy Wallmaster Dictionary Undefeated"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1466,11 +3554,27 @@ why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it f
 guess = true
 
 [[kind]]
+hash = 0xf6d9b88b
+name = "Enemy Wolfos Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
+guess = true
+
+[[kind]]
 hash = 0x68f501c5
 name = "Enemy Wolfos White"
 uses = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
+guess = true
+
+[[kind]]
+hash = 0x1b9d191d
+name = "Enemy Wolfos White Dictionary"
+uses = "always"
+sets = "defeat"
+why = "no damage table; how it fights isn't traced"
 guess = true
 
 [[kind]]
@@ -1516,6 +3620,13 @@ sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
+hash = 0xc5bb0285
+name = "Fairy"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x0fe54350
 name = "Fairy Hiding Hole Fairy Fountain"
 uses = "always"
@@ -1544,8 +3655,29 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x9c3d3084
+name = "Falling Rock Manager A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xf8a2e885
 name = "Falling Rock Manager A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x08883c5f
+name = "Falling Rock Manager A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6643d24c
+name = "Falling Rock Manager A 05"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -1974,6 +4106,41 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x304ea33a
+name = "Flag A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc0ac9cc7
+name = "Flag A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7b5b26a9
+name = "Flag A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x245784a8
+name = "Flag A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7f5f4f75
+name = "Flag A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xd1221fc7
 name = "Forest Temple Door A 01"
 uses = "always"
@@ -2206,6 +4373,163 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xe5742cea
+name = "Ganon Castle Bridge A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2742931e
+name = "Ganon Castle Broken Rubble A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x4bfdf7c8
+name = "Ganon Castle Broken Rubble A 02"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0xb22a317f
+name = "Ganon Castle Broken Rubble A 03"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x15e58668
+name = "Ganon Castle Broken Rubble A 04"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0xfe154f75
+name = "Ganon Castle Broken Rubble A 05"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x54655f3b
+name = "Ganon Castle Candle Stick A 01"
+uses = "sticks or fire"
+sets = "flag"
+why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
+guess = true
+
+[[kind]]
+hash = 0x2fb93342
+name = "Ganon Castle Candle Stick A 02"
+uses = "sticks or fire"
+sets = "flag"
+why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
+guess = true
+
+[[kind]]
+hash = 0x1bb5a693
+name = "Ganon Castle Candle Stick A 03"
+uses = "sticks or fire"
+sets = "flag"
+why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
+guess = true
+
+[[kind]]
+hash = 0x3124e170
+name = "Ganon Castle Castle Gate A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x038d6333
+name = "Ganon Castle Castle Gate A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa2ce5a60
+name = "Ganon Castle Falling Rock Manager A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf319923b
+name = "Ganon Castle Fire Wall A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbf86be87
+name = "Ganon Castle Fire Wall A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd61814f9
+name = "Ganon Castle Fire Wall Circle A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5f502a7b
+name = "Ganon Castle Master Sword A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x935da8a1
+name = "Ganon Castle Rubble A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbb5d0bdd
+name = "Ganon Castle Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x7df442be
+name = "Ganon Castle Switch Shutter A 02"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xc29b8289
+name = "Ganon Castle Switch Shutter A 03"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x4d8b2a81
+name = "Ganon Castle Tattered Flag A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe5d641fa
+name = "Ganon Castle Vortex A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x4643020f
 name = "Gerudo Cow Bone Decoration B 01"
 uses = "always"
@@ -2215,6 +4539,20 @@ why = "no obstacle"
 [[kind]]
 hash = 0x551fd0b2
 name = "Gerudo Cow Bone Decoration B 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2386d402
+name = "Gerudo Cow Bone Decoration B 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x049a5c2d
+name = "Gerudo Flying Carpet Floor A 01"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -2234,6 +4572,83 @@ sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
+hash = 0xbfa193cb
+name = "Gerudo Hanging Sign B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x3d782462
+name = "Gerudo Horseback Archery Pot A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd8e4aec2
+name = "Gerudo Palm Fruit A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4d2ec261
+name = "Gerudo Palm Tree A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x138a93d4
+name = "Gerudo Pot Furnace A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xdc45ca2f
+name = "Gerudo Quick Sand A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x089bab3b
+name = "Gerudo Quick Sand A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1e7d20a2
+name = "Gerudo Quick Sand A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6740ab5e
+name = "Gerudo Quick Sand A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x47cc51d9
+name = "Gerudo Quick Sand A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xfe3f8bba
+name = "Gerudo Quick Sand A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x159efe9b
 name = "Gerudo Rotate Floor A 01"
 uses = "always"
@@ -2249,6 +4664,34 @@ sets = "opens"
 why = "no obstacle; a hit switch: any attack"
 
 [[kind]]
+hash = 0x0a39a2db
+name = "Gerudo Stone Tablet A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5ff5e339
+name = "Gerudo Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xcdb47134
+name = "Gerudo Switch Shutter A 02"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xdbe531b9
+name = "Gerudo Switch Shutter A 03"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
 hash = 0x05030c9b
 name = "Gerudo Switch Shutter A 04"
 uses = "always"
@@ -2256,8 +4699,36 @@ sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
+hash = 0x7c96384d
+name = "Gerudo Switch Shutter A 05"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
 hash = 0xe5d5419e
 name = "Gerudo Switch Shutter A 06"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xb5081527
+name = "Gerudo Switch Shutter A 07"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xed19be20
+name = "Gerudo Switch Shutter A 08"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x379bf7b7
+name = "Gerudo Switch Shutter B 03"
 uses = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
@@ -2291,6 +4762,62 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x95f16ecc
+name = "Gerudo Valley Bridge A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd45f343a
+name = "Gerudo Valley Bridge A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe3861326
+name = "Gerudo Valley Bridge A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf317c22a
+name = "Gerudo Valley Hanging Sign A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x17cb50f0
+name = "Gerudo Valley Heart Piece"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa52aa7b3
+name = "Gerudo Valley Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x00687193
+name = "Gerudo Valley Sign Board A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0eae6281
+name = "Gerudo Valley Water Fall Big A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x36d407b7
 name = "Gimmick Answer Pos Anchor"
 uses = "always"
@@ -2298,8 +4825,130 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xc895acd4
+name = "Goron Broken Rock A 01"
+uses = "explosives or hammer"
+sets = "opens"
+why = "full damage from Bomb, Hammer"
+
+[[kind]]
+hash = 0x161091b4
+name = "Goron Carpet A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6063970f
+name = "Goron City Large Pot A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x67b625cc
+name = "Goron City Large Pot Lid A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa31313e9
+name = "Goron Ruby Base B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb6f7eaca
+name = "Goron Statue A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa39426fc
+name = "Goron Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x3f71a9b4
+name = "Goron Switch Shutter A 02"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x925b6d84
+name = "Goron Switch Shutter Check Actor"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
 hash = 0x2797b0f8
 name = "Gossip Stone A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb961a943
+name = "Gossip Stone A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x81291661
+name = "Graveyard Digging Hole Soil A 01"
+uses = "digging"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xa6dd39f6
+name = "Graveyard Digging Hole Soil A 02"
+uses = "digging"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xb7a94370
+name = "Graveyard Digging Hole Soil A 04"
+uses = "digging"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x1e66af9d
+name = "Graveyard Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x84e5c4f1
+name = "Graveyard Ground A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb3182463
+name = "Graveyard Monument A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc5bc65e7
+name = "Graveyard Monument A 02"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -2310,6 +4959,62 @@ name = "Graveyard Switch Shutter A 01"
 uses = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x9a84cd2e
+name = "Graveyard Switch Shutter A 02"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xcd3e119f
+name = "Graveyard Switch Shutter A 03"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x46658b72
+name = "Graveyard Tombstone A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x017b1029
+name = "Graveyard Tombstone A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0ae63bbd
+name = "Graveyard Tombstone A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5b29375e
+name = "Graveyard Warp Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x308b5354
+name = "Guide Post A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x692d1076
+name = "Guide Post A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
 
 [[kind]]
 hash = 0x97aa03b1
@@ -2336,6 +5041,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0x68808322
 name = "Heart In Water"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2c545482
+name = "Heart Piece"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -2387,6 +5099,266 @@ uses = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
+
+[[kind]]
+hash = 0x70189918
+name = "Horse Jump Detect Area"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8f6acd64
+name = "Horse Jump Detect Area High"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6cfb100c
+name = "Horse Jump Event Gerudo Valley"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x87f85e6b
+name = "Horse Jump Forbid Height"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb1a0125e
+name = "Hrl Castle Stone Bird Statue A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x86b7bb96
+name = "Hrl Castle Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0xa26269b2
+name = "Hrl Castle Water Plane A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x133d80b3
+name = "Hrl City Shop Bed A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7659c06d
+name = "Hrl City Shop Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd89f55fe
+name = "Hrl City Shop Door Chain Lock A 01"
+uses = "small-key"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xbcd8b88b
+name = "Hrl City Shop Fake Cucco B 01 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1887ba8d
+name = "Hrl City Shop Fake Cucco B 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1b2e993f
+name = "Hrl City Shop Hit Target A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8a765f55
+name = "Hrl City Shop Moving Obstacle A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x629b58be
+name = "Hrl City Shop Moving Obstacle B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7cc6bbd2
+name = "Hrl City Shop Soul Cage A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x275ba9ca
+name = "Hrl City Shop TBox A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x93bc63f4
+name = "Hrl City Shop TBox A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x36d0213f
+name = "Hrl City Shop Target A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4d324d6f
+name = "Hrl City Shop Target A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1880024e
+name = "Hrl City Shop Target A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x3c10e7a0
+name = "Hrl City Shop Target A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf2f1af36
+name = "Hrl City Shop Target A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1af83fb8
+name = "Hrl City Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbfbbb71d
+name = "Hrl City Water Plane A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8cdb2158
+name = "Hrl Field Big Poe Fence Branch A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x686a7c48
+name = "Hrl Field Big Poe Fence Cantera A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xccebd130
+name = "Hrl Field Big Poe Fence Cantera A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe1ebfcb2
+name = "Hrl Field Big Poe Fence Cloth A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x625d3861
+name = "Hrl Field Big Poe Fence Cloth B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x25b8d10f
+name = "Hrl Field Big Poe Fence Cloth C 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x3230e470
+name = "Hrl Field Big Poe Fence Cloth D 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xeb601424
+name = "Hrl Field Big Poe Fence Cloth E 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xca4e8cf2
+name = "Hrl Field Draw Bridge A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xffb72ef5
+name = "Hrl Field Fence A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf021a50e
+name = "Hrl Field Stone Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x978d3b1c
+name = "Hrl Field Stone Sign Board A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
 
 [[kind]]
 hash = 0x823fc34a
@@ -3140,6 +6112,470 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xffb80499
+name = "Kakariko Area A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7903b39d
+name = "Kakariko Area A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x18648d16
+name = "Kakariko Bed A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x73d6d4ea
+name = "Kakariko Cooking Pot A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x3e6c56af
+name = "Kakariko Cooking Pot A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x75b9a1c5
+name = "Kakariko Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x853b19a8
+name = "Kakariko Door A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1bb33112
+name = "Kakariko Door A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1b4eaf8f
+name = "Kakariko Door A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xccc0933a
+name = "Kakariko Door A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x496e7b2a
+name = "Kakariko Door A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe602828b
+name = "Kakariko Door A 07"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x319943b4
+name = "Kakariko Door A 08"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1660bbe1
+name = "Kakariko Door A 09"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc7d09a4d
+name = "Kakariko Door Hinge A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x42bf4995
+name = "Kakariko Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x2d03d028
+name = "Kakariko Water Plane A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x656c386d
+name = "Kakariko Water Plane A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x21f0fe2c
+name = "Kakariko Water Plane A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7997c332
+name = "Kakariko Water Plane A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcc3032e7
+name = "Kakariko Water Plane A 07"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb19a0244
+name = "Kakariko Water Plane A 08"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7c00b16e
+name = "Kakariko Water Plane A 09"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcf9e3a62
+name = "Kakariko Water Plane A 10"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbd5aa16c
+name = "Kakariko Water Plane A 11"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x797eb0c6
+name = "Kakariko Water Plane A 12"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1f1db690
+name = "Kakariko Windmill A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6da25d81
+name = "Kakariko Windmill A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8bf5eae8
+name = "Kakariko Windmill A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x95df64b5
+name = "Kokiri Bed A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6f841599
+name = "Kokiri Beehive A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x57a76083
+name = "Kokiri Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcf2d9f94
+name = "Kokiri Door A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x86b15dee
+name = "Kokiri Door A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x477062dc
+name = "Kokiri Door A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xdef09098
+name = "Kokiri Door A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd655ae83
+name = "Kokiri Door Pillar A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xec6e03e7
+name = "Kokiri Message Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x4e410d50
+name = "Kokiri Message Board A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb02a1e56
+name = "Kokiri Rolling Rock A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x909af988
+name = "Kokiri Rupee Sample A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5f5a4c9c
+name = "Kokiri Signboard A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf8d66058
+name = "Kokiri Signboard Guide Action A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x99ba1b85
+name = "Kokiri Signboard Guide Action A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x41a99a79
+name = "Kokiri Signboard Guide Action A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa6dbf1c0
+name = "Lake Hrl Aquarium A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x323aed4d
+name = "Lake Hrl Aquarium A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5ab8a37d
+name = "Lake Hrl Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcecae516
+name = "Lake Hrl Door B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcaf24c02
+name = "Lake Hrl Fishing Pond Flag A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1a6e7688
+name = "Lake Hrl Gate Pillar A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x31251c97
+name = "Lake Hrl Ice A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x40211df4
+name = "Lake Hrl Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2e704c7d
+name = "Lake Hrl Stone Tablet A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd6b6c578
+name = "Lake Hrl Switch Hit A 01"
+uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+sets = "flag"
+why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
+guess = true
+
+[[kind]]
+hash = 0xaa931320
+name = "Lake Hrl Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x0aed50c3
+name = "Lake Hrl Warp Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe54630e7
+name = "Lake Hrl Water Plane A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe5beb216
+name = "Lake Hrl Water Plane A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x32a1cc70
+name = "Lake Hrl Water Plane A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf5174ef7
+name = "Lake Hrl Water Plane A 07"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc40520c4
+name = "Lake Hrl Water Plane A 08"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x19adb125
+name = "Lift Rock A 01"
+uses = "lift"
+sets = "opens"
+why = "lift grade None"
+
+[[kind]]
+hash = 0x1148ddb8
+name = "Lift Rock A 02"
+uses = "gold-gauntlets"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xe02604d7
+name = "Lift Rock A 03"
+uses = "lift"
+sets = "opens"
+why = "lift grade None"
+
+[[kind]]
+hash = 0x4f962d07
+name = "Lift Rock B 01"
+uses = "silver-gauntlets"
+sets = "opens"
+why = "lift grade Middle"
+
+[[kind]]
 hash = 0x92364e48
 name = "Lift Rock C 01"
 uses = "gold-gauntlets"
@@ -3152,6 +6588,90 @@ name = "Lift Rock C 05"
 uses = "gold-gauntlets"
 sets = "opens"
 why = "lift grade High"
+
+[[kind]]
+hash = 0xdce7140c
+name = "Lon Lon Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1a530045
+name = "Lon Lon Door A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe3b29aec
+name = "Lon Lon Fence A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x5bec5772
+name = "Lon Lon Gate A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xfa7aa2f1
+name = "Lon Lon Gate A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe4ae25fe
+name = "Lon Lon Gate B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbeb42b07
+name = "Lon Lon Gate B 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0ad060ae
+name = "Lon Lon Hurdle A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1ae17766
+name = "Lon Lon Hurdle A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x887967b4
+name = "Lon Lon Obstacle A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1a4a7fdb
+name = "Lon Lon Ranch Movable Box A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6f24c2e1
+name = "Lost Wood Target A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
 
 [[kind]]
 hash = 0x3ecdd3a7
@@ -3204,6 +6724,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x0fb4e8fb
+name = "Ocarina Time A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xe7282ac0
 name = "Plant Grass A 01"
 uses = "always"
@@ -3218,8 +6745,36 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xc75fbeed
+name = "Plant Grass A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x08dd9846
 name = "Plant Grass A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7fe16bfc
+name = "Plant Magic Bean Bud A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x73c6a5ea
+name = "Plant Magic Bean Leaf A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1fe0b24c
+name = "Plant Magic Bean Leaf A 03"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -3253,6 +6808,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xba4cc86a
+name = "Pot A 03 Dream"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x22105357
 name = "Pot A 04"
 uses = "always"
@@ -3262,6 +6824,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0x14d1b717
 name = "Pot A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x51f82b1f
+name = "Pot A 05 Dream"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -3324,6 +6893,22 @@ why = "its name; its pack says nothing"
 guess = true
 
 [[kind]]
+hash = 0x5ce85c7d
+name = "Red Ice A 02"
+uses = "blue-fire"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x2d9391ef
+name = "Red Ice A 03"
+uses = "blue-fire"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
 hash = 0xae5992f7
 name = "Red Ice A 04"
 uses = "blue-fire"
@@ -3378,8 +6963,29 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x89f0a35d
+name = "Rupee Blue"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x38cb540a
 name = "Rupee Green"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa920c3ce
+name = "Rupee Purple"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x13a0a3bf
+name = "Rupee Red"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -3391,6 +6997,13 @@ uses = "silver-rupees"
 sets = "flag"
 why = "its name; its pack says nothing; name `RupeeToken`: flag"
 guess = true
+
+[[kind]]
+hash = 0xf8341df5
+name = "Sacred Forest Switch Shutter A 02"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xf6935f89
@@ -3808,6 +7421,55 @@ sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
+hash = 0x6f9cde6c
+name = "Shop Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa4ce1078
+name = "Shop Sign Board A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbb28270e
+name = "Shop Target Prize A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8e301e4f
+name = "Shop Target Prize A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb8747642
+name = "Shop Target Prize A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x0ce929a5
+name = "Shop Target Prize A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x79c85aa9
+name = "Shop Target Rail A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xab9d367b
 name = "Sign Board A 01"
 uses = "always"
@@ -3857,8 +7519,36 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x5c2bd125
+name = "Sinking Lure"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x1d42e2b0
 name = "Slider Box A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc5ed8f8d
+name = "Small Farm A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8b67faaf
+name = "Small Farm A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xae8bad15
+name = "Small Farm A 03"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -3898,6 +7588,34 @@ guess = true
 [[kind]]
 hash = 0x968ec15d
 name = "Song Of Time Sign A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x66fa80f7
+name = "Spirit Poe Flat Event"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x81c74696
+name = "Spirit Poe Imprisoned 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xa3a3404c
+name = "Spirit Poe Imprisoned 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x71f98d91
+name = "Spirit Poe Sharp Event"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -4242,6 +7960,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xa5b762ae
+name = "TBox A 01 Memo11"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x9feb6c77
 name = "TBox A 01 No Bake"
 uses = "always"
@@ -4320,6 +8045,167 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xe6d2ef06
+name = "Tapestry Challenge Menu Static"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xba07a780
+name = "Time Temple Door A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcf75e945
+name = "Time Temple Master Sword A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd9204042
+name = "Time Temple Master Sword Base A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x757c666c
+name = "Time Temple Master Sword Base A 02 Demo"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x74568ef0
+name = "Time Temple Spirit Stone A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc9d3e9f6
+name = "Time Temple Spirit Stone A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x8cc604b6
+name = "Time Temple Spirit Stone A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb120da92
+name = "Time Temple Spirit Stone Base A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7f304443
+name = "Time Temple Triforce Relief A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xafd645db
+name = "Time Temple Warp Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xbabc10c4
+name = "Tombstone A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcf41f3e3
+name = "Tombstone A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xcf80f9b0
+name = "Tombstone A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x7e391417
+name = "Tree A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd0df40da
+name = "Tree A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe12f375e
+name = "Tree Tutorial A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x2383b292
+name = "Tri Force Point A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xab9da9ef
+name = "Tri Force Point A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xae9f0580
+name = "Tri Force Point A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x095d8bf6
+name = "Tri Force Point A 04"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x1d83163a
+name = "Tri Force Point A 05"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd1de971b
+name = "Tri Force Point A 06"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x5ce45f6d
 name = "Tri Force Point A 07"
 uses = "always"
@@ -4348,11 +8234,32 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x3bde614c
+name = "Tri Force Point A 11"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0x17be81f5
 name = "Tri Force Point A 12"
 uses = "always"
 sets = "none"
 why = "no obstacle"
+
+[[kind]]
+hash = 0x10883180
+name = "Tri Force Point A 13"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xc1b098ed
+name = "Under The Grave Switch Shutter A 01"
+uses = "always"
+sets = "opens"
+why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x8c2b6061
@@ -4369,8 +8276,43 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xfd0ff528
+name = "Warp Point A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xa658a9a9
 name = "Water Plane A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x02896059
+name = "Water Plane Circle A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6b97ea43
+name = "Water Plane Circle A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6cba8907
+name = "Water Plane Circle B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x6570a050
+name = "Water Plane Dirty A 02"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -4574,6 +8516,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0xbec86f4e
 name = "Water Temple Shutter Frame A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe59a69dd
+name = "Water Temple Shutter Frame A 03"
 uses = "always"
 sets = "none"
 why = "no obstacle"
@@ -4997,6 +8946,83 @@ why = "no obstacle"
 [[kind]]
 hash = 0xedbb1c2e
 name = "Wire Mesh A 03"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xff042801
+name = "Zelda Barrier A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x72c11639
+name = "Zora Domain Diving Game A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe8187825
+name = "Zora Fountain Water Plane A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xe7ef5f5c
+name = "Zora Guide Post A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb2530e1e
+name = "Zora Guide Post A 02"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x388c1505
+name = "Zora River Protrude Floor A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x54611ca3
+name = "Zora River Water Fall B 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xb5ebf0e1
+name = "Zora Sign Board A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xf04f0e36
+name = "Zora Water Fall A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x12df3a70
+name = "Zora Water Plane A 01"
+uses = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x65938b0f
+name = "Zora Water Plane A 02"
 uses = "always"
 sets = "none"
 why = "no obstacle"
