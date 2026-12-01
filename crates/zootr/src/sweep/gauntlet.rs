@@ -6,6 +6,7 @@
 //! `docs/superpowers/specs/2026-11-25-gauntlet-design.md`, and
 //! `2026-11-27-gauntlet-v2-design.md` beside it for the loads.
 
+pub mod effects;
 pub mod grid;
 pub mod hang;
 pub mod loads;
@@ -19,6 +20,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde_json::json;
 
+use self::effects::{Checks, Reads};
 use self::grid::{Cell, HOLDERS, ITEMS, Run};
 use self::hang::{Hang, Limits, Watched};
 use self::loads::Load;
@@ -31,7 +33,7 @@ use crate::dev::{self, Place};
 use crate::generate::{self, Extras};
 use crate::play::Input;
 use crate::settings::{self, NewGame, Settings};
-use crate::{checks, narrowing};
+use crate::{checks, narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.
 #[derive(Debug)]
@@ -69,9 +71,15 @@ impl Gauntlet {
 pub const REPORT: &str = "report.md";
 
 /// The settings every gauntlet seed has: the sweep's widest mix, with keys
-/// shuffled one by one, ice traps, and the check kinds it leaves off.
+/// shuffled one by one, ice traps, and the check kinds it leaves off. Link
+/// starts without the Slingshot, so its cell is a first get (#548).
 pub fn settings() -> Result<Settings> {
     let (_, mut s) = night::mix(night::pinned("everything")?);
+    let start: Vec<&str> = (night::START.into_iter())
+        .filter(|&w| w != SLINGSHOT)
+        .collect();
+    let start = serde_json::to_value(starting::Start::of(&start))?;
+    s.insert(starting::SETTING.into(), start);
     s.insert(settings::KEYS.into(), "singles".into());
     s.insert(settings::ICE_TRAPS.into(), "some".into());
     for id in [
@@ -88,6 +96,9 @@ pub fn settings() -> Result<Settings> {
     }
     Ok(s)
 }
+
+/// The start word the gauntlet leaves out.
+const SLINGSHOT: &str = "slingshot";
 
 /// Whether the run goes on after a place or cell.
 #[derive(PartialEq)]
@@ -107,6 +118,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let settings = settings()?;
         let cells = grid::filtered(g.run.cells(), &g.holders, &g.items)?;
         let refused = refusals(self.romfs, &settings, &cells)?;
+        let effects = Checks::all(self.gd, self.romfs)?;
         let mut rounds = grid::rounds(&cells);
         // The tour runs on round 0's seed: a seed is needed even with no cells.
         if g.run.tours() && rounds.is_empty() {
@@ -122,7 +134,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let mut stopped = false;
         for (r, cells) in rounds.iter().enumerate() {
             let round = (r, seed.wrapping_add(r as u64));
-            let ran = self.gauntlet_round(g, round, split(cells, &refused), &settings, &places);
+            let cells = split(cells, &refused);
+            let ran = self.gauntlet_round(g, round, cells, (&settings, &effects), &places);
             if self.ended(g, r, ran)? {
                 stopped = true;
                 break;
@@ -177,7 +190,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         g: &Gauntlet,
         (r, seed): (usize, u64),
         (placed, refused): (Vec<Cell>, Vec<&(Cell, String)>),
-        settings: &Settings,
+        (settings, effects): (&Settings, &[Checks]),
         places: &BTreeSet<Place>,
     ) -> Result<Go> {
         let rows = self.results();
@@ -236,26 +249,44 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
             });
             let first = night::at_known(spot, &known);
+            // Read before the spot, which takes the item's flags away.
+            let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
+            let before = checks.and_then(|e| e.read(&live.dev, self.gd).ok());
             let verdict = self.spot(&live.dev, &at, &first, &name, &tag)?;
-            if self.after_cell(g, &mut live, &verdict, (c, &name), &shots)? == Go::Stop {
+            let effects = checks.zip(before);
+            if self.after_cell(g, &mut live, (&verdict, effects), (c, &name), &shots)? == Go::Stop {
                 return Ok(Go::Stop);
             }
         }
         Ok(Go::On)
     }
 
-    /// Look for a hang after a cell that didn't give its item, record it,
-    /// and restart the game when the cell broke it.
+    /// Read a passing cell's `effects` against what they read before it,
+    /// look for a hang after a cell that didn't give its item, record
+    /// either, and restart the game when the cell broke it.
     fn after_cell(
         &mut self,
         g: &Gauntlet,
         live: &mut Live,
-        verdict: &Verdict,
+        (verdict, effects): (&Verdict, Option<(&Checks, Reads)>),
         (c, name): (&Cell, &str),
         shots: &Path,
     ) -> Result<Go> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
         let outcome = report::outcome(&serde_json::to_value(verdict)?, trap);
+        let missed = match (&outcome, effects) {
+            (report::Outcome::Pass, Some((checks, before))) => {
+                match checks.read(&live.dev, self.gd) {
+                    Ok(after) => checks.missed(&before, &after),
+                    Err(e) => vec![effects::unread(&e)],
+                }
+            }
+            _ => vec![],
+        };
+        if !missed.is_empty() {
+            let row = json!({"gauntlet": row::EFFECT, "name": name, "missed": missed});
+            append(&self.results(), &row)?;
+        }
         let hang = match outcome {
             report::Outcome::Pass | report::Outcome::NoTrigger(_) => None,
             _ => {
@@ -269,7 +300,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let row = json!({"gauntlet": row::HANG, "name": name, "hang": hang, "frame": frame});
             append(&self.results(), &row)?;
         }
-        let failed = hang.is_some() || matches!(outcome, report::Outcome::Fail(_));
+        let failed =
+            hang.is_some() || !missed.is_empty() || matches!(outcome, report::Outcome::Fail(_));
         if failed && g.fail_fast {
             return Ok(Go::Stop);
         }

@@ -146,6 +146,11 @@ impl Pouch {
         self.brings.values().map(String::as_str)
     }
 
+    /// The group whose cap `bag` gives, none for a bag the table lacks.
+    pub fn group(&self, bag: &str) -> Option<&str> {
+        self.bags.get(bag).map(|b| b.0.as_str())
+    }
+
     /// The cap `bag` gives, none for a bag the table lacks: a seed without
     /// Bombchu Bags has none.
     pub fn bag_cap(&self, bag: &str) -> Option<i32> {

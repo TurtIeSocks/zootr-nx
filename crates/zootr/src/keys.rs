@@ -484,6 +484,22 @@ pub fn small_flag(dungeon: &Name) -> String {
     dungeon_flag(dungeon, flag::SMALL_KEY_NUM)
 }
 
+/// The value that says Link holds key copy `item`: its dungeon's small
+/// key counter for a ring, its boss key flag for a boss key's copy.
+pub fn copy_flag(item: &str) -> Option<String> {
+    (DUNGEONS.iter().enumerate()).find_map(|(i, d)| {
+        let n = i + 1;
+        let small = key_tints::ring(n) == item;
+        (small || key_tints::boss(n) == item).then(|| {
+            if small {
+                small_flag(d.name)
+            } else {
+                boss_flag(d.name)
+            }
+        })
+    })
+}
+
 /// The new-game defaults that fill the counters and boss key flags of
 /// every dungeon, and the Fortress's counter with `fortress` keys, one for
 /// each cell left jailed.
@@ -823,6 +839,18 @@ mod tests {
             assert_eq!(actors, vec![key_tints::ring(n)], "{}", d.name);
             assert_eq!(count, modes.mode(n).count(copies_of(n)), "{}", d.name);
         }
+    }
+
+    #[test]
+    fn a_copy_is_held_as_its_dungeon_s_counter_or_boss_key() {
+        needs_names!();
+        let (i, forest) = (DUNGEONS.iter().enumerate())
+            .find(|(_, d)| d.name == flag::FOREST_TEMPLE)
+            .unwrap();
+        let held = |item: String| copy_flag(&item);
+        assert_eq!(held(key_tints::ring(i + 1)), Some(small_flag(forest.name)));
+        assert_eq!(held(key_tints::boss(i + 1)), Some(boss_flag(forest.name)));
+        assert_eq!(copy_flag(SMALL.get()), None);
     }
 
     #[test]

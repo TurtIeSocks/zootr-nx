@@ -19,6 +19,8 @@ pub mod row {
     pub const CELL: &str = "cell";
     /// A hang seen after a cell's sweep.
     pub const HANG: &str = "hang";
+    /// A passing cell's get, missing effects it should have had.
+    pub const EFFECT: &str = "effect";
     pub const REFUSED: &str = "refused";
     /// A cell whose holder the round's seed didn't plan.
     pub const UNPLANNED: &str = "unplanned";
@@ -79,6 +81,22 @@ fn hang_words(hang: &Value) -> String {
         .map(|(k, v)| format!("{k} {}", v.as_str().map_or(v.to_string(), str::to_owned)))
         .collect();
     format!("hang: {signal} ({})", rest.join(", "))
+}
+
+/// A missed effect's words: what it wanted and what it read.
+fn effect_words(row: &Value) -> String {
+    let text = |m: &Value, k: &str| m[k].as_str().unwrap_or_default().to_owned();
+    let missed: Vec<String> = (row["missed"].as_array().into_iter().flatten())
+        .map(|m| {
+            format!(
+                "{} wants {}, read {}",
+                text(m, "effect"),
+                text(m, "want"),
+                text(m, "read")
+            )
+        })
+        .collect();
+    format!("effect: {}", missed.join("; "))
 }
 
 /// What happened to one place or cell, and its evidence.
@@ -167,6 +185,11 @@ fn read(rows: &str) -> Read {
                 });
                 seen.outcome = Outcome::Fail(hang_words(&row["hang"]));
                 seen.evidence.extend(frame);
+            }
+            row::EFFECT => {
+                if let Some(seen) = out.cells.get_mut(&name) {
+                    seen.outcome = Outcome::Fail(effect_words(&row));
+                }
             }
             row::REFUSED | row::UNPLANNED => {
                 // A load's holder no teleport reaches waits on a way there.
@@ -404,6 +427,25 @@ mod tests {
         let (md, code) = render(&rows, "fake");
         assert_eq!(code, 1);
         assert!(md.contains("hang: unread"), "{md}");
+    }
+
+    #[test]
+    fn a_get_missing_an_effect_fails_naming_it_and_its_read() {
+        let missed = json!([{"effect": "capacity", "want": "Item_FakeBag", "read": "\"\""}]);
+        let rows = lines(&[
+            cell(
+                "small-chest × slingshot",
+                "slingshot",
+                json!({"verdict": "pass"}),
+            ),
+            json!({"gauntlet": "effect", "name": "small-chest × slingshot", "missed": missed}),
+        ]);
+        let (md, code) = render(&rows, "fake");
+        assert_eq!(code, 1, "{md}");
+        assert!(
+            md.contains("effect: capacity wants Item_FakeBag, read \"\""),
+            "{md}"
+        );
     }
 
     #[test]

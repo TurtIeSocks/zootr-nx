@@ -70,7 +70,7 @@ const BASE: [&str; 4] = [
 ];
 
 /// What every round's seed starts with, by the test seed rules.
-const START: [&str; 5] = [
+pub(super) const START: [&str; 5] = [
     "kokiri-sword",
     "deku-shield",
     "slingshot",
