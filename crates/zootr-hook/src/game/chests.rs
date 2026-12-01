@@ -216,7 +216,7 @@ pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) ->
 ///
 /// # Safety
 /// The offsets are this build's.
-unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
+pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
     let count = unsafe { owned(main, o) }?;
     let gd = unsafe { dev::single(main, o.gamedata) };
     Some(move |pouch: &[u8]| {
