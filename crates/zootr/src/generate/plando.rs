@@ -43,6 +43,25 @@ pub struct PlandoItem {
     pub got: Option<Got>,
 }
 
+/// Why a plando can't pin an item with these settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "kebab-case")]
+pub enum Outside {
+    /// Link starts with it, so it left the pool.
+    Started,
+    /// No check these settings shuffle holds it.
+    NotDealt,
+}
+
+/// An item the game has that these settings' pool doesn't, and why.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct OutsideItem {
+    pub item: PlandoItem,
+    pub why: Outside,
+}
+
 /// What a plando can pick from with these settings, and why the deal
 /// refuses `fixed`, if it does.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -54,6 +73,9 @@ pub struct PlandoOptions {
     /// The pool's items once each, by name. A progressive line is named by
     /// every level it gives.
     pub items: Vec<PlandoItem>,
+    /// Every other item a seed can deal, by name: what these settings
+    /// leave out of the pool, so a picker can say why it can't be pinned.
+    pub outside: Vec<OutsideItem>,
     /// Why the deal refuses `fixed`, if it does.
     pub error: Option<String>,
 }
@@ -70,16 +92,27 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let listed = (unique.iter().map(|c| (*c, None)))
         .chain(skipped.values().map(|(id, c)| (c, Some(id.clone()))));
     let (listed, needs): (Vec<&ItemCheck>, Vec<Option<String>>) = listed.unzip();
-    let free = Fixed::new();
-    let pool: BTreeSet<&str> = shuffle::deal(&dealt, &free, &new_game)?
-        .items
-        .into_iter()
-        .collect();
+    let pool = pool_of(&dealt, &new_game)?;
+    let mut unstarted = settings.clone();
+    unstarted.remove(crate::starting::SETTING);
+    let unstarted = dealt_pool(romfs, &every, &unstarted)?;
+    let outside: BTreeMap<String, Outside> =
+        (dealt_pool(romfs, &every, &crate::ledger::every_shuffle())?.into_iter())
+            .filter(|a| !pool.contains(a))
+            .map(|a| {
+                let why = if unstarted.contains(&a) {
+                    Outside::Started
+                } else {
+                    Outside::NotDealt
+                };
+                (a, why)
+            })
+            .collect();
     let lines = Lines::of(&new_game);
     let levels =
         (pool.iter().filter_map(|a| lines.climbs(a)).flatten()).map(|(drop, _)| drop.get());
     let actors = (listed.iter().map(|c| c.item.as_str()))
-        .chain(pool.iter().copied())
+        .chain(pool.iter().chain(outside.keys()).map(String::as_str))
         .chain(levels);
     let names = Names::load(romfs, actors)?.progressive(new_game.progressive);
     let at = |c| Placement {
@@ -98,18 +131,22 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         })
         .collect();
     checks.sort_by(|a, b| (&a.area, &a.place, a.hash).cmp(&(&b.area, &b.place, b.hash)));
-    let mut items: Vec<PlandoItem> = (pool.into_iter())
-        .map(|actor| PlandoItem {
-            actor: actor.to_owned(),
-            name: pool_name(&names, lines, actor),
-            got: crate::inventory::pickups::art(actor),
-        })
-        .collect();
+    let item = |actor: &str| PlandoItem {
+        actor: actor.to_owned(),
+        name: pool_name(&names, lines, actor),
+        got: crate::inventory::pickups::art(actor),
+    };
+    let mut items: Vec<PlandoItem> = pool.iter().map(|a| item(a)).collect();
     items.sort_by(|a, b| (&a.name, &a.actor).cmp(&(&b.name, &b.actor)));
+    let mut outside: Vec<OutsideItem> = (outside.iter())
+        .map(|(a, &why)| OutsideItem { item: item(a), why })
+        .collect();
+    outside.sort_by(|a, b| (&a.item.name, &a.item.actor).cmp(&(&b.item.name, &b.item.actor)));
     let error = shuffle::deal(&dealt, fixed, &new_game).err();
     Ok(PlandoOptions {
         checks,
         items,
+        outside,
         error: error.map(|e| format!("{e:#}")),
     })
 }
@@ -149,6 +186,22 @@ pub fn pins(romfs: &Romfs, game: &Path) -> Result<PlandoPins> {
     let mut pins = pins::pins(romfs, game, &spots)?;
     pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
     Ok(PlandoPins { spots, pins })
+}
+
+/// The items `new_game` deals over `dealt` with nothing pinned, once each.
+fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<String>> {
+    let free = Fixed::new();
+    let deal = shuffle::deal(dealt, &free, new_game)?;
+    Ok(deal.items.into_iter().map(str::to_owned).collect())
+}
+
+/// [`pool_of`] what `settings` deal of `every`.
+fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result<BTreeSet<String>> {
+    let new_game = NewGame::from_settings(settings, &[])?;
+    pool_of(
+        &checks::dealt_of(romfs, every.to_vec(), &new_game)?,
+        &new_game,
+    )
 }
 
 /// `actor`'s name in the picker. A line progressive items climb says so
@@ -206,7 +259,7 @@ fn skipped(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::item;
+    use crate::known::{Name, item};
 
     #[test]
     fn every_item_a_plando_can_pin_has_art() {
@@ -219,6 +272,33 @@ mod tests {
             .map(|i| format!("{} {}", i.actor, i.name))
             .collect();
         assert_eq!(bare, Vec::<String>::new(), "items the drawer draws bare");
+        assert!(got.outside.iter().all(|o| o.item.got.is_some()));
+    }
+
+    #[test]
+    fn items_left_out_of_the_pool_say_why() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut settings = crate::settings::favorites::randomizer();
+        settings.insert(settings::CHESTS.into(), true.into());
+        let start = serde_json::json!({ "hover-boots": 1 });
+        settings.insert(crate::starting::SETTING.into(), start);
+        let got = options(&romfs, &settings, &Fixed::new()).unwrap();
+        let why = |actor: &Name| {
+            got.outside
+                .iter()
+                .find(|o| o.item.actor == actor.get())
+                .map(|o| o.why)
+        };
+        assert!(got.items.iter().all(|i| i.actor != item::HOVER_BOOT.get()));
+        assert_eq!(why(item::HOVER_BOOT), Some(Outside::Started));
+        assert_eq!(why(item::MELODY_ZELDA_LULLABY), Some(Outside::NotDealt));
+        assert!(
+            got.items
+                .iter()
+                .all(|i| got.outside.iter().all(|o| o.item.actor != i.actor))
+        );
     }
 
     #[test]

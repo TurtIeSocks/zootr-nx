@@ -46,6 +46,7 @@ const OPTIONS: PlandoOptions = {
     { actor: "Item_A", name: "Hookshot", got: null },
     { actor: "Item_B", name: "Bombs", got: null },
   ],
+  outside: [],
   error: null,
 };
 const plandoOptions = vi.fn(async () => ({

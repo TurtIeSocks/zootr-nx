@@ -92,6 +92,7 @@ test("the map's rows draw the draft: pinned with its art, free, or needing a set
       },
       { actor: "Item_B", name: "Red Rupee", got: null },
     ],
+    outside: [],
     error: null,
   };
   const rows = plandoRows(["1", "2", "3", "4"].map(spot), options, {

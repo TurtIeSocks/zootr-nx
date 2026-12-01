@@ -1080,6 +1080,19 @@ export type Numbered = {
 	event: Event,
 };
 
+/**  Why a plando can't pin an item with these settings. */
+export type Outside = 
+/**  Link starts with it, so it left the pool. */
+"started" | 
+/**  No check these settings shuffle holds it. */
+"not-dealt";
+
+/**  An item the game has that these settings' pool doesn't, and why. */
+export type OutsideItem = {
+	item: PlandoItem,
+	why: Outside,
+};
+
 /**  One palette as the pane lists it. */
 export type PaletteView = {
 	id: string,
@@ -1178,6 +1191,11 @@ export type PlandoOptions = {
 	 *  every level it gives.
 	 */
 	items: PlandoItem[],
+	/**
+	 *  Every other item a seed can deal, by name: what these settings
+	 *  leave out of the pool, so a picker can say why it can't be pinned.
+	 */
+	outside: OutsideItem[],
 	/**  Why the deal refuses `fixed`, if it does. */
 	error: string | null,
 };

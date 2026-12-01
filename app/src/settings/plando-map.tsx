@@ -169,7 +169,12 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
           />
         </div>
         {drawer && (
-          <ItemDrawer items={options.items} stamp={stamp} onStamp={setStamp} />
+          <ItemDrawer
+            items={options.items}
+            outside={options.outside}
+            stamp={stamp}
+            onStamp={setStamp}
+          />
         )}
       </div>
       <PlandoCard

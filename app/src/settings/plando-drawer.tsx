@@ -1,6 +1,6 @@
 import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { PlandoItem } from "@/bindings";
+import { type ReactNode, useMemo, useState } from "react";
+import type { Outside, OutsideItem, PlandoItem } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { GotArt } from "@/items/got-art";
@@ -10,27 +10,43 @@ import { cn } from "@/lib/utils";
 /** Props for {@link ItemDrawer}. */
 interface ItemDrawerProps {
   items: PlandoItem[];
+  /** What the game has beyond the pool, greyed with why. */
+  outside: OutsideItem[];
   /** The item each clicked pin takes, by actor. */
   stamp: string | null;
   onStamp: (actor: string | null) => void;
 }
 
-/** Every item the pool holds, as the Items grid draws it, beside the map.
- * The one picked is stamped onto each pin clicked until it's put down. */
-export function ItemDrawer({ items, stamp, onStamp }: ItemDrawerProps) {
+/** Why an item outside the pool can't be pinned, as its tip says. */
+const WHY: Record<Outside, string> = {
+  started: "You start with it",
+  "not-dealt": "No check these settings shuffle holds it",
+};
+
+/** Every item the game has, as the Items grid draws it, beside the map:
+ * the pool's to pick, then the rest greyed, saying why. The one picked is
+ * stamped onto each pin clicked until it's put down. */
+export function ItemDrawer({
+  items,
+  outside,
+  stamp,
+  onStamp,
+}: ItemDrawerProps) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
+  const { pool, rest } = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const hit = (i: PlandoItem) => i.name.toLowerCase().includes(q);
     // One tile a name, as the table's picker lists them: the pool names a
     // chest's rupee and a loose one alike.
-    return [...itemLabels(items).values()].filter((i) =>
-      i.name.toLowerCase().includes(q),
+    const labels = itemLabels(items);
+    const seen = new Set(labels.keys());
+    const rest = outside.filter(
+      (o) => !seen.has(o.item.name) && seen.add(o.item.name) && hit(o.item),
     );
-  }, [items, query]);
-  const drawn = shown.filter((i) => i.got);
-  const plain = shown.filter((i) => !i.got);
+    return { pool: [...labels.values()].filter(hit), rest };
+  }, [items, outside, query]);
   const picked = items.find((i) => i.actor === stamp);
-  const toggle = (actor: string) => onStamp(actor === stamp ? null : actor);
+  const started = rest.filter((o) => o.why === "started").length;
   return (
     <aside
       aria-label="Items"
@@ -48,50 +64,33 @@ export function ItemDrawer({ items, stamp, onStamp }: ItemDrawerProps) {
         />
       </label>
       <div className="flex-1 overflow-y-auto p-3">
-        <div className="grid grid-cols-5 gap-1.5">
-          {drawn.map((i) => (
-            <Tip key={i.actor} tip={i.name}>
-              <button
-                type="button"
-                aria-label={i.name}
-                aria-pressed={i.actor === stamp}
-                onClick={() => toggle(i.actor)}
-                className={cn(
-                  "flex aspect-square cursor-pointer items-center justify-center rounded-md border border-transparent p-1.5 transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-                  i.actor === stamp &&
-                    "border-primary bg-primary/10 hover:bg-primary/15",
-                )}
-              >
-                {i.got && <GotArt got={i.got} />}
-              </button>
-            </Tip>
+        <Tiles>
+          {pool.map((i) => (
+            <Tile
+              key={i.actor}
+              item={i}
+              pressed={i.actor === stamp}
+              onClick={() => onStamp(i.actor === stamp ? null : i.actor)}
+            />
           ))}
-        </div>
-        {plain.length > 0 && (
+        </Tiles>
+        {rest.length > 0 && (
           <>
-            <p className="mt-4 mb-1 font-medium text-ink-muted text-xs">
-              Other
+            <p className="mt-4 font-medium text-ink-muted text-xs">
+              Outside the pool
             </p>
-            <ul className="flex flex-col">
-              {plain.map((i) => (
-                <li key={i.actor}>
-                  <button
-                    type="button"
-                    aria-pressed={i.actor === stamp}
-                    onClick={() => toggle(i.actor)}
-                    className={cn(
-                      "w-full cursor-pointer rounded-md px-2 py-1 text-left text-[13px] transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-                      i.actor === stamp && "bg-primary/10 text-primary-ink",
-                    )}
-                  >
-                    {i.name}
-                  </button>
-                </li>
+            <p className="mb-2 text-ink-faint text-xs">
+              {started > 0 && `You start with ${started}. `}
+              Pin one by taking it out of Inventory or turning on its shuffle
+            </p>
+            <Tiles>
+              {rest.map((o) => (
+                <Tile key={o.item.actor} item={o.item} why={WHY[o.why]} />
               ))}
-            </ul>
+            </Tiles>
           </>
         )}
-        {shown.length === 0 && (
+        {pool.length + rest.length === 0 && (
           <p className="text-ink-muted text-xs">No item matches</p>
         )}
       </div>
@@ -118,5 +117,49 @@ export function ItemDrawer({ items, stamp, onStamp }: ItemDrawerProps) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** A grid of {@link Tile}s. */
+function Tiles({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-5 gap-1.5">{children}</div>;
+}
+
+/** Props for {@link Tile}. */
+interface TileProps {
+  item: PlandoItem;
+  pressed?: boolean;
+  onClick?: () => void;
+  /** Why it can't be picked: greys it, and its tip says so. */
+  why?: string;
+}
+
+/** One item's art, to pick, or greyed with why it can't be. */
+function Tile({ item, pressed, onClick, why }: TileProps) {
+  return (
+    <Tip tip={why ? `${item.name}: ${why}` : item.name}>
+      <button
+        type="button"
+        aria-label={item.name}
+        aria-pressed={why ? undefined : pressed}
+        aria-disabled={!!why}
+        onClick={why ? undefined : onClick}
+        className={cn(
+          "flex aspect-square items-center justify-center rounded-md border border-transparent p-1.5 transition-colors duration-(--duration-fast)",
+          why
+            ? "cursor-default opacity-35 grayscale"
+            : "cursor-pointer hover:bg-surface-hover",
+          pressed && "border-primary bg-primary/10 hover:bg-primary/15",
+        )}
+      >
+        {item.got ? (
+          <GotArt got={item.got} />
+        ) : (
+          <span className="line-clamp-2 text-[9px] text-ink-muted leading-tight">
+            {item.name}
+          </span>
+        )}
+      </button>
+    </Tip>
   );
 }

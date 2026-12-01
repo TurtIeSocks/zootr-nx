@@ -64,6 +64,16 @@ const OPTIONS: PlandoOptions = {
     },
     { actor: "Item_B", name: "Bombs", got: null },
   ],
+  outside: [
+    {
+      item: {
+        actor: "Item_C",
+        name: "Hover Boots",
+        got: { kind: "item", icon: "HoverBoots", glyph: "hover-boots" },
+      },
+      why: "started",
+    },
+  ],
   error: null,
 };
 
@@ -141,9 +151,9 @@ const drawer = () => screen.getByRole("complementary", { name: "Items" });
 test("an item picked in the drawer pins every check clicked", async () => {
   await open();
   fireEvent.click(within(drawer()).getByRole("button", { name: "Bombs" }));
-  expect(
-    within(drawer()).getByText("Bombs", { selector: "span" }),
-  ).toBeTruthy();
+  expect(within(drawer()).getByText(/^Pinning/).textContent).toBe(
+    "Pinning Bombs",
+  );
   fireEvent.click(pinOf("Far"));
   await waitFor(() =>
     expect(saved()?.place).toEqual({ 1: "Item_A", 2: "Item_B" }),
@@ -172,4 +182,17 @@ test("the drawer's search narrows the items", async () => {
     within(drawer()).getByRole("button", { name: "Hookshot" }),
   ).toBeTruthy();
   expect(within(drawer()).queryByRole("button", { name: "Bombs" })).toBeNull();
+});
+
+test("an item outside the pool is greyed and can't be picked", async () => {
+  await open();
+  const boots = within(drawer()).getByRole("button", { name: "Hover Boots" });
+  expect(boots.getAttribute("aria-disabled")).toBe("true");
+  expect(within(drawer()).getByText(/You start with 1/)).toBeTruthy();
+  fireEvent.click(boots);
+  fireEvent.click(pinOf("Far"));
+  expect(
+    await screen.findByRole("dialog", { name: "Plando check" }),
+  ).toBeTruthy();
+  expect(setConfig).not.toHaveBeenCalled();
 });
