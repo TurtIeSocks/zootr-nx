@@ -4,7 +4,7 @@ name = "Lava Chest Room"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.0 m, falling up to 2.2 m: within a running jump off the edge (3.7 m for that fall)"
 

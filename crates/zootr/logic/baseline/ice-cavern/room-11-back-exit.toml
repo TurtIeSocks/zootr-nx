@@ -10,7 +10,7 @@ why = "walk, 10 edges"
 
 [[link]]
 to = 10
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.2 m, falling up to 1.6 m: within a running jump off the edge (3.5 m for that fall)"
 

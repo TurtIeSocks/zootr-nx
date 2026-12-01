@@ -102,7 +102,7 @@ why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge
 [[link]]
 from = "b"
 to = 14
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.0 to 3.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
 guess = true
@@ -117,7 +117,7 @@ why = "walk, 10 edges"
 [[link]]
 from = "b"
 to = 17
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.8 to 3.0 m, falling up to 2.1 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
 guess = true
@@ -132,7 +132,7 @@ why = "walk, 16 edges"
 [[link]]
 from = "b"
 to = 18
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.0 to 1.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
 guess = true
@@ -147,7 +147,7 @@ why = "walk, 10 edges"
 [[link]]
 from = "b"
 to = "1b"
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.8 to 1.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
 guess = true

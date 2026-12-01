@@ -221,7 +221,7 @@ pub fn import(
     for name in &neutral {
         let file = template(name)?;
         let top = ounce_formats::top_level(file)?;
-        let flat = flat(name, &top.rgba).repeat(top.width * top.height);
+        let flat = flat(kind_of(name), &top.rgba).repeat(top.width * top.height);
         let drawn = ounce_formats::redraw(file, &flat, |_, _| false)?;
         let to = neutral_name(name)?;
         files.insert(tex(&to), ounce_formats::rename(&drawn, name, &to)?);
@@ -269,15 +269,20 @@ fn neutral_sources(data: &[u8], shapes: &[&str], kinds: &[String]) -> Result<Vec
     Ok(out)
 }
 
-/// The texel a flat map of `name`'s kind holds: full ambient light, no
+/// A texture name's kind, its last part (`_Rgh`).
+fn kind_of(name: &str) -> &str {
+    name.rsplit_once('_').map_or("", |(_, k)| k)
+}
+
+/// The texel a flat map of `kind` holds: full ambient light, no
 /// metal, and for the rest the median of each channel of `rgba`, the map
 /// it replaces. A normal map's median is flat in whatever channels its
 /// format keeps x and y (ASTC ones: RGB and alpha), and a mid grey made
 /// skin glow in daylight.
-fn flat(name: &str, rgba: &[u8]) -> [u8; 4] {
-    match name.rsplit_once('_').map(|(_, k)| k) {
-        Some("AO") => [255, 255, 255, 255],
-        Some("Mtl") => [0, 0, 0, 255],
+pub(crate) fn flat(kind: &str, rgba: &[u8]) -> [u8; 4] {
+    match kind {
+        "AO" => [255, 255, 255, 255],
+        "Mtl" => [0, 0, 0, 255],
         _ => std::array::from_fn(|c| {
             let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
             let mid = channel.len() / 2;
@@ -782,10 +787,10 @@ mod tests {
             [90, 90, 90, 200],
         ]
         .concat();
-        assert_eq!(flat("Fake_Body_Nrm", &normals), [127; 4]);
-        assert_eq!(flat("Fake_Body_AO", &map), [255; 4]);
-        assert_eq!(flat("Fake_Body_Mtl", &map), [0, 0, 0, 255]);
-        assert_eq!(flat("Fake_Body_Rgh", &map), [20, 200, 0, 255]);
+        assert_eq!(flat(kind_of("Fake_Body_Nrm"), &normals), [127; 4]);
+        assert_eq!(flat(kind_of("Fake_Body_AO"), &map), [255; 4]);
+        assert_eq!(flat(kind_of("Fake_Body_Mtl"), &map), [0, 0, 0, 255]);
+        assert_eq!(flat(kind_of("Fake_Body_Rgh"), &map), [20, 200, 0, 255]);
     }
 
     #[test]
