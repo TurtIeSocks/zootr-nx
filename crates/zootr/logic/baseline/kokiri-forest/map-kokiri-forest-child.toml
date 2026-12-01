@@ -676,6 +676,14 @@ needs = "flag:#79c4cccf"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #79c4cccf"
 part = "h"
 
+[[flag]]
+hash = 0x79c4cccf
+name = "Inside The Deku Tree Room Kokiridown"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+why = "Enemy Scrub Deku Brothers sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+part = "h"
+guess = true
+
 [[link]]
 from = "k"
 to = "r"
