@@ -34,6 +34,28 @@ evidence = [
     "guide (death-mountain.md:195-199): bomb a route through the room packed with boulders",
 ]
 
+# Medigoron's room: derive jumps out of its south and west sides,
+# past the crack.
+[[wall]]
+from = "34.1,115.7,1.5"
+to = "32.8,115.7,3.1"
+tall = 1.5
+why = "Medigoron's room opens only through the cracked wall; derive's 0.8 m level jump out of its south side, from 33.84, 115.62, 2.59 to 33.05, 115.68, 1.98, is no way out"
+evidence = [
+    "play (2026-12-01, child, gc-round3, no items): cracked walls stand in the child map at 34.95, 115.50, 16.52 and on the route at 27.76, 115.50, 20.29 and 32.61, 115.54, 19.61; Link never reaches the pot at 38.1, 116.3, 13.5, stopping 1.2 m short of the crack after a warp past the rocks",
+    "both references ask bombs or the bracelet for this pot, and the adult map's derive finds no way into the room past its crack",
+]
+
+[[wall]]
+from = "32.6,115.8,-3.0"
+to = "32.2,115.8,10.0"
+tall = 1.5
+why = "Medigoron's room opens only through the cracked wall; derive's level jumps out of its west side, 1.8 m from 33.04, 116.04, 5.54 to 31.26, 115.76, 6.46 and 0.8 m from 33.49, 115.63, 0.83 to 32.80, 115.75, 1.13, are no way out"
+evidence = [
+    "play (2026-12-01, child, gc-round3, no items): cracked walls stand in the child map at 34.95, 115.50, 16.52 and on the route at 27.76, 115.50, 20.29 and 32.61, 115.54, 19.61; Link never reaches the pot at 38.1, 116.3, 13.5, stopping 1.2 m short of the crack after a warp past the rocks",
+    "both references ask bombs or the bracelet for this pot, and the adult map's derive finds no way into the room past its crack",
+]
+
 # Darunia's chamber, where the crater's way in lands.
 [[part]]
 key = "b"

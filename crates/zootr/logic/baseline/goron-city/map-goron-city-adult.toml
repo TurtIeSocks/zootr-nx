@@ -15,13 +15,13 @@ why = "derived: a walk of 5919 faces"
 
 [[part]]
 key = "d"
-at = "43.96289,117.83789,-3.4882813"
-why = "derived: a walk of 905 faces"
+at = "41.848957,104.083336,-4.9322915"
+why = "derived: a walk of 587 faces"
 
 [[part]]
 key = "e"
-at = "41.848957,104.083336,-4.9322915"
-why = "derived: a walk of 587 faces"
+at = "43.96289,117.83789,-3.4882813"
+why = "derived: a walk of 577 faces"
 
 [[part]]
 key = "f"
@@ -803,13 +803,35 @@ guess = true
 
 [[link]]
 from = "d"
+to = "q"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: explosives or hammer"
+
+[[exit]]
+hash = 0x17c63132
+name = "Lost Wood Adult Lost Wood Goron City Side Before"
+part = "d"
+
+[[arrival]]
+hash = 0x6347d4e4
+name = "Goron City Adult Goron City Lost Wood Side Before"
+part = "d"
+
+[[arrival]]
+hash = 0xa9a67792
+name = "Goron City Adult Entrance Pos"
+part = "d"
+
+[[link]]
+from = "e"
 to = "an"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
-from = "d"
+from = "e"
 to = "an"
 needs = "explosives or hammer"
 via = "jump"
@@ -817,14 +839,14 @@ why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685
 guess = true
 
 [[link]]
-from = "d"
+from = "e"
 to = "bc"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
-from = "d"
+from = "e"
 to = "bh"
 needs = "always"
 via = "drop"
@@ -835,28 +857,6 @@ hash = 13689358890044195995
 name = "GC Medigoron Adult Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
-part = "d"
-
-[[link]]
-from = "e"
-to = "q"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: explosives or hammer"
-
-[[exit]]
-hash = 0x17c63132
-name = "Lost Wood Adult Lost Wood Goron City Side Before"
-part = "e"
-
-[[arrival]]
-hash = 0x6347d4e4
-name = "Goron City Adult Goron City Lost Wood Side Before"
-part = "e"
-
-[[arrival]]
-hash = 0xa9a67792
-name = "Goron City Adult Entrance Pos"
 part = "e"
 
 [[link]]
@@ -1137,7 +1137,7 @@ why = "walk, 9 edges; Goron Broken Rock A 01 8668774813841012997: explosives or 
 
 [[link]]
 from = "q"
-to = "e"
+to = "d"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: explosives or hammer"
@@ -1502,14 +1502,14 @@ why = "walk, 10 edges; Wall Crack 3921114376291107533: explosives or hammer; Wal
 
 [[link]]
 from = "an"
-to = "d"
+to = "e"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
 from = "an"
-to = "d"
+to = "e"
 needs = "explosives or hammer"
 via = "jump"
 why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
@@ -1692,7 +1692,7 @@ why = "walk, 16 edges; Wall Crack 13982487283639748188: explosives or hammer"
 
 [[link]]
 from = "bc"
-to = "d"
+to = "e"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
