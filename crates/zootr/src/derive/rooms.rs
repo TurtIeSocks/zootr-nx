@@ -286,7 +286,7 @@ pub fn derive(
         for p in starts {
             if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
                 let at = traced.spots.entry((r, "arrival")).or_default();
-                at.insert(rooms::spot(&map, label), name_of(&map, label));
+                at.insert(rooms::spot(map, label), name_of(map, label));
             }
         }
         // The flag `name` and what sets it: the placements a graph names
