@@ -329,4 +329,25 @@ mod tests {
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert!(need.contains(slingshot), "{need}");
     }
+
+    /// The Lost Woods ledge chest by the bridge has no floor, so it stands
+    /// in the part its bean ride boards from: the one the woods are
+    /// entered by, which the child plants the soil in too.
+    #[test]
+    fn the_lost_woods_ledge_chest_is_reached_by_its_bean_ride() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::favorites::randomizer_and(crate::settings::Settings::new());
+        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let book = crate::rules::Book::load().unwrap();
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let fixed = crate::shuffle::Fixed::new();
+        let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
+        let start = crate::fill::start(&new_game);
+        let provable = crate::fill::provable(&world, &checks, &deal, &start);
+        assert!(provable.contains(&17479747339356189279));
+    }
 }

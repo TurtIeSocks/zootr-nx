@@ -3,14 +3,17 @@ room = 1
 name = "Lost Wood Adult"
 
 # The ledge chest by the bridge stands on a ledge with no floor; only the
-# bean leaf from the soil under the bridge carries the adult there.
+# bean leaf from the soil under the bridge carries the adult there. With no
+# floor, derive leaves it in the main part, a walk no way in reaches: it
+# stands in part b, the walk the soil is on.
 [[check]]
 hash = 17479747339356189279
 name = "LW Ledge Near Bridge Chest"
 needs = "bean:5234955674857122897"
+part = "b"
 why = "the adult rides the leaf of the bean planted in Small Farm A 01 5234955674857122897 to the ledge and opens the chest from it"
 evidence = [
     "playtest 2026-12-01, Lost Woods round 2, adult map: with the soil planted the leaf stands at the soil (-33.2, 100.1, 31.4); stepping on starts the ride, which rises past the bridge's west edge and stops at the ledge (-46.5, 105.1, 72.9) for about 7 s before going back; from the leaf Link stepped onto the ledge at (-48.8, 104.5, 71.8), 0.6 m from the chest, and opened it",
     "playtest 2026-12-01, Lost Woods round 2: the bridge deck (y 95.2 to 95.4) is 18 m from the soil and 4.6 m under it, with an air wall at its west edge; the leaf can't be boarded from the bridge",
-    "logic explain: the soil's floor (face 1585882, y 100.0) is in room 1's main part; the ledge has no navmesh face, so derive found no floor within a small chest's reach of the chest",
+    "logic explain: the soil's floor (face 1585882, y 100.0) is on walk floor 663, the same walk as the Lost Woods entrance from Kokiri Forest (0, 100, 5), whose arrival derive puts in part b; the ledge has no navmesh face, so derive found no floor within a small chest's reach of the chest",
 ]

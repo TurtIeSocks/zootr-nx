@@ -32258,12 +32258,22 @@
       "unprovable": false
     },
     {
-      "at": [],
+      "at": [
+        {
+          "place": "lost-woods-adult",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Bean in soil 5234955674857122897"
+            ]
+          }
+        }
+      ],
       "forbid": [],
       "hash": "17479747339356189279",
       "id": 126,
       "name": "LW Ledge Near Bridge Chest",
-      "unprovable": true
+      "unprovable": false
     },
     {
       "at": [
