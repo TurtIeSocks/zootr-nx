@@ -1,0 +1,14 @@
+# Settled by playtest. Overrides baseline/ by key.
+room = 2
+name = "Lost Wood Child"
+
+# Only the adult's bean ride reaches the ledge chest by the bridge.
+[[check]]
+hash = 17479747339356189279
+name = "LW Ledge Near Bridge Chest"
+needs = "never"
+why = "the ledge has no floor and no way on but the bean leaf's ride, which carries only the adult"
+evidence = [
+    "logic explain: the ledge under the chest has no navmesh face in either age's map, so no walk, jump or drop reaches it",
+    "playtest 2026-12-01, Lost Woods round 2: the only way onto the ledge found was the leaf of the bean planted under the bridge, which the child plants and the adult rides; the bridge above is walled off from it",
+]
