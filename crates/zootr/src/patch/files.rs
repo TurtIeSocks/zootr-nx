@@ -142,6 +142,12 @@ pub fn exefs(mod_dir: &Path) -> PathBuf {
 /// The exefs patch's file name.
 pub const EXEFS: &str = "zootr.pchtxt";
 
+/// Where a mod folder's manifest goes. A game that builds patches in reads
+/// them only from a folder holding one; every other game ignores it.
+fn manifest(mod_dir: &Path) -> PathBuf {
+    mod_dir.join("mod.json")
+}
+
 /// Our files in a mod folder for build `h`, and what each holds of the
 /// patches: the cheat, and the same bytes as an exefs patch and an IPS.
 fn outputs(h: &Hook, mod_dir: &Path, patches: &[Patch]) -> [(PathBuf, Vec<u8>); 3] {
@@ -210,6 +216,7 @@ pub fn split(mod_dir: &Path) -> Result<()> {
     let table = table_of(h, &text)?;
     std::fs::write(exefs(mod_dir), h.pchtxt(&h.code_patches()?))?;
     std::fs::write(h.path(mod_dir), cheat(&table_writes(table)))?;
+    std::fs::write(manifest(mod_dir), "{}\n")?;
     Ok(())
 }
 
@@ -268,6 +275,7 @@ fn table_of(h: &Hook, pchtxt: &str) -> Result<Patch> {
 /// leaving any others.
 pub fn remove(mod_dir: &Path) -> Result<()> {
     take(&exefs(mod_dir))?;
+    take(&manifest(mod_dir))?;
     (Hook::all().iter()).try_for_each(|h| {
         take(&h.path(mod_dir))?;
         take(&h.ips_path(mod_dir))
@@ -547,10 +555,16 @@ mod tests {
         install(&dir, v100.release, &SeedTable::default()).unwrap();
         assert!(!h.path(&dir).exists() && !h.ips_path(&dir).exists());
         assert!(v100.path(&dir).exists() && v100.ips_path(&dir).exists());
+        assert!(
+            !manifest(&dir).exists(),
+            "only a target that builds the patch in"
+        );
+        split(&dir).unwrap();
         remove(&dir).unwrap();
         for h in Hook::all() {
             assert!(!h.path(&dir).exists() && !exefs.exists() && !h.ips_path(&dir).exists());
         }
+        assert!(!manifest(&dir).exists());
         assert!(other.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -589,6 +603,10 @@ mod tests {
                 .collect();
             assert!(addrs.iter().all(|a| (r.table..r.table_end).contains(a)));
             assert_eq!(addrs.last(), Some(&r.table), "the magic goes last");
+            assert!(
+                manifest(&dir).is_file(),
+                "a game that builds the patch in finds the mod"
+            );
         }
         std::fs::remove_dir_all(&dir).unwrap();
         split(&dir).unwrap();

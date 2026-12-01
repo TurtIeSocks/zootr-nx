@@ -6408,6 +6408,7 @@ dependencies = [
  "jiff",
  "log",
  "ounce-formats",
+ "scratch",
  "serde",
  "serde_json",
  "specta",

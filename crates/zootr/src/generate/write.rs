@@ -342,11 +342,8 @@ pub fn write_mod(
     crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
     let mut custom_files = laid.notes;
-    custom_files.extend(crate::colors::write(
-        &mut builder,
-        &new_game.colors,
-        &laid.files,
-    )?);
+    let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
+    custom_files.extend(colors.into_iter().map(crate::overlay::ModNote::from));
     run.check()?;
     let files = builder.finish()?.len();
     run.mark_replaced();

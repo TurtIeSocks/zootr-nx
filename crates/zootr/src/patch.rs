@@ -407,6 +407,8 @@ pub(crate) fn needs() -> crate::port::Needs {
     }
 }
 
+#[cfg(test)]
+mod conversion;
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
@@ -746,12 +748,6 @@ mod tests {
         }
     }
 
-    /// `main` as the Mac's game runs it: the dump's, but for the words it
-    /// rewrote, which its cheats can't write over. A word that holds the
-    /// dump's original here is one it left alone.
-    pub(super) const PC_MAIN: &str =
-        "../../dump/0400486024DEC000_build/patched_v131072/main.patched.bin";
-
     /// FNV-1a over 64 bits, enough to tell two patches apart.
     fn fingerprint(bytes: &[u8]) -> u64 {
         bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
@@ -846,22 +842,16 @@ mod tests {
 
     #[test]
     fn every_word_the_patch_writes_over_holds_what_we_expect() {
-        if let Ok(main) = std::fs::read(PC_MAIN) {
-            words_hold_what_we_expect(&main, v111());
-            the_1_1_1_rooms_hold_what_we_expect(&main);
+        for h in Hook::all() {
+            let pc = conversion::pc_main(h.release);
+            let dumped = crate::game::dumped_main(h.release).map(|(_, m)| m.as_slice());
+            for main in [pc.as_deref(), dumped].into_iter().flatten() {
+                words_hold_what_we_expect(main, h);
+                if h.release == Release::V111 {
+                    the_1_1_1_rooms_hold_what_we_expect(main);
+                }
+            }
         }
-        if let Some((_, main)) = crate::game::dumped_main(Release::V111) {
-            words_hold_what_we_expect(main, v111());
-            the_1_1_1_rooms_hold_what_we_expect(main);
-        }
-    }
-
-    #[test]
-    fn every_word_the_1_0_0_patch_writes_over_holds_what_we_expect() {
-        let Some((_, main)) = crate::game::dumped_main(Release::V100) else {
-            return;
-        };
-        words_hold_what_we_expect(main, Hook::of(Release::V100));
     }
 
     /// The checks on a build's `main` with its hook `h`: each site holds

@@ -9,9 +9,8 @@ use std::ops::Range;
 
 use unicorn_engine::{Arch, Mode, Prot, RegisterARM64 as R, Unicorn};
 
-use super::tests::PC_MAIN;
+use super::conversion::pc_main;
 use super::*;
-use crate::game::{Release, dumped_main};
 
 /// Where `main` is mapped.
 const BASE: u64 = 0x1000_0000;
@@ -94,6 +93,12 @@ fn reads(b: &Build, callee: u32) -> Reads {
         // The ZR setter: (manager, age, kind, reason, flag), no result
         // read.
         c if c == f.zr_set => Reads(5, 0, 0),
+        // The catch's size read and a liftable's grade: (component) -> an
+        // int.
+        c if c == f.fish_size || c == f.lift_target => Reads(1, 0, 32),
+        // A struct's Bool member: (manager, &answer, struct, hash), and
+        // the hook forwards a word.
+        c if c == f.member_bool => Reads(4, 0, 64),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -121,14 +126,11 @@ fn at(offset: u32) -> u64 {
 }
 
 impl Machine {
-    /// `h`'s build of `main` with its code patches and no table, or `None`
-    /// without it (as on CI): 1.1.1's as the Mac game runs it, 1.0.0's
-    /// from the dump.
+    /// `h`'s build of `main` as the Mac game runs it, with its code
+    /// patches and no table, or `None` without that build's conversion
+    /// (as on CI).
     fn new(h: &'static Hook) -> Option<Self> {
-        let original = match h.release {
-            Release::V111 => std::fs::read(PC_MAIN).ok()?,
-            Release::V100 => dumped_main(Release::V100)?.1.clone(),
-        };
+        let original = pc_main(h.release)?;
         let r = &h.build.regions;
         let mut uc =
             Unicorn::new_with_data(Arch::ARM64, Mode::LITTLE_ENDIAN, Run::default()).unwrap();
@@ -308,9 +310,16 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
 #[test]
 fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
     for mut m in machines() {
-        for (hooked, _) in hooks(&m.h.build) {
-            // The body is the whole function: every argument register.
-            let all = Reads(INTS.len(), FLOATS.len(), 64);
+        let b = m.h.build;
+        for (hooked, _) in hooks(&b) {
+            // The body is the whole function: every argument register. The
+            // lift grade getter returns an int, which its hook passes on.
+            let result = if hooked == b.entries.lift_grade {
+                32
+            } else {
+                64
+            };
+            let all = Reads(INTS.len(), FLOATS.len(), result);
             m.passes_through(
                 hooked,
                 hooked + 4,

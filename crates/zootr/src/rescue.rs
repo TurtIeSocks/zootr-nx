@@ -14,6 +14,8 @@ use crate::rsdb;
 use crate::steps::{BANC, arg};
 use crate::text::{CopyLine, Says};
 
+pub mod record;
+
 /// The message once Link is back: its label and words.
 const LINE: &str = "Rando_Rescued";
 /// Link can't move after a rescue until the game restarts (the stuck

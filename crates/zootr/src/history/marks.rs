@@ -5,6 +5,7 @@ use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use super::History;
+use crate::rescue::record::Rescue;
 
 /// A check the player set aside, got by hand, or a note on it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -93,6 +94,19 @@ impl History {
             time: at,
             map: map.into(),
         });
+        Ok(true)
+    }
+
+    /// Keeps a black screen rescue on seed `id`. One where the last one
+    /// was adds nothing to its report (the app seeing the same rescue
+    /// again as it reconnects, or the same exit taken after the restart).
+    /// Whether it kept it.
+    pub fn rescued(&mut self, id: u32, rescue: Rescue) -> Result<bool> {
+        let rescues = &mut self.get_mut(id)?.rescues;
+        if rescues.last().is_some_and(|r| r.at == rescue.at) {
+            return Ok(false);
+        }
+        rescues.push(rescue);
         Ok(true)
     }
 }
@@ -241,5 +255,31 @@ mod tests {
         assert_eq!(back.entries[0].picks, picked);
         history.pick(1, "deku-tree", None).unwrap();
         assert!(history.get(1).unwrap().picks.is_empty());
+    }
+
+    #[test]
+    fn a_rescue_is_kept_once_per_place_in_a_row() {
+        use crate::rescue::record::Stuck;
+        let mut history = History::default();
+        let none = (Settings::new(), Extras::default(), Label::default());
+        history.add(none.0, none.1, none.2, report(7));
+        let at = |map: &str| Rescue {
+            time: 100,
+            at: Stuck {
+                map: map.into(),
+                spot: "FakeEntrance".into(),
+                child: true,
+            },
+            exit: None,
+        };
+        assert!(history.rescued(1, at("FakeCastle")).unwrap());
+        assert!(!history.rescued(1, at("FakeCastle")).unwrap());
+        assert!(history.rescued(1, at("FakeHill")).unwrap());
+        assert!(history.rescued(2, at("FakeCastle")).is_err());
+        let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
+        assert_eq!(back.entries[0].rescues, [at("FakeCastle"), at("FakeHill")]);
+        let note = &back.view().entries[0].rescues[1];
+        assert_eq!(note.issue.title, "Black screen: FakeHill/FakeEntrance");
+        assert!(note.issue.body.starts_with("Seed: #1\nSettings: "));
     }
 }

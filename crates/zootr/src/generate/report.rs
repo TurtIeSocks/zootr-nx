@@ -170,7 +170,7 @@ pub struct Written {
     /// What each mod lost to the seed or a higher mod, and the colors a
     /// mod's file couldn't take, one line each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub custom_files: Vec<String>,
+    pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
 /// An item Link gets outside the shuffle, in the round that collects it.
@@ -218,9 +218,8 @@ pub struct Report {
     /// Each shuffled dungeon door. Empty while doors stay put.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entrances: Vec<Door>,
-    /// Each dungeon whose small keys come as one ring. Empty unless the
-    /// seed rolls which dungeons take a ring and which take their keys one
-    /// at a time.
+    /// Each dungeon whose small keys come as one ring, by name. Empty when
+    /// none do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key_rings: Vec<String>,
     /// Each gossip stone's hint, in the order the stones take them. Empty
