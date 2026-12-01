@@ -28,7 +28,7 @@ why = "walk, 14 edges"
 
 [[link]]
 to = 22
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m)"
 

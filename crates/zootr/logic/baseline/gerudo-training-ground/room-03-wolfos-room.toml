@@ -74,7 +74,7 @@ why = "confirmed: down from the ledge to the octagon floor, 2 m below"
 [[link]]
 from = "b"
 to = 3
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "gap 1.0 m, falling up to 2.0 m: within a running jump off the edge (3.6 m for that fall)"
 

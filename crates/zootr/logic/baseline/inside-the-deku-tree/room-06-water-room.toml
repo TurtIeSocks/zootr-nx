@@ -16,7 +16,7 @@ why = "walk, 3 edges"
 
 [[link]]
 to = 7
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "gap 2.5 to 3.2 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
 guess = true

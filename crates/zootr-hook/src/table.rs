@@ -44,9 +44,6 @@ pub const SHUFFLED_LIFT: u32 = 1024;
 /// The seed shuffles swimming: Link voids out of deep water until he owns
 /// a level of the scale line, the Bronze Scale first.
 pub const SHUFFLED_SWIM: u32 = 2048;
-/// The seed shuffles jumping: X doesn't jump until Link owns Roc's
-/// Feather.
-pub const SHUFFLED_JUMP: u32 = 4096;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

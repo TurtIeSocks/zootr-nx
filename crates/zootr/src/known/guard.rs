@@ -24,7 +24,7 @@ const OWN_EXAMPLES: [&str; 1] = ["crates/zootr/src/known/guard.rs"];
 /// Files that hold a name as text because nothing can read it from the
 /// dump there: the hook runs inside the game, and the extract runs before
 /// a dump is open.
-const NO_DUMP: [&str; 17] = [
+const NO_DUMP: [&str; 16] = [
     "crates/zootr-hook/src/game/dev.rs",
     "crates/zootr/src/audio/files.rs",
     "crates/zootr/src/colors/files.rs",
@@ -39,7 +39,6 @@ const NO_DUMP: [&str; 17] = [
     "crates/zootr/src/marks/files.rs",
     "crates/zootr/src/medallions.rs",
     "crates/zootr/src/power_bracelet/look.rs",
-    "crates/zootr/src/rocs_feather/look.rs",
     "crates/zootr/src/silver/look.rs",
     "crates/zootr/src/sprites.rs",
 ];

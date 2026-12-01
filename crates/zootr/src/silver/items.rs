@@ -29,7 +29,6 @@ static LOOK: Look = Look {
     copy: "Item_Rando_Sil_",
     matte: false,
     glows: false,
-    flat: false,
 };
 pub(crate) const SILVER: Color = [228, 232, 242];
 

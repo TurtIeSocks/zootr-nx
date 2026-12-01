@@ -33,7 +33,7 @@ why = "drop 1.8 m"
 
 [[link]]
 to = 5
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m)"
 
@@ -58,7 +58,7 @@ why = "drop 1.8 m"
 
 [[link]]
 to = 14
-needs = "jump"
+needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m)"
 

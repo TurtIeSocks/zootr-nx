@@ -56,10 +56,10 @@ evidence = [
 [[link]]
 from = "43.2,105.12,-27.9"
 to = "55.6,104.30,14.7"
-needs = "jump"
+needs = "always"
 via = "jump"
 guess = true
-why = "across the lava room's platforms to the south ones, where the moving floor starts: hops between them"
+why = "across the lava room's platforms to the south ones, where the moving floor starts"
 evidence = [
     "both references: the blocked door cage is entered from the Big Lava Room itself (Ship's Big Lava Room to Straightforward Cage; Archipelago's Big Lava Room holds its chest), with no need beyond the cage's own",
     "not walked here: the platforms between (x 45 to 57, z -28 to 14) are no room's floor, so derive links none of them",
