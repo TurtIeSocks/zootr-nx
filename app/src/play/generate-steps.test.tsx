@@ -11,6 +11,7 @@ afterEach(() => {
   useSeeds.setPath("error", undefined);
   useSeeds.setPath("steps", null);
   useSeeds.setPath("generating", false);
+  useSeeds.setPath("modNotes", []);
 });
 
 /** A run that read the dump and is reading checks. */
@@ -113,4 +114,15 @@ test("a job that failed before any step still says why", () => {
   expect(screen.getByRole("alert").textContent).toContain(
     "Already writing a seed",
   );
+});
+
+test("a seed whose mods overlapped says what each lost, once built", () => {
+  const note = "hd-icons: 12 files left to fake-model-mod";
+  useSeeds.setPath("modNotes", [note]);
+  show(running, true);
+  expect(screen.queryByText(note)).toBeNull();
+  cleanup();
+  show(running, false);
+  const list = screen.getByRole("list", { name: "Mod overlaps" });
+  expect(list.textContent).toBe(note);
 });

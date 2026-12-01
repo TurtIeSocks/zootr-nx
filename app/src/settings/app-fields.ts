@@ -19,11 +19,11 @@ export const APP_FIELDS = {
     description:
       "The .nup of your own copy of the game, with the 1.1.1 update. Save extracts the files zootr reads into a cache, which takes a few seconds the first time. A folder of already extracted romfs works too: paste its path.",
   },
-  overlay: {
-    id: "overlay",
-    label: "Custom Files",
+  mods: {
+    id: "mods",
+    label: "Mods",
     description:
-      "A folder of files laid out like the game's romfs, written over every seed last: each replaces the game's file at its path, or adds a new one. Empty, seeds get none. GUIDE.md's Custom files section says how to make one, a swapped model included.",
+      "Models, textures, sounds and text, layered over every seed. Drag to reorder: higher wins where mods overlap. The seed's own changes (item names, hints) win over every mod, and your colors and audio apply on top.",
   },
   gameAssets: {
     id: "game-assets",

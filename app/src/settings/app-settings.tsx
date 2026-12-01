@@ -10,8 +10,8 @@ import type { FullConfig } from "@/lib/config";
 import { useRequestState } from "@/lib/request";
 import { APP_FIELDS, type AppField } from "@/settings/app-fields";
 import { GameDump } from "@/settings/game-dump";
+import { ModsList } from "@/settings/mods-list";
 import { Row } from "@/settings/row";
-import { SavedPath } from "@/settings/saved-path";
 import { SettingsSection } from "@/settings/settings-section";
 import { PageHeader } from "@/shell/page-header";
 import { saveConfig, useConfig } from "@/stores/config";
@@ -20,21 +20,13 @@ import { saveConfig, useConfig } from "@/stores/config";
  * starts again when its path is saved. */
 export function AppSettings() {
   const [game] = useConfig.usePath("config.game");
-  const [overlay] = useConfig.usePath("config.overlay");
   return (
     <>
       <PageHeader title="Settings" />
       <Card>
         <div className="flex flex-col gap-4 p-4">
           <GameDump key={game} />
-          <SavedPath
-            key={overlay}
-            field={APP_FIELDS.overlay}
-            pick="folder"
-            placeholder="/path/to/custom-files"
-            saved={overlay}
-            save={(overlay) => saveConfig({ overlay })}
-          />
+          <ModsList />
         </div>
       </Card>
       <GameAssets />

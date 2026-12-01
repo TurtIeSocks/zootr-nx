@@ -48,7 +48,7 @@ export const full = (c: Config): FullConfig => ({
   audio: c.audio ?? {},
   audio_sets: c.audio_sets ?? {},
   color_locks: c.color_locks ?? [],
-  overlay: c.overlay ?? null,
+  overlays: c.overlays ?? [],
 });
 
 /** Whether a test setup changes anything. */

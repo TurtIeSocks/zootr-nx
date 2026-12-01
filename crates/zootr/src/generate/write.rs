@@ -335,14 +335,18 @@ pub fn write_mod(
     }
     crate::menu_slots::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
+    // After the seed's own files, which win over every mod, and before the
+    // looks, which apply on top of the mods.
+    let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     // After ageless items, which add to the same sound users.
     crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
-    crate::colors::write(&mut builder, &new_game.colors)?;
-    // After everything: the player's own files win.
-    if let Some(dir) = &new_game.overlay {
-        crate::overlay::write(romfs, &mut builder, dir)?;
-    }
+    let mut custom_files = laid.notes;
+    custom_files.extend(crate::colors::write(
+        &mut builder,
+        &new_game.colors,
+        &laid.files,
+    )?);
     run.check()?;
     let files = builder.finish()?.len();
     run.mark_replaced();
@@ -370,6 +374,7 @@ pub fn write_mod(
             .map(|(hash, actor)| (pickups::variants::canonical(hash), actor))
             .collect(),
         release,
+        custom_files,
     })
 }
 

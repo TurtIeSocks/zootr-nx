@@ -14,6 +14,11 @@ export const commands = {
 	builtInFavorites: () => __TAURI_INVOKE<BuiltIn[]>("built_in_favorites"),
 	config: () => typedError<Config, string>(__TAURI_INVOKE("config")),
 	/**
+	 *  What the mod at `path` holds, for the Mods list, or `None` if the
+	 *  folder is gone.
+	 */
+	modFiles: (path: string) => typedError<Listing | null, string>(__TAURI_INVOKE("mod_files", { path })),
+	/**
 	 *  Saves the config, and says which targets' mod folders it moved out of
 	 *  the game's mods root.
 	 */
@@ -536,8 +541,11 @@ export type Config = {
 	audio?: AudioDraft,
 	/**  Audio drafts kept by name, to load into `audio`. */
 	audio_sets?: { [key in string]: AudioDraft },
-	/**  A folder of custom files in romfs layout every seed gets, last. */
-	overlay?: string | null,
+	/**
+	 *  The mods every seed gets, top first: where two change the same
+	 *  file or line, the higher wins.
+	 */
+	overlays?: Overlay[],
 	/**  The palettes Randomize all and Reset all leave alone. */
 	color_locks?: string[],
 	/**  Setting sets kept by name, newest first. */
@@ -1026,6 +1034,17 @@ export type Link = {
 	to_area: string | null,
 };
 
+/**  A mod's files, as the app lists them. */
+export type Listing = {
+	/**  Each file's path in the game, sorted. */
+	files: string[],
+	/**
+	 *  Whether it ships code patches too (`exefs/`), which zootr doesn't
+	 *  apply.
+	 */
+	code: boolean,
+};
+
 /**  Every Live tab event, to whichever page is listening. */
 export type LiveEvent = Numbered;
 
@@ -1092,6 +1111,12 @@ export type Outside =
 export type OutsideItem = {
 	item: PlandoItem,
 	why: Outside,
+};
+
+/**  A mod in the list: its folder, and whether seeds get it. */
+export type Overlay = {
+	path: string,
+	on: boolean,
 };
 
 /**  One palette as the pane lists it. */
@@ -1714,6 +1739,8 @@ export type Summary = {
 	place: { [key in string]: string },
 	/**  The player keeps it from trimming and Clear. */
 	starred: boolean,
+	/**  What its mods lost to the seed or each other. */
+	custom_files: string[],
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */

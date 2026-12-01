@@ -167,6 +167,10 @@ pub struct Written {
     /// was kept were all made for 1.1.1, the default.
     #[serde(default)]
     pub release: Release,
+    /// What each mod lost to the seed or a higher mod, and the colors a
+    /// mod's file couldn't take, one line each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_files: Vec<String>,
 }
 
 /// An item Link gets outside the shuffle, in the round that collects it.
@@ -511,6 +515,7 @@ mod tests {
                 files: 3,
                 stand_ins: vec![],
                 release: Release::V111,
+                custom_files: vec![],
             },
         }
     }

@@ -90,7 +90,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         colors,
         audio,
         vanilla,
-        overlay,
+        overlays,
         ..
     } = extras;
     if *vanilla {
@@ -115,7 +115,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
     release
         .iter()
         .for_each(|r| flag("release", Some(r.name().into())));
-    (overlay.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
+    (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }
 
@@ -192,6 +192,9 @@ fn install(
     );
     if let Some(notice) = report.written.release.notice() {
         println!("{notice}");
+    }
+    for note in &report.written.custom_files {
+        println!("mods: {note}");
     }
     if installed || unplaced || args.history {
         let label = Label {
