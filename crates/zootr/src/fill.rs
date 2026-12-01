@@ -73,6 +73,17 @@ pub fn provable(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have) 
     free.filter(|h| reached.contains(h)).collect()
 }
 
+/// The free checks impossible on this seed: logic reaches no copy of them
+/// with every item, and review listed them (`impossible::listed`), so a
+/// gap in logic never counts. Generation leaves them out of the shuffle
+/// with their own item (`shuffle::deal_keeping`).
+pub fn impossible(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have) -> HashSet<u64> {
+    let provable = provable(world, checks, deal, start);
+    let free = deal.free.iter().map(|c| c.hash);
+    free.filter(|h| !provable.contains(h) && crate::impossible::listed(*h))
+        .collect()
+}
+
 /// Whether logic reaches Ganondorf once Link holds every item in `deal`.
 pub fn beatable(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have) -> bool {
     let all = everything(start, deal.items.iter().copied());
@@ -215,12 +226,13 @@ mod tests {
     use crate::inventory::{Pouch, section};
     use crate::known::item;
     use crate::progress::{self, StepEvent};
+    use crate::rules::Need;
     use crate::rules::{Book, Ctx, vocab};
     use crate::settings::{
-        BOMBCHUS, CHESTS, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS, NPC_GIFTS,
-        PROGRESSIVE, SONGS, Settings,
+        BOMBCHUS, CHESTS, CRATES, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS,
+        NPC_GIFTS, PROGRESSIVE, ROCKS, SONGS, Settings,
     };
-    use crate::shuffle::{Fixed, deal};
+    use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
     use crate::world::Era;
     use crate::{ice_traps, key_tints, keys};
@@ -430,6 +442,92 @@ mod tests {
         };
         assert!(progress::stopped(&e).is_some(), "{e:#}");
         assert_eq!(*seen.lock().unwrap(), [format!("try 1 of {TRIES}")]);
+    }
+
+    /// Hyrule Field's grotto pond crate in the child's map: the Iron
+    /// Boots, which only an adult wears. Unreachable, but not listed.
+    const CHILD_CRATE: u64 = 13505816572168486267;
+    /// Gerudo Valley's rock past the big bridge in the child's map, listed
+    /// impossible. Its own rule is `always`, but only an adult crosses the
+    /// bridge.
+    const CHILD_ROCK: u64 = 239101719535991464;
+
+    /// A new game with crates and rocks dealt, its checks and its world.
+    fn crates_and_rocks(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
+        let settings = crate::settings::favorites::randomizer_and(Settings::from([
+            (CRATES.into(), true.into()),
+            (ROCKS.into(), true.into()),
+        ]));
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        (new_game, checks, world)
+    }
+
+    /// `need` with its ages settled open, as the ability words would read
+    /// once a setting let both ages do everything.
+    fn ageless(need: &Need) -> Need {
+        match need {
+            Need::Era(_) => Need::Always,
+            Need::All(v) => Need::All(v.iter().map(ageless).collect()),
+            Need::Any(v) => Need::Any(v.iter().map(ageless).collect()),
+            other => other.clone(),
+        }
+    }
+
+    #[test]
+    fn a_listed_check_no_item_reaches_keeps_its_own_item_out_of_the_pool() {
+        let Some(romfs) = dev_dump() else { return };
+        let (new_game, checks, world) = crates_and_rocks(&romfs);
+        let start = start(&new_game);
+        let fixed = Fixed::new();
+        let full = deal(&checks, &fixed, &new_game).unwrap();
+        let gone = impossible(&world, &checks, &full, &start);
+        assert!(gone.contains(&CHILD_ROCK), "a place no age reaches");
+        assert!(
+            !gone.contains(&CHILD_CRATE)
+                && !provable(&world, &checks, &full, &start).contains(&CHILD_CRATE),
+            "unreachable but unlisted: a gap never pins an item"
+        );
+        let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
+        assert!(kept.free.iter().all(|c| c.hash != CHILD_ROCK), "it left");
+        assert!(kept.free.iter().any(|c| c.hash == CHILD_CRATE));
+        assert!(kept.kept.contains(&CHILD_ROCK));
+        let own = (kept.placed.iter())
+            .find(|p| p.check.hash == CHILD_ROCK)
+            .expect("placed with its own item");
+        let vanilla = (full.free.iter().find(|c| c.hash == CHILD_ROCK)).unwrap();
+        assert_eq!(own.item, crate::keys::held(vanilla));
+        let count = |d: &Deal| d.items.iter().filter(|i| **i == own.item).count();
+        let left = (kept.placed.iter())
+            .filter(|p| gone.contains(&p.check.hash) && p.item == own.item)
+            .count();
+        assert_eq!(
+            count(&full) - count(&kept),
+            left,
+            "{} left the pool",
+            own.item
+        );
+        assert_eq!(kept.items.len(), kept.free.len());
+        assert!(beatable(&world, &checks, &kept, &start));
+    }
+
+    #[test]
+    fn a_listed_check_a_setting_opens_stays_shuffled() {
+        let Some(romfs) = dev_dump() else { return };
+        let (new_game, checks, mut world) = crates_and_rocks(&romfs);
+        world
+            .edges
+            .iter_mut()
+            .for_each(|e| e.need = ageless(&e.need));
+        let start = start(&new_game);
+        let fixed = Fixed::new();
+        let full = deal(&checks, &fixed, &new_game).unwrap();
+        let gone = impossible(&world, &checks, &full, &start);
+        assert!(!gone.contains(&CHILD_ROCK), "the child crosses the bridge");
+        let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
+        assert!(kept.free.iter().any(|c| c.hash == CHILD_ROCK));
     }
 
     #[test]

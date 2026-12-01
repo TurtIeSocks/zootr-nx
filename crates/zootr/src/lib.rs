@@ -76,6 +76,7 @@ pub mod hints;
 pub mod history;
 mod ice_traps;
 mod icons;
+pub mod impossible;
 pub mod inventory;
 pub mod items;
 mod jabu_mood;

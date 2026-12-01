@@ -1,6 +1,6 @@
 //! Deals a seed's chests and builds its report.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
@@ -48,7 +48,7 @@ pub fn shuffle(
     run.step(Step::Checks)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let logic = new_game.fills();
-    let (mut placements, filled, started, kept) = match logic {
+    let (mut placements, filled, started, kept, impossible) = match logic {
         true => {
             let book = Book::load()?;
             let shuffles = shuffles.any();
@@ -57,21 +57,25 @@ pub fn shuffle(
             let mut build = |new_game: &NewGame| {
                 let world = World::from_data(&mut data, &book, &Ctx::new(new_game), &checks)?;
                 let deal = shuffle::deal(&checks, fixed, new_game)?;
-                Ok::<_, anyhow::Error>((world, deal))
+                // A check no item reaches leaves the shuffle with its own
+                // item, before fill and the beatable check.
+                let gone = fill::impossible(&world, &checks, &deal, &start);
+                let deal = shuffle::deal_keeping(&checks, fixed, new_game, &gone)?;
+                Ok::<_, anyhow::Error>((world, deal, gone))
             };
             // Whether vanilla doors leave the seed beatable, asked once.
             let mut vanilla = None;
             let mut tries = 1;
             loop {
                 run.step(Step::Logic)?;
-                let (world, mut deal) = build(&new_game)?;
+                let (world, mut deal, gone) = build(&new_game)?;
                 let mut reroll = shuffles && !fill::beatable(&world, &checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = NewGame {
                         entrances: Entrances::default(),
                         ..new_game.clone()
                     };
-                    let (world, deal) = build(&doors)?;
+                    let (world, deal, _) = build(&doors)?;
                     vanilla = Some(fill::beatable(&world, &checks, &deal, &start));
                 }
                 reroll &= vanilla == Some(true);
@@ -95,6 +99,7 @@ pub fn shuffle(
                         Some((world, filled)),
                         started,
                         kept,
+                        gone,
                     );
                 }
                 // A layout logic can't beat, like the Water Temple behind
@@ -113,7 +118,7 @@ pub fn shuffle(
                                 entrances: entrances.clone(),
                                 ..new_game.clone()
                             };
-                            let (world, deal) = build(&new_game)?;
+                            let (world, deal, _) = build(&new_game)?;
                             Ok(fill::beatable(&world, &checks, &deal, &start))
                         };
                         let placed = Entrances::place(
@@ -142,6 +147,7 @@ pub fn shuffle(
                 None,
                 started,
                 kept,
+                HashSet::new(),
             )
         }
     };
@@ -174,6 +180,7 @@ pub fn shuffle(
     spots.iter_mut().for_each(|s| {
         s.given = given.contains(&s.hash);
         s.kept = kept.contains(&s.hash);
+        s.impossible = impossible.contains(&s.hash);
     });
     places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));

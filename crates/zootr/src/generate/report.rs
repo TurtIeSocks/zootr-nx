@@ -66,6 +66,11 @@ pub struct Spot {
     /// seed is vanilla (`shuffle::Deal::kept`).
     #[serde(default, skip_serializing_if = "is_false")]
     pub kept: bool,
+    /// Impossible on its seed: logic holding every item in the pool
+    /// reaches no copy of it. It keeps its own item, out of the shuffle and
+    /// the tracker (`fill::impossible`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub impossible: bool,
     /// The Bools its stand-ins set once taken, which tick it without the
     /// hook (`pickups::taken`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -183,6 +188,9 @@ pub struct RoundEvent {
 
 /// The spoiler a seed writes beside its mod.
 pub const SPOILER: &str = "spoiler.txt";
+
+/// The spoiler's heading over the checks left vanilla as impossible.
+pub const IMPOSSIBLE: &str = "Left vanilla: impossible on this seed";
 
 /// How a spoiler starts, before its seed.
 const SEED_LINE: &str = "seed ";
@@ -397,6 +405,11 @@ impl Report {
         for (i, round) in playthrough.iter().enumerate() {
             out += &format!("  Round {}\n", i + 1);
             round.iter().for_each(|got| out += &format!("    {got}\n"));
+        }
+        let impossible: Vec<&Spot> = self.spots.iter().filter(|s| s.impossible).collect();
+        if !impossible.is_empty() {
+            out += &format!("\n{IMPOSSIBLE}\n");
+            (impossible.iter()).for_each(|s| out += &format!("  {}\n", s.line()));
         }
         if !self.unprovable.is_empty() {
             out += "\nFiller only, until logic can show a way in\n";
