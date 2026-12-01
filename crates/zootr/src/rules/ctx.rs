@@ -55,7 +55,7 @@ impl Ctx {
         Self {
             progressive: new_game.progressive,
             lines: crate::progressive::Lines::of(new_game),
-            on: new_game.on.clone(),
+            on: crate::settings::valued(&new_game.on),
             seed: new_game.seed,
             keys: new_game.key_modes(),
             open: BTreeSet::new(),

@@ -28,7 +28,7 @@ pub use choices::{
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
-pub(crate) use new_game::{toggles, toggles_on};
+pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
 pub(crate) use upgrade::{OLD_PRESETS, OLD_TOGGLES, dropped, renamed, renamed_as, upgrade};

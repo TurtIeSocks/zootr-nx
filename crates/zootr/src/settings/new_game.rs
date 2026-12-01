@@ -410,6 +410,17 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
     on.chain(values).collect()
 }
 
+/// `on` with the default value word of every setting it names no value
+/// for. A new game from settings names them all; one built by hand (a
+/// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
+pub(crate) fn valued(on: &BTreeSet<String>) -> BTreeSet<String> {
+    let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
+    let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
+    let defaults = toggles_on(&Settings::new()).into_iter();
+    let missing = defaults.filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
+    on.iter().cloned().chain(missing).collect()
+}
+
 /// A toggle's value words.
 pub(super) const ON: &str = "on";
 const OFF: &str = "off";
