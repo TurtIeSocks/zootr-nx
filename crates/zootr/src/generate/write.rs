@@ -310,7 +310,7 @@ pub fn write_mod(
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
     let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;
-    for (rel, doc) in checks::load_bancs(romfs, checks::banc_files(romfs)?) {
+    for (rel, doc) in checks::take_bancs(romfs)? {
         run.check()?;
         maps.edit(&mut builder, rel, doc?)?;
     }

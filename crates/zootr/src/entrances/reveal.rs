@@ -331,7 +331,7 @@ mod tests {
         retarget(&mut table, &plan).unwrap();
         let mut named: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
         for (file, doc) in bancs(&romfs).unwrap() {
-            let mut root = doc.unwrap().root;
+            let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
             rewrite(&file, &mut root, &Entrances::default(), &table).unwrap();
             let node = node_of(&file).0;
             for a in actors(&root).unwrap() {

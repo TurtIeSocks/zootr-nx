@@ -6,6 +6,7 @@
 //! so one check may span several files.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches};
@@ -14,6 +15,7 @@ use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
+mod parsed;
 mod sizes;
 pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
 
@@ -120,20 +122,44 @@ pub fn load_banc(romfs: &Romfs, rel: &str) -> Result<BymlDoc> {
     BymlDoc::parse(&romfs.read(rel)?).with_context(|| format!("parsing {rel}"))
 }
 
-/// Every Banc file with its path and its doc, read and parsed a batch at a
-/// time on every core.
-pub fn bancs(romfs: &Romfs) -> Result<impl Iterator<Item = (String, Result<BymlDoc>)> + '_> {
+/// A walk over maps: each one's path with its doc.
+type Walk<'a, Doc> = Box<dyn Iterator<Item = (String, Result<Doc>)> + 'a>;
+
+/// Every Banc file with its path and its doc: see [`load_bancs`].
+pub fn bancs(romfs: &Romfs) -> Result<Walk<'_, Arc<BymlDoc>>> {
     Ok(load_bancs(romfs, banc_files(romfs)?))
 }
 
-/// Each of `files` with its doc, in order, read and parsed a batch at a
-/// time on every core. A parsed doc is many times its file, so only a
-/// batch is held at once.
-pub fn load_bancs(
-    romfs: &Romfs,
-    files: Vec<String>,
-) -> impl Iterator<Item = (String, Result<BymlDoc>)> + '_ {
-    par_batches(files, |rel| load_banc(romfs, rel))
+/// Each of `files` with its doc, in order: the docs a seed in the making
+/// holds ([`crate::per_seed`]), else read and parsed a batch at a time on
+/// every core. A parsed doc is many times its file, so outside a seed
+/// only a batch is held at once.
+pub fn load_bancs(romfs: &Romfs, files: Vec<String>) -> Walk<'_, Arc<BymlDoc>> {
+    let load = move |rel: &String| load_banc(romfs, rel).map(Arc::new);
+    // A map that won't parse fails the walk below at its own file.
+    match parsed::docs(romfs).ok().flatten() {
+        Some(held) => Box::new(files.into_iter().map(move |rel| {
+            let doc = held.0.get(&rel).cloned().map_or_else(|| load(&rel), Ok);
+            (rel, doc)
+        })),
+        None => Box::new(par_batches(files, load)),
+    }
+}
+
+/// [`bancs`] for a caller that changes each doc. It takes the docs a seed
+/// holds for good, so it's that seed's last walk over them: one after it
+/// parses its own.
+pub fn take_bancs(romfs: &Romfs) -> Result<Walk<'_, BymlDoc>> {
+    let files = banc_files(romfs)?;
+    let load = move |rel: &String| load_banc(romfs, rel);
+    Ok(match parsed::take(romfs) {
+        Some(mut held) => Box::new(files.into_iter().map(move |rel| {
+            let doc = held.remove(&rel).map(Arc::unwrap_or_clone);
+            let doc = doc.map_or_else(|| load(&rel), Ok);
+            (rel, doc)
+        })),
+        None => Box::new(par_batches(files, load)),
+    })
 }
 
 pub fn actors(root: &Byml) -> Result<&[Byml]> {

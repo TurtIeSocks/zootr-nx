@@ -186,7 +186,7 @@ mod tests {
         let files = crate::checks::banc_files(&romfs).unwrap();
         let mut n = 0;
         for (rel, doc) in crate::checks::load_bancs(&romfs, files) {
-            let mut doc = doc.unwrap();
+            let mut doc = std::sync::Arc::unwrap_or_clone(doc.unwrap());
             let swapped = banc(&rel, &mut doc.root).unwrap();
             assert!(
                 swapped == 0 || rel.contains(map::GERUDO_VALLEY_ADULT.get()),

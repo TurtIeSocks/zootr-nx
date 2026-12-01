@@ -465,6 +465,9 @@ pub fn generate(
         unrolled.unwrap_or_default()
     );
     let mut new_game = new_game(settings, extras, seed)?;
+    // What the steps from here on parse of the dump more than once (every
+    // map, every logic graph), they share until the seed is written.
+    let _held = crate::per_seed::hold(romfs);
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");

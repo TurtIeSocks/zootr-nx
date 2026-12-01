@@ -757,7 +757,8 @@ mod tests {
         let forest = forest.into_iter().filter(|f| f.contains("/KokiriForest_"));
         let (mut adult, mut child) = (Vec::new(), Vec::new());
         for (rel, doc) in crate::checks::load_bancs(&romfs, forest.collect()) {
-            let changed = crate::checks::set_fields(&mut doc.unwrap().root, &fields).unwrap();
+            let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
+            let changed = crate::checks::set_fields(&mut root, &fields).unwrap();
             match rel.contains("_Adult_") {
                 true => adult.extend(changed),
                 false => child.extend(changed),

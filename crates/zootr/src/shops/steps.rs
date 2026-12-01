@@ -283,7 +283,7 @@ mod tests {
                 actors.iter().any(|a| hash_of(a) == Some(*of))
             })
             .unwrap();
-        let mut root = banc.root;
+        let mut root = std::sync::Arc::unwrap_or_clone(banc).root;
         assert!(shelves.place(&mut root).unwrap());
         let actors = crate::checks::actors(&root).unwrap();
         let placed = |h: u64| {
@@ -356,7 +356,7 @@ mod tests {
                 actors.iter().any(|a| hash_of(a) == Some(of))
             })
             .unwrap();
-        let mut root = banc.root;
+        let mut root = std::sync::Arc::unwrap_or_clone(banc).root;
         assert!(shelves.place(&mut root).unwrap());
         let actors = crate::checks::actors(&root).unwrap();
         let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h)).unwrap();
@@ -404,7 +404,7 @@ mod tests {
                 actors.iter().any(|a| hash_of(a) == Some(sign))
             })
             .unwrap();
-        let mut root = banc.root;
+        let mut root = std::sync::Arc::unwrap_or_clone(banc).root;
         shelves.place(&mut root).unwrap();
         let placed = (crate::checks::actors(&root).unwrap())
             .iter()
