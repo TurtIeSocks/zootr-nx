@@ -198,11 +198,6 @@ name = "Goron City Adult Goron City Lost Wood Side Before"
 part = "b"
 
 [[exit]]
-hash = 0xb897e3de
-name = "Goron City Adult Goron City Lost Wood Side After"
-part = "b"
-
-[[exit]]
 hash = 0xbc5fc5da
 name = "Kokiri Forest Adult Kokiri Forest Front Of Lost Wood"
 part = "b"

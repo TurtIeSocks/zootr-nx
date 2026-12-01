@@ -261,11 +261,6 @@ hash = 0xc2b12efc
 name = "Goron City Child Goron City Lost Wood Side Before"
 part = "b"
 
-[[exit]]
-hash = 0xfafc4568
-name = "Goron City Child Goron City Lost Wood Side After"
-part = "b"
-
 [[arrival]]
 hash = 0x1557b0ec
 name = "Lost Wood Child Lost Wood Goron City Side Before"
