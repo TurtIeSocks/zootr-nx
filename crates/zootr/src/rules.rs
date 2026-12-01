@@ -411,12 +411,16 @@ mod tests {
         let flag = book.resolve("flag:Fake_Flag", &c).unwrap();
         let mut h = have(&[]);
         assert!(!flag.met(&h, Era::Child));
-        h.flags.insert("Fake_Flag".into());
+        h.set("Fake_Flag");
         assert!(flag.met(&h, Era::Child));
         // A room file names the same flag by its hash.
         let hash = lang::flag_hash("Fake_Flag").unwrap();
         let by_hash = book.resolve(&format!("flag:#{hash:08X}"), &c).unwrap();
         assert!(by_hash.met(&h, Era::Child) && !by_hash.met(&have(&[]), Era::Child));
+        // And a flag held by its hash answers to its name.
+        let mut held = have(&[]);
+        held.set(&format!("#{hash:08X}"));
+        assert!(flag.met(&held, Era::Child) && by_hash.met(&held, Era::Child));
         for bad in [
             "strength",
             "flag:",

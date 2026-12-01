@@ -7,8 +7,8 @@ pub(crate) mod paint;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture, Vertex, edit_vertices, redraw, rename,
-    textures_named, top_level, vertices,
+    ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture, Vertex, edit_vertices, par_map, redraw,
+    rename, textures_named, top_level, vertices,
 };
 
 use crate::known::{Name, field, item};
@@ -159,10 +159,14 @@ pub fn write<'a>(
     }
     let host_model = model_path(HOST);
     let model = flatten_face(&romfs.read(&host_model)?)?;
-    let textures = KINDS
-        .iter()
-        .map(|kind| Ok((*kind, romfs.read(&texture_path(HOST, kind.suffix()))?)))
-        .collect::<Result<Vec<_>>>()?;
+    // Each with its first level decoded, once for every song: a copy's
+    // texels are the host's. They're big, so each is read on its own core.
+    let textures = par_map(&KINDS, |kind| {
+        let data = romfs.read(&texture_path(HOST, kind.suffix()))?;
+        let host = top_level(&data)?;
+        Ok((*kind, data, host))
+    });
+    let textures = textures.into_iter().collect::<Result<Vec<_>>>()?;
     let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
     let (spinner, menu_host) = (
         ActorPack::load(romfs, SPINNER)?,
@@ -186,9 +190,9 @@ pub fn write<'a>(
             .find(|t| t.name == icon_name)
             .with_context(|| format!("no icon {icon_name}"))?;
         let color = color(song).with_context(|| format!("no color for {song}"))?;
-        for (kind, data) in &textures {
+        for (kind, data, host) in &textures {
             let like = texture_path(HOST, kind.suffix());
-            let drawn = draw(*kind, &rename(data, HOST, &name)?, icon, color)?;
+            let drawn = draw(*kind, &rename(data, HOST, &name)?, host, icon, color)?;
             builder.add(&texture_path(&name, kind.suffix()), &drawn, &like)?;
         }
         let pack = ActorPack::load(romfs, song)?;
@@ -281,11 +285,12 @@ pub(crate) fn color(song: &str) -> Option<Color> {
 
 /// A host texture of `kind` as a song's medallion wears it: the albedo and
 /// glow in its color, the icon on the face, raised in the normal map and
-/// unshaded in the occlusion map. The rest are the host's.
-fn draw(kind: Kind, data: &[u8], icon: &Texture, color: Color) -> Result<Vec<u8>> {
+/// unshaded in the occlusion map. The rest are the host's. `data` is the
+/// song's copy of the file and `host` its first level, decoded.
+fn draw(kind: Kind, data: &[u8], host: &Texture, icon: &Texture, color: Color) -> Result<Vec<u8>> {
     match kind {
         Kind::Alb | Kind::Emc => {
-            let mut t = top_level(data)?;
+            let mut t = host.clone();
             paint::recolor(&mut t, color);
             if matches!(kind, Kind::Alb) {
                 paint::paint_icon(&mut t, icon, color);
@@ -293,7 +298,7 @@ fn draw(kind: Kind, data: &[u8], icon: &Texture, color: Color) -> Result<Vec<u8>
             redraw(data, &t.rgba, |_, _| false)
         }
         Kind::Nrm | Kind::Ao => {
-            let mut t = top_level(data)?;
+            let mut t = host.clone();
             match kind {
                 Kind::Nrm => paint::emboss(&mut t, icon),
                 _ => paint::fill(&mut t, 255),

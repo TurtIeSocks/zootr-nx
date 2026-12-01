@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{
-    DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, hash_of, load_bancs, room_of,
+    DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of, room_of,
     str_field,
 };
 use crate::gifts;
@@ -399,23 +399,27 @@ fn by_kind(romfs: &Romfs) -> Result<Arc<Vec<Vec<ItemCheck>>>> {
 
 /// [`by_kind`], reading each Banc file once for every kind.
 fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
-    let mut out = vec![Vec::new(); KINDS.len()];
-    let files = (banc_files(romfs)?.into_iter())
+    let files: Vec<_> = (banc_files(romfs)?.into_iter())
         .filter(|f| !f.starts_with(REMIX))
         .collect();
-    for (file, doc) in load_bancs(romfs, files) {
-        let doc = doc?;
+    let per_file = each_banc(romfs, &files, |file, doc| {
+        let mut out = vec![Vec::new(); KINDS.len()];
         let list = actors(&doc.root)?;
         let linked = crate::silver::linked(list)?;
         for actor in list {
             for (kind, checks) in KINDS.iter().zip(&mut out) {
-                let check = kind.check_of(actor, &file)?;
+                let check = kind.check_of(actor, file)?;
                 checks.extend(match *kind == &SILVER {
                     true => check.and_then(|c| crate::silver::spot_check(c, &linked)),
                     false => check,
                 });
             }
         }
+        Ok(out)
+    })?;
+    let mut out = vec![Vec::new(); KINDS.len()];
+    for found in per_file {
+        (out.iter_mut().zip(found)).for_each(|(checks, found)| checks.extend(found));
     }
     Ok(out)
 }

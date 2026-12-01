@@ -364,7 +364,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     if skips.is_empty() {
         return Ok((out, vec![]));
     }
-    let catalogue = Catalogue::load(romfs)?;
+    let catalogue = Catalogue::load_with(romfs, all)?;
     let picked = catalogue.picked(skips);
     let cuts = catalogue.cut(skips, all);
     // A logic graph reading the played flag waits for the scene, so it's

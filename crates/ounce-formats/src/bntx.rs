@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use texture2ddecoder as tex;
 
 use crate::blocks::{self, Rgba};
-use crate::par::par_map;
+use crate::par::{par_map, threads};
 use crate::reader::Reader;
 
 #[derive(Clone)]
@@ -118,23 +118,58 @@ fn decode(info: &Info, raw: &[u8], width: usize, height: usize, gobs: usize) -> 
     let (bw, bh, bytes) = kind.block();
     let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
     let linear = deswizzle(raw, cols * bytes, rows, bytes, gobs)?;
-    let mut pixels = vec![0u32; width * height];
-    let decoded = match kind {
-        Kind::Rgba8 => return Ok(linear[..width * height * 4].to_vec()),
-        Kind::Bc1 => tex::decode_bc1(&linear, width, height, &mut pixels),
-        Kind::Bc2 => tex::decode_bc2(&linear, width, height, &mut pixels),
-        Kind::Bc3 => tex::decode_bc3(&linear, width, height, &mut pixels),
-        Kind::Bc4 => tex::decode_bc4(&linear, width, height, &mut pixels),
-        Kind::Bc5 => tex::decode_bc5(&linear, width, height, &mut pixels),
-        Kind::Bc7 => tex::decode_bc7(&linear, width, height, &mut pixels),
-        Kind::Astc(..) => tex::decode_astc(&linear, width, height, bw, bh, &mut pixels),
+    let band = match width * height < BANDED {
+        true => rows,
+        false => rows.div_ceil(2 * threads()),
     };
-    decoded.map_err(|e| anyhow::anyhow!("{}: {e}", info.name))?;
-    Ok(pixels
-        .iter()
-        .flat_map(|&p| blocks::from_packed(p))
-        .collect())
+    decode_bands(kind, &linear, width, height, band.max(1))
+        .map_err(|e| anyhow::anyhow!("{}: {e}", info.name))
 }
+
+/// `linear`, a level's blocks row by row, decoded to row-major RGBA8,
+/// `band` rows of blocks to a core: a block decodes alone, so the texels
+/// are the same however the rows are shared out.
+fn decode_bands(
+    kind: Kind,
+    linear: &[u8],
+    width: usize,
+    height: usize,
+    band: usize,
+) -> Result<Vec<u8>, &'static str> {
+    if kind == Kind::Rgba8 {
+        return Ok(linear[..width * height * 4].to_vec());
+    }
+    let (bw, bh, bytes) = kind.block();
+    let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
+    let bands: Vec<usize> = (0..rows).step_by(band).collect();
+    let decoded = par_map(&bands, |&from| {
+        let to = (from + band).min(rows);
+        let tall = (to * bh).min(height) - from * bh;
+        let blocks = &linear[from * cols * bytes..to * cols * bytes];
+        let mut pixels = vec![0u32; width * tall];
+        match kind {
+            Kind::Rgba8 => unreachable!("returned above"),
+            Kind::Bc1 => tex::decode_bc1(blocks, width, tall, &mut pixels),
+            Kind::Bc2 => tex::decode_bc2(blocks, width, tall, &mut pixels),
+            Kind::Bc3 => tex::decode_bc3(blocks, width, tall, &mut pixels),
+            Kind::Bc4 => tex::decode_bc4(blocks, width, tall, &mut pixels),
+            Kind::Bc5 => tex::decode_bc5(blocks, width, tall, &mut pixels),
+            Kind::Bc7 => tex::decode_bc7(blocks, width, tall, &mut pixels),
+            Kind::Astc(..) => tex::decode_astc(blocks, width, tall, bw, bh, &mut pixels),
+        }?;
+        let rgba = pixels.iter().flat_map(|&p| blocks::from_packed(p));
+        Ok(rgba.collect::<Vec<u8>>())
+    });
+    let mut rgba = Vec::with_capacity(width * height * 4);
+    for band in decoded {
+        rgba.extend(band?);
+    }
+    Ok(rgba)
+}
+
+/// The fewest texels a level has for its rows to be decoded on more than
+/// one core: under it, starting the threads costs more than they save.
+const BANDED: usize = 1 << 16;
 
 /// Every mip level of a file's first texture, decoded.
 pub fn levels(data: &[u8]) -> Result<Vec<Texture>> {
@@ -370,7 +405,10 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
         let format = ASTC_4X4 << 8 | info.format & 0xff;
         out[at..at + 4].copy_from_slice(&format.to_le_bytes());
     }
-    let mut image = blocks::texels(rgba);
+    // Each level's image, where it's written and its blocks: every level
+    // is laid out first, so their blocks encode together.
+    let mut levels: Vec<(Vec<Rgba>, usize, usize, usize, usize)> = Vec::new();
+    let mut at_blocks: Vec<(usize, usize, usize)> = Vec::new();
     for i in 0..info.levels {
         let (w, h, gobs, bytes) = info.level(i)?;
         let at = info.level_starts[i];
@@ -386,54 +424,55 @@ fn encode(data: &[u8], brti: usize, info: &Info, rgba: &[u8], kept: &[bool]) -> 
             "{}: level {i} past the data",
             info.name
         );
-        if i > 0 {
-            image = halve(
-                &image,
-                (width >> (i - 1)).max(1),
-                (height >> (i - 1)).max(1),
-            );
-        }
-        let (cols, rows) = (w.div_ceil(bw), h.div_ceil(bh));
-        let row_bytes = cols * unit;
-        let gobs_wide = row_bytes.div_ceil(64);
-        // Each block encodes on its own, so they encode at once.
-        let at_blocks: Vec<(usize, usize)> = (0..rows)
-            .flat_map(|by| (0..cols).map(move |bx| (bx, by)))
-            .collect();
-        let encoded = par_map(&at_blocks, |&(bx, by)| {
-            // The first level's texels the block covers.
-            let (x0, y0) = ((bx * bw) << i, (by * bh) << i);
-            let (x1, y1) = (((bx + 1) * bw) << i, ((by + 1) * bh) << i);
-            let all_kept =
-                (y0..y1.min(height)).all(|y| (x0..x1.min(width)).all(|x| kept[y * width + x]));
-            if all_kept && !from_bc7 {
-                return None;
+        let image = match levels.last() {
+            None => blocks::texels(rgba),
+            Some((above, ..)) => {
+                halve(above, (width >> (i - 1)).max(1), (height >> (i - 1)).max(1))
             }
-            let texels: Vec<Rgba> = (0..bh)
-                .flat_map(|y| (0..bw).map(move |x| (x, y)))
-                .map(|(x, y)| {
-                    let (x, y) = ((bx * bw + x).min(w - 1), (by * bh + y).min(h - 1));
-                    image[y * w + x]
-                })
-                .collect();
-            Some(match kind {
-                Kind::Rgba8 => texels[0].to_vec(),
-                Kind::Bc1 => blocks::bc1(&texels).to_vec(),
-                Kind::Bc4 => {
-                    let red: [u8; 16] = std::array::from_fn(|t| texels[t][0]);
-                    blocks::bc4(&red).to_vec()
-                }
-                Kind::Bc3 => blocks::bc3(&texels).to_vec(),
-                // ASTC, the one kind left that `redraws` takes.
-                _ => blocks::astc(&texels, bw, bh).to_vec(),
-            })
-        });
-        for (&(bx, by), encoded) in at_blocks.iter().zip(encoded) {
-            let Some(encoded) = encoded else { continue };
-            let (x, y) = (bx * unit, by);
-            let to = at + gob_address(x, y, gobs_wide, gobs) + gob_offset(x, y);
-            out[to..to + unit].copy_from_slice(&encoded);
+        };
+        let (cols, rows) = (w.div_ceil(bw), h.div_ceil(bh));
+        at_blocks.extend((0..rows).flat_map(|by| (0..cols).map(move |bx| (i, bx, by))));
+        levels.push((image, w, h, at, gobs));
+    }
+    // Each block encodes on its own, so they encode at once: every level's
+    // in one go, since a level of its own is a few blocks a thread, and
+    // starting the threads cost more than encoding them.
+    let encoded = par_map(&at_blocks, |&(i, bx, by)| {
+        let (image, w, h, ..) = &levels[i];
+        // The first level's texels the block covers.
+        let (x0, y0) = ((bx * bw) << i, (by * bh) << i);
+        let (x1, y1) = (((bx + 1) * bw) << i, ((by + 1) * bh) << i);
+        let all_kept =
+            (y0..y1.min(height)).all(|y| (x0..x1.min(width)).all(|x| kept[y * width + x]));
+        if all_kept && !from_bc7 {
+            return None;
         }
+        let texels: Vec<Rgba> = (0..bh)
+            .flat_map(|y| (0..bw).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let (x, y) = ((bx * bw + x).min(w - 1), (by * bh + y).min(h - 1));
+                image[y * w + x]
+            })
+            .collect();
+        Some(match kind {
+            Kind::Rgba8 => texels[0].to_vec(),
+            Kind::Bc1 => blocks::bc1(&texels).to_vec(),
+            Kind::Bc4 => {
+                let red: [u8; 16] = std::array::from_fn(|t| texels[t][0]);
+                blocks::bc4(&red).to_vec()
+            }
+            Kind::Bc3 => blocks::bc3(&texels).to_vec(),
+            // ASTC, the one kind left that `redraws` takes.
+            _ => blocks::astc(&texels, bw, bh).to_vec(),
+        })
+    });
+    for (&(i, bx, by), encoded) in at_blocks.iter().zip(encoded) {
+        let Some(encoded) = encoded else { continue };
+        let (_, w, _, at, gobs) = &levels[i];
+        let gobs_wide = (w.div_ceil(bw) * unit).div_ceil(64);
+        let (x, y) = (bx * unit, by);
+        let to = at + gob_address(x, y, gobs_wide, *gobs) + gob_offset(x, y);
+        out[to..to + unit].copy_from_slice(&encoded);
     }
     Ok(out)
 }
@@ -527,6 +566,59 @@ mod tests {
         assert_eq!(gob_address(0, 8, 4, 2), 512);
         assert_eq!(gob_address(64, 0, 4, 2), 1024);
         assert_eq!(gob_address(0, 16, 4, 2), 4096);
+    }
+
+    /// Any blocks at all, whole or a few rows at a time, decode to the
+    /// same texels, at a size no block divides.
+    #[test]
+    fn rows_of_blocks_decode_alike_however_they_are_shared_out() {
+        let kinds = [
+            Kind::Bc1,
+            Kind::Bc2,
+            Kind::Bc3,
+            Kind::Bc4,
+            Kind::Bc5,
+            Kind::Bc7,
+            Kind::Astc(4, 4),
+            Kind::Astc(6, 6),
+            Kind::Astc(8, 8),
+        ];
+        let (width, height) = (70usize, 45usize);
+        for kind in kinds {
+            let (bw, bh, bytes) = kind.block();
+            let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
+            let mut state = 0x2545_f491_4f6c_dd1du64;
+            let mut any = || {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                (state >> 56) as u8
+            };
+            // Bytes at random are a block to every format but ASTC, whose
+            // blocks are encoded from texels at random, every other one
+            // of one color.
+            let linear: Vec<u8> = (0..cols * rows)
+                .flat_map(|block| match kind {
+                    Kind::Astc(..) => {
+                        let flat = [any(), any(), any(), any()];
+                        let texels: Vec<Rgba> = (0..bw * bh)
+                            .map(|_| match block % 2 {
+                                0 => [any(), any(), any(), any()],
+                                _ => flat,
+                            })
+                            .collect();
+                        blocks::astc(&texels, bw, bh).to_vec()
+                    }
+                    _ => (0..bytes).map(|_| any()).collect(),
+                })
+                .collect();
+            let whole = decode_bands(kind, &linear, width, height, rows).unwrap();
+            assert_eq!(whole.len(), width * height * 4, "{kind:?}");
+            for band in [1, 3] {
+                let banded = decode_bands(kind, &linear, width, height, band).unwrap();
+                assert!(banded == whole, "{kind:?} in bands of {band}");
+            }
+        }
     }
 
     #[test]

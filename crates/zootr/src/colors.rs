@@ -139,6 +139,12 @@ fn jobs<'a>(palette: &'a Palette, picked: &Picked) -> Result<Vec<Job<'a>>> {
 /// model a mod draws in place of Link's is painted as his, and by
 /// material ([`bodies`]).
 pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Result<Vec<String>> {
+    let colors = with_followers(colors)?;
+    // Before the models a mod may draw in Link's place are read: with no
+    // color picked, nothing lands on them.
+    if colors.is_empty() {
+        return Ok(Vec::new());
+    }
     let modded = |path: &str| modded.iter().any(|m| m == path);
     let mut notes = Vec::new();
     let mut skip = |path: &str, e: anyhow::Error| {
@@ -147,7 +153,6 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             "Colors: {path} skipped, its mod's version can't take the color"
         ));
     };
-    let colors = with_followers(colors)?;
     let read = |p: &str| read(builder, p);
     let bodies = Bodies::read(&read);
     let mut by_file: BTreeMap<&str, Vec<(&Tex, Vec<Job>)>> = BTreeMap::new();

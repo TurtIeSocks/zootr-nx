@@ -2,6 +2,7 @@
 //! place a graph is placed with the placements its actor nodes name.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -21,7 +22,7 @@ pub struct Placed {
 
 pub struct Wiring {
     /// Every placed graph, parsed, by name (`X_1234.logic.module`).
-    pub graphs: HashMap<String, Graph>,
+    pub graphs: Arc<HashMap<String, Graph>>,
     pub placed: Vec<Placed>,
 }
 
@@ -46,7 +47,7 @@ pub fn wiring(romfs: &Romfs) -> Result<Wiring> {
         })
         .collect();
     Ok(Wiring {
-        graphs: world.graphs,
+        graphs: world.graphs.clone(),
         placed,
     })
 }

@@ -3,6 +3,7 @@ use roead::{Endian, byml::Byml};
 
 /// A BYML document plus the header facts needed to write it back the way
 /// the game shipped it. Banc files are little-endian; GameData is big-endian.
+#[derive(Clone, Debug, PartialEq)]
 pub struct BymlDoc {
     pub root: Byml,
     pub endian: Endian,

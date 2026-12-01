@@ -179,7 +179,7 @@ mod tests {
             if !rel.contains(&**map::GERUDO_FORTRESS_ADULT) {
                 continue;
             }
-            let mut root = doc.unwrap().root;
+            let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
             let hidden: HashSet<u64> = hide(&mut root, &kept).unwrap().into_iter().collect();
             for a in actors(&root).unwrap() {
                 let thief = str_field(a, GYAML)

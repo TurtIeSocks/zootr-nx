@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
+use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Params, Romfs, Value, par_map};
@@ -67,6 +68,13 @@ pub struct Flows {
 type Bindings = BTreeMap<String, String>;
 
 impl Flows {
+    /// [`Self::load`], once for a seed in the making
+    /// ([`crate::per_seed`]): what reads them ahead of the write and the
+    /// write share one.
+    pub fn shared(romfs: &Romfs) -> Result<Arc<Self>> {
+        crate::per_seed::shared(romfs, || Self::load(romfs))
+    }
+
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let names = flows::names(romfs)?;
         let loaded = par_map(&names, |name| flows::load(romfs, name));

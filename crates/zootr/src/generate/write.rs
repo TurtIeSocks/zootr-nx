@@ -269,6 +269,23 @@ fn boot(new_game: &NewGame) -> Option<String> {
     (new_game.spawn.clone()).or_else(|| (new_game.age == Era::Adult).then(spawn::adult_start))
 }
 
+/// What every seed reads of the dump whatever it deals, read while the
+/// caller reads the checks and places the items: those keep one core
+/// busy, and these wait for no answer of theirs. Each is kept
+/// ([`crate::per_seed`], [`crate::per_dump`]), so the step that wants it
+/// finds it read, or waits for it here. A failure is that step's to
+/// report: it asks again.
+pub(super) fn read_ahead(romfs: &Romfs) {
+    let read = || -> Result<()> {
+        crate::gates::creators(romfs)?;
+        let all = Flows::shared(romfs)?;
+        crate::cutscenes::Catalogue::load_with(romfs, &all)?;
+        crate::arrivals::all(romfs, &all)?;
+        Ok(())
+    };
+    _ = read();
+}
+
 /// Apply `drops` (actor hash -> drop) to every Banc file, `new_game` to
 /// GameData and the cutscenes, and `hints` to the gossip stones, and write
 /// the changed files as a mod. A stop lands before each Banc file, and
@@ -283,7 +300,7 @@ pub fn write_mod(
 ) -> Result<Written> {
     check_drops(romfs, drops)?;
     let mut builder = ModBuilder::new(romfs, mod_dir)?;
-    let all = Flows::load(romfs)?;
+    let all = Flows::shared(romfs)?;
     let reads = Reads::load(romfs, drops, new_game)?;
     let expanded = pickups::variants::drops(&reads.pieces, drops);
     let drops = &expanded;
@@ -310,7 +327,7 @@ pub fn write_mod(
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
     let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;
-    for (rel, doc) in checks::load_bancs(romfs, checks::banc_files(romfs)?) {
+    for (rel, doc) in checks::take_bancs(romfs)? {
         run.check()?;
         maps.edit(&mut builder, rel, doc?)?;
     }

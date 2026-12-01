@@ -110,6 +110,7 @@ pub mod notice;
 pub mod overlay;
 mod patch;
 mod per_dump;
+mod per_seed;
 mod picked;
 mod pickups;
 pub mod places;

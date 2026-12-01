@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, par_join, par_map};
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
@@ -195,9 +195,11 @@ pub fn shuffle(
         events = rounds(world, filled, &mut spots);
         let needed = fill::way(world, &have, filled);
         let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
-        for s in &mut spots {
+        // Each spot's rule is found and worded alone, so on every core.
+        let needs = par_map(&spots, |s| need(world, &words, s.hash));
+        for (s, need) in spots.iter_mut().zip(needs) {
             s.hero = needed.contains(&s.hash);
-            (s.need, s.need_items, s.need_words) = need(world, &words, s.hash);
+            (s.need, s.need_items, s.need_words) = need;
             s.child = world.only_child(s.hash);
         }
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
@@ -465,6 +467,9 @@ pub fn generate(
         unrolled.unwrap_or_default()
     );
     let mut new_game = new_game(settings, extras, seed)?;
+    // What the steps from here on parse of the dump more than once (every
+    // map, every logic graph), they share until the seed is written.
+    let _held = crate::per_seed::hold(romfs);
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");
@@ -496,7 +501,9 @@ pub fn generate(
             .progress
             .extend(steps::parse_all(&gd, &extras.progress)?);
     }
-    let report = shuffle(romfs, mod_dir, seed, place, &new_game, run)?;
+    let shuffle = || shuffle(romfs, mod_dir, seed, place, &new_game, run);
+    let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
+    let report = report?;
     run.step(Step::Spoiler)?;
     let icons = icons::icons(seed, settings, extras);
     let spoiler = format!(

@@ -614,6 +614,11 @@ pub(super) struct Shuffle {
     audio_set: Option<PathBuf>,
     #[command(flatten)]
     new_game: NewGame,
+    /// Then the next N seed numbers too, one after another in this same
+    /// process, as the app makes its seeds: for timing a seed once the
+    /// process has read the dump.
+    #[arg(long, value_name = "N", default_value_t = 0, hide = true)]
+    pub(super) again: u64,
     #[command(flatten)]
     pub(super) install: Install,
 }
@@ -659,7 +664,7 @@ pub(super) enum ColorsCommand {
 }
 
 /// Where a seed's mod goes, and how the history shows it.
-#[derive(clap::Args)]
+#[derive(Clone, clap::Args)]
 pub(super) struct Install {
     #[command(flatten)]
     pub(super) out: ModDir,
@@ -758,7 +763,7 @@ fn placement(arg: &str) -> Result<(u64, String)> {
     Ok((hash.parse()?, item.to_owned()))
 }
 
-#[derive(clap::Args)]
+#[derive(Clone, clap::Args)]
 pub(super) struct ModDir {
     /// Write only this mod folder, instead of installing to every target.
     #[arg(long)]

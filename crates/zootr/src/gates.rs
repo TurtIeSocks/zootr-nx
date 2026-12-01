@@ -9,6 +9,7 @@
 //! reference whose `Path` gives its prefix.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{Graph, Input, Node, NodeKind, Value};
@@ -303,7 +304,8 @@ struct Instance {
 
 struct World {
     bancs: Vec<Banc>,
-    graphs: HashMap<String, Graph>,
+    /// Shared with [`wiring`]'s answer, which is these and little else.
+    graphs: Arc<HashMap<String, Graph>>,
     instances: Vec<Instance>,
     /// Instance of each `(instance, module node)`.
     children: HashMap<(usize, usize), usize>,
@@ -313,10 +315,18 @@ struct World {
 }
 
 impl World {
-    fn load(romfs: &Romfs) -> Result<Self> {
+    /// Every graph the maps place. A seed's steps ask three times over
+    /// (the gates, the creators, the cutscenes), each a walk over every map
+    /// and a read of every graph, so a held seed loads it once
+    /// ([`crate::per_seed`]).
+    fn load(romfs: &Romfs) -> Result<Arc<Self>> {
+        crate::per_seed::shared(romfs, || Self::read(romfs))
+    }
+
+    fn read(romfs: &Romfs) -> Result<Self> {
         let mut world = World {
             bancs: Vec::new(),
-            graphs: HashMap::new(),
+            graphs: Arc::default(),
             instances: Vec::new(),
             children: HashMap::new(),
             gyamls: HashMap::new(),
@@ -370,7 +380,7 @@ impl World {
         if !self.graphs.contains_key(&graph) {
             let rel = format!("{LOGIC}/{graph}.ainb");
             let parsed = Graph::parse(&romfs.read(&rel)?).with_context(|| rel.clone())?;
-            self.graphs.insert(graph.clone(), parsed);
+            Arc::make_mut(&mut self.graphs).insert(graph.clone(), parsed);
         }
         let at = self.instances.len();
         self.instances.push(Instance {

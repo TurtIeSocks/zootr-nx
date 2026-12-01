@@ -99,10 +99,11 @@ pub fn selector_and_leaf(vanilla: &File) -> Result<(usize, usize)> {
 /// The first node of class `class` the writer can copy, from the pack's
 /// graphs in name order, so every seed takes the same one.
 fn template(pack: &Sarc, class: &str) -> Result<(File, usize)> {
+    let named = memchr::memmem::Finder::new(class);
     let mut graphs: Vec<_> = pack
         .files()
         .filter(|f| f.name().is_some_and(|n| n.ends_with(".ainb")))
-        .filter(|f| f.data().windows(class.len()).any(|w| w == class.as_bytes()))
+        .filter(|f| named.find(f.data()).is_some())
         .collect();
     graphs.sort_by_key(|f| f.name().map(str::to_owned));
     for g in graphs {

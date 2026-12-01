@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -69,12 +70,16 @@ impl Romfs {
     /// A file's contents, decompressed when it is zstd. A stamped name
     /// reads this romfs's file under its own stamp ([`stamped`]).
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
-        let dir = self.layer_of(rel).unwrap_or(&self.root);
         let rel = self.resolve(rel);
-        let rel = rel.as_ref();
-        let path = dir.join(rel);
+        let path = self.path(&rel);
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        self.dicts.decompress(rel, &raw)
+        self.dicts.decompress(&rel, &raw)
+    }
+
+    /// Where `rel`, already resolved, is read from: the first layer that
+    /// has it, else the game's folder.
+    fn path(&self, rel: &str) -> PathBuf {
+        self.layer_of(rel).unwrap_or(&self.root).join(rel)
     }
 
     /// The RESTBL file's romfs-relative path. The game ships exactly one.
@@ -242,16 +247,37 @@ impl<'a> ModBuilder<'a> {
     /// whichever order they run.
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
         let rel = self.romfs.resolve(rel);
-        let rel = rel.as_ref();
+        match self.held(&rel) {
+            Ok(contents) => Ok(contents.to_vec()),
+            Err(path) => {
+                let reading = || format!("reading {}", path.display());
+                let raw = std::fs::read(&path).with_context(reading)?;
+                self.romfs.dicts().decompress(&rel, &raw)
+            }
+        }
+    }
+
+    /// How many bytes [`Self::read`] gives for `rel`, already resolved,
+    /// learnt from the start of its file: a write asks every file's old
+    /// size, and reading each one whole for it was a tenth of the writes.
+    fn size(&self, rel: &str) -> Result<usize> {
+        match self.held(rel) {
+            Ok(contents) => Ok(contents.len()),
+            Err(path) => self.romfs.dicts().size_at(rel, &path),
+        }
+    }
+
+    /// `rel`'s contents, already resolved, as this mod has them so far:
+    /// the bytes waiting to be written, else the file they're in, the
+    /// mod's when it wrote one, else the game's.
+    fn held(&self, rel: &str) -> Result<&[u8], PathBuf> {
         if let Some((_, contents)) = self.pending.iter().rev().find(|(r, _)| r == rel) {
-            return Ok(contents.clone());
+            return Ok(contents);
         }
-        if !self.written.iter().any(|w| w == rel) {
-            return self.romfs.read(rel);
-        }
-        let path = self.staging.join("romfs").join(rel);
-        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        self.romfs.dicts().decompress(rel, &raw)
+        Err(match self.written.iter().any(|w| w == rel) {
+            true => self.staging.join("romfs").join(rel),
+            false => self.romfs.path(rel),
+        })
     }
 
     /// The romfs this builds over.
@@ -270,7 +296,7 @@ impl<'a> ModBuilder<'a> {
     pub fn write(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         let rel = self.romfs.resolve(rel);
         let rel = rel.as_ref();
-        let old_size = self.read(rel)?.len();
+        let old_size = self.size(rel)?;
         self.restbl.resize(rel, old_size, contents.len())?;
         self.put(rel, contents)?;
         self.written.push(rel.to_owned());
@@ -296,7 +322,7 @@ impl<'a> ModBuilder<'a> {
     /// size is unknown: its RESTBL entry is raised to what a new file of
     /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
     pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let like_size = self.read(like)?.len();
+        let like_size = self.size(&self.romfs.resolve(like))?;
         self.write_unread_sized(rel, contents, like, like_size)
     }
 
@@ -320,7 +346,7 @@ impl<'a> ModBuilder<'a> {
     /// Write a file the game doesn't ship, its RESTBL entry sized from
     /// `like`, a file of the same type the game ships or this mod adds.
     pub fn add(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let like_size = self.read(like)?.len();
+        let like_size = self.size(&self.romfs.resolve(like))?;
         self.add_sized(rel, contents, like, like_size)
     }
 
@@ -439,19 +465,20 @@ impl<'a> ModBuilder<'a> {
         }
     }
 
-    /// Compress every pending file at once, then write each in the order
-    /// it came, so a file written twice keeps its last contents.
+    /// Compress and write every pending file at once, each on the core
+    /// that compressed it.
     fn flush(&mut self) -> Result<()> {
         let dicts = self.romfs.dicts();
         let pending = std::mem::take(&mut self.pending);
         self.pending_bytes = 0;
-        let compressed = par_map(&pending, |(rel, contents)| dicts.compress(rel, contents));
-        for ((rel, _), bytes) in pending.iter().zip(compressed) {
-            let path = self.staging.join("romfs").join(rel);
+        let root = self.staging.join("romfs");
+        let write = |(rel, contents): &&(String, Vec<u8>)| -> Result<()> {
+            let path = root.join(rel);
             std::fs::create_dir_all(path.parent().expect("romfs paths have a parent"))?;
-            std::fs::write(&path, bytes?).with_context(|| format!("writing {}", path.display()))?;
-        }
-        Ok(())
+            std::fs::write(&path, dicts.compress(rel, contents)?)
+                .with_context(|| format!("writing {}", path.display()))
+        };
+        par_map(&latest(&pending), write).into_iter().collect()
     }
 
     /// Write the RESTBL, swap the new mod in and return the romfs paths
@@ -464,6 +491,19 @@ impl<'a> ModBuilder<'a> {
         swap_in(&self.staging, &self.mod_dir)?;
         Ok(self.written)
     }
+}
+
+/// Each file's last contents among `pending`, in the order they came: a
+/// file written twice keeps its last, so only that is written.
+fn latest(pending: &[(String, Vec<u8>)]) -> Vec<&(String, Vec<u8>)> {
+    let last: HashMap<&str, usize> = (pending.iter().enumerate())
+        .map(|(i, (rel, _))| (rel.as_str(), i))
+        .collect();
+    let latest = pending
+        .iter()
+        .enumerate()
+        .filter(|(i, (rel, _))| last[rel.as_str()] == *i);
+    latest.map(|(_, file)| file).collect()
 }
 
 /// Replace `mod_dir` whole with `staging`, keeping it until the move lands.
@@ -548,6 +588,13 @@ mod tests {
         assert!(!same_but_stamp("a.Product.1.b", "a.Product.1.c"));
         assert!(!same_but_stamp("a.Product..b", "a.Product..b"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_written_twice_keeps_its_last_contents() {
+        let file = |rel: &str, byte| (rel.to_owned(), vec![byte]);
+        let pending = [file("a", 1), file("b", 2), file("a", 3)];
+        assert_eq!(latest(&pending), [&pending[1], &pending[2]]);
     }
 
     #[test]

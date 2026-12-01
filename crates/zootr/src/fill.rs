@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Result, bail};
+use ounce_formats::par_map;
 
 use crate::checks::ItemCheck;
 use crate::gifts;
@@ -35,9 +36,7 @@ pub fn start(new_game: &NewGame) -> Have {
         };
         match name.strip_prefix("IsGet.") {
             Some(actor) => have.add(actor),
-            None => {
-                have.flags.insert(name.to_owned());
-            }
+            None => have.set(name),
         }
     }
     have
@@ -215,8 +214,11 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
         !beaten(&without)
     };
     let placed = filled.placements.iter();
-    let important = placed.filter(|p| mentioned.contains(p.item));
-    important.filter(needed).map(|p| p.check.hash).collect()
+    let important: Vec<&Placement> = placed.filter(|p| mentioned.contains(p.item)).collect();
+    // Each is a playthrough of its own, so they run on every core.
+    let needed = par_map(&important, needed);
+    let needed = important.iter().zip(needed).filter(|(_, needed)| *needed);
+    needed.map(|(p, _)| p.check.hash).collect()
 }
 
 #[cfg(test)]
