@@ -38,14 +38,15 @@ pub(super) fn take(romfs: &Romfs) -> Option<HashMap<String, Arc<BymlDoc>>> {
     Some(Arc::try_unwrap(docs).map_or_else(|shared| shared.0.clone(), |docs| docs.0))
 }
 
-#[cfg(test)]
+// The one test links the dump's folder under another name, which takes a
+// Unix symlink.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::checks::{bancs, take_bancs};
 
     /// A walk reads the held docs, the write takes them, and a walk after
     /// it parses its own again: the same docs each way.
-    #[cfg(unix)]
     #[test]
     fn held_maps_are_the_parsed_ones() {
         let Some(dump) = crate::game::dev_dump() else {
