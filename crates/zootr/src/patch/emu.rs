@@ -94,6 +94,12 @@ fn reads(b: &Build, callee: u32) -> Reads {
         // The ZR setter: (manager, age, kind, reason, flag), no result
         // read.
         c if c == f.zr_set => Reads(5, 0, 0),
+        // The catch's size read and a liftable's grade: (component) -> an
+        // int.
+        c if c == f.fish_size || c == f.lift_target => Reads(1, 0, 32),
+        // A struct's Bool member: (manager, &answer, struct, hash), and
+        // the hook forwards a word.
+        c if c == f.member_bool => Reads(4, 0, 64),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -308,9 +314,16 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
 #[test]
 fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
     for mut m in machines() {
-        for (hooked, _) in hooks(&m.h.build) {
-            // The body is the whole function: every argument register.
-            let all = Reads(INTS.len(), FLOATS.len(), 64);
+        let b = m.h.build;
+        for (hooked, _) in hooks(&b) {
+            // The body is the whole function: every argument register. The
+            // lift grade getter returns an int, which its hook passes on.
+            let result = if hooked == b.entries.lift_grade {
+                32
+            } else {
+                64
+            };
+            let all = Reads(INTS.len(), FLOATS.len(), result);
             m.passes_through(
                 hooked,
                 hooked + 4,

@@ -63,7 +63,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         let update = b.entries.link_update;
         write64(&mut m, events + 0x68, 1);
         m.set_registers();
-        assert_eq!(m.next_call(at(update)), Some(update + 4));
+        to_own_body(&mut m);
         assert_eq!(read64(&mut m, chest + 16), table + name(quiver));
 
         write64(&mut m, events + 0x68, 0);
@@ -107,6 +107,25 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         }
         assert_eq!(created, 1, "{}", m.h.release.name());
         m.set_registers();
-        assert_eq!(m.next_call(at(update)), Some(update + 4));
+        to_own_body(&mut m);
+    }
+}
+
+/// Runs Link's update into its own body, answering the rescue's Bool read
+/// each frame (not loading) and failing on any other call into the game.
+fn to_own_body(m: &mut Machine) {
+    let b = m.h.build;
+    let update = b.entries.link_update;
+    let mut resume = at(update);
+    loop {
+        let call = m.next_call(resume).expect("link update's own body");
+        if call == update + 4 {
+            return;
+        }
+        assert_eq!(call, b.funcs.get_bool, "unexpected game call at {call:#x}");
+        resume = m.uc.reg_read(R::X30).unwrap();
+        let out = m.uc.reg_read(R::X1).unwrap();
+        m.uc.mem_write(out, &[0]).unwrap();
+        m.uc.reg_write(R::X0, 1).unwrap();
     }
 }
