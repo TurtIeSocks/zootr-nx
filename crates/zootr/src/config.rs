@@ -358,7 +358,7 @@ pub(crate) mod tests {
             path: "/fake/mod".into(),
             on: true,
         };
-        assert_eq!(old.overlays, [one.clone()]);
+        assert_eq!(old.overlays, std::slice::from_ref(&one));
         let off = Overlay {
             path: "/fake/off".into(),
             on: false,
