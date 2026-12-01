@@ -250,6 +250,13 @@ why = "level gap 3.8 to 4.8 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 from = "c"
+to = "f"
+needs = "always"
+via = "climb"
+why = "climb 12713096870577042178"
+
+[[link]]
+from = "c"
 to = "g"
 needs = "always"
 via = "drop"
@@ -755,6 +762,13 @@ to = "c"
 needs = "always"
 via = "drop"
 why = "drop 4.9 m"
+
+[[link]]
+from = "f"
+to = "c"
+needs = "always"
+via = "climb"
+why = "climb 12713096870577042178"
 
 [[link]]
 from = "f"

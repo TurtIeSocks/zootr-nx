@@ -106,6 +106,8 @@ const KINDS: &[Kind] = &[
     kind("Container", ITEM, Some(Act::Face { stand: 0.5 })),
     // Before a tree: the Deku Tree's ladder is a ladder.
     kind("Ladder", LADDER, None),
+    // Link's treehouse ladder, his way down from his house.
+    kind("LadderWood", LADDER, None),
     kind("Climbable", CLIMB_WALL, None),
     kind("ClimbWall", CLIMB_WALL, None),
     kind("ClimbPlayer", CLIMB_WALL, None),

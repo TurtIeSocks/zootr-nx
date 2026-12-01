@@ -243,6 +243,13 @@ why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 from = "c"
+to = "f"
+needs = "always"
+via = "climb"
+why = "climb 6701430345572031943"
+
+[[link]]
+from = "c"
 to = "g"
 needs = "child"
 via = "crawl"
@@ -796,6 +803,13 @@ name = "KF Deku Scrub Near Bridge"
 needs = "always"
 why = "in reach from its room"
 part = "e"
+
+[[link]]
+from = "f"
+to = "c"
+needs = "always"
+via = "climb"
+why = "climb 6701430345572031943"
 
 [[link]]
 from = "f"
