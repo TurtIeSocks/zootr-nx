@@ -158,7 +158,14 @@ mod tests {
         let violet = (t.rgba.chunks(4))
             .filter(|px| px[3] > 128 && px[2] > px[1])
             .count();
-        assert!(clear > t.rgba.len() / 8, "a clear canvas");
+        // Shown texels are the feather's colors: no black rim, no white.
+        let shown = || t.rgba.chunks(4).filter(|px| px[3] > 0);
+        let dark = shown().filter(|px| px[..3].iter().all(|&c| c < 30)).count();
+        let white = shown()
+            .filter(|px| px[..3].iter().all(|&c| c > 240))
+            .count();
+        assert!(clear > t.rgba.len() / 4 / 2, "a clear canvas");
         assert!(violet > 0, "no violet");
+        assert_eq!((dark, white), (0, 0), "dark and white texels shown");
     }
 }

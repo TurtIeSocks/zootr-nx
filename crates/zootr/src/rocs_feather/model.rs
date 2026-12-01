@@ -20,6 +20,10 @@ const SHAFT: Color = [101, 34, 255];
 /// The quill's texture holds two feathers: the card draws the left one,
 /// within these u.
 const LEFT: (f32, f32) = (0.09, 0.35);
+/// The quill texture has no alpha: its feathers are pale on black, and
+/// the card is cut out by brightness. Below the first a texel is the
+/// black around them, above the second all feather.
+const CUT: (f32, f32) = (16.0, 40.0);
 
 /// The Stone of Agony's model `host` with the quill of `quill` (the
 /// Graveyard house's model) in its stone's place, both faces, and its
@@ -122,7 +126,7 @@ pub(super) fn albedo(quill: &Texture, width: usize, height: usize) -> Vec<u8> {
             (i / width) as f32 / height as f32,
         );
         let (luma, alpha) = sample(quill, u, v);
-        let luma = if alpha < 128 { mean } else { luma };
+        let luma = if alpha < 255 { mean } else { luma };
         px.copy_from_slice(&colored(v, luma / mean.max(1.0) * 0.8, 255));
     }
     rgba
@@ -152,25 +156,43 @@ pub(super) fn icon(quill: &Texture, icon: &mut Texture) {
             continue;
         }
         let u = LEFT.0 + t * (LEFT.1 - LEFT.0);
+        // The edge's partly cut texels in the feather's mean color, so no
+        // dark rim shows.
         let (luma, alpha) = sample(quill, u, v);
+        let luma = if alpha < 255 { mean } else { luma };
         px.copy_from_slice(&colored(v, luma / mean.max(1.0) * 0.8, alpha));
     }
 }
 
-/// The quill's brightness and alpha at `(u, v)`, its nearest texel.
+/// The quill's brightness at `(u, v)`, blended from its four nearest
+/// texels so an icon drawn larger than it keeps smooth edges, and how
+/// much of it is feather, as an alpha ([`CUT`]).
 fn sample(quill: &Texture, u: f32, v: f32) -> (f32, u8) {
-    let x = ((u * quill.width as f32) as usize).min(quill.width - 1);
-    let y = ((v * quill.height as f32) as usize).min(quill.height - 1);
-    let at = 4 * (y * quill.width + x);
-    let px = &quill.rgba[at..at + 4];
-    (luma(px) as f32, px[3])
+    let (w, h) = (quill.width, quill.height);
+    let at = |x: usize, y: usize| {
+        let i = 4 * (y.min(h - 1) * w + x.min(w - 1));
+        luma(&quill.rgba[i..i + 4]) as f32
+    };
+    let (fx, fy) = ((u * w as f32 - 0.5).max(0.0), (v * h as f32 - 0.5).max(0.0));
+    let (x, y) = (fx as usize, fy as usize);
+    let (tx, ty) = (fx.fract(), fy.fract());
+    let top = at(x, y) * (1.0 - tx) + at(x + 1, y) * tx;
+    let bottom = at(x, y + 1) * (1.0 - tx) + at(x + 1, y + 1) * tx;
+    let light = top * (1.0 - ty) + bottom * ty;
+    (light, coverage(light))
 }
 
-/// The mean brightness of the quill's opaque texels: the feathers.
+/// How much of a texel of brightness `light` is feather, as an alpha.
+fn coverage(light: f32) -> u8 {
+    let t = (light - CUT.0) / (CUT.1 - CUT.0);
+    (t.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// The mean brightness of the quill's feather texels.
 fn mean_luma(quill: &Texture) -> f32 {
     let lit: Vec<f32> = (quill.rgba.chunks(4))
-        .filter(|px| px[3] >= 128)
         .map(|px| luma(px) as f32)
+        .filter(|&light| light >= CUT.1)
         .collect();
     lit.iter().sum::<f32>() / lit.len().max(1) as f32
 }
@@ -191,6 +213,14 @@ mod tests {
     fn the_tip_is_cyan_and_the_shaft_violet() {
         assert_eq!(colored(0.0, 1.0, 255), [44, 187, 200, 255]);
         assert_eq!(colored(1.0, 1.0, 9), [101, 34, 255, 9]);
+    }
+
+    #[test]
+    fn black_is_cut_and_pale_is_feather() {
+        assert_eq!(coverage(0.0), 0);
+        assert_eq!(coverage(CUT.0), 0);
+        assert_eq!(coverage(CUT.1), 255);
+        assert_eq!(coverage(150.0), 255);
     }
 
     #[test]
