@@ -219,7 +219,8 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 /// `zootr logic sample`: for each item set, the checks each age reaches
 /// as a JSON line. A dungeon's from its entrance, rooms live and every key
 /// held; an overworld area's (`kokiri-forest`) from every way into its
-/// maps, its map files live if it has them. Neither leaves its own places. The first line
+/// maps, its map files live if it has them, the adult holding the beans
+/// the child planted. Neither leaves its own places. The first line
 /// names each check: its rule file's name, its Archipelago name and the
 /// eras whose maps hold it.
 pub(super) fn logic_sample(
@@ -274,13 +275,27 @@ pub(super) fn logic_sample(
             .map(|&era| (era.to_string(), scope.lets_in(&have, era).into()))
             .collect();
         line.insert("inside".into(), let_in.into());
+        // The child plays first: a bean he plants grows the adult's ride.
+        let mut planted = have.clone();
         for era in eras {
             let (from, inside) = (&scope.from[era as usize], |i| scope.inside(i, era));
             if from.is_empty() {
                 line.insert(era.to_string(), serde_json::json!([]));
                 continue;
             }
-            let play = world.play_in(from, &inside, &|_| true, &have, &HashMap::new());
+            let start = match era {
+                crate::world::Era::Child => &have,
+                crate::world::Era::Adult => &planted,
+            };
+            let play = world.play_in(from, &inside, &|_| true, start, &HashMap::new());
+            if era == crate::world::Era::Child {
+                let beans = play
+                    .have
+                    .flags
+                    .iter()
+                    .filter(|f| f.starts_with(rules::rooms::BEAN));
+                planted.flags.extend(beans.cloned());
+            }
             let mut got: Vec<u64> = (play.reached.into_iter())
                 .filter(|h| scope.checks.contains_key(h))
                 .collect();

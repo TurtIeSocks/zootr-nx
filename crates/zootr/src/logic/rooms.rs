@@ -2,11 +2,13 @@
 //! The part Link enters by keeps the dungeon's place, so every door into
 //! the dungeon still lands there; each other part is a place named after
 //! its room and part, joined by the room files' links. A live area's map
-//! is one room, whose main part keeps the map's place.
+//! is one room, and the part an age's start, or else an exit, lands in
+//! keeps the map's place.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
+use zootr_hook::starts::From;
 
 use crate::entrances::DUNGEONS;
 use crate::rules::rooms::{MAIN, Room, part_of, spot};
@@ -67,11 +69,13 @@ impl RoomPlaces {
             let front = (DUNGEONS.iter())
                 .find(|d| d.node.get() == node)
                 .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
-            // An area map's main part keeps the map's place.
-            let main = (front.is_none() && !DUNGEONS.iter().any(|d| d.node.get() == node))
-                .then(|| rooms.first().map(|r| (r.file.room, MAIN)))
-                .flatten();
-            let entrance = (front.or(main))
+            // An age's start keeps its map's place, in the part it lands in.
+            let start = (crate::return_start::starts().into_iter())
+                .filter(|s| matches!(s.from, From::Child | From::Adult))
+                .filter_map(|s| s.to)
+                .filter(|to| to.map == node)
+                .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
+            let entrance = (front.or(start))
                 .or_else(|| {
                     (exits.iter())
                         .filter(|e| e.to == node && e.from != node)
