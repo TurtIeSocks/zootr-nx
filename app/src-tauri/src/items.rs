@@ -55,7 +55,7 @@ impl Installed {
         let since = history.installed().at;
         let gd = app.state::<Live>().gamedata(config)?;
         let romfs = romfs(config)?;
-        let inv = Inventory::new(&gd, &romfs)?;
+        let mut inv = Inventory::new(&gd, &romfs)?;
         let report = (history.installed().id)
             .map(|id| history.report(id))
             .transpose()?;
@@ -63,6 +63,8 @@ impl Installed {
             .as_ref()
             .map_or((&[][..], &[][..]), |r| (&r.spots[..], &r.start.items[..]));
         let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
+        let listed = report.as_ref().map_or(&[][..], |r| &r.key_rings[..]);
+        inv.set_rings(&romfs, listed)?;
         let mut built = Self { since, inv, hearts };
         match savefile::newest_since(&config.save_dir()?, since)? {
             Some(save) => {
