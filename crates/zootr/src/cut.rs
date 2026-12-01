@@ -13,7 +13,7 @@ use crate::cutscenes::{self, Cutscene, PLAYER_WARP, TRANSITION, lasting};
 use crate::events::Flows;
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::known::{Name, flag, flow, scene};
-use crate::{arrivals, gifts};
+use crate::{arrivals, fountain, gifts};
 
 /// A scene's entry point, which every call into its sub-flows comes from.
 const ENTRY: &Name = flag::ENTRY_POINT0;
@@ -131,6 +131,8 @@ pub(crate) struct Plan {
 pub(crate) enum Verdict {
     Cut(Plan),
     Kept(String),
+    /// Played still, with a pass of its own taking out what only shows it.
+    Trimmed(&'static str),
 }
 
 /// What one event of a scene does that a cut has to deal with.
@@ -366,6 +368,9 @@ pub(crate) fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     }
     if owned(&c.name) {
         return kept("has a skip of its own");
+    }
+    if fountain::FOUNTAINS.iter().any(|n| c.name == **n) {
+        return Verdict::Trimmed("the offering stays");
     }
     if c.area.is_none() {
         return kept("is a system scene");

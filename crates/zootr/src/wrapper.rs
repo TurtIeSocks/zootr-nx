@@ -16,6 +16,7 @@ use crate::cutscenes::{PLAYER_WARP, TRANSITION, played_flag, transition};
 use crate::events::Flows;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
 use crate::known::{actor, field, flow};
+use crate::prune::{after, remove};
 
 /// How many events back from the flag its fade-out may stand.
 const BACK: usize = 8;
@@ -248,61 +249,6 @@ fn on_from(f: &Flowchart, from: u16) -> (Vec<u16>, Vec<u16>) {
         );
     }
     (ins, covered)
-}
-
-/// The events `kind` can run next.
-fn after(kind: &EventKind) -> Vec<u16> {
-    match kind {
-        EventKind::Action { next, .. }
-        | EventKind::SubFlow { next, .. }
-        | EventKind::Join { next } => next.iter().copied().collect(),
-        EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-            cases.iter().map(|c| c.1).collect()
-        }
-        EventKind::Fork { join, branches } => branches.iter().copied().chain([*join]).collect(),
-        EventKind::Return { .. } => Vec::new(),
-    }
-}
-
-/// Takes `e` out of every way that runs it: what ran it runs what it ran.
-/// A fork's branch left with nothing goes, and a fork left with no branch
-/// is passed straight to what its join runs.
-fn remove(f: &mut Flowchart, e: u16) -> Result<()> {
-    let next = match f.events[e as usize].kind {
-        EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => next,
-        _ => return Ok(()),
-    };
-    for link in f.links_to(e) {
-        match (link, next) {
-            (Link::Branch(fork, n), None)
-                if matches!(f.events[fork as usize].kind, EventKind::Fork { .. }) =>
-            {
-                drop_branch(f, fork, n)?;
-            }
-            // A switch's case must run something: keep it.
-            (Link::Branch(..), None) => {}
-            _ => f.link(link, next)?,
-        }
-    }
-    Ok(())
-}
-
-fn drop_branch(f: &mut Flowchart, fork: u16, n: usize) -> Result<()> {
-    let EventKind::Fork { branches, join } = &mut f.events[fork as usize].kind else {
-        unreachable!()
-    };
-    branches.remove(n);
-    if !branches.is_empty() {
-        return Ok(());
-    }
-    let join = *join;
-    let EventKind::Join { next } = f.events[join as usize].kind else {
-        anyhow::bail!("event {join} is no join");
-    };
-    for link in f.links_to(fork) {
-        f.link(link, next)?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]

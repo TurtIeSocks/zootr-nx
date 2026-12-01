@@ -1,5 +1,6 @@
 //! A skip-all seed's flows: no skipped scene leaves its caller's fade
-//! behind (`wrapper`).
+//! behind (`wrapper`), and the Great Fairies' fountains are trimmed only
+//! with their area (`fountain`).
 
 use std::collections::HashMap;
 
@@ -10,7 +11,7 @@ use crate::events::Flows;
 use crate::generate::write::flows_alone;
 use crate::known::{flow, scene};
 use crate::settings::NewGame;
-use crate::{flows, wrapper};
+use crate::{flows, fountain, wrapper};
 
 #[test]
 fn a_skipped_scene_leaves_no_fade_behind() {
@@ -87,4 +88,31 @@ fn a_skipped_scene_leaves_no_fade_behind() {
         flow::ALL_SAGE,
         scene::TIME_TEMPLE_0130
     );
+}
+
+#[test]
+fn the_fountains_are_trimmed_only_with_their_area() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let all = Flows::load(&romfs).unwrap();
+    let area = crate::cutscenes::area(fountain::FOUNTAINS[0]).unwrap();
+    let mut without = Skips::every();
+    without.areas.remove(area);
+    for (skips, trimmed) in [(Skips::every(), true), (without, false)] {
+        let new_game = NewGame {
+            skips,
+            // Magic apart edits Din's fountain on its own.
+            magic_with_first_item: true,
+            ..Default::default()
+        };
+        let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+        for name in fountain::FOUNTAINS {
+            let rewritten = rewrites.contains_key(&flows::rel(name));
+            assert_eq!(
+                rewritten, trimmed,
+                "{name} with its area skipped: {trimmed}"
+            );
+        }
+    }
 }

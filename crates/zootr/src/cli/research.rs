@@ -26,6 +26,7 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
                 let cut = match cut::judge(&all, c) {
                     cut::Verdict::Cut(plan) => format!("cut, copying {}", plan.copies.len()),
                     cut::Verdict::Kept(why) => format!("kept: {why}"),
+                    cut::Verdict::Trimmed(why) => format!("trimmed: {why}"),
                 };
                 ("effects", format!("{why} [{cut}]"))
             }

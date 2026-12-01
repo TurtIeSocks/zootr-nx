@@ -222,7 +222,7 @@ impl Catalogue {
             .filter(|c| !arrival(c))
             .filter_map(|c| match cut::judge(all, c) {
                 cut::Verdict::Cut(plan) => Some((c, plan)),
-                cut::Verdict::Kept(_) => None,
+                cut::Verdict::Kept(_) | cut::Verdict::Trimmed(_) => None,
             })
             .collect()
     }
