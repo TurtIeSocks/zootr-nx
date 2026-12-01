@@ -13,6 +13,19 @@ evidence = [
     "hand rule kept by the maintainer's word (2026-12-01): the door and the rolling Goron take precise timing and were covered before, so their rules stay as they were",
 ]
 
+# The low strip east of the door: Link drops onto its north end from the
+# corridor's upper path, but can't walk south along it to the chamber.
+[[wall]]
+from = "6.0,97.5,-24.2"
+to = "13.0,97.5,-24.2"
+tall = 2.0
+why = "the step on the low strip east of Darunia's door, between z -23.3 and -24.5, stops Link short of the chamber"
+evidence = [
+    "play (2026-12-01, adult, round 3): from the corridor's upper path at 4.2, 98.9, -12.3 Link drops 0.97 m onto the strip at 4.1, 98.0, -15.4, three times alike; walking south from there he stops at 7.3, 98.2, -23.2, and walking, jumping and Z-targeted jumps get no further than z -22.6; east of x 9.9 the strip's edge drops him to a void-out",
+    "play (2026-12-01, adult, round 2): from the low floor the ledge 1 m up at 6.9, 98.9, -24.5 stops Link at x 6.92, and a jump doesn't clear it",
+    "play (2026-12-01, adult, round 1): the strip from 9.0, 97.9, -24.0 south into the chamber was reached only by warp",
+]
+
 # Darunia's chamber, where the crater's way in lands.
 [[part]]
 key = "b"
