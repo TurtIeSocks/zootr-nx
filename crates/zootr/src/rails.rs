@@ -29,7 +29,7 @@ pub fn rails_of(romfs: &Romfs, rel: &str) -> Result<Vec<(Option<u64>, Rail)>> {
     rails_from(&load_banc(romfs, rel)?.root)
 }
 
-fn rails_from(root: &Byml) -> Result<Vec<(Option<u64>, Rail)>> {
+pub(crate) fn rails_from(root: &Byml) -> Result<Vec<(Option<u64>, Rail)>> {
     let Some(Byml::Array(rails)) = root.as_map()?.get("Rails") else {
         return Ok(vec![]);
     };

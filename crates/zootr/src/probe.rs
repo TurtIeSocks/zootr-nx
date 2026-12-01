@@ -12,6 +12,7 @@ use crate::items::show;
 
 mod actors;
 mod arsenal;
+mod beans;
 mod climbs;
 mod collision;
 mod colors;
@@ -288,6 +289,10 @@ pub enum Probe {
     /// A map's rails (or one, by hash): the points a moving floor or a
     /// walker follows, in order.
     Rails { map: String, hash: Option<u64> },
+    /// Each soft soil, one row: area, soil hash, its plant's gate, the
+    /// ride's length and stops, the checks near its path, and each stop's
+    /// floor and the checks near it.
+    Beans,
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -767,6 +772,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
+        Probe::Beans => beans::beans(romfs, game),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
