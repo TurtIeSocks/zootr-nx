@@ -214,7 +214,7 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
 
 /// A part placed in the world: its footprint on the floor, a convex ring
 /// of (x, z) counterclockwise seen from above, and the heights it spans.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Solid {
     pub name: String,
     pub hash: Option<u64>,

@@ -55,6 +55,10 @@ pub enum Probe {
         #[arg(long, default_value_t = 0.5)]
         near: f32,
     },
+    /// How long each stage of the app's map load takes from this dump, and
+    /// how big its JSON is: the pictures' bake, the dump's areas, floors,
+    /// regions and links, every plando pin, and the installed seed's pins.
+    MapLoad,
 }
 
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
@@ -65,6 +69,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Regions { map } => regions(romfs, &map),
         Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::MapStacks { near } => stacks(romfs, game, near),
+        Probe::MapLoad => load(romfs, game),
     }
 }
 
@@ -244,5 +249,73 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
         }
     }
     println!("{groups} stacks, {stacked} pins of {}", pins.len());
+    Ok(())
+}
+
+/// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
+fn load(romfs: &Romfs, game: &Path) -> Result<()> {
+    use crate::map::{art, links, pins, regions::Regions, sketch};
+    use std::time::Instant;
+    let started = Instant::now();
+    let mut at = Instant::now();
+    let mut lap = |stage: &str, size: Option<usize>| {
+        let kb = size.map_or(String::new(), |b| format!("\t{} KB", b / 1024));
+        println!(
+            "{:>7.0} ms\t{stage}{kb}",
+            at.elapsed().as_secs_f64() * 1000.0
+        );
+        at = Instant::now();
+    };
+    fn json<T: serde::Serialize>(v: &T) -> Option<usize> {
+        serde_json::to_vec(v).map(|v| v.len()).ok()
+    }
+    let folder = art::baked(romfs, game)?;
+    lap("pictures (baked)", None);
+    let names = art::names(&folder)?;
+    lap("picture names", None);
+    let mut areas = art::areas(romfs, game)?;
+    lap("art areas", None);
+    areas.extend(sketch::areas(romfs, game)?);
+    lap("sketch areas", Some(json(&areas).unwrap_or(0)));
+    let floors: Vec<_> = (areas.iter())
+        .filter(|a| a.pictures[0] == a.pictures[1])
+        .map(|a| art::floors(&a.pictures[0], names.iter().map(String::as_str)))
+        .collect();
+    lap("floors", json(&floors));
+    let heights = pins::floors(romfs, game)?;
+    lap("heights", None);
+    let regions = Regions::all(romfs)?;
+    lap("regions", None);
+    let links = links::links(romfs, &heights, &regions)?;
+    lap("links", json(&links));
+    let doors = pins::doors(&links);
+    lap("doors", json(&doors));
+    let plando = crate::generate::plando::pins(romfs, &heights)?;
+    lap("plando pins", json(&plando));
+    let history = crate::history::History::load()?;
+    if let Ok(report) = history.installed_report() {
+        let seed = pins::pins_on(romfs, &heights, &report.spots)?;
+        lap("seed pins", json(&seed));
+        let stones = pins::stones(romfs, &heights)?;
+        lap("stones", json(&stones));
+    }
+    println!(
+        "{:>7.0} ms\ttotal",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    // What the app reads instead on a start after the first: its kept copies.
+    type Copies = (
+        Vec<art::Area>,
+        Vec<Vec<art::Floor>>,
+        Vec<links::Link>,
+        std::collections::HashMap<String, pins::Floors>,
+        std::collections::HashMap<String, Regions>,
+        crate::generate::plando::PlandoPins,
+    );
+    let copies = serde_json::to_vec(&(&areas, &floors, &links, &heights, &regions, &plando))?;
+    let at = Instant::now();
+    serde_json::from_slice::<Copies>(&copies)?;
+    let ms = at.elapsed().as_secs_f64() * 1000.0;
+    println!("{ms:>7.0} ms\tkept copies read\t{} KB", copies.len() / 1024);
     Ok(())
 }

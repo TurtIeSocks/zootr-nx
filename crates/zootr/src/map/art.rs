@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Romfs, Texture};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::nav::dump_file;
 use crate::standins::float;
@@ -90,7 +90,7 @@ impl Capture {
 }
 
 /// One entry of the pause map's menu: an area or a dungeon.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Area {
     /// The menu's name for it, like the Banc folder's.
@@ -224,7 +224,7 @@ fn world_spot(name: &str) -> Option<[f32; 2]> {
 
 /// A dungeon floor's pictures, drawn in order: its back, its rooms, its
 /// gradient. A floor lacking one kind leaves it out.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Floor {
     /// The game's label: `B2`, `1F`.

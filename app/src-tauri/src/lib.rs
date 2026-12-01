@@ -820,11 +820,14 @@ pub fn run() -> tauri::Result<()> {
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
-            // Built now, so the Items tab rarely waits on a new dump.
+            // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 if let Err(e) = handle.state::<Icons>().folder() {
                     log::debug!("Icons not built at startup: {e:#}");
+                }
+                if let Err(e) = handle.state::<map::Maps>().warm(&handle) {
+                    log::debug!("Map not read at startup: {e:#}");
                 }
             });
             app.manage(Live::new(app.handle().clone()));

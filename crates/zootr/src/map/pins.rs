@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Romfs};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::checks::banc_area;
 use crate::entrances::DUNGEONS;
@@ -23,7 +23,7 @@ const DLC: &str = "AoC1/";
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 
 /// A check where it sits.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Pin {
     #[serde(with = "crate::generate::u64_text")]
@@ -38,7 +38,7 @@ pub struct Pin {
 }
 
 /// A gossip stone where it stands.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct StonePin {
     /// Its instance name, which picks its line.
@@ -53,7 +53,7 @@ pub struct StonePin {
 }
 
 /// A dungeon's front door, where it stands.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct FrontDoor {
     /// The dungeon behind it in vanilla, by `--door`'s id.
@@ -72,7 +72,15 @@ pub struct FrontDoor {
 /// where its giver does. A dungeon check takes its floor from its name,
 /// else from its height.
 pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
-    let floors = floors(romfs, game)?;
+    pins_on(romfs, &floors(romfs, game)?, spots)
+}
+
+/// [`pins`] on the dungeon `floors` the caller already read.
+pub fn pins_on(
+    romfs: &Romfs,
+    floors: &HashMap<String, Floors>,
+    spots: &[Spot],
+) -> Result<Vec<Pin>> {
     let mut stand_ins = super::givers::givers(romfs)?;
     for (_, rupee, copy) in crate::silver::spots(romfs)? {
         stand_ins.insert(copy, vec![rupee]);
@@ -168,7 +176,7 @@ fn named_floor(name: &str) -> Option<String> {
 
 /// A dungeon map's floors, lowest first, each with its ground height, and
 /// each room's lowest and highest floor.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Floors {
     grounds: Vec<(i32, f32)>,
     rooms: HashMap<i32, (i32, i32)>,
