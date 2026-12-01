@@ -1,8 +1,8 @@
-//! Builds in the turn queue. A heavy build on a game machine takes as
-//! much memory as a game, so it counts as one of the machine's games:
-//! never more games and builds at once than the machine has games. A
-//! build waits for room like a game does, and while it waits, freed
-//! games go to it before any waiting session.
+//! Builds in the turn queue. Builds have a pool of their own: at most
+//! [`MAX_BUILDS`] run on a machine, whatever its games do, and only while
+//! the machine has [`MIN_AVAILABLE_KB`] of memory available (each build
+//! runs in a capped memory scope). Builds start in the order they asked.
+//! They no longer take a game's room, so freed games go to sessions only.
 
 use std::process::Command;
 use std::sync::mpsc;
@@ -12,6 +12,13 @@ use serde::{Deserialize, Serialize};
 
 use super::queue::{Game, Queue, machine};
 use super::remote::{Ask, BUILD_RENEW, TurnConfig};
+
+/// Most builds running at once on one machine.
+pub const MAX_BUILDS: usize = 3;
+
+/// Memory a machine must have available (`MemAvailable`, in kB) for a
+/// build to start: 16 GB.
+pub const MIN_AVAILABLE_KB: u64 = 16 * 1024 * 1024;
 
 /// Seconds a build lasts with no word from its runner, which renews it
 /// every [`BUILD_RENEW`].
@@ -39,14 +46,8 @@ impl Queue {
     }
 
     /// What `m` runs or has promised, but game `except`: games played,
-    /// `claimed` or swept, and builds (only running ones with `running`).
-    pub(super) fn load(
-        &self,
-        m: &str,
-        claimed: &[bool],
-        except: Option<usize>,
-        running: bool,
-    ) -> usize {
+    /// `claimed` or swept.
+    pub(super) fn load(&self, m: &str, claimed: &[bool], except: Option<usize>) -> usize {
         let busy = |(j, g): &(usize, &Game)| {
             machine(&g.name) == m
                 && except != Some(*j)
@@ -55,20 +56,26 @@ impl Queue {
                     || g.maintainer
                     || g.sweep.is_some())
         };
-        let games = self.games.iter().enumerate().filter(busy).count();
-        let builds = (self.builds.iter())
-            .filter(|b| b.machine == m && (b.running || !running))
-            .count();
-        games + builds
+        self.games.iter().enumerate().filter(busy).count()
     }
 
-    /// Build `name` asks to run on machine `m`: yes once the machine's
-    /// games and running builds leave it room, and no build waits ahead
-    /// of it. Until then it waits, and holds back games from waiters.
-    pub fn build_start(&mut self, name: &str, m: &str, note: &str, now: i64) -> Result<bool> {
+    /// Build `name` asks to run on machine `m`: yes once fewer than
+    /// [`MAX_BUILDS`] builds run there, the machine has [`MIN_AVAILABLE_KB`]
+    /// available (`available_kb`, `None` when it can't be read, which
+    /// doesn't hold a build), and no build waits ahead of it.
+    pub fn build_start(
+        &mut self,
+        name: &str,
+        m: &str,
+        note: &str,
+        now: i64,
+        available_kb: Option<u64>,
+    ) -> Result<bool> {
         ensure!(!name.is_empty(), "name the build with --session");
-        let slots = self.slots(m);
-        ensure!(slots > 0, "no game runs on {m}, so it takes no builds");
+        ensure!(
+            self.slots(m) > 0,
+            "no game runs on {m}, so it takes no builds"
+        );
         let i = match self.builds.iter().position(|b| b.name == name) {
             Some(i) => i,
             None => {
@@ -88,7 +95,11 @@ impl Queue {
             return Ok(true);
         }
         let first = (self.builds.iter()).find(|b| b.machine == m && !b.running);
-        if first.is_some_and(|b| b.name != name) || self.load(m, &[], None, true) >= slots {
+        let running = (self.builds.iter())
+            .filter(|b| b.machine == m && b.running)
+            .count();
+        let short = available_kb.is_some_and(|kb| kb < MIN_AVAILABLE_KB);
+        if first.is_some_and(|b| b.name != name) || running >= MAX_BUILDS || short {
             return Ok(false);
         }
         self.builds[i].running = true;
@@ -132,7 +143,7 @@ pub fn run(turn: &TurnConfig, name: &str, m: &str, note: &str, cmd: &[String]) -
         match start() {
             Ok(a) if a.yes == Some(true) => break true,
             Ok(_) if !told => {
-                eprintln!("waiting for room on {m}: its games and builds fill it");
+                eprintln!("waiting for room on {m}: its builds or memory fill it");
                 told = true;
             }
             Ok(_) => {}
@@ -187,58 +198,67 @@ mod tests {
         assert_eq!(q.tick(now, LEASE, CAP).len(), sessions.len());
     }
 
-    #[test]
-    fn a_build_waits_while_every_game_is_played_and_runs_once_one_frees() {
-        let mut q = slots();
-        holding(&mut q, &["a", "b", "c"], 0);
-        assert!(!q.build_start("dk", "other", "tests", 1).unwrap());
-        assert!(q.free("b"));
-        q.tick(2, LEASE, CAP);
-        assert!(q.build_start("dk", "other", "tests", 3).unwrap());
+    const PLENTY: Option<u64> = Some(MIN_AVAILABLE_KB);
+
+    fn build(q: &mut Queue, name: &str, now: i64) -> bool {
+        q.build_start(name, "other", "", now, PLENTY).unwrap()
     }
 
     #[test]
-    fn a_waiting_build_gets_a_freed_game_before_a_waiting_session() {
+    fn three_games_and_a_build_start_together() {
         let mut q = slots();
         holding(&mut q, &["a", "b", "c"], 0);
-        assert!(!q.build_start("dk", "other", "", 1).unwrap());
-        q.join("d", "", false, false, None, 1).unwrap();
-        assert!(q.free("a"));
-        assert!(q.tick(2, LEASE, CAP).is_empty(), "the build's room");
-        assert!(q.build_start("dk", "other", "", 3).unwrap());
-        q.build_done("dk");
-        let grants = q.tick(4, LEASE, CAP);
-        assert_eq!(grants.len(), 1);
-        assert_eq!(grants[0].session, "d");
+        assert!(build(&mut q, "dk", 1));
     }
 
     #[test]
-    fn while_a_build_runs_the_machine_hands_out_one_game_fewer() {
+    fn a_fourth_build_waits_until_one_stops() {
         let mut q = slots();
-        assert!(q.build_start("dk", "other", "", 0).unwrap());
-        for s in ["a", "b", "c"] {
-            q.join(s, "", false, false, None, 0).unwrap();
+        for n in ["b1", "b2", "b3"] {
+            assert!(build(&mut q, n, 0));
         }
-        assert_eq!(q.tick(1, LEASE, CAP).len(), 2);
-        assert_eq!(q.waiting.len(), 1);
+        assert!(!build(&mut q, "b4", 1));
+        q.build_done("b2");
+        assert!(build(&mut q, "b4", 2));
+    }
+
+    #[test]
+    fn low_memory_holds_the_first_build() {
+        let mut q = slots();
+        let low = Some(MIN_AVAILABLE_KB - 1);
+        assert!(!q.build_start("dk", "other", "", 0, low).unwrap());
+        assert!(!q.builds[0].running);
+        assert!(q.build_start("dk", "other", "", 1, PLENTY).unwrap());
+        assert!(
+            q.build_start("dk-2", "other", "", 2, None).unwrap(),
+            "unread memory holds nothing"
+        );
     }
 
     #[test]
     fn builds_start_in_the_order_they_asked() {
         let mut q = slots();
-        holding(&mut q, &["a", "b", "c"], 0);
-        assert!(!q.build_start("first", "other", "", 1).unwrap());
-        assert!(!q.build_start("second", "other", "", 1).unwrap());
-        q.free("a");
-        q.tick(2, LEASE, CAP);
-        assert!(!q.build_start("second", "other", "", 3).unwrap());
-        assert!(q.build_start("first", "other", "", 3).unwrap());
+        let low = Some(0);
+        assert!(!q.build_start("first", "other", "", 1, low).unwrap());
+        assert!(!q.build_start("second", "other", "", 1, low).unwrap());
+        assert!(!build(&mut q, "second", 3));
+        assert!(build(&mut q, "first", 3));
+        assert!(build(&mut q, "second", 4));
+    }
+
+    #[test]
+    fn builds_leave_games_their_slots() {
+        let mut q = slots();
+        for n in ["b1", "b2", "b3"] {
+            assert!(build(&mut q, n, 0));
+        }
+        holding(&mut q, &["a", "b", "c"], 1);
     }
 
     #[test]
     fn a_build_with_no_word_lapses_and_frees_its_room() {
         let mut q = slots();
-        assert!(q.build_start("dk", "other", "", 0).unwrap());
+        assert!(build(&mut q, "dk", 0));
         q.build_renew("dk", BUILD_LEASE - 1).unwrap();
         q.tick(BUILD_LEASE, LEASE, CAP);
         assert_eq!(q.builds.len(), 1, "renewed, so still running");
@@ -248,20 +268,19 @@ mod tests {
     }
 
     #[test]
-    fn a_sweep_does_not_start_where_games_and_builds_fill_the_machine() {
+    fn a_sweep_does_not_start_where_games_fill_the_machine() {
         let mut q = slots();
-        holding(&mut q, &["a"], 0);
-        assert!(q.build_start("dk", "other", "", 0).unwrap());
-        assert!(q.build_start("dk-2", "other", "", 0).unwrap());
+        holding(&mut q, &["a", "b"], 0);
         assert!(!q.sweep_start("other-3", "night", 1).unwrap());
-        q.build_done("dk");
-        assert!(q.sweep_start("other-3", "night", 2).unwrap());
+        q.free("b");
+        q.tick(2, LEASE, CAP);
+        assert!(q.sweep_start("other-3", "night", 3).unwrap());
     }
 
     #[test]
     fn a_build_needs_a_machine_with_games() {
         let mut q = slots();
-        assert!(q.build_start("dk", "mac", "", 0).is_err());
-        assert!(q.build_start("", "other", "", 0).is_err());
+        assert!(q.build_start("dk", "mac", "", 0, PLENTY).is_err());
+        assert!(q.build_start("", "other", "", 0, PLENTY).is_err());
     }
 }

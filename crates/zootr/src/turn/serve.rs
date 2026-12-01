@@ -23,6 +23,15 @@ struct Shared {
     key: String,
 }
 
+/// The memory this machine has available, in kB, read where the queue
+/// runs: the machine the builds run on. `None` where `/proc/meminfo` is
+/// missing, which holds no build back.
+fn mem_available_kb() -> Option<u64> {
+    let info = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let line = info.lines().find_map(|l| l.strip_prefix("MemAvailable:"))?;
+    line.split_whitespace().next()?.parse().ok()
+}
+
 fn now() -> i64 {
     jiff::Timestamp::now().as_second()
 }
@@ -110,7 +119,10 @@ impl Shared {
                 name,
                 machine,
                 note,
-            } => answer.yes = Some(q.build_start(&name, &machine, &note, now())?),
+            } => {
+                answer.yes =
+                    Some(q.build_start(&name, &machine, &note, now(), mem_available_kb())?)
+            }
             Ask::BuildRenew { name } => q.build_renew(&name, now())?,
             Ask::BuildDone { name } => q.build_done(&name),
         }
@@ -418,7 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn a_build_runs_its_command_as_one_of_the_machine_s_games_then_leaves() {
+    fn a_build_runs_its_command_then_leaves() {
         let (turn, dir) = started("build", &["other", "other-2"]);
         let cmd = ["sh", "-c", "exit 3"].map(String::from);
         let code = crate::turn::build::run(&turn, "dk", "other", "tests", &cmd).unwrap();

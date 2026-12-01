@@ -181,12 +181,11 @@ impl Queue {
 
     /// Whether game `j` may be handed out: only one game beside a sweep,
     /// which shares the machine's memory with the model judging it, and
-    /// never more games and builds than the machine has games.
+    /// never more games than the machine has.
     fn room(&self, j: usize, claimed: &[bool]) -> bool {
         let m = machine(&self.games[j].name);
         let swept = (self.games.iter()).any(|g| machine(&g.name) == m && g.sweep.is_some());
-        (!swept || self.taken(m, claimed) == 0)
-            && self.load(m, claimed, Some(j), false) < self.slots(m)
+        (!swept || self.taken(m, claimed) == 0) && self.load(m, claimed, Some(j)) < self.slots(m)
     }
 
     /// Queue `session`, or update its note, urgency, `both` and `on` if it
@@ -334,7 +333,7 @@ impl Queue {
         let unclaimed = vec![false; self.games.len()];
         let m = machine(game);
         let j = self.games.iter().position(|g| g.name == game);
-        let full = self.load(m, &unclaimed, j, false) >= self.slots(m);
+        let full = self.load(m, &unclaimed, j) >= self.slots(m);
         let crowded = self.taken(m, &unclaimed) > 1 || full;
         let g = self.game(game)?;
         let other = g.sweep.as_ref().is_some_and(|s| s.name != name);
