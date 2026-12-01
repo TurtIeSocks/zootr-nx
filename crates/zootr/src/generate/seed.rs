@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Romfs, par_join};
+use ounce_formats::{Romfs, par_join, par_map};
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
@@ -195,9 +195,11 @@ pub fn shuffle(
         events = rounds(world, filled, &mut spots);
         let needed = fill::way(world, &have, filled);
         let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
-        for s in &mut spots {
+        // Each spot's rule is found and worded alone, so on every core.
+        let needs = par_map(&spots, |s| need(world, &words, s.hash));
+        for (s, need) in spots.iter_mut().zip(needs) {
             s.hero = needed.contains(&s.hash);
-            (s.need, s.need_items, s.need_words) = need(world, &words, s.hash);
+            (s.need, s.need_items, s.need_words) = need;
             s.child = world.only_child(s.hash);
         }
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
