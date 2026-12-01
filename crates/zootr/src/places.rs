@@ -2,18 +2,18 @@
 //! files cover a whole area, so the room comes from nearby actors, never
 //! from the file.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_4, TAU};
+use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
 use crate::check_names;
-use crate::checks::{
-    GYAML, actors, area_of, banc_area, banc_files, flat, hash_of, load_bancs, str_field, vec3,
-};
+use crate::checks::{GYAML, actors, area_of, bancs, flat, hash_of, str_field, vec3};
 use crate::generate::Spot;
 use crate::known::{Name, actor, field};
+use crate::per_dump::PerDump;
 
 /// House models and the house each one is, in OoTR's words.
 const HOUSES: [(&Name, &str); 1] = [(actor::LAND_KOKIRI_HOUSE_INSIDE_E_03, "Mido's House")];
@@ -40,7 +40,7 @@ const COMPASS: [&str; 8] = [
 /// Sets each spot's `custom` name, its hand-written one (`check_names`), and each placed
 /// spot's `place`. Same places in an area get numbers, in room order.
 pub fn fill(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
-    let areas = read(romfs, spots)?;
+    let areas = read(romfs)?;
     let mut found = Vec::new();
     for (i, spot) in spots.iter_mut().enumerate() {
         spot.custom = check_names::of(spot.hash).unwrap_or_default().to_owned();
@@ -61,7 +61,7 @@ pub fn fill(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
 /// Skulltula, a heart, a cow): `place` is where it stands, then its
 /// `chest_name`. Leaves `custom` alone.
 pub fn fill_any(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
-    let areas = read(romfs, spots)?;
+    let areas = read(romfs)?;
     let mut found = Vec::new();
     for (i, spot) in spots.iter_mut().enumerate() {
         let Some(area) = areas.get(&spot.area) else {
@@ -86,7 +86,7 @@ pub fn fill_any(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
 /// Where each of `spots` stands: its dungeon room (0 outside dungeons)
 /// and its position. Spots not placed in their area are left out.
 pub fn stand(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, (i32, [f32; 3])>> {
-    let areas = read(romfs, spots)?;
+    let areas = read(romfs)?;
     let at = |s: &Spot| {
         let placed = areas.get(&s.area)?.placed.get(&s.hash)?;
         Some((s.hash, (placed.room, placed.pos)))
@@ -109,7 +109,7 @@ struct House {
 #[derive(Default)]
 struct Area {
     chests: HashMap<u64, Chest>,
-    /// Every wanted spot's actor, chest or not.
+    /// Every actor with a hash, chest or not.
     placed: HashMap<u64, Chest>,
     houses: Vec<House>,
     entrance: Option<f32>,
@@ -119,26 +119,26 @@ struct Area {
     count: usize,
 }
 
-/// The areas `spots` are in.
-fn read(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<String, Area>> {
-    let wanted: HashSet<&str> = spots.iter().map(|s| s.area.as_str()).collect();
-    let hashes: HashSet<u64> = spots.iter().map(|s| s.hash).collect();
-    let mut areas: HashMap<String, Area> = HashMap::new();
-    let files = (banc_files(romfs)?.into_iter())
-        .filter(|f| banc_area(f).is_some_and(|a| wanted.contains(a)))
-        .collect();
-    for (file, doc) in load_bancs(romfs, files) {
-        let doc = doc?;
-        let area = areas.entry(area_of(&file).to_owned()).or_default();
-        for actor in actors(&doc.root)? {
-            area.add(actor, &hashes);
+/// Every area by its Banc folder, read once per dump: derive names its
+/// checks one at a time, and reading each one's area alone parsed that
+/// area's files once per check.
+fn read(romfs: &Romfs) -> Result<Arc<HashMap<String, Area>>> {
+    static AREAS: PerDump<Arc<HashMap<String, Area>>> = PerDump::new();
+    AREAS.get(romfs, || {
+        let mut areas: HashMap<String, Area> = HashMap::new();
+        for (file, doc) in bancs(romfs)? {
+            let doc = doc?;
+            let area = areas.entry(area_of(&file).to_owned()).or_default();
+            for actor in actors(&doc.root)? {
+                area.add(actor);
+            }
         }
-    }
-    Ok(areas)
+        Ok(Arc::new(areas))
+    })
 }
 
 impl Area {
-    fn add(&mut self, actor: &Byml, wanted: &HashSet<u64>) {
+    fn add(&mut self, actor: &Byml) {
         let Some(pos) = vec3(actor, "Translate") else {
             return;
         };
@@ -170,9 +170,7 @@ impl Area {
             })
             .unwrap_or_default();
         let at = Chest { pos, room };
-        if wanted.contains(&hash) {
-            self.placed.entry(hash).or_insert(at);
-        }
+        self.placed.entry(hash).or_insert(at);
         if gyaml.starts_with(actor::OBJ_T_BOX_A_01.trim_end_matches("_A_01")) {
             self.chests.entry(hash).or_insert(at);
         }
