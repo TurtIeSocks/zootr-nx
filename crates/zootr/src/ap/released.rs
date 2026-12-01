@@ -22,6 +22,8 @@ const RENAMED: &[(u64, &str)] = &[
     (375, "Spirit Temple 2F GS Statue Room"),
     // A bomb opens it, not the Song of Storms (#702, 2026-11-30).
     (135, "SFM Near FT Grotto Chest"),
+    // The chest past the dragon's gate, not the torch room's (2026-12-01).
+    (453, "Water Temple 1F Dragon Chest"),
 ];
 const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");

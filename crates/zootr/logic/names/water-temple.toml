@@ -46,8 +46,9 @@
 # Room 7, past Dark Link
 18059711820131847165 = "Water Temple 3F Longshot Chest"
 
-# Room 8, the torch room
-2503861086004941173 = "Water Temple 1F Torches Chest"
+# Room 8, the dragon whirlpool: its chest is the references' Dragon Chest, past
+# the gate the switch in the dragon's mouth opens.
+2503861086004941173 = "Water Temple 1F Dragon Chest"
 
 # Room 15
 10378828369334876242 = "Water Temple 1F Boss Key Chest"
