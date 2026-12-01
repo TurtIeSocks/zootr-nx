@@ -43,6 +43,14 @@ pub(crate) fn split(place: &str) -> Option<(&str, &str)> {
         .then_some((node, region))
 }
 
+/// The overworld area a place stands in, as `logic sample` names it: its
+/// map's Banc folder in kebab case, `kokiri-forest` for either Kokiri
+/// Forest map and every region in them.
+pub fn area(place: &str) -> String {
+    let node = place.split_once('#').map_or(place, |(node, _)| node);
+    kebab(folder(node))
+}
+
 /// Each regioned map's regions, by its folder.
 #[derive(Default)]
 pub(super) struct RegionPlaces<'a> {
@@ -212,6 +220,17 @@ needs = "child"
             ("FakeVale_Adult".into(), Era::Adult),
             ("FakeField_Child".into(), Era::Child),
         ])
+    }
+
+    #[test]
+    fn a_place_is_in_its_maps_area_in_either_era() {
+        for place in [
+            "FakeVale_Child",
+            "FakeVale_Adult#fake-ledge",
+            "FakeVale_Adult_Alternative",
+        ] {
+            assert_eq!(area(place), "fake-vale", "{place}");
+        }
     }
 
     #[test]
