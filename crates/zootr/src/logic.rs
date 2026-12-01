@@ -16,6 +16,8 @@ use crate::world::{self, Era, node_of};
 use crate::{cows, gates, gifts, shops};
 
 mod exits;
+mod fewest;
+pub use fewest::Fewest;
 mod goal;
 mod locations;
 mod play;

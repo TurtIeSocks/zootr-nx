@@ -29,7 +29,7 @@ pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;
 pub use files::{ExitRule, PlaceRule, RegionRule, SourceRule, settings_read};
-pub use lang::{Expr, Have, Need, parse, texts};
+pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
 pub use words::{Term, Words};
 
 /// What a check needs beyond reaching its place.
