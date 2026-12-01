@@ -493,6 +493,7 @@ pub const PHANTOM_GANON: &Name = &n!(0xd8d60a03e32d0ec5);
 pub const PHSH_MESH: &Name = &n!(0x8b3dd6ff48ffa4c7);
 pub const PHSH_MESH_PATH: &Name = &n!(0x5439dc25b5e137f0);
 pub const PHYSICS_REF: &Name = &n!(0x9ff10857ea87b1ab);
+pub const PLANT: &Name = &n!(0x13a2e8afa077a3d2);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ACTION_GRAB_PUSH_PULL_MODULE: &Name = &n!(0xf1cbf79153bd61fb);
 pub const PLAYER_HEIGHT: &Name = &n!(0xba7bce82516222db);
