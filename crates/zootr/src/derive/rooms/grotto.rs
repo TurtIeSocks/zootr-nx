@@ -56,7 +56,7 @@ mod tests {
             Some(1),
             [5.0, 10.0, 2.0],
         );
-        let hops = holes(&g, &[mouth.clone()], |_| true);
+        let hops = holes(&g, std::slice::from_ref(&mouth), |_| true);
         assert_eq!(hops.len(), 1);
         assert_eq!((hops[0].from, hops[0].to), (0, 1));
         assert_eq!(hops[0].land[1], -7.5);

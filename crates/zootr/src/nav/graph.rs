@@ -630,7 +630,9 @@ mod tests {
             quad(0.0, 0.6, 2.0, 4.0, 6.1),
             quad(0.0, -0.5, 2.0, 0.2, 0.0),
         ]);
-        let climb = |floors| Graph::build(&m, &[], step_up()).with_climbs(&[vine.clone()], floors);
+        let climb = |floors| {
+            Graph::build(&m, &[], step_up()).with_climbs(std::slice::from_ref(&vine), floors)
+        };
         let g = climb(Some(2));
         assert!(links(&g, 2).contains(&(1, Via::Climb(Some(9)))));
         assert!(links(&g, 0).contains(&(1, Via::Climb(Some(9)))));
