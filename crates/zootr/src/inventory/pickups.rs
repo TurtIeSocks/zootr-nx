@@ -2,9 +2,28 @@
 //! for: rupees, ammo, hearts and magic, and the gear a chest gives as its
 //! own actor. A plando picks them like any item, so its drawer draws them.
 
+use ounce_formats::Texture;
+
 use super::Glyph;
 use crate::known::{Name, actor, item};
 use crate::tracker::Got;
+
+/// What a pickup shows.
+#[derive(Clone, Copy)]
+enum Icon {
+    /// A dump icon, by its name.
+    Dump(&'static Name),
+    /// One painted here (`painted`), by our own name.
+    Painted(&'static str),
+    /// None: the dump has none (a magic jar), so the glyph draws.
+    None,
+}
+
+/// The silver rupee: the Green Rupee's icon in silver.
+const SILVER_RUPEE: &str = "silver-rupee";
+/// The silver rupee pouch: the Kokiri Wallet's icon in silver, as the
+/// seed's own pouch model is.
+const SILVER_POUCH: &str = "silver-pouch";
 
 /// Gear the pool names apart from its grid cell, and that cell's actor.
 /// The rest are named by the start inventory's table (`grid_actor`).
@@ -16,141 +35,176 @@ const GEAR: [(&Name, &Name); 5] = [
     (crate::starter_bags::WALLET, item::WALLET_SMALL),
 ];
 
-/// Each pickup, the dump's icon it shows, and its glyph. One the dump has
-/// no icon for (a heart, a magic jar) has none, and draws its glyph.
-const JUNK: [(&Name, Option<&Name>, Glyph); 35] = [
+/// Each pickup, the icon it shows, and its glyph.
+const JUNK: [(&Name, Icon, Glyph); 34] = [
     (
         actor::OBJ_RUPEE_GREEN,
-        Some(actor::OBJ_RUPEE_GREEN),
+        Icon::Dump(actor::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
         actor::OBJ_RUPEE_BLUE,
-        Some(actor::OBJ_RUPEE_BLUE),
+        Icon::Dump(actor::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
         actor::OBJ_RUPEE_RED,
-        Some(actor::OBJ_RUPEE_RED),
+        Icon::Dump(actor::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
         actor::OBJ_RUPEE_PURPLE,
-        Some(actor::OBJ_RUPEE_PURPLE),
+        Icon::Dump(actor::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
         actor::OBJ_RUPEE_GOLD,
-        Some(actor::OBJ_RUPEE_GOLD),
+        Icon::Dump(actor::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
-    (actor::OBJ_RUPEE_SILVER, None, Glyph::Rupee),
     (
         actor::T_BOX_RUPEE_GREEN,
-        Some(actor::OBJ_RUPEE_GREEN),
+        Icon::Dump(actor::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
         actor::T_BOX_RUPEE_BLUE,
-        Some(actor::OBJ_RUPEE_BLUE),
+        Icon::Dump(actor::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
         actor::T_BOX_RUPEE_RED,
-        Some(actor::OBJ_RUPEE_RED),
+        Icon::Dump(actor::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
         actor::T_BOX_RUPEE_PURPLE,
-        Some(actor::OBJ_RUPEE_PURPLE),
+        Icon::Dump(actor::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
         actor::T_BOX_RUPEE_GOLD,
-        Some(actor::OBJ_RUPEE_GOLD),
+        Icon::Dump(actor::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
     (
         actor::OBJ_ARROW_BUNDLE_SMALL,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
         actor::OBJ_ARROW_BUNDLE_MEDIUM,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
         actor::OBJ_ARROW_BUNDLE_LARGE,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
         actor::T_BOX_ARROW_BUNDLE_SMALL,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
         actor::T_BOX_ARROW_BUNDLE_MEDIUM,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
         actor::T_BOX_ARROW_BUNDLE_LARGE,
-        Some(item::ARROW_NORMAL),
+        Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
-    (actor::OBJ_BOMB, Some(item::BOMB), Glyph::Bombs),
-    (item::BOMB_BUNDLE_SMALL, Some(item::BOMB), Glyph::Bombs),
-    (actor::OBJ_BOMBCHU, Some(item::BOMBCHU), Glyph::Bombchus),
+    (actor::OBJ_BOMB, Icon::Dump(item::BOMB), Glyph::Bombs),
+    (
+        item::BOMB_BUNDLE_SMALL,
+        Icon::Dump(item::BOMB),
+        Glyph::Bombs,
+    ),
+    (
+        actor::OBJ_BOMBCHU,
+        Icon::Dump(item::BOMBCHU),
+        Glyph::Bombchus,
+    ),
     (
         item::BOMBCHU_BUNDLE_SMALL,
-        Some(item::BOMBCHU),
+        Icon::Dump(item::BOMBCHU),
         Glyph::Bombchus,
     ),
     (
         item::BOMBCHU_BUNDLE_MEDIUM,
-        Some(item::BOMBCHU),
+        Icon::Dump(item::BOMBCHU),
         Glyph::Bombchus,
     ),
     (
         item::BOMBCHU_BUNDLE_LARGE,
-        Some(item::BOMBCHU),
+        Icon::Dump(item::BOMBCHU),
         Glyph::Bombchus,
     ),
-    (actor::OBJ_DEKU_NUT, Some(item::DEKU_NUT), Glyph::Nuts),
+    (actor::OBJ_DEKU_NUT, Icon::Dump(item::DEKU_NUT), Glyph::Nuts),
     (
         actor::T_BOX_DEKU_NUT_BUNDLE,
-        Some(item::DEKU_NUT),
+        Icon::Dump(item::DEKU_NUT),
         Glyph::Nuts,
     ),
     (
         actor::OBJ_DEKU_SEED,
-        Some(item::DEKU_SEED),
+        Icon::Dump(item::DEKU_SEED),
         Glyph::Slingshot,
     ),
     (
         actor::T_BOX_DEKU_SEED_BUNDLE,
-        Some(item::DEKU_SEED),
+        Icon::Dump(item::DEKU_SEED),
         Glyph::Slingshot,
     ),
-    (actor::OBJ_DEKU_STICK, Some(item::DEKU_STICK), Glyph::Sticks),
     (
-        item::DEKU_STICK_BUNDLE_SMALL,
-        Some(item::DEKU_STICK),
+        actor::OBJ_DEKU_STICK,
+        Icon::Dump(item::DEKU_STICK),
         Glyph::Sticks,
     ),
-    (actor::OBJ_HEART, None, Glyph::Heart),
-    (actor::OBJ_HEART_IN_WATER, None, Glyph::Heart),
-    (actor::OBJ_FAIRY, None, Glyph::Heart),
-    (actor::OBJ_MAGIC_JAR_SMALL, None, Glyph::Magic),
-    (actor::OBJ_MAGIC_JAR_LARGE, None, Glyph::Magic),
-    (actor::TBOX_MAGIC_JAR_LARGE, None, Glyph::Magic),
+    (
+        item::DEKU_STICK_BUNDLE_SMALL,
+        Icon::Dump(item::DEKU_STICK),
+        Glyph::Sticks,
+    ),
+    (
+        actor::OBJ_HEART,
+        Icon::Dump(actor::OBJ_HEART_CONTAINER),
+        Glyph::Heart,
+    ),
+    (
+        actor::OBJ_HEART_IN_WATER,
+        Icon::Dump(actor::OBJ_HEART_CONTAINER),
+        Glyph::Heart,
+    ),
+    (actor::OBJ_FAIRY, Icon::Dump(actor::OBJ_FAIRY), Glyph::Heart),
+    (actor::OBJ_MAGIC_JAR_SMALL, Icon::None, Glyph::Magic),
+    (actor::OBJ_MAGIC_JAR_LARGE, Icon::None, Glyph::Magic),
+    (actor::TBOX_MAGIC_JAR_LARGE, Icon::None, Glyph::Magic),
 ];
 
-/// The dump icons the pickups show, for the icon folder to build.
-pub(crate) fn icons() -> impl Iterator<Item = &'static Name> {
-    JUNK.iter().filter_map(|j| j.1)
+/// The icons the pickups show, for the icon folder to build.
+pub(crate) fn icons() -> impl Iterator<Item = &'static str> {
+    let dump = JUNK.iter().filter_map(|j| match j.1 {
+        Icon::Dump(name) => Some(name.get()),
+        _ => None,
+    });
+    dump.chain([SILVER_RUPEE, SILVER_POUCH])
+}
+
+/// The icons painted from dump icon `name`, `t`, by their own names: the
+/// silver rupee and its pouch, in the seed's silver.
+pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)> {
+    let to = match name {
+        n if actor::OBJ_RUPEE_GREEN == n => SILVER_RUPEE,
+        n if item::WALLET_SMALL == n => SILVER_POUCH,
+        _ => return None,
+    };
+    let mut t = t.clone();
+    crate::colors::paint::tint(&mut t.rgba, crate::silver::items::SILVER);
+    Some((to, t))
 }
 
 /// The grid actor `item` gives when the pool names it otherwise.
@@ -162,14 +216,22 @@ pub(crate) fn grid_actor(item: &str) -> Option<&'static Name> {
 /// `actor`'s art: the grid's for an item it has a cell for, under any of
 /// its names, else the pickup's own. None for a pickup this doesn't know.
 pub fn art(actor: &str) -> Option<Got> {
-    let silver = crate::silver::is_copy(actor).then_some(actor::OBJ_RUPEE_SILVER.get());
-    let actor = silver.unwrap_or(actor);
-    Got::of(actor).or_else(|| {
-        let (_, icon, glyph) = JUNK.iter().find(|j| j.0 == actor)?;
-        // A missing icon never loads, so the app draws the glyph.
-        Some(Got::Item {
-            icon: icon.map_or(actor, |i| i.get()).into(),
-            glyph: *glyph,
-        })
-    })
+    let silver = crate::silver::copy_of(actor).map(|(_, pouch)| match pouch {
+        true => (Icon::Painted(SILVER_POUCH), Glyph::Wallet),
+        false => (Icon::Painted(SILVER_RUPEE), Glyph::Rupee),
+    });
+    let junk = || JUNK.iter().find(|j| j.0 == actor).map(|j| (j.1, j.2));
+    let pickup = |(icon, glyph)| {
+        let icon = match icon {
+            Icon::Dump(name) => name.get(),
+            Icon::Painted(name) => name,
+            // Never built, so it never loads, and the app draws the glyph.
+            Icon::None => actor,
+        };
+        Got::Item {
+            icon: icon.into(),
+            glyph,
+        }
+    };
+    Got::of(actor).or_else(|| silver.or_else(junk).map(pickup))
 }
