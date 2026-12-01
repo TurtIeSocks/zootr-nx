@@ -170,7 +170,7 @@ pub struct Written {
     /// What each mod lost to the seed or a higher mod, and the colors a
     /// mod's file couldn't take, one line each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub custom_files: Vec<String>,
+    pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
 /// An item Link gets outside the shuffle, in the round that collects it.

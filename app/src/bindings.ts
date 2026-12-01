@@ -1092,6 +1092,16 @@ export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } |
  */
 { kind: "Got" };
 
+/**
+ *  A note for the player on what a mod lost: one line, and the pieces it
+ *  counts, each a file (`rel`), a file in an archive (`rel/inner`) or a
+ *  text line (`rel/inner:label`). Colors' notes name no pieces.
+ */
+export type ModNote = {
+	line: string,
+	pieces: string[],
+};
+
 /**  A palette left alone or drawn when the seed is built. */
 export type Mode = "vanilla" | "random";
 
@@ -1771,7 +1781,7 @@ export type Summary = {
 	/**  The black screen rescues the app saw on it, oldest first. */
 	rescues: RescueNote[],
 	/**  What its mods lost to the seed or each other. */
-	custom_files: string[],
+	custom_files: ModNote[],
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */
