@@ -46,7 +46,9 @@ use floor::Floor;
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::path_of;
 use locks::{Lock, locks_in, room_in_name, side_of};
-use reach::{REACH_MAX, Reach, loose_reach, skulltula_part, skulltula_reach, switch_reach};
+use reach::{
+    REACH_MAX, Reach, loose_reach, skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
+};
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
@@ -920,6 +922,26 @@ pub fn derive(
                     )),
                     false => reach.is_none().then(|| super::words(&check.holder)),
                 });
+            // An area's fetched gold skulltula is taken from each part of
+            // its map its weapons reach.
+            let also = match &reach {
+                Some(reach) if area && blocking.is_empty() && walled.is_none() => {
+                    skulltula_parts(&graph, room, stands, r, at, &reach.needs)
+                }
+                _ => vec![],
+            };
+            for (part, d) in also {
+                let here = traced.checks.entry(part).or_default();
+                if !here.iter().any(|c| c.hash == check.hash) {
+                    here.push(CheckOut {
+                        hash: check.hash,
+                        name: name.clone(),
+                        needs: all_of(&uses),
+                        why: format!("{d:.1} m from this part's floor: its token stays there, in each one's range"),
+                        guess,
+                    });
+                }
+            }
             let here = traced.checks.entry(r).or_default();
             if here.iter().any(|c| c.hash == check.hash) {
                 continue;
