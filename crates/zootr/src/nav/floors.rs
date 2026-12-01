@@ -432,6 +432,10 @@ pub fn reached(graph: &Graph, first: usize, jump: f32) -> Vec<bool> {
     seen
 }
 
+/// How many faces an edge rings, and the first two of them, each with its
+/// own edge of it.
+type Rings = (usize, [(usize, usize); 2]);
+
 /// `mesh` with each of `patches`' triangles added as a face, after its
 /// own and in their order. Triangles that share an edge face each other
 /// across it.
@@ -443,9 +447,8 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         ..*mesh
     };
     let mut corner: HashMap<[i64; 3], usize> = HashMap::new();
-    // Each edge by its two corners, either way round: how many faces it
-    // rings, and the first two with their own edge of it.
-    let mut sides: HashMap<(usize, usize), (usize, [(usize, usize); 2])> = HashMap::new();
+    // Each edge by its two corners, either way round.
+    let mut sides: HashMap<(usize, usize), Rings> = HashMap::new();
     for t in patches.iter().flatten() {
         let ids = t.map(|v| {
             *corner.entry(key(v)).or_insert_with(|| {
