@@ -11,6 +11,16 @@ evidence = [
     "playtest 2026-11-24, the maintainer: Song of Time and the Ocarina",
 ]
 
+[[check]]
+hash = 14822647495538506998
+name = "Block Puzzle Gold Skulltula"
+needs = "boomerang or hookshot"
+why = "on the wall left of the entrance, in the Hookshot's reach from the floor"
+evidence = [
+    "guide: thewayfinder ice-cavern.md lines 163 and 349, the Skulltula on the wall left of the entrance, Hookshot it",
+    "both references: Archipelago Ice Cavern GS Push Block Room on Hookshot or Boomerang; Ship on the Gold Skulltula's Boomerang drop, which the Hookshot meets",
+]
+
 # The way north climbs the pushed block: Ship's After Block Room asks the
 # Power Bracelet (or an adult trick), as do the nooks holding the puzzle's
 # silver rupees.
