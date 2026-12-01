@@ -102,7 +102,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .map(|actor| PlandoItem {
             actor: actor.to_owned(),
             name: pool_name(&names, lines, actor),
-            got: Got::of(actor),
+            got: crate::inventory::pickups::art(actor),
         })
         .collect();
     items.sort_by(|a, b| (&a.name, &a.actor).cmp(&(&b.name, &b.actor)));
@@ -209,6 +209,19 @@ mod tests {
     use crate::known::item;
 
     #[test]
+    fn every_item_a_plando_can_pin_has_art() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let every = crate::ledger::every_shuffle();
+        let got = options(&romfs, &every, &Fixed::new()).unwrap();
+        let bare: Vec<_> = (got.items.iter().filter(|i| i.got.is_none()))
+            .map(|i| format!("{} {}", i.actor, i.name))
+            .collect();
+        assert_eq!(bare, Vec::<String>::new(), "items the drawer draws bare");
+    }
+
+    #[test]
     fn options_name_each_check_once_and_report_a_refused_deal() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -229,7 +242,6 @@ mod tests {
             matches!(hookshot.unwrap().got, Some(Got::Item { .. })),
             "a grid item carries its art"
         );
-        assert!(got.items.iter().any(|i| i.got.is_none()), "junk has no art");
         let strength = got.items.iter().find(|i| i.actor == item::GAUNTLET_GORON);
         assert_eq!(
             strength.unwrap().name,

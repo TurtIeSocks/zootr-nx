@@ -18,6 +18,7 @@ use crate::savefile::Change;
 mod edit;
 mod glyph;
 mod layout;
+pub mod pickups;
 pub use edit::{Intent, Pouch};
 pub use glyph::Glyph;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
@@ -276,6 +277,7 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
     grid.copied()
         .chain(KEPT.map(|k| k.1))
         .chain(crate::save_editor::STATS.map(|s| s.1))
+        .chain(pickups::icons())
         .map(|icon| icon.get())
 }
 
@@ -283,6 +285,7 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
 /// it fills, a dungeon's copy taking its kind's. None for what the grid
 /// doesn't draw.
 pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
+    let actor = pickups::grid_actor(actor).map_or(actor, |n| n.get());
     let dungeon = match actor {
         a if keys::is_small(a) => Some(keys::SMALL),
         a if keys::is_boss(a) => Some(keys::BOSS),

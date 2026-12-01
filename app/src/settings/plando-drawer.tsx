@@ -1,8 +1,10 @@
 import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PlandoItem } from "@/bindings";
+import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { GotArt } from "@/items/got-art";
+import { itemLabels } from "@/lib/plando";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link ItemDrawer}. */
@@ -19,7 +21,11 @@ export function ItemDrawer({ items, stamp, onStamp }: ItemDrawerProps) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((i) => i.name.toLowerCase().includes(q));
+    // One tile a name, as the table's picker lists them: the pool names a
+    // chest's rupee and a loose one alike.
+    return [...itemLabels(items).values()].filter((i) =>
+      i.name.toLowerCase().includes(q),
+    );
   }, [items, query]);
   const drawn = shown.filter((i) => i.got);
   const plain = shown.filter((i) => !i.got);
@@ -44,21 +50,21 @@ export function ItemDrawer({ items, stamp, onStamp }: ItemDrawerProps) {
       <div className="flex-1 overflow-y-auto p-3">
         <div className="grid grid-cols-5 gap-1.5">
           {drawn.map((i) => (
-            <button
-              key={i.actor}
-              type="button"
-              title={i.name}
-              aria-label={i.name}
-              aria-pressed={i.actor === stamp}
-              onClick={() => toggle(i.actor)}
-              className={cn(
-                "flex aspect-square cursor-pointer items-center justify-center rounded-md border border-transparent p-1.5 transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-                i.actor === stamp &&
-                  "border-primary bg-primary/10 hover:bg-primary/15",
-              )}
-            >
-              {i.got && <GotArt got={i.got} />}
-            </button>
+            <Tip key={i.actor} tip={i.name}>
+              <button
+                type="button"
+                aria-label={i.name}
+                aria-pressed={i.actor === stamp}
+                onClick={() => toggle(i.actor)}
+                className={cn(
+                  "flex aspect-square cursor-pointer items-center justify-center rounded-md border border-transparent p-1.5 transition-colors duration-(--duration-fast) hover:bg-surface-hover",
+                  i.actor === stamp &&
+                    "border-primary bg-primary/10 hover:bg-primary/15",
+                )}
+              >
+                {i.got && <GotArt got={i.got} />}
+              </button>
+            </Tip>
           ))}
         </div>
         {plain.length > 0 && (
