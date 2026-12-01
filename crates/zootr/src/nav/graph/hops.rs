@@ -23,6 +23,9 @@ const HAND: f32 = 1.2;
 /// far over the target that floor may stand (a ledge he's pulled onto).
 const PULL_LAND: f32 = 3.0;
 const PULL_UP: f32 = 1.5;
+/// How far under a target Link may drop from it, when no floor stands
+/// within [`PULL_LAND`] of it, in m.
+const PULL_DROP: f32 = 6.0;
 /// How far short of a target its line is tested: the target stands in
 /// its own wall.
 const PULL_SHORT: f32 = 0.5;
@@ -132,8 +135,15 @@ impl<'a> Graph<'a> {
     /// from every walk part with a floor spot whose hand is within
     /// `reach` of it and sees it past every solid wall, its nearest such
     /// spot, to the floor at the target's foot.
-    pub fn pulls(&self, at: [f32; 3], reach: f32) -> Vec<(Hop, f32)> {
-        let Some(land) = self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP) else {
+    /// With `drop`, a target high over its ledge leaves Link hanging, and
+    /// he drops onto the floor under it.
+    pub fn pulls(&self, at: [f32; 3], reach: f32, drop: bool) -> Vec<(Hop, f32)> {
+        let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
+        let land = (self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
+            drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
+                .flatten()
+        });
+        let Some(land) = land else {
             return vec![];
         };
         let part = self.walk_parts();
@@ -468,7 +478,7 @@ mod tests {
         let target = [10.3, 1.5, 1.0];
         let pulls = |walls: &Walls, reach: f32| {
             let g = Graph::build(&m, &[], step_up()).with_walls(walls);
-            g.pulls(target, reach)
+            g.pulls(target, reach, false)
                 .iter()
                 .map(|(h, _)| (h.from, h.to))
                 .collect::<Vec<_>>()
@@ -476,6 +486,28 @@ mod tests {
         assert_eq!(pulls(&Walls::solid_only(vec![]), 10.0), [(0, 1)]);
         assert!(pulls(&wall_at(5.0, 3.0), 10.0).is_empty());
         assert!(pulls(&Walls::solid_only(vec![]), 5.0).is_empty());
+    }
+
+    /// The Sacred Forest Meadow's temple target hangs 4.3 m over the
+    /// ledge it pulls Link to: he lets go and drops onto it.
+    #[test]
+    fn a_hookshot_target_high_over_its_ledge_drops_link_onto_it() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(8.0, 0.0, 10.0, 2.0, 5.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let pulls = |target| {
+            (g.pulls(target, 15.0, true).iter())
+                .map(|(h, _)| (h.from, h.to))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(pulls([9.0, 9.4, 1.0]), [(0, 1)]);
+        assert!(pulls([9.0, 15.0, 1.0]).is_empty(), "too high to drop");
+        assert!(
+            g.pulls([9.0, 9.4, 1.0], 15.0, false).is_empty(),
+            "a dungeon's"
+        );
     }
 
     /// A fall leaves past the real ledge, which the mesh stops short of,

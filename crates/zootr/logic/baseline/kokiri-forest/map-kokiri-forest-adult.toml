@@ -148,6 +148,12 @@ needs = "always"
 why = "in reach from its room; lies 11.6 m from its room's floor, past a walk's reach; what takes it isn't traced"
 guess = true
 
+[[check]]
+hash = 7116603238806634901
+name = "Kokiri Forest Adult Gold Skulltula"
+needs = "boomerang or hookshot"
+why = "7.1 m from this part's floor: its token stays there, in each one's range"
+
 [[link]]
 from = "c"
 to = "d"

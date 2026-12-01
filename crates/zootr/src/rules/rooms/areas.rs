@@ -9,7 +9,7 @@ use crate::rules::vocab::PLACES;
 /// An area joins once the scorer settles it, and its hand rules stay for
 /// the audit until its file is deleted. Each live area's map files are
 /// checked against a fresh derive.
-pub const LIVE: &[&str] = &["kokiri-forest"];
+pub const LIVE: &[&str] = &["kokiri-forest", "lost-wood"];
 
 /// The folder of the area map `node` stands in: `kokiri-forest` for
 /// either Kokiri Forest map.

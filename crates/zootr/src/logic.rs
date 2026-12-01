@@ -643,11 +643,24 @@ pub(super) mod tests {
             );
         }
         // The Lost Woods rocks seal one grotto, not the scrubs in the open.
-        let bags = item::BOMB_BAG_SMALL.stem();
-        let bridge = need(5406759280757349546);
-        assert!(bridge.iter().all(|n| !n.contains(bags)), "{bridge:?}");
-        let grotto = need(2214083465643671502);
-        assert!(grotto.iter().all(|n| n.contains(bags)), "{grotto:?}");
+        let at = |hash| {
+            let at = world.locations.iter().filter(|l| l.hash == hash);
+            at.map(|l| &world.places[l.place]).collect::<Vec<_>>()
+        };
+        let reached = |items: &[&Name]| {
+            let mut have = crate::fill::start(&new_game);
+            items.iter().for_each(|i| have.add(i.get()));
+            world
+                .reach(&have)
+                .into_iter()
+                .cloned()
+                .collect::<BTreeSet<_>>()
+        };
+        let (bridge, grotto) = (at(5406759280757349546), at(2214083465643671502));
+        let (bare, bombs) = (reached(&[]), reached(&[item::BOMB_BAG_SMALL]));
+        assert!(bridge.iter().any(|p| bare.contains(*p)), "{bridge:?}");
+        assert!(!grotto.iter().any(|p| bare.contains(*p)), "{grotto:?}");
+        assert!(grotto.iter().any(|p| bombs.contains(*p)), "{grotto:?}");
     }
 
     #[test]

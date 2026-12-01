@@ -94,7 +94,7 @@ mod tests {
     fn a_hookshot_pulls_across_lava() {
         let m = banks();
         let g = Graph::build_with_lava(&m, &[], step_up(), &[pool([0.0, -0.7, 0.0])]);
-        let pulls = g.pulls([9.0, 1.5, 0.0], 15.0);
+        let pulls = g.pulls([9.0, 1.5, 0.0], 15.0, false);
         assert!(
             pulls.iter().any(|(h, _)| (h.from, h.to) == (0, 2)),
             "{pulls:?}"
