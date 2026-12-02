@@ -25,7 +25,7 @@ const BODY: usize = 0x14;
 const STATE: usize = 0x28;
 
 /// Where the header keeps each count and section offset.
-mod slot {
+pub(super) mod slot {
     pub const FILENAME: usize = 0x08;
     pub const COMMANDS: usize = 0x0c;
     pub const NODES: usize = 0x10;
@@ -216,35 +216,35 @@ fn span(base: u32, count: u32) -> Range<usize> {
 
 /// Attachments and their parameter blocks, with the offsets inside them.
 #[derive(Clone, Debug, PartialEq)]
-struct Attachments {
+pub(super) struct Attachments {
     /// Where the section sat when read, when it holds anything: offsets
     /// inside it point there, so it can't move.
-    was: Option<usize>,
+    pub(super) was: Option<usize>,
     /// The attachment list's offset from the section's start.
-    list: usize,
-    data: Vec<u8>,
+    pub(super) list: usize,
+    pub(super) data: Vec<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct File {
     /// The header, with every count and offset rebuilt on write cleared.
-    header: [u8; COMMANDS],
-    commands: Vec<u8>,
+    pub(super) header: [u8; COMMANDS],
+    pub(super) commands: Vec<u8>,
     pub(super) nodes: Vec<Node>,
-    blackboard: Vec<u8>,
-    attachments: Attachments,
+    pub(super) blackboard: Vec<u8>,
+    pub(super) attachments: Attachments,
     /// Each type's property entries.
     pub(super) properties: [Vec<u8>; 6],
     pub(super) inputs: [Vec<u8>; 6],
     pub(super) outputs: [Vec<u8>; 6],
     pub(super) multi: Vec<u8>,
-    jumps: Vec<Vec<u8>>,
+    pub(super) jumps: Vec<Vec<u8>>,
     pub(super) queries: Vec<u8>,
-    exb: Option<Vec<u8>>,
+    pub(super) exb: Option<Vec<u8>>,
     /// Modules, actions, the blackboard ids, the replacement table, an
     /// unknown word and the enum relocations, in file order.
-    rest: [Vec<u8>; 6],
-    pool: Vec<u8>,
+    pub(super) rest: [Vec<u8>; 6],
+    pub(super) pool: Vec<u8>,
 }
 
 impl File {

@@ -6,6 +6,7 @@ use anyhow::{Result, ensure};
 use serde::Serialize;
 
 use super::Dev;
+use crate::live::Memory;
 
 /// `DungeonRoom`: the dungeon room Link stands in.
 const DUNGEON_ROOM: u32 = 0x9b529f63;
@@ -35,19 +36,24 @@ impl Dev {
         let at = crate::checks::xyz(self.link()?);
         let map = self.state()?.map;
         let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == map);
-        let room = match dungeon {
-            Some(_) => {
-                let bytes = self.value_of(DUNGEON_ROOM)?;
-                ensure!(bytes.len() >= 4, "DungeonRoom is {} bytes", bytes.len());
-                Some(i32::from_le_bytes(bytes[..4].try_into()?))
-            }
-            None => None,
-        };
+        let room = self.room(&map)?;
         Ok(Here {
             at,
             map,
             dungeon: dungeon.map(|d| d.id),
             room,
         })
+    }
+}
+
+impl<M: Memory> Dev<M> {
+    /// The room Link stands in, where `map` is a dungeon's.
+    pub(super) fn room(&self, map: &str) -> Result<Option<i32>> {
+        if !(crate::entrances::DUNGEONS.iter()).any(|d| d.node.get() == map) {
+            return Ok(None);
+        }
+        let bytes = self.value_of(DUNGEON_ROOM)?;
+        ensure!(bytes.len() >= 4, "DungeonRoom is {} bytes", bytes.len());
+        Ok(Some(i32::from_le_bytes(bytes[..4].try_into()?)))
     }
 }

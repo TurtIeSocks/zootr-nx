@@ -17,6 +17,9 @@ pub enum Reason {
     LeftMap,
     /// A text box or a scene started.
     Event,
+    /// Link fell out of the map and the game put him back: he jumped
+    /// far with no map change ([`super::shove::voided`]).
+    VoidedOut,
     /// Out of time.
     Budget,
 }
@@ -26,6 +29,7 @@ said!(Reason {
     Blocked => "blocked",
     LeftMap => "left map",
     Event => "event",
+    VoidedOut => "voided out",
     Budget => "budget",
 });
 

@@ -2,13 +2,23 @@
 room = 0
 name = "Lobby"
 
+# The basement is reached through water.
 [[link]]
 to = 4
-needs = "always"
+needs = "swim"
 via = "climb"
-why = "the ivy between the lobby and the basement"
+why = "the ivy between the lobby and the basement, whose way on lies through water"
 evidence = [
     "the maintainer's rule: a climbable surface climbs every way",
+    "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting",
+]
+
+[[knowledge]]
+to = 4
+via = "climb"
+why = "a way into the basement without swimming exists: a Pro trick candidate, with no setting yet"
+evidence = [
+    "the maintainer, 2026-12-02: reaching the basement without swim is possible, even with swimming shuffled, but it's a future Pro trick",
 ]
 
 # The walk to the compass room covers it, so logic loses nothing.
@@ -35,7 +45,7 @@ evidence = [
 [[check]]
 hash = 185722044654914961
 name = "Enemy Skulltula"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "hurt"
 why = "the Skulltula hanging over the lobby's top ledge drops a green rupee when killed"
 evidence = [
     "game data: Enemy Skulltula at -3.3, 126.9, -9.8 (room index 0, Drop__DropActor Rupee Green), 5.5 m over the ledge at y 121.4 that holds the three lobby hearts",

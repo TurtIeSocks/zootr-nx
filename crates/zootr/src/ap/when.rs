@@ -49,12 +49,33 @@ pub struct Counts<'a> {
 /// has: `(count, rule)` pairs, the first with no rule. A row always
 /// present once gives `[(1, true)]`.
 pub fn steps(domains: &[Domain], variants: &[Variant], counts: &Counts) -> Vec<(u32, Value)> {
-    let deltas: Vec<i64> = (variants.iter().enumerate())
-        .map(|(i, v)| {
-            let from = v.from.map_or(counts.base, |f| counts.by_variant[f]);
-            i64::from(counts.by_variant[i]) - i64::from(from)
-        })
-        .collect();
+    let (touched, table) = table(domains, variants, counts);
+    let low = table.iter().map(|r| r.1).min().unwrap_or(0).max(0);
+    let high = table.iter().map(|r| r.1).max().unwrap_or(0).max(0);
+    let mut out: Vec<(u32, Value)> = Vec::new();
+    if low > 0 {
+        out.push((low as u32, true.into()));
+    }
+    for step in low + 1..=high {
+        let truth: Vec<(Vec<usize>, bool)> =
+            table.iter().map(|(a, n)| (a.clone(), *n >= step)).collect();
+        let rule = simplest(&touched, &truth);
+        match out.last_mut() {
+            Some(last) if last.1 == rule => last.0 += 1,
+            _ => out.push((1, rule)),
+        }
+    }
+    out
+}
+
+/// The options that change the row, and its count under each of their
+/// assignments, in [`assignments`]' order.
+fn table<'d>(
+    domains: &'d [Domain],
+    variants: &[Variant],
+    counts: &Counts,
+) -> (Vec<&'d Domain>, Vec<(Vec<usize>, i64)>) {
+    let deltas = deltas(variants, counts);
     // Only the options of variants that change the row matter.
     let touched: Vec<&Domain> = (domains.iter())
         .filter(|d| {
@@ -74,29 +95,57 @@ pub fn steps(domains: &[Domain], variants: &[Variant], counts: &Counts) -> Vec<(
         }
         n
     };
-    let table: Vec<(Vec<usize>, i64)> = assignments(&touched)
-        .into_iter()
+    let table = (assignments(&touched).into_iter())
         .map(|a| {
             let n = count(&a);
             (a, n)
         })
         .collect();
-    let low = table.iter().map(|r| r.1).min().unwrap_or(0).max(0);
-    let high = table.iter().map(|r| r.1).max().unwrap_or(0).max(0);
-    let mut out: Vec<(u32, Value)> = Vec::new();
-    if low > 0 {
-        out.push((low as u32, true.into()));
-    }
-    for step in low + 1..=high {
-        let truth: Vec<(Vec<usize>, bool)> =
-            table.iter().map(|(a, n)| (a.clone(), *n >= step)).collect();
-        let rule = simplest(&touched, &truth);
-        match out.last_mut() {
-            Some(last) if last.1 == rule => last.0 += 1,
-            _ => out.push((1, rule)),
+    (touched, table)
+}
+
+/// What each variant changed against the seed it was varied from.
+fn deltas(variants: &[Variant], counts: &Counts) -> Vec<i64> {
+    (variants.iter().enumerate())
+        .map(|(i, v)| {
+            let from = v.from.map_or(counts.base, |f| counts.by_variant[f]);
+            i64::from(counts.by_variant[i]) - i64::from(from)
+        })
+        .collect()
+}
+
+/// The row's count as a sum of effects: its count with every option at
+/// the base's value, and `(effect, rule)` for each set of options off
+/// their base values whose effect isn't 0, the rule their setting words.
+/// An option's own effect names it alone; an interaction names the
+/// options whose effects don't simply add up. Under some settings the
+/// count is the base plus every effect whose rule holds, never below 0:
+/// the same count [`steps`] reads from the same table.
+pub fn sums(domains: &[Domain], variants: &[Variant], counts: &Counts) -> (i64, Vec<(i64, Value)>) {
+    let (touched, table) = table(domains, variants, counts);
+    let mut effects: Vec<i64> = table.iter().map(|r| r.1).collect();
+    // Each option in turn: an entry with it off its base value keeps only
+    // what it adds over the entry with it at its base value.
+    let sizes: Vec<usize> = touched.iter().map(|d| d.values.len()).collect();
+    for k in 0..sizes.len() {
+        let stride: usize = sizes[k + 1..].iter().product();
+        for at in 0..effects.len() {
+            let value = (at / stride) % sizes[k];
+            if value != 0 {
+                effects[at] -= effects[at - value * stride];
+            }
         }
     }
-    out
+    let adds = (table.iter().zip(&effects).skip(1))
+        .filter(|(_, e)| **e != 0)
+        .map(|((at, _), e)| {
+            let words = (touched.iter().zip(at))
+                .filter(|(_, i)| **i != 0)
+                .map(|(d, i)| json!({ "setting": word(&d.id, &d.values[*i]) }));
+            (*e, all(words.collect()))
+        })
+        .collect();
+    (effects[0], adds)
 }
 
 /// Every assignment of a value to each domain, by value index.
@@ -224,6 +273,21 @@ pub fn holds(rule: &Value, settings: &Settings) -> bool {
 }
 
 #[cfg(test)]
+/// A pool row's count under `settings`: its `count` plus each add whose
+/// `when` holds, never below 0, as the world reads it.
+pub fn count(row: &Value, settings: &Settings) -> u64 {
+    let adds = row
+        .get("adds")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten();
+    let held = adds.filter(|a| holds(&a["when"], settings));
+    let sum =
+        row["count"].as_i64().unwrap() + held.map(|a| a["count"].as_i64().unwrap()).sum::<i64>();
+    sum.max(0) as u64
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -314,6 +378,66 @@ mod tests {
         );
     }
 
+    /// Fails unless the row `sums` writes counts what `steps`' rows do,
+    /// under every assignment of `domains`.
+    fn sums_agree(domains: &[Domain], variants: &[Variant], counts: &Counts) {
+        let (base, adds) = sums(domains, variants, counts);
+        let adds: Vec<Value> = (adds.into_iter())
+            .map(|(n, when)| json!({ "count": n, "when": when }))
+            .collect();
+        let row = json!({ "count": base, "adds": adds });
+        let rows = steps(domains, variants, counts);
+        for a in assignments(&domains.iter().collect::<Vec<_>>()) {
+            let s: Settings = (domains.iter().zip(&a))
+                .map(|(d, i)| (d.id.clone(), d.values[*i].clone()))
+                .collect();
+            let stepped: u64 = (rows.iter())
+                .filter(|r| holds(&r.1, &s))
+                .map(|r| u64::from(r.0))
+                .sum();
+            assert_eq!(count(&row, &s), stepped, "{s:?}: {row}");
+        }
+    }
+
+    #[test]
+    fn sums_count_what_steps_do() {
+        let a = Variant {
+            overlay: on(&[("a", true.into())]),
+            key: on(&[("a", true.into())]),
+            from: None,
+        };
+        let b = Variant {
+            overlay: on(&[("b", true.into())]),
+            key: on(&[("b", true.into())]),
+            from: None,
+        };
+        // Both on, varied from `a`: the change both make together.
+        let ab = Variant {
+            overlay: on(&[("a", true.into()), ("b", true.into())]),
+            key: on(&[("a", true.into()), ("b", true.into())]),
+            from: Some(0),
+        };
+        let domains = [toggle("a"), toggle("b")];
+        let variants = [a, b, ab];
+        for by_variant in [[3, 4, 5], [0, 1, 0], [2, 2, 0], [1, 0, 3]] {
+            let counts = Counts {
+                base: 2,
+                by_variant: &by_variant,
+            };
+            sums_agree(&domains, &variants, &counts);
+        }
+        let counts = Counts {
+            base: 0,
+            by_variant: &[1, 1, 0],
+        };
+        let (base, adds) = sums(&domains, &variants, &counts);
+        assert_eq!(base, 0);
+        let only_a = json!({ "setting": "a" });
+        let both = json!({ "all": [{ "setting": "a" }, { "setting": "b" }] });
+        let only_b = json!({ "setting": "b" });
+        assert_eq!(adds, vec![(1, only_b), (1, only_a), (-1, both)]);
+    }
+
     #[test]
     fn a_choice_reads_as_the_other_options() {
         let fortress = Domain {
@@ -337,6 +461,7 @@ mod tests {
             base: 0,
             by_variant: &[1, 1, 0, 0, 0],
         };
+        sums_agree(&domains, &variants, &counts);
         let rows = steps(&domains, &variants, &counts);
         assert_eq!(rows.len(), 1);
         let rule = &rows[0].1;

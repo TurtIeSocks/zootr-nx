@@ -1,0 +1,37 @@
+room = 1
+name = "Hyrule Castle"
+
+[[link]]
+from = "31.3,117.0,-140.6"
+to = "17.2,128.73,-137.7"
+needs = "courtyard"
+via = "walk"
+why = "from Talon's ledge, his crates pushed into the moat, through the drain and up into the courtyard by day; the navmesh stops at the drain's inner end, 9.7 m under the castle door's terrace"
+guess = true
+evidence = [
+    "game data: Talon sleeps at 31.3, 117.0, -140.6 (AnchorSleep), beside the drain; the courtyard's kick-out spot (the courtyard's kick-out marker, 15.3, 118.9, -140.5) sits at the drain's inner end, past its two crawl holes (22.0 and 19.1, 119.0, -140.6)",
+    "logic explain: the drain's floor (walk floor 4180) rises to y 123.3; the terrace before the steel doors (walk floor 4038, y 128) has no arc from it",
+    "guide hyrule-castle.md:133-145: push Talon's crates under the drain, crawl through, then the courtyard by day",
+]
+
+
+[[link]]
+from = "13.7,128.0,-133.1"
+to = "13.2,131.53,-126.0"
+needs = "always"
+via = "walk"
+why = "through the steel doors from the terrace into the courtyard; derive's door arcs end on a 34° sliver of collision floor between them that walks on to neither side"
+guess = true
+evidence = [
+    "logic explain: the terrace's face 8411 (13.7, 128.0, -133.1, walk floor 4038) has door arcs through Door Steel A 1636895367191970493 and 1768472806315353580 (12.3, 128.0, -132.0) only to face 167226 (13.6, 129.6, -129.4), in no room, with no walk arc on to the courtyard's face 13614 (13.2, 131.53, -126.0, walk floor 4340)",
+    "guide hyrule-castle.md:139-145: the courtyard, by day, past the drain",
+]
+
+[[link]]
+from = "13.2,131.53,-126.0"
+to = "13.7,128.0,-133.1"
+needs = "always"
+via = "walk"
+why = "back out through the steel doors to the terrace"
+guess = true
+evidence = [ "the same doors as the way in" ]

@@ -28,6 +28,7 @@ mod looks;
 mod map;
 mod names;
 mod navmesh;
+mod panes;
 mod plan;
 mod poses;
 mod rails;
@@ -254,6 +255,18 @@ pub enum Probe {
         /// Also every record named this, in hex, by kind.
         #[arg(long)]
         record: Option<String>,
+    },
+    /// A UI layout's panes (`name` as in the Common archive, no `.buil`):
+    /// which are text boxes, pictures or parts, each text box's strings
+    /// (its `@key` reference among them) and each part's layout.
+    Panes { name: String },
+    /// A SARC archive's table (`path` a romfs path): each node's name
+    /// hash, name, data offset and size, in table order. `--out` also
+    /// writes the archive there, decompressed.
+    Sarc {
+        path: String,
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
     },
     /// The UI atlas's textures whose names contain `name`: each one's
     /// size and average color, over every texel and over the ones that
@@ -771,6 +784,8 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Layout { name, uses, record } => {
             colors::layout(romfs, &name, uses, record.as_deref())
         }
+        Probe::Panes { name } => panes::panes(romfs, &name),
+        Probe::Sarc { path, out } => panes::sarc(romfs, &path, out.as_deref()),
         Probe::Atlas { name, out, hues } => colors::atlas(romfs, &name, out.as_deref(), hues),
         Probe::Vfx { bundle, sum, raw } => colors::vfx(romfs, game, &bundle, &sum, raw.as_deref()),
         Probe::Pouch { slot, all } => pouch(romfs, &slot, all),
