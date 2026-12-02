@@ -7,7 +7,7 @@ use super::later::models;
 use super::rewrite::relink;
 use super::*;
 
-/// Where the Beggar's reward goes: right after her pay, the one event that
+/// Where the Beggar's reward goes: right after his pay, the one event that
 /// raises Link's rupees for a sale.
 pub(super) fn after_pay(flow: &Flowchart) -> Result<u16> {
     let pay = only(

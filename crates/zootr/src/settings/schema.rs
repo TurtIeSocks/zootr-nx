@@ -304,7 +304,7 @@ fn economy_defs() -> Vec<SettingDef> {
             BEGGAR,
             place::ECONOMY,
             "Shuffle the Beggar",
-            "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, she only pays, as in the game",
+            "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
         ),
         toggle(
             FISHERMANS_HAT,
