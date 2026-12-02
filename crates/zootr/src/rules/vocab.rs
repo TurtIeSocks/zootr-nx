@@ -66,6 +66,8 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("kokiri-emerald", item::STONE_FOREST),
     ("kokiri-sword", item::SWORD_KOKIRI),
     ("kokiri-wallet", crate::starter_bags::WALLET),
+    ("adults-wallet", item::WALLET_MEDIUM),
+    ("giants-wallet", item::WALLET_LARGE),
     ("power-bracelet", crate::power_bracelet::BRACELET),
     ("bronze-scale", crate::bronze_scale::SCALE),
     ("rocs-feather", crate::rocs_feather::FEATHER),
@@ -362,6 +364,9 @@ mod tests {
                 // A place word also names its node for the ledger, the AP
                 // export and the probes, so it stays without a rule.
                 "place" => false,
+                // Prices ask their wallet in code (`Ctx::wallet`); the word
+                // names it in an item set, as `logic sample` takes one.
+                "item" if word.ends_with("-wallet") => false,
                 _ => !used.contains(&format!("{kind}:{word}")),
             })
             .collect();
