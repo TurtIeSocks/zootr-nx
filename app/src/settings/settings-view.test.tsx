@@ -139,11 +139,12 @@ test("a choice of three or more is a select", () => {
   expect(screen.queryByRole("group", { name: "Age" })).toBeNull();
 });
 
-test("a setting greys out while the toggle it needs is off", () => {
+test("a setting greys out while the toggle it needs, in another section, is off", () => {
   const shops = toggle("shops", "Shopsanity");
   const slots = {
     ...choice("slots", "Shop slots", ["One", "All"]),
     requires: [{ id: "shops", not: null, holds: null }],
+    section: "Fake other section",
   };
   show({ defs: [shops, slots] });
   const one = () => screen.getByRole("button", { name: "One" });
@@ -157,11 +158,12 @@ test("a setting greys out while the toggle it needs is off", () => {
   expect(screen.queryByText(/Needs/)).toBeNull();
 });
 
-test("a setting greys out while the choice it needs sits at a pick", () => {
+test("a setting greys out while the choice it needs, in another section, sits at a pick", () => {
   const fort = choice("fort", "Fake Fort", ["Normal", "Fast", "Freed"]);
   const keys = {
     ...choice("keys", "Fake Keys", ["Vanilla", "Rings"]),
     requires: [{ id: "fort", not: "freed", holds: null }],
+    section: "Fake other section",
   };
   const rings = () => screen.getByRole("button", { name: "Rings" });
   show({ defs: [fort, keys], settings: { fort: "freed", keys: "rings" } });
@@ -182,6 +184,7 @@ test("a toggle whose requirement is unmet shows off, and keeps its value", () =>
   const prices = {
     ...toggle("prices", "Cheap prices"),
     requires: [{ id: "shops", not: null, holds: null }],
+    section: "Fake other section",
   };
   const settings = { prices: true };
   const cheap = () => screen.getByRole("switch", { name: "Cheap prices" });
@@ -201,6 +204,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
   const size = {
     ...choice("size", "Size", ["Small", "Big"]),
     requires: [{ id: "shops", not: null, holds: null }],
+    section: "Fake other section",
   };
   const hints = {
     ...choice("hints", "Gossip stones", [
@@ -211,6 +215,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
       "All",
     ]),
     requires: [{ id: "shops", not: null, holds: null }],
+    section: "Fake other section",
   };
   const settings = { size: "big", hints: "items" };
   show({ defs: [shops, size, hints], settings });
@@ -224,6 +229,26 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
   show({ defs: [shops, size, hints], settings: { ...settings, shops: true } });
   expect(big().getAttribute("aria-pressed")).toBe("true");
   expect(select().textContent).toBe("Items");
+});
+
+test("a setting hides while what it needs, in its own section, is off", () => {
+  const shops = toggle("shops", "Shopsanity");
+  const slots = {
+    ...choice("slots", "Shop slots", ["One", "All"]),
+    requires: [{ id: "shops", not: null, holds: null }],
+  };
+  const settings = { slots: "all" };
+  show({ defs: [shops, slots], settings });
+  // Folded away but still mounted: out of reach, not out of the page.
+  expect(screen.queryByRole("button", { name: "One" })).toBeNull();
+  const row = screen.getByText("Shop slots").closest("[inert]");
+  expect(row?.getAttribute("aria-hidden")).toBe("true");
+  expect(useConfig.getState().config.settings).toMatchObject(settings);
+  cleanup();
+  show({ defs: [shops, slots], settings: { ...settings, shops: true } });
+  expect(
+    screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed"),
+  ).toBe("true");
 });
 
 test("an untested description becomes a badge", () => {

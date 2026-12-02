@@ -186,6 +186,22 @@ export function unmet(
   return anyMet ? undefined : requires;
 }
 
+/** Whether `def` hides rather than waits: unmet, and everything it needs
+ * sits in its own section, so the row that would bring it back is in view.
+ * A setting waiting on another section stays, its lock naming the way. */
+export function tucked(
+  def: SettingDef,
+  settings: Settings,
+  schema: SettingDef[],
+): boolean {
+  const needs = unmet(def, settings, schema);
+  if (!needs) return false;
+  return needs.every((n) => {
+    const needed = schema.find((d) => d.id === n.id);
+    return needed?.group === def.group && needed.section === def.section;
+  });
+}
+
 /** Whether a setting is forced on, by its parent or a choice's pick. */
 export const forcedOn = (
   def: SettingDef,
