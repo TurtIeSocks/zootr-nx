@@ -280,9 +280,10 @@ fn kinds(checks: &[ItemCheck]) -> (bool, bool) {
     )
 }
 
-/// The eras a node's places come in.
+/// The eras a node's places come in, each looked up: a world asks often.
 fn eras_of(places: &BTreeSet<Place>, node: &str) -> Vec<Era> {
-    places.iter().filter(|p| p.0 == node).map(|p| p.1).collect()
+    let has = |era: &Era| places.contains(&(node.to_owned(), *era));
+    Era::BOTH.into_iter().filter(has).collect()
 }
 
 /// Every era of `node`'s places, under `name`.
