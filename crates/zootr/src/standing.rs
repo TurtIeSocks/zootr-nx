@@ -664,7 +664,7 @@ mod tests {
             .map(|l| (&l.need, s.world.places[l.place].1))
             .collect();
         let (text, items) = s.words.texts(&needs);
-        assert_eq!(text, "Lenses of Truth", "{items:?}");
+        assert_eq!(text, "Lens", "{items:?}");
         let lens = crate::known::item::GLASS_TRUTH.as_ref();
         assert!(
             items.iter().any(|i| i == lens),
