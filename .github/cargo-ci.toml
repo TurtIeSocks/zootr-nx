@@ -5,6 +5,13 @@
 # there the optimising only slows the build: unoptimised, our crates'
 # test build took 14 s against 36 s, and the tests 3 s either way.
 # The dump tests job leaves this out.
+#
+# No debug info either: nothing on a runner reads it (a failed test
+# prints its own file and line), and writing it took 11 s of a 47 s test
+# build.
+
+[profile.dev]
+debug = false
 
 [profile.dev.package.zootr]
 opt-level = 0
