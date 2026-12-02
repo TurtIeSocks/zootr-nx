@@ -32,6 +32,14 @@ jobs:
         # Linux and Windows build the stubbed live module, macOS the real
         # one. The release ships all three, so all three are gated.
         os: [ubuntu-24.04, macos-latest, windows-latest]
+        # The hook's unicorn tests (feature emu, unicorn: GPL, never in a
+        # release). On one OS, so they never rot, and in its one build: a
+        # step of their own built zootr three more times. They skip
+        # without the Mac game's main, which CI doesn't have. The other
+        # two OSes cover the build without the feature.
+        include:
+          - os: ubuntu-24.04
+            emu: --features zootr/emu
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,13 +67,13 @@ jobs:
         run: cargo fmt --check
 
       - name: cargo clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets ${{ matrix.emu }} -- -D warnings
 
       # Unit and integration tests, without the doctests, which are very
       # slow. Tests that need the game skip themselves without dump/oot.nup,
       # so cargo-ci.toml builds our crates unoptimised.
       - name: cargo test
-        run: cargo test --workspace --lib --bins --tests --config .github/cargo-ci.toml
+        run: cargo test --workspace --lib --bins --tests ${{ matrix.emu }} --config .github/cargo-ci.toml
 
       # The patch's hashes this OS builds, one `pin` line each, for the
       # Patch check to compare across the OSes and with main's. The same
@@ -73,7 +81,7 @@ jobs:
       - name: The patch's pins
         shell: bash
         run: |
-          cargo test --workspace --lib --bins --tests --config .github/cargo-ci.toml \
+          cargo test --workspace --lib --bins --tests ${{ matrix.emu }} --config .github/cargo-ci.toml \
             -- each_patch_prints_its_pins --nocapture | grep '^pin ' > pins.txt
           cat pins.txt
 
@@ -82,15 +90,6 @@ jobs:
           name: pins-${{ runner.os }}
           path: pins.txt
           if-no-files-found: error
-
-      # The hook's unicorn tests (feature emu, unicorn: GPL, never in a
-      # release). Built on one OS so they never rot; they skip without the
-      # Mac game's main, which CI doesn't have.
-      - name: cargo clippy and test, the hook's unicorn tests
-        if: runner.os == 'Linux'
-        run: |
-          cargo clippy -p zootr --features emu --lib --tests -- -D warnings
-          cargo test -p zootr --features emu --lib --config .github/cargo-ci.toml -- patch::emu
 
   # The patch's pins from main's side of a PR's merge, for Patch to compare
   # with the PR's. The same steps and cargo line as the Linux Rust job, from
@@ -118,7 +117,7 @@ jobs:
 
       - name: Main's pins
         run: |
-          cargo test --workspace --lib --bins --tests --config .github/cargo-ci.toml \
+          cargo test --workspace --lib --bins --tests --features zootr/emu --config .github/cargo-ci.toml \
             -- each_patch_prints_its_pins --nocapture | grep '^pin ' > pins.txt
           cat pins.txt
 
