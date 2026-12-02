@@ -99,6 +99,19 @@ const OURS: [&str; 9] = [
     crate::rocs_feather::NAME,
 ];
 
+/// [`OURS`] by [`hash`], hashed as the crate compiles: [`lookup`] asks
+/// them before any name it reads, and hashing all nine each time cost
+/// more than the table lookup after it.
+const OURS_HASHES: [u64; OURS.len()] = {
+    let mut hashes = [0; OURS.len()];
+    let mut i = 0;
+    while i < OURS.len() {
+        hashes[i] = hash(OURS[i]);
+        i += 1;
+    }
+    hashes
+};
+
 /// Whether `name` is an item of our own, which no dump holds: its pack,
 /// rows and save entries are written with the seed.
 pub fn is_ours(name: &str) -> bool {
@@ -114,11 +127,12 @@ pub fn ours() -> impl Iterator<Item = &'static str> {
 /// until one has it. Our own actors ([`OURS`]) answer without a dump.
 /// `None` before any dump is found, or when none has it.
 fn lookup(hash: u64) -> Option<&'static str> {
-    if hash == self::hash("") {
+    const EMPTY: u64 = self::hash("");
+    if hash == EMPTY {
         return Some("");
     }
-    if let Some(ours) = OURS.iter().find(|n| self::hash(n) == hash) {
-        return Some(ours);
+    if let Some(ours) = OURS_HASHES.iter().position(|h| *h == hash) {
+        return Some(OURS[ours]);
     }
     #[cfg(test)]
     if ROOT.get().is_none() {

@@ -28,7 +28,7 @@ use crate::per_dump::PerDump;
 
 use crate::heights;
 use crate::settings::NewGame;
-use crate::standins::{Stand, StandIn, Tables, item_pack};
+use crate::standins::{Stand, StandIn, Tables, item_pack, pouch_actor};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
 pub use counts::Counts;
@@ -498,25 +498,41 @@ pub(crate) fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<Has
     Ok(gaps)
 }
 
-/// Give each of `slots` a stock of one in its keepers' goods lists, so the
-/// game sells it once, then shows it sold out. Every vanilla slot's stock
-/// is endless.
+/// A check slot's entry in a keeper's goods list: its index, the vanilla
+/// goods it named, and the stand-in it names now.
+struct Kept<'a> {
+    index: i32,
+    goods: &'a str,
+    actor: String,
+}
+
+impl<'a> Kept<'a> {
+    fn of(slot: &'a Slot) -> Self {
+        let (index, goods, actor) = (slot.goods_index, slot.goods.as_str(), slot.actor());
+        Self {
+            index,
+            goods,
+            actor,
+        }
+    }
+}
+
+/// Each of `slots`' entries in its keepers' goods lists names its stand-in,
+/// whose price the game asks, with a stock of one, so the game sells it
+/// once, then shows it sold out. Every vanilla slot's stock is endless.
 fn stock_once<'a>(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     slots: impl Iterator<Item = &'a Slot>,
 ) -> Result<()> {
-    let mut by_keeper: HashMap<&str, Vec<(i32, &str)>> = HashMap::new();
+    let mut by_keeper: HashMap<&str, Vec<Kept>> = HashMap::new();
     for slot in slots {
-        let index = slot.goods_index;
         for keeper in &slot.keepers {
-            (by_keeper.entry(keeper))
-                .or_default()
-                .push((index, &slot.goods));
+            by_keeper.entry(keeper).or_default().push(Kept::of(slot));
         }
     }
     let mut keepers: Vec<_> = by_keeper.into_iter().collect();
-    keepers.sort();
+    keepers.sort_by_key(|(keeper, _)| *keeper);
     for (keeper, goods) in keepers {
         let pack = ActorPack::load(romfs, keeper)?;
         let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
@@ -529,25 +545,24 @@ fn stock_once<'a>(
     Ok(())
 }
 
-/// A shop param with each of `goods` (index, vanilla actor) stocked once.
+/// A shop param with each of `goods` naming its stand-in, stocked once.
 /// An entry selling other goods at that index is left alone: that keeper
 /// doesn't keep the slot.
-fn limited(data: &[u8], goods: &[(i32, &str)]) -> Result<Vec<u8>> {
+fn limited(data: &[u8], goods: &[Kept]) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(data)?;
     let root = doc.root.as_mut_map()?;
     let list = (root.get_mut(field::GOODS_LIST.get()))
         .context("a shop param without goods")?
         .as_mut_array()?;
-    for &(index, actor) in goods {
-        let Some(entry) = usize::try_from(index).ok().and_then(|i| list.get_mut(i)) else {
+    for kept in goods {
+        let at = usize::try_from(kept.index).ok();
+        let Some(entry) = at.and_then(|i| list.get_mut(i)) else {
             continue;
         };
         let entry = entry.as_mut_map()?;
-        let sells = (entry
-            .get(field::ACTOR.get())
-            .and_then(|a| a.as_string().ok()))
-        .is_some_and(|a| a.ends_with(&format!("/{actor}.engine__actor__ActorParam.gyml")));
-        if sells {
+        if entry.get(field::ACTOR.get()) == Some(&pouch_actor(kept.goods)) {
+            // The game asks the price of the entry's actor, not the shelf's.
+            entry.insert(field::ACTOR.to_string().into(), pouch_actor(&kept.actor));
             entry.insert(field::STOCK_NUM.to_string().into(), Byml::I32(1));
         }
     }
@@ -639,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn every_slot_is_kept_and_a_check_slot_sells_once() {
+    fn every_slot_is_kept_and_a_check_slot_sells_its_stand_in_once() {
         let Some(romfs) = dev_dump() else { return };
         let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
         let params = |keeper: &str| {
@@ -660,19 +675,22 @@ mod tests {
         };
         for slot in slots(&romfs).unwrap() {
             let index = slot.goods_index;
-            let goods = [(index, slot.goods.as_str())];
+            let goods = [Kept::of(&slot)];
             let mut kept = 0;
             for data in slot.keepers.iter().flat_map(|k| params(k)) {
                 let (actor, before) = stock(&data, index);
-                let (_, after) = stock(&limited(&data, &goods).unwrap(), index);
-                if actor.ends_with(&format!("/{}.engine__actor__ActorParam.gyml", slot.goods)) {
+                let (names, after) = stock(&limited(&data, &goods).unwrap(), index);
+                if Byml::String(actor.clone().into()) == pouch_actor(&slot.goods) {
                     kept += 1;
                     // Mostly endless. The keeper before the Deku Tree sells some
                     // goods once already, and leaves the shield's out.
                     assert!(matches!(before, None | Some(-1 | 1)), "{}", slot.holder());
                     assert_eq!(after, Some(1), "{}", slot.holder());
+                    // Its stand-in, so the shelf asks the stand-in's price.
+                    let names = Byml::String(names.into());
+                    assert_eq!(names, pouch_actor(&slot.actor()), "{}", slot.holder());
                 } else {
-                    assert_eq!(after, before, "{}", slot.holder());
+                    assert_eq!((names, after), (actor, before), "{}", slot.holder());
                 }
             }
             assert!(kept > 0, "{} has no keeper", slot.holder());

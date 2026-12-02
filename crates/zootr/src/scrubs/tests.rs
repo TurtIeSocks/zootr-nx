@@ -447,6 +447,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
         &drops(&at),
         &new_game,
         &[],
+        &[],
         &crate::progress::Run::silent(),
     )
     .unwrap();

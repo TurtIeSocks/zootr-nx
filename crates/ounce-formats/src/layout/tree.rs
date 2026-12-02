@@ -584,6 +584,14 @@ impl Tree {
         }
     }
 
+    /// The items of array `id`, to change.
+    pub fn items_mut(&mut self, id: usize) -> Result<&mut Vec<Slot>> {
+        match &mut self.objs[id] {
+            Obj::Arr { items, .. } => Ok(items),
+            _ => bail!("object {id} is no array"),
+        }
+    }
+
     /// A copy of object `id` and everything it reaches, as new objects:
     /// pool entries are shared, objects never are.
     pub fn copy(&mut self, id: usize) -> usize {

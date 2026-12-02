@@ -1,0 +1,109 @@
+//! The tab's data, as lines of our message file (znx menu spec, Data):
+//! each area's name, the `Areas` label (each area's check count) and the
+//! `Flags` label (each check's flags, area by area), and the numbers the
+//! counts show. Areas are the app's Checks tab's: by name, A to Z,
+//! impossible checks left out.
+
+use std::collections::BTreeMap;
+
+use anyhow::Result;
+use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
+
+use crate::gamedata::GameData;
+use crate::generate::Spot;
+use crate::tracker::{self, Tracker};
+
+/// The highest number a count shows.
+const MOST: u32 = 999;
+
+/// Our message file's data lines for a seed's `spots`, their stand-ins'
+/// taken flags already on them.
+pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
+    let tracker = Tracker::new(gd, spots)?;
+    let mut areas: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
+    for s in spots.iter().filter(|s| !s.impossible) {
+        areas.entry(area_of(s)).or_default().push(s);
+    }
+    let mut lines = vec![];
+    let (mut counts, mut flags) = (vec![], String::new());
+    for (i, (name, checks)) in areas.into_iter().take(MAX_AREAS).enumerate() {
+        lines.push((Label::area(i).text().into(), name.into()));
+        counts.push(checks.len() as u16);
+        for check in checks {
+            let ticks: Vec<Flag> = tracker.ticks(check.hash).map(hook_flag).collect();
+            znx::encode_check(&mut flags, &ticks);
+        }
+    }
+    lines.push((label(znx::AREAS), znx::encode_areas(&counts)));
+    lines.push((label(znx::FLAGS), flags));
+    lines.extend((0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string())));
+    Ok(lines)
+}
+
+/// A spot's area, as the app's Checks tab names it.
+fn area_of(s: &Spot) -> &str {
+    match s.area_name.as_str() {
+        "" => &s.area,
+        name => name,
+    }
+}
+
+fn hook_flag(f: tracker::Flag) -> Flag {
+    match f {
+        tracker::Flag::Bool(h) => Flag::Bool(h),
+        tracker::Flag::Key(k) => Flag::Key(k),
+    }
+}
+
+/// A data label without its nul.
+fn label(l: &[u8]) -> String {
+    String::from_utf8_lossy(&l[..l.len() - 1]).into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use zootr_hook::ui::znx::Digits;
+
+    fn spot(hash: u64, area: &str) -> Spot {
+        Spot {
+            hash,
+            area_name: area.into(),
+            ..Spot::default()
+        }
+    }
+
+    #[test]
+    fn areas_go_a_to_z_with_their_checks_flags_and_names() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let mut gone = spot(5, "Fake Hill");
+        gone.impossible = true;
+        let mut taken = spot(4, "Fake Hill");
+        taken.taken.push("FakeStandIn".into());
+        let spots = [spot(1, "Fake Woods"), gone, taken, spot(3, "Fake Woods")];
+        let lines: BTreeMap<String, String> = lines(&gd, &spots).unwrap().into_iter().collect();
+        assert_eq!(lines["A0"], "Fake Hill");
+        assert_eq!(lines["A1"], "Fake Woods");
+        assert!(!lines.contains_key("A2"));
+        assert_eq!(lines["0"], "0");
+        assert_eq!(lines["999"], "999");
+
+        let mut d = Digits::new(lines["Areas"].as_bytes());
+        assert_eq!((d.areas(), d.count(), d.count()), (2, Some(1), Some(2)));
+        // The hill's one check is ticked by its stand-in's taken Bool alone.
+        let mut d = Digits::new(lines["Flags"].as_bytes());
+        let stand_in = Flag::Bool(ounce_formats::murmur3(b"FakeStandIn"));
+        assert_eq!(d.done(|f| f == stand_in), Some(true));
+        assert_eq!(
+            d.done(|_| true),
+            Some(false),
+            "no flag ticks a made-up chest"
+        );
+        assert_eq!(d.done(|_| true), Some(false));
+        assert_eq!(d.done(|_| true), None);
+    }
+}

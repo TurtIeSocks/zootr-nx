@@ -62,7 +62,7 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
 
 /// Torches, lit by a stick carried from a burning one or by magic fire,
 /// when their pack names no damage that lights them.
-const TORCHES: &[&str] = &["CandleStick", "CandleStand"];
+pub(crate) const TORCHES: &[&str] = &["CandleStick", "CandleStand"];
 const LIGHT: &str = "sticks or fire";
 
 /// The sensor a crystal switch fires from: every attack but the one type

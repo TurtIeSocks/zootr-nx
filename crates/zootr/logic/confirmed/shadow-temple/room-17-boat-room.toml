@@ -231,3 +231,15 @@ evidence = [
     "playtest 2026-11-30 (Shadow round 5, a slot): Link fell into the chasm at z about -31.5 walking and with the Hover Boots on",
     "game data: the bridge is the pillar its base's crack (explosives or hammer) drops",
 ]
+
+# The block Link pushes to the ladder's foot to climb to the dock. No rule
+# here asks push for it yet.
+[[pushable]]
+hash = 3873385058732997992
+moved = true
+why = "pushed to the foot of the ladder, the step up to the dock and the boat; no rule in the room asks push for it yet"
+evidence = [
+    "the Shadow Temple walkthrough, line 319: push the block over to the foot of the ladder, climb up to the dock and board the ship moored there",
+    "the Shadow Temple walkthrough, line 473: in the boat room, push the block into the gap under the ladder, climb up",
+    "game data: Obj MovableBox A 05 at 106.5, 42.0, -43.6 (room 17) links its answer anchors 2277114657977879272 at 111.4, 42.0, -43.6 and 12122213309291200490 at 116.5, 41.8, -43.6",
+]

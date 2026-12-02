@@ -213,6 +213,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::checks;
     use crate::known::map;
 
     #[test]

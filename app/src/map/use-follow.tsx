@@ -1,5 +1,5 @@
 import { Locate, LocateFixed, LocateOff } from "lucide-react";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useState } from "react";
 import { commands, type Here, type MapState } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,8 +7,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ageOf, follow, levelOf, linkOn, type Mode } from "@/map/follow";
-import { atAge, type Level, WORLD } from "@/map/levels";
+import {
+  ageOf,
+  type Follow,
+  type FollowAction,
+  follow,
+  levelOf,
+  linkOn,
+  type Mode,
+} from "@/map/follow";
+import { atAge, known, type Level, WORLD } from "@/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** How often the map asks where Link is, in ms. */
@@ -42,12 +50,27 @@ function markOf(state: MapState, level: Level, here: Here) {
   return at && { x: at[0], z: at[1], yaw: here.yaw ?? 0 };
 }
 
-/** Follow over `state`, starting in `mode`: the level shown, where Link's
- * mark goes, and the Follow button. It asks where Link is while it's on,
- * following or not, so the mark keeps moving, and while the age is Auto,
- * which shows his age in the game (the last one seen with no game). */
+/** Follow in a window that hasn't kept one: on the world, in `mode`. */
+const fresh = (mode: Mode): Follow => ({ mode, level: WORLD });
+
+/** Steps the window's kept Follow, saving only a change. */
+function step(mode: Mode, action: FollowAction) {
+  const now = useUi.getPath("map.follow") ?? fresh(mode);
+  const next = follow(now, action);
+  if (next !== now) useUi.setPath("map.follow", next);
+}
+
+/** Follow over `state`, kept in the window's view state so leaving the
+ * map and coming back finds it where it was: with Link while following,
+ * else the level last shown. The window's first map starts in `mode`.
+ * The hook gives the level shown, where Link's mark goes, and the Follow
+ * button. It asks where Link is while it's on, following or not, so the
+ * mark keeps moving, and while the age is Auto, which shows his age in
+ * the game (the last one seen with no game). */
 export function useFollow(state: MapState | null, mode: Mode) {
-  const [view, dispatch] = useReducer(follow, { mode, level: WORLD });
+  const [kept] = useUi.usePath("map.follow");
+  const view = kept ?? fresh(mode);
+  const dispatch = (action: FollowAction) => step(mode, action);
   /** Where Link is: null with no game, undefined until first asked. */
   const [here, setHere] = useState<Here | null>();
   const [age, setAge] = useState<0 | 1>();
@@ -62,7 +85,7 @@ export function useFollow(state: MapState | null, mode: Mode) {
       setHere(found.status === "ok" ? found.data : null);
       if (found.status !== "ok") return;
       setAge(ageOf(found.data));
-      dispatch({ type: "seen", level: levelOf(state, found.data) });
+      step(mode, { type: "seen", level: levelOf(state, found.data) });
     };
     void ask();
     const timer = setInterval(ask, POLL);
@@ -71,14 +94,13 @@ export function useFollow(state: MapState | null, mode: Mode) {
       clearInterval(timer);
       setHere(undefined);
     };
-  }, [state, on, auto]);
+  }, [state, on, auto, mode]);
   const look = LOOKS[view.mode];
   const lost = on && here === null;
   const Icon = lost ? LocateOff : look.Icon;
+  const shown = state ? known(state, view.level) : view.level;
   const level =
-    auto && state && age !== undefined
-      ? atAge(state, view.level, age)
-      : view.level;
+    auto && state && age !== undefined ? atAge(state, shown, age) : shown;
   return {
     level,
     following: view.mode === "following",

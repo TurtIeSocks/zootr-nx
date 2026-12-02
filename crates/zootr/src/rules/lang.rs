@@ -36,7 +36,7 @@ impl std::fmt::Display for Expr {
 }
 
 /// A rule resolved for one seed's settings.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Need {
     Always,
     Never,

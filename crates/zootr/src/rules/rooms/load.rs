@@ -304,6 +304,11 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                     "{}: a spot entry belongs in confirmed/, derive writes what it makes",
                     at()
                 );
+                ensure!(
+                    file.pushable.is_empty(),
+                    "{}: a pushable belongs in confirmed/, recorded by hand",
+                    at()
+                );
                 let twice = rooms
                     .insert((node, number), (file, Spots::default()))
                     .is_some();
@@ -374,6 +379,16 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                 );
             }
             spots.wall.append(&mut file.wall);
+            for p in std::mem::take(&mut file.pushable) {
+                ensure!(
+                    !p.evidence.is_empty(),
+                    "pushable {} has no evidence",
+                    p.hash
+                );
+                let twice = (base.pushable.iter()).any(|q| q.hash == p.hash);
+                ensure!(!twice, "pushable {} is recorded twice", p.hash);
+                base.pushable.push(p);
+            }
             overlay(&mut base.link, file.link)?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
@@ -734,6 +749,31 @@ mod tests {
         let both = known.replace("check = 1", "check = 1\nto = 0");
         let err = load(&[(&base, BASE), (&conf, &both)]).unwrap_err();
         assert!(format!("{err:#}").contains("or `check`"), "{err:#}");
+    }
+
+    /// A pushable is recorded only by hand, moved or only in the way,
+    /// with evidence (blocks and webs spec, revision 1).
+    #[test]
+    fn a_confirmed_pushable_says_whether_it_moves_with_evidence() {
+        let pushed = r#"
+            room = 4
+            name = "Room04"
+            [[pushable]]
+            hash = 9
+            moved = false
+            why = "a fake block beside the fake path"
+            evidence = ["fake-guide 12"]
+        "#;
+        let (base, conf) = (at("baseline"), at("confirmed"));
+        let rooms = load(&[(&base, BASE), (&conf, pushed)]).unwrap();
+        let p = &rooms[0].file.pushable;
+        assert_eq!((p.len(), p[0].hash, p[0].moved), (1, 9, false));
+        let bare = pushed.replace("evidence = [\"fake-guide 12\"]", "evidence = []");
+        let err = load(&[(&base, BASE), (&conf, &bare)]).unwrap_err();
+        assert!(format!("{err:#}").contains("no evidence"), "{err:#}");
+        let in_base = format!("{BASE}{}", &pushed[pushed.find("[[pushable]]").unwrap()..]);
+        let err = load(&[(&base, &in_base)]).unwrap_err();
+        assert!(format!("{err:#}").contains("pushable"), "{err:#}");
     }
 
     #[test]

@@ -41,6 +41,17 @@ export const xz = (p: { at: (number | null)[] }) =>
 export const areaOf = (state: MapState, level: Level) =>
   state.areas.find((a) => a.name === level.area);
 
+/** `level`, or the world at its age when the map has no such area, as a
+ * level kept from an older map may not. */
+export const known = (state: MapState, level: Level): Level =>
+  level.area === null || areaOf(state, level)
+    ? level
+    : { ...WORLD, age: level.age };
+
+/** Whether `a` and `b` show the same map. */
+export const sameLevel = (a: Level, b: Level) =>
+  a.area === b.area && a.age === b.age && a.floor === b.floor;
+
 /** What the level draws over: its area's frame, or the world picture. */
 export function frameOf(state: MapState, level: Level): Box | null {
   if (level.area === null) return [0, 0, WORLD_SIZE[0], WORLD_SIZE[1]];

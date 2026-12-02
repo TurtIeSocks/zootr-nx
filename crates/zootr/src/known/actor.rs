@@ -199,6 +199,7 @@ pub const OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04: &Name = &n!(0x42e02ec12c597a38);
 pub const OBJ_GANON_CASTLE_BROKEN_RUBBLE_A_01: &Name = &n!(0xfaa6e3d03beb7dc2);
 pub const OBJ_GERUDO_COW_BONE_DECORATION_B_01: &Name = &n!(0xa113276a1a159068);
 pub const OBJ_GERUDO_VALLEY_HEART_PIECE: &Name = &n!(0xcecbcef2aa2dc7ba);
+pub const OBJ_GIMMICK_ANSWER_POS_ANCHOR: &Name = &n!(0x3e4450798e4b26dc);
 pub const OBJ_GOSSIP_STONE_A_01: &Name = &n!(0x8ee227baf5fc957f);
 pub const OBJ_GORON_BROKEN_ROCK_A_01: &Name = &n!(0x62dbfa4a2f15df0d);
 pub const OBJ_GORON_CITY_LARGE_POT_A_01: &Name = &n!(0xadd67d0f22f2caa8);

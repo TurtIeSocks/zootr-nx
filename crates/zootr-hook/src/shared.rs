@@ -143,6 +143,25 @@ impl List {
     }
 }
 
+/// A value only the UI thread's update reaches, so with no lock: its
+/// zeroed memory is its default.
+#[repr(C)]
+pub struct UiOnly<T>(UnsafeCell<T>);
+
+// SAFETY: only the UI thread reaches the value, through `get`.
+unsafe impl<T: Send> Sync for UiOnly<T> {}
+
+impl<T> UiOnly<T> {
+    /// # Safety
+    /// Only the UI thread's update calls this, and it holds one borrow at
+    /// a time.
+    #[inline(always)]
+    #[allow(clippy::mut_from_ref)]
+    pub unsafe fn get(&self) -> &mut T {
+        unsafe { &mut *self.0.get() }
+    }
+}
+
 /// A value and its spin lock, as they sit in the game's zeroed memory.
 #[repr(C)]
 pub struct Locked<T> {
@@ -208,6 +227,11 @@ pub struct Shared {
     pub bracelet_forced: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
+    /// 1 while the Randomizer tab's page shows, the buttons held as the
+    /// controller last read while it did, and its cursor.
+    pub znx_open: AtomicU32,
+    pub znx_held: AtomicU32,
+    pub znx: UiOnly<crate::ui::znx::Page>,
 }
 
 // SAFETY: the mailbox's plain fields are only read after `asked` is.
