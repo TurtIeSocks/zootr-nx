@@ -1,5 +1,5 @@
-//! Edits to a layout's tree: a new part copied from another, and a pane
-//! moved.
+//! Edits to a layout's tree: a new part or text box copied from another,
+//! and a pane moved.
 //!
 //! Panes are in pre-order: each record names its parent (+0x28) and the
 //! end of its subtree (+0x34, exclusive), by index. A new pane goes in
@@ -14,16 +14,36 @@ use super::tree::{Named, Obj, Slot, Tree};
 
 /// The root's dictionaries this edit reads.
 const PANES: usize = 0x20;
+const MATERIALS: usize = 0x40;
 const TEXTS: usize = 0x80;
 const PARTS: usize = 0xc0;
 const CAPTURES: usize = 0xe0;
 const LISTS: usize = 0x100;
 const ANIMS: usize = 0x140;
+const PASSES: usize = 0x130;
 /// A pane record's fields.
 const TRANSLATE: usize = 0x1c;
 const PARENT: usize = 0x28;
 const END: usize = 0x34;
 const TYPED: usize = 0x40;
+/// A pane's size, and its material (the low half; a text record names
+/// it again).
+const SIZE: usize = 0x2c;
+const PANE_MATERIAL: usize = 0x3c;
+const TEXT_MATERIAL: usize = 0x88;
+/// The root's word per material (all zero in the game's layouts) and
+/// their count, which the root keeps beside its pointer.
+const MATERIAL_WORDS: usize = 0x208;
+const MATERIAL_WORD_COUNT: usize = 0x210;
+/// A material's first draw pass, and how many a text box's material has.
+const FIRST_PASS: usize = 0x14;
+const TEXT_PASSES: usize = 5;
+/// A text record's key (`@NAME`: the code fills it; empty: the message
+/// file's line named by its pane's path does), where its text sits in its
+/// box, and its own pane index.
+const TEXT_KEY: usize = 0x18;
+const TEXT_PLACE: usize = 0x70;
+const TEXT_PANE: usize = 0x8c;
 /// A part record's own pane index, and its property and extra arrays.
 const OWN_PANE: usize = 0x40;
 const PROPS: usize = 0x18;
@@ -143,6 +163,134 @@ pub fn add_part(
         hash: None,
     });
     Ok(())
+}
+
+/// Where a text sits across its box, as text records keep it (read from
+/// the game's layouts: choices 0, titles and captions 1, item counts 2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Left = 0,
+    Centre = 1,
+    Right = 2,
+}
+
+/// A text box to add: a copy of text pane `source` named `name`, at `at`
+/// in the root (x, y; y up), `size` big, its text at `place` in it and
+/// its key `key`.
+pub struct NewText<'a> {
+    pub source: &'a str,
+    pub name: &'a str,
+    pub at: [f32; 2],
+    pub size: [f32; 2],
+    pub place: Place,
+    pub key: &'a str,
+}
+
+/// Add `text` as the root's last child, so last of all panes: no pane
+/// moves, and only the root's end and the new record name its index.
+/// It gets its own copy of the source's material and that material's
+/// passes, as every pane has its own: text boxes sharing one draw where
+/// one of them is.
+pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
+    ensure!(
+        find(tree, PANES, text.name).is_err(),
+        "{} is already a pane",
+        text.name
+    );
+    let panes: Vec<usize> = tree.dict(PANES)?.iter().map(|n| n.obj).collect();
+    let index = panes.len();
+    let root = *panes.first().context("a layout without panes")?;
+    ensure!(
+        u32_at(tree.buf(root)?, END) as usize == index,
+        "the root doesn't end the panes"
+    );
+    let texts = tree.dict(TEXTS)?.len();
+    let from = tree.dict(TEXTS)?[find(tree, TEXTS, text.source)?].obj;
+    let record = tree.copy(from);
+    let material = copy_material(tree, u32_at(tree.buf(record)?, TEXT_MATERIAL) as usize)?;
+    let key = tree.intern(text.key);
+    tree.set_slot(record, TEXT_KEY, Slot::Pool(key))?;
+    {
+        let buf = tree.buf_mut(record)?;
+        set_u32(buf, TEXT_PLACE, text.place as u32);
+        set_u32(buf, TEXT_PANE, index as u32);
+        set_u32(buf, TEXT_MATERIAL, material.obj_index as u32);
+    }
+
+    let from_pane = tree.dict(PANES)?[find(tree, PANES, text.source)?].obj;
+    let pane = tree.copy(from_pane);
+    {
+        let typed = u32_at(tree.buf(from_pane)?, TYPED) & 0xffff | (texts as u32) << 16;
+        let buf = tree.buf_mut(pane)?;
+        set_u32(buf, PARENT, 0);
+        set_u32(buf, END, index as u32 + 1);
+        set_u32(buf, TYPED, typed);
+        let kept = u32_at(buf, PANE_MATERIAL) & !0xffff;
+        set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
+        place(buf, text.at);
+        buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
+        buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
+    }
+    set_u32(tree.buf_mut(root)?, END, index as u32 + 1);
+
+    let name = tree.intern(text.name);
+    let named = |obj| Named {
+        name,
+        obj,
+        hash: None,
+    };
+    tree.dict_mut(PANES)?.push(named(pane));
+    tree.dict_mut(TEXTS)?.push(named(record));
+    tree.dict_mut(MATERIALS)?.push(named(material.obj));
+    Ok(())
+}
+
+/// A text material's copy, not yet in the dictionary: its object and the
+/// index it will have.
+struct NewMaterial {
+    obj: usize,
+    obj_index: usize,
+}
+
+/// A copy of text material `source`, its passes copied to the end of the
+/// root's passes.
+fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
+    let materials = tree.dict(MATERIALS)?;
+    let obj_index = materials.len();
+    let from = materials
+        .get(source)
+        .context("a text without its material")?
+        .obj;
+    let first = u32_at(tree.buf(from)?, FIRST_PASS) as usize;
+    let Slot::Obj(passes) = tree.slot(0, PASSES) else {
+        bail!("a layout without passes");
+    };
+    let copied: Vec<Slot> = (tree.items(passes).get(first..first + TEXT_PASSES))
+        .context("a text material without its passes")?
+        .to_vec();
+    let copied: Vec<Slot> = copied
+        .into_iter()
+        .map(|p| match p {
+            Slot::Obj(o) => Slot::Obj(tree.copy(o)),
+            other => other,
+        })
+        .collect();
+    let start = tree.items(passes).len();
+    tree.items_mut(passes)?.extend(copied);
+    let obj = tree.copy(from);
+    set_u32(tree.buf_mut(obj)?, FIRST_PASS, start as u32);
+    // The material's word: the game reads one per material, by the count.
+    let Slot::Obj(words) = tree.slot(0, MATERIAL_WORDS) else {
+        bail!("a layout without its material words");
+    };
+    let root = tree.buf_mut(0)?;
+    ensure!(
+        u32_at(root, MATERIAL_WORD_COUNT) as usize == obj_index,
+        "the material words don't count the materials"
+    );
+    set_u32(root, MATERIAL_WORD_COUNT, obj_index as u32 + 1);
+    tree.buf_mut(words)?.extend([0; 4]);
+    Ok(NewMaterial { obj, obj_index })
 }
 
 /// What object `id`'s array at `slot` holds; a typed extra holds its
