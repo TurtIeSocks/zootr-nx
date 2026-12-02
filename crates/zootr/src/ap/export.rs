@@ -563,7 +563,7 @@ mod tests {
     use std::sync::OnceLock;
 
     use super::*;
-    use crate::ap::when::holds;
+    use crate::ap::when::{count, holds};
     use crate::settings::{ICE_TRAPS, PROGRESSIVE};
 
     /// The export of the committed ids, made once for every test.
@@ -631,12 +631,16 @@ mod tests {
             let name = names::dealt(a, new_game.progressive, &new_game.key_modes()).unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
         }
-        let held: Vec<&Value> = pool["rows"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(kept)
+        // Each row with its count read as the sum it is.
+        let held: Vec<Value> = (pool["rows"].as_array().unwrap().iter())
+            .map(|r| {
+                let mut r = r.clone();
+                r["count"] = count(&r, &options).into();
+                r
+            })
+            .filter(|r| r["count"] != 0)
             .collect();
+        let held: Vec<&Value> = held.iter().collect();
         let junk: Vec<&str> = (pool["junk"].as_array().unwrap().iter())
             .map(|j| j.as_str().unwrap())
             .collect();
@@ -850,8 +854,14 @@ mod tests {
         );
     }
 
+    /// Only in the nightly dump job: ap-export.yml exports after each
+    /// merge, so main's own run would catch the export in the minutes
+    /// before its PR merges. The nightly catches a bot that stopped.
     #[test]
     fn the_committed_data_matches_a_fresh_export() {
+        if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
+            return;
+        }
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };

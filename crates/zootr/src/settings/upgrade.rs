@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{
-    BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
-    GERUDO_FORTRESS, GerudoFortress, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS,
-    Trials, choice_id,
+    BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
+    DoorOfTime, DungeonKeys, EARLY_GRANNY, GERUDO_FORTRESS, GerudoFortress, KEYS, MERCHANTS,
+    MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -222,8 +222,10 @@ impl SettingsVersion {
     pub const SHUFFLED: Self = Self(3);
     /// The bean seller left [`MERCHANTS`] for [`BEANS`].
     pub const BEANS: Self = Self(4);
+    /// The temples' boss keys left [`KEYS`] for [`BOSS_KEYS`].
+    pub const BOSS_KEYS: Self = Self(5);
     /// Granny's shop opens early only with [`EARLY_GRANNY`] on.
-    pub const EARLY_GRANNY: Self = Self(5);
+    pub const EARLY_GRANNY: Self = Self(6);
     pub const CURRENT: Self = Self::EARLY_GRANNY;
 
     /// What a file that names no version was saved under.
@@ -313,6 +315,11 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     // Merchants dealt the bean seller's check too.
     if from < SettingsVersion::BEANS && settings.get(MERCHANTS) == Some(&true.into()) {
         (settings.entry(BEANS.into())).or_insert(choice_id(Beans::Shuffled).into());
+    }
+    // Keys dealt the boss keys too.
+    let bosses = BossKeys::following(super::chosen::<DungeonKeys>(settings, KEYS));
+    if from < SettingsVersion::BOSS_KEYS && bosses != BossKeys::default() {
+        (settings.entry(BOSS_KEYS.into())).or_insert(choice_id(bosses).into());
     }
     // Merchants opened Granny's shop from the start.
     if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
@@ -430,7 +437,34 @@ mod tests {
             s.get(EARLY_GRANNY).cloned()
         };
         assert_eq!(saved(SettingsVersion::BEANS), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::BOSS_KEYS), Some(true.into()));
         assert_eq!(saved(SettingsVersion::EARLY_GRANNY), None);
+    }
+
+    /// Keys from before Boss Keys put the boss keys where they put the
+    /// small keys, and a newer Keys leaves them alone.
+    #[test]
+    fn old_keys_take_the_boss_keys_along() {
+        let saved = |keys: DungeonKeys, from| {
+            let mut s = Settings::from([(KEYS.to_owned(), choice_id(keys).into())]);
+            upgrade(&mut s, from);
+            s.get(BOSS_KEYS).cloned()
+        };
+        let old = SettingsVersion::BEANS;
+        let is = |b: BossKeys| Some(choice_id(b).into());
+        assert_eq!(saved(DungeonKeys::Rings, old), is(BossKeys::Shuffled));
+        assert_eq!(saved(DungeonKeys::Singles, old), is(BossKeys::Shuffled));
+        assert_eq!(saved(DungeonKeys::Mixed, old), is(BossKeys::Shuffled));
+        assert_eq!(saved(DungeonKeys::Start, old), is(BossKeys::Start));
+        assert_eq!(saved(DungeonKeys::Vanilla, old), None);
+        assert_eq!(saved(DungeonKeys::Rings, SettingsVersion::BOSS_KEYS), None);
+        // A Boss Keys already saved stays.
+        let mut kept = Settings::from([
+            (KEYS.to_owned(), choice_id(DungeonKeys::Rings).into()),
+            (BOSS_KEYS.to_owned(), choice_id(BossKeys::Vanilla).into()),
+        ]);
+        upgrade(&mut kept, old);
+        assert_eq!(kept[BOSS_KEYS], choice_id(BossKeys::Vanilla));
     }
 
     /// Every word an old starting toggle became is one `--start` takes.

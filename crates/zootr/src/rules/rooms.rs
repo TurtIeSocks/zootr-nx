@@ -21,6 +21,7 @@ use super::files::always;
 
 pub mod areas;
 pub mod gated;
+mod heat;
 mod load;
 mod spots;
 pub mod write;
@@ -79,6 +80,9 @@ pub struct RoomFile {
     /// The game's own `DungeonRoom` number.
     pub room: u32,
     pub name: String,
+    /// Scorching in the game's data: each way in from another room asks
+    /// the Goron Tunic (`heat`).
+    pub hot: bool,
     pub link: Vec<Link>,
     pub check: Vec<Check>,
     pub flag: Vec<Flag>,

@@ -38,9 +38,12 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    from the app crate) and `world_version` in `ap/znx/archipelago.json`,
    and prepends the version's section to `CHANGELOG.md`. CI runs on it
    through `workflow_dispatch`.
-3. Merge the release PR when it's time for a release. The workflow tags
-   `vX.Y.Z` and calls `release.yml` with the tag, which builds every
-   platform into a draft with the changelog section as its notes.
+3. Merge the release PR when it's time for a release, once no `chore(ap):
+   export the world` PR is open: `ap-export.yml` opens one after merges
+   that change the AP world, and a release before it lands ships a stale
+   world. The workflow tags `vX.Y.Z` and calls `release.yml` with the
+   tag, which builds every platform into a draft with the changelog
+   section as its notes.
 4. Each platform builds on its own, and a failed one doesn't stop the
    others.
 5. Once every build passed, the Publish job checks that `latest.json`

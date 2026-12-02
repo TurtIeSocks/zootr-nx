@@ -11,14 +11,13 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::{field, flag};
+use crate::known::flag;
 use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
-use crate::world::NO_START_POS;
 
 pub use derived::{Derived, Jump};
 pub use files::each;
@@ -34,6 +33,7 @@ mod files;
 mod floor;
 mod grotto;
 mod hand;
+pub(crate) mod heat;
 mod inputs;
 mod label;
 mod locks;
@@ -42,25 +42,27 @@ mod reach;
 mod render;
 mod ride;
 mod seen;
+mod spots;
 mod tuning;
 mod walks;
 
 use entries::{past_shutters, past_shutters_from};
-use floor::Floor;
+use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
-    switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
+    skulltula_reach, switch_reach,
 };
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
+use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
-    WITH,
+    PIERRE, PIERRE_BODY, WITH,
 };
 
 /// A straight path between two points, or a link's two ends.
@@ -185,69 +187,17 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 .collect()
         };
         confirmed.writers(setter_rooms, &mut warnings);
-        let name_of = |to: &str, start: &str| match start {
-            NO_START_POS => super::words(to),
-            _ => format!("{} {}", super::words(to), super::words(start)),
-        };
-        // An exit's trigger box stands high over its door, often further
-        // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
-        // Castle's 17 m). It takes the room of the spot an entry by that
-        // door lands on: the one named as it is, else the closest flat.
-        let starts: Vec<&Placement> = (level.placed.iter())
-            .filter(|p| p.name == flag::START_POS.get())
-            .collect();
-        let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
-        let exit_placed = |label: &str| {
-            let trigger = (level.placed.iter())
-                .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
-                .find(|p| p.label.as_deref() == Some(label))?;
-            let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
-            let below = (starts.iter())
-                .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
-                .map(|s| (flat(s.pose.at, trigger.pose.at), s))
-                .filter(|(d, _)| *d < NEAR)
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map(|(_, s)| s);
-            (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
-        };
-        for e in whole.exits.iter().filter(|e| e.from == map) {
-            let name = name_of(&e.to, &e.to_start);
-            match e.name.as_deref().and_then(exit_placed) {
-                Some(r) => drop(
-                    traced
-                        .spots
-                        .entry((r, "exit"))
-                        .or_default()
-                        .insert(rooms::spot(&e.to, &e.to_start), name),
-                ),
-                None => exitless.push(name),
-            }
-        }
-        // A boss exit the rule files add leaves from the boss's own room.
-        let boss = (level.placed.iter())
-            .find(|p| p.name.starts_with("Enemy") && p.name.contains("DungeonBoss"))
-            .and_then(room_near);
-        let added = (book.exits.iter()).filter(|r| r.added && r.from == map);
-        for rule in added {
-            let name = name_of(&rule.to, NO_START_POS);
-            match boss.filter(|_| scope.boss.as_ref().is_some_and(|b| *b == rule.to)) {
-                Some(r) => drop(
-                    traced
-                        .spots
-                        .entry((r, "exit"))
-                        .or_default()
-                        .insert(rooms::spot(&rule.to, NO_START_POS), name),
-                ),
-                None => exitless.push(name),
-            }
-        }
-        let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
-        for p in starts {
-            if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
-                let at = traced.spots.entry((r, "arrival")).or_default();
-                at.insert(rooms::spot(map, label), name_of(map, label));
-            }
-        }
+        spots::place(
+            romfs,
+            scope,
+            book,
+            &whole,
+            map,
+            level,
+            room_near,
+            &mut traced.spots,
+            &mut exitless,
+        )?;
         // The flag `name` and what sets it: the placements a graph names
         // (`setters`), or else those playing an event. Beating enemies or
         // playing an event clears the setters' room.
@@ -461,19 +411,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // A floor that breaks drops Link to the floor under it. The navmesh
         // stops at its rim, so no arc crosses it: the fall runs from the
-        // rim nearest it to the floor straight under it, through it.
-        for (h, _, _) in obstacles.iter() {
-            let Ok(p) = level.placement(*h) else { continue };
-            if !BREAKING_FLOORS.iter().any(|f| p.name.contains(f)) {
-                continue;
-            }
-            let at = p.pose.at;
+        // rim nearest it to the floor straight under it, through it. A
+        // breaking floor on the way down holds until it's broken in turn:
+        // Link lands on its rim (the Fire Temple's two face blocks, one
+        // over the other).
+        let breaking: Vec<[f32; 3]> = (obstacles.iter())
+            .filter_map(|(h, _, _)| level.placement(*h).ok())
+            .filter(|p| BREAKING_FLOORS.iter().any(|f| p.name.contains(f)))
+            .map(|p| p.pose.at)
+            .collect();
+        for &at in &breaking {
             let placed = |f: usize| room[f].is_some();
             let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
                 continue;
             };
             let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
-            let Some(land) = graph.floor_under(below, FALL_REACH, placed) else {
+            let under = graph.floor_under(below, FALL_REACH, placed);
+            let low = under.map_or(at[1] - FALL_REACH, |u| u.at[1]);
+            let Some(land) =
+                catches(&breaking, at, low).map_or(under, |q| graph.nearest_floor(q, NEAR, placed))
+            else {
                 continue;
             };
             let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
@@ -546,12 +503,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: within the hookshot's range, or the longshot's. In
-        // an area he may drop from a target high over its ledge.
+        // an area he may drop from a target high over its ledge. Pierre is
+        // struck in his body, over the marker he stands on.
         let range = &limits().range;
         let hooks = (level.placed.iter())
-            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
-        for p in hooks {
-            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value, scope.is_area()) {
+            .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
+        for (p, kind) in hooks {
+            let [x, y, z] = p.pose.at;
+            let at = match kind.uses == PIERRE {
+                true => [x, y + PIERRE_BODY, z],
+                false => p.pose.at,
+            };
+            for (hop, d) in graph.pulls(at, range.longshot.value, scope.is_area()) {
                 let via = match d <= range.hookshot.value {
                     true => rooms::Via::Hookshot,
                     false => rooms::Via::Longshot,
@@ -595,12 +558,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
         }
         // A bean ride from the soil's part to each landing's.
+        let mut stops = vec![];
         for ride in beans::rides(romfs, game, &soils, map)? {
             traced.plants.insert(ride.plant, ride.soil);
             let Some(a) = on_floor(ride.from) else {
                 continue;
             };
-            for &land in &ride.lands {
+            for l in &ride.lands {
+                let Some(land) = l.floor else { continue };
+                stops.extend(room[a.face].map(|from| beans::Stop {
+                    from,
+                    plant: ride.plant,
+                    soil: ride.soil,
+                    at: l.stop.anchor.at,
+                }));
                 let Some(b) = on_floor(land) else { continue };
                 let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
                     continue;
@@ -743,10 +714,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 walled = Some(r);
                 r = near;
             }
-            // An area's gold skulltula over floor in no room (a roof) is
-            // hit from its map's nearest part. Dungeons keep their rules.
+            // An area's gold skulltula or beehive over floor in no room (a
+            // roof, an overhang) is hit from its map's nearest part.
+            // Dungeons keep their rules.
             let area = scope.is_area();
-            if area && skulltula && walled.is_none() && floor_at(holder).is_none() {
+            let hit = skulltula || crate::pickups::HIVES.holds(check);
+            if area && hit && walled.is_none() && floor_at(holder).is_none() {
                 let room_of = confirmed::split(r).0;
                 r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
@@ -797,7 +770,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         part: &labels.part,
                         crossings: &crossings,
                     };
-                    taken.hand(kind, r, at, &|p| main(r, p), &on)
+                    // A ledge with no floor of its room in reach, where a
+                    // bean plant stops, is taken from the plant's soil.
+                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                        Ok(taken) => taken,
+                        Err(why) => match beans::stop_near(&stops, at) {
+                            Some((s, d)) => {
+                                r = s.from;
+                                Taken {
+                                    on: vec![],
+                                    needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
+                                    why: format!(
+                                        "{why}; {d:.1} m from a stop of bean plant {}, which grows from soil {}",
+                                        s.plant, s.soil
+                                    ),
+                                    guess: true,
+                                }
+                            }
+                            None => Taken::guess(why),
+                        },
+                    }
                 }
                 (None, None) => {
                     let blocking = nearest
@@ -855,8 +847,15 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
                 }
             }
-            let reach =
-                skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
+            let in_r = |f: usize| room[f] == Some(r) && stands(f);
+            // An area's on a ladder or a climbing wall leaves its token
+            // there, where Link climbs. Dungeons keep their rules.
+            let shows = match floor.pops_out.contains(&check.hash) {
+                true => Shows::PopsOut,
+                false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
+                false => Shows::Hangs,
+            };
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
@@ -945,7 +944,19 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let maps: BTreeMap<u32, &str> = (scope.maps.iter())
         .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
         .collect();
-    let (files, jumps) = room_files(&folder(&scope.node), &numbered, &maps, traced, &placed);
+    // The crater's heat waits on hearts (hazards spec 1): dungeons only.
+    let hot = match scope.is_area() {
+        true => BTreeSet::new(),
+        false => heat::hot_rooms(romfs, &scope.node)?,
+    };
+    let (files, jumps) = room_files(
+        &folder(&scope.node),
+        &numbered,
+        &maps,
+        &hot,
+        traced,
+        &placed,
+    );
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,

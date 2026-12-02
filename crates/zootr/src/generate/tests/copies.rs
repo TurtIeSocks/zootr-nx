@@ -15,7 +15,12 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     };
     let on = NewGame {
         keys: crate::settings::DungeonKeys::Start,
-        defaults: keys::defaults(true, 0),
+        boss_keys: crate::settings::BossKeys::Start,
+        defaults: keys::defaults(
+            crate::settings::DungeonKeys::Start,
+            crate::settings::BossKeys::Start,
+            0,
+        ),
         ..Default::default()
     };
     let report = shuffle(
@@ -67,6 +72,7 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
     let dir = scratch::dir("keys-mixed");
     let mixed = NewGame {
         keys: crate::settings::DungeonKeys::Mixed,
+        boss_keys: crate::settings::BossKeys::Shuffled,
         ..NewGame::default()
     };
     let report = shuffle(
@@ -146,7 +152,11 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     };
     let on = NewGame {
         fortress_keys: crate::settings::FortressKeys::Start,
-        defaults: keys::defaults(false, 4),
+        defaults: keys::defaults(
+            crate::settings::DungeonKeys::Vanilla,
+            crate::settings::BossKeys::Vanilla,
+            4,
+        ),
         ..Default::default()
     };
     let report = shuffle(

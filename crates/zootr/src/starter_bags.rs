@@ -288,7 +288,7 @@ const GET_TEXT: [GetText; 10] = [
         [
             Some("Roc's Feather"),
             Some("You got Roc's Feather!"),
-            Some("Now you can jump with X."),
+            Some("Now you can jump."),
         ],
     ),
     (

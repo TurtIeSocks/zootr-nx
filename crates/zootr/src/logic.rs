@@ -711,7 +711,14 @@ pub(super) mod tests {
             }
             have
         };
-        let edges = world.edges.iter().filter(|e| world.places[e.to] == burning);
+        // The ways in from other maps: once live, the map's own parts
+        // link to it too.
+        let edges = (world.edges.iter())
+            .filter(|e| world.places[e.to] == burning)
+            .filter(|e| {
+                e.from
+                    .is_some_and(|f| !world.places[f].0.starts_with(&burning.0))
+            });
         let (mut two, mut three) = (true, false);
         for e in edges {
             two &= !e
