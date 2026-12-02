@@ -25,9 +25,11 @@ permissions:
   actions: write
 
 concurrency:
-  # By event: GitHub keeps only the newest waiting run of a group, and a
-  # run for the switch must never take the place of a push's.
-  group: release-pr-${{ github.event_name }}
+  # GitHub keeps only the newest waiting run of a group. So the pushes
+  # share one group, and each PR's switch has its own: the event comes
+  # for any PR whose auto-merge is switched on, and another PR's run
+  # must never take the place of a push's or of the release PR's.
+  group: release-pr-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: false
 
 env:
