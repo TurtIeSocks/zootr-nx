@@ -7,17 +7,13 @@ on:
   # release-pr.yml runs CI on the release PR this way: a PR it opens with
   # GITHUB_TOKEN gets no pull_request run.
   workflow_dispatch:
-  # Nightly, main's dump tests with the checks too slow for every PR
-  # (ZOOTR_NIGHTLY in dump-tests.sh). The other jobs skip it.
-  schedule:
-    - cron: "0 9 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  # By event too, so a push to main and the nightly run never cancel
-  # each other.
+  # By event too, so a push to main and a run dispatched there never
+  # cancel each other.
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
@@ -27,7 +23,6 @@ env:
 jobs:
   rust:
     name: Rust (${{ matrix.os }})
-    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -108,7 +103,6 @@ jobs:
   # sees pushes from one machine, so CI holds the line for every PR.
   file-size:
     name: File size
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +110,6 @@ jobs:
 
   app:
     name: App
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -165,8 +158,8 @@ jobs:
 
   # The AP world in ap/znx, against a pinned Archipelago: its own tests and
   # AP's general tests, which check every world it finds. No dump needed.
-  # The nightly run builds every combination of each joint group's values
-  # (ZNX_ALL_COMBOS), where every other run builds the pairs golden holds.
+  # Every run but a PR's builds every combination of each joint group's
+  # values (ZNX_ALL_COMBOS), where a PR builds the pairs golden holds.
   #
   # Two jobs, not a matrix: both names are required checks, and a skipped
   # matrix job reports under its unexpanded name, which never passes them.
@@ -179,7 +172,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PYTHON: "3.13"
-      ZNX_ALL_COMBOS: ${{ github.event_name == 'schedule' && '1' || '' }}
+      ZNX_ALL_COMBOS: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps: &archipelago
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -192,12 +185,12 @@ jobs:
         run: pytest -n auto worlds/znx test/general
 
   # The oldest Python AP's CI runs at the pin. A PR runs the newest only;
-  # main, the release PR's dispatch and the nightly run both.
+  # main and the release PR's dispatch run both.
   archipelago-oldest:
     name: Archipelago world (Python 3.11)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     env:
       PYTHON: "3.11"
-      ZNX_ALL_COMBOS: ${{ github.event_name == 'schedule' && '1' || '' }}
+      ZNX_ALL_COMBOS: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps: *archipelago
