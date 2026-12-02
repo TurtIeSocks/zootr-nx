@@ -65,6 +65,22 @@ jobs:
       - name: cargo test
         run: cargo test --workspace --lib --bins --tests --config .github/cargo-ci.toml
 
+      # The patch's hashes this OS builds, one `pin` line each, for the
+      # Patch check to compare across the OSes and with main's. The same
+      # cargo line as above, so nothing builds again.
+      - name: The patch's pins
+        shell: bash
+        run: |
+          cargo test --workspace --lib --bins --tests --config .github/cargo-ci.toml \
+            -- each_patch_prints_its_pins --nocapture | grep '^pin ' > pins.txt
+          cat pins.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pins-${{ runner.os }}
+          path: pins.txt
+          if-no-files-found: error
+
       # The hook's unicorn tests (feature emu, unicorn: GPL, never in a
       # release). Built on one OS so they never rot; they skip without the
       # Mac game's main, which CI doesn't have.
