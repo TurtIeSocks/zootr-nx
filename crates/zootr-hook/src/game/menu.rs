@@ -5,7 +5,7 @@
 //! each slot's cell show what the store says, on the menu's own thread.
 //! See `docs/research/in-game-ui.md`.
 
-use super::{at, chests, dev, feather, func, hooked, name, shared, songbook, table};
+use super::{at, chests, dev, func, hooked, name, shared, songbook, table};
 use crate::Table;
 use crate::ui::{Buttons, MAX_SLOTS, Page, PageUp, Seen};
 
@@ -118,13 +118,11 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let (pads, cycling) = shared(main)
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
-    // SAFETY: the table is this build's.
-    let hide = pads.hide | unsafe { feather::grounded(main, &table) };
     for i in 0..n {
         // SAFETY: as above.
         unsafe {
             let buttons = (state(i) + NPAD_BUTTONS) as *mut u64;
-            *buttons = *buttons & !u64::from(hide.0) | u64::from(pads.press.0);
+            *buttons = *buttons & !u64::from(pads.hide.0) | u64::from(pads.press.0);
             // The menu moves on the stick's position, not only its
             // direction bits, and left and right belong to the cycle.
             // Up and down still reach the menu, to leave the slot.
