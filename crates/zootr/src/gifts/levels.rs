@@ -22,7 +22,7 @@ pub(crate) fn model(flows: &Flows) -> Result<Model> {
 /// The pouch question, and whether progressive items are on: what a holder
 /// needs to give the step Link owns.
 #[derive(Clone, Copy)]
-pub(crate) struct Level<'a> {
+pub struct Level<'a> {
     pub model: &'a Model,
     pub lines: Lines,
 }

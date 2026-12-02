@@ -149,6 +149,21 @@ mod tests {
 
     use super::super::args::{Cli, Command};
     use super::*;
+    use crate::sweep::night::{BASE, MIXES};
+
+    #[test]
+    fn every_mix_entry_is_a_setting_the_cli_takes() {
+        let entries = MIXES
+            .iter()
+            .flat_map(|(_, extra)| BASE.iter().chain(*extra));
+        for entry in entries {
+            let arg = match entry.contains('=') {
+                true => entry.to_string(),
+                false => format!("{entry}=true"),
+            };
+            setting(&arg).unwrap();
+        }
+    }
 
     /// A command taking only the new game's flags.
     #[derive(Parser)]

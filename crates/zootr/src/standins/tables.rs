@@ -15,7 +15,7 @@ pub(crate) const PLAIN_DEAL: &str = "None";
 
 /// The RSDB tables that key a row by actor.
 pub struct Tables {
-    pub(crate) actor: BymlDoc,
+    pub actor: BymlDoc,
     pub(crate) game: BymlDoc,
     pub(crate) pouch: BymlDoc,
     /// Whether anything changed a row, so `write` has tables to write.
@@ -44,7 +44,7 @@ fn position(rows: &[Byml], id: &str) -> Result<usize> {
     found.then_some(at).with_context(|| format!("no row {id}"))
 }
 
-pub(crate) fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
+pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
     let rows = doc.root.as_array()?;
     Ok(rows[position(rows, id)?].as_map()?.clone())
 }

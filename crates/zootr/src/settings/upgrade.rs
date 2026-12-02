@@ -110,7 +110,7 @@ pub(crate) const OLD_PRESETS: [&str; 7] = [
     CARPENTERS_FAST,
     CLAIM_CHECK,
 ];
-pub(crate) const OLD_TOGGLES: [&str; 5] = [
+pub const OLD_TOGGLES: [&str; 5] = [
     BRIDGE_MEDALLIONS,
     OPEN_DOOR,
     SPLIT[0].0,
@@ -165,12 +165,12 @@ pub(crate) fn dropped(old: &str) -> Option<&'static str> {
 }
 
 /// What old preset or toggle `old` on is now, as the CLI takes it.
-pub(crate) fn renamed(old: &str) -> Option<String> {
+pub fn renamed(old: &str) -> Option<String> {
     renamed_as(old, true)
 }
 
 /// What old preset or toggle `old` set to `on` is now, as the CLI takes it.
-pub(crate) fn renamed_as(old: &str, on: bool) -> Option<String> {
+pub fn renamed_as(old: &str, on: bool) -> Option<String> {
     if let Some((_, new)) = SPLIT.iter().find(|(id, _)| *id == old) {
         let each = new.iter().map(|id| format!("--setting {id}={on}"));
         return Some(each.collect::<Vec<_>>().join(" "));
@@ -245,7 +245,7 @@ impl Default for SettingsVersion {
 /// saved under `from`'s defaults, up to date, so an old seed builds as it
 /// did. True when they shuffled nothing ([`SHUFFLE_ITEMS`] off), which a
 /// seed now keeps as its `vanilla` extra.
-pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
+pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     let vanilla = settings.remove(VANILLA_CHESTS).map(|v| v == true);
     let shuffled = settings.remove(SHUFFLE_ITEMS).map(|v| v == true);
     let kept = from < SettingsVersion::SHUFFLED

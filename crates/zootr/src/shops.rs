@@ -436,7 +436,7 @@ const COLUMN: f32 = 0.3;
 /// ([`crate::standins::seat`]) to the seat of the slot over it in the same
 /// shop. A top row has no shelf above it measured, so it takes the gap
 /// of the row below it. A slot alone in its column has none.
-pub(crate) fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u64, f32>> {
+pub fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u64, f32>> {
     let mut bottoms = HashMap::new();
     for slot in slots {
         let goods = ActorPack::load(romfs, &slot.goods)?;

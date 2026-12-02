@@ -143,7 +143,7 @@ impl World {
 
     /// [`World::seen`] from the places `from`, never leaving the places
     /// `inside` keeps.
-    pub(crate) fn seen_in(
+    pub fn seen_in(
         &self,
         from: &[usize],
         inside: &dyn Fn(usize) -> bool,

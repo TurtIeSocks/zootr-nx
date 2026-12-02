@@ -4,9 +4,9 @@
 
 pub mod bodies;
 mod catalog;
-pub(crate) mod files;
+pub mod files;
 mod names;
-pub(crate) use files::LAYOUT_ARCHIVES;
+pub use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;
@@ -398,7 +398,7 @@ fn check_vfx(bundle: &[u8], write: &Write) -> Result<Vec<vfx::Constant>> {
 /// The color constants in `bundle`'s esets whose names start with one of
 /// `esets`, and their sum: the crc32 of each one's descriptor hash and
 /// floats, in file order.
-pub(crate) fn in_esets(bundle: &[u8], esets: &[&str]) -> Result<(u32, Vec<vfx::Constant>)> {
+pub fn in_esets(bundle: &[u8], esets: &[&str]) -> Result<(u32, Vec<vfx::Constant>)> {
     let within = |eset: &Option<String>| {
         let eset = eset.as_deref().unwrap_or_default();
         esets.iter().any(|e| eset.starts_with(e))

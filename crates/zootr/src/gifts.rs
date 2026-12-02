@@ -12,7 +12,7 @@ mod lookup;
 mod pedestal;
 mod pocket;
 mod potion;
-pub(crate) use potion::DONE as BOTTLE_TUTORIAL_DONE;
+pub use potion::DONE as BOTTLE_TUTORIAL_DONE;
 mod rewards;
 mod rewrite;
 mod rock_circle;

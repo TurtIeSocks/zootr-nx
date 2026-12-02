@@ -18,7 +18,7 @@ pub(crate) use freeze::adult_effects;
 pub use freeze::{event, flow, sensor, thaw};
 pub use get::one_page;
 pub use look::{FILES, look};
-pub(crate) use names::item_names;
+pub use names::item_names;
 pub use names::{Trick, Words};
 
 use crate::copies::MADE;

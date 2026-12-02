@@ -22,16 +22,16 @@ use table::{MODELS, PLANKS, POSES};
 /// A turn's rows: the rows of `Rz · Ry · Rx` for Euler X, Y, Z.
 pub(crate) type Turn = [[f32; 3]; 3];
 /// No turn.
-pub(crate) const UPRIGHT: Turn = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+pub const UPRIGHT: Turn = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 /// A pose's root transform, rows of a 3×4 affine map.
-pub(crate) type Frame = [f32; 12];
+pub type Frame = [f32; 12];
 /// Each model point is stored in millimetres.
 const MM: f32 = 1000.0;
 
 /// What a model's row was made from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
-pub(crate) enum Kind {
+pub enum Kind {
     /// Its mesh's vertices.
     Mesh = 0,
     /// Its mesh's vertices, with a shape skinned to more than one bone
@@ -58,14 +58,14 @@ impl Kind {
 /// pose where an archive has one, elsewhere the common pose. Without
 /// either, the root stays where it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) enum Role {
+pub enum Role {
     Shelf,
     Rest,
 }
 
 impl Role {
     /// The clips it plays, the first an archive list has.
-    pub(crate) fn clips(self) -> &'static [&'static Name] {
+    pub fn clips(self) -> &'static [&'static Name] {
         match self {
             Role::Shelf => &[field::POSE_SHOP, field::POSE_COMMON],
             Role::Rest => &[field::POSE_COMMON],
@@ -84,25 +84,25 @@ impl Role {
 /// animation archives it plays, in the role it plays them. The table's
 /// keys, so the probe and the build name a row the same way.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct Shown {
+pub struct Shown {
     pub model: String,
     pub archives: Vec<String>,
     pub role: Role,
 }
 
 impl Shown {
-    pub(crate) fn model_key(&self) -> u64 {
+    pub fn model_key(&self) -> u64 {
         hash(&self.model)
     }
 
-    pub(crate) fn pose_key(&self) -> u64 {
+    pub fn pose_key(&self) -> u64 {
         pose_key(&self.archives, self.role)
     }
 
     /// Its hull, posed by every frame of the clip it plays. A model the
     /// table lacks (one the seed paints, like a key's copy) takes `item`'s
     /// `ActorInfo` box instead.
-    pub(crate) fn hull(&self, actor: &BymlDoc, item: &str) -> Result<Hull> {
+    pub fn hull(&self, actor: &BymlDoc, item: &str) -> Result<Hull> {
         let (kind, rest, points) = match model_row(self.model_key()) {
             Some((kind, rest, points)) => (
                 kind,
@@ -137,7 +137,7 @@ fn model_row(key: u64) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
 /// How far the plank under shop slot `slot` (its placement's hash) sits
 /// from the slot, read from the shop's collision. `None` where no
 /// collision stands under it: the Zora Shop's shelves have none.
-pub(crate) fn plank(slot: u64) -> Option<f32> {
+pub fn plank(slot: u64) -> Option<f32> {
     let at = PLANKS.binary_search_by_key(&slot, |(s, _)| *s).ok()?;
     Some(PLANKS[at].1)
 }
@@ -149,8 +149,8 @@ fn pose_row(key: u64) -> Option<&'static [Frame]> {
 
 /// What the table made `shown`'s model row from, and whether it holds
 /// its pose: `None` for either missing.
-#[cfg(test)]
-pub(crate) fn rows(shown: &Shown) -> (Option<Kind>, bool) {
+#[cfg(any(test, feature = "fixture"))]
+pub fn rows(shown: &Shown) -> (Option<Kind>, bool) {
     let kind = model_row(shown.model_key()).map(|(kind, ..)| kind);
     (kind, pose_row(shown.pose_key()).is_some())
 }
@@ -176,7 +176,7 @@ fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
 /// archives of `item` where its pack names them, else `template`'s. A song
 /// shows the medallion the seed paints for it. On a shelf it plays the
 /// spin, then `pose`.
-pub(crate) fn shown(
+pub fn shown(
     template: &ActorPack,
     item: &ActorPack,
     role: Role,
@@ -234,14 +234,14 @@ pub(crate) fn archives(pack: &ActorPack) -> Result<Vec<String>> {
 /// A model's points once each frame of its pose has them: the vertices
 /// its lowest and highest points come from under any turn.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Hull {
+pub struct Hull {
     pub kind: Kind,
     points: Vec<[f32; 3]>,
 }
 
 impl Hull {
     /// `points` through each of `frames`.
-    pub(crate) fn posed(kind: Kind, points: &[[f32; 3]], frames: &[Frame]) -> Hull {
+    pub fn posed(kind: Kind, points: &[[f32; 3]], frames: &[Frame]) -> Hull {
         let points = frames
             .iter()
             .flat_map(|f| points.iter().map(move |p| apply(f, *p)))
@@ -267,7 +267,7 @@ impl Hull {
     /// Its middle once `turn` has it, from its origin: its box's middle
     /// or, as the shelf's spin sweeps it about its own up, the middle of
     /// its height on that axis.
-    pub(crate) fn middle(&self, turn: &Turn, spin: bool) -> [f32; 3] {
+    pub fn middle(&self, turn: &Turn, spin: bool) -> [f32; 3] {
         let mid = |(lo, hi): (f32, f32)| (lo + hi) / 2.0;
         match spin {
             true => {
@@ -278,7 +278,7 @@ impl Hull {
         }
     }
 
-    pub(crate) fn lo(&self, turn: &Turn) -> f32 {
+    pub fn lo(&self, turn: &Turn) -> f32 {
         self.span(turn).0
     }
 
@@ -317,7 +317,7 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-pub(crate) fn apply(f: &Frame, p: [f32; 3]) -> [f32; 3] {
+pub fn apply(f: &Frame, p: [f32; 3]) -> [f32; 3] {
     [0, 1, 2].map(|r| f[r * 4] * p[0] + f[r * 4 + 1] * p[1] + f[r * 4 + 2] * p[2] + f[r * 4 + 3])
 }
 
@@ -335,7 +335,7 @@ pub(crate) fn rise(goods: &Hull, item: &Hull, turn: &Turn) -> f32 {
 
 /// The rows of `Rz · Ry · Rx` for Euler X, Y, Z in radians: a pose's turn
 /// and a placement's alike.
-pub(crate) fn euler([x, y, z]: [f32; 3]) -> Turn {
+pub fn euler([x, y, z]: [f32; 3]) -> Turn {
     let (sx, cx) = x.sin_cos();
     let (sy, cy) = y.sin_cos();
     let (sz, cz) = z.sin_cos();
@@ -368,7 +368,7 @@ pub(crate) fn times(a: &Turn, b: &Turn) -> Turn {
 }
 
 /// A bone's scale, Euler turn and translation as an affine map.
-pub(crate) fn frame(scale: [f32; 3], rotate: [f32; 3], translate: [f32; 3]) -> Frame {
+pub fn frame(scale: [f32; 3], rotate: [f32; 3], translate: [f32; 3]) -> Frame {
     let r = euler(rotate);
     let mut f = [0.0; 12];
     for row in 0..3 {
@@ -381,7 +381,7 @@ pub(crate) fn frame(scale: [f32; 3], rotate: [f32; 3], translate: [f32; 3]) -> F
 }
 
 /// The map that undoes `f`.
-pub(crate) fn invert(f: &Frame) -> Frame {
+pub fn invert(f: &Frame) -> Frame {
     let m = |r: usize, c: usize| f[r * 4 + c];
     let det = m(0, 0) * (m(1, 1) * m(2, 2) - m(1, 2) * m(2, 1))
         - m(0, 1) * (m(1, 0) * m(2, 2) - m(1, 2) * m(2, 0))
@@ -414,7 +414,7 @@ pub(crate) fn invert(f: &Frame) -> Frame {
 }
 
 /// `parent` after `child`: a child bone's map inside its parent's.
-pub(crate) fn chain(parent: &Frame, child: &Frame) -> Frame {
+pub fn chain(parent: &Frame, child: &Frame) -> Frame {
     let mut f = [0.0; 12];
     for row in 0..3 {
         for col in 0..4 {
@@ -431,7 +431,7 @@ pub(crate) fn chain(parent: &Frame, child: &Frame) -> Frame {
 }
 
 /// The 2562 directions of an icosphere split four times, about 4° apart.
-pub(crate) fn directions() -> Vec<[f32; 3]> {
+pub fn directions() -> Vec<[f32; 3]> {
     let t = (1.0 + 5f32.sqrt()) / 2.0;
     let mut points: Vec<[f32; 3]> = [
         [-1.0, t, 0.0],
@@ -501,7 +501,7 @@ fn unit(p: [f32; 3]) -> [f32; 3] {
 /// The points of `points` extreme in some direction of `directions`: true
 /// vertices of their convex hull, which reach as low as the points do in
 /// every sampled direction and within the sampling's spacing between them.
-pub(crate) fn extremes(points: &[[f32; 3]], directions: &[[f32; 3]]) -> Vec<[f32; 3]> {
+pub fn extremes(points: &[[f32; 3]], directions: &[[f32; 3]]) -> Vec<[f32; 3]> {
     let mut at: Vec<usize> = directions
         .iter()
         .filter_map(|d| {

@@ -22,7 +22,7 @@ pub use fewest::Fewest;
 mod goal;
 mod locations;
 mod play;
-pub(crate) mod regions;
+pub mod regions;
 mod rides;
 mod rooms;
 mod scan;

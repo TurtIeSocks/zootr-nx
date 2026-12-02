@@ -6,7 +6,7 @@ ZOOTR := target/debug/zootr
 .PHONY: zootr live
 
 zootr:
-	cargo build -p zootr
+	cargo build -p zootr-cli
 	codesign -f -s - --entitlements crates/zootr/live.entitlements $(ZOOTR)
 
 # make live ARGS="--grep Rupee"

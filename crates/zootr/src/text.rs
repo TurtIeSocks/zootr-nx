@@ -156,7 +156,7 @@ pub struct Named {
 }
 
 /// Every language's archive, by romfs path.
-pub(crate) fn archives(romfs: &Romfs) -> Result<Vec<String>> {
+pub fn archives(romfs: &Romfs) -> Result<Vec<String>> {
     let found = files_with_suffix(&romfs.root().join(ARCHIVES.0), ARCHIVES.1)?;
     let mut rels = found
         .iter()

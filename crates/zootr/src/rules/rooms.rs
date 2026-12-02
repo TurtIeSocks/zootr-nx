@@ -254,7 +254,7 @@ impl Flag {
 pub struct Pushable {
     pub hash: u64,
     pub moved: bool,
-    #[expect(dead_code, reason = "for people and the shuffle audit")]
+    /// For people and the shuffle audit: nothing reads it back.
     pub why: String,
     pub evidence: Vec<String>,
 }
@@ -268,7 +268,7 @@ pub struct Bean {
     /// The soil's placement, the same in both age maps.
     pub soil: u64,
     pub needs: String,
-    #[expect(dead_code, reason = "for people: logic reads its needs")]
+    /// For people: logic reads its needs.
     pub why: String,
     #[serde(default)]
     pub guess: bool,
@@ -327,7 +327,7 @@ impl Knowledge {
 #[serde(deny_unknown_fields)]
 pub struct Spot {
     pub hash: u32,
-    #[expect(dead_code, reason = "for people: logic keys a spot by its hash")]
+    /// For people: logic keys a spot by its hash.
     pub name: String,
     /// The part of the room it's in, when not [`MAIN`].
     pub part: Option<Key>,

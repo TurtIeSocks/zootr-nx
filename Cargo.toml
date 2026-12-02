@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-hook"]
+members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook"]
 
 [workspace.package]
 version = "0.23.0"
@@ -33,6 +33,7 @@ ounce-formats = { path = "crates/ounce-formats" }
 zbic = { path = "crates/zbic" }
 scratch = { path = "crates/scratch" }
 zootr = { path = "crates/zootr" }
+zootr-cli = { path = "crates/zootr-cli" }
 zootr-hook = { path = "crates/zootr-hook" }
 # Pinned exact: tauri-specta is still a release candidate and
 # needs the matching specta rc.
@@ -71,4 +72,7 @@ opt-level = 3
 # (1004 s to 547 s on the Mac) for an edit that compiles in about 6 s
 # instead of 2 to 3. Debug assertions and overflow checks stay on.
 [profile.dev.package.zootr]
+opt-level = 1
+
+[profile.dev.package.zootr-cli]
 opt-level = 1

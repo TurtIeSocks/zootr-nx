@@ -123,21 +123,22 @@ pass() {
   [ "$status" -eq 0 ] || red=1
 }
 
-# The targets beside the lib: the bin's tests, and the integration tests
-# once there are any. Never `--tests`, which names the lib's tests too and
-# would run them all again in one process.
-others=(--bins)
-compgen -G 'crates/zootr/tests/*.rs' > /dev/null && others+=(--test '*')
+# The lib's integration tests, once there are any. Never `--tests`, which
+# names the lib's tests too and would run them all again in one process.
+integration=()
+compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
 
-# Everything builds once. Cargo names the lib's test binary as it goes.
-targets=(--lib "${others[@]}")
-[ "$mode" = daily ] && targets=(--lib)
-if ! cargo test -p zootr "${targets[@]}" --no-run > "$log" 2>&1; then
+# Everything builds once: the lib's tests and the command line's, which
+# has a crate of its own. Cargo names each test binary as it goes, and the
+# lib's is the one named for it.
+targets=(-p zootr -p zootr-cli --lib --bins "${integration[@]}")
+[ "$mode" = daily ] && targets=(-p zootr --lib)
+if ! cargo test "${targets[@]}" --no-run > "$log" 2>&1; then
   echo "build failed"
   red=1
   finish
 fi
-bin=$(sed -n 's/^ *Executable unittests src\/lib\.rs (\(.*\))$/\1/p' "$log")
+bin=$(sed -n 's/^ *Executable unittests src\/lib\.rs (\(.*\/zootr-[0-9a-f]*\))$/\1/p' "$log")
 if [ ! -x "$bin" ]; then
   echo "cargo named no test binary for the lib"
   red=1
@@ -162,9 +163,13 @@ mapfile -t picked < <(grep -vE "^($(IFS='|' && echo "${own[*]}"))::" <<< "$tests
 pass "the rest" "${picked[@]}"
 cd ../.. || exit 1
 
-# The bin's and the integration tests, which are small: through cargo, in
-# one go.
-out=$(mktemp)
-cargo test -p zootr "${others[@]}" > "$out" 2>&1 || red=1
-keep "$out"
+# small ARG...: a `cargo test` of tests that are small, in one go.
+small() {
+  local out
+  out=$(mktemp)
+  cargo test "$@" > "$out" 2>&1 || red=1
+  keep "$out"
+}
+small -p zootr-cli --lib --bins
+[ ${#integration[@]} -eq 0 ] || small -p zootr "${integration[@]}"
 finish

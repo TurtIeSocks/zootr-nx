@@ -89,7 +89,7 @@ impl Info {
     }
 }
 
-pub(crate) fn int(v: &Byml) -> Result<i64> {
+pub fn int(v: &Byml) -> Result<i64> {
     Ok(v.as_int::<i64>()?)
 }
 

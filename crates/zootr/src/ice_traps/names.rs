@@ -185,7 +185,7 @@ impl Trick {
 
 /// Every item's name line in one language's archive, by label: what a
 /// trap can pass for.
-pub(crate) fn item_names(sarc: &Sarc) -> Result<Vec<(String, Vec<Part>)>> {
+pub fn item_names(sarc: &Sarc) -> Result<Vec<(String, Vec<Part>)>> {
     let path = format!("{}/PouchContent.msbt", field::ACTOR_MSG);
     let msbt = Msbt::parse(sarc.get_data(&path).with_context(|| format!("no {path}"))?)?;
     let mut names = vec![];

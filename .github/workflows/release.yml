@@ -274,7 +274,7 @@ jobs:
       # alone, the CLI wants other features and recompiles about 25 of
       # them. This way only `zootr` itself links.
       - name: Build the CLI
-        run: cargo build --release -p zootr -p zootr-app --bin zootr
+        run: cargo build --release -p zootr-cli -p zootr-app --bin zootr
 
       # Ad-hoc, with the debugger entitlement `zootr live` needs, as the
       # Makefile does for local builds.

@@ -351,7 +351,7 @@ pub fn hash_of(name: &str) -> u32 {
 
 /// Apply `edits` to the save at `path`, keeping the old file next to it as a
 /// timestamped backup. Returns the edit log and the backup.
-pub(crate) fn edit(gd: &GameData, path: &Path, edits: &[String]) -> Result<(Vec<String>, PathBuf)> {
+pub fn edit(gd: &GameData, path: &Path, edits: &[String]) -> Result<(Vec<String>, PathBuf)> {
     let mut save = load(path)?;
     let log = set(gd, &mut save, edits)?;
     Ok((log, write(path, &save)?))

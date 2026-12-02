@@ -19,7 +19,7 @@ use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
 /// How many door layouts a seed tries before it gives up.
-pub(crate) const DOOR_TRIES: u32 = 200;
+pub const DOOR_TRIES: u32 = 200;
 
 /// How many of those are rolled blind. A mix blind rolls rarely beat, like
 /// dungeon doors behind a closed Door of Time (`probe entrances` counts

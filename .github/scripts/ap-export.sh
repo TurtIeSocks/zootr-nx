@@ -9,11 +9,11 @@ out="$PWD/ap/znx/data"
 
 # Built first, so the log says how long the build took and how long the
 # export, whose own phases follow (ZOOTR_AP_TIMINGS).
-time cargo build -q -p zootr --bin zootr || exit 1
+time cargo build -q -p zootr-cli --bin zootr || exit 1
 # Main's zootr stays on the box for a PR's name guard (dump-build.sh). A
 # copy that fails is a red job: a stale guard would say nothing.
 if [ "${GITHUB_REF:-}" = refs/heads/main ]; then
   leave_zootr || exit 1
 fi
 export ZOOTR_AP_TIMINGS=1
-time cargo run -q -p zootr -- --game /dump/oot.nup ap export --out "$out"
+time cargo run -q -p zootr-cli -- --game /dump/oot.nup ap export --out "$out"

@@ -13,17 +13,17 @@ use crate::nav::{kinds, navmesh_file};
 use crate::warp::{self, Placement};
 
 /// What marks a locked door, and how far from its door it sits.
-pub(crate) const LOCK: &str = "DoorChainLock";
+pub const LOCK: &str = "DoorChainLock";
 pub(crate) const LOCK_REACH: f32 = 1.5;
 
 /// A map's navmesh and its placements, to split into rooms.
-pub(crate) struct Rooms {
+pub struct Rooms {
     pub(crate) mesh: NavMesh,
-    pub(crate) placed: Vec<Placement>,
+    pub placed: Vec<Placement>,
 }
 
 impl Rooms {
-    pub(crate) fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+    pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         let bytes =
             navmesh_file(romfs, game, map)?.with_context(|| format!("{map} has no navmesh"))?;
         Ok(Self {
@@ -34,7 +34,7 @@ impl Rooms {
 
     /// The map's graph, its locked doors, and each face's room as `split`
     /// names it.
-    pub(crate) fn split(&self) -> (Graph<'_>, BTreeSet<u64>, Vec<usize>) {
+    pub fn split(&self) -> (Graph<'_>, BTreeSet<u64>, Vec<usize>) {
         let graph = Graph::build(&self.mesh, &self.placed, step_up());
         let locked = locked_doors(&self.placed);
         let roots = split(&graph, &locked);

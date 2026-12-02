@@ -25,7 +25,7 @@ const ON_SHELF: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSE
 /// the shelf. Begun and not ended, the shop door stays shut from inside and
 /// the keeper talks only about the bug. Setting these skips the gift, so
 /// only a harness does it, never a seed.
-pub(crate) const DONE: [&Name; 3] = [
+pub const DONE: [&Name; 3] = [
     flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED,
     CLEARED,
     ON_SHELF,

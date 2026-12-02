@@ -5,7 +5,7 @@
 fn main() -> anyhow::Result<()> {
     if std::env::args_os().len() > 1 {
         attach_console();
-        return zootr::cli::run();
+        return zootr_cli::cli::run();
     }
     zootr_app::run()?;
     Ok(())

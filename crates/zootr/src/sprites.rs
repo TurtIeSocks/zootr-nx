@@ -21,7 +21,7 @@ pub(crate) const ICONS: &str = "UI/Tex/Icon/";
 /// extracted before a dump's names can be read.
 pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.zs";
 /// Holds what `ICONS` lacks: the songbook and file select art.
-pub(crate) const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
+pub const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
 /// Layout textures and the grid icon each one is, matched by eye.
 const RENAMES: [(&Name, &Name); 24] = [
     (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),

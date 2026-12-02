@@ -28,10 +28,7 @@ pub struct Kind {
     /// What getting past or using one needs.
     pub uses: String,
     pub sets: Sets,
-    #[expect(
-        dead_code,
-        reason = "for people reading the file: nothing reads it back"
-    )]
+    /// For people reading the file: nothing reads it back.
     pub why: String,
     /// Settled by its name, not the game's data: a live test settles it.
     #[serde(default)]
