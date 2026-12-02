@@ -43,7 +43,6 @@ mod slay;
 pub mod stand;
 pub mod status;
 pub mod teleport;
-pub mod tree;
 
 pub use aged::Aged;
 pub use hide::Near;
