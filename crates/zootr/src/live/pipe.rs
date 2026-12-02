@@ -5,12 +5,14 @@
 
 use std::cell::Cell;
 use std::ffi::c_void;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 use std::ptr::null_mut;
 use std::time::{Duration, Instant};
+
+use crate::platform::pipe;
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
@@ -22,29 +24,13 @@ unsafe extern "system" {
         available: *mut u32,
         left: *mut u32,
     ) -> i32;
-    fn WaitNamedPipeW(name: *const u16, timeout_ms: u32) -> i32;
 }
 
-const PREFIX: &str = r"\\.\pipe\";
 /// The target closed its end.
 const ERROR_BROKEN_PIPE: i32 = 109;
-/// Every instance has a client: the target is making the next one.
-const ERROR_PIPE_BUSY: i32 = 231;
-/// How long a connect waits for a free instance.
-const BUSY_WAIT_MS: u32 = 2000;
 /// How long a read spins before it starts sleeping between peeks. A reply
 /// usually lands within it, and the system's sleeps are coarse.
 const SPIN: Duration = Duration::from_millis(2);
-
-/// `path` as a pipe's full name. The target prefixes a bare name the same
-/// way, so either spelling in the target reaches the same pipe.
-pub fn name(path: &Path) -> String {
-    let path = path.to_string_lossy();
-    match path.starts_with(PREFIX) {
-        true => path.into_owned(),
-        false => format!("{PREFIX}{path}"),
-    }
-}
 
 /// One end of the target's pipe, read and written like a socket.
 pub struct Pipe {
@@ -54,17 +40,7 @@ pub struct Pipe {
 
 impl Pipe {
     pub fn connect(path: &Path) -> io::Result<Self> {
-        let name = name(path);
-        let open = || OpenOptions::new().read(true).write(true).open(&name);
-        let file = match open() {
-            Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) => {
-                let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
-                unsafe { WaitNamedPipeW(wide.as_ptr(), BUSY_WAIT_MS) };
-                open()?
-            }
-            file => file?,
-        };
-        Ok(Self::of(file))
+        Ok(Self::of(pipe::open(path)?))
     }
 
     fn of(file: File) -> Self {
@@ -170,7 +146,7 @@ pub(super) mod tests {
     pub struct Server(File);
 
     pub fn serve(name: &str) -> Server {
-        let wide: Vec<u16> = super::name(Path::new(name))
+        let wide: Vec<u16> = pipe::name(Path::new(name))
             .encode_utf16()
             .chain([0])
             .collect();
@@ -210,11 +186,5 @@ pub(super) mod tests {
         let mut client = Pipe::connect(Path::new(&name)).unwrap();
         drop(server.accept());
         assert_eq!(client.read(&mut [0; 8]).unwrap(), 0);
-    }
-
-    #[test]
-    fn a_bare_name_gets_the_pipe_prefix() {
-        assert_eq!(name(Path::new("zootr")), r"\\.\pipe\zootr");
-        assert_eq!(name(Path::new(r"\\.\pipe\zootr")), r"\\.\pipe\zootr");
     }
 }

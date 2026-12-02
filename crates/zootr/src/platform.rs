@@ -181,6 +181,65 @@ pub fn running(app: &Path) -> bool {
     })
 }
 
+/// Whether something answers on the control socket at `path`: a target's
+/// game, once it listens.
+#[cfg(unix)]
+pub fn listening(path: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(path).is_ok()
+}
+
+/// Whether something answers on the control pipe at `path`: a target's
+/// game, once it listens.
+#[cfg(windows)]
+pub fn listening(path: &Path) -> bool {
+    pipe::open(path).is_ok()
+}
+
+/// The client end of a named pipe, which is what a control socket is on
+/// Windows.
+#[cfg(windows)]
+pub mod pipe {
+    use std::fs::{File, OpenOptions};
+    use std::io;
+    use std::path::Path;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn WaitNamedPipeW(name: *const u16, timeout_ms: u32) -> i32;
+    }
+
+    const PREFIX: &str = r"\\.\pipe\";
+    /// Every instance has a client: the target is making the next one.
+    const ERROR_PIPE_BUSY: i32 = 231;
+    /// How long a connect waits for a free instance.
+    const BUSY_WAIT_MS: u32 = 2000;
+
+    /// `path` as a pipe's full name. The target prefixes a bare name the
+    /// same way, so either spelling in the target reaches the same pipe.
+    pub fn name(path: &Path) -> String {
+        let path = path.to_string_lossy();
+        match path.starts_with(PREFIX) {
+            true => path.into_owned(),
+            false => format!("{PREFIX}{path}"),
+        }
+    }
+
+    /// The pipe at `path`, open to read and write. One whose every
+    /// instance has a client is waited for, once.
+    pub fn open(path: &Path) -> io::Result<File> {
+        let name = name(path);
+        let open = || OpenOptions::new().read(true).write(true).open(&name);
+        match open() {
+            Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY) => {
+                let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+                unsafe { WaitNamedPipeW(wide.as_ptr(), BUSY_WAIT_MS) };
+                open()
+            }
+            file => file,
+        }
+    }
+}
+
 /// Opens a game like [`open_app`], first emptying its control file when
 /// this starts it: the game reads the file from the top, so lines the last
 /// run left would replay before any new one.
@@ -479,5 +538,12 @@ mod tests {
             Ok(path(&["/h", ".cache", "zootr"]))
         );
         assert_eq!(at("linux", Folder::Config, &[]), Err("HOME"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_bare_name_gets_the_pipe_prefix() {
+        assert_eq!(pipe::name(Path::new("zootr")), r"\\.\pipe\zootr");
+        assert_eq!(pipe::name(Path::new(r"\\.\pipe\zootr")), r"\\.\pipe\zootr");
     }
 }

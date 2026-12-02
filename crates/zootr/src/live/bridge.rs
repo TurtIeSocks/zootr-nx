@@ -82,7 +82,7 @@ impl Bridge {
 
     /// Whether a game answers on `path`.
     pub fn listening(path: &Path) -> bool {
-        Stream::connect(path).is_ok()
+        crate::platform::listening(path)
     }
 
     /// `cmd` with `args`, answered within [`PATIENCE`].
