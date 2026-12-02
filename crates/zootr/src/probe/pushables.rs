@@ -9,7 +9,7 @@ use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, room_of, str_field, vec3, xyz};
 use crate::derive::rooms::Scope;
-use crate::entrances::DUNGEONS;
+use crate::entrances::{DUNGEONS, Dungeon};
 use crate::known::actor;
 use crate::rules::Book;
 use crate::rules::rooms::{LIVE, folder};
@@ -17,9 +17,18 @@ use crate::warp::map_of;
 
 /// The pack file every actor Link grabs to push or pull carries.
 const GRAB_MOVE: &str = "GrabMoveActorParam";
+/// A body to hold: a manager that shares the grab parameters has none.
+const MODEL: &str = "Component/ModelInfo/";
+/// What an enemy takes hits through: a live Armos grabs like its statue,
+/// but fights.
+const ENEMY: &str = "EnemyAttackReceipt";
+
+/// Pushables by the room their placement names, `None` for none.
+type ByRoom = BTreeMap<Option<u32>, Vec<Pushable>>;
 
 /// One pushable placement: its actor, hash, spot, and the anchors it
 /// links to, each a hash and a spot.
+#[derive(Debug)]
 struct Pushable {
     actor: String,
     hash: u64,
@@ -40,17 +49,7 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
         if !LIVE.contains(&dir.as_str()) {
             continue;
         }
-        let scope = Scope::dungeon(romfs, dungeon)?;
-        let mut by_room: BTreeMap<Option<u32>, Vec<Pushable>> = BTreeMap::new();
-        for (map, _) in &scope.maps {
-            let placed = in_map(romfs, &files, map, &mut grabbed)?;
-            for (room, p) in placed {
-                if !(by_room.values().flatten()).any(|q| q.hash == p.hash) {
-                    by_room.entry(room).or_default().push(p);
-                }
-            }
-        }
-        for (room, pushed) in &by_room {
+        for (room, pushed) in &in_dungeon(romfs, &files, dungeon, &mut grabbed)? {
             let r = room.map_or("-".into(), |r| r.to_string());
             for p in pushed {
                 let anchors: Vec<String> = (p.anchors.iter())
@@ -83,8 +82,26 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// The pushables placed in `dungeon`'s maps, by room, each once.
+fn in_dungeon(
+    romfs: &Romfs,
+    files: &[String],
+    dungeon: &Dungeon,
+    grabbed: &mut HashMap<String, bool>,
+) -> Result<ByRoom> {
+    let mut by_room = ByRoom::new();
+    for (map, _) in &Scope::dungeon(romfs, dungeon)?.maps {
+        for (room, p) in in_map(romfs, files, map, grabbed)? {
+            if !(by_room.values().flatten()).any(|q| q.hash == p.hash) {
+                by_room.entry(room).or_default().push(p);
+            }
+        }
+    }
+    Ok(by_room)
+}
+
 /// The pushables placed in `map`, each with the room it names. `grabbed`
-/// caches, per actor, whether its pack carries [`GRAB_MOVE`].
+/// caches, per actor, whether Link grabs it.
 fn in_map(
     romfs: &Romfs,
     files: &[String],
@@ -135,12 +152,68 @@ fn in_map(
     Ok(out)
 }
 
-/// Whether `gyaml`'s pack carries [`GRAB_MOVE`]: Link grabs it to push
-/// or pull.
+/// Whether Link grabs `gyaml` to push or pull it: its pack carries
+/// [`GRAB_MOVE`] and a [`MODEL`], and no [`ENEMY`] sensor.
 fn grabs(romfs: &Romfs, gyaml: &str) -> Result<bool> {
     if !romfs.root().join(ounce_formats::pack_file(gyaml)).exists() {
         return Ok(false);
     }
     let pack = ounce_formats::ActorPack::load(romfs, gyaml)?;
-    Ok(pack.files().iter().any(|f| f.contains(GRAB_MOVE)))
+    let has = |part: &str| pack.files().iter().any(|f| f.contains(part));
+    Ok(has(GRAB_MOVE) && has(MODEL) && !has(ENEMY))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pushed(romfs: &Romfs, id: &str) -> ByRoom {
+        let dungeon = DUNGEONS.iter().find(|d| d.id == id).unwrap();
+        let files = banc_files(romfs).unwrap();
+        in_dungeon(romfs, &files, dungeon, &mut HashMap::new()).unwrap()
+    }
+
+    /// The Deku Tree's two blocks, each in its room with its one anchor:
+    /// the basement's sits in the water below its ledge.
+    #[test]
+    fn the_deku_trees_blocks_and_their_anchors() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let rooms = pushed(&romfs, "deku-tree");
+        let blocks: Vec<(Option<u32>, u64, Vec<u64>)> = (rooms.iter())
+            .flat_map(|(r, ps)| {
+                let anchors = |p: &Pushable| p.anchors.iter().map(|a| a.0).collect();
+                ps.iter().map(move |p| (*r, p.hash, anchors(p)))
+            })
+            .collect();
+        assert_eq!(
+            blocks,
+            [
+                (Some(4), 9484888122590010371, vec![15632777241915932467]),
+                (Some(7), 8166616304252972378, vec![9143418016019454398]),
+            ]
+        );
+        let ledge = &rooms[&Some(4)][0];
+        assert!(ledge.anchors[0].1[1] < ledge.at[1] - 2.0, "{ledge:?}");
+    }
+
+    /// A live Armos grabs like its statue but fights, and the Forest
+    /// Temple's puzzle manager shares the blocks' grab with no body: the
+    /// data leaves both out and keeps the statues and blocks.
+    #[test]
+    fn enemies_and_managers_are_no_pushables() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for id in ["dodongos-cavern", "forest-temple", "spirit-temple"] {
+            let rooms = pushed(&romfs, id);
+            let actors: Vec<&str> = (rooms.values().flatten())
+                .map(|p| p.actor.as_str())
+                .collect();
+            assert!(!actors.is_empty(), "{id}");
+            let fights_or_manages = |a: &&str| a.starts_with("Enemy") || a.ends_with("Manager");
+            assert!(!actors.iter().any(fights_or_manages), "{id}: {actors:?}");
+        }
+    }
 }
