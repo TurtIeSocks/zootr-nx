@@ -32,6 +32,9 @@ pub const FILLS: usize = ROWS + LINES;
 pub const MAX_AREAS: usize = 128;
 /// UI frames between refills while nothing is pressed.
 const REFILL_EVERY: u32 = 30;
+/// Lines filled a frame after a refill. A frame that sets every row's text
+/// leaves most of them blank.
+pub const FILL_A_FRAME: usize = 4;
 /// UI frames a move key is held before it repeats, then between repeats.
 const REPEAT_AFTER: u16 = 10;
 const REPEAT_EVERY: u16 = 2;

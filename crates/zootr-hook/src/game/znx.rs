@@ -7,8 +7,8 @@ use super::{at, func, table};
 use crate::switches::{INT, UINT64_ARRAY};
 use crate::ui::Buttons;
 use crate::ui::znx::{
-    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, Flag, HIDE_DONE, Key, LINES, Label, Line,
-    MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, map_area,
+    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, Flag, HIDE_DONE, Key, LINES,
+    Label, Line, MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, map_area,
 };
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
@@ -319,35 +319,37 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
                 put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
             }
         }
-        // One row a frame: a frame that sets every row's text leaves most
-        // of them blank.
-        let Some(row) = page.next_row().filter(|_| n > 0) else {
-            return;
-        };
-        if let Some(k) = row.checked_sub(ROWS) {
-            let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
-            panel_line(main, o, root, file, cursor, k);
-            return;
-        }
-        let area = page.area(row, &order);
-        let (found, total) = match (gd, area) {
-            (Some(gd), Some(a)) => count((areas, flags), a, &mut Game::new(main, o, gd)),
-            _ => (0, 0),
-        };
-        for cell in Cell::ALL {
-            let label = match (area, cell) {
-                (None, _) => Label::word(znx::BLANK.0.as_bytes()),
-                (Some(a), Cell::Mark) if a == page.cursor as usize => {
-                    Label::word(znx::MARK.0.as_bytes())
-                }
-                (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
-                (Some(a), Cell::Name) => Label::area(a),
-                (Some(_), Cell::Found) => Label::number(u32::from(found)),
-                (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
-                (Some(_), Cell::Total) => Label::number(u32::from(total)),
+        // A few lines a frame: a frame that sets every row's text leaves
+        // most of them blank.
+        for _ in 0..FILL_A_FRAME {
+            let Some(row) = page.next_row().filter(|_| n > 0) else {
+                return;
             };
-            let pane = cell.pane(row);
-            put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
+            if let Some(k) = row.checked_sub(ROWS) {
+                let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
+                panel_line(main, o, root, file, cursor, k);
+                continue;
+            }
+            let area = page.area(row, &order);
+            let (found, total) = match (gd, area) {
+                (Some(gd), Some(a)) => count((areas, flags), a, &mut Game::new(main, o, gd)),
+                _ => (0, 0),
+            };
+            for cell in Cell::ALL {
+                let label = match (area, cell) {
+                    (None, _) => Label::word(znx::BLANK.0.as_bytes()),
+                    (Some(a), Cell::Mark) if a == page.cursor as usize => {
+                        Label::word(znx::MARK.0.as_bytes())
+                    }
+                    (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                    (Some(a), Cell::Name) => Label::area(a),
+                    (Some(_), Cell::Found) => Label::number(u32::from(found)),
+                    (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
+                    (Some(_), Cell::Total) => Label::number(u32::from(total)),
+                };
+                let pane = cell.pane(row);
+                put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
+            }
         }
     }
 }
@@ -501,46 +503,48 @@ unsafe fn check_view(
             set_bool(main, o, gd, HIDE_DONE.1, hide);
             return;
         }
-        let (Some(view), Some(row)) = (page.checks, page.next_row()) else {
-            return;
-        };
-        let line = row % ROWS;
-        let rank = view.top + line as u16;
-        let (_, check) = shown_checks((areas, flags), area, &mut game, hide, rank);
-        let blank = Label::word(znx::BLANK.0.as_bytes());
-        let (mut mark, mut name, mut item) = (blank, blank, blank);
-        if let Some((i, done)) = check {
-            name = Label::new(CHECK_NAME, i.into(), 1);
-            if done {
-                item = Label::new(CHECK_ITEM, i.into(), 1);
+        for _ in 0..FILL_A_FRAME {
+            let (Some(view), Some(row)) = (page.checks, page.next_row()) else {
+                return;
+            };
+            let line = row % ROWS;
+            let rank = view.top + line as u16;
+            let (_, check) = shown_checks((areas, flags), area, &mut game, hide, rank);
+            let blank = Label::word(znx::BLANK.0.as_bytes());
+            let (mut mark, mut name, mut item) = (blank, blank, blank);
+            if let Some((i, done)) = check {
+                name = Label::new(CHECK_NAME, i.into(), 1);
+                if done {
+                    item = Label::new(CHECK_ITEM, i.into(), 1);
+                }
+                if rank == view.cursor {
+                    mark = Label::word(znx::MARK.0.as_bytes());
+                }
             }
-            if rank == view.cursor {
-                mark = Label::word(znx::MARK.0.as_bytes());
-            }
-        }
-        if row < ROWS {
-            let texts = [mark, name, blank, blank, blank];
-            for (cell, text) in Cell::ALL.into_iter().zip(texts) {
-                put_text(
-                    main,
-                    o,
-                    root,
-                    file,
-                    cell.pane(row).bytes().as_ptr(),
-                    text.bytes(),
-                );
-            }
-        } else {
-            for side in Side::ALL {
-                let text = if side == Side::Value { item } else { blank };
-                put_text(
-                    main,
-                    o,
-                    root,
-                    file,
-                    side.pane(line).bytes().as_ptr(),
-                    text.bytes(),
-                );
+            if row < ROWS {
+                let texts = [mark, name, blank, blank, blank];
+                for (cell, text) in Cell::ALL.into_iter().zip(texts) {
+                    put_text(
+                        main,
+                        o,
+                        root,
+                        file,
+                        cell.pane(row).bytes().as_ptr(),
+                        text.bytes(),
+                    );
+                }
+            } else {
+                for side in Side::ALL {
+                    let text = if side == Side::Value { item } else { blank };
+                    put_text(
+                        main,
+                        o,
+                        root,
+                        file,
+                        side.pane(line).bytes().as_ptr(),
+                        text.bytes(),
+                    );
+                }
             }
         }
     }
