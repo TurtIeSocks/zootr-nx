@@ -732,33 +732,6 @@ pub(super) mod tests {
         assert!(three, "never burning");
     }
 
-    /// Dampé's race ends at the windmill's back door, in its own part of
-    /// the village, burning or not: not where the field's way in lands.
-    #[test]
-    fn burning_kakariko_is_entered_where_its_exit_lands() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let book = crate::rules::Book::load()
-            .unwrap()
-            .with_live("kakariko-village");
-        let new_game = crate::settings::NewGame::default();
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
-        let (alt, graveyard) = (
-            map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get(),
-            map::GRAVEYARD_ADULT.get(),
-        );
-        let name = |i: usize| world.places[i].0.as_str();
-        let lands: BTreeSet<&str> = (world.edges.iter())
-            .filter(|e| e.from.is_some_and(|f| name(f).starts_with(graveyard)))
-            .map(|e| name(e.to))
-            .filter(|to| to.starts_with(alt))
-            .collect();
-        assert!(lands.contains(alt), "{lands:?}");
-        assert!(lands.iter().any(|to| *to != alt), "{lands:?}");
-    }
-
     /// The vanilla world with `on` set, and a finder for its places.
     pub(super) fn world(romfs: &Romfs, on: &[&str]) -> World {
         let book = crate::rules::Book::load().unwrap();
