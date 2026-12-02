@@ -3,7 +3,7 @@
 //! `docs/superpowers/specs/2026-12-02-ice-trap-names-design.md`.
 
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ops::Range;
 
 use anyhow::{Context, Result};
@@ -19,6 +19,9 @@ const BLOCKED: &[&str] = &[];
 /// Vowels of every script a language writes words in: Latin with its
 /// accents, and Cyrillic. A word has one script, so one set does for all.
 const VOWELS: &str = "aeiouyàáâäãåæèéêëìíîïòóôöõøùúûüýÿœаеёиоуыэюя";
+/// The credits' message files, left out of the word list: they name the
+/// game's real staff.
+const STAFF: &str = "StaffRollMsg/";
 /// What a changed vowel becomes, per script.
 const LATIN: [char; 5] = ['a', 'e', 'i', 'o', 'u'];
 const CYRILLIC: [char; 5] = ['а', 'е', 'и', 'о', 'у'];
@@ -46,27 +49,19 @@ pub struct Words {
 
 impl Words {
     /// The words of `texts`, lower case: those of [`SHORTEST`] letters or
-    /// more, with a vowel, used [`FEWEST`] times or more, written lower
-    /// case at least once, which leaves out names, and never a letter three
-    /// times over, which leaves out drawls ("Hooo").
+    /// more, with a vowel, used [`FEWEST`] times or more, and never a letter
+    /// three times over, which leaves out drawls ("Hooo"). Capitalised
+    /// words stay: German writes every noun so, and the game's own names
+    /// (Armos, Leever) make good look-alikes.
     pub fn new<'a>(texts: impl IntoIterator<Item = &'a str>) -> Self {
         let mut count: HashMap<String, u32> = HashMap::new();
-        let mut lower = HashSet::new();
         for text in texts {
             for (_, word) in words(text) {
-                let low = word.to_lowercase();
-                if word.chars().next().is_some_and(char::is_lowercase) {
-                    lower.insert(low.clone());
-                }
-                *count.entry(low).or_default() += 1;
+                *count.entry(word.to_lowercase()).or_default() += 1;
             }
         }
         count.retain(|w, n| {
-            *n >= FEWEST
-                && lower.contains(w)
-                && changeable(w)
-                && !drawled(w)
-                && !BLOCKED.contains(&w.as_str())
+            *n >= FEWEST && changeable(w) && !drawled(w) && !BLOCKED.contains(&w.as_str())
         });
         let (mut by_first, mut by_consonants) = (HashMap::new(), HashMap::new());
         for w in count.keys() {
@@ -86,10 +81,14 @@ impl Words {
         }
     }
 
-    /// The words of every message in one language's archive.
+    /// The words of every message in one language's archive but the
+    /// credits ([`STAFF`]).
     pub fn of(sarc: &Sarc) -> Result<Self> {
         let mut texts = vec![];
-        for f in sarc.files() {
+        let files = sarc
+            .files()
+            .filter(|f| !f.name().is_some_and(|n| n.starts_with(STAFF)));
+        for f in files {
             texts.extend(messages(f.data())?.into_values());
         }
         Ok(Self::new(texts.iter().map(String::as_str)))
@@ -398,10 +397,12 @@ fn distance(a: &[char], b: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
-    /// A made-up text: each word twice, once lower case, so the list keeps
-    /// it, and `Fakeman` only capitalised, a name.
+    /// A made-up text: each word twice, so the list keeps it, but `fakery`
+    /// and `bittle`, used once, and the drawl `fooo`.
     fn fake_words() -> Words {
         let text = "flake flake fake fakes fakery shout shout hoot hoot shoot \
                     hook hook shot shot sheet sheet zork zork Fakeman Fakeman \
@@ -419,10 +420,10 @@ mod tests {
     }
 
     #[test]
-    fn the_list_keeps_used_lower_case_words_and_leaves_out_names() {
+    fn the_list_keeps_used_words_capitalised_or_not() {
         let words = fake_words();
         assert!(words.has("flake") && words.has("battle"));
-        assert!(!words.has("fakeman"), "a name");
+        assert!(words.has("fakeman"), "a capitalised word stays");
         assert!(!words.has("fakery"), "used once");
         assert!(!words.has("fooo"), "a drawl");
     }
@@ -539,6 +540,30 @@ mod tests {
             assert_ne!(text(&renamed), text(name), "{label}");
         }
         eprintln!("{} names in {:?}", names.len(), started.elapsed());
+    }
+
+    #[test]
+    fn the_list_leaves_out_words_only_the_credits_use() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let data = romfs.read(crate::names::TEXT).unwrap();
+        let sarc = Sarc::new(&data).unwrap();
+        let mut staff = HashSet::new();
+        let mut rest = HashSet::new();
+        for f in sarc.files() {
+            let into = match f.name().unwrap().starts_with(STAFF) {
+                true => &mut staff,
+                false => &mut rest,
+            };
+            for text in messages(f.data()).unwrap().into_values() {
+                into.extend(words(&text).map(|(_, w)| w.to_lowercase()));
+            }
+        }
+        let only: Vec<&String> = staff.difference(&rest).collect();
+        assert!(!only.is_empty(), "the credits name someone");
+        let words = Words::of(&sarc).unwrap();
+        assert!(only.iter().all(|w| !words.has(w)));
     }
 
     #[test]
