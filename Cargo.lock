@@ -6456,6 +6456,7 @@ dependencies = [
  "anyhow",
  "clap",
  "jiff",
+ "libc",
  "log",
  "ounce-formats",
  "png",

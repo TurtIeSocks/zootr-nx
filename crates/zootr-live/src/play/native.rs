@@ -9,9 +9,9 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use super::input::{check_buttons, gone, stick};
-use super::{Boot, Input};
+use super::{Boot, Closed, Input, peer};
 use crate::config::with_save;
-use crate::live::{Bridge, Deadline, PATIENCE};
+use crate::live::{Bridge, Deadline, PATIENCE, out_of_time};
 
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
@@ -142,15 +142,26 @@ impl Input for Native {
         self.send("press", args, Duration::ZERO).map(drop)
     }
 
-    fn quit(&mut self) -> Result<()> {
-        // A game already gone answers nothing, which is as good. One still
-        // up that didn't take the request won't go, so it says why now.
-        if let Err(e) = self.send("quit", Value::Null, Duration::ZERO)
-            && self.running()
-        {
-            return Err(e).context("asking the game to quit");
+    /// Asks the game to quit and waits for it. One still up after the full
+    /// wait has the process listening on its socket ended.
+    fn quit(&mut self) -> Result<Closed> {
+        // A game already gone answers nothing. One still up that didn't take
+        // the request won't go, so it says why now.
+        if let Err(e) = self.send("quit", Value::Null, Duration::ZERO) {
+            return match (self.running(), out_of_time(&e)) {
+                (false, _) => Ok(Closed::Already),
+                (true, true) => Err(e),
+                (true, false) => Err(e).context("asking the game to quit"),
+            };
         }
-        gone(self)
+        match gone(self, &self.deadline) {
+            Ok(()) => Ok(Closed::Asked),
+            Err(e) if out_of_time(&e) => Err(e),
+            Err(e) => match peer::peer(&self.socket) {
+                Ok(pid) => peer::end(pid).map(|()| Closed::Ended),
+                Err(_) => Err(e),
+            },
+        }
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -272,9 +283,17 @@ mod tests {
             std::fs::remove_file(&socket).unwrap();
         });
         let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
-        game.quit().unwrap();
+        assert_eq!(game.quit().unwrap(), Closed::Asked);
         assert!(!path.exists());
         assert!(!game.running());
+    }
+
+    #[test]
+    fn a_quit_with_no_game_up_says_so() {
+        let path = scratch::short("zootr-native-none");
+        let _ = std::fs::remove_file(&path);
+        let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
+        assert_eq!(game.quit().unwrap(), Closed::Already);
     }
 
     #[test]

@@ -22,6 +22,10 @@ zootr.workspace = true
 zootr-hook.workspace = true
 zstd.workspace = true
 
+# Ends a game that won't quit, found from its socket's peer.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
+
 [dev-dependencies]
 scratch.workspace = true
 zootr = { workspace = true, features = ["fixture"] }

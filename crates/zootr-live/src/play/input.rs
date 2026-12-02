@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
+use serde::Serialize;
 
 use crate::live::Deadline;
 
@@ -43,14 +44,38 @@ pub fn stick(direction: &str) -> String {
     parts.collect::<Vec<_>>().join("+")
 }
 
-/// Wait for `input`'s game to be gone, after asking it to quit.
-pub(super) fn gone(input: &(impl Input + ?Sized)) -> Result<()> {
+/// Wait for `input`'s game to be gone, after asking it to quit, unless
+/// `deadline` ends the wait first.
+pub(super) fn gone(input: &(impl Input + ?Sized), deadline: &Deadline) -> Result<()> {
     let start = Instant::now();
     while input.running() {
+        deadline.left()?;
         ensure!(start.elapsed() < QUIT, "the game didn't quit");
         std::thread::sleep(Duration::from_millis(500));
     }
     Ok(())
+}
+
+/// How a quit went.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Closed {
+    /// No game was running.
+    Already,
+    /// The game quit when asked.
+    Asked,
+    /// The game stayed up after it was asked, so its process was ended.
+    Ended,
+}
+
+impl std::fmt::Display for Closed {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(match self {
+            Closed::Already => "no game was running",
+            Closed::Asked => "the game quit when asked",
+            Closed::Ended => "the game didn't quit when asked, so its process was ended",
+        })
+    }
 }
 
 /// How far a start has got.
@@ -106,9 +131,10 @@ pub trait Input {
         None
     }
 
-    /// Quit the game, if it runs, and return once it's gone.
-    fn quit(&mut self) -> Result<()> {
-        Ok(())
+    /// Quit the game, if it runs, and return once it's gone. An input that
+    /// can't quit its game has none to quit.
+    fn quit(&mut self) -> Result<Closed> {
+        Ok(Closed::Already)
     }
 
     /// How far a start has got, `None` when this input can't tell and the
@@ -164,7 +190,7 @@ impl<I: Input + ?Sized> Input for Box<I> {
         (**self).crash()
     }
 
-    fn quit(&mut self) -> Result<()> {
+    fn quit(&mut self) -> Result<Closed> {
         (**self).quit()
     }
 
