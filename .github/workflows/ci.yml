@@ -30,7 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         # Linux and Windows build the stubbed live module, macOS the real
-        # one. The release ships all three, so all three are gated.
+        # one. The release ships all three, so all three are gated: a PR by
+        # clippy, which compiles every test, and main by their tests too.
         os: [ubuntu-24.04, macos-latest, windows-latest]
         # The hook's unicorn tests (feature emu, unicorn: GPL, never in a
         # release). On one OS, so they never rot, and in its one build: a
@@ -41,6 +42,9 @@ jobs:
           - os: ubuntu-24.04
             emu: --features zootr/emu
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -73,16 +77,36 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets ${{ matrix.emu }} -- -D warnings
 
+      # A PR tests on Linux alone. On macOS and Windows the test step was
+      # minutes of build for seconds of tests, and main's run after the
+      # merge still tests all three (a red one opens the main-red issue).
+      # The `patch` label brings their tests back to the PR: Patch then
+      # needs each OS's pins. The label is read now, so a re-run sees it.
+      - name: Does this OS test?
+        id: tests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          run=true
+          if [[ -n $PR && $RUNNER_OS != Linux ]]; then
+            run=$(.github/scripts/patch-label.sh "$PR")
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
       # Unit and integration tests, without the doctests, which are very
       # slow. Tests that need the game skip themselves without dump/oot.nup,
       # so cargo-ci.toml builds our crates unoptimised.
       - name: cargo test
+        if: steps.tests.outputs.run == 'true'
         run: cargo test --workspace --lib --bins --tests ${{ matrix.emu }} --config .github/cargo-ci.toml
 
       # The patch's hashes this OS builds, one `pin` line each, for the
       # Patch check to compare across the OSes and with main's. The same
       # cargo line as above, so nothing builds again.
       - name: The patch's pins
+        if: steps.tests.outputs.run == 'true'
         shell: bash
         run: |
           cargo test --workspace --lib --bins --tests ${{ matrix.emu }} --config .github/cargo-ci.toml \
@@ -90,6 +114,7 @@ jobs:
           cat pins.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.tests.outputs.run == 'true'
         with:
           name: pins-${{ runner.os }}
           path: pins.txt
@@ -131,9 +156,10 @@ jobs:
           path: pins.txt
           if-no-files-found: error
 
-  # Whether the patch is what the PR says: the OSes agree, and on a PR it
-  # changes main's patch only with the `patch` label (patch-pins.sh). Runs
-  # no code of the PR's but the script, with a read-only token.
+  # Whether the patch is what the PR says: on a PR it changes main's patch
+  # only with the `patch` label, and the OSes agree wherever all three
+  # test, which is main and a labelled PR (patch-pins.sh). Runs no code of
+  # the PR's but the scripts, with a read-only token.
   patch:
     name: Patch
     needs: [rust, patch-base]
