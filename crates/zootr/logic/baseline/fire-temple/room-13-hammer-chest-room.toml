@@ -2,6 +2,13 @@
 room = 13
 name = "Hammer Chest Room"
 
+[[link]]
+to = 27
+needs = "hammer"
+via = "fall"
+why = "fall; Fire Temple Hammer Drop Floor A 01 6493136168919099662: hammer"
+guess = true
+
 [[check]]
 hash = 12083259659219538030
 name = "Fire Temple Upper Megaton Hammer Chest"

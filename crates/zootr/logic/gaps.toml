@@ -92,18 +92,6 @@ area = "DesertColossus"
 why = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
-hash = 9487554220373337506
-name = "Fire Temple 3F Near Highest Goron Red Boulder 1"
-area = "FireTemple"
-why = "Logic never reaches Fire Temple room 25, even holding every item and the dungeon's keys."
-
-[[check]]
-hash = 18166761150827896849
-name = "Fire Temple 3F Near Highest Goron Red Boulder 2"
-area = "FireTemple"
-why = "Logic never reaches Fire Temple room 25, even holding every item and the dungeon's keys."
-
-[[check]]
 hash = 8326970197618554626
 name = "GV GS Bean Patch"
 area = "GerudoValley"
