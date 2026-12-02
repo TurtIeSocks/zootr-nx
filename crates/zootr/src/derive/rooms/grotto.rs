@@ -38,10 +38,12 @@ pub(super) fn holes(graph: &Graph, placed: &[Placement], keep: impl Fn(usize) ->
             });
             let top = model.map_or(at[1] - RIM_BELOW, |m| m.pose.at[1]);
             let land = graph.floor_under([at[0], top, at[2]], DEPTH, &keep)?;
+            // He falls in through the mouth, past its cover, wherever on
+            // the rim he steps off.
             (land.face != rim.face).then_some(Hop {
                 from: rim.face,
                 to: land.face,
-                leave: rim.at,
+                leave: [at[0], rim.at[1], at[2]],
                 land: land.at,
             })
         })
@@ -78,6 +80,27 @@ mod tests {
         );
         let other = placed("Obj_FakeRock", Some(2), [5.0, 10.0, 2.0]);
         assert!(holes(&g, &[other], |_| true).is_empty(), "no mouth");
+    }
+
+    /// Link falls in through the mouth, so past the cover over it, from
+    /// whichever side of the rim he steps off: Zora's River's storm grotto
+    /// for the child, whose rim lies off to one side of its cover.
+    #[test]
+    fn a_grotto_hole_falls_through_its_mouth() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 10.0),
+            quad(3.0, 0.0, 8.0, 4.0, -7.5),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let mouth = placed(
+            actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
+            Some(1),
+            [5.0, 10.0, 2.0],
+        );
+        let hops = holes(&g, &[mouth], |_| true);
+        let [x, y, z] = hops[0].leave;
+        assert_eq!((x, z), (5.0, 2.0));
+        assert_eq!(y, 10.0, "at the rim's height");
     }
 
     /// Death Mountain Trail's grottos: a floor under the trail lies between

@@ -31,6 +31,8 @@ pub(super) struct RoomPlaces {
 struct Rooms {
     /// The part an exit from outside lands in: the dungeon's own place.
     entrance: Part,
+    /// Whether it's an overworld area's map, not a dungeon.
+    area: bool,
     every: BTreeSet<Part>,
     /// The part each exit leaves from, and each spot is in, by key.
     exits: HashMap<u32, Part>,
@@ -105,6 +107,7 @@ impl RoomPlaces {
                 .collect();
             let dungeon = Rooms {
                 entrance,
+                area: DUNGEONS.iter().all(|d| d.node.get() != node),
                 every,
                 exits: exits_at,
                 arrivals,
@@ -162,6 +165,13 @@ impl RoomPlaces {
             .exits
             .get(&spot(to, start))
             .copied()
+    }
+
+    /// Whether an exit to `to`'s spot `start` lands anywhere: not in a live
+    /// area map without that spot, like the child's Zora's Fountain for
+    /// the Ice Cavern's way out, which only the adult's map has.
+    pub fn lands(&self, to: &str, start: &str) -> bool {
+        (self.dungeons.get(to)).is_none_or(|d| !d.area || d.arrivals.contains_key(&spot(to, start)))
     }
 
     /// Where an exit to `to`'s spot `start` lands.
@@ -283,6 +293,22 @@ mod tests {
         );
         assert_eq!(places.region("FakeVale", "fake-hall"), None);
         assert_eq!(places.region("FakeField", "fake-den"), None);
+    }
+
+    /// A live area map lacking an exit's spot takes no one in by it, as
+    /// the child's fountain lacks the Ice Cavern's way out.
+    #[test]
+    fn an_area_map_without_the_spot_lands_no_one() {
+        let vale = format!(
+            "room = 1\nname = \"Vale\"\n[[arrival]]\nhash = {}\nname = \"in\"\n",
+            spot("FakeVale_Child", "Front")
+        );
+        let rooms = [room("FakeVale_Child", &vale)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeVale_Child", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert!(places.lands("FakeVale_Child", "Front"));
+        assert!(!places.lands("FakeVale_Child", "FromFakeCave"));
+        assert!(places.lands("FakeField", "Anywhere"));
     }
 
     /// The game loads an `_Alternative` map through its plain map's exits,

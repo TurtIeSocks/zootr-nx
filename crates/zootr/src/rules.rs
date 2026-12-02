@@ -498,6 +498,26 @@ mod tests {
         assert!(truth.met(&have(&[item::MASK_TRUTH]), Era::Adult));
     }
 
+    /// The frogs give their heart piece for the Song of Storms alone, the
+    /// first time they hear it; their bug game opens once they've heard
+    /// all six songs.
+    #[test]
+    fn the_frogs_heart_piece_needs_only_the_song_of_storms() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let need = |giver: &str| {
+            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, &c)
+                .unwrap()
+        };
+        let storms: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_STORM_SONG];
+        let songs = need("Frogs' Songs");
+        assert!(songs.met(&have(storms), Era::Child));
+        assert!(!songs.met(&have(&[item::OCARINA_FAIRY]), Era::Child));
+        assert!(!need("Frogs' Ocarina Game").met(&have(storms), Era::Child));
+    }
+
     #[test]
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
