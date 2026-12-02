@@ -270,7 +270,7 @@ pub struct SourceRule {
 }
 
 pub(super) fn always() -> Expr {
-    Expr::Word("always".into())
+    Expr::Word(super::ALWAYS.into())
 }
 
 /// The settings the rule files read, by id: `setting:bombchus=free` reads
@@ -672,7 +672,8 @@ mod tests {
         built.insert(crate::impossible::FILE.into());
         built.insert(crate::impossible::GAPS_FILE.into());
         built.insert(crate::nav::limits::FILE.into());
-        built.insert(crate::derive::rooms::NAMES_FILE.into());
+        // The names `derive` gives its room files.
+        built.insert("room-names.toml".into());
         built.insert(crate::silver::FILE.into());
         assert_eq!(on_disk, built);
     }

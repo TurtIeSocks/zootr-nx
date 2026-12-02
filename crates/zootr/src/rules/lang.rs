@@ -299,12 +299,12 @@ impl std::fmt::Display for Need {
                 })
                 .collect();
             match parts.is_empty() {
-                true => write!(f, "always"),
+                true => f.write_str(super::ALWAYS),
                 false => write!(f, "{}", parts.join(&format!(" {op} "))),
             }
         };
         match self {
-            Need::Always => write!(f, "always"),
+            Need::Always => f.write_str(super::ALWAYS),
             Need::Never => write!(f, "never"),
             Need::Items { actors, count: 1 } => write!(f, "{}", actors.join("|")),
             Need::Items { actors, count } => write!(f, "{}*{count}", actors.join("|")),

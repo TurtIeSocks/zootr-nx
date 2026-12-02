@@ -32,6 +32,11 @@ pub use files::{ExitRule, LOGIC_DIR, PlaceRule, RegionRule, RideRule, SourceRule
 pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
 pub use words::{Term, Words};
 
+/// The need that costs nothing, as the language parses and prints it.
+pub const ALWAYS: &str = "always";
+/// The ability word for any attack Link has (`logic/abilities.toml`).
+pub const HIT: &str = "damage";
+
 /// What a check needs beyond reaching its place.
 pub struct CheckEntry {
     pub name: String,

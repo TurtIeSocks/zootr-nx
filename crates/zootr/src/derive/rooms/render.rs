@@ -37,10 +37,6 @@ pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
 /// The ability word for holding a bean to plant.
 const MAGIC_BEANS: &str = "magic-beans";
 
-/// The file in `logic/` the names come from, for the built-in files test.
-#[cfg(test)]
-pub(crate) const NAMES_FILE: &str = "room-names.toml";
-
 /// A check as a room file writes it.
 pub(super) struct CheckOut {
     pub hash: u64,

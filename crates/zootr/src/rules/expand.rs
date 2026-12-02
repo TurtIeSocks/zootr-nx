@@ -43,7 +43,7 @@ impl Book {
             return ctx.progressive(|p| item::word(word, p, ctx.lines));
         }
         Ok(match word {
-            "always" => Need::Always,
+            super::ALWAYS => Need::Always,
             "never" => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),

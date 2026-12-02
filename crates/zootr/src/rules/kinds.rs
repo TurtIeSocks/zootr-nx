@@ -43,7 +43,7 @@ impl Kind {
     /// Whether it's a hit switch: a flag any attack sets, so where it
     /// hangs says which attacks reach it.
     pub fn hit(&self) -> bool {
-        self.sets == Sets::Flag && self.uses == crate::derive::HIT
+        self.sets == Sets::Flag && self.uses == super::HIT
     }
 
     /// A copy that uses `uses`, for `why`: one placement's own rule, like

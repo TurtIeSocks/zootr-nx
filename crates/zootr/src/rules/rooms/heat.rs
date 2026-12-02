@@ -37,7 +37,7 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
             .filter(|l| into(l.to) && !names(&l.expr))
         {
             l.needs = match &l.expr {
-                _ if l.needs == crate::derive::ALWAYS => TUNIC.into(),
+                _ if l.needs == crate::rules::ALWAYS => TUNIC.into(),
                 Expr::Any(_) => format!("({}) and {TUNIC}", l.needs),
                 _ => format!("{} and {TUNIC}", l.needs),
             };
