@@ -42,9 +42,14 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, seed: u64) -> Result<()> {
         .iter()
         .map(|(name, graph)| Ok((name.to_string(), user(graph)?)))
         .collect::<Result<BTreeMap<_, _>>>()?;
+    let mut pairs = (audio.iter())
+        .map(|(slot, donor)| Ok((track(slot)?, track(donor)?)))
+        .collect::<Result<Vec<_>>>()?;
+    // Music first: its call copies move every user after theirs, so the
+    // places the other swaps write are read only once the file is final.
+    pairs.sort_by_key(|(slot, _)| slot.via != Via::Table);
     let (mut repoints, mut loads, mut table) = (vec![], vec![], false);
-    for (slot, donor) in &audio {
-        let (slot, donor) = (track(slot)?, track(donor)?);
+    for (slot, donor) in pairs {
         let song = (donor.song).with_context(|| format!("{} gives no song", donor.id))?;
         match (slot.via, donor.via) {
             (Via::Table, Via::Table) => {
@@ -426,6 +431,60 @@ mod tests {
         let wet = params(sfx_gives(&shipped, horse, trot).unwrap());
         let mooed = params(sfx_variants(&built, cow, moo).unwrap());
         assert!(mooed.iter().all(|p| wet.contains(p)), "{mooed:x?}");
+    }
+
+    /// Music swaps copy calls into their users, which moves every user
+    /// after them. A call, cue or sound swap beside them, sorted before or
+    /// after, still plays its donor's takes in the file as written: a
+    /// stale place corrupted the file, and the game crashed at boot.
+    #[test]
+    fn swaps_beside_music_copies_land_on_their_own_calls() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-mixed");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let audio = Audio::from([
+            ("armos".into(), "moo".into()),
+            ("bark".into(), "horse-neigh".into()),
+            ("bottle-cork".into(), "moo".into()),
+            ("child-sword-light".into(), "child-death".into()),
+            ("cucco-crow".into(), "scrub-spit".into()),
+            ("dungeon-boss-ganon".into(), "enemy-battle".into()),
+            ("item-get-small".into(), "medal-get".into()),
+            ("kokiri-forest".into(), "goron-city".into()),
+            ("played-eponas-song".into(), "played-suns-song".into()),
+            ("zora-domain".into(), "drugstore".into()),
+        ]);
+        write(&mut builder, &audio, 0).unwrap();
+        builder.finish().unwrap();
+        let built = crate::game::read_built(&romfs, &dir, SOUNDS);
+        std::fs::remove_dir_all(dir).unwrap();
+        let params = |found: Vec<(String, XlinkCall)>| -> Vec<u32> {
+            found.into_iter().map(|(_, call)| call.param).collect()
+        };
+        for (slot, donor) in &audio {
+            let (slot, donor) = (track(slot).unwrap(), track(donor).unwrap());
+            let (heard, given) = match (slot.via, donor.via) {
+                (Via::Table, _) => continue,
+                (Via::Call(user), _) => (
+                    vec![asset(&built, user, slot.graph).unwrap().param],
+                    vec![asset(&built, user, donor.graph).unwrap().param],
+                ),
+                (Via::Cue(user), _) => (
+                    params(variants(&built, user, slot.graph).unwrap()),
+                    params(variants(&built, user, donor.graph).unwrap()),
+                ),
+                (Via::Sfx(to), Via::Sfx(from)) => (
+                    params(sfx_variants(&built, to[0].0, to[0].1).unwrap()),
+                    params(sfx_gives(&built, from[0].0, from[0].1).unwrap()),
+                ),
+                _ => unreachable!("{}", slot.id),
+            };
+            for (i, param) in heard.iter().enumerate() {
+                assert_eq!(*param, given[i % given.len()], "{} take {i}", slot.id);
+            }
+        }
     }
 
     /// A call never trades across users, either way, and a sound cue trades
