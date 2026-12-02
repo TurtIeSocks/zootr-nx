@@ -2,11 +2,11 @@
 //! step at a time, from where its live actor stands now, not its
 //! placement, and say where each step left it and Link.
 //!
-//! Link is warped beside the face the block moves away from (for a pull,
-//! the face it moves toward), turned to it, and walked into it. Each step
-//! is A held with the stick: up pushes, down pulls (other machine,
-//! 2026-12-02). Walking into a block doesn't push it: from some sides Link
-//! climbs it instead. A block moves along its faces only, so the way is
+//! Link is warped 2 m off the face the block moves away from (for a pull,
+//! the face it moves toward), turned to it, and walked up to it. Each step
+//! is ZL (the camera behind him), A alone to grab, then A held with the
+//! stick: up pushes, down pulls (other machine, 2026-12-02). Walking into
+//! a block doesn't push it: from some sides Link climbs it instead. A block moves along its faces only, so the way is
 //! the world axis nearest the goal: every block placement seen turns by
 //! half turns only.
 
@@ -22,19 +22,28 @@ use crate::checks::flat;
 use crate::known::actor;
 use crate::live::Memory;
 use crate::nav::drive::Drive;
+use crate::nav::trace::{self, Step};
 use crate::play::Input;
 
 /// Half a block's side, in m: the 1.5 m block, and the 4.5 m silver one
 /// (their shapes' extents).
 const HALF: f32 = 0.75;
 const HALF_LARGE: f32 = 2.25;
-/// How far off its face Link is warped, in m.
-const GAP: f32 = 0.6;
-/// How long the stick walks Link into the face before the grab, in s.
-const TOUCH: f32 = 0.25;
-/// How long each step holds A and the stick, in s, and how long the
-/// block then gets to stop.
-const STEP: f32 = 1.2;
+/// How far off its face Link is warped, in m: 0.6 m off, the stick's
+/// taps never turned him to it (other machine, 2026-12-02).
+const GAP: f32 = 2.0;
+/// How near the face the walk in stops, in m.
+const TOUCH: f32 = 0.2;
+/// Farther off the face than this after the walk in, Link can't grab it,
+/// in m: a pot 0.75 m before a block in Dodongo's Cavern stopped him 1.8 m
+/// off (other machine, 2026-12-02).
+const REACH: f32 = 0.6;
+/// How long each step holds A alone to grab, then A and the stick, in s,
+/// and how long the block then gets to stop. Pushed at once, the stick
+/// walked Link into a block he stood 0.3 m off after a step, and he
+/// climbed it (other machine, 2026-12-02).
+const GRAB: f32 = 0.3;
+const STEP: f32 = 0.6;
 const SETTLE: Duration = Duration::from_millis(500);
 /// A step that moves the block less than this moved it nowhere, in m.
 const MOVED: f32 = 0.1;
@@ -62,12 +71,13 @@ pub enum Way {
 }
 
 impl Way {
-    /// The stick with A held for one step.
-    fn buttons(self) -> &'static str {
-        match self {
+    /// One step's control lines: A alone to grab, then the stick with it.
+    fn steps(self) -> Vec<Step> {
+        let stick = match self {
             Way::Push => "A+LUp",
             Way::Pull => "A+LDown",
-        }
+        };
+        vec![Step::Hold("A".into(), GRAB), Step::Hold(stick.into(), STEP)]
     }
 }
 
@@ -128,8 +138,10 @@ pub struct Pushed {
     /// The block's live spot before the first step.
     pub start: [f32; 3],
     pub goal: Option<[f32; 3]>,
-    /// Where Link stood with the block in his hands, before the first step.
+    /// Where Link stood to grab it, before the first step, and how far
+    /// off its face, flat.
     pub link: [f32; 3],
+    pub off: f32,
     pub steps: Vec<Stepped>,
     pub ended: Ended,
 }
@@ -155,7 +167,12 @@ impl fmt::Display for Pushed {
         if let Some(goal) = self.goal {
             write!(f, " to {} ({:.2} m)", xyz(goal), flat(self.start, goal))?;
         }
-        write!(f, "\nLink at {}", xyz(self.link))?;
+        write!(
+            f,
+            "\nLink at {}, {:.2} m off its face",
+            xyz(self.link),
+            self.off
+        )?;
         for (i, s) in self.steps.iter().enumerate() {
             let block = s.block.map_or("gone".into(), xyz);
             write!(
@@ -206,13 +223,13 @@ pub fn named(axis: [f32; 2]) -> String {
     }
 }
 
-/// Where Link is warped for `way` along `axis`: [`GAP`] off the face
-/// the block moves away from for a push, the face it moves toward for a
-/// pull, at the block's foot.
-pub fn stand(block: [f32; 3], axis: [f32; 2], half: f32, way: Way) -> [f32; 3] {
+/// Where Link stands for `way` along `axis`, `off` m from the block's
+/// middle: behind the face the block moves away from for a push, the face
+/// it moves toward for a pull, at the block's foot.
+pub fn stand(block: [f32; 3], axis: [f32; 2], off: f32, way: Way) -> [f32; 3] {
     let off = match way {
-        Way::Push => -(half + GAP),
-        Way::Pull => half + GAP,
+        Way::Push => -off,
+        Way::Pull => off,
     };
     [block[0] + axis[0] * off, block[1], block[2] + axis[1] * off]
 }
@@ -221,6 +238,23 @@ pub fn stand(block: [f32; 3], axis: [f32; 2], half: f32, way: Way) -> [f32; 3] {
 pub fn reached(at: [f32; 3], goal: [f32; 3], axis: [f32; 2]) -> bool {
     let short = (goal[0] - at[0]) * axis[0] + (goal[2] - at[2]) * axis[1];
     flat(at, goal) <= NEAR && short <= ALONG
+}
+
+/// How the push ends before its first step, the block at `block`: Link
+/// rose `rose` m in the walk in, and stopped `off` m off its face.
+pub fn before(
+    block: [f32; 3],
+    rose: f32,
+    off: f32,
+    goal: Option<[f32; 3]>,
+    axis: [f32; 2],
+) -> Option<Ended> {
+    match () {
+        _ if rose > CLIMB => Some(Ended::Climbed),
+        _ if goal.is_some_and(|g| reached(block, g, axis)) => Some(Ended::Reached),
+        _ if off > REACH => Some(Ended::NoGrab),
+        _ => None,
+    }
 }
 
 /// How the push ends after `steps`, or `None` to step again: Link
@@ -260,6 +294,16 @@ fn half(name: &str) -> f32 {
     }
 }
 
+/// ZL alone, so the camera is behind Link and the stick's up is his
+/// ahead: the stick is the camera's, and with the camera off to his side
+/// the first push walked him away along the block's face (other machine,
+/// 2026-12-02).
+fn behind<I: Input>(input: &mut I) -> Result<()> {
+    input.press("ZL")?;
+    std::thread::sleep(SETTLE);
+    Ok(())
+}
+
 /// Where the block is toward: a goal spot, or a clock hour from Link's
 /// facing.
 #[derive(Clone, Copy, Debug)]
@@ -286,29 +330,34 @@ pub fn push<M: Memory, I: Input>(
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
     let map = dev.state()?.map;
-    let face = [start[0], start[1] + half(&block.name), start[2]];
-    dev.warp(stand(start, axis, half(&block.name), way))?;
+    let half = half(&block.name);
+    let face = stand(start, axis, half, way);
+    dev.warp(stand(start, axis, half + GAP, way))?;
     let link = dev.link()?;
     ensure!(
         link[1] >= start[1] - FLOOR,
         "no floor beside {hash} on that side: Link stands at {link:?}"
     );
     let mut drive = Drive::new(dev, input);
-    drive.face(face)?;
-    drive.input.hold("LUp", (TOUCH * 1000.0) as u64)?;
-    std::thread::sleep(SETTLE);
+    // One call often leaves him short of facing it (`dev face`).
+    if !drive.face(face)? {
+        drive.face(face)?;
+    }
+    drive.close_in(face, TOUCH)?;
     let held = dev.link()?;
     let mut steps: Vec<Stepped> = vec![];
     let mut at = start;
-    let mut done = match held[1] - link[1] > CLIMB {
-        true => Some(Ended::Climbed),
-        false => goal
-            .filter(|&g| reached(start, g, axis))
-            .map(|_| Ended::Reached),
-    };
+    let off = flat(held, face);
+    let mut done = before(start, held[1] - link[1], off, goal, axis);
     while done.is_none() {
-        drive.input.hold(way.buttons(), (STEP * 1000.0) as u64)?;
-        std::thread::sleep(SETTLE);
+        behind(drive.input)?;
+        trace::trace(
+            dev,
+            &mut *drive.input,
+            &way.steps(),
+            SETTLE.as_secs_f32(),
+            None,
+        )?;
         let block = evidence::live(dev, hash)?.map(|a| a.pos);
         let state = dev.state()?;
         steps.push(Stepped {
@@ -328,6 +377,7 @@ pub fn push<M: Memory, I: Input>(
         start,
         goal,
         link: held,
+        off,
         steps,
         ended: done.unwrap_or(Ended::Max),
     })
@@ -345,6 +395,19 @@ mod tests {
             link: [0.0; 3],
             moved,
             left: false,
+        }
+    }
+
+    #[test]
+    fn a_step_grabs_with_a_before_the_stick() {
+        let lines = |w: Way| -> Vec<String> { w.steps().iter().map(Step::to_string).collect() };
+        assert_eq!(
+            lines(Way::Push),
+            [format!("A~{GRAB}"), format!("A+LUp~{STEP}")]
+        );
+        assert_eq!(lines(Way::Pull)[1], format!("A+LDown~{STEP}"));
+        for step in Way::Pull.steps() {
+            assert_eq!(Step::parse(&step.to_string()).unwrap(), step);
         }
     }
 
@@ -376,11 +439,11 @@ mod tests {
     fn link_stands_behind_a_push_and_ahead_of_a_pull() {
         let block = [10.0, 5.0, 0.0];
         assert_eq!(
-            stand(block, X, HALF, Way::Push),
+            stand(block, X, HALF + GAP, Way::Push),
             [10.0 - HALF - GAP, 5.0, 0.0]
         );
         assert_eq!(
-            stand(block, X, HALF, Way::Pull),
+            stand(block, X, HALF + GAP, Way::Pull),
             [10.0 + HALF + GAP, 5.0, 0.0]
         );
     }
@@ -394,6 +457,22 @@ mod tests {
         assert!(reached([51.5, 110.8, -8.0], goal, axis));
         // Pushed off its ledge, it lands on the goal below.
         assert!(reached([-20.15, 77.2, -6.3], [-20.1, 77.2, -6.2], X));
+    }
+
+    #[test]
+    fn a_push_ends_before_its_first_step_when_link_cant_hold_it() {
+        let block = [0.0; 3];
+        let goal = Some([3.0, 0.0, 0.0]);
+        // Walked in to 0.2 m off the face: on.
+        assert_eq!(before(block, 0.0, 0.2, goal, X), None);
+        // Up on it, or stopped short by a pot in front: never grabbed.
+        assert_eq!(before(block, 1.5, 0.2, goal, X), Some(Ended::Climbed));
+        assert_eq!(before(block, 0.0, 1.8, goal, X), Some(Ended::NoGrab));
+        // Already there.
+        assert_eq!(
+            before(block, 0.0, 0.2, Some(block), X),
+            Some(Ended::Reached)
+        );
     }
 
     #[test]
