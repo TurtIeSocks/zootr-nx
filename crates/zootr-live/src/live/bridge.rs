@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
-use super::Memory;
+use super::{Deadline, Memory};
 
 /// How long a reply may take before the game counts as hung.
 pub const PATIENCE: Duration = Duration::from_secs(30);
@@ -21,6 +21,10 @@ pub const NOT_LISTENING: &str = "no game is listening";
 pub const CLOSED: &str = "the game closed the bridge";
 pub const HUNG: &str = "didn't answer";
 pub const GONE: [&str; 3] = [NOT_LISTENING, CLOSED, HUNG];
+
+/// The longest a reply is waited on before the deadline is read again, so
+/// a cancel from another thread ends the wait.
+const SLICE: Duration = Duration::from_millis(100);
 
 /// The most one memory request moves.
 const CHUNK: usize = 1 << 20;
@@ -54,14 +58,16 @@ impl std::error::Error for Refused {}
 /// A connection to the running game.
 pub struct Bridge {
     conn: Mutex<Conn>,
+    deadline: Deadline,
 }
 
 struct Conn {
     lines: BufReader<Stream>,
     out: Stream,
     next: u64,
-    /// A reply line cut off by a timeout, finished by the next read.
-    pending: String,
+    /// A reply line cut off by a timeout, finished by the next read. Bytes,
+    /// since a cut may fall inside a character.
+    pending: Vec<u8>,
 }
 
 impl Bridge {
@@ -73,11 +79,22 @@ impl Bridge {
             lines,
             out,
             next: 1,
-            pending: String::new(),
+            pending: Vec::new(),
         };
         Ok(Self {
             conn: Mutex::new(conn),
+            deadline: Deadline::default(),
         })
+    }
+
+    /// This bridge, ending its waits at `deadline`.
+    pub fn obeying(self, deadline: Deadline) -> Self {
+        Self { deadline, ..self }
+    }
+
+    /// The deadline this bridge's waits end at.
+    pub fn deadline(&self) -> &Deadline {
+        &self.deadline
     }
 
     /// Whether a game answers on `path`.
@@ -99,10 +116,10 @@ impl Bridge {
     /// Every one of `asks`, up to [`FLIGHT`] sent before their replies,
     /// each answered within `within`. The replies in `asks`' order, or the
     /// first refusal once all have answered. A `busy` refusal (every memory
-    /// slot taken) is asked again until `within` runs out.
+    /// slot taken) is asked again until `within` runs out. Past the
+    /// deadline, [`OutOfTime`](super::OutOfTime) and nothing more is sent.
     pub fn asks(&self, asks: Vec<(&str, Value)>, within: Duration) -> Result<Vec<Value>> {
         let mut conn = self.conn.lock().unwrap();
-        conn.lines.get_ref().set_read_timeout(Some(within))?;
         let start = Instant::now();
         let mut queue: VecDeque<usize> = (0..asks.len()).collect();
         let mut flying = HashMap::new();
@@ -113,12 +130,13 @@ impl Bridge {
                 && let Some(i) = queue.pop_front()
             {
                 let (cmd, args) = &asks[i];
+                self.deadline.left()?;
                 flying.insert(conn.send(cmd, args)?, i);
             }
             let Some(&i) = flying.values().next() else {
                 break;
             };
-            let reply = conn.reply(asks[i].0, within)?;
+            let reply = conn.reply(asks[i].0, within, &self.deadline)?;
             let Some(i) = (reply["id"].as_u64()).and_then(|id| flying.remove(&id)) else {
                 continue;
             };
@@ -215,20 +233,30 @@ impl Conn {
         Ok(id)
     }
 
-    /// The next line the game sends, waiting on `cmd` for at most `within`.
-    /// A timeout keeps what arrived of the line in `pending`, so the stream
-    /// stays in step.
-    fn reply(&mut self, cmd: &str, within: Duration) -> Result<Value> {
-        match self.lines.read_line(&mut self.pending) {
-            Ok(0) => bail!(CLOSED),
-            Err(e) if is_timeout(&e) => {
+    /// The next line the game sends, waiting on `cmd` for at most `within`
+    /// and no later than `deadline`, in [`SLICE`]s. A timeout keeps what
+    /// arrived of the line in `pending`, so the stream stays in step.
+    fn reply(&mut self, cmd: &str, within: Duration, deadline: &Deadline) -> Result<Value> {
+        let until = Instant::now() + within;
+        loop {
+            let left = deadline.left()?;
+            let rest = until.saturating_duration_since(Instant::now());
+            if rest.is_zero() {
                 let raw = anyhow::anyhow!("the game {HUNG} {cmd} in {within:?}");
-                Err(raw.context(crate::plain::Plain(super::SLOW.into())))
+                return Err(raw.context(crate::plain::Plain(super::SLOW.into())));
             }
-            Err(e) => Err(e.into()),
-            Ok(_) => {
-                let text = std::mem::take(&mut self.pending);
-                serde_json::from_str(&text).with_context(|| format!("not a reply: {}", text.trim()))
+            let wait = left.map_or(rest, |left| left.min(rest)).min(SLICE);
+            self.lines.get_ref().set_read_timeout(Some(wait))?;
+            match self.lines.read_until(b'\n', &mut self.pending) {
+                Ok(0) => bail!(CLOSED),
+                Err(e) if is_timeout(&e) => continue,
+                Err(e) => return Err(e.into()),
+                Ok(_) => {
+                    let text = std::mem::take(&mut self.pending);
+                    return serde_json::from_slice(&text).with_context(|| {
+                        format!("not a reply: {}", String::from_utf8_lossy(&text).trim())
+                    });
+                }
             }
         }
     }
@@ -323,6 +351,7 @@ mod tests {
     use std::thread;
 
     use super::*;
+    use crate::live::out_of_time;
 
     /// A fake game on a fresh socket: `answer` turns each request into its
     /// reply lines, or none to stay silent.
@@ -604,5 +633,109 @@ mod tests {
         assert!(game.ask("status", Value::Null, quick).is_err());
         // The first reply, finished now, is skipped by its id.
         assert_eq!(game.request("status", Value::Null).unwrap()["n"], 2);
+    }
+
+    #[test]
+    fn a_silent_game_is_out_of_time_at_the_deadline() {
+        let game = fake(|_| vec![]);
+        game.deadline().within(Duration::from_millis(200));
+        let start = Instant::now();
+        let err = game.read(0, 4).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
+    }
+
+    #[test]
+    fn past_the_deadline_nothing_is_sent() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let heard = seen.clone();
+        let game = fake(move |req| {
+            heard.lock().unwrap().push(req["n"].clone());
+            vec![ok(req, json!({}))]
+        });
+        game.deadline().now();
+        let start = Instant::now();
+        let err = game.ask("status", json!({"n": 1}), PATIENCE).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_millis(50),
+            "{:?}",
+            start.elapsed()
+        );
+        game.deadline().set(None);
+        game.ask("status", json!({"n": 2}), PATIENCE).unwrap();
+        // The far end heard the second request only.
+        assert_eq!(*seen.lock().unwrap(), [json!(2)]);
+    }
+
+    #[test]
+    fn a_cancel_from_another_thread_ends_a_wait() {
+        let game = fake(|_| vec![]);
+        let cancel = game.deadline().clone();
+        let canceller = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            cancel.now();
+            Instant::now()
+        });
+        let err = game.read(0, 4).unwrap_err();
+        let cancelled = canceller.join().unwrap();
+        assert!(out_of_time(&err), "{err:#}");
+        assert!(
+            cancelled.elapsed() < Duration::from_millis(500),
+            "{:?}",
+            cancelled.elapsed()
+        );
+    }
+
+    #[test]
+    fn a_late_reply_is_not_taken_for_the_next() {
+        let held = Arc::new(Mutex::new(None));
+        let game = fake(move |req| {
+            let mut held = held.lock().unwrap();
+            match held.take() {
+                None => {
+                    *held = Some(req.clone());
+                    vec![]
+                }
+                // The first request's reply comes only after the second.
+                Some(first) => vec![ok(&first, json!({"n": 1})), ok(req, json!({"n": 2}))],
+            }
+        });
+        game.deadline().within(Duration::from_millis(200));
+        let err = game.ask("status", Value::Null, PATIENCE).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
+        game.deadline().set(None);
+        assert_eq!(game.ask("status", Value::Null, PATIENCE).unwrap()["n"], 2);
+    }
+
+    #[test]
+    fn a_reply_in_two_pieces_a_slice_apart_is_read_whole() {
+        let name = format!("zootr-bridge-slow-{}", std::process::id());
+        let (path, accept) = listen(&name);
+        thread::spawn(move || {
+            let (stream, mut out) = accept();
+            let mut lines = BufReader::new(stream).lines();
+            let req = serde_json::from_str::<Value>(&lines.next().unwrap().unwrap()).unwrap();
+            let line = ok(&req, json!({"name": "Fake\u{e9}"})).to_string();
+            // Cut inside the two bytes of the last letter.
+            let cut = line.find('\u{e9}').unwrap() + 1;
+            let (head, tail) = line.as_bytes().split_at(cut);
+            out.write_all(head).unwrap();
+            out.flush().unwrap();
+            thread::sleep(SLICE * 3);
+            out.write_all(tail).unwrap();
+            writeln!(out).unwrap();
+            // Keep the stream open until the client is done.
+            let _ = lines.next();
+        });
+        let game = Bridge::connect(&path).unwrap();
+        #[cfg(unix)]
+        std::fs::remove_file(&path).unwrap();
+        let reply = game.request("status", Value::Null).unwrap();
+        assert_eq!(reply["name"], "Fake\u{e9}");
     }
 }

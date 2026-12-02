@@ -1,0 +1,89 @@
+//! A deadline on the connection to the running game, shared by every handle
+//! made from one, so another thread can end a wait in progress.
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// How long a verb that only reads the game gets.
+pub const SENSE: Duration = Duration::from_secs(10);
+/// What a verb with a budget of its own gets on top of it.
+pub const GRACE: Duration = Duration::from_secs(5);
+
+/// When talking to the game must end. Clones share one deadline; unset by
+/// default, so nothing waits less than it did.
+#[derive(Clone, Debug, Default)]
+pub struct Deadline(Arc<Mutex<Option<Instant>>>);
+
+impl Deadline {
+    /// End at `at`, or never with `None`.
+    pub fn set(&self, at: Option<Instant>) {
+        *self.0.lock().unwrap() = at;
+    }
+
+    /// End `d` from now.
+    pub fn within(&self, d: Duration) {
+        self.set(Instant::now().checked_add(d));
+    }
+
+    /// End now: a cancel.
+    pub fn now(&self) {
+        self.set(Some(Instant::now()));
+    }
+
+    /// The time left, `None` while unset, or [`OutOfTime`] once it has passed.
+    pub fn left(&self) -> Result<Option<Duration>, OutOfTime> {
+        let Some(at) = *self.0.lock().unwrap() else {
+            return Ok(None);
+        };
+        match at.checked_duration_since(Instant::now()) {
+            Some(left) if !left.is_zero() => Ok(Some(left)),
+            _ => Err(OutOfTime),
+        }
+    }
+}
+
+/// The deadline passed before the game answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OutOfTime;
+
+impl std::fmt::Display for OutOfTime {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("out of time")
+    }
+}
+
+impl std::error::Error for OutOfTime {}
+
+/// Whether `err` is, or was caused by, [`OutOfTime`].
+pub fn out_of_time(err: &anyhow::Error) -> bool {
+    err.chain().any(|e| e.is::<OutOfTime>())
+}
+
+#[cfg(test)]
+mod tests {
+    use anyhow::Context;
+
+    use super::*;
+
+    #[test]
+    fn clones_share_one_deadline_unset_until_set() {
+        let (a, b) = (Deadline::default(), Deadline::default());
+        let shared = a.clone();
+        assert_eq!(a.left(), Ok(None));
+        shared.within(Duration::from_secs(60));
+        assert!(a.left().unwrap().unwrap() > Duration::from_secs(59));
+        shared.now();
+        assert_eq!(a.left(), Err(OutOfTime));
+        assert_eq!(b.left(), Ok(None));
+        a.set(None);
+        assert_eq!(shared.left(), Ok(None));
+    }
+
+    #[test]
+    fn out_of_time_is_found_under_context() {
+        let err = Err::<(), _>(OutOfTime).context("reading Link").unwrap_err();
+        assert!(out_of_time(&err));
+        assert_eq!(format!("{err:#}"), "reading Link: out of time");
+        assert!(!out_of_time(&anyhow::anyhow!("the game refused it")));
+    }
+}

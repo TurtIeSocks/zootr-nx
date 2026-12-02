@@ -396,6 +396,7 @@ pub(crate) use mach::pids;
 
 pub mod actors;
 mod bridge;
+mod deadline;
 mod game;
 mod lookup;
 mod mach;
@@ -406,6 +407,7 @@ pub mod snap;
 pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, GONE, PATIENCE, Refused};
+pub use deadline::{Deadline, GRACE, OutOfTime, SENSE, out_of_time};
 pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 // A name's hash is GameData's own: the library below reads it too.
 pub use crate::gamedata::hash;
