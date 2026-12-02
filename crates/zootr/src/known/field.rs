@@ -175,6 +175,7 @@ pub const ENABLE_STOCK: &Name = &n!(0xba71ede1f0050d78);
 pub const ENABLE_SUB_LAYER_HIT_MASK: &Name = &n!(0x2a540ed1d2e902ce);
 pub const END_DIALOG_OPTION: &Name = &n!(0x3b821f876b12c56f);
 pub const ENEMY_ATTACK: &Name = &n!(0x68c437162bc4e973);
+pub const ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT: &Name = &n!(0x18c4f7f8e28bc61d);
 pub const ENEMY_EVENT: &Name = &n!(0x800d38b0053d42f4);
 pub const ENTRANCE: &Name = &n!(0x920a7e3bfc6f19b3);
 pub const ENTRANCE_POS: &Name = &n!(0x5f02292fc20e9023);

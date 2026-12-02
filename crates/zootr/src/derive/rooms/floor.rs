@@ -1,7 +1,7 @@
 //! A map as derive reads it: its level, its rooms and the obstacles
 //! placed in it, with how a path meets one.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
@@ -93,6 +93,8 @@ pub(super) struct Floor<'k> {
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
+    /// The gold skulltulas that drop to the floor when they show.
+    pub pops_out: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
 }
@@ -146,6 +148,7 @@ impl<'k> Floor<'k> {
             level,
             rooms_of,
             obstacles,
+            pops_out: crate::warp::pops_out(romfs, map)?,
             area,
         })
     }

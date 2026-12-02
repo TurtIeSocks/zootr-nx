@@ -857,8 +857,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
                 }
             }
-            let reach =
-                skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
+            let in_r = |f: usize| room[f] == Some(r) && stands(f);
+            let pops = floor.pops_out.contains(&check.hash);
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, pops));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
