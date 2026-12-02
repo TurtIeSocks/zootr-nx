@@ -1,11 +1,11 @@
 #!/bin/bash
 # A fresh AP export of the checkout into its ap/znx/data, on the
-# self-hosted dump runner (dump.yml). It builds in one of the dump jobs'
-# build folders, so it reuses their build.
+# self-hosted dump runner (dump.yml). It builds in the suite's build
+# folder (dump-build.sh), so the suite after it reuses the build.
 set -uo pipefail
 
 out="$PWD/ap/znx/data"
-. "$(dirname "$0")/dump-slot.sh"
+. "$(dirname "$0")/dump-build.sh"
 
 # Built first, so the log says how long the build took and how long the
 # export, whose own phases follow (ZOOTR_AP_TIMINGS).

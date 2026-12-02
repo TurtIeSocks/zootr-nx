@@ -38,9 +38,9 @@ case $mode in
     ;;
 esac
 
-# A build folder of its own and the fixed copy of the checkout to build
-# from (dump-slot.sh): CARGO_TARGET_DIR set, in the copy.
-. "$(dirname "$0")/dump-slot.sh"
+# The build folder and the fixed copy of the checkout to build from
+# (dump-build.sh): CARGO_TARGET_DIR set, in the copy.
+. "$(dirname "$0")/dump-build.sh"
 
 log=/logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT${mode:+-$mode}.log
 export CARGO_TERM_COLOR=never
