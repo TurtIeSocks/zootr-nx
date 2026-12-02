@@ -46,7 +46,7 @@ mod tuning;
 mod walks;
 
 use entries::{past_shutters, past_shutters_from};
-use floor::Floor;
+use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front, is_chest};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
@@ -470,19 +470,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // A floor that breaks drops Link to the floor under it. The navmesh
         // stops at its rim, so no arc crosses it: the fall runs from the
-        // rim nearest it to the floor straight under it, through it.
-        for (h, _, _) in obstacles.iter() {
-            let Ok(p) = level.placement(*h) else { continue };
-            if !BREAKING_FLOORS.iter().any(|f| p.name.contains(f)) {
-                continue;
-            }
-            let at = p.pose.at;
+        // rim nearest it to the floor straight under it, through it. A
+        // breaking floor on the way down holds until it's broken in turn:
+        // Link lands on its rim (the Fire Temple's two face blocks, one
+        // over the other).
+        let breaking: Vec<[f32; 3]> = (obstacles.iter())
+            .filter_map(|(h, _, _)| level.placement(*h).ok())
+            .filter(|p| BREAKING_FLOORS.iter().any(|f| p.name.contains(f)))
+            .map(|p| p.pose.at)
+            .collect();
+        for &at in &breaking {
             let placed = |f: usize| room[f].is_some();
             let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
                 continue;
             };
             let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
-            let Some(land) = graph.floor_under(below, FALL_REACH, placed) else {
+            let under = graph.floor_under(below, FALL_REACH, placed);
+            let low = under.map_or(at[1] - FALL_REACH, |u| u.at[1]);
+            let Some(land) =
+                catches(&breaking, at, low).map_or(under, |q| graph.nearest_floor(q, NEAR, placed))
+            else {
                 continue;
             };
             let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
@@ -610,12 +617,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
         }
         // A bean ride from the soil's part to each landing's.
+        let mut stops = vec![];
         for ride in beans::rides(romfs, game, &soils, map)? {
             traced.plants.insert(ride.plant, ride.soil);
             let Some(a) = on_floor(ride.from) else {
                 continue;
             };
-            for &land in &ride.lands {
+            for l in &ride.lands {
+                let Some(land) = l.floor else { continue };
+                stops.extend(room[a.face].map(|from| beans::Stop {
+                    from,
+                    plant: ride.plant,
+                    soil: ride.soil,
+                    at: l.stop.anchor.at,
+                }));
                 let Some(b) = on_floor(land) else { continue };
                 let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
                     continue;
@@ -814,7 +829,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         part: &labels.part,
                         crossings: &crossings,
                     };
-                    taken.hand(kind, r, at, &|p| main(r, p), &on)
+                    // A ledge with no floor of its room in reach, where a
+                    // bean plant stops, is taken from the plant's soil.
+                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                        Ok(taken) => taken,
+                        Err(why) => match beans::stop_near(&stops, at) {
+                            Some((s, d)) => {
+                                r = s.from;
+                                Taken {
+                                    on: vec![],
+                                    needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
+                                    why: format!(
+                                        "{why}; {d:.1} m from a stop of bean plant {}, which grows from soil {}",
+                                        s.plant, s.soil
+                                    ),
+                                    guess: true,
+                                }
+                            }
+                            None => Taken::guess(why),
+                        },
+                    }
                 }
                 (None, None) => {
                     let blocking = nearest

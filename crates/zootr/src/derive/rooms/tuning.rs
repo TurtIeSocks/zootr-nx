@@ -6,10 +6,15 @@
 pub(super) const NEAR: f32 = 6.0;
 
 /// Floors that break under Link, by a name fragment: a bomb or the hammer
-/// opens a cracked floor, and he falls through it to the floor below.
-pub(super) const BREAKING_FLOORS: &[&str] = &["CrackFloor"];
+/// opens a cracked floor, and he falls through it to the floor below. The
+/// Fire Temple's face blocks the hammer knocks through drop him the same
+/// way.
+pub(super) const BREAKING_FLOORS: &[&str] = &["CrackFloor", "HammerDropFloor"];
 /// How far a breaking floor's fall runs from above it to below it, in m.
 pub(super) const FLOOR_DEPTH: f32 = 1.0;
+/// How far off a fall's line, flat, a breaking floor below it still
+/// catches Link, in m.
+pub(super) const CATCH: f32 = 1.0;
 /// How far down a fall through a breaking floor may land, in m: King
 /// Dodongo's arena lies 18.5 m under the floor that drops Link in.
 pub(super) const FALL_REACH: f32 = 30.0;
@@ -45,3 +50,19 @@ pub(super) const FLOWER_CARRY: f32 = 16.0;
 /// How far above or below the obstacle the flower may stand, in m: one
 /// on another floor isn't carried to it.
 pub(super) const FLOWER_RISE: f32 = 2.0;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::known::actor;
+
+    /// The hammer's face block in the Fire Temple's floor drops Link to the
+    /// room under it, as a cracked floor does.
+    #[test]
+    fn a_hammer_drop_floor_breaks_as_a_cracked_floor_does() {
+        needs_names!();
+        let breaks = |name: &str| BREAKING_FLOORS.iter().any(|f| name.contains(f));
+        assert!(breaks(actor::OBJ_DODONGO_CAVE_CRACK_FLOOR_A_01.get()));
+        assert!(breaks(actor::OBJ_FIRE_TEMPLE_HAMMER_DROP_FLOOR_A_01.get()));
+    }
+}

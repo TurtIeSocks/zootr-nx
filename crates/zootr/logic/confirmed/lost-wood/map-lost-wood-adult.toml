@@ -12,7 +12,7 @@ why = "the adult rides the leaf of the bean planted in Small Farm A 01 523495567
 evidence = [
     "playtest 2026-12-01, Lost Woods round 2, adult map: with the soil planted the leaf stands at the soil (-33.2, 100.1, 31.4); stepping on starts the ride, which rises past the bridge's west edge and stops at the ledge (-46.5, 105.1, 72.9) for about 7 s before going back; from the leaf Link stepped onto the ledge at (-48.8, 104.5, 71.8), 0.6 m from the chest, and opened it",
     "playtest 2026-12-01, Lost Woods round 2: the bridge deck (y 95.2 to 95.4) is 18 m from the soil and 4.6 m under it, with an air wall at its west edge; the leaf can't be boarded from the bridge",
-    "logic explain: the soil's floor (face 1585882, y 100.0) is in room 1's main part; the ledge has no navmesh face, so derive found no floor within a small chest's reach of the chest",
+    "logic explain: the soil's floor (y 100.0) is in walk 663, part b, where Link enters the woods; the ledge has no navmesh face, so derive takes the chest from the bean plant's stop 2.9 m from it",
 ]
 
 # The ledge with the Skulltula above the theater, 6 m over the bean soil
