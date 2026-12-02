@@ -51,7 +51,6 @@ export function MapPanel({
 }: MapPanelProps) {
   const [all] = useChecks.usePath("rows");
   const [doors] = useChecks.usePath("doors");
-  const [picked] = useChecks.usePath("picked");
   const [stones] = useChecks.usePath("stones");
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
@@ -59,6 +58,7 @@ export function MapPanel({
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
+  const picked = card.picked.hash;
   const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   const pickStone = (s: Stone) => useChecks.setPath("picked", stoneKey(s.name));

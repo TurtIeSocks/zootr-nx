@@ -34,7 +34,6 @@ import {
 } from "@/map/levels";
 import { Badge, CheckPin, ExitMark, LinkMark, StoneMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
-import { useUi } from "@/stores/ui";
 
 /** Why Show hides `area`: its map not found yet, or not visited yet. */
 const unseenNote = (area: Area) =>
@@ -102,7 +101,6 @@ export function MapView({
   onPickStone,
   onHoverStone,
 }: MapViewProps) {
-  const [arrow] = useUi.usePath("linkArrow");
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove);
@@ -314,7 +312,6 @@ export function MapView({
               z={link.z}
               yaw={link.yaw}
               r={r * (area ? 1.8 : 2.4)}
-              color={arrow}
             />
           )}
         </svg>
