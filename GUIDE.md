@@ -206,19 +206,27 @@ The Save Editor's item grid and two of its Status fields, on a new game. Click a
 | Setting | What it does |
 |---|---|
 | Chests | Each chest is a check. Off, each chest holds what it always does and the other checks shuffle among themselves. A gift that can't give its item by what Link has, like a pot holding a bag upgrade, keeps it too |
-| Business scrubs | Every Business Scrub outside the Dream World sells a check once, at a price you pick from 10 to 90 rupees |
 | NPC gifts | Heart pieces and items people hand over become checks, from the Skull Kid to Darunia's bracelet. A gift dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them, as a chest does |
 | Songs | Twelve songs become checks, given without the lesson. The Scarecrow's Song stays where it is |
-| Shopsanity | 1 to 8 slots in each of the eight shops sell a check once, at a random price. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
 | Freestanding heart pieces | The fourteen heart pieces lying out in the world are checks |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. A cow dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them |
 | Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: 18 bass and the loach, child and adult. Landing a fish gives its item once, whether Link keeps it or lets it go, and the pond's size prizes pay out as before. Needs the rod rented, and as adult the lake refilled |
-| Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and the bean seller's first bean are checks. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
 | Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check, and a token for each goes in the pool |
 | Pots | Each pot placed with a drop is a check. A broken pot may come back when the area reloads, and its item with it |
 | Crates | Each wooden crate placed with a drop is a check. Link breaks one by rolling into it |
 | Rocks | Each small rock placed with a drop is a check. Link lifts and throws one to break it |
 | Beehives | Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down |
+
+### Shops & Merchants
+
+A section of the Shuffles page.
+
+| Setting | What it does |
+|---|---|
+| Shopsanity | 1 to 8 slots in each of the eight shops sell a check once, at a random price. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
+| Business scrubs | Every Business Scrub outside the Dream World sells a check once, at a price you pick from 10 to 90 rupees |
+| Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion are checks, and Granny's shop opens from the start. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
+| Beans | Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool |
 
 ### Dungeons
 
