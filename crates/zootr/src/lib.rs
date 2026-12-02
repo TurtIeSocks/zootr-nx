@@ -135,6 +135,7 @@ mod rsdb;
 mod rules;
 pub mod save_editor;
 pub mod savefile;
+mod scrub_drops;
 mod scrubs;
 pub mod settings;
 pub mod share;

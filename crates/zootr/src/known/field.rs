@@ -585,6 +585,7 @@ pub const SAVE_DATA_SIZE: &Name = &n!(0xe74102f61b0f62e1);
 pub const SAVE_FILE_INDEX: &Name = &n!(0x80f33dd159a2bda2);
 pub const SCHEDULE: &Name = &n!(0x9b8dccb514a0e34c);
 pub const SCRUB_BUSINESS_SHOP_ITEM_ACTOR_NAME0: &Name = &n!(0x709d648f9e3ff37a);
+pub const SCRUB_DEKU_ITEM_DROP_GAME_DATA_FLAG: &Name = &n!(0x33b0f744d00f40de);
 pub const SHAPE_NAME: &Name = &n!(0xceabfe5ed06582a5);
 pub const SHAPE_NAME_PATH_ARY: &Name = &n!(0x2705cc13aa099f34);
 pub const SHIELD_PARAM: &Name = &n!(0x39268513e2524c21);
