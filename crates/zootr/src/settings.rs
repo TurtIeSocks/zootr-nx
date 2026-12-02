@@ -22,8 +22,8 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots,
-    SilverRupees, StartingAge, Trials,
+    DungeonKeys, Enemies, EnemyOdds, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs,
+    ShopSlots, SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -173,11 +173,12 @@ pub enum Kind {
     Choice {
         default: String,
         options: Vec<Choice>,
-        /// Ids the command line takes beside `options`, offered nowhere
-        /// else: a test's pick, like every chest big for the sweep.
+        /// Picks the command line takes beside `options`, offered nowhere
+        /// else but where the world lists them: a test's pick, like every
+        /// chest big for the sweep.
         #[serde(skip)]
         #[cfg_attr(feature = "specta", specta(skip))]
-        hidden: Vec<String>,
+        hidden: Vec<Choice>,
     },
     /// What a new game starts holding, the save editor's grid: a
     /// [`starting::Start`].
@@ -284,21 +285,22 @@ fn choice<T: ValueEnum + Copy + Default>(
 ) -> SettingDef {
     let hidden = |v: &T| v.to_possible_value().is_some_and(|p| p.is_hide_set());
     let (hidden, offered): (Vec<T>, Vec<T>) = T::value_variants().iter().partition(|v| hidden(v));
-    let options = offered
-        .into_iter()
-        .map(|v| Choice {
-            id: choice_id(v),
-            label: labels(v),
-            forces: Vec::new(),
-            starts: Vec::new(),
-            archipelago: Archipelago::Offered,
-        })
-        .collect();
+    let rows = |picks: Vec<T>| {
+        (picks.into_iter())
+            .map(|v| Choice {
+                id: choice_id(v),
+                label: labels(v),
+                forces: Vec::new(),
+                starts: Vec::new(),
+                archipelago: Archipelago::Offered,
+            })
+            .collect()
+    };
     SettingDef {
         kind: Kind::Choice {
             default: choice_id(T::default()),
-            options,
-            hidden: hidden.into_iter().map(choice_id).collect(),
+            options: rows(offered),
+            hidden: rows(hidden),
         },
         ..toggle(id, place, label, description)
     }
@@ -433,7 +435,8 @@ pub(crate) const TRICK_NO_GORON_TUNIC: &str = "trick-no-goron-tunic";
 pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
 const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
-pub(crate) const QUIET_ENEMIES: &str = "quiet-enemies";
+pub(crate) const ENEMIES: &str = "enemies";
+pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
 pub(crate) const FAST_FISHING: &str = "fast-fishing";
 pub(crate) const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
@@ -490,6 +493,8 @@ pub(crate) const BEANS: &str = "beans";
 pub(crate) const BEANS_SHUFFLED: &str = "beans=shuffled";
 /// Beans Vanilla's pick, which greys out what needs a shuffled bean.
 const BEANS_VANILLA_PICK: &str = "vanilla";
+/// Enemies Vanilla's pick, which greys out the odds and the kinds.
+pub(crate) const ENEMIES_VANILLA_PICK: &str = "vanilla";
 pub(crate) const PLANT_BEANS: &str = "plant-beans";
 /// Business Scrubs' pick that deals no scrub, which greys out its prices.
 const SCRUBS_OFF_PICK: &str = "off";
@@ -580,9 +585,8 @@ fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
     }
 }
 
-/// Settings the CLI takes but the app leaves out. Quiet enemies is for
-/// the harness's seeds.
-const HIDDEN: [&str; 1] = [QUIET_ENEMIES];
+/// Settings the CLI takes but the app leaves out.
+const HIDDEN: [&str; 0] = [];
 
 /// The settings the app shows.
 pub fn shown() -> Vec<SettingDef> {
@@ -801,6 +805,17 @@ mod tests {
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
         assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
+        // The enemy odds and each kind wait on enemies that shuffle.
+        let drawn = Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);
+        let enemies: Vec<_> = (std::iter::once(ENEMY_ODDS.to_owned()))
+            .chain(crate::enemies::shuffle::FAMILIES.iter().map(|f| f.toggle()))
+            .collect();
+        let (needs, tail) = needs.split_at(needs.len() - enemies.len());
+        assert!(
+            tail.iter()
+                .zip(&enemies)
+                .all(|((id, r), want)| id == want && *r == drawn)
+        );
         let shuffled = [
             Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
             Requires::on(OVERWORLD_ENTRANCES),
@@ -824,6 +839,7 @@ mod tests {
                 (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
             ]
         );
+        assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
         assert_eq!(
             (freed.as_str(), vanilla.as_str(), off.as_str()),
             (
@@ -832,7 +848,7 @@ mod tests {
                 DUNGEON_ENTRANCES_OFF_PICK
             )
         );
-        for (_, r) in needs.into_iter().chain(blocks) {
+        for (_, r) in needs.iter().chain(tail).chain(&blocks) {
             match (r.not.or(r.is), r.holds, &def(r.id).kind) {
                 (None, None, Kind::Toggle { .. }) => {}
                 (Some(pick), None, Kind::Choice { options, .. }) => {

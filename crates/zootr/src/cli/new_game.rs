@@ -83,7 +83,7 @@ pub(crate) fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
         } => {
             let ids: Vec<&str> = options.iter().map(|o| o.id.as_str()).collect();
             anyhow::ensure!(
-                ids.contains(&value) || hidden.iter().any(|h| h == value),
+                ids.contains(&value) || hidden.iter().any(|h| h.id == value),
                 "{id} takes {}, not {value}",
                 ids.join(", ")
             );

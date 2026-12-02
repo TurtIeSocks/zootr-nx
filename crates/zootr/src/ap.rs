@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
-use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
+use crate::settings::{Choice, Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
 
 pub mod bench;
 pub mod bench_live;
@@ -118,7 +118,7 @@ pub const OPTIONS: &[&str] = &[
     "breakables-respawn",
     "scrub-prices",
     "scrub-price-fixed",
-    "quiet-enemies",
+    "enemies",
     "menus",
     "clock",
     "no-tutorials",
@@ -231,6 +231,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     ("shuffle-overworld-entrances", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
     ("decoupled-entrances", Later(RULES)),
+    ("enemy-odds", Later(ENEMY_SHUFFLE)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -243,6 +244,8 @@ const KEYS: &str = "keys";
 /// A price block's range, weights and Affordable: each value would cost
 /// the export its own seeds.
 const PRICES: &str = "price ranges";
+/// Shuffled enemies: the world's rules would read each seed's draw.
+const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// Pro's tricks, each a logic word the world's rules would read.
 const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for
@@ -257,8 +260,9 @@ pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
     if in_set || OPTIONS.contains(&def.id.as_str()) {
         return Some(Offered);
     }
-    let (_, left) = LEFT_OUT.iter().find(|(id, _)| *id == def.id)?;
-    Some(match (*left, on_in_ap(def)) {
+    let family = crate::enemies::shuffle::family(&def.id).map(|_| Later(ENEMY_SHUFFLE));
+    let left = family.or_else(|| Some(LEFT_OUT.iter().find(|(id, _)| *id == def.id)?.1))?;
+    Some(match (left, on_in_ap(def)) {
         (Later(why), true) => OnUntil(why),
         (Never(why), true) => AlwaysOn(why),
         (left, _) => left,
@@ -275,12 +279,10 @@ fn on_in_ap(def: &SettingDef) -> bool {
 }
 
 /// Whether the world offers `option` of choice `id`, as the app marks it:
-/// the key options wait for the keys.
+/// a held one waits for its stage.
 pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
-    match offers(id, option) {
-        true => Offered,
-        false => Later(KEYS),
-    }
+    let held = HELD.iter().find(|h| (h.0, h.1) == (id, option));
+    held.map_or(Offered, |h| Later(h.3))
 }
 
 /// Exposed options that change the checks or the pool together, beyond
@@ -315,28 +317,43 @@ pub const JOINT: &[&[&str]] = &[
     ],
 ];
 
-/// Choice options the world leaves out, each as setting id, option and
-/// a sentence of the setting's description that offers it. Dungeon keys
-/// leave out Mixed only: one setting value can't carry a roll per dungeon.
-const HELD: &[(&str, &str, &str)] = &[
+/// Choice options the world leaves out, each as setting id, option, a
+/// sentence of the setting's description that offers it, and the stage it
+/// waits for. Dungeon keys leave out Mixed only: one setting value can't
+/// carry a roll per dungeon.
+const HELD: &[(&str, &str, &str, &str)] = &[
+    // The world's rules can't read a seed's draw yet.
+    (
+        "enemies",
+        "shuffled",
+        " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
+        ENEMY_SHUFFLE,
+    ),
     // AP's own `random` in a YAML rolls the age, before the fill needs it.
     (
         "starting-age",
         "random",
         " Random rolls one from the seed, and opens the door and the forest whichever it rolls",
+        KEYS,
     ),
     // Each shop's roll changes which slots are locations.
     (
         "shop-slots",
         "random",
         ". Random rolls 1 to 8 for each shop from the seed",
+        KEYS,
     ),
     (
         "keys",
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
+        KEYS,
     ),
 ];
+
+/// Picks the app hides that the world offers: no enemies for the bench's
+/// rooms, as Quiet Enemies was.
+const SHOWN: &[(&str, &str)] = &[("enemies", "none")];
 
 /// Choice options the world offers but rolls itself, each as setting id,
 /// option and the options it rolls among. The Python world picks one with
@@ -361,6 +378,21 @@ pub fn unrolled(settings: &Settings) -> Option<String> {
 /// Whether the world offers `option` of choice `id`.
 fn offers(id: &str, option: &str) -> bool {
     !HELD.iter().any(|h| (h.0, h.1) == (id, option))
+}
+
+/// The picks of choice `id` the world offers: its options and the hidden
+/// ones [`SHOWN`] names, less the [`HELD`].
+fn offered<'a>(id: &'a str, kind: &'a Kind) -> impl Iterator<Item = &'a Choice> {
+    let (options, hidden) = match kind {
+        Kind::Choice {
+            options, hidden, ..
+        } => (&options[..], &hidden[..]),
+        _ => (&[][..], &[][..]),
+    };
+    let shown = hidden
+        .iter()
+        .filter(move |o| SHOWN.contains(&(id, o.id.as_str())));
+    (options.iter().chain(shown)).filter(move |o| offers(id, &o.id))
 }
 
 /// Setting `id`'s description, less what offers options the world leaves
@@ -417,7 +449,7 @@ mod tests {
     #[test]
     fn a_held_option_leaves_the_worlds_description() {
         let defs = crate::settings::schema();
-        for (id, option, sentence) in HELD {
+        for (id, option, sentence, _) in HELD {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
             assert!(def.description.contains(sentence), "{id}");
             assert!(
