@@ -3,7 +3,9 @@
 # way, written from the original game and on the playtest list.
 #
 # A rule covers the exit in every era it exists in. An exit the game's data
-# doesn't have, like a boss door, says `added = true`.
+# doesn't have, like a boss door, says `added = true`. A `[[ride]]` is a
+# way the data has no exit for at all, like an owl's flight: it leaves from
+# a map or one of its regions and lands on one of another map's arrivals.
 
 # Kokiri Forest
 
@@ -128,6 +130,17 @@ to = "dodongos-cavern"
 needs = "explosives or goron-bracelet or hammer"
 
 # The boulder below the summit is a link (death-mountain-trail.toml).
+
+# Kaepora Gaebora on the summit flies the child down to Impa's roof. His
+# talk offers the ride only once Link holds Din's Fire: it asks the item's
+# get flag, which no flow sets, so only Link getting the item does. Skip
+# Kaepora Gaebora takes his rides away.
+[[ride]]
+from = "death-mountain-trail-child"
+region = "death-mountain-trail-summit"
+to = "kakariko-village-child"
+lands = "from-mountain-trail"
+needs = "item:dins-fire and setting:skip-owl=off"
 
 # Darunia's door is a link into his chamber (goron-city.toml).
 

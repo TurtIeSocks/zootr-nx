@@ -7,8 +7,8 @@ use super::{at, func, table};
 use crate::switches::{INT, UINT64_ARRAY};
 use crate::ui::Buttons;
 use crate::ui::znx::{
-    self, Cell, Digits, Flag, Key, LINES, Label, Line, MAX_AREAS, Order, RECENT, ROWS, Reads, Side,
-    Sort, map_area,
+    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, Flag, HIDE_DONE, Key, LINES, Label, Line,
+    MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, map_area,
 };
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
@@ -252,8 +252,8 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let root = screen(main, o, ZNX_SCREEN_HASH)
             .filter(|&s| *((s + SCREEN_OPEN) as *const u8) != 0)
             .and_then(|s| at(s, SCREEN_ROOT));
-        shared.znx_open.store(root.is_some() as u32, Relaxed);
         let Some(root) = root else {
+            shared.znx_takes.store(0, Relaxed);
             // SAFETY: only the UI update reaches it.
             shared.znx.get().close();
             return;
@@ -288,7 +288,19 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         };
         // SAFETY: only the UI update reaches it.
         let page = shared.znx.get();
+        if let Some(gd) = gd.filter(|_| page.checks.is_some()) {
+            check_view(main, o, (root, file), page, held, (areas, flags), gd);
+            shared.znx_takes.store(page.takes().0, Relaxed);
+            if page.checks.is_none() && page.overlay != 0 {
+                guides(main, o, page.overlay);
+            }
+            return;
+        }
         let refill = page.step(held, &order, &mut sort);
+        shared.znx_takes.store(page.takes().0, Relaxed);
+        if page.checks.is_some() != page.footer && page.overlay != 0 {
+            guides(main, o, page.overlay);
+        }
         if sort != before {
             // The rows refill from the next frame, in the new order.
             if let Some(gd) = gd {
@@ -317,9 +329,9 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             return;
         }
         let area = page.area(row, &order);
-        let (found, total) = match area {
-            Some(a) => count(main, o, areas, flags, a),
-            None => (0, 0),
+        let (found, total) = match (gd, area) {
+            (Some(gd), Some(a)) => count((areas, flags), a, &mut Game::new(main, o, gd)),
+            _ => (0, 0),
         };
         for cell in Cell::ALL {
             let label = match (area, cell) {
@@ -426,47 +438,83 @@ pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
     }
 }
 
-/// Area `area`'s done and total checks: its count from the `Areas`
-/// label, and which of its checks are done from the `Flags` label read
-/// against GameData. The areas before it are read past, not checked.
+/// The check view of `page`, on `root` with message file `file`: the
+/// cursor moved over the area's checks, then one row or panel line
+/// filled, a check's name on the row and, once done, its item on the
+/// panel line beside it.
 ///
 /// # Safety
-/// `o` is this build's.
-#[unsafe(link_section = ".far4")]
-unsafe fn count(
+/// `o` is this build's; `root` is our layout's root; `gd` is GameData.
+#[unsafe(link_section = ".far5")]
+#[inline(never)]
+unsafe fn check_view(
     main: usize,
     o: &crate::Offsets,
-    areas: &[u8],
-    flags: &[u8],
-    area: usize,
-) -> (u16, u16) {
+    (root, file): (usize, *const u8),
+    page: &mut Page,
+    held: Buttons,
+    (areas, flags): (&[u8], &[u8]),
+    gd: usize,
+) {
     unsafe {
-        let Some(gd) = single(main, o.gamedata) else {
-            return (0, 0);
+        let Some(view) = page.checks else {
+            return;
         };
-        let keys = super::key_entries(gd);
-        let (mut areas, mut flags) = (Digits::new(areas), Digits::new(flags));
-        let mut found = 0;
-        for a in 0..=area {
-            let Some(checks) = areas.count() else {
-                return (0, 0);
-            };
-            for _ in 0..checks {
-                let mut done = false;
-                for _ in 0..flags.flags().unwrap_or(0) {
-                    let flag = flags.flag();
-                    if a < area {
-                        continue;
-                    }
-                    done |= flag.is_some_and(|f| is_set(main, o, gd, keys.as_deref(), f));
-                }
-                found += done as u16;
+        let area = usize::from(view.area);
+        let mut game = Game::new(main, o, gd);
+        let mut hide = get_bool(main, o, gd, HIDE_DONE.1) == Some(true);
+        let before = hide;
+        let (n, _) = shown_checks((areas, flags), area, &mut game, hide, 0);
+        if page.step_checks(held, n, &mut hide) {
+            let pane = (main + o.page_pane as usize) as *const u8;
+            put_text(main, o, root, file, pane, Label::area(area).bytes());
+        }
+        if hide != before {
+            set_bool(main, o, gd, HIDE_DONE.1, hide);
+            return;
+        }
+        let (Some(view), Some(row)) = (page.checks, page.next_row()) else {
+            return;
+        };
+        let line = row % ROWS;
+        let rank = view.top + line as u16;
+        let (_, check) = shown_checks((areas, flags), area, &mut game, hide, rank);
+        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let (mut mark, mut name, mut item) = (blank, blank, blank);
+        if let Some((i, done)) = check {
+            name = Label::new(CHECK_NAME, i.into(), 1);
+            if done {
+                item = Label::new(CHECK_ITEM, i.into(), 1);
             }
-            if a == area {
-                return (found, checks);
+            if rank == view.cursor {
+                mark = Label::word(znx::MARK.0.as_bytes());
             }
         }
-        (0, 0)
+        if row < ROWS {
+            let texts = [mark, name, blank, blank, blank];
+            for (cell, text) in Cell::ALL.into_iter().zip(texts) {
+                put_text(
+                    main,
+                    o,
+                    root,
+                    file,
+                    cell.pane(row).bytes().as_ptr(),
+                    text.bytes(),
+                );
+            }
+        } else {
+            for side in Side::ALL {
+                let text = if side == Side::Value { item } else { blank };
+                put_text(
+                    main,
+                    o,
+                    root,
+                    file,
+                    side.pane(line).bytes().as_ptr(),
+                    text.bytes(),
+                );
+            }
+        }
     }
 }
 
@@ -512,14 +560,7 @@ unsafe fn panel_line(
                 let dungeons = line(main, o, file, znx::DUNGEONS);
                 let stones = line(main, o, file, znx::STONES);
                 let data = (bytes(dungeons), bytes(stones));
-                let keys = super::key_entries(gd);
-                let mut game = Game {
-                    main,
-                    o,
-                    gd,
-                    keys: keys.as_deref(),
-                };
-                znx::lines(data, area, &mut game, &mut out)
+                znx::lines(data, area, &mut Game::new(main, o, gd), &mut out)
             }
             _ => 0,
         };
@@ -544,6 +585,90 @@ unsafe fn panel_line(
     }
 }
 
+/// The tab's footer on pause overlay `overlay`, for the view showing: the
+/// game's guides, each with our own words written over its text where
+/// the game has none of its own: the text pane of each guide, which the
+/// game's guide setter fills from `Guide_<name>`, named by our
+/// [`znx::GUIDE_PANE`] line.
+///
+/// # Safety
+/// `overlay` is the pause overlay, on the UI thread.
+#[unsafe(link_section = ".far5")]
+#[inline(never)]
+pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
+    use super::start::{A, B, BACK, GuideCount, GuideSet, SELECT, X, Y};
+    use crate::{ORDER_GUIDE, SORT_GUIDE};
+    unsafe {
+        // SAFETY: only the UI thread reaches it.
+        let page = super::shared(main).znx.get();
+        page.overlay = overlay;
+        page.footer = page.checks.is_some();
+        let count: GuideCount = func(main, o.guide_count);
+        let set: GuideSet = func(main, o.guide_set);
+        // A match, not a table: a table of names would need relocating.
+        let n = if page.footer { 2 } else { 3 };
+        count(overlay, n);
+        let root = *((overlay + OVERLAY_ROOT) as *const usize);
+        let file = ZNX_PAGE_FILE.as_ptr();
+        // The pane's path, its guide's number put in for each guide.
+        // No slicing: its helpers would land outside the far room.
+        let mut pane = [0u8; 48];
+        let mut digits = None;
+        let path = bytes(line(main, o, file, znx::GUIDE_PANE));
+        for (i, &c) in path.iter().enumerate().take(pane.len() - 1) {
+            pane[i] = c;
+            if digits.is_none() && c.is_ascii_digit() {
+                digits = Some(i);
+            }
+        }
+        for slot in 0..n {
+            let (button, guide, label) = match (page.footer, slot) {
+                (true, 0) => (B, BACK, znx::GUIDE_AREAS.0),
+                (true, _) => (X, SORT_GUIDE, znx::GUIDE_HIDE.0),
+                (false, 0) => (A, SELECT, znx::GUIDE_CHECKS.0),
+                (false, 1) => (X, SORT_GUIDE, ""),
+                _ => (Y, ORDER_GUIDE, ""),
+            };
+            set(overlay, slot, button, guide);
+            if let (false, Some(d)) = (label.is_empty(), digits)
+                && let Some(digit) = pane.get_mut(d + 1)
+            {
+                *digit = b'0' + slot as u8;
+                let text = Label::word(label.as_bytes());
+                put_text(main, o, root, file, pane.as_ptr(), text.bytes());
+            }
+        }
+    }
+}
+
+/// The pause overlay's layout root, which its guide panes are found in.
+const OVERLAY_ROOT: usize = 0x28;
+
+/// Area `area`'s done and total checks.
+#[unsafe(link_section = ".far5")]
+fn count((areas, flags): (&[u8], &[u8]), area: usize, game: &mut Game) -> (u16, u16) {
+    match Checks::of(areas, flags, area) {
+        Some(checks) => checks.count(game),
+        None => (0, 0),
+    }
+}
+
+/// The checks of area `area` the check view shows: how many, and the one
+/// at `rank`.
+#[unsafe(link_section = ".far5")]
+fn shown_checks(
+    (areas, flags): (&[u8], &[u8]),
+    area: usize,
+    game: &mut Game,
+    hide: bool,
+    rank: u16,
+) -> (u16, Option<(u16, bool)>) {
+    match Checks::of(areas, flags, area) {
+        Some(checks) => checks.shown(game, hide, rank),
+        None => (0, None),
+    }
+}
+
 /// A line's text, empty for none.
 #[unsafe(link_section = ".far5")]
 fn bytes(text: Option<Text>) -> &'static [u8] {
@@ -559,6 +684,21 @@ struct Game<'a> {
     o: &'a crate::Offsets,
     gd: usize,
     keys: Option<&'a [u8]>,
+}
+
+impl<'a> Game<'a> {
+    /// GameData `gd` as the page reads it.
+    ///
+    /// # Safety
+    /// `gd` is GameData and `o` this build's.
+    #[unsafe(link_section = ".far5")]
+    unsafe fn new(main: usize, o: &'a crate::Offsets, gd: usize) -> Self {
+        let keys = match unsafe { super::key_entries(gd) } {
+            Some(k) => Some(&*k),
+            None => None,
+        };
+        Self { main, o, gd, keys }
+    }
 }
 
 impl Reads for Game<'_> {

@@ -20,6 +20,8 @@ pub(super) struct Scan {
     pub(super) obstacles: BTreeMap<String, BTreeMap<String, usize>>,
     /// Each warp pad: its node, its song and its era.
     pub(super) warps: BTreeSet<(String, String, Era)>,
+    /// Each start position: its node and its name.
+    pub(super) starts: BTreeSet<(String, String)>,
     pub(super) nodes_of: HashMap<u64, BTreeSet<String>>,
 }
 
@@ -29,6 +31,7 @@ impl Scan {
             places: BTreeSet::new(),
             obstacles: BTreeMap::new(),
             warps: BTreeSet::new(),
+            starts: BTreeSet::new(),
             nodes_of: HashMap::new(),
         };
         for (file, doc) in bancs(romfs)? {
@@ -48,6 +51,9 @@ impl Scan {
                 }
                 let gyaml = str_field(actor, checks::GYAML).unwrap_or_default();
                 let name = str_field(actor, "Name").unwrap_or_default();
+                if gyaml == flag::START_POS {
+                    s.starts.insert((node.clone(), name.to_owned()));
+                }
                 if gyaml == flag::START_POS && WARP_SONGS.iter().any(|s| *s == name) {
                     // Each pad is placed twice in some maps; one edge is enough.
                     s.warps

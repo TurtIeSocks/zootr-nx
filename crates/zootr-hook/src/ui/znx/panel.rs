@@ -11,8 +11,9 @@ use super::{encode_check, put};
 /// each stone's read flag and the area its hint names.
 pub const DUNGEONS: &[u8] = b"Dungeons\0";
 pub const STONES: &[u8] = b"Stones\0";
-/// Lines in the panel, top down.
-pub const LINES: usize = 10;
+/// Lines in the panel, top down: one beside each row, which the check
+/// view fills with the row's item.
+pub const LINES: usize = super::ROWS;
 
 /// The panel's words, as (label, text).
 pub const SMALL_KEYS: (&str, &str) = ("WordKeys", "Small Keys");
