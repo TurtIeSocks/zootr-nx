@@ -1,10 +1,14 @@
 //! `zootr dev age`: what switching Link's age did.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
+use anyhow::{Context, Result};
+use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::Place;
+use super::{Dev, Place, Request, State, distance, known, other_age, spots, twin};
+use crate::live::Memory;
 
 /// How Link's age was switched, with the hook's word for it.
 #[derive(Serialize)]
@@ -29,6 +33,31 @@ impl fmt::Display for Aged {
             }
             Aged::To { done, place } => write!(f, "{done}, to {place}"),
         }
+    }
+}
+
+impl<M: Memory> Dev<M> {
+    /// Switch age. On a map with an other-age twin, land where
+    /// [`other_age`] says: the arrival point nearest Link. A spot no exit
+    /// arrives at is refused: the game would sit on a black screen. On one
+    /// without (a dungeon, an interior), swap where Link stands.
+    pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<Aged> {
+        let State { map, child, .. } = self.state()?;
+        let spots = match twin(&map, child) {
+            Some(twin) => spots(romfs, &twin)?,
+            None => {
+                let was = self.link()?;
+                let done = self.ask(&Request::AgeHere)?;
+                let moved = distance(was, self.link()?);
+                let child = self.state()?.child;
+                return Ok(Aged::InPlace { done, child, moved });
+            }
+        };
+        let place = other_age(&map, child, places, self.link()?, &spots)
+            .with_context(|| format!("no arrival point listed for {map}'s other age"))?;
+        known(&place, places)?;
+        let done = self.ask(&Request::Age(place.clone()))?;
+        Ok(Aged::To { done, place })
     }
 }
 

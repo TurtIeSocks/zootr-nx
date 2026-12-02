@@ -4,12 +4,10 @@
 //! update (see `zootr_hook::Mailbox`). The state, set and an actor's hide are plain reads and
 //! writes through [`live`].
 
-use std::collections::BTreeSet;
 use std::mem::offset_of;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, switches, traps};
 
@@ -44,7 +42,6 @@ pub mod stand;
 pub mod status;
 pub mod teleport;
 
-pub use aged::Aged;
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
 pub use setup::{Applied, Goal, Value, near, value};
@@ -528,29 +525,6 @@ impl<M: Memory> Dev<M> {
             bail!("{NOT_TAKEN} to {place}");
         }
         Ok(done)
-    }
-
-    /// Switch age. On a map with an other-age twin, land where
-    /// [`other_age`] says: the arrival point nearest Link. A spot no exit
-    /// arrives at is refused: the game would sit on a black screen. On one
-    /// without (a dungeon, an interior), swap where Link stands.
-    pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<Aged> {
-        let State { map, child, .. } = self.state()?;
-        let spots = match twin(&map, child) {
-            Some(twin) => spots(romfs, &twin)?,
-            None => {
-                let was = self.link()?;
-                let done = self.ask(&Request::AgeHere)?;
-                let moved = distance(was, self.link()?);
-                let child = self.state()?.child;
-                return Ok(Aged::InPlace { done, child, moved });
-            }
-        };
-        let place = other_age(&map, child, places, self.link()?, &spots)
-            .with_context(|| format!("no arrival point listed for {map}'s other age"))?;
-        known(&place, places)?;
-        let done = self.ask(&Request::Age(place.clone()))?;
-        Ok(Aged::To { done, place })
     }
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
