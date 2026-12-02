@@ -716,19 +716,22 @@ mod tests {
 
     #[test]
     fn a_late_reply_is_not_taken_for_the_next() {
-        let held = Arc::new(Mutex::new(None));
+        let (held, deadline) = (Arc::new(Mutex::new(None)), Deadline::default());
+        let cancel = deadline.clone();
         let game = fake(move |req| {
             let mut held = held.lock().unwrap();
             match held.take() {
+                // The first request is in: give up on it.
                 None => {
                     *held = Some(req.clone());
+                    cancel.now();
                     vec![]
                 }
                 // The first request's reply comes only after the second.
                 Some(first) => vec![ok(&first, json!({"n": 1})), ok(req, json!({"n": 2}))],
             }
-        });
-        game.deadline().within(Duration::from_millis(200));
+        })
+        .obeying(deadline);
         let err = game.ask("status", Value::Null, PATIENCE).unwrap_err();
         assert!(out_of_time(&err), "{err:#}");
         game.deadline().set(None);
