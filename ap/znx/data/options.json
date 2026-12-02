@@ -369,10 +369,10 @@
   },
   {
     "default": "vanilla",
-    "description": "With Start, Link holds every dungeon's small keys and boss key from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. Rings, small keys and boss keys turn up at random checks anywhere, their own dungeon included. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring and another its boss key. The two keys lying in the open stay where they are",
+    "description": "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
     "id": "keys",
     "kind": "choice",
-    "label": "Keys",
+    "label": "Small Keys",
     "options": [
       {
         "forces": [],
@@ -393,6 +393,30 @@
         "forces": [],
         "id": "singles",
         "label": "Keysanity"
+      }
+    ]
+  },
+  {
+    "default": "vanilla",
+    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
+    "id": "boss-keys",
+    "kind": "choice",
+    "label": "Boss Keys",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "start",
+        "label": "Start with them"
+      },
+      {
+        "forces": [],
+        "id": "shuffled",
+        "label": "Shuffled"
       }
     ]
   },
