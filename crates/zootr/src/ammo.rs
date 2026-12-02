@@ -13,13 +13,18 @@ use crate::standins::{Tables, actor_path, raw, write_clone};
 /// Each resource and what fires it. A starter bag's rows count only in a
 /// seed that shuffles the bag ([`need`]). The Bombchu rows name the Bombchu
 /// Bag for whatever caps Bombchus in the seed ([`crate::bombchus::fires`]).
-pub const NEEDS: [(&Name, &Name); 12] = [
+/// A chest's bundle and the loose one a pot, crate or grass drops are
+/// apart: each needs its row.
+pub const NEEDS: [(&Name, &Name); 15] = [
     (item::BOMB_BUNDLE_SMALL, item::BOMB_BAG_SMALL),
     (actor::T_BOX_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
     (actor::T_BOX_ARROW_BUNDLE_MEDIUM, item::RANGE_BOW),
     (actor::T_BOX_ARROW_BUNDLE_LARGE, item::RANGE_BOW),
+    (actor::OBJ_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
     (actor::T_BOX_DEKU_SEED_BUNDLE, item::RANGE_SLING_SHOT),
+    (actor::OBJ_DEKU_SEED, item::RANGE_SLING_SHOT),
     (actor::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
+    (actor::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
     (item::DEKU_STICK_BUNDLE_SMALL, item::STICK_BAG_SMALL),
     (actor::OBJ_DEKU_STICK, item::STICK_BAG_SMALL),
     (item::BOMBCHU_BUNDLE_SMALL, bombchu_bags::SMALL),
@@ -184,6 +189,7 @@ mod tests {
         let rows = [
             (actor::T_BOX_DEKU_NUT_BUNDLE, item::NUT_BAG_SMALL),
             (item::DEKU_STICK_BUNDLE_SMALL, item::STICK_BAG_SMALL),
+            (actor::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
         ];
         for (ammo, bag) in rows {
             assert_eq!(need(ammo, Lines::default()), None, "{ammo}");
@@ -245,6 +251,30 @@ mod tests {
         assert_eq!(keyed(Bombchus::BombBag).unwrap(), want(&bomb_bags));
         assert_eq!(keyed(Bombchus::Bag).unwrap(), want(&chu_bags));
         assert_eq!(keyed(Bombchus::Free), None);
+    }
+
+    /// Arrows and seeds wait for their weapon whatever holds them: every
+    /// ammo item a check holds in the game has its row.
+    #[test]
+    fn every_ammo_a_check_holds_has_a_row() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut checks = crate::checks::all(&romfs).unwrap();
+        checks.extend(crate::pickups::every(&romfs).unwrap());
+        let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
+        held.sort();
+        held.dedup();
+        let ammo: Vec<_> = (held.into_iter())
+            .filter(|i| {
+                let item = crate::items::get(&romfs, i).unwrap();
+                item.is_some_and(|it| it.category() == "ammo")
+            })
+            .collect();
+        assert!(ammo.contains(&actor::OBJ_ARROW_BUNDLE_SMALL.get()));
+        for i in ammo {
+            assert!(need(i, Lines::widest(false)).is_some(), "{i} has no row");
+        }
     }
 
     /// The swap turns the holder into a substitute chest, which would
