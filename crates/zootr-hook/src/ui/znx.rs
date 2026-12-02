@@ -1,12 +1,17 @@
 //! The Randomizer tab's page (znx menu spec, step 2b): its rows' panes,
 //! the labels the hook puts in them, the seed's data labels, and the
-//! cursor. The hook reads the data labels in place, from the message
+//! cursor, over the areas or, in the check view, one area's checks. The hook reads the data labels in place, from the message
 //! file's text, so it keeps nothing of them between frames.
 
 use super::{Buttons, Input};
 
+mod checks;
 mod panel;
 mod sort;
+pub use checks::{
+    CHECK_ITEM, CHECK_NAME, Checks, GUIDE_AREAS, GUIDE_CHECKS, GUIDE_HIDE, GUIDE_PANE, HIDE_DONE,
+    View,
+};
 pub use panel::{
     DUNGEONS, HINT_ITEM, LINES, Line, Part, REWARD_NAME, Reads, STONES, Side, WORDS, lines,
 };
@@ -33,8 +38,9 @@ const REPEAT_EVERY: u16 = 4;
 const UP: Buttons = Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0);
 const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
 /// The buttons the page takes from the game while it's showing: moves,
-/// X for the sort key, Y for its direction.
-pub const TAKEN: Buttons = Buttons(UP.0 | DOWN.0 | Buttons::X.0 | Buttons::Y.0);
+/// X for the sort key (or hiding done checks), Y for its direction, A
+/// into an area's checks. B too in the check view ([`Page::takes`]).
+const TAKEN: Buttons = Buttons(UP.0 | DOWN.0 | Buttons::X.0 | Buttons::Y.0 | Buttons::A.0);
 /// How far the stick leans before it counts as up or down: half its
 /// range, as the controller's own direction bits (which a slot doesn't
 /// always send).
@@ -183,6 +189,19 @@ impl Label {
     }
 }
 
+/// The top row's rank once the cursor's at `rank` of `n`: the cursor kept
+/// in view, no row left empty while there's more above.
+#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+fn scroll(rank: u16, top: u16, n: usize) -> u16 {
+    let rows = ROWS as u16;
+    let top = match rank {
+        r if r < top => r,
+        r if r >= top + rows => r + 1 - rows,
+        _ => top,
+    };
+    top.min(n.saturating_sub(ROWS) as u16)
+}
+
 /// A digit of the data labels: six bits, from `'0'` up, so every digit
 /// is printable and none is a message tag.
 const ZERO: u8 = b'0';
@@ -318,6 +337,16 @@ pub struct Page {
     open: bool,
     /// The next row or panel line to fill, [`FILLS`] once all are.
     next: u16,
+    /// The view changed: the next frame refills, title and all.
+    again: bool,
+    /// The check view, while it shows.
+    pub checks: Option<View>,
+    /// B left the check view and is still down: the game mustn't see it.
+    b_out: bool,
+    /// The pause overlay whose footer shows the tab's guides, and whether
+    /// they're the check view's.
+    pub overlay: usize,
+    pub footer: bool,
 }
 
 impl Page {
@@ -330,9 +359,7 @@ impl Page {
     pub fn step(&mut self, held: Buttons, order: &Order, sort: &mut Sort) -> bool {
         let opened = !self.open;
         self.open = true;
-        self.input.step(held);
-        self.frame = self.frame.wrapping_add(1);
-        let pressed = self.input.pressed();
+        let pressed = self.frame(held);
         let before = *sort;
         if pressed.any(Buttons::X) {
             sort.key = sort.key.next();
@@ -340,19 +367,8 @@ impl Page {
         if pressed.any(Buttons::Y) {
             sort.down = !sort.down;
         }
-        let dir = match (held.any(UP), held.any(DOWN)) {
-            (true, false) => -1,
-            (false, true) => 1,
-            _ => 0,
-        };
-        self.held_for = if dir == 0 {
-            0
-        } else {
-            self.held_for.saturating_add(1)
-        };
-        let repeat = self.held_for > REPEAT_AFTER
-            && (self.held_for - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
-        let moved = dir != 0 && (pressed.any(Buttons(UP.0 | DOWN.0)) || repeat);
+        let dir = self.moves(held, pressed);
+        let moved = dir != 0;
         let n = order.len();
         let last = n.saturating_sub(1);
         let cursor = self.cursor;
@@ -365,18 +381,95 @@ impl Page {
             rank = (rank as i32 + dir).max(0).min(last as i32) as usize;
         }
         self.cursor = order.at(rank).unwrap_or(0) as u16;
-        let rows = ROWS as u16;
-        let rank = rank as u16;
-        if rank < self.top {
-            self.top = rank;
-        } else if rank >= self.top + rows {
-            self.top = rank + 1 - rows;
+        self.top = scroll(rank as u16, self.top, n);
+        if pressed.any(Buttons::A) && n > 0 {
+            self.checks = Some(View {
+                area: self.cursor,
+                ..View::default()
+            });
+            self.again = true;
+            return true;
         }
-        self.top = self.top.min(n.saturating_sub(ROWS) as u16);
-        let refill = opened
-            || self.cursor != cursor
-            || *sort != before
-            || self.frame.is_multiple_of(REFILL_EVERY);
+        self.refill(opened || self.cursor != cursor || *sort != before)
+    }
+
+    /// A UI frame in the check view, over `shown` checks: moves its
+    /// cursor and scrolls, X flips `hide`, B goes back to the areas, the
+    /// cursor on the same area. Whether to refill, as [`Self::step`].
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[inline(never)]
+    pub fn step_checks(&mut self, held: Buttons, shown: u16, hide: &mut bool) -> bool {
+        let pressed = self.frame(held);
+        let Some(mut view) = self.checks else {
+            return false;
+        };
+        if pressed.any(Buttons::B) {
+            self.checks = None;
+            self.b_out = true;
+            self.again = true;
+            return true;
+        }
+        let before = *hide;
+        if pressed.any(Buttons::X) {
+            *hide = !*hide;
+        }
+        let dir = self.moves(held, pressed);
+        let last = i32::from(shown.saturating_sub(1));
+        let cursor = (i32::from(view.cursor) + dir).max(0).min(last) as u16;
+        let moved = cursor != view.cursor;
+        view.cursor = cursor;
+        view.top = scroll(cursor, view.top, shown.into());
+        self.checks = Some(view);
+        self.refill(moved || *hide != before)
+    }
+
+    /// The buttons the page takes from the game: B too in the check view,
+    /// and after it until B is let go.
+    #[inline(always)]
+    pub fn takes(&self) -> Buttons {
+        match self.checks.is_some() || self.b_out {
+            true => Buttons(TAKEN.0 | Buttons::B.0),
+            false => TAKEN,
+        }
+    }
+
+    /// A frame's input: what was pressed.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    fn frame(&mut self, held: Buttons) -> Buttons {
+        self.input.step(held);
+        self.frame = self.frame.wrapping_add(1);
+        self.b_out &= held.any(Buttons::B);
+        self.input.pressed()
+    }
+
+    /// Which way the cursor moves this frame: on a press, then repeating
+    /// while held.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
+        let dir = match (held.any(UP), held.any(DOWN)) {
+            (true, false) => -1,
+            (false, true) => 1,
+            _ => 0,
+        };
+        self.held_for = if dir == 0 {
+            0
+        } else {
+            self.held_for.saturating_add(1)
+        };
+        let repeat = self.held_for > REPEAT_AFTER
+            && (self.held_for - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
+        match pressed.any(Buttons(UP.0 | DOWN.0)) || repeat {
+            true => dir,
+            false => 0,
+        }
+    }
+
+    /// Whether to refill: when `changed`, after a view change, and every
+    /// so often for what Link does.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    fn refill(&mut self, changed: bool) -> bool {
+        let refill = changed || self.again || self.frame.is_multiple_of(REFILL_EVERY);
+        self.again = false;
         if refill {
             self.next = 0;
         }
@@ -399,6 +492,9 @@ impl Page {
     pub fn close(&mut self) {
         self.open = false;
         self.held_for = 0;
+        self.checks = None;
+        self.b_out = false;
+        self.overlay = 0;
     }
 
     /// The area row `row` shows, if any.
@@ -574,6 +670,44 @@ mod tests {
         assert_eq!(p.cursor, 0);
         p.step(Buttons::X, &down, &mut sort);
         assert_eq!(sort.key, Key::Nearest);
+    }
+
+    #[test]
+    fn a_opens_an_area_s_checks_and_b_goes_back_to_it() {
+        let mut p = Page::default();
+        step(&mut p, Buttons::NONE, 20);
+        step(&mut p, Buttons::D_DOWN, 20);
+        assert!(!p.takes().any(Buttons::B), "B closes the menu");
+        assert!(step(&mut p, Buttons::A, 20), "the view refills");
+        assert_eq!(p.checks.map(|v| v.area), Some(1));
+        assert!(p.takes().any(Buttons::B));
+        let mut hide = false;
+        p.step_checks(Buttons::NONE, 15, &mut hide);
+        for _ in 0..20 {
+            p.step_checks(Buttons::D_DOWN, 15, &mut hide);
+            p.step_checks(Buttons::NONE, 15, &mut hide);
+        }
+        let view = p.checks.unwrap();
+        assert_eq!(
+            (view.cursor, view.top as usize),
+            (14, 15 - ROWS),
+            "stops at the last"
+        );
+        assert!(p.step_checks(Buttons::X, 15, &mut hide) && hide);
+        // Fewer shown once the done ones hide: the cursor comes back up.
+        p.step_checks(Buttons::NONE, 4, &mut hide);
+        assert_eq!(p.checks.unwrap().cursor, 3);
+        assert!(p.step_checks(Buttons::B, 4, &mut hide));
+        assert!(p.checks.is_none());
+        assert!(
+            p.takes().any(Buttons::B),
+            "still down: the game mustn't see it"
+        );
+        step(&mut p, Buttons::B, 20);
+        assert!(p.takes().any(Buttons::B));
+        step(&mut p, Buttons::NONE, 20);
+        assert!(!p.takes().any(Buttons::B));
+        assert_eq!(p.cursor, 1, "back on its area");
     }
 
     #[test]

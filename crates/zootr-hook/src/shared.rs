@@ -227,9 +227,10 @@ pub struct Shared {
     pub bracelet_forced: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
-    /// 1 while the Randomizer tab's page shows, the buttons held as the
-    /// controller last read while it did, and its cursor.
-    pub znx_open: AtomicU32,
+    /// The buttons the Randomizer tab's page takes while it shows (none
+    /// while it doesn't), the buttons held as the controller last read
+    /// while it did, and its cursor.
+    pub znx_takes: AtomicU32,
     pub znx_held: AtomicU32,
     pub znx: UiOnly<crate::ui::znx::Page>,
 }

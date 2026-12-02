@@ -22,27 +22,40 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
     let tracker = Tracker::new(gd, spots)?;
     let mut lines = vec![];
     let (mut counts, mut flags) = (vec![], String::new());
-    for (i, (name, checks)) in areas(spots).into_iter().enumerate() {
+    let checks = (areas(spots).into_iter().enumerate()).flat_map(|(i, (name, checks))| {
         lines.push((Label::area(i).text().into(), name.into()));
         counts.push(checks.len() as u16);
-        for check in checks {
-            let ticks: Vec<Flag> = tracker.ticks(check.hash).map(hook_flag).collect();
-            znx::encode_check(&mut flags, &ticks);
-        }
+        checks
+    });
+    // Each check's name, and the item Link gets from it for once it's
+    // done, numbered over every area's checks (the check view's rows).
+    let mut named = vec![];
+    for (i, check) in checks.enumerate() {
+        let ticks: Vec<Flag> = tracker.ticks(check.hash).map(hook_flag).collect();
+        znx::encode_check(&mut flags, &ticks);
+        let label = |prefix| Label::new(prefix, i as u32, 1).text().to_owned();
+        named.push((label(znx::CHECK_NAME), check.name().to_owned()));
+        named.push((label(znx::CHECK_ITEM), check.item_name.clone()));
     }
+    lines.extend(named);
     lines.push((label(znx::AREAS), znx::encode_areas(&counts)));
     lines.push((label(znx::FLAGS), flags));
     lines.extend((0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string())));
     Ok(lines)
 }
 
-/// The areas the page lists, A to Z, each with its checks.
+/// The areas the page lists, A to Z, each with its checks, A to Z.
 fn areas(spots: &[Spot]) -> Vec<(&str, Vec<&Spot>)> {
     let mut areas: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
     for s in spots.iter().filter(|s| !s.impossible) {
         areas.entry(area_of(s)).or_default().push(s);
     }
-    areas.into_iter().take(MAX_AREAS).collect()
+    (areas.into_iter().take(MAX_AREAS))
+        .map(|(area, mut checks)| {
+            checks.sort_by_key(|s| s.name());
+            (area, checks)
+        })
+        .collect()
 }
 
 /// Each listed check's area, by its index in the page, by the check's
@@ -117,11 +130,28 @@ mod tests {
         gone.impossible = true;
         let mut taken = spot(4, "Fake Hill");
         taken.taken.push("FakeStandIn".into());
-        let spots = [spot(1, "Fake Woods"), gone, taken, spot(3, "Fake Woods")];
+        let named = |hash, name: &str, item: &str| Spot {
+            custom: name.into(),
+            item_name: item.into(),
+            ..spot(hash, "Fake Woods")
+        };
+        let spots = [
+            named(1, "Fake Stump", "Fake Bow"),
+            gone,
+            taken,
+            named(3, "Fake Bush", "Fake Bombs"),
+        ];
         let lines: BTreeMap<String, String> = lines(&gd, &spots).unwrap().into_iter().collect();
         assert_eq!(lines["A0"], "Fake Hill");
         assert_eq!(lines["A1"], "Fake Woods");
         assert!(!lines.contains_key("A2"));
+        // Checks numbered over every area's, each area's A to Z.
+        let names = ["C0", "C1", "C2", "I1", "I2"].map(|l| lines[l].as_str());
+        assert_eq!(
+            names,
+            ["", "Fake Bush", "Fake Stump", "Fake Bombs", "Fake Bow"]
+        );
+        assert!(!lines.contains_key("C3"));
         assert_eq!(lines["0"], "0");
         assert_eq!(lines["999"], "999");
 
