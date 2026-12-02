@@ -20,6 +20,8 @@ use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
+pub mod aim;
+pub mod evidence;
 mod here;
 mod hide;
 mod place;

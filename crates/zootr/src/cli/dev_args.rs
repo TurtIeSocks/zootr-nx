@@ -195,6 +195,21 @@ pub(super) enum DevCommand {
         #[arg(allow_hyphen_values = true)]
         target: String,
     },
+    /// Shoot an item on ZR at a placement hash or a spot `x,y,z`, above or
+    /// below Link too: face it, turn the camera until it looks through it,
+    /// then fire. Says `hit` from evidence (a flag changed, a hook pulled
+    /// Link, the target gone) and how far off the look was.
+    Aim {
+        #[arg(allow_hyphen_values = true)]
+        target: String,
+        /// The item to fire, put on ZR through the menu unless it's there.
+        /// Without it, whatever ZR holds fires.
+        #[arg(long, value_enum)]
+        item: Option<crate::dev::aim::Weapon>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
     /// first if Link has none. Says `landed` and which fish (whichever
