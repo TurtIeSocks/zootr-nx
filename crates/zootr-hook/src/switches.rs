@@ -204,6 +204,8 @@ pub const INT: (usize, usize, usize) = (2, 0x28, 0x1c);
 /// The UIntArray table, the same way, to its current `(u64 length,
 /// pointer)`, the values 4 bytes each.
 pub const UINT_ARRAY: (usize, usize, usize) = (21, 0x40, 0x20);
+/// The UInt64Array table, the same way, the values 8 bytes each.
+pub const UINT64_ARRAY: (usize, usize, usize) = (25, 0x48, 0x28);
 /// The String64 table, the same way, to its current text.
 pub const STRING64: (usize, usize, usize) = (16, 0x108, 0x74);
 /// A String64's size, its NUL included.
