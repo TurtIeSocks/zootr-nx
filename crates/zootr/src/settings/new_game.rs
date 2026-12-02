@@ -239,16 +239,16 @@ impl NewGame {
         // With nothing to plant from, Plant Beans does nothing.
         let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));
         let defaults = [
-            choice_edits(
+            presets::softlocks(),
+            keys::defaults(
                 keys,
                 boss_keys,
-                fortress_keys,
-                &start,
-                bridge,
-                trials,
-                gerudo_fortress,
-                on(MET_ZELDA),
+                match fortress_keys {
+                    FortressKeys::Start => crate::carpenters::jailed_count(gerudo_fortress),
+                    _ => 0,
+                },
             ),
+            choice_edits(&start, bridge, trials, on(MET_ZELDA)),
             crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
         ]
@@ -354,28 +354,15 @@ impl NewGame {
     }
 }
 
-/// The default edits the chosen keys, starting inventory, bridge, trials,
-/// fortress and Met Zelda make, before any edits of the player's own.
+/// The default edits the starting inventory, bridge, trials and Met Zelda
+/// make, before any edits of the player's own.
 fn choice_edits(
-    keys: DungeonKeys,
-    boss_keys: BossKeys,
-    fortress_keys: FortressKeys,
     start: &starting::Start,
     bridge: Bridge,
     trials: Trials,
-    gerudo_fortress: GerudoFortress,
     met_zelda: bool,
 ) -> Vec<String> {
     [
-        presets::softlocks(),
-        keys::defaults(
-            keys,
-            boss_keys,
-            match fortress_keys {
-                FortressKeys::Start => crate::carpenters::jailed_count(gerudo_fortress),
-                _ => 0,
-            },
-        ),
         start.defaults(),
         match bridge {
             Bridge::Open => crate::bridge::open(),
