@@ -81,6 +81,7 @@ hives = true
 loose-items = true
 shuffle-masks = true
 ice-traps = "mayhem"
+ice-trap-names = "similar"
 progressive-items = true
 shuffle-nut-bag = true
 shuffle-stick-bag = true
