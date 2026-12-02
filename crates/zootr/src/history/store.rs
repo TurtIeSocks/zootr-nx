@@ -41,7 +41,7 @@ fn reports(dir: &Path) -> PathBuf {
     dir.join("reports")
 }
 
-fn report_path(dir: &Path, id: u32) -> PathBuf {
+pub(super) fn report_path(dir: &Path, id: u32) -> PathBuf {
     reports(dir).join(format!("{id}.json.zst"))
 }
 
@@ -169,7 +169,7 @@ pub(crate) mod tests {
     }
 
     /// Backdates `path` past [`SETTLING`].
-    fn settle(path: &Path) {
+    pub(crate) fn settle(path: &Path) {
         let file = std::fs::File::options().write(true).open(path).unwrap();
         file.set_modified(SystemTime::now() - SETTLING * 2).unwrap();
     }
