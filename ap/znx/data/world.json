@@ -1276,7 +1276,7 @@
       "name": "Ice Cavern Block Puzzle Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -2044,7 +2044,7 @@
       "name": "Ganons Castle Spirit Trial Armos Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -2723,7 +2723,7 @@
                         "ref": 161
                       },
                       {
-                        "ref": 208
+                        "ref": 195
                       }
                     ]
                   }
@@ -2776,7 +2776,7 @@
                     ]
                   },
                   {
-                    "ref": 208
+                    "ref": 195
                   }
                 ]
               },
@@ -2794,7 +2794,7 @@
                         ]
                       },
                       {
-                        "ref": 208
+                        "ref": 195
                       }
                     ]
                   }
@@ -3658,7 +3658,7 @@
         {
           "place": "sacred-forest-meadow-room-02d-child",
           "rule": {
-            "ref": 206
+            "ref": 207
           }
         }
       ],
@@ -4451,7 +4451,7 @@
       "name": "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -4747,7 +4747,7 @@
       "name": "Ganons Castle Spirit Trial Armos Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -4873,7 +4873,7 @@
       "name": "Gerudo Training Ground Lava Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -5159,7 +5159,7 @@
               {
                 "all": [
                   {
-                    "ref": 13
+                    "ref": 14
                   },
                   {
                     "ref": 534
@@ -5382,7 +5382,7 @@
       "name": "BotW Basement Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -5745,7 +5745,7 @@
       "name": "Shadow Temple Falling Spikes Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -5864,7 +5864,7 @@
       "name": "Shadow Temple Spinning Blade Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -6158,7 +6158,7 @@
       "name": "Kak Potion Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -6833,7 +6833,7 @@
       "name": "Ganons Castle Spirit Trial Armos Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -6905,7 +6905,7 @@
       "name": "Gerudo Training Ground Lava Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -6941,7 +6941,7 @@
       "name": "Ice Cavern Spinning Blade Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -7225,7 +7225,7 @@
       "name": "Shadow Temple Falling Spikes Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -7343,7 +7343,7 @@
       "name": "Ganons Castle Light Trial Boulder Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -7621,7 +7621,7 @@
       "name": "Ganons Castle Forest Trial Fan Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -8122,7 +8122,7 @@
       "name": "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -8133,7 +8133,7 @@
       "name": "Spirit Temple Silver Rupee Hall Silver Rupee 1",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -8242,7 +8242,7 @@
       "name": "Spirit Temple Silver Rupee Hall Silver Rupee 2",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -8382,7 +8382,7 @@
       "name": "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -9319,7 +9319,7 @@
       "name": "Ganons Castle Light Trial Boulder Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -9534,7 +9534,7 @@
       "name": "Ganons Castle Fire Trial Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -9761,7 +9761,7 @@
       "name": "Gerudo Training Ground Underwater Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -9923,7 +9923,7 @@
       "name": "Shadow Temple Spinning Blade Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -10031,7 +10031,7 @@
       "name": "Shadow Temple Invisible Spikes Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -10231,7 +10231,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 207
+            "ref": 208
           }
         }
       ],
@@ -10243,7 +10243,7 @@
       "when": {
         "all": [
           {
-            "ref": 19
+            "ref": 20
           },
           {
             "ref": 72
@@ -11748,7 +11748,7 @@
       "name": "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -11835,7 +11835,7 @@
       "name": "Ganons Castle Forest Trial Fan Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -11996,7 +11996,7 @@
       "name": "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12099,7 +12099,7 @@
       "name": "Spirit Temple Sun Block Room Silver Rupee 3",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12380,7 +12380,7 @@
       "name": "Spirit Temple Boulder Room Silver Rupee 3",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12532,7 +12532,7 @@
       "name": "Shadow Temple Invisible Spikes Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12695,7 +12695,7 @@
       "name": "Ganons Castle Forest Trial Fan Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12772,7 +12772,7 @@
       "name": "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -12790,7 +12790,7 @@
       "name": "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -13126,7 +13126,7 @@
       "name": "ZD Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -13555,7 +13555,7 @@
       "name": "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -13810,7 +13810,7 @@
       "name": "Gerudo Training Ground Underwater Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -14483,7 +14483,7 @@
               {
                 "all": [
                   {
-                    "ref": 16
+                    "ref": 17
                   },
                   {
                     "all": [
@@ -14507,7 +14507,7 @@
               {
                 "all": [
                   {
-                    "ref": 13
+                    "ref": 14
                   },
                   {
                     "count": 1,
@@ -14874,7 +14874,7 @@
       "name": "Shadow Temple Spinning Blade Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -15256,7 +15256,7 @@
       "name": "Shadow Temple Spinning Blade Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -15274,7 +15274,7 @@
       "name": "Ice Cavern Block Puzzle Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -15557,7 +15557,7 @@
       "name": "Ice Cavern Block Puzzle Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -16104,7 +16104,7 @@
       "name": "Spirit Temple Silver Rupee Hall Silver Rupee 4",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -16539,7 +16539,7 @@
               {
                 "all": [
                   {
-                    "ref": 16
+                    "ref": 17
                   },
                   {
                     "all": [
@@ -16868,7 +16868,7 @@
       "name": "Ganons Castle Fire Trial Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -16984,7 +16984,7 @@
       "name": "Spirit Temple Boulder Room Silver Rupee 1",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -17002,7 +17002,7 @@
       "name": "BotW Basement Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -17038,7 +17038,7 @@
       "name": "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -18095,7 +18095,7 @@
       "name": "Kak Bazaar Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -18166,7 +18166,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 195
+            "ref": 196
           }
         }
       ],
@@ -18377,7 +18377,7 @@
       "name": "Ice Cavern Block Puzzle Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -18552,7 +18552,7 @@
       "name": "Ganons Castle Spirit Trial Armos Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -19260,7 +19260,7 @@
       "name": "Shadow Temple Falling Spikes Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -19336,7 +19336,7 @@
       "name": "Ganons Castle Forest Trial Fan Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -19856,7 +19856,7 @@
       "name": "Market Bombchu Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -20332,7 +20332,7 @@
       "name": "Ice Cavern Block Puzzle Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -20622,7 +20622,7 @@
               {
                 "all": [
                   {
-                    "ref": 16
+                    "ref": 17
                   },
                   {
                     "all": [
@@ -20719,7 +20719,7 @@
       "name": "Spirit Temple Sun Block Room Silver Rupee 5",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -20990,7 +20990,7 @@
       "name": "Gerudo Training Ground Lava Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -21628,7 +21628,7 @@
       "name": "Ganons Castle Light Trial Boulder Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -21734,7 +21734,7 @@
       "name": "Gerudo Training Ground Lava Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -22032,7 +22032,7 @@
       "name": "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -22050,7 +22050,7 @@
       "name": "Gerudo Training Ground Underwater Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -22119,7 +22119,7 @@
       "name": "Ganons Castle Spirit Trial Armos Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -22670,7 +22670,7 @@
       "name": "Spirit Temple Silver Rupee Hall Silver Rupee 3",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -22743,7 +22743,7 @@
       "name": "Ice Cavern Spinning Blade Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -23444,7 +23444,7 @@
       "name": "Shadow Temple Invisible Spikes Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -23744,7 +23744,7 @@
       "name": "Spirit Temple Silver Rupee Hall Silver Rupee 5",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -23900,7 +23900,7 @@
       "name": "Spirit Temple Sun Block Room Silver Rupee 4",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -24160,7 +24160,7 @@
       "name": "Ice Cavern Spinning Blade Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -24232,7 +24232,7 @@
       "name": "KF Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -25697,7 +25697,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 195
+            "ref": 196
           }
         }
       ],
@@ -25735,7 +25735,7 @@
       "name": "Market Bazaar Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -25771,7 +25771,7 @@
       "name": "Ganons Castle Fire Trial Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -26001,7 +26001,7 @@
       "name": "Gerudo Training Ground Lava Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -26181,7 +26181,7 @@
       "name": "Spirit Temple Sun Block Room Silver Rupee 2",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -27341,7 +27341,7 @@
       "name": "Ganons Castle Light Trial Boulder Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -27705,7 +27705,7 @@
       "name": "Shadow Temple Spinning Blade Room Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -27783,7 +27783,7 @@
       "name": "Shadow Temple Invisible Spikes Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -28131,7 +28131,7 @@
       "name": "Spirit Temple Boulder Room Silver Rupee 2",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -28249,7 +28249,7 @@
       "name": "Ice Cavern Spinning Blade Room Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -28847,7 +28847,7 @@
       "name": "Shadow Temple Invisible Spikes Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -28946,7 +28946,7 @@
       "name": "BotW Basement Silver Rupee 5",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -29085,7 +29085,7 @@
       "name": "Shadow Temple Falling Spikes Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -29121,7 +29121,7 @@
       "name": "Gerudo Training Ground Underwater Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -29479,7 +29479,7 @@
       "name": "Ice Cavern Spinning Blade Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -29549,7 +29549,7 @@
       "name": "Shadow Temple Falling Spikes Room Silver Rupee 2",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -30008,7 +30008,7 @@
       "name": "Spirit Temple Boulder Room Silver Rupee 5",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -30042,7 +30042,7 @@
       "name": "Ganons Castle Fire Trial Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -30537,7 +30537,7 @@
       "name": "Ganons Castle Fire Trial Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -31422,7 +31422,7 @@
       "name": "Market Potion Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -31440,7 +31440,7 @@
       "name": "Ganons Castle Light Trial Boulder Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -31610,7 +31610,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 197
+            "ref": 198
           }
         }
       ],
@@ -31716,7 +31716,7 @@
       "name": "Ganons Castle Forest Trial Fan Room Silver Rupee 1",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -31838,7 +31838,7 @@
       "name": "BotW Basement Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -32051,7 +32051,7 @@
       "name": "Gerudo Training Ground Underwater Room Silver Rupee 4",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -32332,7 +32332,7 @@
       "name": "Spirit Temple Boulder Room Silver Rupee 4",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -32384,7 +32384,7 @@
       "name": "BotW Basement Silver Rupee 3",
       "unprovable": false,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -32676,7 +32676,7 @@
       "name": "GC Shop Item 3",
       "unprovable": false,
       "when": {
-        "ref": 198
+        "ref": 199
       }
     },
     {
@@ -34948,7 +34948,7 @@
       "name": "Spirit Temple Sun Block Room Silver Rupee 1",
       "unprovable": true,
       "when": {
-        "ref": 22
+        "ref": 23
       }
     },
     {
@@ -35346,7 +35346,7 @@
       "when": {
         "all": [
           {
-            "ref": 19
+            "ref": 20
           },
           {
             "setting": "npc-gifts"
@@ -36074,20 +36074,6 @@
       "when": {
         "setting": "songs=off"
       }
-    },
-    {
-      "at": [
-        {
-          "place": "lost-woods-adult",
-          "rule": {
-            "count": 1,
-            "items": [
-              "Odd Potion"
-            ]
-          }
-        }
-      ],
-      "name": "Fado takes the Odd Powder"
     },
     {
       "at": [
@@ -38859,7 +38845,7 @@
       ],
       "name": "vanilla-13730570727502202323",
       "when": {
-        "ref": 20
+        "ref": 21
       }
     },
     {
@@ -39035,7 +39021,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 197
+            "ref": 198
           }
         }
       ],
@@ -39415,7 +39401,7 @@
       ],
       "name": "vanilla-3233425834948791513",
       "when": {
-        "ref": 20
+        "ref": 21
       }
     },
     {
@@ -39423,7 +39409,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 207
+            "ref": 208
           }
         }
       ],
@@ -39431,7 +39417,7 @@
       "when": {
         "all": [
           {
-            "ref": 19
+            "ref": 20
           },
           {
             "setting": "fortress-keys=vanilla"
@@ -43285,10 +43271,10 @@
       "rule": {
         "any": [
           {
-            "ref": 15
+            "ref": 16
           },
           {
-            "ref": 15
+            "ref": 16
           }
         ]
       },
@@ -43956,7 +43942,7 @@
     {
       "from": "fire-temple-room-01-adult",
       "rule": {
-        "ref": 206
+        "ref": 207
       },
       "to": "fire-temple-room-19-adult"
     },
@@ -49117,7 +49103,7 @@
     {
       "from": "haunted-wasteland-adult",
       "rule": {
-        "ref": 15
+        "ref": 16
       },
       "to": "haunted-wasteland-fortress-side-adult"
     },
@@ -49161,7 +49147,7 @@
     {
       "from": "haunted-wasteland-fortress-side-adult",
       "rule": {
-        "ref": 15
+        "ref": 16
       },
       "to": "haunted-wasteland-adult"
     },
@@ -50347,7 +50333,7 @@
     {
       "from": "jabu-jabu-room-03-child",
       "rule": {
-        "ref": 200
+        "ref": 201
       },
       "to": "jabu-jabu-room-06-child"
     },
@@ -50458,7 +50444,7 @@
     {
       "from": "jabu-jabu-room-07-child",
       "rule": {
-        "ref": 200
+        "ref": 201
       },
       "to": "jabu-jabu-room-08-child"
     },
@@ -52343,7 +52329,7 @@
     {
       "from": "sacred-forest-meadow-adult",
       "rule": {
-        "ref": 23
+        "ref": 24
       },
       "to": "sacred-forest-meadow-room-01f-adult"
     },
@@ -52482,7 +52468,7 @@
     {
       "from": "sacred-forest-meadow-room-01c-adult",
       "rule": {
-        "ref": 206
+        "ref": 207
       },
       "to": "sacred-forest-meadow-room-01e-adult"
     },
@@ -52499,7 +52485,7 @@
     {
       "from": "sacred-forest-meadow-room-01e-adult",
       "rule": {
-        "ref": 206
+        "ref": 207
       },
       "to": "sacred-forest-meadow-room-01c-adult"
     },
@@ -53535,7 +53521,7 @@
     {
       "from": "shadow-temple-room-30-adult",
       "rule": {
-        "ref": 23
+        "ref": 24
       },
       "to": "shadow-temple-room-01-adult"
     },
@@ -55209,7 +55195,7 @@
     {
       "from": "spirit-temple-room-29-adult",
       "rule": {
-        "ref": 23
+        "ref": 24
       },
       "to": "spirit-temple-room-30-adult"
     },
@@ -55492,7 +55478,7 @@
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 23
+        "ref": 24
       },
       "to": "water-temple-room-01-adult"
     },
@@ -57203,6 +57189,19 @@
       ]
     },
     {
+      "any": [
+        {
+          "setting": "early-granny"
+        },
+        {
+          "count": 1,
+          "items": [
+            "Odd Potion"
+          ]
+        }
+      ]
+    },
+    {
       "all": [
         {
           "setting": "shopsanity"
@@ -57331,19 +57330,6 @@
           "count": 1,
           "items": [
             "Longshot"
-          ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "setting": "early-granny"
-        },
-        {
-          "count": 1,
-          "items": [
-            "Fado takes the Odd Powder"
           ]
         }
       ]
@@ -58110,7 +58096,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 18
+          "ref": 19
         }
       ]
     },
@@ -58440,7 +58426,7 @@
     {
       "all": [
         {
-          "ref": 17
+          "ref": 18
         },
         {
           "setting": "scrub-price-fixed=0"
@@ -58636,7 +58622,7 @@
     {
       "all": [
         {
-          "ref": 17
+          "ref": 18
         },
         {
           "setting": "scrub-price-fixed=1000"
@@ -58965,7 +58951,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 14
+          "ref": 15
         },
         {
           "setting": "shop-price-fixed=0"
@@ -59026,7 +59012,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 14
+          "ref": 15
         },
         {
           "setting": "shop-price-fixed=1000"
@@ -59143,7 +59129,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 21
+          "ref": 22
         },
         {
           "setting": "shop-price-fixed=0"
@@ -59837,6 +59823,16 @@
     {
       "all": [
         {
+          "ref": 96
+        },
+        {
+          "ref": 12
+        }
+      ]
+    },
+    {
+      "all": [
+        {
           "ref": 144
         },
         {
@@ -59987,16 +59983,6 @@
             "Biggoron's Sword",
             "Master Sword"
           ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 96
-        },
-        {
-          "ref": 24
         }
       ]
     },
@@ -60190,7 +60176,7 @@
     {
       "any": [
         {
-          "ref": 12
+          "ref": 13
         },
         {
           "ref": 146
@@ -60844,7 +60830,7 @@
           ]
         },
         {
-          "ref": 199
+          "ref": 200
         }
       ]
     },
@@ -61860,7 +61846,7 @@
     {
       "all": [
         {
-          "ref": 13
+          "ref": 14
         },
         {
           "ref": 256
@@ -61913,7 +61899,7 @@
     {
       "any": [
         {
-          "ref": 201
+          "ref": 202
         },
         {
           "ref": 134
@@ -62514,7 +62500,7 @@
     {
       "all": [
         {
-          "ref": 16
+          "ref": 17
         },
         {
           "ref": 333
@@ -63752,7 +63738,7 @@
           ]
         },
         {
-          "ref": 196
+          "ref": 197
         }
       ]
     },
@@ -64257,7 +64243,7 @@
     {
       "all": [
         {
-          "ref": 197
+          "ref": 198
         },
         {
           "ref": 468
@@ -64445,16 +64431,16 @@
     {
       "any": [
         {
-          "ref": 205
+          "ref": 206
+        },
+        {
+          "ref": 204
         },
         {
           "ref": 203
         },
         {
-          "ref": 202
-        },
-        {
-          "ref": 204
+          "ref": 205
         }
       ]
     },
@@ -66057,7 +66043,7 @@
     {
       "all": [
         {
-          "ref": 13
+          "ref": 14
         },
         {
           "ref": 660
@@ -66067,7 +66053,7 @@
     {
       "all": [
         {
-          "ref": 16
+          "ref": 17
         },
         {
           "ref": 672
