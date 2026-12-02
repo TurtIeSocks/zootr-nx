@@ -332,7 +332,7 @@ const HELD: &[(&str, &str, &str)] = &[
     (
         "shop-slots",
         "random",
-        ". Random rolls 1 to 7 for each shop from the seed",
+        ". Random rolls 1 to 8 for each shop from the seed",
     ),
     (
         "keys",
