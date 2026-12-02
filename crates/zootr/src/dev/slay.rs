@@ -11,7 +11,7 @@
 //! Every enemy of one call is fought at once, within a budget: one by one,
 //! a room of sleepers took minutes (2026-12-01).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::time::{Duration, Instant};
 
@@ -39,6 +39,9 @@ const STIRRED: f32 = 0.1;
 const GRACE: Duration = Duration::from_secs(2);
 /// How long a whole `slay` call gets, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(30);
+/// How far from a dying enemy what it spawns or lets out may be: a Floormaster's
+/// hands jump out round it.
+const BROOD: f32 = 10.0;
 
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
@@ -154,11 +157,13 @@ enum Look {
     Waiting,
 }
 
-/// `alive` is whether it's still in the actor table, `event` whether an
-/// event plays (a mini-boss's defeat starts one).
-fn look(alive: bool, event: bool, life: Option<Life>) -> Look {
+/// `alive` is whether it's still in the actor table. An event playing says
+/// nothing of a plain enemy's death (a mini-boss's defeat event is the boss
+/// path's): a get window mid-fight once read as every foe dead while the
+/// game put their Lives back (Shadow Temple, 2026-12-01).
+fn look(alive: bool, life: Option<Life>) -> Look {
     match life {
-        _ if !alive || event => Look::Gone,
+        _ if !alive => Look::Gone,
         Some(l) if l.left > 0 => Look::Reset(l),
         Some(_) => Look::Waiting,
         None => Look::Gone,
@@ -232,7 +237,7 @@ impl<M: Memory> Dev<M> {
                 .into_iter()
                 .collect(),
         };
-        let slain = self.beat_all(romfs, link, picked, until)?;
+        let slain = self.beat_all(romfs, link, &all, picked, until)?;
         ensure!(
             !slain.is_empty(),
             "no {target} with a Life within {within} m of Link"
@@ -256,7 +261,7 @@ impl<M: Memory> Dev<M> {
                 && distance(link, a.pos) <= within
                 && room.as_ref().is_none_or(|(r, rooms)| rooms.holds(*r, a))
         });
-        let slain = self.beat_all(romfs, link, picked.collect(), until)?;
+        let slain = self.beat_all(romfs, link, &all, picked.collect(), until)?;
         let place = if room.is_some() {
             " in Link's room"
         } else {
@@ -270,11 +275,13 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Beat each of `picked` that has a Life: the bosses by their death
-    /// events, one at a time, the rest together.
+    /// events, one at a time, the rest together. `all` is the actor table
+    /// before any write, to tell what a death spawns.
     fn beat_all(
         &self,
         romfs: &Romfs,
         link: [f32; 3],
+        all: &[Actor],
         picked: Vec<&Actor>,
         until: Instant,
     ) -> Result<Vec<Slain>> {
@@ -291,12 +298,23 @@ impl<M: Memory> Dev<M> {
             deaths.insert(&a.name, death.clone());
             match death {
                 Some(event) => bosses.push((a, life, event)),
-                None => marks.push(Mark::new(a.clone(), life, distance(link, a.pos))),
+                // One no placement made (a Floormaster's hand) may be
+                // asleep at its maker's spot, and a 0 there keeps it from
+                // ever getting up: it gets its 0 once it moves.
+                None => {
+                    let armed = a.hash.is_some();
+                    marks.push(Mark::new(a.clone(), life, distance(link, a.pos), armed));
+                }
             }
         }
         let fought = match marks.is_empty() {
             true => Ok(()),
-            false => self.brawl(&mut marks, until),
+            false => self.brawl(
+                link,
+                &all.iter().map(|a| (key(a), a.pos)).collect(),
+                &mut marks,
+                until,
+            ),
         };
         let mut slain = self.reckon(marks, fought)?;
         for (a, life, event) in bosses {
@@ -348,11 +366,23 @@ impl<M: Memory> Dev<M> {
         }
     }
 
-    /// Write 0 to each mark's Life, again on each reset, until each dies,
-    /// its patience runs out or `until` comes.
-    fn brawl(&self, marks: &mut [Mark], until: Instant) -> Result<()> {
+    /// Write 0 to each mark's Life, again when one asleep at the write
+    /// wakes with it reset, until each dies,
+    /// its patience runs out or `until` comes. What their deaths spawn or
+    /// wake near them joins the fight: a Floormaster at 0 lets out its
+    /// three hands, waiting at its spot from the start, and dies only once
+    /// they do, while hands left alive fuse back into it at full Life
+    /// (Shadow Temple, 2026-12-01). `known` is where every actor stood
+    /// before the writes.
+    fn brawl(
+        &self,
+        link: [f32; 3],
+        known: &HashMap<(u64, String), [f32; 3]>,
+        marks: &mut Vec<Mark>,
+        until: Instant,
+    ) -> Result<()> {
         let zero = 0_i32.to_le_bytes();
-        for m in marks.iter() {
+        for m in marks.iter().filter(|m| m.armed) {
             self.game.write(m.life.left_at(), &zero)?;
         }
         loop {
@@ -364,23 +394,66 @@ impl<M: Memory> Dev<M> {
                 return Ok(());
             }
             std::thread::sleep(TICK);
+            // Enemies stand still through an event: judge them after it.
+            if self.event()? {
+                continue;
+            }
             let table = actors::actors(&self.game, self.main)?;
-            let event = self.event()?;
             for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
                 let now = table.iter().find(|b| key(b) == key(&m.actor));
-                m.moved |= now.is_some_and(|b| distance(b.pos, m.actor.pos) > STIRRED);
+                let stirred = now.is_some_and(|b| distance(b.pos, m.actor.pos) > STIRRED);
+                let awake = m.moved;
+                m.moved |= stirred;
+                m.at = now.map_or(m.at, |b| b.pos);
+                if !m.armed {
+                    match (now, stirred) {
+                        (None, _) => m.fate = Some(Fate::Died),
+                        (Some(_), true) => {
+                            self.game.write(m.life.left_at(), &zero)?;
+                            (m.armed, m.since) = (true, Instant::now());
+                        }
+                        (Some(_), false) => {}
+                    }
+                    continue;
+                }
+                // Its Life stays where it was found while it's in the table.
                 let life = match now {
-                    Some(_) => m.actor.life(&self.game, self.main)?,
+                    Some(_) => Some(Life {
+                        left: i32::from_le_bytes(
+                            self.game.read(m.life.left_at(), 4)?[..].try_into()?,
+                        ),
+                        ..m.life
+                    }),
                     None => None,
                 };
-                match look(now.is_some(), event, life) {
+                match look(now.is_some(), life) {
                     Look::Gone => m.fate = Some(Fate::Died),
-                    Look::Reset(reset) => {
+                    // One asleep at the write woke and its Life reset: again.
+                    // One awake reset it itself: a Floormaster refills as
+                    // it lets its hands out, and a 0 then stops them.
+                    Look::Reset(reset) if !awake => {
                         m.life = reset;
                         self.game.write(m.life.left_at(), &zero)?;
                     }
-                    Look::Waiting => {}
+                    Look::Reset(_) | Look::Waiting => {}
                 }
+            }
+            let open: Vec<[f32; 3]> = (marks.iter())
+                .filter(|m| m.fate.is_none())
+                .map(|m| m.at)
+                .collect();
+            let taken: HashSet<_> = marks.iter().map(|m| key(&m.actor)).collect();
+            for a in roused(&table, known, &taken, &open) {
+                // A new one's Life may come a frame after it does.
+                let Some(life) = a.life(&self.game, self.main)? else {
+                    continue;
+                };
+                // Whatever let it out is awake and dying, though it stands still.
+                for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
+                    m.moved |= distance(m.at, a.pos) <= BROOD;
+                }
+                self.game.write(life.left_at(), &zero)?;
+                marks.push(Mark::new(a.clone(), life, distance(link, a.pos), true));
             }
         }
     }
@@ -390,7 +463,10 @@ impl<M: Memory> Dev<M> {
     /// in the table, and the error stays the one reported.
     fn reckon(&self, marks: Vec<Mark>, fought: Result<()>) -> Result<Vec<Slain>> {
         let there = |m: &Mark| Ok(self.whereabouts(&m.actor)?.is_some());
-        let back = |m: &Mark| (self.game).write(m.life.left_at(), &m.life.most.to_le_bytes());
+        let back = |m: &Mark| match m.armed {
+            true => (self.game).write(m.life.left_at(), &m.life.most.to_le_bytes()),
+            false => Ok(()),
+        };
         if let Err(e) = fought {
             let open = (marks.iter()).filter(|m| !m.fate.is_some_and(Fate::beaten));
             return Err(open.fold(e, |e, m| restore(e, || there(m), || back(m))));
@@ -419,20 +495,27 @@ struct Mark {
     actor: Actor,
     life: Life,
     since: Instant,
-    /// Whether it moved since the write.
+    /// Where it is now.
+    at: [f32; 3],
+    /// Whether it moved since the write, or spawned something.
     moved: bool,
+    /// Whether its 0 is written: one no placement made gets it once it
+    /// moves, and the patience runs from then.
+    armed: bool,
     /// From Link, at the write.
     distance: f32,
     fate: Option<Fate>,
 }
 
 impl Mark {
-    fn new(actor: Actor, life: Life, distance: f32) -> Self {
+    fn new(actor: Actor, life: Life, distance: f32, armed: bool) -> Self {
         Self {
+            at: actor.pos,
             actor,
             life,
             since: Instant::now(),
             moved: false,
+            armed,
             distance,
             fate: None,
         }
@@ -449,6 +532,28 @@ fn due(since: Instant, moved: bool, until: Instant, now: Instant) -> Option<Fate
     } else {
         None
     }
+}
+
+/// The enemies in `table` within [`BROOD`] of one of `near` that are new
+/// or moved from where `known` saw them, `taken` aside: what a death
+/// spawned or let out. Those have no placement of their own: a placed
+/// one moving near is another enemy awake, not part of this one.
+fn roused<'a>(
+    table: &'a [Actor],
+    known: &HashMap<(u64, String), [f32; 3]>,
+    taken: &HashSet<(u64, String)>,
+    near: &[[f32; 3]],
+) -> Vec<&'a Actor> {
+    let stirred = |a: &Actor| {
+        known
+            .get(&key(a))
+            .is_none_or(|&p| distance(p, a.pos) > STIRRED)
+    };
+    (table.iter())
+        .filter(|a| a.name.starts_with(ENEMY) && a.hash.is_none())
+        .filter(|a| !taken.contains(&key(a)) && stirred(a))
+        .filter(|a| near.iter().any(|&p| distance(p, a.pos) <= BROOD))
+        .collect()
 }
 
 /// Which dungeon room each live actor is in, from the map's placements:
@@ -477,9 +582,10 @@ impl Rooms {
     }
 }
 
-/// A fight's fate, with the Life put back unless the enemy died: on giving
-/// up, and on an error once `there` shows the enemy is still in the table,
-/// since its address may be freed otherwise. The error stays the one
+/// A fight's fate, with the Life put back unless the enemy died, on giving
+/// up or on an error, once `there` shows the enemy is still in the table:
+/// its address may be freed otherwise. One gone by then died after all
+/// (a Floormaster ended by its last hand). The error stays the one
 /// reported.
 fn kept(
     fight: Result<Fate>,
@@ -488,7 +594,10 @@ fn kept(
 ) -> Result<Fate> {
     match fight {
         Ok(fate) if fate.beaten() => Ok(fate),
-        Ok(fate) => put_back().map(|()| fate),
+        Ok(fate) => match there()? {
+            true => put_back().map(|()| fate),
+            false => Ok(Fate::Died),
+        },
         Err(e) => Err(restore(e, there, put_back)),
     }
 }
@@ -589,12 +698,18 @@ mod tests {
         let there = || Ok(true);
         assert_eq!(kept(Ok(Fate::Died), there, put).unwrap(), Fate::Died);
         assert_eq!(back.get(), 0);
-        let gone = || Ok(false);
         assert_eq!(
-            kept(Ok(Fate::NeverWoke), gone, put).unwrap(),
+            kept(Ok(Fate::NeverWoke), there, put).unwrap(),
             Fate::NeverWoke
         );
-        assert_eq!(back.get(), 1, "giving up puts it back unchecked");
+        assert_eq!(back.get(), 1);
+        let gone = || Ok(false);
+        assert_eq!(kept(Ok(Fate::OutOfTime), gone, put).unwrap(), Fate::Died);
+        assert_eq!(
+            back.get(),
+            1,
+            "one gone by the end died, and its address is never written"
+        );
         let failed = kept(Err(anyhow::anyhow!("read failed")), there, put).unwrap_err();
         assert_eq!(back.get(), 2);
         assert_eq!(failed.to_string(), "read failed");
@@ -691,6 +806,34 @@ mod tests {
     }
 
     #[test]
+    fn what_a_death_spawns_or_lets_out_beside_a_foe_joins_the_fight() {
+        let big = actor(0x10, "Enemy_FakeMaster", [0.0; 3], Some(1));
+        let npc = actor(0x20, "Npc_FakeKid", [1.0, 0.0, 0.0], None);
+        // Hands wait at their Floormaster's spot from the start.
+        let still = actor(0x60, "Enemy_FakeMaster_Little", [0.5, 0.0, 0.0], None);
+        let out = actor(0x70, "Enemy_FakeMaster_Little", [0.5, 0.0, 0.0], None);
+        let known: HashMap<_, _> = [&big, &npc, &still, &out].map(|a| (key(a), a.pos)).into();
+        let out = actor(0x70, "Enemy_FakeMaster_Little", [3.0, 0.0, 0.0], None);
+        let new = actor(0x30, "Enemy_FakeMaster_Little", [2.0, 0.0, 0.0], None);
+        let afar = actor(0x40, "Enemy_FakeBat", [40.0, 0.0, 0.0], None);
+        let awake = actor(0x80, "Enemy_FakeMaster", [2.0, 0.0, 0.0], Some(2));
+        // A new actor at a dead one's address is new all the same.
+        let reused = actor(0x20, "Enemy_FakeMaster_Little", [0.0, 0.0, 2.0], None);
+        let effect = actor(0x50, "Fx_FakeSmoke", [0.0, 0.0, 1.0], None);
+        let mut big_moved = big.clone();
+        big_moved.pos = [1.0, 0.0, 0.0];
+        let table = [big_moved, still, out, new, afar, awake, reused, effect];
+        let taken: HashSet<_> = [key(&big)].into();
+        let got = |near: &[[f32; 3]]| -> Vec<u64> {
+            (roused(&table, &known, &taken, near).iter())
+                .map(|a| a.at)
+                .collect()
+        };
+        assert_eq!(got(&[[0.0; 3]]), [0x70, 0x30, 0x20]);
+        assert!(got(&[]).is_empty());
+    }
+
+    #[test]
     fn a_look_tells_dead_from_reset_from_waiting() {
         let life = |left| {
             Some(Life {
@@ -699,10 +842,9 @@ mod tests {
                 most: 18,
             })
         };
-        assert_eq!(look(false, false, life(0)), Look::Gone);
-        assert_eq!(look(true, true, life(0)), Look::Gone);
-        assert_eq!(look(true, false, None), Look::Gone);
-        assert_eq!(look(true, false, life(18)), Look::Reset(life(18).unwrap()));
-        assert_eq!(look(true, false, life(0)), Look::Waiting);
+        assert_eq!(look(false, life(0)), Look::Gone);
+        assert_eq!(look(true, None), Look::Gone);
+        assert_eq!(look(true, life(18)), Look::Reset(life(18).unwrap()));
+        assert_eq!(look(true, life(0)), Look::Waiting);
     }
 }
