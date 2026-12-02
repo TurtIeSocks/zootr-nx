@@ -131,6 +131,9 @@ pub(super) fn edges(
             // A live dungeon is left from the exit's room and entered in its
             // spot's, unless a moved door leads in at the front. An overworld
             // map is left from the exit's region and entered in its spot's.
+            if to_node == e.to && !rooms.lands(&e.to, &e.to_start) {
+                continue;
+            }
             let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
             let leaves = regions.leave(&leaves, e.name.as_deref());
             let lands = match to_node == e.to {
