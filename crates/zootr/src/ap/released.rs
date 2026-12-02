@@ -27,6 +27,10 @@ const RENAMED: &[(u64, &str)] = &[
     // The torch room's own chest, the name 453 wrongly held (2026-12-01).
     (491, "Water Temple 1F Torches Chest"),
 ];
+/// Released locations taken out on purpose, by id: the Recovery Heart and
+/// Green Rupee under each Deku Tree scrub, which are scrub drops, not
+/// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.
+const DROPPED: &[u64] = &[1435, 1484, 1498, 1504, 1509, 1522];
 const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");
 
@@ -78,6 +82,7 @@ fn a_released_id_keeps_its_name_and_class() {
             ids.location_id(hash)
                 .expect("retired locations keep their reserved IDs")
         })
+        .chain(DROPPED.iter().copied())
         .collect();
     for id in &retired {
         assert!(
