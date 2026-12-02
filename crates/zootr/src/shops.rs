@@ -3,6 +3,7 @@
 //! the item once at a price rolled from the seed.
 
 pub mod bombs;
+mod captions;
 mod counts;
 pub(crate) mod cursors;
 pub mod gate;
@@ -20,18 +21,16 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3};
-use crate::foreign::{self, Foreign};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
-use crate::names::{ITEMS, name_label};
 use crate::nav::graph::dist;
 use crate::per_dump::PerDump;
 
 use crate::heights;
 use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack, pouch_actor};
-use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
+pub use captions::captions;
 pub use counts::Counts;
 pub use price::{CAPS, offering, wallet};
 pub use steps::Shelves;
@@ -368,14 +367,6 @@ pub fn is_holder(holder: &str) -> bool {
     })
 }
 
-/// The shop text under an item's name, which only the game's own goods
-/// have: `<stem>_ShopCaption`, beside the `<stem>_Name` naming the item.
-const CAPTION: &str = "_ShopCaption";
-/// Where a stand-in's caption is copied from: its get window's, which says
-/// what it does as the goods' do, else its menu's (maintainer, 2026-11-15).
-/// Songs have only the first.
-const CAPTION_SOURCES: [&str; 2] = ["_GetCaption", "_Caption"];
-
 /// The items the first `count` slots of each shop sell, by slot.
 fn dealt<'a>(
     slots: &'a [Slot],
@@ -384,33 +375,6 @@ fn dealt<'a>(
 ) -> impl Iterator<Item = (&'a Slot, &'a str)> {
     let open = sold::checks(slots, counts);
     open.map(|s| (s, gifts::item_at(drops, s.hash(), s.vanilla())))
-}
-
-/// A caption for each item the shelves show, copied from its own text, or
-/// a trap's from the item it passes for (`foreign` holds the traps).
-pub fn captions(romfs: &Romfs, shelves: &Shelves, foreign: &[Foreign]) -> Result<Copies<'static>> {
-    let stem = |label: &str| {
-        label
-            .strip_suffix("_Name")
-            .context("a name label")
-            .map(str::to_owned)
-    };
-    let mut new = Vec::new();
-    for item in shelves.stands.iter().map(|s| s.item) {
-        let Some(label) = name_label(romfs, item)? else {
-            continue;
-        };
-        let caption = format!("{}{CAPTION}", stem(&label)?);
-        if !new.iter().any(|l: &CopyLine| l.label == caption) {
-            let from = stem(foreign::disguise(foreign, item).unwrap_or(&label))?;
-            let sources = CAPTION_SOURCES.map(|s| format!("{from}{s}")).to_vec();
-            new.push(CopyLine::plain(caption, sources));
-        }
-    }
-    Ok(Copies {
-        file: ITEMS.strip_suffix(".msbt").context("a message file")?,
-        new,
-    })
 }
 
 /// Build each check slot's actor and its RSDB rows, and return the
@@ -580,7 +544,6 @@ fn limited(data: &[u8], goods: &[Kept]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foreign::{Foreign, Owner};
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
     use crate::known::item;
@@ -712,81 +675,6 @@ mod tests {
         assert!(is_holder("Kakariko Potion Shop 8"));
         assert!(!is_holder("Goron Shop"));
         assert!(!is_holder("Business Scrub"));
-    }
-
-    #[test]
-    fn a_slot_captions_its_item_from_the_get_window_then_the_menu() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        let goron = slots.iter().find(|s| s.shop == "Goron Shop").unwrap();
-        let drops = HashMap::from([(goron.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
-        let gd = GameData::load(&romfs).unwrap();
-        let tables = Tables::load(&romfs).unwrap();
-        let new_game = NewGame {
-            shop_slots: Some(crate::settings::ShopSlots::One),
-            progressive: true,
-            ..NewGame::default()
-        };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let copies = captions(&romfs, &shelves, &[]).unwrap();
-        // Each level it can show has its caption.
-        let longshot = format!("{}_ShopCaption", item::LONGSHOT);
-        assert!(copies.new.iter().any(|l| l.label == longshot));
-        assert_eq!(copies.file, format!("{}/PouchContent", field::ACTOR_MSG));
-        let line = (copies.new.iter())
-            .find(|l| l.label == format!("{}_ShopCaption", item::HOOKSHOT))
-            .unwrap();
-        assert_eq!(
-            line.sources,
-            &[
-                format!("{}_GetCaption", item::HOOKSHOT),
-                format!("{}_Caption", item::HOOKSHOT)
-            ]
-        );
-        let labels = copies.new.iter().map(|l| &l.label);
-        assert!(labels.clone().all(|l| l.ends_with("_ShopCaption")));
-        let unique: std::collections::HashSet<_> = labels.clone().collect();
-        assert_eq!(unique.len(), labels.count());
-    }
-
-    #[test]
-    fn a_trap_on_a_shelf_is_captioned_as_its_disguise() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        let goron = slots.iter().find(|s| s.shop == "Goron Shop").unwrap();
-        let trap = crate::ice_traps::DISGUISED[0].as_str();
-        let drops = HashMap::from([(goron.hash(), Drop::from(trap.to_string()))]);
-        let hookshot = name_label(&romfs, item::HOOKSHOT.get()).unwrap().unwrap();
-        let foreign = [Foreign {
-            actor: trap.to_string(),
-            shows: item::HOOKSHOT.to_string(),
-            model: None,
-            owner: Owner::Trap {
-                label: hookshot,
-                trick: crate::ice_traps::Trick::PLAIN,
-            },
-        }];
-        let gd = GameData::load(&romfs).unwrap();
-        let tables = Tables::load(&romfs).unwrap();
-        let new_game = NewGame {
-            shop_slots: Some(crate::settings::ShopSlots::One),
-            foreign: foreign.to_vec(),
-            ..NewGame::default()
-        };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let copies = captions(&romfs, &shelves, &foreign).unwrap();
-        let line = (copies.new.iter())
-            .find(|l| l.label == format!("{trap}_ShopCaption"))
-            .unwrap();
-        // Hookshot's, as a Hookshot on the shelf reads: the trap's own
-        // caption is a blank for its get.
-        assert_eq!(
-            line.sources,
-            &[
-                format!("{}_GetCaption", item::HOOKSHOT),
-                format!("{}_Caption", item::HOOKSHOT)
-            ]
-        );
     }
 
     #[test]
