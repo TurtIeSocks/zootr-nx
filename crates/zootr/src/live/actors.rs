@@ -161,6 +161,16 @@ pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
     Ok(actors.collect())
 }
 
+/// An actor's position and the rotation after it, row by row: twelve
+/// floats from its position on. The camera's look is minus the third
+/// column (`dev aim`).
+pub fn pose(mem: &impl Memory, at: u64) -> Result<[f32; 12]> {
+    let raw = mem.read(at + POS as u64, 48)?;
+    Ok(core::array::from_fn(|i| {
+        f32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap())
+    }))
+}
+
 /// Hide `actor`'s model, or show it again: our bit in its hide mask, so a
 /// hide of the game's own stays as it is.
 pub fn hide(mem: &impl Memory, actor: &Actor, on: bool) -> Result<()> {

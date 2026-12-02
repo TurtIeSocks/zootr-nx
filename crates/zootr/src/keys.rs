@@ -11,8 +11,11 @@ use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{DungeonKeys, FortressKeys, KEYS};
+use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KEYS};
 use crate::{key_rooms, key_tints};
+
+mod modes;
+pub use modes::{KeyMode, KeyModes};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
 pub const BOSS: &Name = item::DUNGEON_BOSS_KEY;
@@ -100,173 +103,26 @@ pub fn has_boss(n: usize) -> bool {
     dungeon(n).boss_room.is_some()
 }
 
-/// How one dungeon's small keys come: as its ring, or one key at a time.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum KeyMode {
-    /// One copy, which fills the dungeon's counter at once
-    Rings,
-    /// One copy for each key, each adding one to the counter. Keys left in
-    /// their chests or held from the start ask the same counts.
-    #[default]
-    Singles,
+/// Whether dungeon `n`'s boss key goes with its small keys (`keys`)
+/// rather than `boss-keys`: Ganon's Castle's, until it has a setting of
+/// its own.
+fn boss_with_smalls(n: usize) -> bool {
+    *dungeon(n).name == *flag::INSIDE_GANON_CASTLE
 }
 
-impl KeyMode {
-    /// How many copies `keys` stands for: one ring, or that many keys.
-    fn count(self, keys: u32) -> u32 {
-        match self {
-            Self::Rings => 1,
-            Self::Singles => keys,
-        }
+/// Where dungeon `n`'s boss key is, with small keys as `keys` says and
+/// the temples' boss keys as `bosses` does.
+fn boss_of(n: usize, keys: DungeonKeys, bosses: BossKeys) -> BossKeys {
+    match boss_with_smalls(n) {
+        true => BossKeys::following(keys),
+        false => bosses,
     }
 }
 
-/// Each dungeon's [`KeyMode`], as a seed deals its keys, and the Gerudo
-/// Fortress's after them ([`FORTRESS_N`]). `mixed` rolls one per dungeon
-/// from the seed; every other value gives all eight the same.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct KeyModes {
-    /// The setting's value, for what every dungeon shares
-    setting: DungeonKeys,
-    modes: [KeyMode; DUNGEONS.len()],
-    /// The Fortress's setting and mode, and how many cells start jailed:
-    /// one key for each, and none past Gerudo Fortress Freed.
-    fortress: FortressKeys,
-    fortress_mode: KeyMode,
-    jailed: u32,
-}
-
-impl KeyModes {
-    /// The modes `keys` deals by, with a mixed roll off `seed`. One `Rng`
-    /// off a rotation no other roll uses (`StartingAge` takes 17, a door
-    /// roll 29), drawing one bit per dungeon in [`DUNGEONS`] order.
-    pub fn roll(keys: DungeonKeys, seed: u64) -> Self {
-        let mut rng = Rng::new(seed.rotate_left(41));
-        let modes = DUNGEONS.map(|_| match keys {
-            DungeonKeys::Rings => KeyMode::Rings,
-            DungeonKeys::Mixed => match rng.below(2) {
-                0 => KeyMode::Rings,
-                _ => KeyMode::Singles,
-            },
-            DungeonKeys::Vanilla | DungeonKeys::Start | DungeonKeys::Singles => KeyMode::Singles,
-        });
-        Self {
-            setting: keys,
-            modes,
-            fortress: FortressKeys::Vanilla,
-            fortress_mode: KeyMode::Singles,
-            jailed: FORTRESS.keys,
-        }
-    }
-
-    /// These modes with the Fortress's keys dealt as `keys` says for
-    /// `jailed` cells, a mixed roll off `seed` with a rotation of its own.
-    pub fn with_fortress(self, keys: FortressKeys, jailed: usize, seed: u64) -> Self {
-        let fortress_mode = match keys {
-            FortressKeys::Rings => KeyMode::Rings,
-            FortressKeys::Mixed => match Rng::new(seed.rotate_left(47)).below(2) {
-                0 => KeyMode::Rings,
-                _ => KeyMode::Singles,
-            },
-            FortressKeys::Vanilla | FortressKeys::Start | FortressKeys::Singles => KeyMode::Singles,
-        };
-        Self {
-            fortress: keys,
-            fortress_mode,
-            jailed: jailed as u32,
-            ..self
-        }
-    }
-
-    /// How the thieves' keys are dealt.
-    pub fn fortress(&self) -> FortressKeys {
-        self.fortress
-    }
-
-    /// Whether the thieves' keys are checks: moved, with a cell jailed.
-    pub fn fortress_moved(&self) -> bool {
-        self.fortress.moved() && self.jailed > 0
-    }
-
-    /// Whether the thieves' keys come as copies the hook credits.
-    pub fn fortress_copies(&self) -> bool {
-        self.fortress.copies() && self.jailed > 0
-    }
-
-    /// How many cells start jailed, each with its thief and key.
-    pub fn jailed(&self) -> u32 {
-        self.jailed
-    }
-
-    /// The Fortress key copies the seed deals: its ring, or one key for
-    /// each jailed cell.
-    pub fn fortress_dealt(&self) -> Vec<&'static str> {
-        match self.fortress_copies() {
-            true => vec![FORTRESS_COPY.as_str(); self.fortress_mode.count(self.jailed) as usize],
-            false => Vec::new(),
-        }
-    }
-
-    /// The setting every dungeon shares.
-    pub fn setting(&self) -> DungeonKeys {
-        self.setting
-    }
-
-    /// Dungeon `n` of [`DUNGEONS`], counting from 1, or the Fortress's
-    /// ([`FORTRESS_N`]).
-    pub fn mode(&self, n: usize) -> KeyMode {
-        match n {
-            FORTRESS_N => self.fortress_mode,
-            n => self.modes[n - 1],
-        }
-    }
-
-    /// Whether the chests that held keys are checks.
-    pub fn moved(&self) -> bool {
-        self.setting.moved()
-    }
-
-    /// Whether small keys come as copies the hook credits to their own
-    /// dungeon, dealt with the boss keys to any chest.
-    pub fn copies(&self) -> bool {
-        self.setting.copies()
-    }
-
-    /// Every key copy the seed deals into a key chest's place: each
-    /// dungeon's small keys as its mode deals them, and each boss key.
-    /// Nothing with keys vanilla or from the start. Each id comes from
-    /// [`RINGS`] and [`BOSSES`], so it lives as long as the pool that holds
-    /// it.
-    pub fn dealt(&self) -> Vec<&'static str> {
-        if !self.copies() {
-            return Vec::new();
-        }
-        let n = 1..=DUNGEONS.len();
-        let smalls = n.clone().flat_map(|n| {
-            let count = self.mode(n).count(copies_of(n)) as usize;
-            (0..count).map(move |_| RINGS[n - 1].as_str())
-        });
-        smalls
-            .chain(n.filter(|&n| has_boss(n)).map(|n| BOSSES[n - 1].as_str()))
-            .collect()
-    }
-
-    /// Every dungeon dealing as `keys` says, for a test that names no seed.
-    #[cfg(test)]
-    pub(crate) fn fixed(keys: DungeonKeys) -> Self {
-        Self::roll(keys, 0)
-    }
-
-    /// Each dungeon whose small keys come as a ring, by name: all eight
-    /// with key rings, the rolled ones when mixed, none otherwise.
-    pub fn rings(&self) -> Vec<&'static Name> {
-        DUNGEONS
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| self.mode(i + 1) == KeyMode::Rings)
-            .map(|(_, d)| d.name)
-            .collect()
-    }
+/// Whether the boss key chest in `area`, a dungeon's Banc folder, goes
+/// with the small keys' setting rather than `boss-keys`.
+pub fn boss_chest_with_smalls(area: &str) -> bool {
+    dungeon_in(area).is_some_and(boss_with_smalls)
 }
 
 /// The dungeons `listed` by their names, as [`KeyModes::rings`] lists them
@@ -500,17 +356,18 @@ pub fn copy_flag(item: &str) -> Option<String> {
     })
 }
 
-/// The new-game defaults that fill the counters and boss key flags of
-/// every dungeon, and the Fortress's counter with `fortress` keys, one for
-/// each cell left jailed.
-pub fn defaults(dungeons: bool, fortress: usize) -> Vec<String> {
+/// The new-game defaults that fill every dungeon's counter with `keys`
+/// from the start, set each boss key flag held from the start, and fill
+/// the Fortress's counter with `fortress` keys, one for each cell left
+/// jailed.
+pub fn defaults(keys: DungeonKeys, bosses: BossKeys, fortress: usize) -> Vec<String> {
     let mut edits = Vec::new();
-    if dungeons {
-        for d in &DUNGEONS {
+    for (i, d) in DUNGEONS.iter().enumerate() {
+        if keys == DungeonKeys::Start {
             edits.push(format!("{}={}", small_flag(d.name), d.keys));
-            if d.boss_room.is_some() {
-                edits.push(format!("{}=true", boss_flag(d.name)));
-            }
+        }
+        if has_boss(i + 1) && boss_of(i + 1, keys, bosses) == BossKeys::Start {
+            edits.push(format!("{}=true", boss_flag(d.name)));
         }
     }
     if fortress > 0 {
@@ -536,7 +393,7 @@ mod tests {
 
     #[test]
     fn the_defaults_name_each_dungeon_with_its_count() {
-        let edits = defaults(true, 0);
+        let edits = defaults(DungeonKeys::Start, BossKeys::Start, 0);
         assert_eq!(edits.len(), 8 + 6);
         for line in [
             &format!("{}=5", small_flag(flag::FOREST_TEMPLE)),
@@ -554,10 +411,27 @@ mod tests {
         );
         assert!(!edits.iter().any(|e| e.contains("Fortress")));
         assert_eq!(
-            defaults(false, 4),
+            defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4),
             [format!("{}=4", small_flag(flag::GERUDO_FORTRESS))]
         );
-        assert!(defaults(false, 0).is_empty());
+        assert!(defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0).is_empty());
+    }
+
+    #[test]
+    fn each_boss_key_starts_held_by_its_own_setting() {
+        let is_boss = |e: &String| e.contains(IS_GET_BOSS_KEY);
+        let castle = format!("{}=true", boss_flag(flag::INSIDE_GANON_CASTLE));
+        // Small keys from the start bring Ganon's Castle's boss key alone.
+        let smalls = defaults(DungeonKeys::Start, BossKeys::Vanilla, 0);
+        assert_eq!(
+            smalls.iter().filter(|e| is_boss(e)).collect::<Vec<_>>(),
+            [&castle]
+        );
+        assert_eq!(smalls.len(), 8 + 1);
+        // The temples' boss keys from the start fill no counter.
+        let bosses = defaults(DungeonKeys::Vanilla, BossKeys::Start, 0);
+        assert_eq!(bosses.len(), 5);
+        assert!(bosses.iter().all(is_boss) && !bosses.contains(&castle));
     }
 
     #[test]
@@ -667,19 +541,6 @@ mod tests {
     }
 
     #[test]
-    fn mixed_fortress_keys_roll_both_ways_across_seeds() {
-        let rolled: std::collections::BTreeSet<_> = (0..64)
-            .map(|seed| {
-                KeyModes::fixed(DungeonKeys::Vanilla)
-                    .with_fortress(FortressKeys::Mixed, 4, seed)
-                    .mode(FORTRESS_N)
-            })
-            .map(|m| m == KeyMode::Rings)
-            .collect();
-        assert_eq!(rolled.len(), 2);
-    }
-
-    #[test]
     fn each_dungeon_s_key_checks_match_its_copies() {
         needs_names!();
         let Some(romfs) = crate::game::dev_dump() else {
@@ -749,52 +610,6 @@ mod tests {
             panic!("{all}")
         };
         assert_eq!((actors, count), (vec![key_tints::ring(n)], copies_of(n)));
-    }
-
-    #[test]
-    fn a_mixed_seed_rolls_each_dungeon_and_rolls_it_the_same_every_time() {
-        let rolls = KeyModes::roll(DungeonKeys::Mixed, 7);
-        assert_eq!(rolls, KeyModes::roll(DungeonKeys::Mixed, 7));
-        let rolls = |seed: u64| KeyModes::roll(DungeonKeys::Mixed, seed);
-        // A seed mixes them: some dungeons take a ring, some their keys.
-        let mixed = (0..64)
-            .filter(|&seed| {
-                let rings = rolls(seed).rings().len();
-                rings > 0 && rings < DUNGEONS.len()
-            })
-            .count();
-        assert!(mixed > 32, "only {mixed} of 64 seeds mix");
-        // Each dungeon rolls both ways over the seeds, so it rolls its own.
-        for n in 1..=DUNGEONS.len() {
-            let modes: Vec<KeyMode> = (0..64).map(|seed| rolls(seed).mode(n)).collect();
-            assert!(
-                modes.contains(&KeyMode::Rings) && modes.contains(&KeyMode::Singles),
-                "dungeon {n} always rolls {modes:?}"
-            );
-        }
-        // Every other setting gives all eight dungeons the same mode, and
-        // names a ring for each dungeon whose mode is one.
-        for keys in [
-            DungeonKeys::Rings,
-            DungeonKeys::Singles,
-            DungeonKeys::Vanilla,
-            DungeonKeys::Start,
-        ] {
-            let modes = KeyModes::roll(keys, 7);
-            let want = match keys {
-                DungeonKeys::Rings => KeyMode::Rings,
-                _ => KeyMode::Singles,
-            };
-            assert!(
-                (1..=DUNGEONS.len()).all(|n| modes.mode(n) == want),
-                "{keys:?}"
-            );
-            let rings = match want {
-                KeyMode::Rings => DUNGEONS.len(),
-                KeyMode::Singles => 0,
-            };
-            assert_eq!(modes.rings().len(), rings, "{keys:?}");
-        }
     }
 
     #[test]
@@ -907,7 +722,12 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let mut doc =
             ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        presets::apply(&gd, &mut doc.root, &defaults(true, 4)).unwrap();
+        presets::apply(
+            &gd,
+            &mut doc.root,
+            &defaults(DungeonKeys::Start, BossKeys::Start, 4),
+        )
+        .unwrap();
         let mut held = BTreeSet::new();
         let mut lying = BTreeSet::new();
         for rel in banc_files(&romfs).unwrap() {

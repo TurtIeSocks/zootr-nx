@@ -170,6 +170,24 @@ pub fn rooms_in(romfs: &Romfs, map: &str) -> Result<HashMap<u64, u32>> {
     Ok(rooms)
 }
 
+/// The gold skulltulas of `map` that pop out of what hides them (a tree
+/// Link rolls into, a soil he drops bugs on) and drop to the floor, by
+/// hash.
+pub fn pops_out(romfs: &Romfs, map: &str) -> Result<HashSet<u64>> {
+    let mut out = HashSet::new();
+    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
+        let doc = load_banc(romfs, rel)?;
+        let pops = |a: &&Byml| {
+            let dynamic = a.as_map().ok()?.get(crate::checks::DYNAMIC)?;
+            let key = field::ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT.get();
+            dynamic.as_map().ok()?.get(key)?.as_bool().ok()
+        };
+        let popped = actors(&doc.root)?.iter().filter(|a| pops(a) == Some(true));
+        out.extend(popped.filter_map(hash_of));
+    }
+    Ok(out)
+}
+
 /// The Banc folder `map` sits in, its area: Kokiri Forest's for either
 /// age's map of it.
 pub fn area_of(romfs: &Romfs, map: &str) -> Result<String> {
@@ -402,6 +420,16 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+
+    #[test]
+    fn kakarikos_tree_skulltula_pops_out_and_the_watchtowers_does_not() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let popped = pops_out(&romfs, map::KAKARIKO_VILLAGE_CHILD.get()).unwrap();
+        assert!(popped.contains(&7677963516305772491), "{popped:?}");
+        assert!(!popped.contains(&15118290503807073158), "{popped:?}");
+    }
 
     fn near_enough(a: [f32; 3], b: [f32; 3]) -> bool {
         a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4)

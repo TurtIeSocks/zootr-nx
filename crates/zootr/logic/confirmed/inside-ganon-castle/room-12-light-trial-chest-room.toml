@@ -5,7 +5,7 @@ name = "Light Trial Chest Room"
 [[flag]]
 hash = 0xce91ac58
 name = "Inside Ganon Castle Dungeon Room12 Defeat Enemy"
-needs = "lens and (melee or explosives or hammer or slingshot or bow or fire) and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire)"
+needs = "lens and hurt and damage"
 why = "the room's enemies are invisible: the Lens shows the Skulltula and the three Keese whose deaths set it"
 evidence = [
     "game data: Enemy Skulltula Truth 2728970570046451540 (-40.6, 104.0, -21.0) and Enemy Keese Truth 13278425263127022303, 7784311683591261554, 8295711502225959716 in room 12: the Truth variants, seen through the Lens",

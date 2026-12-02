@@ -14,11 +14,15 @@ use crate::murmur3;
 /// Param flags pointing into the blackboard or expressions of their file.
 const BOUND: u32 = 0xc200_0000;
 const INTS: usize = 5;
+const TRANSITION: usize = 3;
 const EXPRESSION: u16 = 20;
 const INDEX: usize = 0x02;
 const EXPRESSIONS: usize = 0x18;
 const ATTACHMENT_BASE: usize = 0x20;
 const GUID: usize = 0x2c;
+/// A node entry's flag byte, and its bit for a module node.
+const FLAGS: usize = 6;
+const MODULE: u8 = 2;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Table {
@@ -100,6 +104,19 @@ impl File {
         self.insert(copied)
     }
 
+    /// Copies `from`'s module node `node` as a node running the module
+    /// `name` instead, with none of its inputs or outputs.
+    pub fn copy_module(&mut self, from: &File, node: usize, name: &str) -> Result<usize> {
+        let mut copied = from.copied(node)?;
+        ensure!(
+            copied.entry[FLAGS] & MODULE != 0,
+            "node {node} runs no module"
+        );
+        copied.name = name.into();
+        copied.tables.iter_mut().for_each(Vec::clear);
+        self.insert(copied)
+    }
+
     /// [`Self::copy_node`] from this same graph.
     pub(in crate::ainb) fn copy_own(&mut self, node: usize) -> Result<usize> {
         let copied = self.copied(node)?;
@@ -120,7 +137,8 @@ impl File {
         let extra = extras.iter().any(|&at| src.u16_at(at) != 0);
         ensure!(!extra, "node {node} has attachments or expressions");
         for (k, plugs) in src.plugs.iter().enumerate() {
-            let links = matches!(k, GENERIC | CHILD | STRINGS | INTS);
+            // Transitions are dropped: `add_transition` adds the copy's own.
+            let links = matches!(k, GENERIC | CHILD | STRINGS | INTS | TRANSITION);
             ensure!(links || plugs.is_empty(), "node {node} has kind {k} plugs");
         }
         let mut tables = Vec::new();

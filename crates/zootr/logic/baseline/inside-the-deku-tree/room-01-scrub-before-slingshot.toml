@@ -36,6 +36,6 @@ why = "in reach from its room"
 [[flag]]
 hash = 0x64edd2f3
 name = "Inside The Deku Tree Room B Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
-why = "Enemy Scrub Deku sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+needs = "damage"
+why = "Enemy Scrub Deku sets it (1): damage"
 guess = true

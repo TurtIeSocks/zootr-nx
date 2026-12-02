@@ -32,8 +32,8 @@ pub const POUCH_TABLE: &str = "UI/Pouch/PouchTable/PouchTable.game__ui__PouchTab
 /// models are made from, the pause menu's table, the effect file the
 /// ice traps' look fits to child Link, the animation archives items for
 /// both ages lends each Link, and the child's model boots for both ages
-/// names, the textures Colors paints, and the music table. Each once, though features share
-/// some.
+/// names, the textures Colors paints, the music table and the layout
+/// archives' list. Each once, though features share some.
 pub fn files() -> impl Iterator<Item = &'static str> {
     let mut seen = std::collections::HashSet::new();
     crate::medallions::FILES
@@ -55,6 +55,7 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::chest_looks::FILES)
         .chain(crate::colors::files())
         .chain([crate::audio::TABLE])
+        .chain(crate::znx_menu::FILES)
         .chain(crate::audio::VOICE_FILES.iter().map(String::as_str))
         .filter(move |f| seen.insert(*f))
 }

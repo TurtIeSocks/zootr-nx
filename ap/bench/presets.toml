@@ -58,6 +58,7 @@ boss-hearts = true
 dungeon-rewards = true
 maps-compasses = true
 keys = "singles"
+boss-keys = "shuffled"
 fortress-keys = "singles"
 silver-rupees = "pouches"
 bombchus = "bag"

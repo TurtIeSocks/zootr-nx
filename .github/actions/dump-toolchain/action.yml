@@ -1,0 +1,22 @@
+name: Rust on the dump runner
+description: The pinned toolchain on the self-hosted dump runner, with cargo and rustup in its cache (/cache), for the jobs that build there.
+
+runs:
+  using: composite
+  steps:
+    # The runner image has no Rust. rustup lives in the cache, so only the
+    # first run on a box installs it.
+    - name: Install the pinned toolchain
+      shell: bash
+      run: |
+        {
+          echo "CARGO_HOME=/cache/cargo"
+          echo "RUSTUP_HOME=/cache/rustup"
+          echo "ZOOTR_CACHE=/cache/zootr"
+        } >> "$GITHUB_ENV"
+        export CARGO_HOME=/cache/cargo RUSTUP_HOME=/cache/rustup
+        if [ ! -x "$CARGO_HOME/bin/rustup" ]; then
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
+        fi
+        echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+        "$CARGO_HOME/bin/rustup" toolchain install

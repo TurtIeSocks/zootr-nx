@@ -66,6 +66,8 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("kokiri-emerald", item::STONE_FOREST),
     ("kokiri-sword", item::SWORD_KOKIRI),
     ("kokiri-wallet", crate::starter_bags::WALLET),
+    ("adults-wallet", item::WALLET_MEDIUM),
+    ("giants-wallet", item::WALLET_LARGE),
     ("power-bracelet", crate::power_bracelet::BRACELET),
     ("bronze-scale", crate::bronze_scale::SCALE),
     ("rocs-feather", crate::rocs_feather::FEATHER),
@@ -181,6 +183,7 @@ pub const PLACES: &[(&str, &Name)] = &[
     ("gerudo-fortress-adult", map::GERUDO_FORTRESS_ADULT),
     ("gerudo-training-ground", map::GERUDO_TRAINING_GROUND),
     ("gerudo-valley-adult", map::GERUDO_VALLEY_ADULT),
+    ("gerudo-valley-child", map::GERUDO_VALLEY_CHILD),
     ("gohma-room", map::GOHMA_STAGE),
     ("goron-city-adult", map::GORON_CITY_ADULT),
     ("goron-city-child", map::GORON_CITY_CHILD),
@@ -361,6 +364,9 @@ mod tests {
                 // A place word also names its node for the ledger, the AP
                 // export and the probes, so it stays without a rule.
                 "place" => false,
+                // Prices ask their wallet in code (`Ctx::wallet`); the word
+                // names it in an item set, as `logic sample` takes one.
+                "item" if word.ends_with("-wallet") => false,
                 _ => !used.contains(&format!("{kind}:{word}")),
             })
             .collect();

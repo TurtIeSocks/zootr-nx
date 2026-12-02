@@ -275,6 +275,33 @@ mod tests {
         assert!(met(Era::Adult) && !met(Era::Child));
     }
 
+    /// The tunic tricks drop the tunic, for either age, and nothing else.
+    #[test]
+    fn the_tunic_tricks_let_link_go_without_the_tunic() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let tricks = [
+            (
+                "goron-tunic",
+                crate::settings::TRICK_NO_GORON_TUNIC,
+                actor::ARMOR_ADULT_GORON,
+            ),
+            (
+                "zora-tunic",
+                crate::settings::TRICK_NO_ZORA_TUNIC,
+                actor::ARMOR_ADULT_ZORA,
+            ),
+        ];
+        for (word, trick, tunic) in tricks {
+            let strict = book.resolve(word, &ctx(true, &[])).unwrap();
+            assert!(!strict.met(&have(&[]), Era::Adult), "{word}");
+            assert!(strict.met(&have(&[tunic]), Era::Adult), "{word}");
+            let free = book.resolve(word, &ctx(true, &[trick])).unwrap();
+            assert!(free.met(&have(&[]), Era::Adult), "{word}");
+            assert!(free.met(&have(&[]), Era::Child), "{word}");
+        }
+    }
+
     /// Bottom of the Well's Purple Rupee (50) Chest, inside an invisible
     /// wall: a playtest opened it blind (2026-12-01), which the No Lens of
     /// Truth trick lets logic expect.
@@ -471,22 +498,42 @@ mod tests {
         assert!(truth.met(&have(&[item::MASK_TRUTH]), Era::Adult));
     }
 
+    /// The frogs give their heart piece for the Song of Storms alone, the
+    /// first time they hear it; their bug game opens once they've heard
+    /// all six songs.
+    #[test]
+    fn the_frogs_heart_piece_needs_only_the_song_of_storms() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let need = |giver: &str| {
+            let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+            book.need(&book.check(gift.unwrap().hash()).unwrap().needs, &c)
+                .unwrap()
+        };
+        let storms: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_STORM_SONG];
+        let songs = need("Frogs' Songs");
+        assert!(songs.met(&have(storms), Era::Child));
+        assert!(!songs.met(&have(&[item::OCARINA_FAIRY]), Era::Child));
+        assert!(!need("Frogs' Ocarina Game").met(&have(storms), Era::Child));
+    }
+
     #[test]
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &["bombchus=bomb-bag", "shuffle-masks=off"]);
-        let (bag, bow) = (item::BOMBCHU_BUNDLE_SMALL, item::RANGE_BOW);
+        let bow = item::RANGE_BOW;
         let (sling, gerudo) = (item::RANGE_SLING_SHOT, item::TOKEN_GERUDO);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
         let ocarina = item::OCARINA_FAIRY;
         let epona = item::MELODY_EPONA_SONG;
+        // The alley opens with the Goron's Ruby and lends its own Bombchus.
+        let ruby = beat("king-dodongo");
         let cases: Vec<(&str, Era, Vec<&str>)> = vec![
-            (
-                "Bombchu bowling: second prize",
-                Era::Child,
-                vec![bag, item::BOMB_BAG_SMALL],
-            ),
+            ("Bombchu bowling: first prize", Era::Child, vec![&ruby]),
+            ("Bombchu bowling: second prize", Era::Child, vec![&ruby]),
+            ("Bombchu bowling: third prize", Era::Child, vec![&ruby]),
             (
                 "Horseback archery: quiver",
                 Era::Adult,
@@ -549,6 +596,23 @@ mod tests {
             ] {
                 assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
+        }
+    }
+
+    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
+    /// item set (`logic sample`) names the wallet that holds it by word.
+    #[test]
+    fn a_wallet_word_pays_the_dearest_great_fairy() {
+        needs_names!();
+        let nayru = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Great Fairy of Nayru");
+        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
+        let pay = ctx(true, &[]).wallet(rupees).unwrap();
+        assert!(!pay.met(&have(&[]), Era::Adult));
+        for word in ["item:adults-wallet", "item:giants-wallet"] {
+            let wallet = vocab::id(word).unwrap();
+            assert!(pay.met(&have(&[&wallet]), Era::Adult), "{word}");
         }
     }
 

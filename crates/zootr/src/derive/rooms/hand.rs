@@ -128,7 +128,8 @@ impl<'k> TakenBy<'_, '_, 'k> {
     /// A check of holder `kind` in room `r` at `at`, taken by hand (rule
     /// 14): from its room's floor within the holder's reach, the main
     /// part's first. Its obstacles (those in front of it, and on the way
-    /// from the main part to that floor), why, and whether it's a guess.
+    /// from the main part to that floor), why, and whether it's a guess;
+    /// the why alone when no floor of its room is in reach.
     pub fn hand(
         &self,
         kind: Holder,
@@ -136,11 +137,11 @@ impl<'k> TakenBy<'_, '_, 'k> {
         at: [f32; 3],
         main: &dyn Fn(usize) -> bool,
         on: &dyn Fn([f32; 3], [f32; 3]) -> Vec<(u64, &'k Kind)>,
-    ) -> Taken<'k> {
+    ) -> Result<Taken<'k>, String> {
         let word = kind.word();
         // Derive measures the child (Floor::of).
         let Some(reach) = limits().hand(true, kind) else {
-            return Taken::guess(format!("no hand reach measured for a {word}"));
+            return Ok(Taken::guess(format!("no hand reach measured for a {word}")));
         };
         let graph = self.graph;
         let own = |f: usize| self.room[f] == Some(r) && !graph.deep(graph.centers[f]);
@@ -152,7 +153,7 @@ impl<'k> TakenBy<'_, '_, 'k> {
         };
         let in_main = within(&|f| own(f) && main(self.part[f]));
         let Some(n) = in_main.or_else(|| within(&own)) else {
-            return Taken::guess(format!(
+            return Err(format!(
                 "no floor of its room within a {word}'s reach ({reach} m)"
             ));
         };
@@ -162,12 +163,12 @@ impl<'k> TakenBy<'_, '_, 'k> {
             format!("{off:.1} m from its room's floor, within a {word}'s reach ({reach} m)");
         let Some(way) = way(self.crossings, main, self.part[n.face]) else {
             why.push_str(", but no way there from where Link enters the room");
-            return Taken {
+            return Ok(Taken {
                 on: blocking,
                 needs: vec![],
                 why,
                 guess: true,
-            };
+            });
         };
         let (mut needs, mut guess, mut puzzles) = (vec![], false, vec![]);
         let (mut vias, mut blind) = (vec![], false);
@@ -199,12 +200,12 @@ impl<'k> TakenBy<'_, '_, 'k> {
         for p in puzzles {
             why = format!("{why}; {p}");
         }
-        Taken {
+        Ok(Taken {
             guess: guess || blind || blocking.iter().any(|(_, k)| k.guess),
             on: blocking,
             needs,
             why,
-        }
+        })
     }
 }
 
@@ -219,7 +220,7 @@ pub(super) struct Taken<'k> {
 }
 
 impl Taken<'_> {
-    fn guess(why: String) -> Self {
+    pub(super) fn guess(why: String) -> Self {
         Taken {
             on: vec![],
             needs: vec![],

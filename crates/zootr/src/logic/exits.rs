@@ -131,6 +131,9 @@ pub(super) fn edges(
             // A live dungeon is left from the exit's room and entered in its
             // spot's, unless a moved door leads in at the front. An overworld
             // map is left from the exit's region and entered in its spot's.
+            if to_node == e.to && !rooms.lands(&e.to, &e.to_start) {
+                continue;
+            }
             let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
             let leaves = regions.leave(&leaves, e.name.as_deref());
             let lands = match to_node == e.to {
@@ -145,7 +148,12 @@ pub(super) fn edges(
             };
             // Once its rule holds the game loads the _Alternative map instead.
             if alternatives.contains_key(to_node) {
-                let alternative = regions.arrive(&format!("{to_node}_Alternative"), to_start);
+                let alternative = format!("{to_node}_Alternative");
+                let alternative = match to_node == e.to {
+                    true => rooms.arrive(&alternative, &e.to_start)?,
+                    false => alternative,
+                };
+                let alternative = regions.arrive(&alternative, to_start);
                 edges.push(Edge {
                     from: Some(from),
                     to: at(&alternative, e.era)?,
@@ -260,13 +268,14 @@ pub(super) mod tests {
         let kokiri = (door.as_str(), Era::Child);
         let rule = needs(&vanilla, kokiri, deku);
         assert_eq!(rule.len(), 1);
-        // The Deku Tree's door rule, then the Fire Temple's heat.
+        // The Deku Tree's door rule, and no heat: the Fire Temple's
+        // entrance room is cool, its hot rooms ask the tunic on the way in.
         let [fire_door] = &needs(&moved, kokiri, fire)[..] else {
             panic!("one door into the Fire Temple");
         };
         assert!(fire_door.starts_with(&rule[0]), "{fire_door}");
         assert!(
-            fire_door.contains(actor::ARMOR_ADULT_GORON.get()),
+            !fire_door.contains(actor::ARMOR_ADULT_GORON.get()),
             "{fire_door}"
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
@@ -562,5 +571,54 @@ pub(super) mod tests {
                 shuffled(&romfs, rolled, &[]);
             }
         }
+    }
+
+    /// Dampé's race ends at the windmill's back door, in its own part of
+    /// the village, burning or not: not where the field's way in lands.
+    #[test]
+    fn burning_kakariko_is_entered_where_its_exit_lands() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("kakariko-village");
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let (alt, graveyard) = (
+            map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get(),
+            map::GRAVEYARD_ADULT.get(),
+        );
+        let name = |i: usize| world.places[i].0.as_str();
+        let lands: std::collections::BTreeSet<&str> = (world.edges.iter())
+            .filter(|e| e.from.is_some_and(|f| name(f).starts_with(graveyard)))
+            .map(|e| name(e.to))
+            .filter(|to| to.starts_with(alt))
+            .collect();
+        assert!(lands.contains(alt), "{lands:?}");
+        assert!(lands.iter().any(|to| *to != alt), "{lands:?}");
+    }
+
+    /// The Door of Time's exits, which the rule files add, leave from the
+    /// Master Sword's pedestal once the Market is live: child Link reaches
+    /// the adult Market from the child one.
+    #[test]
+    fn the_master_sword_takes_link_between_the_markets() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap().with_live("market");
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let (child, adult) = (map::MARKET_CHILD.get(), map::MARKET_ADULT.get());
+        let name = |i: usize| world.places[i].0.as_str();
+        let crosses = |from: &str, to: &str| {
+            (world.edges.iter())
+                .any(|e| e.from.is_some_and(|f| name(f).starts_with(from)) && name(e.to) == to)
+        };
+        assert!(crosses(child, adult));
+        assert!(crosses(adult, child));
     }
 }
