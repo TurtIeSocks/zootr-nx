@@ -217,13 +217,13 @@ impl Order<'_> {
     }
 
     /// Area `a`'s place in the order, from 0.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn rank(&self, a: usize) -> usize {
         (0..self.len()).filter(|&b| self.before(b, a)).count()
     }
 
     /// The area at place `rank`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far2"))]
     pub fn at(&self, rank: usize) -> Option<usize> {
         (0..self.len()).find(|&a| self.rank(a) == rank)
     }

@@ -470,7 +470,7 @@ impl Page {
 
     /// Which way the cursor moves this frame: on a press, then repeating
     /// while held.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
         let dir = match (held.any(UP), held.any(DOWN)) {
             (true, false) => -1,
