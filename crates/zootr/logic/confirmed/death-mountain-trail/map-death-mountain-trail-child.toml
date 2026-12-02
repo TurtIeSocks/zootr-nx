@@ -1,0 +1,100 @@
+# The trail's backbone, as the hand rules and both references have it,
+# until a playtest. Derive's navmesh breaks the trail into terraces 1 to
+# 3 m apart and leaves the climbing wall to the summit out. Overrides
+# baseline/ by key.
+room = 2
+name = "Death Mountain Trail Child"
+
+# The summit, where the crater's way in lands and Biggoron stands.
+[[part]]
+key = "b"
+at = "9.032812,207.85156,-127.685936"
+why = "the summit, above the climbing wall"
+region = "death-mountain-trail-summit"
+evidence = [
+    "hand rules: the summit was its own region, where the crater's way in lands and Biggoron stands, past a boulder that explosives or the hammer break",
+    "game data: the crater's way in (Start Pos Mountain Trail Crater Side, -0.1, 206.4, -154.5) and the crater's exit stand on this floor, 19.8 m over the falling-rocks path",
+]
+
+# Up from Kakariko's gate to the level of Dodongo's Cavern.
+[[link]]
+from = "-53.0,107.11,-3.4"
+to = "-52.4,109.94,-4.2"
+needs = "always"
+via = "walk"
+why = "the trail from Kakariko's gate climbs past Dodongo's Cavern to the Goron City fork; the navmesh stops 2.8 m under the cavern's level and has no way up"
+guess = true
+evidence = [
+    "logic explain: the floor walked from Kakariko's way in (-31.4, 90.5, 65.3) tops out at y 107.1 by -53.0, 107.1, -3.4, 1.0 m from the cavern's level at -52.4, 109.9, -4.2; every arc between them goes down",
+    "guide (death-mountain.md:19-37, death-mountain-crater.md:19-23): through Kakariko's gate, up the trail past Dodongo's Cavern to the fork, the other branch to Goron City",
+    "both references: Archipelago's Kakariko to Death Mountain and Ship's Kakariko to the lower trail ask nothing past the gate",
+]
+
+# Up past the rocks above the signposts to the falling-rocks path.
+[[link]]
+from = "-22.3,134.05,-1.3"
+to = "-17.9,143.51,-7.0"
+needs = "explosives or hammer"
+via = "walk"
+why = "the wide path toward the summit is blocked by rocks that explosives or the hammer break; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
+guess = true
+evidence = [
+    "logic explain: from the lower trail at -22.3, 134.05, -1.3 the next floor up is in Broken Rock A 01 14984065111564053892's footprint, 1.05 m higher; past it the terraces rise 3.2 m (-10.1, 137.0, -3.0 to -9.3, 140.2, -3.9) and 3.1 m (-16.6, 140.45, -6.4 to -17.9, 143.5, -7.0), with Broken Rock A 01 399653387701256048 and 3405298614843554622 on them",
+    "guide (death-mountain.md:37-43): where the trail forks, the wide path toward the summit is blocked by rocks; with bombs or the bracelet's bomb flowers the summit path opens",
+    "both references: Archipelago's Death Mountain to Death Mountain Summit asks can_blast_or_smash; Ship's lower to upper trail asks the same blast or smash",
+    "hand rule: the summit's boulder needs explosives or the hammer",
+]
+
+# The climbing wall from the falling-rocks path to the summit, both ways.
+[[link]]
+from = "-3.1,188.06,-120.8"
+to = "-3.6,207.88,-121.8"
+needs = "always"
+via = "climb"
+why = "the climbing wall where rocks rain down rises 19.8 m from the falling-rocks path to the summit"
+guess = true
+evidence = [
+    "logic explain: the falling-rocks path's floor at -3.1, 188.06, -120.8 lies 1.1 m flat from the summit's at -3.6, 207.88, -121.8, 19.8 m up; no arc joins them",
+    "guide (gold-skulltulas.md:289-293): near the summit, at the foot of the climbable wall where rocks rain down",
+]
+
+[[link]]
+from = "-3.6,207.88,-121.8"
+to = "-3.1,188.06,-120.8"
+needs = "always"
+via = "climb"
+why = "down the climbing wall from the summit"
+guess = true
+evidence = [
+    "hand rule: Link drops back down from the summit freely",
+    "guide (gold-skulltulas.md:289-293): the climbable wall at the summit's foot",
+]
+
+# Over the low fence by the bomb flower, down onto the heart piece's
+# ledge above Dodongo's Cavern.
+[[link]]
+from = "-34.9,123.9,-14.6"
+to = "-40.6,122.23,-26.1"
+needs = "always"
+via = "drop"
+why = "Link backflips over the low fence by the bomb flower and drops onto the ledge above Dodongo's Cavern where the heart piece sits; the navmesh has no arc into that pocket"
+guess = true
+evidence = [
+    "guide (death-mountain.md:115): a Piece of Heart sits on the ledge directly above the cavern entrance; backflip over the low fence near that Bomb Flower to drop onto it",
+    "both references: Archipelago's Death Mountain Freestanding PoH and Ship's trail heart piece ask nothing past the lower trail",
+    "play: a child walked to the bomb flower's ledge (-32.0, 123.6, -13.3) on foot; the harness backflip stopped at the fence's air wall, and a warp onto the pocket showed the heart piece's take prompt",
+]
+
+# The Skulltula behind the cracked wall on the lower trail: Link climbs
+# the wall to its token.
+[[check]]
+hash = 351345377871782696
+name = "DMT GS Near Kak"
+needs = "explosives or hammer"
+why = "the cracked wall breaks to explosives or the hammer; Link kills the Skulltula behind it and climbs the wall to its token, 3.6 m up"
+guess = true
+evidence = [
+    "guide (gold-skulltulas.md:273-277): bomb the odd-looking wall (an adult can also break it with the Megaton Hammer), kill the Skulltula behind it, then climb the wall to grab the token; either age, bombs",
+    "both references: Archipelago and Ship ask can_blast_or_smash and nothing more",
+    "game data: Wall Crack 1600448280623797586 stands in front; derive puts the token 3.6 m over the floor and asks the boomerang or the hookshot, not knowing the wall is climbed",
+]

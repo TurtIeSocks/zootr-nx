@@ -457,9 +457,9 @@ why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 150242084873260
 [[link]]
 from = "k"
 to = "c"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
 
 [[link]]
 from = "m"
@@ -628,6 +628,6 @@ why = "walk, 49 edges; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: s
 [[link]]
 from = "w"
 to = "u"
-needs = "always"
+needs = "song-of-storms"
 via = "fall"
-why = "fall"
+why = "fall; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: song-of-storms"

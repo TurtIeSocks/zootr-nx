@@ -941,9 +941,9 @@ why = "walk, 66 edges; Land Kokiri Hiding Hole Cover A 01 389687166017056250: so
 [[link]]
 from = "q"
 to = "h"
-needs = "always"
+needs = "song-of-storms"
 via = "fall"
-why = "fall"
+why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
 
 [[link]]
 from = "s"
