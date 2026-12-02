@@ -405,11 +405,11 @@ pub fn solids(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Solid>> {
 }
 
 /// [`solids`], each part placed by `make`, which may leave it out.
-pub fn solids_by(
+pub fn solids_by<T>(
     romfs: &Romfs,
     placed: &[Placement],
-    make: impl Fn(&Part, &Placement) -> Option<Solid>,
-) -> Result<Vec<Solid>> {
+    make: impl Fn(&Part, &Placement) -> Option<T>,
+) -> Result<Vec<T>> {
     let mut shapes: HashMap<&str, Option<Shape>> = HashMap::new();
     let mut out = vec![];
     for p in placed.iter().filter(|p| !kinds::is_door(&p.name)) {

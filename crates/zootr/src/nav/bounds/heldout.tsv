@@ -1,0 +1,90 @@
+# map	age	x,y,z	in|out	where the label comes from
+# Held-out set, labelled from evidence only (playtest reports, docs/research notes, probe actors/mesh); the judge code was not read.
+GORON_CITY_ADULT	adult	4.22,98.92,-12.3	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	4.12,97.98,-15.37	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	6.87,97.93,-15.38	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	6.36,98.04,-16.99	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	7.04,98.48,-18	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	6.64,97.93,-20.8	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	7.33,98.15,-23.24	in	walked: dl-gcdoor3-report T1.1/T1.2 (ZL+LDown walk on the north strip, trace positions)
+GORON_CITY_ADULT	adult	-29.1,114.1,-2.9	in	walked: gc-play-report T1 (dev go from a warp at -24.7,114.5,-1.6 walked to here, blocked by rubble)
+GORON_CITY_ADULT	adult	-21.4,110.8,12.5	in	walked: gc-play-report T1 (dev go walked the route, fell to the middle floor, stopped here)
+GORON_CITY_ADULT	adult	-10.9,104.9,-0.9	in	walked: gc-round3-report T-Goron (dev go took the low centre floor, stalled here)
+GORON_CITY_ADULT	adult	-13.3,109.5,1.3	in	stood: gc-play-report 2a (Link at here facing +z, fired 5 arrows at the rolling Goron)
+GORON_CITY_ADULT	adult	22.2,115.8,18.8	in	walked: gc-pocket-report T2 (leg run reached x 22.2, z 18.8; y 115.8 as the same run)
+GORON_CITY_ADULT	adult	-48.5,113.7,-5.8	in	walked: gc-pocket-report T1 adult (passed it going east; y inferred from the strip 113.7)
+GORON_CITY_ADULT	adult	-49,113.7,1.9	in	walked: gc-round3-report T2 (by hand, dead-reckoned dev moves, reached it, chest 0.6 m ahead)
+GORON_CITY_ADULT	adult	-46.4,113.7,-6.9	in	walked: gc-round3-report T3 (dev go along z -7 stopped here; y inferred from the strip 113.7)
+GORON_CITY_CHILD	child	-49.3,113.7,-4.2	in	walked: gc-pocket-report T1 child (passed it; y inferred from the strip 113.7)
+GORON_CITY_CHILD	child	-47.7,113.7,-6.5	in	walked: gc-pocket-report T1 child (passed it; y inferred from the strip 113.7)
+GORON_CITY_CHILD	child	-47.4,113.7,-4.4	in	walked: gc-pocket-report T1 child (passed it going east; y inferred from the strip 113.7)
+GORON_CITY_CHILD	child	-46.1,113.7,-6.7	in	walked: gc-round3-report T3 child (dev go furthest east on z -6.7; y inferred from the strip 113.7)
+GORON_CITY_CHILD	child	-18.7,113.49,20.58	in	walked: gc-hops-report d2 (standing LUp+A ended here)
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-44,109,-17	in	walked: dmt-play-report 1 (dev go walked from the cavern level here, 28 legs)
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-25.8,123.3,-2.4	in	walked: dmt-play-report 1 (dev go waypoint on the bomb flower ledge walk)
+KOKIRI_FOREST_ADULT	adult	87.8,115.3,-31.4	in	walked: access-settings.md (adult walks up the root from the floor here)
+KOKIRI_FOREST_ADULT	adult	88.7,115.3,-26.1	in	stood: access-settings.md (adult dropped from the root and landed on the forest floor here)
+KOKIRI_FOREST_CHILD	child	-45.2,113,-42.4	in	stood: navmesh.md (walk-to stopped against a tree trunk, Link stood here, off the mesh)
+KOKIRI_FOREST_CHILD	child	22.8,100.3,-63.8	in	walked: kf-lw-audit-report 5b (child stopped by a rock wall here)
+KOKIRI_FOREST_ADULT	adult	22.4,100.6,-65	in	walked: kf-lw-audit-report 5a (adult stopped by a rock wall here)
+INSIDE_THE_DEKU_TREE	child	-3.1,82.3,1.9	in	walked: room-science.md (the maintainer walked him to the closest dry land)
+FIRE_TEMPLE	adult	-67.3,174.5,2.5	in	walked: fire-hammer-report F-b (through the gate to the alcove)	derive
+INSIDE_GANON_CASTLE	adult	16.8,103.9,-48	in	walked: dungeons-settle-report (reached from room 1 in front of the Shadow Trial shutter)
+INSIDE_GANON_CASTLE	adult	17.6,103.9,-52.3	in	stood: ganon-play-report round 2 (trace flat there on the entry floor of room 8)
+KOKIRI_FOREST_CHILD	child	-4,110.7,7.8	in	NPC placement, probe actors: Npc Kokiri 005 Child, stands on open floor Link talks to it from
+KOKIRI_FOREST_CHILD	child	-11.5,110.3,-1.7	in	NPC placement, probe actors: Npc Kokiri 012 Child, stands on open floor Link talks to it from
+KOKIRI_FOREST_CHILD	child	12.2,109.8,17	in	NPC placement, probe actors: Npc Kokiri 009 Child, stands on open floor Link talks to it from
+KOKIRI_FOREST_ADULT	adult	-17.7,110.7,3.6	in	NPC placement, probe actors: Npc Kokiri 005 Adult, stands on open floor Link talks to it from
+KOKIRI_FOREST_ADULT	adult	83.8,114.8,-27.1	in	NPC placement, probe actors: Npc DekuTreeChild, stands on open floor Link talks to it from
+GORON_CITY_CHILD	child	8,115.8,29.5	in	NPC placement, probe actors: Npc Goron 001 Child, stands on open floor Link talks to it from
+GORON_CITY_CHILD	child	0,115.3,5.5	in	NPC placement, probe actors: Npc Goron 002 Child, stands on open floor Link talks to it from
+GORON_CITY_ADULT	adult	-1.8,102.1,23	in	NPC placement, probe actors: Npc Goron 004 Adult, stands on open floor Link talks to it from
+GORON_CITY_ADULT	adult	36.2,115.7,6.7	in	NPC placement, probe actors: Npc Goron Medigoron Adult, stands on open floor Link talks to it from
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-40,109.3,-17.3	in	NPC placement, probe actors: Npc Goron 007 Child, stands on open floor Link talks to it from
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-21.4,120.9,39	in	NPC placement, probe actors: Npc Goron 008 Child, stands on open floor Link talks to it from
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-38.4,120.1,24.6	in	NPC placement, probe actors: Npc Goron 009 Child, stands on open floor Link talks to it from
+GRAVEYARD_CHILD	child	0.1,101.6,11.3	in	NPC placement, probe actors: Npc Hylia 030 Child, stands on open floor Link talks to it from
+GRAVEYARD_CHILD	child	-12,100.8,20	in	NPC placement, probe actors: Npc Hylia Dampe 001, stands on open floor Link talks to it from
+GRAVEYARD_ADULT	adult	-3.9,104.3,-10.8	in	NPC placement, probe actors: Npc Hylia Dampe 002 (SecondCallback), stands on open floor Link talks to it from
+HYRULE_FIELD_CHILD	child	-52.4,150.7,199.3	in	NPC placement, probe actors: Npc Hylia Talon Child, stands on open floor Link talks to it from
+HYRULE_FIELD_CHILD	child	-60.8,147.6,90.2	in	NPC placement, probe actors: Npc Hylia RunningMan Child, stands on open floor Link talks to it from
+HYRULE_FIELD_ADULT	adult	-97.5,150.5,184.9	in	NPC placement, probe actors: Npc Hylia Ingo 001 Adult, stands on open floor Link talks to it from
+HYRULE_FIELD_ADULT	adult	-86.3,150.5,231.1	in	NPC placement, probe actors: Npc Hylia Malon Adult, stands on open floor Link talks to it from
+GERUDO_VALLEY_CHILD	child	-9.9,98.1,-2.9	in	NPC placement, probe actors: Npc Gerudo 002, stands on open floor Link talks to it from
+GERUDO_VALLEY_ADULT	adult	-49.9,102,-9.9	in	NPC placement, probe actors: Npc Hylia 012 Adult, stands on open floor Link talks to it from
+GERUDO_FORTRESS_ADULT	adult	4.8,110.7,3.2	in	NPC placement, probe actors: Npc Gerudo 004, stands on open floor Link talks to it from
+GERUDO_FORTRESS_ADULT	adult	-5.1,110,-41.2	in	NPC placement, probe actors: Npc Gerudo 005, stands on open floor Link talks to it from
+LOST_WOOD_ADULT	adult	47.9,100,-28.8	in	NPC placement, probe actors: Npc Kokiri Mido Adult, stands on open floor Link talks to it from
+DEATH_MOUNTAIN_CRATER_ADULT	adult	29.2,110.7,-5.8	in	NPC placement, probe actors: Npc Pierre CallOcarina SCARECROW_DEATH_MOUNTAIN_CRATER_01, stands on open floor Link talks to it from
+ZORA_DOMAIN_ADULT	adult	-10.3,104.2,13.9	in	NPC placement, probe actors: Npc Zora 004 Adult, stands on open floor Link talks to it from
+GORON_CITY_ADULT	adult	-36.5,114.7,-4.6	out	inside: Obj BrokenRock A 01 placement (-36.5,113.7,-4.6); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+GORON_CITY_ADULT	adult	-33.5,114.8,-8	out	inside: Obj BrokenRock A 01 placement (-33.5,113.8,-8.0); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+GORON_CITY_CHILD	child	-28.1,115.2,-7.4	out	inside: Obj BrokenRock A 01 placement (-28.1,114.2,-7.4); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+GORON_CITY_CHILD	child	-39.6,114.7,-0.3	out	inside: Obj BrokenRock A 01 placement (-39.6,113.7,-0.3); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_TRAIL_ADULT	adult	-21.5,136.1,-4.3	out	inside: Obj BrokenRock A 01 placement (-21.5,135.1,-4.3); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_TRAIL_ADULT	adult	-13.4,141.1,-6.8	out	inside: Obj BrokenRock A 01 placement (-13.4,140.1,-6.8); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-7.7,137.6,-0.3	out	inside: Obj BrokenRock A 01 placement (-7.7,136.6,-0.3); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_CRATER_ADULT	adult	-13.5,123.4,27	out	inside: Obj BrokenRock A 01 placement (-13.5,122.4,27.0); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_CRATER_CHILD	child	8.5,129.3,38.5	out	inside: Obj BrokenRock A 01 placement (8.5,128.3,38.5); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+DEATH_MOUNTAIN_CRATER_CHILD	child	-17.4,125.9,52.6	out	inside: Obj BrokenRock A 01 placement (-17.4,124.9,52.6); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+GERUDO_VALLEY_ADULT	adult	26.6,100.4,-19.3	out	inside: Obj BrokenRock A 01 placement (26.6,99.4,-19.3); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+HYRULE_FIELD_ADULT	adult	-269.4,140.9,158.4	out	inside: Obj BrokenRock A 01 placement (-269.4,139.9,158.4); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+HYRULE_FIELD_CHILD	child	-284.7,139,204.1	out	inside: Obj BrokenRock A 01 placement (-284.7,138.0,204.1); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+LOST_WOOD_ADULT	adult	51.5,101,-75.5	out	inside: Obj BrokenRock A 01 placement (51.5,100.0,-75.5); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+LOST_WOOD_CHILD	child	27.8,100.8,-28.1	out	inside: Obj BrokenRock A 01 placement (27.8,99.8,-28.1); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+ZORA_RIVER_ADULT	adult	5.2,115.2,-16.3	out	inside: Obj BrokenRock A 01 placement (5.2,114.2,-16.3); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+ZORA_RIVER_CHILD	child	-77.8,99,6.5	out	inside: Obj BrokenRock A 01 placement (-77.8,98.0,6.5); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+ZORA_RIVER_CHILD	child	-75.7,99.1,5	out	inside: Obj BrokenRock A 01 placement (-75.7,98.1,5.0); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+BOTTOM_OF_THE_WELL	adult	-15.1,88.2,-20.2	out	inside: Obj BrokenRock A 01 placement (-15.1,87.2,-20.2); its collision mesh spans +-1.38 m round the origin, 0.5 m below to 3.5 m above (probe mesh), so 1 m up is inside the boulder
+GORON_CITY_ADULT	adult	16.1,106.4,-1.6	out	inside: Obj Goron BrokenRock A 01 placement (16.1,104.9,-1.6); collision slab +-2.06 m by +-0.31 m, 0.3 m below to 3.1 m above (probe mesh), 1.5 m up is inside it
+HYRULE_FIELD_ADULT	adult	-80.4,142,204	out	under: 8.6 m below Lon Lon Ranch floor 150.6 (Npc Hylia Talon Adult); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+HYRULE_FIELD_ADULT	adult	-97.5,135.5,184.9	out	under: 15.0 m below Lon Lon Ranch floor 150.5 (Npc Hylia Ingo 001 Adult); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+HYRULE_FIELD_CHILD	child	-52.4,141.7,199.3	out	under: 9.0 m below Lon Lon Ranch floor 150.7 (Npc Hylia Talon Child); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+KOKIRI_FOREST_CHILD	child	-4,100.7,7.8	out	under: 10.0 m below forest floor 110.7 (Npc Kokiri 005 Child); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+KOKIRI_FOREST_ADULT	adult	87.8,105.3,-31.4	out	under: 10.0 m below forest floor 115.3 Link walked (access-settings.md); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+KOKIRI_FOREST_CHILD	child	22.8,90.3,-63.8	out	under: 10.0 m below theater floor 100.3 Link walked (kf-lw-audit-report 5b); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+GERUDO_VALLEY_ADULT	adult	-49.9,92,-9.9	out	under: 10.0 m below valley floor 102.0 (Npc Hylia 012 Adult); no actor placed in the 8 m column below it, open ground with nothing under (inferred, no mesh read)
+HYRULE_FIELD_ADULT	adult	-97.5,180.5,184.9	out	air: 30 m above Lon Lon Ranch floor 150.5, open sky, nothing to stand on (inferred)
+HYRULE_FIELD_CHILD	child	-52.4,185.7,199.3	out	air: 35 m above Lon Lon Ranch floor 150.7, open sky, nothing to stand on (inferred)
+KOKIRI_FOREST_CHILD	child	-4,145.7,7.8	out	air: 35 m above forest floor 110.7, open sky, nothing to stand on (inferred)
+KOKIRI_FOREST_ADULT	adult	-17.7,140.7,3.6	out	air: 30 m above forest floor 110.7, open sky, nothing to stand on (inferred)

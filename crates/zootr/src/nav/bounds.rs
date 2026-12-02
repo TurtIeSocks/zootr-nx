@@ -14,7 +14,7 @@ use serde::Serialize;
 use super::Level;
 use super::floors::Round;
 use super::graph::Graph;
-use super::shape::{Part as ShapePart, Solid, solid, solids_by, tight};
+use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use crate::dev::Dev;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, actor, flag};
@@ -49,11 +49,55 @@ const CRACK: &str = "Crack";
 
 /// An obstacle's part as tight as its shape says ([`shape::tight`]),
 /// unless it's a gate or a crack.
-fn obstacle(part: &ShapePart, placed: &Placement) -> Option<Solid> {
+fn obstacle(part: &ShapePart, placed: &Placement) -> Option<Obstacle> {
     let wide = |i: usize| (part.max[i] - part.min[i]) * placed.pose.scale[i];
     let stays = !placed.name.contains(CRACK);
-    (stays && wide(0).min(wide(2)) >= GATE).then(|| tight(part, placed))
+    (stays && wide(0).min(wide(2)) >= GATE).then(|| Obstacle {
+        solid: tight(part, placed),
+        corners: part
+            .points
+            .iter()
+            .map(|&p| place(p, &placed.pose))
+            .collect(),
+    })
 }
+
+/// An obstacle the navmesh runs under: its part's solid, and its
+/// polytope's corners in the world, none for a box.
+struct Obstacle {
+    solid: Solid,
+    corners: Vec<[f32; 3]>,
+}
+
+impl Obstacle {
+    /// Whether Link with his feet at `p` stands inside it: within its
+    /// height, and inside its cut at his waist ([`ABOVE`] over his feet).
+    /// A rock's base spreads wider than its middle, and Link stopped
+    /// against it stands over that base.
+    fn holds(&self, p: [f32; 3]) -> bool {
+        let s = &self.solid;
+        if p[1] < s.low - ABOVE || p[1] >= s.high - ABOVE || !s.holds([p[0], p[2]]) {
+            return false;
+        }
+        if self.corners.is_empty() {
+            return true;
+        }
+        let waist = p[1] + ABOVE;
+        let mut cut = vec![];
+        for (i, a) in self.corners.iter().enumerate() {
+            for b in &self.corners[i..] {
+                if (a[1] - waist) * (b[1] - waist) > 0.0 {
+                    continue;
+                }
+                let d = b[1] - a[1];
+                let t = if d == 0.0 { 0.0 } else { (waist - a[1]) / d };
+                cut.push([a[0] + t * (b[0] - a[0]), a[2] + t * (b[2] - a[2])]);
+            }
+        }
+        cut.len() >= 3 && inside(&hull(cut), [p[0], p[2]])
+    }
+}
+
 /// The abyss box: a void filler under a pit.
 const ABYSS: &Name = actor::OBJ_ABYSS_A_01;
 /// An abyss box in its own space: a 100 m square, all of it under its
@@ -228,7 +272,7 @@ pub struct Sight<'l> {
     logic: Option<Logic>,
     abysses: Vec<Solid>,
     /// The obstacles the navmesh runs under, as tight as their shapes go.
-    obstacles: Vec<Solid>,
+    obstacles: Vec<Obstacle>,
 }
 
 /// `map`'s level as derive reads it, its collision floors added, for
@@ -369,8 +413,7 @@ impl<'l> Sight<'l> {
             .find(|a| a.holds(flat) && p[1] < a.high - ABOVE && p[1] >= a.low)
             .and_then(|a| a.hash);
         // The obstacles the navmesh runs under: a rock Link stands in.
-        let within = (self.obstacles.iter())
-            .find(|s| s.holds(flat) && p[1] >= s.low - ABOVE && p[1] < s.high - ABOVE);
+        let within = self.obstacles.iter().find(|o| o.holds(p)).map(|o| &o.solid);
         // Off the navmesh, a floor most rays round meet a wall's back on.
         let inside = face.is_none() && floor.is_some_and(|h| self.round.inside([p[0], h, p[2]]));
         let named = part.map(|(r, k)| room_part(r, k));
@@ -504,11 +547,11 @@ mod tests {
         );
     }
 
-    /// A polytope stands by its corners' footprint, not its bounds': a
-    /// spot in its bounds' corner is outside it. A thin gate is no
-    /// obstacle.
+    /// A polytope stands by its cut at Link's waist, not its bounds': a
+    /// spot in its bounds' corner is outside it, and so is one over its
+    /// wide base. A thin gate is no obstacle.
     #[test]
-    fn an_obstacle_stands_by_its_corners() {
+    fn an_obstacle_stands_by_its_cut_at_his_waist() {
         let placed = |at: [f32; 3]| Placement {
             name: "FakeRock".into(),
             hash: None,
@@ -520,23 +563,23 @@ mod tests {
             },
             presence: None,
         };
-        // A diamond 4 m across, in a 4 m square of bounds.
+        // A pyramid: a 4 m square base at 0, its tip 2 m up.
         let rock = ShapePart {
             kind: "Polytope".into(),
             min: [-2.0, 0.0, -2.0],
             max: [2.0, 2.0, 2.0],
             points: vec![
-                [2.0, 0.0, 0.0],
-                [0.0, 0.0, 2.0],
-                [-2.0, 2.0, 0.0],
-                [0.0, 2.0, -2.0],
+                [2.0, 0.0, 2.0],
+                [2.0, 0.0, -2.0],
+                [-2.0, 0.0, 2.0],
+                [-2.0, 0.0, -2.0],
+                [0.0, 2.0, 0.0],
             ],
         };
-        let s = obstacle(&rock, &placed([10.0, 0.0, 0.0])).unwrap();
-        assert!(s.holds([10.5, 0.5]));
-        assert!(
-            !s.holds([11.8, 1.8]) && solid(&rock, &placed([10.0, 0.0, 0.0])).holds([11.8, 1.8])
-        );
+        let o = obstacle(&rock, &placed([10.0, 0.0, 0.0])).unwrap();
+        assert!(o.holds([10.2, 0.0, 0.2]));
+        // Over the base 1.8 m out: its cut at 0.5 m reaches 1.5 m.
+        assert!(o.solid.holds([11.8, 0.0]) && !o.holds([11.8, 0.0, 0.0]));
         let gate = ShapePart {
             min: [-1.5, 0.0, -0.25],
             max: [1.5, 4.0, 0.25],

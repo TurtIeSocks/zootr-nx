@@ -8,13 +8,19 @@ use std::path::Path;
 use super::*;
 use crate::known::{Name, map};
 
+/// Spots labelled apart from the judge's tuning, from playtest reports,
+/// research notes and the dump's placements, scored as they came.
+const HELDOUT: &str = include_str!("heldout.tsv");
+
 /// The labelled spots: map, age, `x,y,z`, `in` or `out`, where the label
 /// comes from, and `derive` when the room files disagree with the label
 /// (they reach a pocket, or never a ledge Link walked).
 const SPOTS: &str = include_str!("spots.tsv");
 
-/// The source of a spot in front of a check: a warp's landing beside it.
-const FRONT: &str = "check front";
+/// The sources of spots over the floor, which Link settles onto: a
+/// check's front (its warp's target) and a person's placement (its
+/// origin, at its middle).
+const SETTLED: &[&str] = &["check front", "NPC placement"];
 
 /// The maps the set names, by their const's name.
 const MAPS: &[(&str, &Name)] = &[
@@ -50,6 +56,24 @@ const MAPS: &[(&str, &Name)] = &[
     ("BOTTOM_OF_THE_WELL", map::BOTTOM_OF_THE_WELL),
     ("FOREST_TEMPLE", map::FOREST_TEMPLE),
     ("ICE_CAVERN", map::ICE_CAVERN),
+    (
+        "DEATH_MOUNTAIN_CRATER_ADULT",
+        map::DEATH_MOUNTAIN_CRATER_ADULT,
+    ),
+    (
+        "DEATH_MOUNTAIN_CRATER_CHILD",
+        map::DEATH_MOUNTAIN_CRATER_CHILD,
+    ),
+    ("GERUDO_FORTRESS_ADULT", map::GERUDO_FORTRESS_ADULT),
+    ("GERUDO_VALLEY_ADULT", map::GERUDO_VALLEY_ADULT),
+    ("GERUDO_VALLEY_CHILD", map::GERUDO_VALLEY_CHILD),
+    ("GRAVEYARD_ADULT", map::GRAVEYARD_ADULT),
+    ("GRAVEYARD_CHILD", map::GRAVEYARD_CHILD),
+    ("HYRULE_FIELD_ADULT", map::HYRULE_FIELD_ADULT),
+    ("HYRULE_FIELD_CHILD", map::HYRULE_FIELD_CHILD),
+    ("ZORA_DOMAIN_ADULT", map::ZORA_DOMAIN_ADULT),
+    ("ZORA_RIVER_ADULT", map::ZORA_RIVER_ADULT),
+    ("ZORA_RIVER_CHILD", map::ZORA_RIVER_CHILD),
 ];
 
 /// One labelled spot.
@@ -64,8 +88,8 @@ struct Spot<'s> {
     derive: bool,
 }
 
-fn spots() -> Vec<Spot<'static>> {
-    (SPOTS.lines())
+fn spots(text: &'static str) -> Vec<Spot<'static>> {
+    (text.lines())
         .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
@@ -89,27 +113,40 @@ fn spots() -> Vec<Spot<'static>> {
 
 #[test]
 fn the_set_is_big_enough_and_mixed() {
-    let spots = spots();
+    let spots = spots(SPOTS);
     let outs = spots.iter().filter(|s| s.out).count();
     assert!(outs >= 30 && spots.len() - outs >= 30, "{outs} out");
     let maps: std::collections::BTreeSet<_> = spots.iter().map(|s| s.map).collect();
     assert!(maps.len() >= 8, "{maps:?}");
 }
 
+/// The labelled set, on which the judge was tuned.
+#[test]
+fn the_judge_on_the_labelled_spots() {
+    score(SPOTS);
+}
+
+/// The held-out set, scored with no tuning on it but the four fixes its
+/// first read named (dev where spec, reliability).
+#[test]
+fn the_judge_on_the_held_out_spots() {
+    score(HELDOUT);
+}
+
 /// Prints precision and recall per class, and every miss; with
 /// `ZOOTR_WHERE_ALL` set, every spot. Fails only on a spot the judge
 /// can't read: the numbers are for people (dev where spec, reliability).
-/// An `unknown` verdict counts as neither class. The spots where derive
-/// disagrees with the label are their own row: how many the judge reads
-/// as derive does (the label's opposite).
-#[test]
-fn the_judge_on_the_labelled_spots() {
+/// An `unknown` verdict counts as neither class; one on a map with no
+/// room files yet is counted apart. The spots where derive disagrees with
+/// the label are their own row: how many the judge reads as derive does
+/// (the label's opposite).
+fn score(text: &'static str) {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
     let game = Path::new(crate::game::DEV_DUMP);
     let book = Book::load().unwrap();
-    let spots = spots();
+    let spots = spots(text);
     let mut by_map: BTreeMap<(&str, bool), Vec<&Spot>> = BTreeMap::new();
     for s in &spots {
         by_map.entry((s.map, s.child)).or_default().push(s);
@@ -117,16 +154,14 @@ fn the_judge_on_the_labelled_spots() {
     // (label out, predicted): predicted is Some(out) or None for unknown.
     let mut results: Vec<(bool, Option<bool>)> = vec![];
     let mut misses = vec![];
-    let (mut derived, mut followed) = (0, 0);
+    let (mut derived, mut followed, mut unlive) = (0, 0, 0);
     for ((map, child), spots) in by_map {
         let level = level(&romfs, game, map, child).unwrap();
         let rooms = rooms_on(&book, map);
         let every = parts::every_item(&book, &Ctx::for_checks(), &rooms).unwrap();
         let sight = Sight::of(&romfs, &level, &book, &every).unwrap();
         for s in spots {
-            // A check's front is its warp's target, above the floor: Link
-            // lands and settles onto the floor under it.
-            let at = match s.from.starts_with(FRONT) {
+            let at = match SETTLED.iter().any(|f| s.from.starts_with(f)) {
                 true => sight
                     .footing(s.at)
                     .2
@@ -146,6 +181,10 @@ fn the_judge_on_the_labelled_spots() {
                     "derive: {} {} {}: {} [{}]",
                     s.map, w.at, s.child, w.verdict, s.from
                 );
+                continue;
+            }
+            if sight.logic.is_none() {
+                unlive += 1;
                 continue;
             }
             results.push((s.out, predicted));
@@ -182,6 +221,7 @@ fn the_judge_on_the_labelled_spots() {
             right as f32 / labelled.max(1) as f32,
         );
     }
+    println!("no room files: {unlive} spots on maps not live yet");
     println!("derive: {derived} spots the room files disagree on, {followed} read as derive does");
     for m in &misses {
         println!("miss: {m}");
