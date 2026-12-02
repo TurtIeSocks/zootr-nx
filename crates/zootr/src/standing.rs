@@ -474,7 +474,12 @@ mod tests {
 
     #[test]
     fn a_check_two_items_away_needs_both() {
-        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        // With the stick bag shuffled a lit stick can't open the web, so
+        // the Skulltula past it wants a bomb and the Slingshot.
+        let skulltulas = Settings::from([
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::settings::SHUFFLE_STICK_BAG.into(), true.into()),
+        ]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
