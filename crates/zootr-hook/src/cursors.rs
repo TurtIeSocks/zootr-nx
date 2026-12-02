@@ -64,7 +64,7 @@ const REACH_CM2: i32 = 30 * 30;
 /// Where the cursor goes when the game places it at `pos`: moved by the
 /// offset of the nearest of `cursors` within [`CURSOR_REACH`], or `None`
 /// with none that near (vanilla goods), where it stays. Whole centimetres, to
-/// keep it small: it's cave code, as the far code is full.
+/// keep it small.
 #[inline(never)]
 pub fn moved(cursors: impl Iterator<Item = Cursor>, pos: [f32; 3]) -> Option<[f32; 3]> {
     let [x, y, z] = pos;

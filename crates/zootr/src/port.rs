@@ -204,27 +204,22 @@ pub fn base_source(b: &Build) -> String {
     rows::source(b, "V65536", about, COMMAND)
 }
 
-/// What goes in each room, in bytes: today's hook, far code (all six
-/// rooms) and fullest table.
+/// What our code needs, in bytes: today's hook in all its rooms together,
+/// which the build packs any way that fits, and the fullest table.
 #[derive(Clone, Copy, Debug)]
 pub struct Needs {
-    pub cave: u32,
-    pub far: u32,
-    pub far2: u32,
-    pub far3: u32,
-    pub far4: u32,
-    pub far5: u32,
-    pub far6: u32,
+    pub code: u32,
     pub table: u32,
 }
 
-/// A room our code goes in, as found, and what it needs.
+/// A room our code goes in, as found, and what it needs, if it needs
+/// anything on its own.
 #[derive(Clone, Debug)]
 pub struct Room {
     pub name: &'static str,
     /// Its size, if both ends were found.
     pub size: Option<u32>,
-    pub needs: u32,
+    pub needs: Option<u32>,
 }
 
 /// Every row's outcome, the rooms, and the hook's field offsets.
@@ -426,41 +421,43 @@ fn cross_check(m: &Matcher, src: &[u32], found: &mut [Outcome]) {
     }
 }
 
-/// The cave, the far code's rooms and the table's room, each from its two
-/// rows. The cave or far room too small for today's code unfinds its
-/// start.
+/// The hook's rooms and the table's, each from its two rows, then the
+/// hook's rooms together as `code`. Rooms too small together for today's
+/// hook unfind the cave's start.
 fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
     let at = |name: &str| rows::position(&format!("regions.{name}")).unwrap();
-    let rooms = [
-        ("cave", "cave_end", needs.cave, true),
-        ("far", "far_end", needs.far, true),
-        ("far2", "far2_end", needs.far2, true),
-        ("far3", "far3_end", needs.far3, true),
-        ("far4", "far4_end", needs.far4, true),
-        ("far5", "far5_end", needs.far5, true),
-        ("far6", "far6_end", needs.far6, true),
-        ("table", "table_end", needs.table, false),
-    ];
-    (rooms.into_iter())
-        .map(|(start, end, needs, binding)| {
-            let size = match (&found[at(start)], &found[at(end)]) {
-                (Ok(s), Ok(e)) => e.value.checked_sub(s.value),
-                _ => None,
-            };
-            if binding && size.is_some_and(|s| s < needs) {
-                let why = format!(
-                    "its room is {} bytes, today's code needs {needs}",
-                    size.unwrap()
-                );
-                found[at(start)] = Err(why);
-            }
-            Room {
-                name: start,
-                size,
-                needs,
-            }
+    let size = |found: &[Outcome], name: &str| match (
+        &found[at(name)],
+        &found[at(&format!("{name}_end"))],
+    ) {
+        (Ok(s), Ok(e)) => e.value.checked_sub(s.value),
+        _ => None,
+    };
+    let code: Vec<_> = (zootr_hook::V131072.regions.rooms().into_iter())
+        .map(|r| Room {
+            name: r.name,
+            size: size(found, r.name),
+            needs: None,
         })
-        .collect()
+        .collect();
+    let total: Option<u32> = code.iter().map(|r| r.size).sum();
+    if let Some(total) = total.filter(|&t| t < needs.code) {
+        found[at("cave")] = Err(format!(
+            "its rooms hold {total} bytes together, today's hook needs {}",
+            needs.code
+        ));
+    }
+    let table = Room {
+        name: "table",
+        size: size(found, "table"),
+        needs: Some(needs.table),
+    };
+    let code_total = Room {
+        name: "code",
+        size: total,
+        needs: Some(needs.code),
+    };
+    code.into_iter().chain([code_total, table]).collect()
 }
 
 impl Port {
@@ -556,15 +553,19 @@ impl Port {
         let _ = writeln!(w, "\nrooms");
         for r in &self.rooms {
             let size = r.size.map_or("-".to_string(), |s| s.to_string());
+            let Some(needs) = r.needs else {
+                let _ = writeln!(w, "  {:<6} {size:>6} bytes", r.name);
+                continue;
+            };
             let fits = match r.size {
-                Some(s) if s >= r.needs => "fits",
+                Some(s) if s >= needs => "fits",
                 Some(_) => "doesn't fit",
                 None => "unknown",
             };
             let _ = writeln!(
                 w,
-                "  {:<6} {size:>6} bytes, needs {:>6}: {fits}",
-                r.name, r.needs
+                "  {:<6} {size:>6} bytes, needs {needs:>6}: {fits}",
+                r.name
             );
         }
         let unconfirmed: Vec<&Field> = self.fields.iter().filter(|f| !f.confirmed).collect();

@@ -57,7 +57,6 @@ unsafe extern "C" {
 /// Called by the grant stub with the game's original result, live pouch
 /// and the same actor name argument as the original function.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far4")]
 unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: usize, added: *const *const u8) {
     if result & 1 == 0 {
         return;
@@ -82,8 +81,6 @@ pub(super) unsafe fn repair_missing(main: usize, table: &Table) {
 
 /// # Safety
 /// The pouch and table offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 unsafe fn ensure(main: usize, table: &Table, pouch: usize, added: Option<u32>) {
     let o = table.offsets;
     unsafe {

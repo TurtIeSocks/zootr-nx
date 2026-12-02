@@ -177,8 +177,6 @@ pub fn top_up(value: i32, cap: i32) -> Option<i32> {
 
 /// The cap of the bag `text` names, by its size, or 0 for none. The text
 /// ends at its first NUL, since clearing a string leaves the rest.
-/// Inlined into each caller, so the far room's copy keeps the cave's
-/// small.
 #[inline(always)]
 pub fn bag_cap(text: &[u8], caps: [i32; 3]) -> i32 {
     let name = text.split(|&b| b == 0).next().unwrap_or_default();

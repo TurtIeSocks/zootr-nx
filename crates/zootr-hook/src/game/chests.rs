@@ -67,8 +67,6 @@ pub(super) unsafe fn recreate(main: usize, table: &Table, added: &[u8]) -> Optio
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 pub(super) unsafe fn refresh(main: usize, table: &Table) -> Option<()> {
     let owns = unsafe { progression_owned(main, table.offsets) }?;
     let shared = shared(main);
@@ -238,8 +236,6 @@ pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl 
 
 /// # Safety
 /// The GameData manager and offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far2")]
 unsafe fn owns_flag(main: usize, o: &Offsets, gd: usize, pouch: &[u8]) -> bool {
     const PREFIX: &[u8] = b"IsGet.";
     let mut key = [0; PREFIX.len() + MAX + 1];

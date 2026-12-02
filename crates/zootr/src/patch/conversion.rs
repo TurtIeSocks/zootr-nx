@@ -35,11 +35,9 @@ fn the_mac_game_rewrites_no_word_in_our_rooms() {
             continue;
         };
         let (r, build) = (&h.build.regions, h.release.name());
-        let rooms = [
-            ("the cave", r.cave..r.cave_end),
-            ("the far code's room", r.far..r.far_end),
-            ("the table's room", r.table..r.table_end),
-        ];
+        let rooms = (r.rooms().into_iter())
+            .map(|r| (r.name, r.at..r.end))
+            .chain([("table", r.table..r.table_end)]);
         for (name, room) in rooms {
             let room = room.start as usize..room.end as usize;
             assert!(pc[room.clone()] == dumped[room], "{build}: {name}");

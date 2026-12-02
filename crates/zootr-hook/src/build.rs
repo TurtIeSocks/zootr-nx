@@ -394,53 +394,42 @@ pub struct Vtables {
 }
 
 /// Where our pieces go in `main`, and where the room for each ends. The
-/// code goes over Havok's physics trace recorder, which a patch keeps from
-/// ever running, the far code (link section `.far`, what the cave has no room for) over
-/// a function only the recorder's dispatcher calls, dead with it, more far
-/// code (`.far2`) over a dead stretch past it, more (`.far3`) over a
-/// function only the far function calls, more (`.far4`) over trace
-/// collector helpers only the recorder and the far function call, more
-/// (`.far5`) over the recorder's shape payload writer and its helpers, and
-/// more (`.far6`) over the recorder's shape callback, the table
-/// in the zero padding after rodata, and the chest list in the zeroed page
+/// hook's code goes in rooms of dead code, which [`Regions::rooms`] lists
+/// and the build packs it into, the entry table first in the cave: Havok's
+/// physics trace recorder, which a patch keeps from ever running, and
+/// code only it reaches. Each room ends at the first word past it the
+/// Mac's game rewrites, which a cheat can't write over. The table goes in
+/// the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Regions {
-    /// The hook's code, and where the recorder's room ends.
+    /// The recorder's start, where the entry table goes, and its room's
+    /// end.
     pub cave: u32,
     pub cave_end: u32,
-    /// The far code, and where its room ends: the first word past it the
-    /// Mac's game rewrites, which a cheat can't write over.
+    /// A function only the recorder's dispatcher calls.
     pub far: u32,
     pub far_end: u32,
-    /// The second far room (link section `.far2`), what the first has no
-    /// room for, over more of the code only the recorder's dispatcher
-    /// reaches, and where it ends.
+    /// More of the code only the dispatcher reaches, past `far`.
     pub far2: u32,
     pub far2_end: u32,
-    /// The third far room (link section `.far3`), what the second has no
-    /// room for, over a function only the far function calls, and where
-    /// it ends.
+    /// A function only `far`'s function calls.
     pub far3: u32,
     pub far3_end: u32,
-    /// The fourth far room (link section `.far4`), over ten trace
-    /// collector helpers only the recorder and the far function call, up
-    /// to the third far room's function, and where it ends.
+    /// Ten trace collector helpers only the recorder and `far`'s function
+    /// call, up to `far3`'s.
     pub far4: u32,
     pub far4_end: u32,
-    /// The fifth far room (link section `.far5`), over the trace
-    /// recorder's shape payload writer and six of the helpers only it
-    /// calls, and where it ends. Both ends sit a way into a function: the
-    /// writer's and the helpers' first words are templated code the game
-    /// has many copies of, which the port can't find once.
+    /// The recorder's shape payload writer and six of the helpers only it
+    /// calls. Both ends sit a way into a function: the writer's and the
+    /// helpers' first words are templated code the game has many copies
+    /// of, which the port can't find once.
     pub far5: u32,
     pub far5_end: u32,
-    /// The sixth far room (link section `.far6`), over the trace
-    /// recorder's shape callback (`onShapeMutated`) from one word past its
-    /// rewritten word, and where it ends. Only the recorder's dead set-up
-    /// registers it.
+    /// The recorder's shape callback (`onShapeMutated`) from one word past
+    /// its rewritten word. Only the recorder's dead set-up registers it.
     pub far6: u32,
     pub far6_end: u32,
     /// The seed's table, and where its room ends: the start of data.
@@ -457,6 +446,41 @@ pub struct Regions {
     pub list_end: u32,
     /// The end of `main`'s text, every instruction the game has.
     pub text_end: u32,
+}
+
+/// A room of dead code the hook's code goes in: its name, where it starts
+/// and where it ends.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Room {
+    pub name: &'static str,
+    pub at: u32,
+    pub end: u32,
+}
+
+impl Room {
+    pub const fn size(&self) -> u32 {
+        self.end - self.at
+    }
+}
+
+impl Regions {
+    /// Every room the build packs the hook's code into, the cave first. A
+    /// new room is a field pair above, its value in each build, a port
+    /// row pair and a line here.
+    pub const fn rooms(&self) -> [Room; 7] {
+        const fn room(name: &'static str, at: u32, end: u32) -> Room {
+            Room { name, at, end }
+        }
+        [
+            room("cave", self.cave, self.cave_end),
+            room("far", self.far, self.far_end),
+            room("far2", self.far2, self.far2_end),
+            room("far3", self.far3, self.far3_end),
+            room("far4", self.far4, self.far4_end),
+            room("far5", self.far5, self.far5_end),
+            room("far6", self.far6, self.far6_end),
+        ]
+    }
 }
 
 /// What the running hook calls through, flat, as the table the hook reads

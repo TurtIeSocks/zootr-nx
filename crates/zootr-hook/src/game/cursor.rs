@@ -41,7 +41,6 @@ impl Iterator for Cursors {
 /// # Safety
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn shop_select(
     handle: usize,
     dir: usize,

@@ -41,8 +41,6 @@ pub struct Out {
 impl Return {
     /// Moves on one controller read: this read's `pressed` buttons, when
     /// the System page's update last ran (`page_ms`, 0 never) and the clock.
-    #[inline(never)]
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far2"))]
     pub fn step(&mut self, pressed: Buttons, page_ms: u64, ms: u64) -> Out {
         let up = page_ms != 0 && ms.saturating_sub(page_ms) <= FRESH_MS;
         match *self {

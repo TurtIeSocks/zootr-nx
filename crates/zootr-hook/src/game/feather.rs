@@ -20,7 +20,6 @@ const FEATHER: &[u8] = b"Item_Rando_RocsFeather\0";
 /// # Safety
 /// Only the game calls this, from the hooked jump check's entry.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far4")]
 unsafe extern "C" fn jump_check(answer: u64, _player: usize) -> u64 {
     if answer & 1 == 0 {
         return answer;

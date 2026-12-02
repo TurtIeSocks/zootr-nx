@@ -39,7 +39,6 @@ pub(super) type GuideSet = unsafe extern "C" fn(usize, u32, u32, u32);
 /// # Safety
 /// Only the hooked function's entry calls this, with its overlay.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
     super::hooked(|main, table| unsafe {
         let o = table.offsets;
@@ -65,7 +64,6 @@ unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 unsafe extern "C" fn system_update(_page: usize) {
     super::hooked(|main, _| shared(main).ui.with(|s| s.system_ms = now()));
 }
@@ -76,8 +74,6 @@ unsafe extern "C" fn system_update(_page: usize) {
 ///
 /// # Safety
 /// `actor` is Link.
-#[inline(never)]
-#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
     let ui = &shared(main).ui;
     if !ui.with(|s| s.start.asked(now())) {
@@ -119,7 +115,6 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
 ///
 /// # Safety
 /// `actor` is Link, the offsets this build's.
-#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn go(
     main: usize,
     o: &Offsets,
@@ -146,7 +141,6 @@ fn text(name: &[u8]) -> [u8; NAME] {
 ///
 /// # Safety
 /// `gd` is GameData; the name is good until the next map change.
-#[unsafe(link_section = ".far5")]
 pub(super) unsafe fn current_banc(gd: usize) -> Option<&'static [u8]> {
     let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
     // SAFETY: a String64's value is its 64 bytes, NUL ended.

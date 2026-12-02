@@ -8,8 +8,8 @@ use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
 use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::LookSpec;
-use zootr_hook::starts::StartSpec;
-use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, SLOTS, Spot, V65536, V131072, encode};
+use zootr_hook::starts::{STARTS_ROOM, StartSpec};
+use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, Room, SLOTS, Spot, V65536, V131072, encode};
 
 use crate::game::Release;
 use crate::menu_slots;
@@ -27,17 +27,25 @@ pub struct Hook {
     /// out, the exefs patch's `@nsobid`, so a build these offsets weren't
     /// found in never loads either.
     pub id: [u8; 32],
-    /// The cave's code and the far code, in its six rooms.
-    code: &'static [u8],
-    far: &'static [u8],
-    far2: &'static [u8],
-    far3: &'static [u8],
-    far4: &'static [u8],
-    far5: &'static [u8],
-    far6: &'static [u8],
-    /// How many of the cave's bytes are code, before its strings.
-    #[cfg(test)]
-    code_end: &'static str,
+    /// Its code, packed into the rooms by `build.rs`.
+    linked: Linked,
+}
+
+/// The hook's code as `build.rs` packed and linked it: each room's, in
+/// [`Regions::rooms`](zootr_hook::Regions::rooms)' order, and where in them
+/// the fixed starts go.
+struct Linked {
+    rooms: &'static [Code],
+    starts: u32,
+}
+
+/// One room's code: the room's name, its bytes, and how many of them are
+/// code, before its constants.
+struct Code {
+    room: &'static str,
+    bytes: &'static [u8],
+    #[cfg_attr(not(test), allow(dead_code))]
+    code: usize,
 }
 
 /// Each build's hook, in [`Release`]'s order.
@@ -49,15 +57,7 @@ static HOOKS: [Hook; 2] = [
             0x33, 0xfa, 0x6c, 0x2c, 0x23, 0x84, 0x82, 0x82, 0xa7, 0x7e, 0x8b, 0x88, 0xa0, 0xa9,
             0x3f, 0x48, 0x87, 0xc5, 0x59, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ],
-        code: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/hook.bin")),
-        far: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far.bin")),
-        far2: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far2.bin")),
-        far3: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far3.bin")),
-        far4: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far4.bin")),
-        far5: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far5.bin")),
-        far6: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far6.bin")),
-        #[cfg(test)]
-        code_end: env!("HOOK_CODE_V65536"),
+        linked: include!(concat!(env!("OUT_DIR"), "/v65536/rooms.rs")),
     },
     Hook {
         release: Release::V111,
@@ -66,15 +66,7 @@ static HOOKS: [Hook; 2] = [
             0xe0, 0xf3, 0xcc, 0xfa, 0xf5, 0x00, 0x65, 0xae, 0x4e, 0xa0, 0x1e, 0xb5, 0xae, 0xb1,
             0x3b, 0x1a, 0x45, 0xda, 0x33, 0x48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ],
-        code: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/hook.bin")),
-        far: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far.bin")),
-        far2: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far2.bin")),
-        far3: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far3.bin")),
-        far4: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far4.bin")),
-        far5: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far5.bin")),
-        far6: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far6.bin")),
-        #[cfg(test)]
-        code_end: env!("HOOK_CODE_V131072"),
+        linked: include!(concat!(env!("OUT_DIR"), "/v131072/rooms.rs")),
     },
 ];
 
@@ -171,15 +163,50 @@ impl Hook {
             .chain(znx::resumes(b))
     }
 
-    /// The hook, with each slot's `b` written in.
-    fn hook_code(&self) -> Vec<u8> {
-        let cave = self.build.regions.cave;
-        let mut code = self.code.to_vec();
-        for (i, to) in self.slot_targets().enumerate() {
-            let slot = SLOTS + 4 * i as u32;
-            code[slot as usize..][..4].copy_from_slice(&branch(cave + slot, to, false));
-        }
-        code
+    /// Each room and its code as linked.
+    fn linked(&self) -> impl Iterator<Item = (Room, &'static Code)> {
+        let rooms = self.build.regions.rooms();
+        assert_eq!(
+            rooms.len(),
+            self.linked.rooms.len(),
+            "rooms.rs lists every room"
+        );
+        (rooms.into_iter().zip(self.linked.rooms))
+            .inspect(|(room, code)| assert_eq!(room.name, code.room, "rooms.rs's order"))
+    }
+
+    /// Each room's bytes as the patch writes them: the cave's with each
+    /// slot's `b` written in, and Return to Start's fixed starts at
+    /// `__starts` as a u16 length and their bytes, the same in every seed.
+    fn rooms(&self) -> Result<Vec<(Room, Vec<u8>)>> {
+        let starts = zootr_hook::starts::bytes(&crate::return_start::fixed_starts());
+        let len = u16::try_from(starts.len()).expect("the fixed starts fit a u16");
+        let starts = [&len.to_le_bytes()[..], &starts].concat();
+        ensure!(
+            starts.len() <= STARTS_ROOM as usize,
+            "the {} fixed starts need {} bytes, {STARTS_ROOM} are kept",
+            self.release.name(),
+            starts.len()
+        );
+        let at = self.linked.starts;
+        let mut placed = false;
+        let rooms = self.linked().map(|(room, code)| {
+            let mut bytes = code.bytes.to_vec();
+            if room.at == self.build.regions.cave {
+                for (i, to) in self.slot_targets().enumerate() {
+                    let slot = SLOTS + 4 * i as u32;
+                    bytes[slot as usize..][..4].copy_from_slice(&branch(room.at + slot, to, false));
+                }
+            }
+            if (room.at..room.at + bytes.len() as u32).contains(&at) {
+                bytes[(at - room.at) as usize..][..starts.len()].copy_from_slice(&starts);
+                placed = true;
+            }
+            (room, bytes)
+        });
+        let rooms = rooms.collect();
+        assert!(placed, "__starts is in a room");
+        Ok(rooms)
     }
 
     /// What the patch writes over a hooked function's `pacibsp`, if `at` is
@@ -188,41 +215,18 @@ impl Hook {
         self.sites().find(|p| p.at == at).map(|p| p.bytes)
     }
 
-    /// The skips, the hook and its far code.
+    /// The skips and the hook's rooms.
     fn code(&self) -> Result<Vec<Patch>> {
-        let r = &self.build.regions;
         let skips = skips(&self.build).map(|(at, to)| Patch {
             at,
             bytes: branch(at, to, false).to_vec(),
         });
-        let code = fit(r.cave, self.hook_code(), r.cave_end, self.release, "hook")?;
-        // Each far room ends at the first word past it the Mac's game
-        // rewrites, which a cheat can't write over.
-        let far = [
-            (r.far, self.far.to_vec(), r.far_end, "far code"),
-            (r.far2, self.far2.to_vec(), r.far2_end, "second far room"),
-            (r.far3, self.far3_room(), r.far3_end, "third far room"),
-            (r.far4, self.far4.to_vec(), r.far4_end, "fourth far room"),
-            (r.far5, self.far5.to_vec(), r.far5_end, "fifth far room"),
-            (r.far6, self.far6.to_vec(), r.far6_end, "sixth far room"),
-        ];
-        let far = (far.into_iter())
-            .map(|(at, bytes, end, what)| fit(at, bytes, end, self.release, what))
+        // Each room ends at the first word past it the Mac's game rewrites,
+        // which a cheat can't write over.
+        let rooms = (self.rooms()?.into_iter())
+            .map(|(room, bytes)| fit(room.at, bytes, room.end, self.release, room.name))
             .collect::<Result<Vec<_>>>()?;
-        Ok(skips.into_iter().chain([code]).chain(far).collect())
-    }
-
-    /// The third far room's bytes: its code, then at `__starts` (the next
-    /// word, see `hook.ld`) Return to Start's fixed starts, as a u16 length
-    /// and their bytes. The same in every seed.
-    fn far3_room(&self) -> Vec<u8> {
-        let starts = zootr_hook::starts::bytes(&crate::return_start::fixed_starts());
-        let len = u16::try_from(starts.len()).expect("the fixed starts fit a u16");
-        let mut room = self.far3.to_vec();
-        room.resize(room.len().next_multiple_of(4), 0);
-        room.extend(len.to_le_bytes());
-        room.extend(starts);
-        room
+        Ok(skips.into_iter().chain(rooms).collect())
     }
 
     /// The skips, the hook, its far code and every call site: the same for
@@ -290,10 +294,10 @@ impl Hook {
     }
 }
 
-/// What the port checks another build's rooms against: 1.1.1's hook and
-/// far code, and the table a seed with every flag and the progressive
-/// lines writes (a seed's credits and ammo lines come on top, which
-/// `the_fullest_table_fits` counts).
+/// What the port checks another build's rooms against: 1.1.1's hook, in
+/// all its rooms together, and the table a seed with every flag and the
+/// progressive lines writes (a seed's credits and ammo lines come on top,
+/// which `the_fullest_table_fits` counts).
 pub(crate) fn needs() -> crate::port::Needs {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, ICE_TRAPS};
     let h = Hook::of(Release::V111);
@@ -301,14 +305,9 @@ pub(crate) fn needs() -> crate::port::Needs {
     let p = (h.plain(flags, &[])).expect("the table fits 1.1.1's room");
     let r = &h.build.regions;
     let table = p.iter().filter(|p| (r.table..r.table_end).contains(&p.at));
+    let rooms = h.rooms().expect("the fixed starts fit 1.1.1's room");
     crate::port::Needs {
-        cave: h.hook_code().len() as u32,
-        far: h.far.len() as u32,
-        far2: h.far2.len() as u32,
-        far3: h.far3_room().len() as u32,
-        far4: h.far4.len() as u32,
-        far5: h.far5.len() as u32,
-        far6: h.far6.len() as u32,
+        code: rooms.iter().map(|(_, b)| b.len() as u32).sum(),
         table: table.map(|p| p.bytes.len() as u32).sum(),
     }
 }
@@ -318,6 +317,8 @@ mod conversion;
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+#[cfg(test)]
+mod pack;
 mod sites;
 use sites::*;
 mod guide;
@@ -438,9 +439,9 @@ mod tests {
         }
     }
 
-    /// Where the table's two writes start in `patches`: after the skips,
-    /// the hook and its far code.
-    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 7;
+    /// Where the table's two writes start in `patches`: after the skips and
+    /// the hook's rooms.
+    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + OFFSETS.regions.rooms().len();
     /// Where the sites start in `patches`, after the table.
     pub(super) const SITES_AT: usize = TABLE_AT + 2;
 
@@ -480,17 +481,14 @@ mod tests {
         for h in Hook::all() {
             let r = &h.build.regions;
             let p = h.plain(0, &[]).unwrap();
-            let [code, far, far2, far3, far4, far5, far6, body, magic, ..] = &p[TABLE_AT - 7..]
-            else {
+            let rooms = &p[TABLE_AT - r.rooms().len()..TABLE_AT];
+            for ((room, code), p) in h.linked().zip(rooms) {
+                let len = code.bytes.len().next_multiple_of(4);
+                assert_eq!((p.at, p.bytes.len()), (room.at, len), "{}", room.name);
+            }
+            let [body, magic, ..] = &p[TABLE_AT..] else {
                 panic!("patches")
             };
-            assert_eq!((code.at, code.bytes.len()), (r.cave, h.code.len()));
-            assert_eq!((far.at, &far.bytes[..h.far.len()]), (r.far, h.far));
-            assert_eq!((far2.at, &far2.bytes[..h.far2.len()]), (r.far2, h.far2));
-            assert_eq!((far3.at, &far3.bytes[..h.far3.len()]), (r.far3, h.far3));
-            assert_eq!((far4.at, &far4.bytes[..]), (r.far4, h.far4));
-            assert_eq!((far5.at, &far5.bytes[..]), (r.far5, h.far5));
-            assert_eq!((far6.at, &far6.bytes[..]), (r.far6, h.far6));
             assert_eq!((magic.at, &magic.bytes[..]), (r.table, &MAGIC[..]));
             assert_eq!(magic.at % 8, 0, "the header is read in place");
             assert_eq!(body.at, r.table + 4);
@@ -517,7 +515,7 @@ mod tests {
             |b: &[u8], at: u32| u32::from_le_bytes(b[at as usize..][..4].try_into().unwrap());
         for h in Hook::all() {
             let (b, cave) = (&h.build, h.build.regions.cave);
-            let code = h.hook_code();
+            let (raw, code) = (h.linked.rooms[0].bytes, &h.rooms().unwrap()[0].1);
             let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
             let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
                 .chain(znx::resumes(b))
@@ -525,14 +523,17 @@ mod tests {
             for (i, &to) in targets.iter().enumerate() {
                 let slot = SLOTS + 4 * i as u32;
                 // brk #0 until the patch fills it.
-                assert_eq!(word(h.code, slot), 0xd420_0000, "slot {i}");
+                assert_eq!(word(raw, slot), 0xd420_0000, "slot {i}");
                 assert_eq!(code[slot as usize..][..4], branch(cave + slot, to, false));
             }
-            assert_eq!(code[..SLOTS as usize], h.code[..SLOTS as usize]);
+            assert_eq!(code[..SLOTS as usize], raw[..SLOTS as usize]);
             let end = SLOTS as usize + 4 * targets.len();
-            assert_eq!(code[end..], h.code[end..]);
+            // Up to the fixed starts, if the cave holds them.
+            let starts = (h.linked.starts.checked_sub(cave)).map_or(raw.len(), |s| s as usize);
+            let rest = end..starts.min(raw.len());
+            assert_eq!(code[rest.clone()], raw[rest]);
             // Past the last slot is code, not another slot left unfilled.
-            assert_ne!(word(h.code, end as u32), 0xd420_0000);
+            assert_ne!(word(raw, end as u32), 0xd420_0000);
         }
     }
 
@@ -562,21 +563,14 @@ mod tests {
         }
     }
 
-    /// Each piece of `h`: where it goes, its bytes, and how many of them
-    /// are code. The cave's strings follow its code, and the third far
-    /// room's fixed starts its.
-    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 7] {
-        let code: usize = h.code_end.parse().unwrap();
-        let r = &h.build.regions;
-        [
-            (r.cave, h.code, code),
-            (r.far, h.far, h.far.len()),
-            (r.far2, h.far2, h.far2.len()),
-            (r.far3, h.far3_room().leak(), h.far3.len()),
-            (r.far4, h.far4, h.far4.len()),
-            (r.far5, h.far5, h.far5.len()),
-            (r.far6, h.far6, h.far6.len()),
-        ]
+    /// Each room of `h`: where it is, the bytes the patch writes there,
+    /// and how many of them are code. Each room's constants, and the fixed
+    /// starts in theirs, follow its code.
+    fn pieces(h: &Hook) -> Vec<(u32, Vec<u8>, usize)> {
+        let code = h.linked.rooms.iter().map(|c| c.code);
+        (h.rooms().unwrap().into_iter().zip(code))
+            .map(|((room, bytes), code)| (room.at, bytes, code))
+            .collect()
     }
 
     #[test]
@@ -586,7 +580,7 @@ mod tests {
                 .map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64)
                 .collect();
             for (base, bytes, code) in pieces(h) {
-                page_relative_addresses_land_in(&hook, base, bytes, code);
+                page_relative_addresses_land_in(&hook, base, &bytes, code);
             }
         }
     }
@@ -664,7 +658,7 @@ mod tests {
     /// setting that adds a site, a spot, credits and the progressive
     /// lines). From `code` on they carry game names, which only the dump
     /// gives, so without it they hash stand-ins.
-    fn pins(h: &Hook) -> [(&'static str, u64); 13] {
+    fn pins(h: &Hook) -> Vec<(&'static str, u64)> {
         let credits = [
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
@@ -692,21 +686,17 @@ mod tests {
                 .collect()
         };
         let sites: Vec<_> = h.sites().collect();
-        [
-            ("hook", fingerprint(h.code)),
-            ("far", fingerprint(h.far)),
-            ("far2", fingerprint(h.far2)),
-            ("far3", fingerprint(h.far3)),
-            ("far4", fingerprint(h.far4)),
-            ("far5", fingerprint(h.far5)),
-            ("far6", fingerprint(h.far6)),
-            ("sites", fingerprint(&flat(&sites))),
-            ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
-            ("patches", fingerprint(&flat(&seed))),
-            ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
-            ("ips", fingerprint(&files::ips(&seed))),
-            ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
-        ]
+        let rooms = (h.linked.rooms.iter()).map(|c| (c.room, fingerprint(c.bytes)));
+        rooms
+            .chain([
+                ("sites", fingerprint(&flat(&sites))),
+                ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
+                ("patches", fingerprint(&flat(&seed))),
+                ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
+                ("ips", fingerprint(&files::ips(&seed))),
+                ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
+            ])
+            .collect()
     }
 
     /// Prints every build's pins, a `pin RELEASE NAME HASH` line each, and
@@ -786,35 +776,10 @@ mod tests {
         for guide in guides(b) {
             assert_eq!(word(guide.at), 0, "{:#x}: an unused guide (Back)", guide.at);
         }
+        for (room, bytes) in h.rooms().unwrap() {
+            assert!(room.size() as usize >= bytes.len(), "{}", room.name);
+        }
         let r = &b.regions;
-        assert!(
-            r.cave_end - r.cave >= h.hook_code().len() as u32,
-            "the cave"
-        );
-        assert!(
-            r.far_end - r.far >= h.far.len() as u32,
-            "the far code's room"
-        );
-        assert!(
-            r.far2_end - r.far2 >= h.far2.len() as u32,
-            "the second far room"
-        );
-        assert!(
-            r.far3_end - r.far3 >= h.far3_room().len() as u32,
-            "the third far room"
-        );
-        assert!(
-            r.far4_end - r.far4 >= h.far4.len() as u32,
-            "the fourth far room"
-        );
-        assert!(
-            r.far5_end - r.far5 >= h.far5.len() as u32,
-            "the fifth far room"
-        );
-        assert!(
-            r.far6_end - r.far6 >= h.far6.len() as u32,
-            "the sixth far room"
-        );
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
     }
@@ -826,37 +791,18 @@ mod tests {
         let (h, r) = (v111(), &v111().build.regions);
         let b = &h.build;
         let room = |at: u32, end: u32| &main[at as usize..end as usize];
-        assert_eq!(fnv(room(r.cave, r.cave_end)), 0xc734_cad6, "the cave");
-        assert_eq!(
-            fnv(room(r.far, r.far_end)),
+        let want = [
+            0xc734_cad6,
             0x7aea_f248,
-            "the far code's room"
-        );
-        assert_eq!(
-            fnv(room(r.far2, r.far2_end)),
             0x8965_61e0,
-            "the second far room"
-        );
-        assert_eq!(
-            fnv(room(r.far3, r.far3_end)),
             0x3200_cb1a,
-            "the third far room"
-        );
-        assert_eq!(
-            fnv(room(r.far4, r.far4_end)),
             0x51c5_fac7,
-            "the fourth far room"
-        );
-        assert_eq!(
-            fnv(room(r.far5, r.far5_end)),
             0xd2d7_2205,
-            "the fifth far room"
-        );
-        assert_eq!(
-            fnv(room(r.far6, r.far6_end)),
             0x912c_5ecc,
-            "the sixth far room"
-        );
+        ];
+        for (each, want) in r.rooms().into_iter().zip(want) {
+            assert_eq!(fnv(room(each.at, each.end)), want, "{}", each.name);
+        }
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
@@ -866,7 +812,7 @@ mod tests {
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain([run_call(b).0])
             .chain(guides(b).map(|g| g.at))
-            .chain([r.cave, r.far, r.far2, r.far3, r.far4, r.far5, r.far6])
+            .chain(r.rooms().map(|r| r.at))
             .chain([r.table, r.table + 4])
             .collect();
         for p in h.plain(0, &[]).unwrap() {

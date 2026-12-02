@@ -152,15 +152,7 @@ impl Machine {
         // Every instruction outside the hook's pieces is the game's: the
         // first one past the start stops the run, unless it's where the run
         // ends.
-        let ours: [Range<u32>; 7] = [
-            r.cave..r.cave_end,
-            r.far..r.far_end,
-            r.far2..r.far2_end,
-            r.far3..r.far3_end,
-            r.far4..r.far4_end,
-            r.far5..r.far5_end,
-            r.far6..r.far6_end,
-        ];
+        let ours: Vec<Range<u32>> = r.rooms().iter().map(|r| r.at..r.end).collect();
         uc.add_code_hook(BASE, at(r.text_end), move |uc, pc, _| {
             let ours = ours.iter().any(|r| r.contains(&((pc - BASE) as u32)));
             let run = uc.get_data_mut();

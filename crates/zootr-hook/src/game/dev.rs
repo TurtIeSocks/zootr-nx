@@ -68,10 +68,8 @@ const RESOURCE_NAME: usize = 0x58;
 /// An actor's position, Link's and a pickup's alike.
 pub(super) const POSITION: usize = 0x31c;
 
-/// Run the request the app left in the mailbox. Far code: only a dev
-/// seed calls it, and most calls find no request.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
+/// Run the request the app left in the mailbox. Only a dev seed calls
+/// it, and most calls find no request.
 pub unsafe fn serve(main: usize, o: &Offsets, actor: usize) {
     let mail = &shared(main).dev;
     let asked = mail.asked.load(Ordering::Acquire);
@@ -151,9 +149,6 @@ pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: usize, i: u32) -> Opti
 }
 
 /// Spot `i` of those the seed wrote to GameData.
-// Far: two hooks read spots, so it's no longer inlined, and neither the
-// cave nor the first far room has room for it.
-#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Spot> {
     let word = |w| unsafe { get_u64(main, o, gd, Spot::key(i, w)) };
     Some(Spot::from_words([
@@ -172,7 +167,6 @@ pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, va
 
 /// Make Link `child` or adult. Adult also marks [`ADULT_MAP`]'s scene
 /// played, so his map shows.
-#[unsafe(link_section = ".far")]
 pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: usize, child: bool) {
     unsafe { set_bool(main, o, gd, CHILD, child) };
     if !child {
@@ -264,8 +258,7 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<usize, Outcome> {
 /// loads. Every dev event starts here, not only the teleport's map
 /// change. The game reads the block and its strings after the
 /// request returns, so both go in one allocation that's never
-/// freed. Far: it runs only on a request, and the cave is full.
-#[unsafe(link_section = ".far2")]
+/// freed.
 pub(super) unsafe fn request_event(
     main: usize,
     o: &Offsets,
@@ -342,7 +335,6 @@ pub(super) fn map_change() -> [Arg; 4] {
 
 /// A teleport: the map change an entrance asks for, held back for
 /// [`GUARD`] seconds after the last.
-#[unsafe(link_section = ".far4")]
 unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
     let (now, rate) = clock();
     let last = mail.last.load(Ordering::Relaxed);
@@ -483,9 +475,8 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
     Outcome::Done
 }
 
-/// Link's character controller, checked by its vtable. Far: the warp and
-/// the swim hook both read it.
-#[unsafe(link_section = ".far")]
+/// Link's character controller, checked by its vtable. The warp and the
+/// swim hook both read it.
 pub(super) unsafe fn controller(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
     let mut controller = unsafe { at(actor, COMPONENTS) };
     for off in CONTROLLER {
