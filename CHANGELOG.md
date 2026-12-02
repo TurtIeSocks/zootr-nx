@@ -3,6 +3,535 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.21.0] - 2026-12-01
+
+### Added
+
+- Effects, what a passing items cell's get changed
+- Where each check stands in logic for what Link holds
+- Logic-aware Checks tab
+- Simplify compiled rules where people read them
+- Explain a check in its rule file's words
+- The check detail reads its rule in words
+- `logic sample` lists a dungeon's checks each item set reaches
+- Enemies are kinds, so beating a room's sets its flag
+- `logic sample --places` lists the places each era reaches
+- A torch needs a lit stick or magic fire
+- A nuts word, for what a Deku Nut stuns
+- An empty name field lists every name on focus or click
+- Offer Fortress Keys Key rings and Mixed
+- Walk across floor the dump leaves out, as a guess
+- Hookshot pulls link the floor that sees a target to its foot
+- The silver block needs the silver gauntlets
+- `logic sample` says which ages the inside rule lets in
+- The Hover Boots cross level gaps within their float
+- A bomb flower in reach blasts a cracked wall
+- A Glass Truth's Lens comes from its pack, not its name
+- A moving floor on a rail carries Link between its stops
+- Room files and the solver know room parts
+- A confirmed [[part]] cuts its room (parts by hand)
+- Show each face's walk floor
+- The Ice Cavern's room files drive logic (LIVE)
+- The pause map's pictures, where each lies, and its menu
+- Pin each check on its map, and find each dungeon's door
+- A Map tab and a map pop out that follows Link
+- Floor plans where the game has no map, and alternative maps
+- Link's mark on the map pop out
+- Follow in the Map tab, and the check detail in the pop out
+- Checks read Available and Unavailable, not in or out of logic
+- Follow has three states, as a locate control does
+- Follow is an icon button over the map, its state in a tooltip
+- Link's mark is the pause map's arrow, turned the way he faces
+- Link's arrow is bigger, drawn in a colour you pick
+- Hide a dungeon's floors until Link finds its map
+- The map's controls sit over the map, and Show hides what the game would
+- Map overlays settle: fixed search, centred floors, back gesture
+- The map's age picks its checks too
+- A check's details show in a card beside its pin, not a drawer
+- A clicked card stays while others preview, and tidier details
+- Pin silver rupee checks, and leave the Dream World out
+- The list beside the map shows the checks the map shows
+- Where each way out of a map stands, for the map state
+- An area's map offers its neighbours
+- The checks off the map are a list of their own
+- The Boss Rush's rest room chests wait on a setting
+- Pin each gift where its giver stands
+- An Auto age that follows Link's age in the game
+- Pierre is a hookshot target that needs the Scarecrow's Song
+- The Fire Temple goes live
+- Shuffle the Kokiri Wallet into the pool
+- Make the Kokiri Wallet a copy of the Adult's Wallet
+- A pin shows what holds its check
+- Offer dungeon keys as Key rings or Keysanity
+- Offer silver rupees as Shuffled or Pouches
+- Bottom of the Well goes LIVE
+- One table of every exit, and a roll for any pool
+- Fast fishing, a comfort setting
+- Nearby --unplaced lists actors no placement made
+- The catch names the fish Link landed
+- A second far room, for the code the first can't hold
+- Fishsanity, with names and logic for the pond's 38 fish
+- Each pond fish gives its own item once landed
+- Offer fishsanity and fast fishing, and document both
+- Each pond fish shows the item it gives
+- An item fish skips the size talk and swims off
+- `dev fish` lands a pond fish
+- The Checks tab and map show what the Archipelago room knows
+- Room hints ring purple, on the pin and in the map's list
+- Cross-age badge, got by hand, report a bug, tick times
+- Dodongo's Cavern goes LIVE
+- Overworld regions, places a map splits into where an obstacle cuts off an arrival point
+- A map's own region takes links, and arrivals are spelled in kebab case
+- Gerudo Valley's fortress side is a region
+- A source can stand in a region of its map
+- Death Mountain Crater's floor is a region
+- Regions name their map by its place word, and the AP export names them
+- The Haunted Wasteland's two ends are regions
+- Goron City's woods tunnel and Darunia's chamber are regions
+- The trail's summit, the Graveyard's ledge, behind King Zora and outside the fortress's gate are regions
+- Read and write a shape's mesh with its skin
+- Model export writes a model as glTF
+- A skinned write keeps a vertex's heaviest bones when it has more than the shape holds
+- Read a DDS image's first level as RGBA
+- Model import puts a glTF's meshes in place of a model's shapes
+- ModBuilder writes a shipped file the dump doesn't hold
+- Shuffle --overlay writes a folder of custom files over the seed
+- A smooth matrix for a bone with only a rigid one
+- A confirmed wall splits a walk floor
+- Jabu-Jabu's Belly goes LIVE
+- Ganon's Castle goes LIVE
+- Gerudo Training Ground goes LIVE
+- The Power Bracelet, lifting as tier 0 of the strength line
+- The Power Bracelet's model and icon files
+- Pushing and pulling blocks waits for the Power Bracelet
+- A push word, on the blocks and graves Ship gates
+- A bag bomb lifts without the Power Bracelet
+- A child wears the Power Bracelet on his wrist
+- The Shadow Temple goes LIVE
+- Overworld Entrances, Mixed Entrance Pools and Decoupled Entrances
+- Every shuffled way, not only dungeon doors
+- Every listed target reveals, not only dungeon doors
+- Each door row carries its kind and its name as a target
+- Entrances group by kind, picks offer each kind
+- The tracker knows any shuffled way, not only dungeon doors
+- Place exits one at a time
+- An open exit leads to each target it might take
+- Place exits one at a time after 20 blind tries
+- Experimental settings show only with developer tools
+- Skip reinstalling a seed the targets already hold
+- A build counts as one of a machine's games
+- The Spirit Temple goes LIVE
+- Gossip stone hints and your items elsewhere on the tracker
+- A taller gossip stone bubble
+- Return to Start in the hook
+- Return to Start's prompt, warp and spoiler lines
+- Logic counts Return to Start
+- Return to Start's prompt names where it goes
+- Call Return to Start "Warp (N64)" in the game
+- A Custom Files folder in settings, and a guide to making one
+- Mark a gossip stone read when Link reads it in the game
+- A third far room, for the code the second can't hold
+- Golden checks each joint group's pairs, not every combination
+- Teleport --as an age, whatever the map's
+- The Water Temple goes LIVE
+- Return to Start in the hook
+- Return to Start's prompt, warp and spoiler lines
+- Logic counts Return to Start
+- Rescue Link from a stuck arrival's black screen
+- A third far room, for the code the second can't hold
+- The rescue lands as Return to Start does, tells Link after, and moves to the third far room
+- Dev state shows the black screen rescue
+- Show what Link found on a done pin
+- A nightly build updates only to newer nightlies
+- Land every target both ages
+- Name where the other age lands
+- The overworld's terrain, from each map's terrain scene
+- A run timeline of every check and area load
+- An area load reloads the live timeline
+- Trace every bean ride from the maps, and probe beans
+- Derive an overworld area's rooms, report only
+- Stitch Hyrule Field's navmesh from its tiles
+- List an area's quest-gated placements, and tie each sage to its boss
+- Sample an overworld area the way a dungeon is sampled
+- Widen the kinds catalogue to every map
+- Name the eras whose maps hold each sampled check
+- The Forest Temple goes LIVE, the twelfth dungeon
+- Add unsaved String64s at given hashes
+- Land a marked door by Link's age
+- Mark doors with no era that take a target landing by age
+- A target landing by age lands Link's age through any door
+- Rewrite the next reserved map change, for spikes
+- Pin items to checks on the map
+- An item drawer beside the map that pins what it holds
+- The drawer shows every item, greying what the pool leaves out
+- Hearts, fairies and silver rupees draw real art
+- The drawer lists items as rows, grouped as the Items page
+- Stack mods in priority order, with Colors and Audio on top
+- Area map files written, loaded and live like a dungeon's rooms
+- An area's quest-gated placements pay their step's word
+- Bean rides as links that need their soil's bean
+- An area check both age maps place stands in each map's part
+- A grotto's hole drops Link past its cover to the grotto
+- The previews draw through the on mods
+- Kokiri Forest goes live for both ages
+- Report a black screen rescue from the log and the save editor
+- Keep a black screen rescue on its seed's History entry, report it from Play
+- Write a manifest beside the exefs patch a game builds in
+- A dungeon's key ring shows once Link finds it
+- An overlap note names the files it counts
+- The Lost Woods go live for both ages
+- A check may stand in several parts of one map
+- An area's gold skulltula is taken from each part in its weapons' range
+- Void Link out of deep water without a scale
+- The Bronze Scale's model and icon files
+- The Bronze Scale, swimming as tier 0 of the scale line
+- Offer the swim shuffle and the Bronze Scale
+- Swimming and falls into water ask for the swim word
+- A pickup under deep water asks for swim or Iron Boots
+- The overworld's swims ask for the swim word
+- Read Link's swim state and restart point
+- The Water Temple's and Kokiri Forest's swims ask for swim
+- Paint the model the game draws, by material on a mod's
+- The Sacred Forest Meadow goes live for both ages
+- One name for every line, and plando lists lines alone
+- A progressive line's id and word stand for it wherever items go
+- Persist run, a check got stays got across a reload
+- Prefer a free slot already baked with the session's hook patch
+- `zootr logic gated` measures what closing the jumps costs
+- X doesn't jump without Roc's Feather when jumping is shuffled
+- Roc's Feather's model and icon files
+- Roc's Feather, and the setting that shuffles jumping
+- A jump asks for Roc's Feather when jumping is shuffled
+- A listed check no item reaches stays vanilla
+- Count the fewest items that get each check
+- A check reads Available or Needs N items
+- Checks read Available or Needs N items, and list them
+- Goron City goes live, Darunia's door confirmed
+- Goron City's derived rooms, the adult kept out of the chamber
+- Great Fairy visits skip to the offering and the gift
+- `shuffle --again N` makes the next seeds in the same process
+
+### Fixed
+
+- The bomb bundle is held as bombs, not a flag of its own
+- Cap the check detail's height
+- Our own items read without "Rando"
+- Keep the logic world inside the crate
+- An exit takes the room of the spot its door lands on
+- A Wall Crack is an obstacle though its name has no prefix
+- A cracked floor drops Link to the floor under it
+- A pool Link only drops into takes the room above it
+- A live dungeon's entrance is its front door's room
+- The Deku Tree's boss and basement web as both references have them
+- King Dodongo's heart container needs his kill tools
+- The Water Temple's entrance corridor is part of its Lobby
+- The Deku Tree's basement web burns only from the upper ledge
+- Name a progressive line by every level it gives
+- Refuse a seed with no junk rupee for an added item
+- Deku Above Gohma skulltula waits on its web
+- A lock flag read only negated holds nothing
+- A link pays the way across its room to where it leaves
+- A flesh gate links like a door
+- A hit switch needs an attack that reaches it
+- A link pays the flags of shutters on its way across the room
+- Deku Tree basement ways off the upper ledge wait on the ledge
+- A floor claim crosses the seam between navmesh pieces
+- Import HashMap only where the room link tests use it
+- A moving floor's deck is its lowest short top with headroom
+- A level gap is jumped both ways
+- A lift may stop a step over the floor Link leaves it for
+- A bomb flower is carried 16 m to a cracked wall
+- A low gold skulltula falls to a blade or a bomb too
+- The Dodongo's Cavern broken stair needs a blast or a strength upgrade
+- Deku Tree (live): the last unsettled checks, pinned
+- Dodongo's Cavern: fire walls, the hover, the seed chest
+- Ice Cavern: blade room, compass room, Freezard hall pins
+- Ganon's Castle: the trials' rooms pinned
+- Fire Temple: the flame maze, the boss key loop, the Song of Time blocks
+- Forest Temple: the poe paintings, the basement elevator, Phantom Ganon
+- Water Temple: five pins while the water levels wait on derive
+- Shadow Temple: the boat, the guillotines, the boss's drop
+- Spirit Temple: room 4's pit, the sun switches, the Lullaby flags
+- Gerudo Training Ground: the Lens eye switch, the statue's eyes
+- Bottom of the Well: the Lullaby drain, the fake wall chests, the boulders
+- Ice Cavern: the back exit's pots, pinned
+- Well cage bars and cell skulltula tokens, from a playtest
+- Gerudo Training Ground hammer room switch chest needs the hammer
+- Well's way to Dead Hand, from a playtest
+- Well's Dead Hand room pots wait on Dead Hand, from a playtest
+- Lava is no floor
+- Shadow Temple: the boat room's far landing is its own part
+- Well's Dead Hand room pots wait on Dead Hand, from a playtest
+- Room places come in the same order on every build
+- Link's arrow shows, at a size you can see
+- Dungeon floors draw without the glow mask over them
+- Link's arrow shadow is a soft shadow, not a black box
+- One click on a hovered pin keeps its card
+- The map list's search is the shared SearchInput
+- A world badge and its area's list count the same checks
+- A dungeon's door on both ages' maps, and its way back out
+- Drop a deref clippy flags in the links test
+- Read a check's need back in ability words
+- The volcano heart piece needs the crater floor
+- Ways in and out of the field land in the area they reach
+- Fire Temple: the scarecrow route up to the lava chest room
+- Import murmur3 only in the tests
+- A dungeon entered from an area opens on Link's floor in
+- Keys can turn up in their own dungeon
+- A check behind key doors asks one ring under Key rings
+- Fortress cell pots ask their key under every Fortress Keys value
+- Pins on one spot fan out so each shows
+- Fire Temple: the lava room's south platforms reach the bombable cell
+- Ganon's Castle: the Shadow Trial's front chest takes the Hover Boots, not the Lens
+- Ganon's Castle: the Water Trial block room's pot needs only blue fire to reach
+- Dodongo's Cavern: the Far Bridge sits behind its own gates
+- Bottom of the Well: the west inner room and the first chest want their gates
+- Name dungeon maps by string in the table, so a run without the dump finds them
+- A hooked fish never gets loose, whatever the rod does
+- Fast fishing tires every fish, out in the middle too
+- Clippy's lints on the display and the looks probe
+- The dev panel asks nearby for placed actors only
+- A look plays the fish's own animations, so the fish bites
+- A heart piece fish shows its red heart, not grey glass
+- A look's file list covers boss hearts, shop wares and milk
+- `dev fish` keeps its turn through a long run
+- Spirit Temple: no climb from the silver rupee hall to the statue room
+- Spirit Temple: the climb room's 1F is its own part
+- The child gets his sword back only while he holds it
+- Dodongo's Cavern: the broken staircase and the upper walkway are their own parts
+- Dodongo's Cavern: no way up from the main hall's stray upper scraps
+- Jabu-Jabu's Belly: the Boomerang hits the switch over the boss corridor
+- Jabu-Jabu's Belly: the map room opens toward the scrub room only from inside
+- A child's first ZR item is one he can use
+- Ganon's Castle: the Shadow trial's pots and switches wait on its crossing
+- Ganon's Castle: the Forest trial's candles want fire
+- Ganon's Castle: the Spirit trial's mirror room wants Bombchus and the Bow
+- Forest Temple: the east twisted corridor joins room 19 to room 20
+- Forest Temple: the map courtyard's island and balcony are their own parts
+- Forest Temple: the main hall reaches the east courtyard only through its grate
+- Forest Temple: the courtyard wells want a way down, or the drain
+- A tag goes once the game has the check; history edits one at a time
+- Dodongo's Cavern: the bomb bag ledge from below wants only the float or the Longshot
+- Dodongo's Cavern: the blade hall's high pots want a ranged item or the far ledge
+- Dodongo's Cavern: the Bomb Staircase skulltula hangs over the stair's top
+- Dodongo's Cavern: the scarecrow ledge's skulltula wants the long chain or the Scarecrow
+- Deal a placed sale that holds its own item
+- Granny's offer picks buy and no as a scrub's talk does
+- The pack is a bundle actor of ten beans
+- The pack is one of our own actors
+- Jabu-Jabu's Belly: the Biri Tentacle Room's high skulltula is 7.1 m from the upper floor
+- Zora's River: child bombs the boulders at its mouth to get upriver
+- Model export refuses a texture name that isn't a plain file name
+- Model export passes its texture path function straight to map
+- Model import refuses a texture name in the map that isn't a plain file name
+- Find the first block past 64 KiB when the pool grows
+- Fill the config's overlay with its default like every other field
+- Flat maps take the median of the map they replace
+- Imported vertices take what the glTF lacks from the nearest
+- A flat map's name differs from its source's in more than case
+- Water Temple: the Near Compass pots take the compass chest's rule
+- Water Temple: the river pots wait on the Song of Time, as the river's token does
+- Water Temple: the Central Bow Target Chest takes the playtest's rule
+- Water Temple: the skulltula behind the cage wants low water and the cage's switch
+- Shadow Temple: the Boat Room skulltula wants the Longshot
+- Spirit Temple statue hall: the balcony's block cuts the east side off
+- The Well's examples read their room rules
+- Dodongo's Cavern really goes LIVE
+- Name Granny's check, Kak Granny Buy Blue Potion
+- Rerun probe looks for Granny's Blue Potion
+- Rerun probe heights for the Blue Potion's shelf rows
+- Ganon's Castle's barrier pots stand inside the barrier
+- Gerudo Training Ground's slope door needs the Hookshot
+- The Dinolfos room locks its lava door too
+- The underwater silver rupees chest needs its gear
+- Split Gerudo Training Ground's ledges into room parts
+- Only bombs kill Gerudo Training Ground's Beamos
+- The fifth heavy block chest waits on the crack wall
+- Only explosives kill a Beamos
+- The Power Bracelet in the all-on preset, the tracker grid and the name guard
+- Pots break to a blow, and the Power Bracelet's own pause menu model
+- The pause menu preview shows the steel bracelet
+- Read the bracelet hooks' file for field offsets
+- Jabu-Jabu's checks past Ruto need the Power Bracelet
+- The Shadow Temple's Beamos room walls are fake brick
+- The Shadow Temple's Huge Pit splits at its two gaps
+- The Shadow Temple's east crossing and the chasm before the boss
+- The Shadow Temple's chasm takes a bomb, and its pit ledge is one way
+- A moved exit leads nowhere for an era whose map lacks its arrival
+- An exit that leads nowhere still uses its rule
+- A dungeon's front door goes by its dungeon in every row
+- Clippy, one take a statement in Lane::land
+- Every item a seed can hold gets a look, masks included
+- The writer check accepts an int selector with no input plug
+- Measure the Power Bracelet's model
+- No jumping through a shut shutter in three LIVE dungeons
+- A dungeon key given in its dungeon opens its doors
+- Slay ends a boss by the death event its pack names
+- Play says whether the game started the event
+- A Beamos also dies to its own laser off the Mirror Shield
+- A gold skulltula's token stays where it hung
+- A sun switch takes the Mirror Shield, not a Light Arrow
+- The Spirit Temple's child climb switch takes a shot
+- The Spirit Temple's boss key switch needs the Bow and Hookshot
+- The Spirit Temple's statue head, shutter jump and shot tokens
+- The Spirit Temple's moving climb walls ask the references' rule
+- Read a curve whose keys are floats
+- The hint sections name their heading text, not title
+- Count what the game already holds when the app attaches
+- Fixed starts move out of the seed's table
+- The Water Temple's pillar foot waits on the Lullaby
+- The Water Temple's cracked wall alcove needs the low water
+- The Water Temple's river carries Link to room 12
+- The Water Temple's block room opens east to room 15
+- The Water Temple's Stinger Room crack and a hanging token
+- The Water Temple's spike pit candles and boss key crossing
+- The Water Temple's Stinger Room crack waits on the middle water
+- The Water Temple's cracked alcove skulltula takes a fetching weapon
+- The Water Temple's lobby has no jump into the boulder corridor
+- The Water Temple's Torches Chest room opens off the lowered hall
+- The rescue learns of a map load from the load itself
+- Only the map load arms the rescue's watch, and one update acts
+- A rescue to the start takes the flow's map change, not the warp
+- Send Link to an exit's arrival in his age's start map
+- Draw a found item's art in plain SVG
+- An added item Link starts with takes no junk rupee
+- Drop the mut the refactor left on the added list
+- Take what the game holds as the app attaches
+- Merge archives and size new files from the whole game
+- The menu shows the Goron Bracelet once Link has it
+- The menu icon keeps the Goron emblem red
+- Drop nup-format's read test's unused path import
+- A grotto's enemies fall to anything that hurts them
+- A check in a derived room shows its dungeon's ways in
+- The meadow's upper grotto needs a bomb and the Song of Time
+- The meadow's upper grotto is SFM Near FT Grotto Chest
+- The Shadow Temple's hall reaches the pit floor on Hover Boots
+- The Shadow Temple's moving floors reach the pit floor without the Lens
+- A kept tick stays on the timeline whatever the tracker reads
+- Nightly Linux builds leave out the rpm
+- Drop two needless borrows clippy flags
+- Confirm three overworld rock kinds the generator gets wrong
+- The Fire Temple's flying tile Skulltula asks the hammer, as its red boulder's kind now does
+- Audio tabs width
+- The Forest Temple's drain switch stands on its ledge
+- The Forest Temple's poes wait on their paintings
+- A confirmed flag's part reaches the baseline
+- The Forest Temple's west pillar line isn't a jump
+- The Forest Temple's west courtyard ledge is its own part
+- The Forest Temple's falling ceiling room is entered from above
+- The Forest Temple's main hall has no sewer swim, and its eye ignores the Hookshot
+- The Forest Temple's straightened corridor drops to the upper ledge, and its drain ledge is closed to the Longshot
+- The Forest Temple's eye switch chest pad is walked onto, not hovered to
+- Make Goron City's door from Death Mountain Trail a plain door
+- Spawn Darunia's son in every new game, as the cut scene did
+- Make Goron City's door from the crater a plain door too
+- Every item in the drawer has art, under any of its names
+- The Treasure Chest Game's room chests aren't pinnable
+- Satisfy clippy in the config migration test
+- Areas start where Link lands, and the adult rides the child's beans
+- A climb from collision floor also starts on the navmesh beside it
+- A confirmed link stands only on the map holding its room
+- An area's gold skulltula over roomless floor takes the nearest part
+- Dodongo's Cavern: the closet at the stair ladder's top is part of the stair top
+- The rescue's message asks the player to restart the game
+- The tracker's background picker gets a row of its own
+- A scene a logic graph reads is never played from the start
+- Each age's map sets a flag with its own placements
+- A flag both ages' maps set exports as one event
+- Use settings brings the draft along with it
+- No file a mod writes gets a smaller size entry than its own table gives it
+- A kept scrap of area floor takes the scraps it touches
+- In an area, a hookshot target high over its ledge drops Link onto it
+- The Spirit Temple's Boulder Room token is in sword reach once the Song of Time clears its alcove
+- Jabu-Jabu's Belly's high Biri room skulltula needs a weapon that fetches its token
+- Leave the swim shuffle out of the AP world for now
+- A chest holding the Bronze Scale opens
+- The Bronze Scale glows bronze, not silver
+- The Bronze Scale's icon keeps its water drop teal
+- The menu shows the Silver Scale once Link has it
+- A no-swim void brings Link back to dry ground
+- Keep safe ground only where Link stands on it
+- The swim hook lives in the third far room
+- The Lost Woods ledge chest by the bridge rides the bean
+- Only a plain file name from a mod's files makes a path
+- Bug reports name a source build's commit
+- Leaving Jabu-Jabu's belly lands in Zora's Fountain before the fish
+- One door each way through Goron City's woods tunnel
+- A live area's place is where the area next door lands
+- The span test turns its corners by TAU
+- Name what `joined` keeps for each edge
+- Ruto's Letter and the Gold Skulltula Token by their own names
+- Find a line by its Name, not the name's text
+- The queue's tests don't wait on the test machine's memory
+- The Lost Woods maps drop the tunnel's unmade after door
+- Persist reports its harness, not the get's or a play's
+- Sweep_start's doc names room without a link
+- A check in a live area's unreached part names the link it lacks
+- The port reads the feather's hook file
+- A hand-built new game reads each setting's default value
+- A skipped scene leaves no fade behind in its caller
+- No black hold after Zelda's last skipped scene
+- The meadow's north chest needs the Song of Time as child too
+- The Fire Temple's Megaton Hammer chest is reachable
+- Jabu-Jabu's Belly's swaying floors need the Boomerang
+- The Fire Temple's upper Flare Dancer needs its fire stripped
+- Settle the Swaying Floor Room's Boomerang crossing
+- The Fire Temple's Goron cell and upper Flare Dancer need explosives
+- Settle the Fire Temple's Flare Dancers, False Door and hammer chest
+- An area's rocks part the floor under them
+- A confirmed wall holds against jumps and shares its line
+- An item source's hand region resolves through its live part
+- A link's way into a rock counts from its faces' centers
+- An area's rock that is a check is broken from beside it
+- Goron City's child gap up to the maze level is walled
+- An area's link takes any one edge's rocks, not all of them
+- Wall the maze's south pocket off from its west strip
+- Shut Medigoron's room in the child map but for its crack
+- Maze chest 1 opens from its front, behind a hammer rock
+- Link the Goron stops to a bomb flower too
+- The Ice Cavern's Block Puzzle skulltula needs only the Hookshot
+- The held maps' test module is built on Unix only
+- The Water Temple's chest past the dragon's gate is the Dragon Chest
+- The Water Temple's Dragon Chest takes low water, the Iron Boots and the Hookshot
+- The Water Temple's Torches Chest is room 18's, and an arrow lights its torches
+- Name the live rooms' places and every map without a place word
+- The place namer's test reads map names from the dump, so it skips without one
+
+### Faster
+
+- Paint the chest looks once per dump and build
+- Find a chest copy's host without allocating
+- Keep the map's dump data on disk, read floors once
+- Read every area's placed actors once per dump
+- One budget of threads for every call, and a two-way split
+- Let add, sub and scale inline across crates
+- Find the triangles a line can touch through a box tree
+- Skip the faces whose bounds a spot is outside
+- Spread the edge, arc and triangle passes over the cores
+- The nearest few swims by selection, two stretches at a time
+- An area's maps and a map's obstacle tests over the cores
+- The last whole-list scans
+- Build the flag map beside the maps' floors
+- Give builds a pool of their own, gated on free memory
+- Encode every mip level of a texture in one pass over the cores
+- Prepare each decoding dictionary once, read old sizes from the frame header
+- Parse every map once for a seed, not once for each walk
+- Load the placed logic graphs once for a seed
+- The catalogue reads the flows its caller already loaded
+- A seed with no color picked reads no model
+- Read the pickup kinds of every map on every core
+- Read what the write needs of the dump while the items are placed
+- The way of the hero's playthroughs run on every core
+- Each spot's rule is found and worded on every core
+- The ASTC encoder stops at a block that decodes exactly
+- Decode a big texture's rows of blocks on every core
+- Decode each host texture once, not once a song
+- Find the graphs that hold a class with a fast byte search
+- Find each name with a fast byte search
+- Each pending file is written by the core that compressed it
+- Asking for a flag hashes it alone, not every flag held
+- Read the host textures on separate cores
+
 ## [0.20.0] - 2026-11-29
 
 ### Added
