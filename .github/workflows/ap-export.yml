@@ -113,7 +113,7 @@ jobs:
           name: ap-data
           path: ap/znx/data
 
-      - name: Open, update or close the PR, then run CI on it
+      - name: Open, update or close the PR, then start its CI
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -123,6 +123,13 @@ jobs:
             if [ -n "$pr" ]; then
               gh pr close "$pr" --delete-branch --comment "main's export is fresh without it."
             fi
+            exit 0
+          fi
+          # The open PR already holds this export: leave its head, so the CI
+          # running on it isn't restarted by a merge that changed nothing.
+          if [ -n "$pr" ] && git fetch -q --depth=1 origin ap-export &&
+            git diff --quiet FETCH_HEAD -- ap/znx/data; then
+            echo "PR #$pr already has this export"
             exit 0
           fi
           short=$(git rev-parse --short HEAD)
@@ -140,5 +147,20 @@ jobs:
             gh pr create --head ap-export --base main --title "chore(ap): export the world for $short" --body "$body"
           fi
           gh pr merge ap-export --auto --merge
-          # A PR opened with GITHUB_TOKEN gets no pull_request run.
-          gh workflow run ci.yml --ref ap-export
+          # GitHub holds the pull_request run of a push GITHUB_TOKEN makes for
+          # approval, and the held run hides the PR's checks. Approve it; with
+          # no held run after two minutes, start CI by hand.
+          head=$(git rev-parse HEAD)
+          for _ in $(seq 12); do
+            held=$(gh run list --branch ap-export --event pull_request --status action_required \
+              --json databaseId,headSha --jq ".[] | select(.headSha == \"$head\") | .databaseId")
+            [ -n "$held" ] && break
+            sleep 10
+          done
+          if [ -z "$held" ]; then
+            gh workflow run ci.yml --ref ap-export
+          fi
+          for id in $held; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" ||
+              echo "::warning::couldn't approve run $id: approve it on the PR"
+          done
