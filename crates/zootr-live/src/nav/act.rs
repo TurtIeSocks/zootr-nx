@@ -340,6 +340,23 @@ fn aim<S: Sense, I: Input>(drive: &mut Drive<S, I>, at: [f32; 3]) -> Result<bool
     Ok(faced)
 }
 
+/// Whether Link faces `target` after [`faced`] aimed at it, and how far
+/// off it he stands.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Faced {
+    pub target: String,
+    pub facing: bool,
+    /// Flat distance to it, in m.
+    pub off: f32,
+}
+
+impl fmt::Display for Faced {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let word = if self.facing { "facing" } else { "not facing" };
+        write!(f, "{word} {}, {:.1} m off", self.target, self.off)
+    }
+}
+
 /// [`aim`] at `target`, a spot `x,y,z` or the placement hash of an actor
 /// of the current map: whether Link faces it, and how far off it is, flat.
 pub fn faced<M: Memory, I: Input>(
@@ -348,7 +365,7 @@ pub fn faced<M: Memory, I: Input>(
     romfs: &Romfs,
     game: &Path,
     target: &str,
-) -> Result<(bool, f32)> {
+) -> Result<Faced> {
     let at = match warp::point(target) {
         Some(at) => at,
         None => {
@@ -356,8 +373,12 @@ pub fn faced<M: Memory, I: Input>(
             Level::read(dev, romfs, game)?.placement(hash)?.pose.at
         }
     };
-    let faced = aim(&mut Drive::new(dev, input), at)?;
-    Ok((faced, crate::checks::flat(dev.link()?, at)))
+    let facing = aim(&mut Drive::new(dev, input), at)?;
+    Ok(Faced {
+        target: target.into(),
+        facing,
+        off: crate::checks::flat(dev.link()?, at),
+    })
 }
 
 #[cfg(test)]
@@ -788,5 +809,16 @@ mod tests {
             stand(&graph, &item, act(&item), [0.0; 3]),
             [10.0, 2.0]
         ));
+    }
+
+    #[test]
+    fn facing_says_whether_he_does_and_how_far_off() {
+        let faced = |facing| Faced {
+            target: "FakeBlock".into(),
+            facing,
+            off: 2.26,
+        };
+        assert_eq!(faced(true).to_string(), "facing FakeBlock, 2.3 m off");
+        assert_eq!(faced(false).to_string(), "not facing FakeBlock, 2.3 m off");
     }
 }

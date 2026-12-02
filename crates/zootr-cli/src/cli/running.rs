@@ -184,14 +184,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     );
     let game = Dev::new(attach(!reads)?)?;
     let said = match cmd {
-        DevCommand::State => {
-            let s = game.state()?;
-            let age = if s.child { "child" } else { "adult" };
-            let busy = [(s.loading, ", loading"), (s.event, ", event playing")];
-            let busy: String = busy.iter().filter(|b| b.0).map(|b| b.1).collect();
-            let rescue = game.rescue()?.map(|r| format!("\n{r}")).unwrap_or_default();
-            format!("{} as {age}{busy}{rescue}", s.map)
-        }
+        DevCommand::State => said(&game.stated()?, false)?,
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Where { json } => said(&bounds::read(&game, romfs, game_path)?, json)?,
         DevCommand::Teleport {
@@ -320,16 +313,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         }
         DevCommand::Equip { item } => {
             let gd = recorder::gamedata(romfs)?;
-            match dev::aim::weapon(&item) {
-                Some(w) => dev::aim::equip(&game, &gd, &mut input()?, w)?,
-                None => crate::gear::equip(&game, &gd, &mut input()?, &item)?,
-            }
-            crate::gear::equipped(&game, &gd, &item)?
+            let equipped = crate::gear::equip_item(&game, &gd, &mut input()?, &item)?;
+            said(&equipped, false)?
         }
         DevCommand::Face { target } => {
-            let (faced, off) = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
-            let word = if faced { "facing" } else { "not facing" };
-            format!("{word} {target}, {off:.1} m off")
+            let faced = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
+            said(&faced, false)?
         }
         DevCommand::Aim { target, item, json } => {
             let gd = recorder::gamedata(romfs)?;
@@ -403,24 +392,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         )?,
         DevCommand::Switches { on, off } => {
-            if off || !on.is_empty() {
-                game.set_switches(dev::Switches {
-                    health: on.contains(&Switch::Health),
-                    magic: on.contains(&Switch::Magic),
-                    resources: on.contains(&Switch::Resources),
-                })?;
-            }
-            let s = game.switches()?;
-            let held = [
-                ("health", s.health),
-                ("magic", s.magic),
-                ("resources", s.resources),
-            ];
-            let on: Vec<_> = held.iter().filter(|(_, on)| *on).map(|(n, _)| *n).collect();
-            match on.is_empty() {
-                true => "no switches on".into(),
-                false => format!("on: {}", on.join(", ")),
-            }
+            let set = (off || !on.is_empty()).then(|| dev::Switches {
+                health: on.contains(&Switch::Health),
+                magic: on.contains(&Switch::Magic),
+                resources: on.contains(&Switch::Resources),
+            });
+            said(&game.switched(set)?, false)?
         }
         DevCommand::Notice {
             item,
@@ -486,8 +463,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             0 => "sent".into(),
             n => format!("sent, after {n} still waiting"),
         },
-        DevCommand::Age => game.switch_age(romfs, &dev::places(romfs)?)?,
-        DevCommand::Time { hour } => game.ask(&Request::Time(hour))?.into(),
+        DevCommand::Age => said(&game.switch_age(romfs, &dev::places(romfs)?)?, false)?,
+        DevCommand::Time { hour } => said(&game.set_time(hour)?, false)?,
         DevCommand::Redirect {
             map,
             spot,

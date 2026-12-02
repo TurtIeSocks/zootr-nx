@@ -20,8 +20,10 @@ use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
+pub mod aged;
 pub mod aim;
 pub mod body;
+pub mod clock;
 pub mod collect;
 pub mod evidence;
 pub mod fight;
@@ -37,8 +39,10 @@ pub mod said;
 mod setup;
 mod slay;
 pub mod stand;
+pub mod status;
 pub mod tree;
 
+pub use aged::Aged;
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
 pub use setup::{Applied, Goal, Value, near, value};
@@ -527,9 +531,8 @@ impl<M: Memory> Dev<M> {
     /// Switch age. On a map with an other-age twin, land where
     /// [`other_age`] says: the arrival point nearest Link. A spot no exit
     /// arrives at is refused: the game would sit on a black screen. On one
-    /// without (a dungeon, an interior), swap where Link stands. Says
-    /// what it did, in words.
-    pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<String> {
+    /// without (a dungeon, an interior), swap where Link stands.
+    pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<Aged> {
         let State { map, child, .. } = self.state()?;
         let spots = match twin(&map, child) {
             Some(twin) => spots(romfs, &twin)?,
@@ -537,19 +540,15 @@ impl<M: Memory> Dev<M> {
                 let was = self.link()?;
                 let done = self.ask(&Request::AgeHere)?;
                 let moved = distance(was, self.link()?);
-                let age = if self.state()?.child {
-                    "child"
-                } else {
-                    "adult"
-                };
-                return Ok(format!("{done}: {age}, moved {moved:.2} m"));
+                let child = self.state()?.child;
+                return Ok(Aged::InPlace { done, child, moved });
             }
         };
         let place = other_age(&map, child, places, self.link()?, &spots)
             .with_context(|| format!("no arrival point listed for {map}'s other age"))?;
         known(&place, places)?;
         let done = self.ask(&Request::Age(place.clone()))?;
-        Ok(format!("{done}, to {place}"))
+        Ok(Aged::To { done, place })
     }
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
@@ -777,7 +776,7 @@ mod tests {
 
     /// A mailbox the fake hook answers once `asked` is written, noting
     /// each write's field.
-    struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
+    pub(super) struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
 
     impl Memory for Hook {
         fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
@@ -796,6 +795,18 @@ mod tests {
                     .write(self.1 + offset_of!(Mailbox, answered) as u64, data)?;
             }
             Ok(())
+        }
+    }
+
+    /// A dev whose hook answers every request, over a fake game.
+    pub(super) fn hooked() -> Dev<Hook> {
+        let main = 0x10_0000;
+        let mail = main + u64::from(MAILBOX);
+        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        Dev {
+            game: Hook(fake, mail, Default::default()),
+            global: main + u64::from(patch::OFFSETS.got.gamedata),
+            main,
         }
     }
 
