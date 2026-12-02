@@ -17,13 +17,14 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::Romfs;
 use serde::Serialize;
 
 use super::Dev;
 use super::evidence::{self, Watch};
 use crate::checks::flat;
 use crate::gamedata::GameData;
+use crate::gear;
 use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
@@ -64,10 +65,6 @@ pub enum Weapon {
     Boomerang,
 }
 
-/// The item on ZR (an Enum of the ring's names): it reads right, though a
-/// write of it equips nothing (other machine, 2026-12-01).
-const ZR: &str = "#bc32ce24";
-
 impl Weapon {
     const ALL: [Weapon; 5] = [
         Weapon::Bow,
@@ -77,21 +74,20 @@ impl Weapon {
         Weapon::Boomerang,
     ];
 
-    /// Its value in the ZR item's Enum.
-    fn ring(self) -> u32 {
-        let name = match self {
+    /// Its name in the ZR item's Enum ([`gear::on_zr`]).
+    fn ring(self) -> &'static str {
+        match self {
             Weapon::Bow => "Bow",
             Weapon::Hookshot => "Hookshot",
             Weapon::Longshot => "Longshot",
             Weapon::Slingshot => "SlingShot",
             Weapon::Boomerang => "Boomerang",
-        };
-        murmur3(name.as_bytes())
+        }
     }
 
-    /// The one whose ring value is `value`.
-    fn on_ring(value: u32) -> Option<Self> {
-        Self::ALL.into_iter().find(|w| w.ring() == value)
+    /// The one the ZR item's Enum names `name`.
+    fn on_ring(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|w| w.ring() == name)
     }
 
     /// The item to give and equip it by.
@@ -100,7 +96,7 @@ impl Weapon {
             Weapon::Bow => actor::WEAPON_RANGE_BOW,
             Weapon::Hookshot => item::HOOKSHOT,
             Weapon::Longshot => item::LONGSHOT,
-            Weapon::Slingshot => item::RANGE_SLING_SHOT,
+            Weapon::Slingshot => actor::WEAPON_RANGE_SLING_SHOT,
             Weapon::Boomerang => item::BOOMERANG,
         }
     }
@@ -300,16 +296,6 @@ impl fmt::Display for Aimed {
 }
 
 /// The ZR item's Enum value.
-fn zr<M: Memory>(dev: &Dev<M>) -> Result<u32> {
-    let bytes = dev.value(ZR)?;
-    Ok(u32::from_le_bytes(
-        bytes
-            .get(..4)
-            .context("the ZR item is under 4 bytes")?
-            .try_into()?,
-    ))
-}
-
 /// The camera actor's look now.
 fn view<M: Memory>(dev: &Dev<M>, camera: u64) -> Result<View> {
     Ok(View::of(actors::pose(dev.game(), camera)?))
@@ -362,6 +348,32 @@ pub fn spot<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, target: &str) -
     })
 }
 
+/// Put `want` on ZR through the menu, a second time if the first missed:
+/// the Longshot given over the Hookshot left the Items page's cursor on
+/// the Deku Nuts, and the next give moved it to the Longshot (other
+/// machine, 2026-12-02).
+pub fn equip<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    want: Weapon,
+) -> Result<()> {
+    for _ in 0..2 {
+        gear::equip(dev, gd, input, want.item())?;
+        if gear::on_zr(dev, gd)? == want.ring() {
+            return Ok(());
+        }
+    }
+    let now = gear::on_zr(dev, gd)?;
+    bail!("the menu put {now} on ZR, not {}", want.ring())
+}
+
+/// The weapon `item` (a name `give` or `--start` takes) is, if any.
+pub fn weapon(item: &str) -> Option<Weapon> {
+    let item = gear::named(item);
+    Weapon::ALL.into_iter().find(|w| w.item().get() == item)
+}
+
 /// Aim `item` at `target` (a placement hash or `x,y,z`) and fire, with
 /// the item put on ZR first unless it's there, or without `item` whatever
 /// ZR holds.
@@ -376,15 +388,11 @@ pub fn aim<M: Memory, I: Input>(
 ) -> Result<Aimed> {
     let at = spot(dev, romfs, game, target)?;
     let hash = target.parse::<u64>().ok();
-    let held = Weapon::on_ring(zr(dev)?);
+    let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
     let item = match (item, held) {
         (Some(want), Some(held)) if want == held => want,
         (Some(want), _) => {
-            crate::gear::equip(dev, gd, input, want.item())?;
-            ensure!(
-                Weapon::on_ring(zr(dev)?) == Some(want),
-                "the menu didn't put {want:?} on ZR"
-            );
+            equip(dev, gd, input, want)?;
             want
         }
         (None, Some(held)) => held,
@@ -507,13 +515,27 @@ mod tests {
     }
 
     #[test]
-    fn each_weapon_is_known_by_its_ring_value() {
+    fn a_weapon_is_named_as_give_or_start_names_it() {
+        assert_eq!(weapon("slingshot"), Some(Weapon::Slingshot));
+        assert_eq!(weapon(item::LONGSHOT.get()), Some(Weapon::Longshot));
+        assert_eq!(weapon("bow"), Some(Weapon::Bow));
+        assert_eq!(weapon("deku-shield"), None);
+    }
+
+    #[test]
+    fn each_weapon_is_known_by_its_ring_name() {
         for w in Weapon::ALL {
             assert_eq!(Weapon::on_ring(w.ring()), Some(w));
         }
-        // As read live with the Longshot on ZR.
-        assert_eq!(Weapon::on_ring(0xde6256fb), Some(Weapon::Longshot));
-        assert_eq!(Weapon::on_ring(0), None);
+        assert_eq!(Weapon::on_ring("Empty"), None);
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let names = gd.info("#bc32ce24").unwrap().choices;
+        for w in Weapon::ALL {
+            assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
+        }
     }
 
     #[test]

@@ -320,8 +320,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&reach, json)?
         }
         DevCommand::Equip { item } => {
-            crate::gear::equip(&game, &recorder::gamedata(romfs)?, &mut input()?, &item)?;
-            format!("equipped {item}")
+            let gd = recorder::gamedata(romfs)?;
+            match dev::aim::weapon(&item) {
+                Some(w) => dev::aim::equip(&game, &gd, &mut input()?, w)?,
+                None => crate::gear::equip(&game, &gd, &mut input()?, &item)?,
+            }
+            crate::gear::equipped(&game, &gd, &item)?
         }
         DevCommand::Face { target } => {
             let (faced, off) = act::faced(&game, &mut input()?, romfs, game_path, &target)?;

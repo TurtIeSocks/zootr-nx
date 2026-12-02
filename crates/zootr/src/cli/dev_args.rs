@@ -193,8 +193,9 @@ pub(super) enum DevCommand {
         json: bool,
     },
     /// Put an item on ZR, or gear (boots, a tunic) on or off, through the
-    /// menu: the item is given once more, so the menu opens on it, then A.
-    /// Names as `give` takes them.
+    /// menu: the item is given once more, so its page's cursor is on it,
+    /// then A. Names as `give` or `--start` takes them. Says what ZR holds
+    /// after.
     Equip { item: String },
     /// Turn Link to face a placed actor of the current map, by its
     /// placement hash, or a spot given as `x,y,z`, then ZL, for aiming: a
