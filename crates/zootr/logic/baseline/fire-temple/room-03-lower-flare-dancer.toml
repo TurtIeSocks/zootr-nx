@@ -25,13 +25,11 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x09efdbb8
 name = "Gimmick Defeat Enemy Open Fire Temple 03"
-needs = "defeat"
+needs = "flare-dancer"
 why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
-defeats = [16988850121550021009]
 
 [[flag]]
 hash = 0xbded4a86
 name = "Fire Temple Room03 Event Has Played"
-needs = "defeat"
+needs = "flare-dancer"
 why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
-defeats = [16988850121550021009]
