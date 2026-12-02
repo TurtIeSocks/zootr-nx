@@ -47,10 +47,10 @@ mod tests {
     use crate::shops::{SOURCES, checks, is_holder, is_shop, slots};
 
     #[test]
-    fn random_slots_roll_one_to_seven_for_each_shop() {
+    fn random_slots_roll_one_to_eight_for_each_shop() {
         let rolls = |seed| (0..SHOPS.len()).map(move |shop| ShopSlots::Random.count(shop, seed));
         let seen: std::collections::BTreeSet<usize> = (0..50).flat_map(rolls).collect();
-        assert_eq!(seen, (1..=7).collect());
+        assert_eq!(seen, (1..=8).collect());
         assert!(rolls(1).eq(rolls(1)) && !rolls(1).eq(rolls(2)));
     }
 

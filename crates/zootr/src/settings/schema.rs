@@ -249,7 +249,7 @@ fn economy_defs() -> Vec<SettingDef> {
                 SHOP_SLOTS,
                 place::ECONOMY,
                 "Shop Slots",
-                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 7 for each shop from the seed",
+                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
                 ShopSlots::label,
             ),
         ),

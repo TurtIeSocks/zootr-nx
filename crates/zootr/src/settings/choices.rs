@@ -237,14 +237,14 @@ pub enum ShopSlots {
     Seven,
     #[value(name = "8")]
     Eight,
-    /// Each shop rolls its own count, 1 to 7, from the seed.
+    /// Each shop rolls its own count, 1 to 8, from the seed.
     Random,
 }
 
 impl ShopSlots {
     pub(super) fn label(self) -> &'static str {
         match self {
-            Self::Random => "Random (1-7 each shop)",
+            Self::Random => "Random (1-8 each shop)",
             n => ["1", "2", "3", "4", "5", "6", "7", "8 (every slot)"][n as usize],
         }
     }
@@ -253,7 +253,7 @@ impl ShopSlots {
     pub fn count(self, shop: usize, seed: u64) -> usize {
         match self {
             Self::Random => {
-                let roll = crate::rng::Rng::new(seed.rotate_left(23) ^ shop as u64).below(7);
+                let roll = crate::rng::Rng::new(seed.rotate_left(23) ^ shop as u64).below(8);
                 1 + roll as usize
             }
             n => n as usize + 1,
