@@ -25,10 +25,13 @@ const ROUND: f32 = 0.5;
 
 /// Whether the straight path from `a` to `b` passes through `solid`.
 /// Over an overworld's open floor (`area`), a path that starts and ends
-/// within it stands in it, as on the floor of a rock's own part.
+/// within it stands in it, as on the floor of a rock's own part, unless
+/// it falls from its top to under it, as down a grotto's covered hole.
 fn blocks(solid: &Solid, a: [f32; 3], b: [f32; 3], area: bool) -> bool {
     let within = |p: [f32; 3]| solid.holds([p[0], p[2]]);
-    meets(solid, a, b) && !(area && within(a) && within(b))
+    let (lo, hi) = (a[1].min(b[1]), a[1].max(b[1]));
+    let through = hi >= solid.high - ON && lo < solid.low - ON;
+    meets(solid, a, b) && !(area && within(a) && within(b) && !through)
 }
 
 /// Whether `solid` stands on `way`: a link's leg from its face's center,
@@ -250,6 +253,33 @@ mod tests {
         ];
         assert!(!blocks_way(&rock, &outside_in, false));
         assert!(blocks_way(&rock, &way, false));
+    }
+
+    /// A fall down a grotto's hole starts on its cover and ends far under
+    /// it, both within its footprint: it passes through the cover.
+    #[test]
+    fn a_fall_from_a_cover_to_under_it_passes_through_it() {
+        let cover = Solid {
+            name: "Land_FakeCover".into(),
+            hash: Some(5),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 9.8,
+            high: 10.2,
+        };
+        let fall = [
+            [0.2, 10.15, 0.1],
+            [0.0, 10.15, 0.0],
+            [0.0, -50.0, 0.0],
+            [0.3, -50.0, 0.2],
+        ];
+        assert!(blocks_way(&cover, &fall, true));
+        let across = [
+            [0.2, 10.15, 0.1],
+            [0.0, 10.15, 0.0],
+            [-0.5, 10.1, 0.0],
+            [-0.6, 10.1, 0.2],
+        ];
+        assert!(!blocks_way(&cover, &across, true));
     }
 
     /// The floor round a rock, outside its footprint and within reach of
