@@ -181,6 +181,7 @@ pub const PLACES: &[(&str, &Name)] = &[
     ("gerudo-fortress-adult", map::GERUDO_FORTRESS_ADULT),
     ("gerudo-training-ground", map::GERUDO_TRAINING_GROUND),
     ("gerudo-valley-adult", map::GERUDO_VALLEY_ADULT),
+    ("gerudo-valley-child", map::GERUDO_VALLEY_CHILD),
     ("gohma-room", map::GOHMA_STAGE),
     ("goron-city-adult", map::GORON_CITY_ADULT),
     ("goron-city-child", map::GORON_CITY_CHILD),
