@@ -517,7 +517,10 @@ impl<'a, I: Input> Pass<'a, I> {
             for name in names {
                 tried.insert(name.clone());
                 let target = crate::dev::Target::Name(name.clone());
-                match self.dev.slay(self.romfs, &target, CLEAR) {
+                match self
+                    .dev
+                    .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
+                {
                     Ok(slain) if slain.0.iter().any(|s| s.fate.beaten()) => {
                         self.asleep.remove(&(map.clone(), name));
                     }
@@ -541,7 +544,10 @@ impl<'a, I: Input> Pass<'a, I> {
         let woke = woken(&self.dev.foes(CLEAR)?.0, &self.seen);
         for (name, at) in &woke {
             let target = crate::dev::Target::At(name.clone(), *at);
-            match self.dev.slay(self.romfs, &target, CLEAR) {
+            match self
+                .dev
+                .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
+            {
                 Ok(slain) => eprintln!("  woke: {slain}"),
                 Err(e) => eprintln!("  {target}: {e:#}"),
             }

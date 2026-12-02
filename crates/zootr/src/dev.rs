@@ -33,7 +33,7 @@ pub use place::{Place, known, other_age, places, spots, twin};
 pub use setup::{Applied, Goal, Value, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
-pub use slay::{Fate, Foe, Lines, Slain, Target};
+pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
 
 /// Marks an error that came after a give reached Link: it counts as given.
 #[derive(Debug)]

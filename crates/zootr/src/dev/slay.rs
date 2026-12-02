@@ -7,7 +7,11 @@
 //! A boss reads its Life only as a hit lands, so a 0 written there never
 //! ends it (Bongo Bongo and Twinrova, 2026-11-30). One whose pack names a
 //! death event gets that event played instead: what its own death starts.
+//!
+//! Every enemy of one call is fought at once, within a budget: one by one,
+//! a room of sleepers took minutes (2026-12-01).
 
+use std::collections::HashMap;
 use std::fmt;
 use std::time::{Duration, Instant};
 
@@ -33,6 +37,8 @@ const STIRRED: f32 = 0.1;
 /// How long a boss gets to start its own death event before `slay` plays
 /// it: one that does (a mini-boss) mustn't get it twice.
 const GRACE: Duration = Duration::from_secs(2);
+/// How long a whole `slay` call gets, unless told otherwise.
+pub const BUDGET: Duration = Duration::from_secs(30);
 
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
@@ -81,12 +87,14 @@ pub enum Fate {
     NeverWoke,
     /// A boss: its death event, named in its pack, was played.
     Felled,
+    /// The call's budget ran out first: left alive, its Life put back.
+    OutOfTime,
 }
 
 impl Fate {
     /// Whether the enemy is down, by its own death or its death event.
     pub fn beaten(self) -> bool {
-        self != Self::NeverWoke
+        matches!(self, Self::Died | Self::Felled)
     }
 }
 
@@ -131,6 +139,7 @@ impl fmt::Display for Slain {
             Fate::Died => "died",
             Fate::NeverWoke => "never woke, life put back",
             Fate::Felled => "its death event played",
+            Fate::OutOfTime => "still alive, out of time, life put back",
         };
         write!(f, "{} {:.1} m: {fate}", self.name, self.distance)
     }
@@ -192,8 +201,15 @@ impl<M: Memory> Dev<M> {
 
     /// Beat `target` within `within` of Link: a placement's actor (the
     /// nearest of its name to its spot), the one nearest a point, or every
-    /// actor of a name.
-    pub fn slay(&self, romfs: &Romfs, target: &Target, within: f32) -> Result<Lines<Slain>> {
+    /// actor of a name. Gives up on what's left alive after `budget`.
+    pub fn slay(
+        &self,
+        romfs: &Romfs,
+        target: &Target,
+        within: f32,
+        budget: Duration,
+    ) -> Result<Lines<Slain>> {
+        let until = Instant::now() + budget;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
         let (name, spot) = match target {
@@ -216,54 +232,78 @@ impl<M: Memory> Dev<M> {
                 .into_iter()
                 .collect(),
         };
-        let death = death_event(romfs, &name)?;
-        let mut lives = Vec::new();
-        for a in picked {
-            if let Some(life) = a.life(&self.game, self.main)? {
-                lives.push((a, life));
-            }
-        }
+        let slain = self.beat_all(romfs, link, picked, until)?;
         ensure!(
-            !lives.is_empty(),
+            !slain.is_empty(),
             "no {target} with a Life within {within} m of Link"
         );
-        let slain = lives.into_iter().map(|(a, life)| {
-            Ok(Slain {
-                name: a.name.clone(),
-                distance: distance(link, a.pos),
-                fate: self.beat(a, life, death.as_deref())?,
-            })
-        });
-        Ok(Lines(slain.collect::<Result<_>>()?))
-    }
-
-    /// Beat every enemy within `within` of Link, one name at a time.
-    pub fn slay_all(&self, romfs: &Romfs, within: f32) -> Result<Lines<Slain>> {
-        let mut names: Vec<String> = self.foes(within)?.0.into_iter().map(|f| f.name).collect();
-        names.sort();
-        names.dedup();
-        ensure!(
-            !names.is_empty(),
-            "no enemy with a Life within {within} m of Link"
-        );
-        let mut slain = Vec::new();
-        for name in names {
-            slain.extend(self.slay(romfs, &Target::Name(name), within)?.0);
-        }
         Ok(Lines(slain))
     }
 
-    /// Write 0 to `a`'s Life until it dies, again on each reset, or for a
-    /// boss with a `death` event, play it. One that never dies gets its
-    /// Life back, so it isn't left alive at 0, and so does one whose fight
-    /// ends on an error while it's still in the table.
-    fn beat(&self, a: &Actor, mut life: Life, death: Option<&str>) -> Result<Fate> {
-        let fight = match death {
-            Some(event) => self.fell(a, &life, event),
-            None => self.fight(a, &mut life),
+    /// Beat every enemy within `within` of Link, all at once.
+    pub fn slay_all(&self, romfs: &Romfs, within: f32, budget: Duration) -> Result<Lines<Slain>> {
+        let until = Instant::now() + budget;
+        let link = self.link()?;
+        let all = actors::actors(&self.game, self.main)?;
+        let picked =
+            (all.iter()).filter(|a| a.name.starts_with(ENEMY) && distance(link, a.pos) <= within);
+        let slain = self.beat_all(romfs, link, picked.collect(), until)?;
+        ensure!(
+            !slain.is_empty(),
+            "no enemy with a Life within {within} m of Link"
+        );
+        Ok(Lines(slain))
+    }
+
+    /// Beat each of `picked` that has a Life: the bosses by their death
+    /// events, one at a time, the rest together.
+    fn beat_all(
+        &self,
+        romfs: &Romfs,
+        link: [f32; 3],
+        picked: Vec<&Actor>,
+        until: Instant,
+    ) -> Result<Vec<Slain>> {
+        let mut deaths: HashMap<&str, Option<String>> = HashMap::new();
+        let (mut marks, mut bosses) = (Vec::new(), Vec::new());
+        for a in picked {
+            let Some(life) = a.life(&self.game, self.main)? else {
+                continue;
+            };
+            let death = match deaths.get(a.name.as_str()) {
+                Some(death) => death.clone(),
+                None => death_event(romfs, &a.name)?,
+            };
+            deaths.insert(&a.name, death.clone());
+            match death {
+                Some(event) => bosses.push((a, life, event)),
+                None => marks.push(Mark::new(a.clone(), life, distance(link, a.pos))),
+            }
+        }
+        let fought = match marks.is_empty() {
+            true => Ok(()),
+            false => self.brawl(&mut marks, until),
         };
+        let mut slain = self.reckon(marks, fought)?;
+        for (a, life, event) in bosses {
+            let fate = match Instant::now() < until {
+                true => self.beat(a, life, &event)?,
+                false => Fate::OutOfTime,
+            };
+            slain.push(Slain {
+                name: a.name.clone(),
+                distance: distance(link, a.pos),
+                fate,
+            });
+        }
+        Ok(slain)
+    }
+
+    /// A boss's death event played, its Life put back if that fails, or
+    /// on an error while it's still in the table.
+    fn beat(&self, a: &Actor, life: Life, event: &str) -> Result<Fate> {
         kept(
-            fight,
+            self.fell(a, &life, event),
             || Ok(self.whereabouts(a)?.is_some()),
             || (self.game).write(life.left_at(), &life.most.to_le_bytes()),
         )
@@ -272,7 +312,7 @@ impl<M: Memory> Dev<M> {
     /// Where `a` is now, if it's still in the actor table at the same address.
     fn whereabouts(&self, a: &Actor) -> Result<Option<[f32; 3]>> {
         let table = actors::actors(&self.game, self.main)?;
-        let now = table.iter().find(|b| b.at == a.at && b.name == a.name);
+        let now = table.iter().find(|b| key(b) == key(a));
         Ok(now.map(|b| b.pos))
     }
 
@@ -294,30 +334,106 @@ impl<M: Memory> Dev<M> {
         }
     }
 
-    /// `beat` without the Life put back: `life` follows each reset.
-    fn fight(&self, a: &Actor, life: &mut Life) -> Result<Fate> {
+    /// Write 0 to each mark's Life, again on each reset, until each dies,
+    /// its patience runs out or `until` comes.
+    fn brawl(&self, marks: &mut [Mark], until: Instant) -> Result<()> {
         let zero = 0_i32.to_le_bytes();
-        self.game.write(life.left_at(), &zero)?;
-        let start = Instant::now();
-        let mut moved = false;
-        while start.elapsed() < patience(moved) {
+        for m in marks.iter() {
+            self.game.write(m.life.left_at(), &zero)?;
+        }
+        loop {
+            let now = Instant::now();
+            for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
+                m.fate = due(m.since, m.moved, until, now);
+            }
+            if marks.iter().all(|m| m.fate.is_some()) {
+                return Ok(());
+            }
             std::thread::sleep(TICK);
-            let at = self.whereabouts(a)?;
-            moved |= at.is_some_and(|p| distance(p, a.pos) > STIRRED);
-            let now = match at {
-                Some(_) => a.life(&self.game, self.main)?,
-                None => None,
-            };
-            match look(at.is_some(), self.event()?, now) {
-                Look::Gone => return Ok(Fate::Died),
-                Look::Reset(reset) => {
-                    *life = reset;
-                    self.game.write(life.left_at(), &zero)?;
+            let table = actors::actors(&self.game, self.main)?;
+            let event = self.event()?;
+            for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
+                let now = table.iter().find(|b| key(b) == key(&m.actor));
+                m.moved |= now.is_some_and(|b| distance(b.pos, m.actor.pos) > STIRRED);
+                let life = match now {
+                    Some(_) => m.actor.life(&self.game, self.main)?,
+                    None => None,
+                };
+                match look(now.is_some(), event, life) {
+                    Look::Gone => m.fate = Some(Fate::Died),
+                    Look::Reset(reset) => {
+                        m.life = reset;
+                        self.game.write(m.life.left_at(), &zero)?;
+                    }
+                    Look::Waiting => {}
                 }
-                Look::Waiting => {}
             }
         }
-        Ok(Fate::NeverWoke)
+    }
+
+    /// Each mark's fate, its Life put back unless it died. After an error
+    /// in the fight, each one not dead gets its Life back while it's still
+    /// in the table, and the error stays the one reported.
+    fn reckon(&self, marks: Vec<Mark>, fought: Result<()>) -> Result<Vec<Slain>> {
+        let there = |m: &Mark| Ok(self.whereabouts(&m.actor)?.is_some());
+        let back = |m: &Mark| (self.game).write(m.life.left_at(), &m.life.most.to_le_bytes());
+        if let Err(e) = fought {
+            let open = (marks.iter()).filter(|m| !m.fate.is_some_and(Fate::beaten));
+            return Err(open.fold(e, |e, m| restore(e, || there(m), || back(m))));
+        }
+        let slain = marks.into_iter().map(|m| {
+            let fate = m.fate.unwrap_or(Fate::OutOfTime);
+            let fate = kept(Ok(fate), || there(&m), || back(&m))?;
+            Ok(Slain {
+                name: m.actor.name,
+                distance: m.distance,
+                fate,
+            })
+        });
+        slain.collect()
+    }
+}
+
+/// An actor as the table tells it apart: its address, and its name, since
+/// a new actor may take a dead one's address.
+fn key(a: &Actor) -> (u64, String) {
+    (a.at, a.name.clone())
+}
+
+/// One enemy in a fight, from its first write.
+struct Mark {
+    actor: Actor,
+    life: Life,
+    since: Instant,
+    /// Whether it moved since the write.
+    moved: bool,
+    /// From Link, at the write.
+    distance: f32,
+    fate: Option<Fate>,
+}
+
+impl Mark {
+    fn new(actor: Actor, life: Life, distance: f32) -> Self {
+        Self {
+            actor,
+            life,
+            since: Instant::now(),
+            moved: false,
+            distance,
+            fate: None,
+        }
+    }
+}
+
+/// A mark's fate once its time is up: its patience since its write
+/// (`since`), then the call's budget, ending at `until`.
+fn due(since: Instant, moved: bool, until: Instant, now: Instant) -> Option<Fate> {
+    if now.duration_since(since) >= patience(moved) {
+        Some(Fate::NeverWoke)
+    } else if now >= until {
+        Some(Fate::OutOfTime)
+    } else {
+        None
     }
 }
 
@@ -331,12 +447,22 @@ fn kept(
     put_back: impl FnOnce() -> Result<()>,
 ) -> Result<Fate> {
     match fight {
-        Ok(fate @ (Fate::Died | Fate::Felled)) => Ok(fate),
-        Ok(Fate::NeverWoke) => put_back().map(|()| Fate::NeverWoke),
-        Err(e) => match there().and_then(|there| if there { put_back() } else { Ok(()) }) {
-            Ok(()) => Err(e),
-            Err(p) => Err(e.context(format!("and the Life wasn't put back: {p:#}"))),
-        },
+        Ok(fate) if fate.beaten() => Ok(fate),
+        Ok(fate) => put_back().map(|()| fate),
+        Err(e) => Err(restore(e, there, put_back)),
+    }
+}
+
+/// `e`, after putting the Life back if `there` shows the enemy is still in
+/// the table, with a failed put-back added as context.
+fn restore(
+    e: anyhow::Error,
+    there: impl FnOnce() -> Result<bool>,
+    put_back: impl FnOnce() -> Result<()>,
+) -> anyhow::Error {
+    match there().and_then(|there| if there { put_back() } else { Ok(()) }) {
+        Ok(()) => e,
+        Err(p) => e.context(format!("and the Life wasn't put back: {p:#}")),
     }
 }
 
@@ -466,6 +592,32 @@ mod tests {
     fn an_enemy_that_moved_gets_long_enough_for_a_redeads_corpse() {
         assert_eq!(patience(false), PATIENCE);
         assert!(patience(true) > Duration::from_secs(27));
+    }
+
+    #[test]
+    fn the_budget_ends_a_wait_its_patience_would_not() {
+        let since = Instant::now();
+        let until = since + Duration::from_secs(5);
+        let at = |s| since + Duration::from_secs(s);
+        assert_eq!(due(since, true, until, at(1)), None);
+        assert_eq!(due(since, true, until, at(5)), Some(Fate::OutOfTime));
+        // A still one's patience runs out before a long budget does.
+        let long = since + Duration::from_secs(60);
+        assert_eq!(due(since, false, long, at(10)), Some(Fate::NeverWoke));
+        assert_eq!(due(since, true, long, at(10)), None);
+        assert!(!Fate::OutOfTime.beaten());
+    }
+
+    #[test]
+    fn running_out_of_time_puts_the_life_back() {
+        let back = std::cell::Cell::new(0);
+        let put = || {
+            back.set(back.get() + 1);
+            Ok(())
+        };
+        let fate = kept(Ok(Fate::OutOfTime), || Ok(true), put).unwrap();
+        assert_eq!(fate, Fate::OutOfTime);
+        assert_eq!(back.get(), 1);
     }
 
     #[test]

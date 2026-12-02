@@ -243,6 +243,10 @@ pub(super) enum DevCommand {
         /// List the enemies in reach with their Life instead.
         #[arg(long, conflicts_with = "target")]
         list: bool,
+        /// Seconds the whole call may take. What's still alive then is
+        /// reported and given its Life back.
+        #[arg(long, default_value_t = crate::dev::BUDGET.as_secs())]
+        budget: u64,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,
