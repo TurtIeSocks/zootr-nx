@@ -1,10 +1,10 @@
-import { useState } from "react";
 import type { Row } from "@/bindings";
 import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { SearchInput } from "@/components/search-input";
 import { cn } from "@/lib/utils";
 import { statusOf } from "@/map/levels";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapList}. */
 interface MapListProps {
@@ -19,9 +19,9 @@ interface MapListProps {
 }
 
 /** Beside the map: the checks it shows now, then those no map shows,
- * both narrowed by a search. */
+ * both narrowed by a search kept with the window's view. */
 export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUi.usePath("map.query");
   const q = query.trim().toLowerCase();
   const found = (rows: Row[]) =>
     q ? rows.filter((r) => nameOf(r).toLowerCase().includes(q)) : rows;

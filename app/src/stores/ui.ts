@@ -98,9 +98,9 @@ export interface Ui {
    * each check holds. */
   checks: { query: string; filter: Filter; spoilers: boolean };
   /** The map pop out's own filter (the Map tab shares the Checks tab's),
-   * and Follow and the level shown as last left, or null for the
-   * window's own start. */
-  map: { filter: Filter; follow: Follow | null };
+   * the list's search, and Follow and the level shown as last left, or
+   * null for the window's own start. */
+  map: { filter: Filter; query: string; follow: Follow | null };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
   /** How much of the map shows, as the game's pause map would. */
@@ -211,7 +211,7 @@ const INITIAL: Ui = {
   },
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", spoilers: false },
-  map: { filter: "all", follow: null },
+  map: { filter: "all", query: "", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",
   mapAuto: true,
