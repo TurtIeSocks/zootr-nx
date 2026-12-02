@@ -138,12 +138,15 @@ jobs:
     if: ${{ !cancelled() && needs.export.result != 'skipped' }}
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.tests.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/dump-toolchain
 
       - name: cargo test, with the dump
+        id: tests
         run: .github/scripts/dump-suite.sh
 
   # The tests too slow for every merge, once a day: each pair of options
@@ -159,10 +162,54 @@ jobs:
     if: ${{ !cancelled() && needs.export.outputs.daily == 'true' }}
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.tests.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/dump-toolchain
 
       - name: The slow tests, with the dump
+        id: tests
         run: .github/scripts/dump-suite.sh daily
+
+  # Says in an issue that this run was red, and closes the issue when a
+  # later one is green (main-red.sh). Nobody watches main's runs, and a red
+  # one used to sit there until someone looked. On a hosted runner, which
+  # has gh. Two issues at most: one for the export and the suite, one for
+  # the slow tier, which a merge's run mostly skips.
+  report:
+    name: Red main issue
+    needs: [export, pr, suite, daily]
+    if: ${{ always() && needs.export.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The export and the suite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Red when one of the three failed, green when all three passed.
+          # Anything else was cancelled, and says nothing.
+          RESULT: >-
+            ${{ (needs.export.result == 'failure' || needs.pr.result == 'failure' || needs.suite.result == 'failure') && 'failure'
+            || (needs.export.result == 'success' && needs.pr.result == 'success' && needs.suite.result == 'success') && 'success'
+            || 'cancelled' }}
+          TESTS: ${{ needs.suite.outputs.failed }}
+        run: >-
+          .github/scripts/main-red.sh "Dump tests" "$RESULT"
+          '^(Export the AP world|Open, update or close the AP export PR|Suite)$' "$TESTS"
+
+      - name: The slow tier
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.daily.result }}
+          TESTS: ${{ needs.daily.outputs.failed }}
+        run: .github/scripts/main-red.sh "Dump tests, daily" "$RESULT" '^Slow tier$' "$TESTS"
