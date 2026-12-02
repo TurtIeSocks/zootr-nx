@@ -93,9 +93,25 @@ jobs:
       github.head_ref != 'release' && github.head_ref != 'ap-export' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 10
+    # The scan takes seconds. The rest is for a box that first builds
+    # main's zootr, behind a job of main's chain.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Each box has its own copy of main's zootr, which main's chain
+      # renews only on the box its export ran on (dump.yml). A box with
+      # no copy, or one over a day old, builds main's first.
+      - name: Does this box have main's zootr?
+        id: zootr
+        run: echo "build=$(.github/scripts/main-zootr.sh due)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/dump-toolchain
+        if: steps.zootr.outputs.build == 'true'
+
+      - name: Build main's zootr
+        if: steps.zootr.outputs.build == 'true'
+        run: .github/scripts/main-zootr.sh
 
       - name: The name guard, with the dump
         run: .github/scripts/name-guard.sh

@@ -1,22 +1,23 @@
 # Sourced by the jobs that build on the self-hosted dump runner
-# (dump-suite.sh, ap-export.sh). The runner mounts the dump at /dump and a
-# cache at /cache. This takes the build folder (CARGO_TARGET_DIR), copies
-# the checkout into the fixed source copy and moves there, with the dump
-# linked where the crate looks for it. The caller keeps fd 9: the folder's
-# lock.
+# (dump-suite.sh, ap-export.sh, main-zootr.sh). The runner mounts the dump
+# at /dump and a cache at /cache. This takes the build folder
+# (CARGO_TARGET_DIR), copies the checkout into the fixed source copy and
+# moves there, with the dump linked where the crate looks for it. The
+# caller keeps fd 9: the folder's lock.
 
 if [ ! -f /dump/oot.nup ]; then
   echo "no dump at /dump/oot.nup: refusing to run the tests without it"
   exit 1
 fi
 
-# One build folder, main's. Only main's chain builds here, a job at a time
-# (dump.yml): a PR's job runs main's binary and builds nothing. The lock
-# is for the day a second job does build beside it. Two jobs in one
-# folder let one's build replace the other's: its build script, baked
-# with a deleted checkout's path, or a test binary the other then ran. A
-# job holds the lock until it exits (it goes with the process, even on a
-# cancel), and another waits for it.
+# One build folder, main's. Main's chain builds here, a job at a time
+# (dump.yml). A PR's job runs main's binary and builds nothing of its
+# own, but on a box whose copy is missing or old it builds main's
+# (main-zootr.sh), which can fall beside the chain: hence the lock. Two
+# jobs in one folder let one's build replace the other's: its build
+# script, baked with a deleted checkout's path, or a test binary the
+# other then ran. A job holds the lock until it exits (it goes with the
+# process, even on a cancel), and another waits for it.
 exec 9> /cache/target.lock
 if ! flock -n 9; then
   echo "the build folder is busy, waiting for it"
@@ -44,3 +45,13 @@ cd "$src" || exit 1
 
 # The tests open ../../dump/oot.nup from the crate.
 ln -sf /dump/oot.nup dump/oot.nup
+
+# Leaves the zootr just built from main on the box, for a PR's name guard
+# to run over the PR's checkout without a build of its own
+# (name-guard.sh). Moved into place whole, so a job never runs half a
+# copy. Its time says when the box last got one (main-zootr.sh).
+leave_zootr() {
+  mkdir -p /cache/bin &&
+    cp "$CARGO_TARGET_DIR/debug/zootr" /cache/bin/zootr.new &&
+    mv /cache/bin/zootr.new /cache/bin/zootr
+}

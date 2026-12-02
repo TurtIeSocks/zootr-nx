@@ -4,10 +4,12 @@
 # public repo, since a name merged to main is published. The whole suite
 # runs on main after the merge (dump-suite.sh).
 #
-# Nothing of the PR builds here. Main's zootr, which main's chain leaves at
-# /cache/bin/zootr (ap-export.sh), scans this checkout by the checkout's own
-# guard.toml. So a PR that changes the guard's code is judged by main's
-# guard, and its own unit tests run in the Rust jobs.
+# Nothing of the PR builds here. Main's zootr scans this checkout by the
+# checkout's own guard.toml. Main's chain leaves it at /cache/bin/zootr
+# (ap-export.sh), and on a box whose copy is missing or a day old the
+# job's step before this one builds it from main (main-zootr.sh). So a PR
+# that changes the guard's code is judged by main's guard, and its own
+# unit tests run in the Rust jobs.
 #
 # The runner mounts the dump at /dump, a cache at /cache and a log folder
 # at /logs. The public log shows where each name is, never the name: the
@@ -22,7 +24,7 @@ if [ ! -f /dump/oot.nup ]; then
   exit 1
 fi
 if [ ! -x "$zootr" ]; then
-  echo "no zootr at $zootr: main's chain leaves it there (dump.yml)"
+  echo "no zootr at $zootr: main-zootr.sh builds it on a box with none"
   exit 1
 fi
 
