@@ -322,6 +322,21 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let word = if faced { "facing" } else { "not facing" };
             format!("{word} {target}, {off:.1} m off")
         }
+        DevCommand::Aim { target, item, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            let aimed = dev::aim::aim(&game, &gd, &mut input()?, romfs, game_path, &target, item)?;
+            said(&aimed, json)?
+        }
+        DevCommand::Collect { hash, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            said(
+                &dev::collect::collect(&game, &gd, &mut input()?, hash)?,
+                json,
+            )?
+        }
+        DevCommand::Act { r#move, json } => {
+            said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?
+        }
         DevCommand::Fish { hash, budget, json } => {
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a

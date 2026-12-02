@@ -298,6 +298,7 @@ pub const OCARINA_POINT_MINI_GAME_FROG_TENORS: &Name = &n!(0x9bb91d56e6065334);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ADULT: &Name = &n!(0xbb99778f6c7d0697);
 pub const PLAYER_BASE: &Name = &n!(0xacce811d83f9f9a0);
+pub const PLAYER_CAMERA: &Name = &n!(0x17d94f34e311b1af);
 pub const PLAYER_CHILD: &Name = &n!(0x97089bd5ecd54fc5);
 /// The opening's child (`Dm_` dropped, as in `scene.rs`).
 pub const PLAYER_CHILD_OP: &Name = &n!(0xad2a2f7b320eabdb);

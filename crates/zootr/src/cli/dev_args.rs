@@ -195,6 +195,40 @@ pub(super) enum DevCommand {
         #[arg(allow_hyphen_values = true)]
         target: String,
     },
+    /// Shoot an item on ZR at a placement hash or a spot `x,y,z`, above or
+    /// below Link too: face it, turn the camera until it looks through it,
+    /// then fire. Says `hit` from evidence (a flag changed, a hook pulled
+    /// Link, the target gone) and how far off the look was.
+    Aim {
+        #[arg(allow_hyphen_values = true)]
+        target: String,
+        /// The item to fire, put on ZR through the menu unless it's there.
+        /// Without it, whatever ZR holds fires.
+        #[arg(long, value_enum)]
+        item: Option<crate::dev::aim::Weapon>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
+    /// a jump attack; or a running roll), played while Link's position is
+    /// read: says how far it took him and which way by clock hour.
+    Act {
+        #[arg(value_enum)]
+        r#move: crate::dev::moves::Move,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Take a pickup by its placement hash, as a player does: run through
+    /// it, then jump through it, then A on it. Says whether its live actor
+    /// went and the flags and counts that changed.
+    Collect {
+        hash: u64,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
     /// first if Link has none. Says `landed` and which fish (whichever

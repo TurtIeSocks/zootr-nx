@@ -20,8 +20,12 @@ use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
+pub mod aim;
+pub mod collect;
+pub mod evidence;
 mod here;
 mod hide;
+pub mod moves;
 mod place;
 mod redirect;
 mod rescue;
