@@ -351,6 +351,24 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 json,
             )?
         }
+        DevCommand::Push {
+            hash,
+            to,
+            dir,
+            pull,
+            max,
+            json,
+        } => {
+            use dev::push::{Toward, Way};
+            let toward = match (to, dir) {
+                (Some(to), _) => Toward::Goal(dev::aim::spot(&game, romfs, game_path, &to)?),
+                (None, Some(hour)) => Toward::Hour(hour),
+                (None, None) => anyhow::bail!("push needs --to or --dir"),
+            };
+            let way = if pull { Way::Pull } else { Way::Push };
+            let pushed = dev::push::push(&game, &mut input()?, hash, toward, way, max)?;
+            said(&pushed, json)?
+        }
         DevCommand::Ocarina { song, json } => {
             let gd = recorder::gamedata(romfs)?;
             said(&dev::ocarina::play(&game, &gd, &mut input()?, song)?, json)?
