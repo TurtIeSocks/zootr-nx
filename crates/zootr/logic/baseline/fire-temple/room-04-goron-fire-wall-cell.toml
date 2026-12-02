@@ -30,7 +30,7 @@ why = "drop 2.1 m"
 [[link]]
 from = "b"
 to = 4
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 1.0 m, falling up to 2.1 m: within a running jump off the edge (3.6 m for that fall)"
 
