@@ -12,7 +12,7 @@ why = "walk, 4 edges; Inside Jabu Jabu Switch Shutter A 02 5853123301185171557 s
 hash = 0x2d748eb5
 name = "Insidejabujabu Room0 Cleared"
 needs = "slingshot or bow or boomerang or hookshot"
-why = "Inside Jabu Jabu Switch Hit A 01 sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; 7.4 m from its room's floor, past a blade: in each one's range"
+why = "Inside Jabu Jabu Switch Hit A 01 sets it (1): damage; 7.4 m from its room's floor, past a blade: in each one's range"
 guess = true
 
 [[exit]]

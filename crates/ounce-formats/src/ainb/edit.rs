@@ -24,6 +24,9 @@ mod read;
 
 /// An input flag: the input reads its own value, not a link.
 const USES_DEFAULT: u32 = 0x80_0000;
+/// An input flag: the input holds its class's declared default, which the
+/// game reads instead of the value, so a changed value drops it.
+const DEFAULTED: u32 = 0x100_0000;
 /// An output flag: something reads the output.
 pub(super) const READ: u32 = 0x8000_0000;
 /// An output name's flag bits.
@@ -35,7 +38,7 @@ pub(super) const UNLINKED: i16 = -1;
 
 // Plug kinds.
 pub(super) const GENERIC: usize = 0;
-const CHILD: usize = 2;
+pub(super) const CHILD: usize = 2;
 /// Where an int selector's child plug keeps the value it matches.
 const CASE: usize = 0x0c;
 const STRINGS: usize = 4;
@@ -134,7 +137,7 @@ pub fn check(data: &[u8]) -> Result<usize> {
 }
 
 impl File {
-    fn node(&self, n: usize) -> Result<&Node> {
+    pub(super) fn node(&self, n: usize) -> Result<&Node> {
         self.nodes.get(n).with_context(|| format!("no node {n}"))
     }
 
@@ -466,6 +469,9 @@ impl File {
         let (_, flags, at) = ty.input_fields();
         let e = self.input_entry_mut(t, i);
         ensure!(word(e, flags) & USES_DEFAULT != 0, "{input} reads a link");
+        if word(e, at) != raw {
+            set_word(e, flags, word(e, flags) & !DEFAULTED);
+        }
         set_word(e, at, raw);
         Ok(())
     }

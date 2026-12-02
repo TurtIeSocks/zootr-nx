@@ -66,13 +66,22 @@ pub const BRACELET_WORN: u32 = 140;
 pub const GUIDES_SET: u32 = 144;
 /// The System page's update, which marks it up for that frame.
 pub const SYSTEM_UPDATE: u32 = 148;
+/// The pause overlay's preset map and tab sound pick, which the
+/// Randomizer tab's preset joins, and the header build's − branch, which
+/// builds its four tabs.
+pub const PRESET_MAP: u32 = 152;
+pub const PRESET_SOUND: u32 = 156;
+pub const MINUS_HEADER: u32 = 160;
+/// Link's jump check, which a seed with jumping shuffled refuses until
+/// he owns Roc's Feather.
+pub const JUMP_CHECK: u32 = 164;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 38] = [
+    const ENTRIES: [(&str, u32); 42] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -111,6 +120,10 @@ mod tests {
         ("bracelet_worn", BRACELET_WORN),
         ("guides_set_entry", GUIDES_SET),
         ("system_update_entry", SYSTEM_UPDATE),
+        ("preset_map_entry", PRESET_MAP),
+        ("preset_sound_entry", PRESET_SOUND),
+        ("minus_header_entry", MINUS_HEADER),
+        ("jump_check_entry", JUMP_CHECK),
     ];
 
     #[test]

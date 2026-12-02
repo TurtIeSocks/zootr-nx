@@ -15,6 +15,7 @@ pub const LIVE: &[&str] = &[
     "sacred-forest-meadow",
     "goron-city",
     "death-mountain-trail",
+    "market",
 ];
 
 /// The folder of the area map `node` stands in: `kokiri-forest` for
@@ -51,5 +52,14 @@ mod tests {
         assert_eq!(node(&forest, &file(child)).as_deref(), Some(child));
         assert_eq!(node("fake-vale", &file(child)), None);
         assert_eq!(node(&forest, "room-01.toml"), None);
+    }
+
+    #[test]
+    fn both_valley_maps_name_their_map() {
+        needs_names!();
+        for map in [map::GERUDO_VALLEY_CHILD, map::GERUDO_VALLEY_ADULT] {
+            let valley = area(map.get());
+            assert_eq!(node(&valley, &file(map.get())).as_deref(), Some(map.get()));
+        }
     }
 }

@@ -2,6 +2,13 @@
 room = 25
 name = "Hammer Pillar Room"
 
+[[link]]
+to = 11
+needs = "hammer"
+via = "fall"
+why = "fall; Fire Temple Hammer Drop Floor A 01 5854007370953330285: hammer; on terrain floor no live run has walked"
+guess = true
+
 [[check]]
 hash = 9487554220373337506
 name = "Fire Temple 3F Near Highest Goron Red Boulder 1"

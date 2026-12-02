@@ -500,9 +500,9 @@ why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: explosives or hamm
 [[link]]
 from = "n"
 to = "h"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
 
 [[link]]
 from = "o"
@@ -514,9 +514,9 @@ why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: explosives or hamme
 [[link]]
 from = "o"
 to = "i"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
 
 [[exit]]
 hash = 0x479601ff

@@ -382,10 +382,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         self.calmly(|dev| dev.warp(at))?;
         let mut died = true;
         for &foe in foes {
-            match self
-                .dev
-                .slay(self.romfs, &Target::Placement(foe), FOES_WITHIN)
-            {
+            match self.dev.slay(
+                self.romfs,
+                &Target::Placement(foe),
+                FOES_WITHIN,
+                crate::dev::BUDGET,
+            ) {
                 Ok(slain) => died &= slain.0.iter().all(|s| s.fate.beaten()),
                 Err(e) if gone(&e) => return Err(e),
                 Err(_) => died = false,

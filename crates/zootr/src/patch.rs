@@ -29,11 +29,12 @@ pub struct Hook {
     /// out, the exefs patch's `@nsobid`, so a build these offsets weren't
     /// found in never loads either.
     pub id: [u8; 32],
-    /// The cave's code and the far code, in its three rooms.
+    /// The cave's code and the far code, in its four rooms.
     code: &'static [u8],
     far: &'static [u8],
     far2: &'static [u8],
     far3: &'static [u8],
+    far4: &'static [u8],
     /// How many of the cave's bytes are code, before its strings.
     #[cfg(test)]
     code_end: &'static str,
@@ -52,6 +53,7 @@ static HOOKS: [Hook; 2] = [
         far: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far.bin")),
         far2: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far2.bin")),
         far3: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far3.bin")),
+        far4: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far4.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V65536"),
     },
@@ -66,6 +68,7 @@ static HOOKS: [Hook; 2] = [
         far: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far.bin")),
         far2: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far2.bin")),
         far3: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far3.bin")),
+        far4: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far4.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V131072"),
     },
@@ -152,7 +155,7 @@ const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-const fn hooks(b: &Build) -> [(u32, u32); 19] {
+const fn hooks(b: &Build) -> [(u32, u32); 20] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -174,6 +177,7 @@ const fn hooks(b: &Build) -> [(u32, u32); 19] {
         (e.lift_grade, entry::LIFT_GRADE),
         (e.guides_set, entry::GUIDES_SET),
         (e.system_update, entry::SYSTEM_UPDATE),
+        (e.jump_check, entry::JUMP_CHECK),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
@@ -255,7 +259,9 @@ impl Hook {
             .chain(npad_calls(b))
             .chain(gear::sites(b));
         let calls = calls.map(|(at, entry)| (at, entry, true));
-        let hooks = hooks(b).into_iter().map(|(at, entry)| (at, entry, false));
+        let hooks = (hooks(b).into_iter())
+            .chain(znx::sites(b))
+            .map(|(at, entry)| (at, entry, false));
         let (run, run_entry) = run_call(b);
         calls
             .chain(hooks)
@@ -274,6 +280,7 @@ impl Hook {
         (hooks(b).into_iter())
             .map(|(at, _)| at + 4)
             .chain(npad_stubs(b))
+            .chain(znx::resumes(b))
     }
 
     /// The hook, with each slot's `b` written in.
@@ -303,28 +310,16 @@ impl Hook {
         let code = fit(r.cave, self.hook_code(), r.cave_end, self.release, "hook")?;
         // Each far room ends at the first word past it the Mac's game
         // rewrites, which a cheat can't write over.
-        let far = fit(
-            r.far,
-            self.far.to_vec(),
-            r.far_end,
-            self.release,
-            "far code",
-        )?;
-        let far2 = fit(
-            r.far2,
-            self.far2.to_vec(),
-            r.far2_end,
-            self.release,
-            "second far room",
-        )?;
-        let far3 = fit(
-            r.far3,
-            self.far3_room(),
-            r.far3_end,
-            self.release,
-            "third far room",
-        )?;
-        Ok(skips.into_iter().chain([code, far, far2, far3]).collect())
+        let far = [
+            (r.far, self.far.to_vec(), r.far_end, "far code"),
+            (r.far2, self.far2.to_vec(), r.far2_end, "second far room"),
+            (r.far3, self.far3_room(), r.far3_end, "third far room"),
+            (r.far4, self.far4.to_vec(), r.far4_end, "fourth far room"),
+        ];
+        let far = (far.into_iter())
+            .map(|(at, bytes, end, what)| fit(at, bytes, end, self.release, what))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(skips.into_iter().chain([code]).chain(far).collect())
     }
 
     /// The third far room's bytes: its code, then at `__starts` (the next
@@ -403,6 +398,7 @@ pub(crate) fn needs() -> crate::port::Needs {
         far: h.far.len() as u32,
         far2: h.far2.len() as u32,
         far3: h.far3_room().len() as u32,
+        far4: h.far4.len() as u32,
         table: table.map(|p| p.bytes.len() as u32).sum(),
     }
 }
@@ -413,6 +409,7 @@ mod conversion;
 mod emu;
 mod gear;
 mod guide;
+mod znx;
 use guide::warp_guide;
 
 #[cfg(test)]
@@ -518,7 +515,7 @@ mod tests {
 
     /// Where the table's two writes start in `patches`: after the skips,
     /// the hook and its far code.
-    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 4;
+    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 5;
     /// Where the sites start in `patches`, after the table.
     pub(super) const SITES_AT: usize = TABLE_AT + 2;
 
@@ -562,13 +559,14 @@ mod tests {
             let p = h
                 .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
                 .unwrap();
-            let [code, far, far2, far3, body, magic, ..] = &p[TABLE_AT - 4..] else {
+            let [code, far, far2, far3, far4, body, magic, ..] = &p[TABLE_AT - 5..] else {
                 panic!("patches")
             };
             assert_eq!((code.at, code.bytes.len()), (r.cave, h.code.len()));
             assert_eq!((far.at, &far.bytes[..h.far.len()]), (r.far, h.far));
             assert_eq!((far2.at, &far2.bytes[..h.far2.len()]), (r.far2, h.far2));
             assert_eq!((far3.at, &far3.bytes[..h.far3.len()]), (r.far3, h.far3));
+            assert_eq!((far4.at, &far4.bytes[..]), (r.far4, h.far4));
             assert_eq!((magic.at, &magic.bytes[..]), (r.table, &MAGIC[..]));
             assert_eq!(magic.at % 8, 0, "the header is read in place");
             assert_eq!(body.at, r.table + 4);
@@ -597,8 +595,9 @@ mod tests {
             let (b, cave) = (&h.build, h.build.regions.cave);
             let code = h.hook_code();
             let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
-            let targets: Vec<_> = resumes.chain(npad_stubs(b)).collect();
-            assert_eq!(targets.len(), hooks(b).len() + npad_calls(b).len());
+            let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
+                .chain(znx::resumes(b))
+                .collect();
             for (i, &to) in targets.iter().enumerate() {
                 let slot = SLOTS + 4 * i as u32;
                 // brk #0 until the patch fills it.
@@ -666,7 +665,7 @@ mod tests {
     /// Each piece of `h`: where it goes, its bytes, and how many of them
     /// are code. The cave's strings follow its code, and the third far
     /// room's fixed starts its.
-    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 4] {
+    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 5] {
         let code: usize = h.code_end.parse().unwrap();
         let r = &h.build.regions;
         [
@@ -674,6 +673,7 @@ mod tests {
             (r.far, h.far, h.far.len()),
             (r.far2, h.far2, h.far2.len()),
             (r.far3, h.far3_room().leak(), h.far3.len()),
+            (r.far4, h.far4, h.far4.len()),
         ]
     }
 
@@ -760,7 +760,7 @@ mod tests {
     /// lines), and how many of them hold without the dump: the seed's
     /// outputs carry game names, which only the dump gives, so without it
     /// they hold stand-ins and only the code is pinned.
-    fn pins(h: &Hook) -> ([(&'static str, u64); 10], usize) {
+    fn pins(h: &Hook) -> ([(&'static str, u64); 11], usize) {
         let credits = [
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
@@ -784,6 +784,7 @@ mod tests {
             ("far", fingerprint(h.far)),
             ("far2", fingerprint(h.far2)),
             ("far3", fingerprint(h.far3)),
+            ("far4", fingerprint(h.far4)),
             ("sites", fingerprint(&flat(&sites))),
             // From here on the patch holds game names (the fixed starts'),
             // which only the dump has.
@@ -793,7 +794,7 @@ mod tests {
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
         ];
-        let pinned = if crate::game::no_names() { 5 } else { 10 };
+        let pinned = if crate::game::no_names() { 6 } else { 11 };
         (got, pinned)
     }
 
@@ -806,16 +807,17 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x2555_a5cf_1817_9aaf),
-            ("far", 0x8372_7e2a_e4c5_5cc1),
-            ("far2", 0x772d_cb27_cac9_ccdf),
-            ("far3", 0x2cc5_645d_77ef_f2bc),
-            ("sites", 0x717a_2121_e140_4cd6),
-            ("code", 0x6198_f0f2_4a6a_ac40),
-            ("patches", 0xcddf_130b_70de_2636),
-            ("pchtxt", 0x1222_d9e0_e018_cd89),
-            ("ips", 0xd86d_72c2_2632_64f4),
-            ("cheat", 0x0750_4121_3ca2_3a9c),
+            ("hook", 0x6ca3_216e_c815_f8fa),
+            ("far", 0x1ae1_a68f_d030_fdd8),
+            ("far2", 0x78bd_408c_4862_5025),
+            ("far3", 0x6ead_7837_7586_9490),
+            ("far4", 0x9d09_a3cd_3f39_d80e),
+            ("sites", 0x7b6b_e49f_2bc0_5fbe),
+            ("code", 0xa254_6239_a1fd_d298),
+            ("patches", 0x74b1_182f_e967_b122),
+            ("pchtxt", 0x9ea3_562e_1a95_3b96),
+            ("ips", 0x4200_7786_c91e_ff8d),
+            ("cheat", 0x1268_b116_edb6_1518),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -826,16 +828,17 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xde87_6376_697e_85c6),
-            ("far", 0x7ec5_b7dd_77c7_ff2b),
-            ("far2", 0xcfc4_7188_06b5_8c6a),
-            ("far3", 0xddc0_b109_e197_c45a),
-            ("sites", 0x21a4_08ae_3276_6d21),
-            ("code", 0x9a64_9d57_9461_c932),
-            ("patches", 0xfaf8_288e_380c_fab0),
-            ("pchtxt", 0x3b60_3094_0d19_3f54),
-            ("ips", 0xde39_4a13_cd28_5b86),
-            ("cheat", 0xe21a_f064_dfed_dd04),
+            ("hook", 0x4a43_1330_0651_b38b),
+            ("far", 0x062d_7e98_e7e0_04da),
+            ("far2", 0x182f_65d2_d7b7_7444),
+            ("far3", 0x98ae_c20b_29ae_fadb),
+            ("far4", 0x3560_16bc_7a33_0add),
+            ("sites", 0x466a_a00b_6df2_b5d2),
+            ("code", 0x9c50_679d_de6b_eed1),
+            ("patches", 0xf663_aadd_0c7b_fb93),
+            ("pchtxt", 0x598b_57e9_a843_3cd3),
+            ("ips", 0xb42c_f856_328a_3c10),
+            ("cheat", 0xfd3e_a060_da71_3a19),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -874,6 +877,7 @@ mod tests {
             "tbz w9, #8, catch_orig"
         );
         gear::words_hold_what_we_expect(main, b);
+        znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
         let callees = [
             f.setter,
@@ -919,6 +923,10 @@ mod tests {
             r.far3_end - r.far3 >= h.far3_room().len() as u32,
             "the third far room"
         );
+        assert!(
+            r.far4_end - r.far4 >= h.far4.len() as u32,
+            "the fourth far room"
+        );
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
     }
@@ -946,14 +954,20 @@ mod tests {
             0x3200_cb1a,
             "the third far room"
         );
+        assert_eq!(
+            fnv(room(r.far4, r.far4_end)),
+            0x51c5_fac7,
+            "the fourth far room"
+        );
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
             .chain(gear::sites(b))
+            .chain(znx::sites(b))
             .chain(hooks(b));
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain([run_call(b).0, warp_guide(b).at])
-            .chain([r.cave, r.far, r.far2, r.far3, r.table, r.table + 4])
+            .chain([r.cave, r.far, r.far2, r.far3, r.far4, r.table, r.table + 4])
             .collect();
         for p in h
             .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])

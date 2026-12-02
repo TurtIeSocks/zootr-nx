@@ -180,8 +180,8 @@ mod tests {
         let [deku] = &audits[..] else {
             panic!("one audit for the Deku Tree, got {}", audits.len());
         };
-        // The room rule finds the web in front of the basement's sticks chest,
-        // as the hand rule has it.
+        // The room rule and the hand rule agree on the basement's sticks
+        // chest, whose web the switch candle burns.
         assert!(!(deku.disagree.iter()).any(|d| d.name == "Lower Three Deku Sticks"));
         // The maintainer's playtest settled every other disagreement and
         // guess.
