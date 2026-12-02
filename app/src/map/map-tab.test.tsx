@@ -179,6 +179,18 @@ test("the map has no drawer: a check's card is beside its pin", async () => {
   expect(screen.queryByRole("region", { name: "Check detail" })).toBeNull();
 });
 
+test("leaving the tab and coming back keeps the level and zoom", async () => {
+  await open();
+  const map = screen.getByRole("img", { name: "Map of Fake Field" });
+  const box = () => map.getAttribute("viewBox");
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  const zoomed = box();
+  cleanup();
+  render(<MapTab />);
+  const back = await screen.findByRole("img", { name: "Map of Fake Field" });
+  expect(back.getAttribute("viewBox")).toBe(zoomed);
+});
+
 test("leaving the tab while following comes back to Link", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Follow" }));

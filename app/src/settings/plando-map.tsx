@@ -169,6 +169,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
           />
         </div>
         {drawer && (
+            keep="plando"
           <ItemDrawer
             items={options.items}
             outside={options.outside}

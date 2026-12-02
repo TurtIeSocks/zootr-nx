@@ -1,5 +1,5 @@
 import { ArrowLeft, Minus, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
 import { isDone } from "@/checks/rows";
 import { stoneKey } from "@/checks/stones";
@@ -34,6 +34,7 @@ import {
 } from "@/map/levels";
 import { Badge, CheckPin, ExitMark, LinkMark, StoneMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
+import { useZoom } from "@/map/use-zoom";
 
 /** Why Show hides `area`: its map not found yet, or not visited yet. */
 const unseenNote = (area: Area) =>
@@ -75,6 +76,9 @@ interface MapViewProps {
   hidden?: Set<string>;
   /** Draws what each done check gave whatever the map's setting says. */
   art?: boolean;
+  /** Keeps the zoom and pan under this name while the window's open, so
+   * the map comes back as it was left. */
+  keep?: string;
 }
 
 /** The level as an SVG over its pictures, its controls over its corners:
@@ -94,6 +98,7 @@ export function MapView({
   onMove,
   hidden,
   art,
+  keep,
   corner,
   follow,
   onHover,
@@ -103,7 +108,7 @@ export function MapView({
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
-  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove);
+  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
   const { x: lx, z: lz } = link ?? {};
   useEffect(() => {
     // Off the picture there's nothing to see round him.
@@ -420,72 +425,4 @@ function Tip({
 /** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
 function near([left, top, w, d]: Box, x: number, z: number) {
   return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
-}
-
-/** Wheel zoom about the pointer, drag to pan and double-click to reset,
- * over `whole`, telling `onMove` of each. A press that doesn't move still
- * clicks what's under it. */
-function useZoom(whole: Box, onMove?: () => void) {
-  const [box, setBox] = useState<Box>(whole);
-  useEffect(() => setBox(whole), [whole]);
-  const svg = useRef<SVGSVGElement>(null);
-  /** Zooms by `k` about `at`, within 40 times in and twice out. */
-  const scale = (k: number, at?: readonly [number, number]) =>
-    setBox(([x, z, w, d]) => {
-      const [ax, az] = at ?? [x + w / 2, z + d / 2];
-      const nw = Math.min(Math.max(w * k, whole[2] / 40), whole[2] * 2);
-      const s = nw / w;
-      return [ax - (ax - x) * s, az - (az - z) * s, nw, d * s];
-    });
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const toWorld = (cx: number, cy: number) => {
-    const m = svg.current?.getScreenCTM()?.inverse();
-    if (!m) return null;
-    const p = new DOMPoint(cx, cy).matrixTransform(m);
-    return [p.x, p.y] as const;
-  };
-  useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const at = toWorld(e.clientX, e.clientY);
-      if (!at) return;
-      onMove?.();
-      scale(Math.exp(e.deltaY * 0.0015), at);
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
-  });
-  const handlers = {
-    onPointerDown: (e: React.PointerEvent) => {
-      drag.current = { x: e.clientX, y: e.clientY, moved: false };
-    },
-    onPointerMove: (e: React.PointerEvent<SVGSVGElement>) => {
-      const d = drag.current;
-      if (!d) return;
-      const a = toWorld(d.x, d.y);
-      const b = toWorld(e.clientX, e.clientY);
-      if (!a || !b) return;
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) {
-        // Captured only once it's a drag, so a press on a pin still clicks it.
-        d.moved = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        onMove?.();
-      }
-      if (!d.moved) return;
-      setBox(([x, z, w, h]) => [x - (b[0] - a[0]), z - (b[1] - a[1]), w, h]);
-      drag.current = { ...d, x: e.clientX, y: e.clientY };
-    },
-    onPointerUp: () => {
-      drag.current = null;
-    },
-    onDoubleClick: () => {
-      onMove?.();
-      setBox(whole);
-    },
-  };
-  // The buttons zoom about the middle, which keeps Link there while
-  // following, so they don't stop it as the wheel does.
-  return { box, setBox, svg, handlers, zoom: (k: number) => scale(k) };
 }

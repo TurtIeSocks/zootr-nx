@@ -92,6 +92,7 @@ export function MapPanel({
           onMove={follow.moved}
           hidden={reveal.hidden}
           follow={follow.button}
+          keep="map"
           corner={
             <>
               {popOut && (
