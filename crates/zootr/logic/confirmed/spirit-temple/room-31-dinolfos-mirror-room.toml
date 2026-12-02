@@ -1,0 +1,26 @@
+# Settled by the walkthrough and game data. Overrides baseline/ by key.
+room = 31
+name = "Dinolfos Mirror Room"
+
+# The two cobra mirror statues Link turns to send sunlight through the
+# bombed gap up to the ceiling mirror. No rule here asks push for them yet.
+
+[[pushable]]
+hash = 9030734802946582124
+moved = true
+why = "a cobra mirror statue turned to pass the sunlight through the gap and the bars up to the ceiling mirror; no rule in the room asks push for it yet"
+evidence = [
+    "the Spirit Temple walkthrough, line 439: bomb the odd-looking section of wall to open a gap, then turn the cobra mirror statues so sunlight passes through the gap and the bars and bounces up to the mirror on the ceiling",
+    "game data: Spirit Temple Capstan Mirror A 01 9030734802946582124 (room 31) carries a grab-move parameter and links no answer anchor: it turns in place",
+    "not read here: which of the room's rules the ceiling mirror's light opens",
+]
+
+[[pushable]]
+hash = 10089077959982954475
+moved = true
+why = "a cobra mirror statue turned to pass the sunlight through the gap and the bars up to the ceiling mirror; no rule in the room asks push for it yet"
+evidence = [
+    "the Spirit Temple walkthrough, line 439: bomb the odd-looking section of wall to open a gap, then turn the cobra mirror statues so sunlight passes through the gap and the bars and bounces up to the mirror on the ceiling",
+    "game data: Spirit Temple Capstan Mirror A 01 10089077959982954475 (room 31) carries a grab-move parameter and links no answer anchor: it turns in place",
+    "not read here: which of the room's rules the ceiling mirror's light opens",
+]
