@@ -18,6 +18,8 @@ from . import ZnxTestBase, ap_value
 def other_values(entry: dict) -> list:
     if entry["kind"] == "toggle":
         return [not entry["default"]]
+    if entry["kind"] == "number":
+        return [n for n in (entry["min"], entry["max"]) if n != entry["default"]]
     return [ap_value(entry["id"], option["id"]) for option in entry["options"] if option["id"] != entry["default"]]
 
 

@@ -54,7 +54,6 @@ const fn shop(
     name: &'static str,
     placements: &'static [u64],
     attacked: bool,
-    vanilla: i32,
 ) -> Scrub {
     Scrub {
         talk: NO_TALK,
@@ -65,7 +64,7 @@ const fn shop(
         item: RED,
         sold: None,
         attacked,
-        vanilla,
+        vanilla: 0,
     }
 }
 
@@ -77,7 +76,6 @@ const fn pouch(
     item: &'static Name,
     sold: &'static Name,
     attacked: bool,
-    vanilla: i32,
 ) -> Scrub {
     Scrub {
         talk,
@@ -88,7 +86,17 @@ const fn pouch(
         item,
         sold: Some(sold),
         attacked,
-        vanilla,
+        vanilla: 0,
+    }
+}
+
+impl Scrub {
+    /// This scrub, asking `rupees` in the vanilla game.
+    const fn asking(self, rupees: i32) -> Self {
+        Self {
+            vanilla: rupees,
+            ..self
+        }
     }
 }
 
@@ -101,8 +109,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
-        40,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::LOST_WOOD,
         "sticks",
@@ -111,8 +119,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
-        40,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::LOST_WOOD,
         "nuts",
@@ -121,8 +129,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::NUT_BAG_MEDIUM,
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         false,
-        40,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::DEATH_MOUNTAIN_CRATER,
         "heart piece",
@@ -131,8 +139,8 @@ pub const SCRUBS: [Scrub; 15] = [
         actor::OBJ_HEART_PIECE,
         flag::DEATH_MOUNTAIN_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01,
         true,
-        100,
-    ),
+    )
+    .asking(100),
     Scrub {
         talk: NO_TALK,
         area: flag::HYRULE_FIELD,
@@ -144,64 +152,34 @@ pub const SCRUBS: [Scrub; 15] = [
         attacked: false,
         vanilla: 100,
     },
-    shop(
-        flag::HYRULE_FIELD,
-        "seeds",
-        &[12901354557574090016],
-        false,
-        15,
-    ),
-    shop(
-        flag::HYRULE_FIELD,
-        "nuts",
-        &[17418042722045679657],
-        false,
-        20,
-    ),
-    shop(
-        flag::HYRULE_FIELD,
-        "bombs",
-        &[16672855544778411393],
-        false,
-        35,
-    ),
+    shop(flag::HYRULE_FIELD, "seeds", &[12901354557574090016], false).asking(15),
+    shop(flag::HYRULE_FIELD, "nuts", &[17418042722045679657], false).asking(20),
+    shop(flag::HYRULE_FIELD, "bombs", &[16672855544778411393], false).asking(35),
     shop(
         flag::LOST_WOOD,
         "rock grotto",
         &[2214083465643671502, 14619830301496284497],
         false,
-        15,
-    ),
+    )
+    .asking(15),
     shop(
         flag::LOST_WOOD,
         "potions",
         &[15048088372638595204, 11385057993574159532],
         true,
-        30,
-    ),
-    shop(
-        flag::LOST_WOOD,
-        "bug buyer",
-        &[2569517939889411425],
-        true,
-        30,
-    ),
-    shop(flag::DODONGO_CAVERN, "", &[7388739057158296701], true, 30),
+    )
+    .asking(30),
+    shop(flag::LOST_WOOD, "bug buyer", &[2569517939889411425], true).asking(30),
+    shop(flag::DODONGO_CAVERN, "", &[7388739057158296701], true).asking(30),
     shop(
         flag::INSIDE_JABU_JABU_BELLY,
         "",
         &[9496373148524757782],
         true,
-        30,
-    ),
-    shop(
-        flow::BOTTOM_OF_THE_WELL,
-        "",
-        &[15945446340598299551],
-        false,
-        30,
-    ),
-    shop(flag::SHADOW_TEMPLE, "", &[8721287453021850502], false, 30),
+    )
+    .asking(30),
+    shop(flow::BOTTOM_OF_THE_WELL, "", &[15945446340598299551], false).asking(30),
+    shop(flag::SHADOW_TEMPLE, "", &[8721287453021850502], false).asking(30),
 ];
 
 impl Scrub {
