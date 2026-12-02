@@ -35,8 +35,8 @@ pub struct NewGame {
     pub plant_beans: bool,
     /// What each seller's checks ask: Shops & Merchants' price blocks.
     pub prices: crate::prices::Pricing,
-    /// Slots per shop that are checks, 0 for none.
-    pub shop_slots: usize,
+    /// How many check slots each shop has: none with shopsanity off.
+    pub shop_slots: Option<ShopSlots>,
     /// Freestanding heart pieces are checks.
     pub freestanding: bool,
     /// Rupees, hearts and other pickups lying loose are checks.
@@ -295,11 +295,7 @@ impl NewGame {
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             entrances: Entrances::default(),
-            shop_slots: if on(SHOPS) {
-                chosen::<ShopSlots>(settings, SHOP_SLOTS).count()
-            } else {
-                0
-            },
+            shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
             seed: 0,
             age: match chosen::<StartingAge>(settings, STARTING_AGE) {
                 StartingAge::Adult => Era::Adult,
@@ -586,7 +582,7 @@ mod tests {
                 beans: Beans::default(),
                 plant_beans: false,
                 prices: crate::prices::Pricing::default(),
-                shop_slots: 0,
+                shop_slots: None,
                 freestanding: false,
                 loose_items: false,
                 skulltulas: false,

@@ -320,6 +320,12 @@ const HELD: &[(&str, &str, &str)] = &[
         "random",
         " Random rolls one from the seed, and opens the door and the forest whichever it rolls",
     ),
+    // Each shop's roll changes which slots are locations.
+    (
+        "shop-slots",
+        "random",
+        ". Random rolls 1 to 7 for each shop from the seed",
+    ),
     (
         "keys",
         "mixed",

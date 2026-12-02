@@ -223,7 +223,7 @@ fn deals(
     )?;
     reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
-    if new_game.shop_slots > 0 {
+    if new_game.shop_slots.is_some() {
         let slots = shops::slots(romfs)?;
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
@@ -318,8 +318,8 @@ pub fn write_mod(
     }
     let gd = GameData::load(romfs)?;
     let slots = match new_game.shop_slots {
-        0 => Vec::new(),
-        _ => shops::slots(romfs)?,
+        None => Vec::new(),
+        Some(_) => shops::slots(romfs)?,
     };
     let mut tables = standins::Tables::load(romfs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
@@ -446,7 +446,7 @@ fn write_text(
     // caption from its own lines.
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
     let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
-    if new_game.shop_slots > 0 {
+    if new_game.shop_slots.is_some() {
         copies.push(shops::captions(romfs, shelves)?);
     }
     copies.extend([
@@ -562,8 +562,8 @@ impl<'a> Parts<'a> {
         let mut bools = cows::flags(&self.reads.cows);
         bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
-        if new_game.shop_slots > 0 {
-            bools.extend(shops::sold::flags(slots, new_game.shop_slots));
+        if new_game.shop_slots.is_some() {
+            bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
             bools.extend(shelves.bools.iter().cloned());
         }
         bools.extend(gifts::flags(&new_game.on));
@@ -701,7 +701,7 @@ impl<'a> Parts<'a> {
         }
         events.write(builder)?;
         let mut cursors = Vec::new();
-        if new_game.shop_slots > 0 {
+        if new_game.shop_slots.is_some() {
             let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
             fields.extend(shelved);
             cursors = entries;

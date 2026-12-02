@@ -339,7 +339,7 @@ impl Shown {
 /// pool fills with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
 pub(crate) fn items(romfs: &Romfs) -> Result<Vec<String>> {
-    let shops = crate::shops::checks(&crate::shops::slots(romfs)?, usize::MAX);
+    let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
     let mut items: Vec<String> = (crate::checks::all(romfs)?.into_iter())
         .chain(crate::pickups::every(romfs)?)
         .chain(shops)
