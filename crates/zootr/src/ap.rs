@@ -101,6 +101,7 @@ pub const OPTIONS: &[&str] = &[
     "loose-items",
     "shuffle-masks",
     "ice-traps",
+    "ice-trap-names",
     "progressive-items",
     "shuffle-nut-bag",
     "shuffle-stick-bag",

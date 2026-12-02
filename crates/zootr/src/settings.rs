@@ -22,8 +22,8 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots,
-    SilverRupees, StartingAge, Trials,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, Scrubs,
+    ShopSlots, SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -478,6 +478,9 @@ pub(crate) const BOSS_KEYS: &str = "boss-keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
+pub(crate) const ICE_TRAP_NAMES: &str = "ice-trap-names";
+/// Ice Traps' pick that makes none.
+const ICE_TRAPS_OFF_PICK: &str = "off";
 pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub(crate) const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
 pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
@@ -804,6 +807,7 @@ mod tests {
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
         assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
+        let no_traps = choice_id(IceTraps::Off);
         let shuffled = [
             Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
             Requires::on(OVERWORLD_ENTRANCES),
@@ -815,6 +819,7 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
+                (ICE_TRAP_NAMES, Requires::not(ICE_TRAPS, ICE_TRAPS_OFF_PICK)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
                 (EARLY_GRANNY, Requires::on(MERCHANTS)),
@@ -828,11 +833,17 @@ mod tests {
             ]
         );
         assert_eq!(
-            (freed.as_str(), vanilla.as_str(), off.as_str()),
+            (
+                freed.as_str(),
+                vanilla.as_str(),
+                off.as_str(),
+                no_traps.as_str()
+            ),
             (
                 FORTRESS_FREED_PICK,
                 BEANS_VANILLA_PICK,
-                DUNGEON_ENTRANCES_OFF_PICK
+                DUNGEON_ENTRANCES_OFF_PICK,
+                ICE_TRAPS_OFF_PICK
             )
         );
         for (_, r) in needs.into_iter().chain(blocks) {

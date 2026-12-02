@@ -117,6 +117,15 @@ pub enum Probe {
         #[arg(long)]
         tags: bool,
     },
+    /// Each item's name, then the look-alikes a trap passing for it can
+    /// take (Ice Trap Names: Similar), one per roll.
+    TrapNames {
+        /// The language, as its archive names it (`USen`, `EUde`).
+        #[arg(long, default_value = "USen")]
+        language: String,
+        #[arg(long, default_value_t = 3)]
+        rolls: u64,
+    },
     /// Files anywhere in the dump whose path contains this, with sizes.
     /// Reads the `.nup`, so it reaches files zootr doesn't extract.
     Files {
@@ -695,6 +704,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             mod_dir,
             tags,
         } => text::text(romfs, &pattern, mod_dir.as_deref(), tags),
+        Probe::TrapNames { language, rolls } => text::trap_names(romfs, &language, rolls),
         Probe::Settings => {
             settings();
             Ok(())
