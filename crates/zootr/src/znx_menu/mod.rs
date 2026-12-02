@@ -51,15 +51,22 @@ pub fn page_text(
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
     lines.push((data::label(zootr_hook::ui::znx::MAPS), maps));
     lines.push((data::label(zootr_hook::ui::znx::HOPS), hops));
+    let guide = [
+        crate::known::pane::PA_GUIDE_00,
+        crate::known::pane::T_GUIDE_00,
+    ];
+    let guide = guide.map(|n| n.get()).join("/");
+    lines.push((data::label(zootr_hook::ui::znx::GUIDE_PANE), guide));
     Ok(page::text(lines))
 }
 
 /// The GameData entries the page keeps the player's order in, saved:
-/// the sort key, its direction and the maps Link last entered.
+/// the sort key, its direction, the maps Link last entered and whether
+/// the check view hides done checks.
 pub fn game_data(root: &mut Byml) -> Result<()> {
-    use zootr_hook::ui::znx::{RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY};
+    use zootr_hook::ui::znx::{HIDE_DONE, RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY};
     crate::gamedata::add_ints(root, &[SORT_KEY.0.into()])?;
-    crate::gamedata::add_bools(root, &[SORT_DOWN.0.into()])?;
+    crate::gamedata::add_bools(root, &[SORT_DOWN.0.into(), HIDE_DONE.0.into()])?;
     crate::gamedata::add_u64_arrays(root, &[RECENT_MAPS.0.into()], RECENT)
 }
 
@@ -148,6 +155,14 @@ fn screen(builder: &mut ModBuilder) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_saved_entries_hashes_are_their_names() {
+        use zootr_hook::ui::znx::{HIDE_DONE, SORT_DOWN, SORT_KEY};
+        for (name, hash) in [SORT_KEY, SORT_DOWN, HIDE_DONE] {
+            assert_eq!(ounce_formats::murmur3(name.as_bytes()), hash, "{name}");
+        }
+    }
 
     #[test]
     fn our_screen_row_is_key_items_without_its_class_in_name_order() {

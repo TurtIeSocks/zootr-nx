@@ -255,6 +255,30 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Push (or pull) a block by its placement hash, from where its live
+    /// actor stands now: Link beside the face away from the way, facing
+    /// it, then A held with the stick, a step at a time. Says each step's
+    /// block and Link, and how it ended: `reached`, `stuck`, `climbed`
+    /// (Link mounted it), `no grab`, `left map`, `gone` or `max steps`.
+    Push {
+        hash: u64,
+        /// Toward this anchor (its placement hash, from `probe
+        /// pushables`) or spot `x,y,z`, until the block reaches it.
+        #[arg(long, allow_hyphen_values = true, conflicts_with = "dir")]
+        to: Option<String>,
+        /// Toward this clock hour from Link's facing (12 ahead).
+        #[arg(long, required_unless_present = "to", value_parser = clap::value_parser!(u8).range(1..=12))]
+        dir: Option<u8>,
+        /// Pull instead: Link stands on the way's side and backs off.
+        #[arg(long)]
+        pull: bool,
+        /// The most steps to take.
+        #[arg(long, default_value_t = 12)]
+        max: usize,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
     /// first if Link has none. Says `landed` and which fish (whichever

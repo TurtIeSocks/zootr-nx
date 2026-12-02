@@ -51,7 +51,16 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 /// Our message file: Key Items' with our lines, the seed's `data` among
 /// them.
 pub fn text(data: Vec<(String, String)>) -> NewFile {
-    let words = [TITLE, znx::BLANK, znx::MARK, znx::SLASH, znx::NO_DATA];
+    let words = [
+        TITLE,
+        znx::BLANK,
+        znx::MARK,
+        znx::SLASH,
+        znx::NO_DATA,
+        znx::GUIDE_CHECKS,
+        znx::GUIDE_AREAS,
+        znx::GUIDE_HIDE,
+    ];
     let words = words.map(|(label, text)| (label.into(), text.into()));
     NewFile {
         file: format!("LayoutMsg/{SCREEN}"),

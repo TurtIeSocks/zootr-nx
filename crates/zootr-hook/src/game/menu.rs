@@ -121,12 +121,8 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
     // The Randomizer tab's page takes its keys, as the rows read them.
-    let znx = shared(main).znx_open.load(Relaxed) != 0;
-    let znx_takes = match znx {
-        true => crate::ui::znx::TAKEN,
-        false => Buttons::NONE,
-    };
-    if znx {
+    let znx_takes = Buttons(shared(main).znx_takes.load(Relaxed));
+    if znx_takes.0 != 0 {
         // SAFETY: as above.
         let y = unsafe { *((state(0) + NPAD_STICK_Y) as *const i32) };
         shared(main)
@@ -145,7 +141,7 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
             if cycling {
                 *((state(i) + NPAD_STICK_X) as *mut i32) = 0;
             }
-            if znx {
+            if znx_takes.0 != 0 {
                 *((state(i) + NPAD_STICK_Y) as *mut i32) = 0;
             }
         }
