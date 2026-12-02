@@ -195,6 +195,25 @@ fn is_kept(e: &BymlMap) -> bool {
         .is_some_and(|v| int(v).ok() == Some(KEPT))
 }
 
+/// Append a saved `UInt64Array` of `len` zeros named each of `names`.
+pub fn add_u64_arrays(root: &mut Byml, names: &[String], len: usize) -> Result<()> {
+    let text = ARRAY_COUNT + (len * U64_WIDTH) as i64;
+    add_sized(root, U64_ARRAY.get(), names, is_kept, text)?;
+    for name in names {
+        let entry = added(root, U64_ARRAY.get(), name)?;
+        for key in [field::TOTAL_SIZE, field::ORIGINAL_SIZE] {
+            let size = like(entry.get(&**key).context(key)?, len as i64)?;
+            entry.insert(key.to_string().into(), size);
+        }
+    }
+    Ok(())
+}
+
+/// A saved array's count, before its values.
+const ARRAY_COUNT: i64 = 4;
+const U64_WIDTH: usize = 8;
+const U64_ARRAY: &Name = field::U_INT64_ARRAY;
+
 /// Append an entry to table `kind` named each of `names`, copying the first
 /// entry `like` takes, with its value at false or 0.
 fn add(
@@ -202,6 +221,22 @@ fn add(
     kind: &str,
     names: &[String],
     like: impl Fn(&BymlMap) -> bool,
+) -> Result<()> {
+    let text = match kind == STRING64 {
+        true => STRING64_TEXT,
+        false => 0,
+    };
+    add_sized(root, kind, names, like, text)
+}
+
+/// [`add`], each entry taking `text` bytes of value after the save's
+/// table.
+fn add_sized(
+    root: &mut Byml,
+    kind: &str,
+    names: &[String],
+    like: impl Fn(&BymlMap) -> bool,
+    text: i64,
 ) -> Result<()> {
     let entries = table(root, kind)?;
     let template = entries
@@ -224,10 +259,6 @@ fn add(
         entry.insert(field::DEFAULT_VALUE.to_string().into(), value);
         entries.push(Byml::Map(entry));
     }
-    let text = match kind == STRING64 {
-        true => STRING64_TEXT,
-        false => 0,
-    };
     grow_saves(root, file, names.len(), text)
 }
 
