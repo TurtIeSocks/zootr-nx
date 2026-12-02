@@ -327,6 +327,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let aimed = dev::aim::aim(&game, &gd, &mut input()?, romfs, game_path, &target, item)?;
             said(&aimed, json)?
         }
+        DevCommand::Collect { hash, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            said(
+                &dev::collect::collect(&game, &gd, &mut input()?, hash)?,
+                json,
+            )?
+        }
         DevCommand::Act { r#move, json } => {
             said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?
         }

@@ -220,6 +220,15 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Take a pickup by its placement hash, as a player does: run through
+    /// it, then jump through it, then A on it. Says whether its live actor
+    /// went and the flags and counts that changed.
+    Collect {
+        hash: u64,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
     /// first if Link has none. Says `landed` and which fish (whichever

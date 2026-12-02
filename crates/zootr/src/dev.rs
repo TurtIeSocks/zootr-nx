@@ -21,6 +21,7 @@ use crate::live::{self, Game, Memory};
 use crate::patch;
 
 pub mod aim;
+pub mod collect;
 pub mod evidence;
 mod here;
 mod hide;

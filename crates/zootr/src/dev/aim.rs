@@ -363,7 +363,8 @@ pub fn spot<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, target: &str) -
 }
 
 /// Aim `item` at `target` (a placement hash or `x,y,z`) and fire, with
-/// the item put on ZR first when `equip`.
+/// the item put on ZR first unless it's there, or without `item` whatever
+/// ZR holds.
 pub fn aim<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
