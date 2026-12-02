@@ -455,6 +455,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         } => {
             let budget = Duration::from_secs(budget);
+            game.game().deadline().within(budget + live::GRACE);
             match (target, list) {
                 (_, true) => said(&game.foes(within)?, json)?,
                 (Some(t), false) => {
@@ -596,6 +597,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             let wanted = |name: &str| {
                 prefix.is_empty() || prefix.iter().any(|p| name.starts_with(p.as_str()))
             };
+            game.deadline().within(live::SENSE);
             for actor in live::actors::actors(&game, main)? {
                 if !wanted(&actor.name) {
                     continue;
