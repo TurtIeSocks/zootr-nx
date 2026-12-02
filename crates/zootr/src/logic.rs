@@ -23,6 +23,7 @@ mod goal;
 mod locations;
 mod play;
 pub(crate) mod regions;
+mod rides;
 mod rooms;
 mod scan;
 use scan::{Scan, eras_of, places_of};
@@ -307,6 +308,7 @@ impl World {
             &b.regions,
             &at,
         )?);
+        edges.extend(b.ride_edges()?);
         edges.extend(b.room_edges()?);
         edges.extend(b.start_edges(&maps)?);
         edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);

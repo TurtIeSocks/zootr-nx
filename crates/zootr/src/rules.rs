@@ -28,7 +28,7 @@ pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;
-pub use files::{ExitRule, PlaceRule, RegionRule, SourceRule, settings_read};
+pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
 pub use words::{Term, Words};
 
@@ -59,6 +59,8 @@ pub struct Book {
     pub sources: Vec<SourceRule>,
     /// The overworld maps' regions past their own.
     pub regions: Vec<RegionRule>,
+    /// The ways between maps no exit in the data takes.
+    pub rides: Vec<RideRule>,
     /// What each flag a shopkeeper stands on needs, by its hash.
     keepers: BTreeMap<u32, Expr>,
     toggles: BTreeSet<String>,
@@ -864,6 +866,7 @@ mod tests {
             .values()
             .chain(book.checks.values().map(|c| &c.needs))
             .chain(book.exits.iter().map(|e| &e.expr))
+            .chain(book.rides.iter().map(|r| &r.expr))
             .chain(book.sources.iter().map(|s| &s.expr))
             .map(|e| book.need(e, &c).unwrap())
             .collect();
