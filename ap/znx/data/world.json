@@ -36525,10 +36525,7 @@
         {
           "place": "fire-temple-room-24-adult",
           "rule": {
-            "count": 1,
-            "items": [
-              "Fire Temple Room24 Event Has Played"
-            ]
+            "ref": 470
           }
         }
       ],
