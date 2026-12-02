@@ -38,6 +38,9 @@ pub enum Method {
     Import,
     /// From the NSO header.
     Header,
+    /// Its window matched more than once, and its distance from a found
+    /// row left one.
+    Beside,
 }
 
 impl Method {
@@ -52,6 +55,7 @@ impl Method {
             Self::Slots => "slots",
             Self::Import => "import",
             Self::Header => "header",
+            Self::Beside => "beside",
         }
     }
 }
@@ -193,6 +197,35 @@ impl<'a> Matcher<'a> {
             return (found, first);
         }
         (self.narrow(w, &found).0, first)
+    }
+
+    /// Code at `at` that the game has more than once, by its distance from
+    /// `anchor`, found in `to` for `anchor_from`: of its window's matches,
+    /// the one that far from `anchor`. The window still vouches for the
+    /// code, and the distance picks among its twins.
+    pub fn beside(&self, at: u32, anchor_from: u32, anchor: &Outcome) -> Outcome {
+        let anchor = anchor.as_ref().map_err(|e| format!("its anchor: {e}"))?;
+        let w = self.from.window(at, false);
+        let found = self.to.search(self.from.masked(w));
+        let want = i64::from(anchor.value) + i64::from(at) - i64::from(anchor_from);
+        let value = (found.iter().map(|&s| s + (at - w.start)))
+            .find(|&v| i64::from(v) == want)
+            .ok_or_else(|| {
+                let n = found.len();
+                format!("none of its window's {n} matches sits {want:#x}, beside its anchor")
+            })?;
+        Ok(Found {
+            value,
+            method: Method::Beside,
+            words: w.words,
+            candidates: found.len(),
+            confidence: anchor.confidence,
+            note: format!(
+                "{:+#x} from {:#x}",
+                i64::from(at) - i64::from(anchor_from),
+                anchor.value
+            ),
+        })
     }
 
     /// Each code address in `to`. `ask_callers` lets a function whose own

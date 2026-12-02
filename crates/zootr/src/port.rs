@@ -298,6 +298,11 @@ pub fn port(from: &Image, build: &Build, to: &Image, usual: Shifts, needs: Needs
     for (i, row) in ROWS.iter().enumerate() {
         match row.kind {
             Kind::Target(of) => found[i] = Some(target(from, to, &src, &found, of, src[i])),
+            Kind::Beside(of) => {
+                let anchor = rows::position(of).expect("the rows test checks it");
+                let near = found[anchor].as_ref().expect("code rows come first");
+                found[i] = Some(m.beside(src[i], src[anchor], near));
+            }
             Kind::Import => found[i] = Some(m.import(src[i])),
             Kind::Header(rule) => found[i] = Some(header(from, to, rule, src[i])),
             _ => {}

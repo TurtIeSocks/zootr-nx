@@ -432,6 +432,26 @@ pub struct Regions {
     /// its rewritten word. Only the recorder's dead set-up registers it.
     pub far6: u32,
     pub far6_end: u32,
+    /// The recorder's constraint payload writer and the helpers only it
+    /// calls.
+    pub far7: u32,
+    pub far7_end: u32,
+    /// `hkArray` growth helpers only the recorder's dead code calls.
+    pub far8: u32,
+    pub far8_end: u32,
+    /// Helpers only the recorder calls.
+    pub far9: u32,
+    pub far9_end: u32,
+    /// The shape writer's tail, past `far5`.
+    pub far10: u32,
+    pub far10_end: u32,
+    /// The recorder's set-up and callbacks, which only its dead set-up
+    /// registers.
+    pub far11: u32,
+    pub far11_end: u32,
+    /// The dead tails of two recorder functions.
+    pub far12: u32,
+    pub far12_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -467,7 +487,7 @@ impl Regions {
     /// Every room the build packs the hook's code into, the cave first. A
     /// new room is a field pair above, its value in each build, a port
     /// row pair and a line here.
-    pub const fn rooms(&self) -> [Room; 7] {
+    pub const fn rooms(&self) -> [Room; 13] {
         const fn room(name: &'static str, at: u32, end: u32) -> Room {
             Room { name, at, end }
         }
@@ -479,6 +499,12 @@ impl Regions {
             room("far4", self.far4, self.far4_end),
             room("far5", self.far5, self.far5_end),
             room("far6", self.far6, self.far6_end),
+            room("far7", self.far7, self.far7_end),
+            room("far8", self.far8, self.far8_end),
+            room("far9", self.far9, self.far9_end),
+            room("far10", self.far10, self.far10_end),
+            room("far11", self.far11, self.far11_end),
+            room("far12", self.far12, self.far12_end),
         ]
     }
 }
@@ -769,6 +795,18 @@ pub const V131072: Build = Build {
         far5_end: 0x18b_18bc,
         far6: 0x17e_e158,
         far6_end: 0x17e_ed18,
+        far7: 0x18b_2184,
+        far7_end: 0x18b_3794,
+        far8: 0x185_9864,
+        far8_end: 0x185_a720,
+        far9: 0x17f_cfe0,
+        far9_end: 0x17f_dcc0,
+        far10: 0x18b_18bc,
+        far10_end: 0x18b_2180,
+        far11: 0x17e_d778,
+        far11_end: 0x17e_e024,
+        far12: 0x18c_fce8,
+        far12_end: 0x18d_01ac,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,
