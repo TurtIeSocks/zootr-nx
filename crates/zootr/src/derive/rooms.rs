@@ -60,7 +60,7 @@ pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
-    WITH,
+    PIERRE, PIERRE_BODY, WITH,
 };
 
 /// A straight path between two points, or a link's two ends.
@@ -555,12 +555,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: within the hookshot's range, or the longshot's. In
-        // an area he may drop from a target high over its ledge.
+        // an area he may drop from a target high over its ledge. Pierre is
+        // struck in his body, over the marker he stands on.
         let range = &limits().range;
         let hooks = (level.placed.iter())
-            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot));
-        for p in hooks {
-            for (hop, d) in graph.pulls(p.pose.at, range.longshot.value, scope.is_area()) {
+            .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
+        for (p, kind) in hooks {
+            let [x, y, z] = p.pose.at;
+            let at = match kind.uses == PIERRE {
+                true => [x, y + PIERRE_BODY, z],
+                false => p.pose.at,
+            };
+            for (hop, d) in graph.pulls(at, range.longshot.value, scope.is_area()) {
                 let via = match d <= range.hookshot.value {
                     true => rooms::Via::Hookshot,
                     false => rooms::Via::Longshot,
