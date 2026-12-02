@@ -104,6 +104,7 @@ pub const OPTIONS: &[&str] = &[
     "shuffle-nut-bag",
     "shuffle-stick-bag",
     "shuffle-kokiri-wallet",
+    "full-wallets",
     "shuffle-lift",
     "shuffle-swim",
     "magic-with-first-item",

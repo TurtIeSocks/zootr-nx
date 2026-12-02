@@ -233,6 +233,12 @@ impl Start {
             .count()
     }
 
+    /// At least `n` rupees.
+    pub fn at_least_rupees(&mut self, n: i32) {
+        let held = self.0.entry(RUPEE_WORD.into()).or_default();
+        *held = (*held).max(n);
+    }
+
     /// Whether `word` is held at all.
     pub fn holds(&self, word: &str) -> bool {
         self.0.get(word).is_some_and(|&n| n > 0)

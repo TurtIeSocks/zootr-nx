@@ -314,6 +314,12 @@ fn economy_defs() -> Vec<SettingDef> {
             "Shuffle the Kokiri Wallet",
             "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
+        toggle(
+            FULL_WALLETS,
+            place::ECONOMY,
+            "Full Wallets",
+            "A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full",
+        ),
     ];
     // Each seller's prices after its last row: Shop Slots, Business Scrubs
     // and Plant Beans.

@@ -230,6 +230,7 @@ A section of the Shuffles page.
 | Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder, and logic waits for that |
 | Beans | Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool |
 | Shop, Scrub and Merchant prices | What each seller's checks ask, each check its own price. Vanilla: the price it asks in the vanilla game. Cheap Balanced: 0 to 95, mostly cheap. Balanced: 5 to 300, mostly cheap. Fixed: one price you pick, up to 1000. Range: anything between two prices you pick. Set By Wallet: a wallet picked by the weight you give each (free, Kokiri, Adult, Giant's), then any price that wallet holds. Affordable drops a rolled price to the lowest of its wallet: 0, 5, 205 or 505. Logic counts the wallet each price needs |
+| Full Wallets | A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full |
 
 ### Dungeons
 
