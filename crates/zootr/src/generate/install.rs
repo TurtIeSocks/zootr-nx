@@ -619,8 +619,8 @@ mod tests {
     /// `throwaway`, and is added here on purpose.
     const WRITERS: [(&str, &str); 5] = [
         (
-            "crates/zootr-cli/src/cli/seed.rs",
-            "Shuffle::write installs, or writes a folder no target reads",
+            "crates/zootr/src/generate/place.rs",
+            "Out::write installs, or writes a folder no target reads",
         ),
         ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),
         (

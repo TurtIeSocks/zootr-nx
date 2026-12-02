@@ -1,12 +1,14 @@
 //! Builds a seed's mod and reports what it placed.
 //!
 //! The options and report types live in `extras` and `report`, the dealing
-//! of a seed in `seed`, the mod's files in `write`, and putting it on the
-//! targets in `install`.
+//! of a seed in `seed`, the mod's files in `write`, putting it on the
+//! targets in `install`, and one seed built and put where it goes in
+//! `place`.
 
 mod extras;
 mod install;
 pub mod kind;
+mod place;
 pub mod plando;
 mod report;
 mod seed;
@@ -20,6 +22,7 @@ pub use extras::{Drafts, Extras};
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, seed_key, throwaway, uninstall};
+pub use place::{Out, Placed, Put, place};
 pub use report::u64_text;
 pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,

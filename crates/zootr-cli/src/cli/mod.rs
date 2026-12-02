@@ -25,7 +25,7 @@ use research::{
 };
 use running::{ap_connect, dev, give, live, mem, set};
 use save::save_command;
-use seed::{print_written, shuffle};
+use seed::shuffle;
 use selftest::selftest;
 use sweep_args::{SweepArgs, SweepReport};
 use target::target_command;
@@ -225,10 +225,14 @@ pub fn run() -> Result<()> {
             let (drops, new_game) = (HashMap::from([(hash, item.into())]), new_game.resolve()?);
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
-            let (written, _) = out.write(release, &run, None, |d| {
+            let targets = Config::load()?.targets;
+            let put = out.to(false).write(&targets, release, &run, None, |d| {
                 generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &run)
             })?;
-            print_written(&written);
+            if let Some(dir) = &put.into {
+                println!("wrote {}", dir.display());
+            }
+            println!("{}", put.made);
             Ok(())
         }
         Command::Save(cmd) => save_command(&romfs()?, cmd),
