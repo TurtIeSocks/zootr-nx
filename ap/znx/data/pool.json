@@ -2244,7 +2244,7 @@
     {
       "adds": [
         {
-          "count": 81,
+          "count": 78,
           "when": {
             "setting": "loose-items"
           }
@@ -2829,7 +2829,7 @@
     {
       "adds": [
         {
-          "count": 25,
+          "count": 22,
           "when": {
             "setting": "loose-items"
           }
