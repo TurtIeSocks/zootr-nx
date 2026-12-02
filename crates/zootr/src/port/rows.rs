@@ -111,6 +111,7 @@ rows! {
         guides_set: Code,
         system_update: Code,
         jump_check: Code,
+        song_guides: Code,
     }
     funcs: Funcs {
         setter: Code,
@@ -158,6 +159,8 @@ rows! {
         tab_set: Code,
         tab_light: Code,
         tab_show: Code,
+        guide_icon: Code,
+        guide_text: Code,
         pouch_list: Code,
         item_name: Code,
         item_entry: Code,

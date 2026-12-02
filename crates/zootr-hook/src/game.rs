@@ -188,6 +188,7 @@ global_asm!(
     "b preset_sound_entry",
     "b minus_header_entry",
     "b jump_check_entry",
+    "b song_guides_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -228,6 +229,8 @@ global_asm!(
     "system_update_resume:",
     "brk #0",
     "jump_check_resume:",
+    "brk #0",
+    "song_guides_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -345,6 +348,9 @@ global_asm!(
     // Link's jump check: `jump_check` answers in its place.
     "jump_check_entry:",
     "function_hook_after jump_check, jump_check_resume, 0",
+    // The one-tap songs: Y's guide in the songbook's strip.
+    "song_guides_entry:",
+    "function_hook_after song_guides, song_guides_resume",
     // Return to Start: the System page's guide and its frames up.
     "guides_set_entry:",
     "function_hook_after guides_set, guides_set_resume",

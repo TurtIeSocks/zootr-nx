@@ -49,6 +49,10 @@ impl Note {
 
 /// The button that plays the hovered song. A stays the game's preview.
 pub const TAP: Buttons = Buttons::Y;
+/// The songbook guide strip's message file and the tap's line in it,
+/// which the seed adds, nul-terminated for the game's lookup.
+pub const GUIDE_FILE: &str = "LayoutMsg/Ocarina_00\0";
+pub const GUIDE: &str = "PlayMelody\0";
 
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;

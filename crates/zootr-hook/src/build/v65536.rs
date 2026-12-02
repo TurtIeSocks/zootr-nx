@@ -25,6 +25,7 @@ pub const V65536: Build = Build {
         guides_set: 0xb0_6830,
         system_update: 0x336_e820,
         jump_check: 0x7f_10a0,
+        song_guides: 0x339_2c60,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,
@@ -72,6 +73,8 @@ pub const V65536: Build = Build {
         tab_set: 0x4c_7cf0,
         tab_light: 0x2f_1990,
         tab_show: 0x28_0cd0,
+        guide_icon: 0xaf_9630,
+        guide_text: 0x4c_82b0,
         pouch_list: 0xa0_b050,
         item_name: 0xb780,
         item_entry: 0xcc_3650,

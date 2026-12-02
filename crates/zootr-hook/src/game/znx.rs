@@ -121,7 +121,7 @@ type ScreenFind = unsafe extern "C" fn(usize, u32) -> i32;
 /// game starts at -1.
 #[derive(Clone, Copy)]
 #[repr(C)]
-struct Text {
+pub(super) struct Text {
     text: usize,
     len: u32,
     end: i64,
@@ -740,7 +740,12 @@ unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
 /// # Safety
 /// `o` is this build's; the two names are nul-terminated.
 #[unsafe(link_section = ".far4")]
-unsafe fn line(main: usize, o: &crate::Offsets, file: *const u8, label: &[u8]) -> Option<Text> {
+pub(super) unsafe fn line(
+    main: usize,
+    o: &crate::Offsets,
+    file: *const u8,
+    label: &[u8],
+) -> Option<Text> {
     unsafe {
         let [system, lookup] = MESSAGES_AT;
         let messages = at(main, o.messages as usize)

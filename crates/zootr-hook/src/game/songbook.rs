@@ -1,16 +1,18 @@
 //! The songbook as the one-tap songs need it: whether it's open, the song
 //! the cursor is on, and the melody the Scarecrow learned. The ocarina's
 //! input reads them each frame the ocarina is out, and the controller
-//! reads take the last sighting. See `ui::songs` and
-//! `docs/research/songbook.md`.
+//! reads take the last sighting. The songbook's guide strip shows the
+//! tap's button. See `ui::songs` and `docs/research/songbook.md`.
 
 use core::slice;
 
 use super::dev::{clock, single};
 use super::refill::{entry, get_int};
-use super::{hooked, shared};
+use super::start::Y;
+use super::znx::{Text, line};
+use super::{func, hooked, shared};
 use crate::switches::{INT, UINT_ARRAY};
-use crate::ui::songs::{Book, MAX_NOTES, Notes, Seen, Song};
+use crate::ui::songs::{Book, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, Seen, Song, TAP};
 use crate::{ONE_TAP_SONGS, Table};
 
 /// The ocarina's songbook state: 0 shut, 1 open. Its input handler reads
@@ -22,6 +24,18 @@ const OWNED: usize = 0x264;
 /// and UIntArray of the Scarecrow's melody (pitches, 0 past its end).
 const HOVERED: u32 = 0x8566_048e;
 const SCARECROW: u32 = 0xcc53_5536;
+/// The ocarina UI's guide slots: their count and their list. The songbook
+/// fills the first two (the stick's and A's) and hides the rest, so the
+/// tap's goes in the third.
+const GUIDE_COUNT: usize = 0x5e8;
+const GUIDE_SLOTS: usize = 0x5f0;
+const TAP_SLOT: u32 = 2;
+
+const _: () = assert!(TAP.0 == crate::ui::Buttons::Y.0);
+
+type GuideIcon = unsafe extern "C" fn(usize, u32);
+type GuideText = unsafe extern "C" fn(usize, *const Text);
+type GuideShow = unsafe extern "C" fn(usize, u32);
 
 /// The clock for this controller read, or `None` in a seed without the
 /// one-tap songs.
@@ -48,6 +62,30 @@ extern "C" fn ocarina_input(ocarina: usize) {
         let book = unsafe { book(main, table, ocarina) };
         let seen = Seen { book, ms: now() };
         shared(main).ui.with(|s| s.book = seen);
+    })
+}
+
+/// The ocarina UI filled its guide strip for the songbook: with the
+/// one-tap songs on, add Y's, "Play this melody".
+///
+/// # Safety
+/// Only the hooked function's entry calls this, with the ocarina UI.
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".far5")]
+unsafe extern "C" fn song_guides(_: usize, ui: usize) {
+    hooked(|main, table| unsafe {
+        if table.flags & ONE_TAP_SONGS == 0 || *((ui + GUIDE_COUNT) as *const u32) <= TAP_SLOT {
+            return;
+        }
+        let o = table.offsets;
+        let Some(text) = line(main, &o, GUIDE_FILE.as_ptr(), GUIDE.as_bytes()) else {
+            return;
+        };
+        let slots = *((ui + GUIDE_SLOTS) as *const usize);
+        let slot = *((slots + 8 * TAP_SLOT as usize) as *const usize);
+        func::<GuideIcon>(main, o.guide_icon)(slot, Y);
+        func::<GuideText>(main, o.guide_text)(slot, &text);
+        func::<GuideShow>(main, o.tab_show)(slot, 0);
     })
 }
 
