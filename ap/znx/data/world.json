@@ -48072,6 +48072,11 @@
     {
       "from": "kokiri-forest-adult",
       "rule": true,
+      "to": "kokiri-forest-room-01f-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
       "to": "kokiri-forest-room-01g-adult"
     },
     {
@@ -48308,6 +48313,16 @@
       "from": "kokiri-forest-room-01d-adult",
       "rule": true,
       "to": "lost-woods-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01f-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01f-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
     },
     {
       "from": "kokiri-forest-room-01g-adult",
@@ -48651,6 +48666,11 @@
         "ref": 7
       },
       "to": "hyrule-field-child"
+    },
+    {
+      "from": "kokiri-forest-room-02c-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
     },
     {
       "from": "kokiri-forest-room-02c-child",
@@ -53901,6 +53921,7 @@
     "deku-tree-room-10-child",
     "deku-tree-room-10-adult",
     "kokiri-forest-room-01d-adult",
+    "kokiri-forest-room-01f-adult",
     "kokiri-forest-room-01g-adult",
     "kokiri-forest-room-01h-adult",
     "kokiri-forest-room-01j-adult",
