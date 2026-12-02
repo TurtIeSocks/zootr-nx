@@ -336,10 +336,11 @@ needs = "child"
 place = "forest-temple"
 needs = "adult"
 
-# The heat: the crater's tunic.
+# Only some rooms are hot: each way into one asks the tunic (derive marks
+# them from the game's data), so the entrance room asks nothing.
 [[inside]]
 place = "fire-temple"
-needs = "goron-tunic"
+needs = "always"
 
 # Flooded: the lake bottom's boots and tunic.
 [[inside]]

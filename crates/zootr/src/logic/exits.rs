@@ -268,13 +268,14 @@ pub(super) mod tests {
         let kokiri = (door.as_str(), Era::Child);
         let rule = needs(&vanilla, kokiri, deku);
         assert_eq!(rule.len(), 1);
-        // The Deku Tree's door rule, then the Fire Temple's heat.
+        // The Deku Tree's door rule, and no heat: the Fire Temple's
+        // entrance room is cool, its hot rooms ask the tunic on the way in.
         let [fire_door] = &needs(&moved, kokiri, fire)[..] else {
             panic!("one door into the Fire Temple");
         };
         assert!(fire_door.starts_with(&rule[0]), "{fire_door}");
         assert!(
-            fire_door.contains(actor::ARMOR_ADULT_GORON.get()),
+            !fire_door.contains(actor::ARMOR_ADULT_GORON.get()),
             "{fire_door}"
         );
         assert!(needs(&moved, kokiri, deku).is_empty());
