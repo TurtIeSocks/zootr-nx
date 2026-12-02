@@ -677,6 +677,40 @@ mod tests {
         );
     }
 
+    /// The Deku Tree's 2F Scrub Near Slingshot Room Recovery Heart: under
+    /// the room's scrub, its rule the flag beating it sets.
+    const DEKU_SCRUB_HEART: u64 = 8632533875205065781;
+
+    #[test]
+    fn a_flag_reads_as_its_own_rule_never_its_hash() {
+        let Some(mut s) = standing(&crate::impossible::every_kind(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let heart = s.details(DEKU_SCRUB_HEART);
+        let texts: Vec<&str> = (heart.needs.iter().chain(&heart.missing))
+            .map(|t| t.text.as_str())
+            .collect();
+        assert!(texts.iter().all(|t| !t.contains('#')), "{texts:?}");
+        assert!(
+            (heart.needs.iter()).any(|t| t.text.contains("Slingshot") && !t.items.is_empty()),
+            "the scrub's own rule, its items listed: {heart:?}"
+        );
+        // A compiled need naming every room flag reads it the same way.
+        let flags: Vec<Need> = (s.words.book().rooms.iter())
+            .flat_map(|r| &r.file.flag)
+            .map(|f| Need::Flag(format!("#{:08x}", f.hash)))
+            .collect();
+        assert!(!flags.is_empty());
+        for flag in &flags {
+            let (text, _) = s.words.texts(&[(flag, Era::Child), (flag, Era::Adult)]);
+            assert!(
+                !text.contains('#') && !text.contains("flag:"),
+                "{flag}: {text}"
+            );
+        }
+    }
+
     #[test]
     fn an_unreached_check_gives_its_ways_in() {
         let Some(mut s) = standing(&Settings::new(), &[]) else {

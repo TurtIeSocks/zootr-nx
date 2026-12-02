@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use anyhow::Result;
 use serde::Serialize;
 
-use super::{Book, Ctx, Expr, Have, Need, vocab};
+use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
 
@@ -29,6 +29,9 @@ pub struct Words {
     ctx: Ctx,
     /// Each item actor a word or rule names, by its game name.
     labels: HashMap<String, String>,
+    /// Each room flag by its hash: its name, and the rules of the entries
+    /// that set it, joined by `or`.
+    flags: HashMap<u32, (String, Expr)>,
 }
 
 impl Words {
@@ -47,7 +50,18 @@ impl Words {
         let labels = (actors.iter())
             .map(|a| (a.to_string(), names.item(a)))
             .collect();
-        Ok(Self { book, ctx, labels })
+        let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
+        for f in book.rooms.iter().flat_map(|r| &r.file.flag) {
+            (flags.entry(f.hash))
+                .and_modify(|(_, e)| *e = Expr::Any(vec![e.clone(), f.expr.clone()]))
+                .or_insert_with(|| (f.name.clone(), f.expr.clone()));
+        }
+        Ok(Self {
+            book,
+            ctx,
+            labels,
+            flags,
+        })
     }
 
     pub(crate) fn book(&self) -> &Book {
@@ -55,10 +69,11 @@ impl Words {
     }
 
     /// The check's rule as its `and` parts, or None when the book has no
-    /// rule for it. Parts always met at `era` drop out.
+    /// rule for it. Each room flag reads as its own rule. Parts always met
+    /// at `era` drop out.
     pub fn needs(&self, hash: u64, have: &Have, era: Era) -> Option<Vec<Term>> {
-        let expr = &self.book.check(hash)?.needs;
-        let parts = match self.prune(expr, era) {
+        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
+        let parts = match self.prune(&expr, era) {
             None => vec![],
             Some(Expr::All(parts)) => parts,
             Some(part) => vec![part],
@@ -66,12 +81,13 @@ impl Words {
         Some(parts.iter().map(|p| self.term(p, have, era)).collect())
     }
 
-    /// What the check's rule lacks for `have`: ability words opened into
-    /// their rules, an `or` kept whole. None when the book has no rule.
+    /// What the check's rule lacks for `have`: ability words and room
+    /// flags opened into their rules, an `or` kept whole. None when the
+    /// book has no rule.
     pub fn missing(&self, hash: u64, have: &Have, era: Era) -> Option<Vec<Term>> {
-        let expr = &self.book.check(hash)?.needs;
+        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
         let mut out = Vec::new();
-        self.lacking(expr, have, era, &mut out);
+        self.lacking(&expr, have, era, &mut out);
         Some(out)
     }
 
@@ -126,6 +142,54 @@ impl Words {
         }
     }
 
+    /// The room flag a `flag:` word names, by its hash, when a room file
+    /// gives its rule.
+    fn flag(&self, word: &str) -> Option<(u32, &(String, Expr))> {
+        let hash = flag_hash(word.strip_prefix("flag:")?)?;
+        Some((hash, self.flags.get(&hash)?))
+    }
+
+    /// `expr` with each room flag it names opened into the rule that sets
+    /// it, so a player reads the items. A flag inside its own rule stays a
+    /// word, `open` holding the flags being opened.
+    fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
+        match expr {
+            Expr::Word(w) => match self.flag(w) {
+                Some((hash, (_, rule))) if !open.contains(&hash) => {
+                    open.push(hash);
+                    let rule = self.open(rule, open);
+                    open.pop();
+                    rule
+                }
+                _ => expr.clone(),
+            },
+            Expr::All(parts) => Expr::All(parts.iter().map(|p| self.open(p, open)).collect()),
+            Expr::Any(parts) => Expr::Any(parts.iter().map(|p| self.open(p, open)).collect()),
+        }
+    }
+
+    /// [`Words::open`] for a compiled need settled at `era`.
+    fn open_need(&self, need: &Need, era: Era, open: &mut Vec<u32>) -> Need {
+        match need {
+            Need::Flag(f) => match self.flag(&format!("flag:{f}")) {
+                Some((hash, (_, rule))) if !open.contains(&hash) => {
+                    open.push(hash);
+                    let rule = self.open_need(&self.need(rule, era), era, open);
+                    open.pop();
+                    rule
+                }
+                _ => need.clone(),
+            },
+            Need::All(parts) => {
+                Need::All(parts.iter().map(|p| self.open_need(p, era, open)).collect())
+            }
+            Need::Any(parts) => {
+                Need::Any(parts.iter().map(|p| self.open_need(p, era, open)).collect())
+            }
+            other => other.clone(),
+        }
+    }
+
     /// Compiled `needs`, each at its era, read back in words: wherever a
     /// part is an ability word's rule, the word stands in its place, so
     /// `Bomb Bag|…|Bombchus (20)` reads `Explosives`. Eras joined with `or`,
@@ -135,7 +199,7 @@ impl Words {
         let mut items = BTreeSet::new();
         let mut texts: Vec<(String, bool)> = Vec::new();
         let settled: Vec<(Need, Era)> = (needs.iter())
-            .map(|(n, era)| (n.in_era(*era), *era))
+            .map(|(n, era)| (self.open_need(n, *era, &mut vec![]).in_era(*era), *era))
             .filter(|(n, _)| *n != Need::Never)
             .collect();
         for (need, era) in &settled {
@@ -188,6 +252,7 @@ impl Words {
             Need::All(parts) => (parts.clone(), true),
             Need::Any(parts) => (parts.clone(), false),
             Need::Items { count: 1, .. } => (vec![need.clone()], false),
+            Need::Flag(f) => return (self.label(&format!("flag:{f}")), false),
             leaf => return (leaf.to_string(), false),
         };
         let words: Vec<(String, bool)> = (forms.iter())
@@ -260,11 +325,14 @@ impl Words {
     }
 
     /// A word as a player says it: an item by its game name, an ability
-    /// by its item's when its rule names one item, anything else
-    /// title-cased.
+    /// by its item's when its rule names one item, a room flag by its
+    /// name, anything else title-cased.
     fn label(&self, word: &str) -> String {
         if let Some(label) = self.labels.get(word) {
             return label.clone();
+        }
+        if let Some((_, (name, _))) = self.flag(word) {
+            return name.clone();
         }
         if let Some(inner) = self.book.abilities.get(word)
             && let [one] = (direct(inner).into_iter())
