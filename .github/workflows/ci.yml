@@ -57,10 +57,14 @@ jobs:
       # Only main saves. A branch reads main's cache but not another
       # branch's, so its own copy (about 650 MB an OS) only crowded main's
       # out of the 10 GB the repo gets.
-      # Keyed by OS alone, so Patch base reads the Linux one.
+      # Keyed by OS, and by the Linux job's feature: with it on, cargo
+      # builds the unicorn library's dependencies another way, and a cache
+      # that hits its key is never written again. One saved under the old
+      # key would build that library again on every run. Patch base reads
+      # the Linux one.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: rust-${{ matrix.os }}
+          shared-key: rust-${{ matrix.os }}${{ matrix.emu && '-emu' || '' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: cargo fmt
@@ -112,7 +116,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: rust-ubuntu-24.04
+          shared-key: rust-ubuntu-24.04-emu
           save-if: false
 
       - name: Main's pins
