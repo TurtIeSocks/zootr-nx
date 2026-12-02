@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use anyhow::Result;
 use serde::Serialize;
 
-use super::{Book, Ctx, Expr, Have, Need, vocab};
+use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
 
@@ -29,6 +29,9 @@ pub struct Words {
     ctx: Ctx,
     /// Each item actor a word or rule names, by its game name.
     labels: HashMap<String, String>,
+    /// Each room flag by its hash: its name, and the rules of the entries
+    /// that set it, joined by `or`.
+    flags: HashMap<u32, (String, Expr)>,
 }
 
 impl Words {
@@ -47,7 +50,18 @@ impl Words {
         let labels = (actors.iter())
             .map(|a| (a.to_string(), names.item(a)))
             .collect();
-        Ok(Self { book, ctx, labels })
+        let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
+        for f in book.rooms.iter().flat_map(|r| &r.file.flag) {
+            (flags.entry(f.hash))
+                .and_modify(|(_, e)| *e = Expr::Any(vec![e.clone(), f.expr.clone()]))
+                .or_insert_with(|| (f.name.clone(), f.expr.clone()));
+        }
+        Ok(Self {
+            book,
+            ctx,
+            labels,
+            flags,
+        })
     }
 
     pub(crate) fn book(&self) -> &Book {
@@ -55,74 +69,134 @@ impl Words {
     }
 
     /// The check's rule as its `and` parts, or None when the book has no
-    /// rule for it. Parts always met at `era` drop out.
-    pub fn needs(&self, hash: u64, have: &Have, era: Era) -> Option<Vec<Term>> {
-        let expr = &self.book.check(hash)?.needs;
-        let parts = match self.prune(expr, era) {
+    /// rule for it. Each room flag reads as its own rule. Parts always met
+    /// at every one of `eras` drop out, and `or` branches none opens.
+    pub fn needs(&self, hash: u64, have: &Have, eras: &[Era]) -> Option<Vec<Term>> {
+        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
+        let parts = match self.prune(&expr, eras) {
             None => vec![],
             Some(Expr::All(parts)) => parts,
             Some(part) => vec![part],
         };
-        Some(parts.iter().map(|p| self.term(p, have, era)).collect())
+        Some(parts.iter().map(|p| self.term(p, have, eras)).collect())
     }
 
-    /// What the check's rule lacks for `have`: ability words opened into
-    /// their rules, an `or` kept whole. None when the book has no rule.
-    pub fn missing(&self, hash: u64, have: &Have, era: Era) -> Option<Vec<Term>> {
-        let expr = &self.book.check(hash)?.needs;
+    /// What the check's rule lacks for `have` at any of `eras`: ability
+    /// words and room flags opened into their rules, an `or` kept whole.
+    /// None when the book has no rule.
+    pub fn missing(&self, hash: u64, have: &Have, eras: &[Era]) -> Option<Vec<Term>> {
+        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
         let mut out = Vec::new();
-        self.lacking(expr, have, era, &mut out);
+        self.lacking(&expr, have, eras, &mut out);
         Some(out)
     }
 
-    fn lacking(&self, expr: &Expr, have: &Have, era: Era, out: &mut Vec<Term>) {
-        if self.need(expr, era).met(have, era) {
+    fn lacking(&self, expr: &Expr, have: &Have, eras: &[Era], out: &mut Vec<Term>) {
+        if self.met(expr, have, eras) {
             return;
         }
         match expr {
-            Expr::All(parts) => parts.iter().for_each(|p| self.lacking(p, have, era, out)),
+            Expr::All(parts) => parts.iter().for_each(|p| self.lacking(p, have, eras, out)),
             Expr::Word(word) if let Some(inner) = self.book.abilities.get(word) => {
-                self.lacking(inner, have, era, out)
+                self.lacking(inner, have, eras, out)
             }
             Expr::Any(parts) => {
                 let open: Vec<Expr> = (parts.iter())
-                    .filter(|p| self.need(p, era).ever(era))
+                    .filter(|p| self.ever(p, eras))
                     .cloned()
                     .collect();
                 match open.as_slice() {
-                    [one] => self.lacking(one, have, era, out),
-                    _ => self.push(out, Expr::Any(open), have, era),
+                    [one] => self.lacking(one, have, eras, out),
+                    _ => self.push(out, Expr::Any(open), have, eras),
                 }
             }
-            word => self.push(out, word.clone(), have, era),
+            word => self.push(out, word.clone(), have, eras),
         }
     }
 
-    fn push(&self, out: &mut Vec<Term>, expr: Expr, have: &Have, era: Era) {
-        let term = self.term(&expr, have, era);
+    fn push(&self, out: &mut Vec<Term>, expr: Expr, have: &Have, eras: &[Era]) {
+        let term = self.term(&expr, have, eras);
         if !out.iter().any(|t| t.text == term.text) {
             out.push(term);
         }
     }
 
-    fn term(&self, expr: &Expr, have: &Have, era: Era) -> Term {
-        let need = self.need(expr, era);
+    fn term(&self, expr: &Expr, have: &Have, eras: &[Era]) -> Term {
+        let needs: Vec<Need> = eras.iter().map(|e| self.need(expr, *e)).collect();
         let mut items = BTreeSet::new();
-        need.items(&mut items);
+        needs.iter().for_each(|n| n.items(&mut items));
         let more = match expr {
             Expr::Word(word) => (self.book.abilities.get(word)).map(|inner| {
-                self.prune(inner, era)
+                self.prune(inner, eras)
                     .map_or(String::new(), |e| self.text(&e))
             }),
             _ => None,
         };
         Term {
             text: self
-                .prune(expr, era)
+                .prune(expr, eras)
                 .map_or(String::new(), |e| self.text(&e)),
-            met: need.met(have, era),
+            met: self.met(expr, have, eras),
             items: items.into_iter().map(str::to_owned).collect(),
             more,
+        }
+    }
+
+    /// Whether `have` meets `expr` at any of `eras`.
+    fn met(&self, expr: &Expr, have: &Have, eras: &[Era]) -> bool {
+        (eras.iter()).any(|e| self.need(expr, *e).met(have, *e))
+    }
+
+    /// Whether anything could ever meet `expr` at any of `eras`.
+    fn ever(&self, expr: &Expr, eras: &[Era]) -> bool {
+        (eras.iter()).any(|e| self.need(expr, *e).ever(*e))
+    }
+
+    /// The room flag a `flag:` word names, by its hash, when a room file
+    /// gives its rule.
+    fn flag(&self, word: &str) -> Option<(u32, &(String, Expr))> {
+        let hash = flag_hash(word.strip_prefix("flag:")?)?;
+        Some((hash, self.flags.get(&hash)?))
+    }
+
+    /// `expr` with each room flag it names opened into the rule that sets
+    /// it, so a player reads the items. A flag inside its own rule stays a
+    /// word, `open` holding the flags being opened.
+    fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
+        match expr {
+            Expr::Word(w) => match self.flag(w) {
+                Some((hash, (_, rule))) if !open.contains(&hash) => {
+                    open.push(hash);
+                    let rule = self.open(rule, open);
+                    open.pop();
+                    rule
+                }
+                _ => expr.clone(),
+            },
+            Expr::All(parts) => Expr::All(parts.iter().map(|p| self.open(p, open)).collect()),
+            Expr::Any(parts) => Expr::Any(parts.iter().map(|p| self.open(p, open)).collect()),
+        }
+    }
+
+    /// [`Words::open`] for a compiled need settled at `era`.
+    fn open_need(&self, need: &Need, era: Era, open: &mut Vec<u32>) -> Need {
+        match need {
+            Need::Flag(f) => match self.flag(&format!("flag:{f}")) {
+                Some((hash, (_, rule))) if !open.contains(&hash) => {
+                    open.push(hash);
+                    let rule = self.open_need(&self.need(rule, era), era, open);
+                    open.pop();
+                    rule
+                }
+                _ => need.clone(),
+            },
+            Need::All(parts) => {
+                Need::All(parts.iter().map(|p| self.open_need(p, era, open)).collect())
+            }
+            Need::Any(parts) => {
+                Need::Any(parts.iter().map(|p| self.open_need(p, era, open)).collect())
+            }
+            other => other.clone(),
         }
     }
 
@@ -135,7 +209,7 @@ impl Words {
         let mut items = BTreeSet::new();
         let mut texts: Vec<(String, bool)> = Vec::new();
         let settled: Vec<(Need, Era)> = (needs.iter())
-            .map(|(n, era)| (n.in_era(*era), *era))
+            .map(|(n, era)| (self.open_need(n, *era, &mut vec![]).in_era(*era), *era))
             .filter(|(n, _)| *n != Need::Never)
             .collect();
         for (need, era) in &settled {
@@ -188,6 +262,7 @@ impl Words {
             Need::All(parts) => (parts.clone(), true),
             Need::Any(parts) => (parts.clone(), false),
             Need::Items { count: 1, .. } => (vec![need.clone()], false),
+            Need::Flag(f) => return (self.label(&format!("flag:{f}")), false),
             leaf => return (leaf.to_string(), false),
         };
         let words: Vec<(String, bool)> = (forms.iter())
@@ -211,10 +286,11 @@ impl Words {
             .in_era(era)
     }
 
-    /// `expr` without what's always met at `era` (None when that's all of
-    /// it), and without the `or` branches nothing could ever open.
-    fn prune(&self, expr: &Expr, era: Era) -> Option<Expr> {
-        if self.need(expr, era) == Need::Always {
+    /// `expr` without what's always met at every one of `eras` (None when
+    /// that's all of it), and without the `or` branches nothing could ever
+    /// open at any of them.
+    fn prune(&self, expr: &Expr, eras: &[Era]) -> Option<Expr> {
+        if eras.iter().all(|e| self.need(expr, *e) == Need::Always) {
             return None;
         }
         let group = |parts: Vec<Expr>, all: bool| match parts.len() {
@@ -225,13 +301,13 @@ impl Words {
         match expr {
             Expr::Word(_) => Some(expr.clone()),
             Expr::All(parts) => group(
-                parts.iter().filter_map(|p| self.prune(p, era)).collect(),
+                parts.iter().filter_map(|p| self.prune(p, eras)).collect(),
                 true,
             ),
             Expr::Any(parts) => {
                 let open: Vec<Expr> = (parts.iter())
-                    .filter(|p| self.need(p, era).ever(era))
-                    .filter_map(|p| self.prune(p, era))
+                    .filter(|p| self.ever(p, eras))
+                    .filter_map(|p| self.prune(p, eras))
                     .collect();
                 match open.is_empty() {
                     true => Some(Expr::Word("never".into())),
@@ -260,11 +336,14 @@ impl Words {
     }
 
     /// A word as a player says it: an item by its game name, an ability
-    /// by its item's when its rule names one item, anything else
-    /// title-cased.
+    /// by its item's when its rule names one item, a room flag by its
+    /// name, anything else title-cased.
     fn label(&self, word: &str) -> String {
         if let Some(label) = self.labels.get(word) {
             return label.clone();
+        }
+        if let Some((_, (name, _))) = self.flag(word) {
+            return name.clone();
         }
         if let Some(inner) = self.book.abilities.get(word)
             && let [one] = (direct(inner).into_iter())

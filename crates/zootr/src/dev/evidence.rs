@@ -54,13 +54,19 @@ pub fn flags(changes: &[Change]) -> Vec<&Change> {
 }
 
 /// Each change as a line: its name (and label) and `a -> b`.
-pub fn lines(changes: &[Change]) -> Vec<String> {
-    (changes.iter())
+pub fn lines<'a>(changes: impl IntoIterator<Item = &'a Change>) -> Vec<String> {
+    (changes.into_iter())
         .map(|c| match &c.label {
             Some(label) => format!("{} ({label}) {}", c.name, c.change),
             None => format!("{} {}", c.name, c.change),
         })
         .collect()
+}
+
+/// `changes` as lines: the [`flags`] first, then the rest.
+pub fn split(changes: &[Change]) -> (Vec<String>, Vec<String>) {
+    let others = changes.iter().filter(|c| c.turned_on().is_none());
+    (lines(flags(changes)), lines(others))
 }
 
 /// How far a placed actor must move to count as moved, and the most: a
@@ -140,6 +146,9 @@ mod tests {
         let names: Vec<_> = flags(&all).iter().map(|c| c.name.clone()).collect();
         assert_eq!(names, ["FakeSwitch_On", "77"]);
         assert_eq!(lines(&all[1..2]), ["FakeShots 40 -> 41"]);
+        let (on, rest) = split(&all);
+        assert_eq!(on, ["FakeSwitch_On false -> true", "77 false -> true"]);
+        assert_eq!(rest, ["FakeShots 40 -> 41"]);
     }
 
     fn actor(at: u64, hash: Option<u64>, pos: [f32; 3]) -> Actor {

@@ -13,6 +13,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(breakable_defs());
     all.extend(pool_defs());
     all.extend(dungeon_defs());
+    all.extend(dream_world_defs());
     all.extend(enhancement_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
@@ -157,15 +158,6 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Chests",
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
-        ),
-        requires(
-            CHESTS,
-            toggle(
-                BOSS_RUSH_CHESTS,
-                place::CHECKS,
-                "Boss Rush Chests",
-                "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
-            ),
         ),
         toggle(
             SCRUBS,
@@ -395,7 +387,7 @@ fn pool_defs() -> Vec<SettingDef> {
             SHUFFLE_JUMP,
             place::ITEM_POOL,
             "Shuffle jumping (Roc's Feather)",
-            "Roc's Feather is an item in the pool, and X doesn't jump until Link finds it. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
+            "Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
         ),
         toggle(
             SHUFFLE_MASKS,
@@ -430,9 +422,16 @@ fn dungeon_defs() -> Vec<SettingDef> {
         choice(
             KEYS,
             place::DUNGEONS,
-            "Keys",
-            "With Start, Link holds every dungeon's small keys and boss key from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings, small keys and boss keys turn up at random checks anywhere, their own dungeon included. The 43 chests that held a key become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring and another its boss key. The two keys lying in the open stay where they are",
+            "Small Keys",
+            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
             DungeonKeys::label,
+        ),
+        choice(
+            BOSS_KEYS,
+            place::DUNGEONS,
+            "Boss Keys",
+            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
+            BossKeys::label,
         ),
         unless(
             GERUDO_FORTRESS,
@@ -465,6 +464,20 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk",
         ),
     ]
+}
+
+/// The Dream World: the Hall of Fallen Foes' checks, each beside its kind's
+/// own toggle.
+fn dream_world_defs() -> Vec<SettingDef> {
+    vec![requires(
+        CHESTS,
+        toggle(
+            BOSS_RUSH_CHESTS,
+            place::DREAM_WORLD,
+            "Boss Rush Chests",
+            "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+        ),
+    )]
 }
 
 /// The comfort and gameplay changes, and the items either Link can use.

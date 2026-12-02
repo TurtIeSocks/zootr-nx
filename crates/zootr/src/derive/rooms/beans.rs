@@ -7,7 +7,8 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::beans::rides::{Soil, landings};
+use crate::beans::rides::{Landing, NEAR, Soil, landings};
+use crate::nav::graph::dist;
 
 /// A plant's ride in the adult's map.
 pub(super) struct Ride {
@@ -15,8 +16,28 @@ pub(super) struct Ride {
     pub soil: u64,
     /// Where it leaves from: the soil.
     pub from: [f32; 3],
-    /// The floor beside each stop it slows at.
-    pub lands: Vec<[f32; 3]>,
+    /// Each stop it slows at that has a floor beside it.
+    pub lands: Vec<Landing>,
+}
+
+/// A stop a plant carries the adult to: the part of its map its soil
+/// stands in, the plant and soil, and where it slows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Stop {
+    pub from: u32,
+    pub plant: u64,
+    pub soil: u64,
+    pub at: [f32; 3],
+}
+
+/// The stop nearest `at` within a stop's reach ([`NEAR`]), and how far it
+/// is: a check on a ledge the navmesh leaves out is taken from the plant
+/// that stops beside it.
+pub(super) fn stop_near(stops: &[Stop], at: [f32; 3]) -> Option<(Stop, f32)> {
+    (stops.iter())
+        .map(|s| (*s, dist(s.at, at)))
+        .filter(|(_, d)| *d <= NEAR)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// The soils the child plants in `map`, with where each stands. A soil
@@ -38,7 +59,7 @@ pub(super) fn rides(romfs: &Romfs, game: &Path, soils: &[Soil], map: &str) -> Re
     for s in soils.iter().filter(|s| s.adult.map == map) {
         let Some(ride) = &s.ride else { continue };
         let lands = (landings(romfs, game, map, ride, &[])?.into_iter())
-            .filter_map(|l| l.floor)
+            .filter(|l| l.floor.is_some())
             .collect();
         out.push(Ride {
             plant: s.plant.hash,
@@ -48,4 +69,25 @@ pub(super) fn rides(romfs: &Romfs, game: &Path, soils: &[Soil], map: &str) -> Re
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A ledge chest 3 m from the stop the plant pauses at, 9 m from
+    /// another plant's: the nearer one carries Link to it.
+    #[test]
+    fn a_check_is_taken_from_the_nearest_stop_within_reach() {
+        let stop = |from, at| Stop {
+            from,
+            plant: 7,
+            soil: 8,
+            at,
+        };
+        let stops = [stop(1, [9.0, 0.0, 0.0]), stop(2, [3.0, 0.0, 0.0])];
+        let (s, d) = stop_near(&stops, [0.0, 0.0, 0.0]).unwrap();
+        assert_eq!((s.from, d), (2, 3.0));
+        assert_eq!(stop_near(&stops[..1], [0.0, 0.0, 0.0]), None);
+    }
 }

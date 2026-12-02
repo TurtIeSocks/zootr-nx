@@ -12,10 +12,12 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::reader::Reader;
 
+mod build;
 mod edit;
 mod file;
 mod rewire;
 
+pub use build::kind;
 pub use edit::check;
 pub use file::File;
 

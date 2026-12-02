@@ -33,6 +33,8 @@ pub enum Move {
     SidehopRight,
     Roll,
     JumpAttack,
+    /// A sword swing at a target ([`super::fight`]).
+    Slash,
 }
 
 impl Move {
@@ -60,6 +62,7 @@ impl Move {
                 hold("ZL+Y", 0.2),
                 hold("ZL", 0.6),
             ],
+            Move::Slash => super::fight::steps(),
         }
     }
 
@@ -69,7 +72,7 @@ impl Move {
             Move::Backflip => 6,
             Move::SidehopLeft => 9,
             Move::SidehopRight => 3,
-            Move::Roll | Move::JumpAttack => 12,
+            Move::Roll | Move::JumpAttack | Move::Slash => 12,
         }
     }
 }

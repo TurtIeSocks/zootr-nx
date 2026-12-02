@@ -23,9 +23,11 @@ use crate::patch;
 pub mod aim;
 pub mod collect;
 pub mod evidence;
+pub mod fight;
 mod here;
 mod hide;
 pub mod moves;
+pub mod ocarina;
 mod place;
 mod redirect;
 mod rescue;
@@ -293,6 +295,12 @@ impl<M: Memory> Dev<M> {
         (areas.into_iter())
             .filter(|area| matches!(visited(area), Ok(false)))
             .collect()
+    }
+
+    /// Whether Link holds what `key` (`inventory::held_key`'s) counts.
+    pub fn holds(&self, gd: &GameData, key: u32) -> Result<bool> {
+        let value = live::read(&self.game, gd, self.global, key)?;
+        Ok(!matches!(value.as_str(), "false" | "0" | ""))
     }
 
     fn flag(&self, name: &str) -> Result<bool> {

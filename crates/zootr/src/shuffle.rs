@@ -446,6 +446,7 @@ mod tests {
         let (checks, none) = (with_keys(), Fixed::new());
         let on = NewGame {
             keys: settings::DungeonKeys::Start,
+            boss_keys: settings::BossKeys::Start,
             ..game(false, &[])
         };
         for vanilla in [false, true] {

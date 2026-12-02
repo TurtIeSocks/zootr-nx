@@ -476,8 +476,7 @@ fn held<M: Memory>(dev: &Dev<M>, gd: &crate::gamedata::GameData) -> Result<Have>
     let key = crate::inventory::held_key(gd)?;
     let mut have = Have::default();
     for h in crate::inventory::held() {
-        let value = crate::live::read(dev.game(), gd, dev.global(), key(h.actor.get()));
-        let on = value.is_ok_and(|v| !matches!(v.as_str(), "false" | "0" | ""));
+        let on = dev.holds(gd, key(h.actor.get())).unwrap_or(false);
         if on && !h.ammo {
             have.add(h.actor.get());
             crate::inventory::below(h.actor)

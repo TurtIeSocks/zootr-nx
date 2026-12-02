@@ -192,6 +192,7 @@ pub const OBJ_FAIRY: &Name = &n!(0x304ec5a574d66f04);
 pub const OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN: &Name = &n!(0x6f65e2ebe238a3aa);
 pub const OBJ_FAIRY_SPIRIT: &Name = &n!(0xe83996d79523c11d);
 pub const OBJ_FIRE_ARROW: &Name = &n!(0xca72927f14df223d);
+pub const OBJ_FIRE_TEMPLE_HAMMER_DROP_FLOOR_A_01: &Name = &n!(0x0c90011fcbf35f04);
 pub const OBJ_FIRE_TEMPLE_HAMMER_SLIP_PILLAR_A_01: &Name = &n!(0x59a9fa1b7a503233);
 pub const OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04: &Name = &n!(0x42e02ec12c597a38);
 pub const OBJ_GANON_CASTLE_BROKEN_RUBBLE_A_01: &Name = &n!(0xfaa6e3d03beb7dc2);

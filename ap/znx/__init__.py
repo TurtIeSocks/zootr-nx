@@ -36,6 +36,18 @@ PROGRESSIVE = "progressive-items"
 
 
 
+def counted(rows, held) -> list:
+    """`rows` with each count read as its sum: the row's `count` plus each
+    of its `adds` that `held` keeps, never below 0. Rows that come to 0
+    are left out."""
+    out = []
+    for row in rows:
+        count = max(0, row["count"] + sum(add["count"] for add in row.get("adds", []) if held(add)))
+        if count:
+            out.append({**row, "count": count})
+    return out
+
+
 def dealt(rows) -> tuple[Counter, Counter]:
     """The items `rows` hold, each `added` one in place of the cheapest
     rupee left among the `junk` rows (a chest's, not a pot's), in row
@@ -222,7 +234,7 @@ class ZnxWorld(World):
         self.origin_region_name = start(self.setting_values)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
-        self.dealt = trapped(*dealt(filter(self.holds, POOL)), share, self.random)
+        self.dealt = trapped(*dealt(self.rows()), share, self.random)
         if self.setting_values[PROGRESSIVE]:
             self.dealt = lined(self.dealt)
         # Both inventories take either mode's names: logic reads this one's.
@@ -230,6 +242,10 @@ class ZnxWorld(World):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
             option.value.clear()
             option.value.update(spelled_items)
+
+    def rows(self) -> list:
+        """The pool's rows, each with its count under these options."""
+        return counted(POOL, self.holds)
 
     def holds(self, row: dict) -> bool:
         """Whether these options hold `row`: a check, event, pool row or
@@ -326,8 +342,8 @@ class ZnxWorld(World):
 
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options
-        # set: every row.
-        counts = traded(POOL) if not hasattr(self, "dealt") else self.pool()
+        # set: every row, with every add that gives more.
+        counts = traded(counted(POOL, lambda add: add["count"] > 0)) if not hasattr(self, "dealt") else self.pool()
         filler = Counter({item: n for item, n in counts.items() if CLASSES[item] == "filler"})
         return filler.most_common(1)[0][0]
 

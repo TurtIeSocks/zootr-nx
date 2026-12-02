@@ -309,7 +309,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
                     .is_some();
                 ensure!(!twice, "{}: a second file for room {number}", at());
             }
-            Tier::Confirmed => confirmed.push((name, node, file)),
+            Tier::Confirmed => {
+                ensure!(
+                    !file.hot,
+                    "{}: derive marks a hot room from the game's data, not a confirmed file",
+                    at()
+                );
+                confirmed.push((name, node, file));
+            }
         }
     }
     // Each flag a confirmed entry names, to check something sets it.
@@ -378,6 +385,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
         };
         lay().with_context(at)?;
     }
+    super::heat::ask(&mut rooms)?;
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
     check_parts(&rooms)?;

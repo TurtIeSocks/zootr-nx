@@ -21,9 +21,9 @@ mod new_game;
 mod schema;
 mod upgrade;
 pub use choices::{
-    AdultJabu, Beans, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, MerchantPrice, ScrubPrice, ShopSlots,
-    SilverRupees, StartingAge, Trials,
+    AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, MerchantPrice, ScrubPrice,
+    ShopSlots, SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
@@ -368,6 +368,7 @@ pub(crate) const HIVES: &str = "hives";
 pub(crate) const COWS: &str = "cows";
 pub(crate) const FISHSANITY: &str = "fishsanity";
 pub(crate) const KEYS: &str = "keys";
+pub(crate) const BOSS_KEYS: &str = "boss-keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
@@ -516,7 +517,7 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 14] = [
+const ORDER: [&str; 15] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -529,6 +530,7 @@ const ORDER: [&str; 14] = [
     MAPS_COMPASSES,
     BOSS_HEARTS,
     KEYS,
+    BOSS_KEYS,
     FORTRESS_KEYS,
     SILVER_RUPEES,
 ];
@@ -661,7 +663,6 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
-                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
                 (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
@@ -673,6 +674,7 @@ mod tests {
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
+                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
             ]
         );
         assert_eq!(

@@ -75,6 +75,7 @@ pub const OPTIONS: &[&str] = &[
     "dungeon-rewards",
     "maps-compasses",
     "keys",
+    "boss-keys",
     "fortress-keys",
     "silver-rupees",
     "bombchus",

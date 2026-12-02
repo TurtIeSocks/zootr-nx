@@ -10,7 +10,7 @@ use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
 use crate::world::{self, Era};
-use crate::{checks, foliage};
+use crate::{checks, foliage, warp};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
 /// any of them come too, with everything those name: without the group the
@@ -184,6 +184,23 @@ pub fn door() -> world::Exit {
     }
 }
 
+/// The child fountain's pieces where their copies stand in the adult
+/// fountain: what derive places the copied door, and Link's arrival from
+/// the belly, by. The map has neither without the copy.
+pub fn placed(romfs: &Romfs) -> Result<Vec<warp::Placement>> {
+    let child = map::ZORA_FOUNTAIN_CHILD.get();
+    let centre = centre(romfs)?;
+    let mut by_map = warp::placed_by_map(romfs, |rel| warp::map_of(rel) == child)?;
+    let mut pieces = by_map
+        .remove(child)
+        .with_context(|| format!("no {child}"))?;
+    pieces.retain(|p| p.hash.is_some_and(|h| PIECES.contains(&h)));
+    for p in &mut pieces {
+        p.pose.at = moved(p.pose.at, centre, &SPOT);
+    }
+    Ok(pieces)
+}
+
 /// Jabu's centre in the child fountain, which every copy turns about.
 fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
     let child = format!("{}_Static", map::ZORA_FOUNTAIN_CHILD.get());
@@ -200,13 +217,11 @@ fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
 /// Turns `node` about `centre` by the spot's turn, then moves it as far as
 /// the centre moves.
 fn place(node: &mut Byml, at: &str, rot: &str, centre: [f32; 3], spot: &Spot) -> Result<()> {
-    let (sin, cos) = spot.turn.sin_cos();
     let map = node.as_mut_map()?;
     if let Some(pos) = map.get_mut(at) {
         let v = triple(pos, at)?;
-        let (dx, dz) = (v[0].as_float()? - centre[0], v[2].as_float()? - centre[2]);
-        v[0] = Byml::Float(spot.at[0] + dx * cos + dz * sin);
-        v[2] = Byml::Float(spot.at[1] - dx * sin + dz * cos);
+        let [x, _, z] = moved([v[0].as_float()?, 0.0, v[2].as_float()?], centre, spot);
+        (v[0], v[2]) = (Byml::Float(x), Byml::Float(z));
     }
     if spot.turn == 0.0 {
         return Ok(());
@@ -225,6 +240,18 @@ fn place(node: &mut Byml, at: &str, rot: &str, centre: [f32; 3], spot: &Spot) ->
     };
     r[1] = Byml::Float(r[1].as_float()? + turn);
     Ok(())
+}
+
+/// `at` turned about `centre` by the spot's turn, then moved as far as the
+/// centre moves. Its height stays.
+fn moved(at: [f32; 3], centre: [f32; 3], spot: &Spot) -> [f32; 3] {
+    let (sin, cos) = spot.turn.sin_cos();
+    let (dx, dz) = (at[0] - centre[0], at[2] - centre[2]);
+    [
+        spot.at[0] + dx * cos + dz * sin,
+        at[1],
+        spot.at[1] - dx * sin + dz * cos,
+    ]
 }
 
 /// `v`, an X, Y, Z array kept under `key`.
@@ -351,6 +378,8 @@ fn foliage_files(romfs: &Romfs) -> Result<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
 
     /// The adult fountain's map file holding `part` (`Static`, `Dynamic`).
@@ -400,6 +429,49 @@ mod tests {
         // Copying twice brings the same hashes again.
         let mut twice = root.clone();
         assert!(copy(&romfs, &fixed, &mut twice, AdultJabu::Always).is_err());
+    }
+
+    /// Derive finds the copied door and Link's arrival from the belly in
+    /// the adult fountain where the seed's copies stand.
+    #[test]
+    fn the_copied_door_and_arrival_stand_where_the_copy_does() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let placed = placed(&romfs).unwrap();
+        let door = door().name.unwrap();
+        let named: Vec<_> = (placed.iter())
+            .filter(|p| p.label.as_deref() == Some(door.as_str()))
+            .map(|p| p.name.as_str())
+            .collect();
+        assert!(
+            named.contains(&crate::known::flag::START_POS.get()),
+            "{named:?}"
+        );
+        assert!(named.len() > 1, "{named:?}");
+        let mut copies = HashMap::new();
+        for part in ["Static", "Dynamic"] {
+            let (_, root) = copied(&romfs, &adult_file(&romfs, part), AdultJabu::Always);
+            for a in checks::actors(&root).unwrap() {
+                if let (Some(h), Some(at)) =
+                    (checks::hash_of(a), checks::vec3(a, checks::TRANSLATE))
+                {
+                    copies.insert(h, at);
+                }
+            }
+        }
+        for p in &placed {
+            let copy = copies[&p.hash.unwrap()];
+            let off = (0..3)
+                .map(|i| (p.pose.at[i] - copy[i]).abs())
+                .fold(0.0, f32::max);
+            assert!(
+                off < 0.01,
+                "{} at {:?}, its copy at {copy:?}",
+                p.name,
+                p.pose.at
+            );
+        }
     }
 
     #[test]

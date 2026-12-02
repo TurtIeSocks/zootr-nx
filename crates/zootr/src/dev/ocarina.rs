@@ -1,0 +1,308 @@
+//! `dev ocarina`: take the ocarina out, play a song's notes, and say from
+//! evidence whether the game heard the song.
+//!
+//! The notes are the hook's table (`zootr_hook::ui::songs`, the one-tap
+//! songs'), which the game's own songbook data matches (the test below).
+//! The remake's buttons by pitch: L, R, A, Y, X (`research/songbook.md`).
+//!
+//! Live (other machine, 2026-12-02): d-pad Left on a plain screen takes the
+//! ocarina out, turning the screen Enum `#578d41e1` from `None` to
+//! `Ocarina`. Notes held 0.1 s with 0.1 s between go in. A song in the
+//! songbook closes the prompt by itself once its playback ends, about 4 s
+//! after the last note: the screen goes back to `None`. One that sets
+//! something off keeps it up through the scene (Storms on the Kokiri
+//! Forest hole's cover, 14 s and more), so a flag it set counts too. One
+//! the songbook lacks leaves the prompt open, and B puts the ocarina away.
+
+use std::fmt;
+use std::time::{Duration, Instant};
+
+use anyhow::{Result, bail};
+use serde::Serialize;
+use zootr_hook::ui::Buttons;
+use zootr_hook::ui::songs::{self, Note};
+
+use super::Dev;
+use super::evidence::{self, Watch};
+use crate::gamedata::GameData;
+use crate::known::{Name, item};
+use crate::live::{self, Memory};
+use crate::nav::trace::{self, Step};
+use crate::play::Input;
+
+/// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
+/// notes, `None` in play.
+const SCREEN: u32 = 0x578d_41e1;
+/// Its value while the ocarina is out.
+const OCARINA: &str = "Ocarina";
+/// How long each note is held, and the rest after it, in s.
+const HOLD: f32 = 0.1;
+const GAP: f32 = 0.1;
+/// How long the ocarina gets to come out or go away.
+const OUT: Duration = Duration::from_secs(3);
+/// How long a heard song's playback gets to close the prompt.
+const HEARD: Duration = Duration::from_secs(10);
+/// How long the scene a heard song set off gets to end.
+const SCENE: Duration = Duration::from_secs(30);
+const TICK: Duration = Duration::from_millis(100);
+
+/// A song, as `--start` names it, in the songbook's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[serde(rename_all = "kebab-case")]
+pub enum Song {
+    ZeldasLullaby,
+    EponasSong,
+    SariasSong,
+    SunsSong,
+    SongOfTime,
+    SongOfStorms,
+    MinuetOfForest,
+    BoleroOfFire,
+    SerenadeOfWater,
+    RequiemOfSpirit,
+    NocturneOfShadow,
+    PreludeOfLight,
+}
+
+/// Each note's harness button, by the button the hook presses for it.
+const BUTTONS: [(Buttons, &str); 5] = [
+    (Buttons::L, "L"),
+    (Buttons::R, "R"),
+    (Buttons::A, "A"),
+    (Buttons::Y, "Y"),
+    (Buttons::X, "X"),
+];
+
+/// The harness button that plays `note`.
+fn button(note: Note) -> &'static str {
+    let at = BUTTONS.iter().find(|(b, _)| *b == note.button());
+    at.map(|(_, name)| *name).expect("every note has a button")
+}
+
+impl Song {
+    /// The song as the hook's table has it.
+    fn hook(self) -> songs::Song {
+        songs::Song::from_index(self as usize).expect("every song is in the songbook")
+    }
+
+    /// Its notes, low D to high D.
+    pub fn notes(self) -> Vec<Note> {
+        let notes = self
+            .hook()
+            .notes()
+            .expect("only the Scarecrow's are the save's");
+        (0..songs::MAX_NOTES).map_while(|i| notes.get(i)).collect()
+    }
+
+    /// Its notes as the buttons that play them.
+    pub fn buttons(self) -> Vec<&'static str> {
+        self.notes().into_iter().map(button).collect()
+    }
+
+    /// The item that puts it in the songbook.
+    pub fn item(self) -> &'static Name {
+        match self {
+            Song::ZeldasLullaby => item::MELODY_ZELDA_LULLABY,
+            Song::EponasSong => item::MELODY_EPONA_SONG,
+            Song::SariasSong => item::MELODY_SARIA_SONG,
+            Song::SunsSong => item::MELODY_SUN_SONG,
+            Song::SongOfTime => item::MELODY_TIME_SONG,
+            Song::SongOfStorms => item::MELODY_STORM_SONG,
+            Song::MinuetOfForest => item::MELODY_FOREST_MINUET,
+            Song::BoleroOfFire => item::MELODY_FIRE_BOLERO,
+            Song::SerenadeOfWater => item::MELODY_WATER_SERENADE,
+            Song::RequiemOfSpirit => item::MELODY_SPIRIT_REQUIEM,
+            Song::NocturneOfShadow => item::MELODY_SHADOW_NOCTURNE,
+            Song::PreludeOfLight => item::MELODY_LIGHT_PRELUDE,
+        }
+    }
+
+    /// The control steps that play it, the ocarina already out.
+    fn steps(self) -> Vec<Step> {
+        (self.buttons().into_iter())
+            .flat_map(|b| [Step::Hold(b.into(), HOLD), Step::Wait(GAP)])
+            .collect()
+    }
+}
+
+/// What playing a song did.
+#[derive(Debug, Serialize)]
+pub struct Played {
+    pub song: Song,
+    pub notes: Vec<&'static str>,
+    pub in_songbook: bool,
+    /// The prompt closed by itself after the last note: the game heard it.
+    pub registered: bool,
+    /// The map Link stands in after, when the song took him elsewhere.
+    pub map: Option<String>,
+    pub flags: Vec<String>,
+    pub changed: Vec<String>,
+}
+
+impl fmt::Display for Played {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let word = clap::ValueEnum::to_possible_value(&self.song)
+            .map(|v| v.get_name().to_owned())
+            .unwrap_or_default();
+        let heard = match (self.registered, self.in_songbook) {
+            (true, _) => "registered",
+            (false, true) => "not registered",
+            (false, false) => "not registered (not in songbook)",
+        };
+        write!(f, "{word} ({}): {heard}", self.notes.join(" "))?;
+        if let Some(map) = &self.map {
+            write!(f, "\nnow in {map}")?;
+        }
+        for line in &self.flags {
+            write!(f, "\nflag {line}")?;
+        }
+        for line in &self.changed {
+            write!(f, "\nchanged {line}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether the ocarina is out, taking notes.
+fn out<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<bool> {
+    Ok(live::read(dev.game(), gd, dev.global(), SCREEN)? == OCARINA)
+}
+
+/// Wait up to `within` for the ocarina to be `want` (out or away).
+fn until<M: Memory>(dev: &Dev<M>, gd: &GameData, want: bool, within: Duration) -> Result<bool> {
+    let start = Instant::now();
+    loop {
+        if out(dev, gd)? == want {
+            return Ok(true);
+        }
+        if start.elapsed() >= within {
+            return Ok(false);
+        }
+        std::thread::sleep(TICK);
+    }
+}
+
+/// Take the ocarina out, play `song`, and say whether the game heard it.
+/// One it didn't hear is put away with B.
+pub fn play<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    song: Song,
+) -> Result<Played> {
+    let key = crate::inventory::held_key(gd)?(song.item());
+    let in_songbook = dev.holds(gd, key)?;
+    let map = dev.state()?.map;
+    if !out(dev, gd)? {
+        input.press("Left")?;
+        if !until(dev, gd, true, OUT)? {
+            let screen = live::read(dev.game(), gd, dev.global(), SCREEN)?;
+            bail!(
+                "the ocarina didn't come out (the screen reads {screen}): Link needs one, and a plain screen"
+            )
+        }
+    }
+    let mut watch = Watch::start(dev, gd)?;
+    trace::trace(dev, input, &song.steps(), 0.0, None)?;
+    let mut changes = vec![];
+    let mut registered = until(dev, gd, false, HEARD)?;
+    if !registered {
+        // A song that sets something off (a hole's cover going) keeps the
+        // prompt up through its scene: a flag it set says it was heard.
+        changes = watch.changes()?;
+        registered = !evidence::flags(&changes).is_empty();
+        match registered {
+            true => until(dev, gd, false, SCENE)?,
+            false => {
+                input.press("B")?;
+                until(dev, gd, false, OUT)?
+            }
+        };
+    }
+    changes.extend(watch.changes()?);
+    let (flags, changed) = evidence::split(&changes);
+    let now = dev.state()?.map;
+    Ok(Played {
+        song,
+        notes: song.buttons(),
+        in_songbook,
+        registered,
+        map: (now != map).then_some(now),
+        flags,
+        changed,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use ounce_formats::Byml;
+    use ounce_formats::murmur3;
+
+    use super::*;
+
+    #[test]
+    fn songs_play_the_notes_live_play_confirmed() {
+        // Live: Epona's Song and Zelda's Lullaby by hand, Storms by `dev
+        // trace` (2026-12-02).
+        assert_eq!(Song::EponasSong.buttons(), ["X", "Y", "A", "X", "Y", "A"]);
+        assert_eq!(
+            Song::ZeldasLullaby.buttons(),
+            ["Y", "X", "A", "Y", "X", "A"]
+        );
+        assert_eq!(Song::SongOfStorms.buttons(), ["L", "R", "X", "L", "R", "X"]);
+        assert_eq!(Song::SongOfTime.buttons(), ["A", "L", "R", "A", "L", "R"]);
+        assert_eq!(Song::BoleroOfFire.notes().len(), 8);
+        let steps: Vec<_> = Song::SongOfTime
+            .steps()
+            .iter()
+            .map(Step::to_string)
+            .collect();
+        assert_eq!(steps[..4], ["A~0.1", "wait~0.1", "L~0.1", "wait~0.1"]);
+    }
+
+    #[test]
+    fn a_song_reports_what_the_game_did() {
+        let played = Played {
+            song: Song::SariasSong,
+            notes: Song::SariasSong.buttons(),
+            in_songbook: false,
+            registered: false,
+            map: None,
+            flags: vec![],
+            changed: vec![],
+        };
+        assert_eq!(
+            played.to_string(),
+            "sarias-song (R A Y R A Y): not registered (not in songbook)"
+        );
+    }
+
+    /// The songbook's data: each song's notes by pitch name, in the
+    /// songbook's order.
+    const BOOK: &str = "GameParameter/MelodyScoreBook/Default.game__ocarina__MelodyScoreBook.bgyml";
+
+    #[test]
+    fn the_notes_are_the_games_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let data = crate::game::read_any(&romfs, BOOK).unwrap();
+        let book = Byml::from_binary(&data).unwrap();
+        let scores = book.as_map().unwrap()["MelodyScores"].as_array().unwrap();
+        let pitch = |hash: u32| {
+            let names = ["D", "F", "A", "B", "HighD"];
+            let notes = [Note::D4, Note::F4, Note::A4, Note::B4, Note::D5];
+            let at = names.iter().position(|n| murmur3(n.as_bytes()) == hash);
+            notes[at.expect("a pitch name")]
+        };
+        let all = <Song as clap::ValueEnum>::value_variants();
+        assert_eq!(scores.len(), all.len());
+        for (song, score) in all.iter().zip(scores) {
+            let notes: Vec<Note> = (score.as_map().unwrap()["MelodyScore"].as_array().unwrap())
+                .iter()
+                .map(|n| pitch(n.as_u32().unwrap()))
+                .collect();
+            assert_eq!(notes, song.notes(), "{song:?}");
+        }
+    }
+}

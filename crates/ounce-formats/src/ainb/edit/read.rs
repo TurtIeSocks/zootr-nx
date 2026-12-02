@@ -16,6 +16,11 @@ impl File {
         self.nodes.iter().position(named)
     }
 
+    /// Node `node`'s class, or for a module node its module.
+    pub fn class(&self, node: usize) -> Result<&str> {
+        self.str(self.node(node)?.u32_at(NAME))
+    }
+
     /// The first bool selector, which picks a child by a bool input.
     pub fn find_bool_selector(&self) -> Option<usize> {
         self.nodes.iter().position(|n| n.kind() == BOOL_SELECTOR)
