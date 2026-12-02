@@ -3,6 +3,7 @@
 //! the item once at a price rolled from the seed.
 
 pub mod bombs;
+mod counts;
 pub(crate) mod cursors;
 pub mod gate;
 mod goods;
@@ -26,10 +27,11 @@ use crate::nav::graph::dist;
 use crate::per_dump::PerDump;
 
 use crate::heights;
-use crate::settings::{NewGame, ShopSlots};
+use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
+pub use counts::Counts;
 pub use price::{CAPS, offering, wallet};
 pub use steps::Shelves;
 
@@ -72,42 +74,6 @@ const TOWNS: [(&Name, &str); 5] = [
     (flag::GORON_CITY, "Goron"),
     (flag::ZORA_DOMAIN, "Zora"),
 ];
-/// How many check slots each shop has on a seed: none with shopsanity off.
-#[derive(Clone, Copy)]
-pub struct Counts {
-    slots: Option<ShopSlots>,
-    seed: u64,
-}
-
-impl Counts {
-    /// Every slot of every shop.
-    pub const EVERY: Self = Self::each(ShopSlots::Eight);
-
-    const fn each(slots: ShopSlots) -> Self {
-        Self {
-            slots: Some(slots),
-            seed: 0,
-        }
-    }
-
-    pub fn of(new_game: &NewGame) -> Self {
-        Self {
-            slots: new_game.shop_slots,
-            seed: new_game.seed,
-        }
-    }
-
-    /// Whether `slot` sells a check.
-    fn deal(self, slot: &Slot) -> bool {
-        let shop = SHOPS
-            .iter()
-            .position(|s| *s == slot.shop)
-            .unwrap_or_default();
-        self.slots
-            .is_some_and(|n| slot.number <= n.count(shop, self.seed))
-    }
-}
-
 #[derive(Clone)]
 pub struct Slot {
     pub area: String,
@@ -711,36 +677,6 @@ mod tests {
             }
             assert!(kept > 0, "{} has no keeper", slot.holder());
         }
-    }
-
-    #[test]
-    fn random_slots_roll_one_to_seven_for_each_shop() {
-        let rolls = |seed| (0..SHOPS.len()).map(move |shop| ShopSlots::Random.count(shop, seed));
-        let seen: std::collections::BTreeSet<usize> = (0..50).flat_map(rolls).collect();
-        assert_eq!(seen, (1..=7).collect());
-        assert!(rolls(1).eq(rolls(1)) && !rolls(1).eq(rolls(2)));
-    }
-
-    #[test]
-    fn the_setting_picks_how_many_per_shop() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        assert_eq!(
-            checks(
-                &slots,
-                Counts {
-                    slots: None,
-                    seed: 0
-                }
-            )
-            .len(),
-            0
-        );
-        assert_eq!(checks(&slots, Counts::each(ShopSlots::Four)).len(), 32);
-        let all = checks(&slots, Counts::EVERY);
-        assert_eq!(all.len(), 64);
-        assert!(all.iter().all(|c| is_shop(c) && is_holder(&c.holder)));
-        assert_eq!(all.iter().filter(|c| c.item == SOURCES[0].1).count(), 1);
     }
 
     #[test]

@@ -21,6 +21,11 @@ mod table;
 mod weeding;
 mod zora;
 
+use sales::{
+    BEAN_SELLER, CARPET_BOMBCHUS, CARPET_MERCHANT, CARPET_SALE, CARPET_SOLD, MEDIGORON,
+    MEDIGORON_SALE, MEDIGORON_SOLD, SIMPLE_SHOP,
+};
+
 pub use cutscene::straight;
 pub use found::flags;
 pub(crate) use later::scene_marks;
@@ -205,38 +210,6 @@ const FAIRY: Call = get(flow::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY);
 
 /// Biggoron, who hands over the sword three days after the claim check.
 const BIGGORON: &Name = actor::NPC_GORON_BIGGORON_ADULT;
-
-/// Medigoron, who sells the Giant's Knife once.
-const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
-
-/// The call that starts his sale.
-const MEDIGORON_SALE: Call = call(
-    flow::SIMPLE_SHOP,
-    flow::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
-);
-
-/// The bean seller, whose first sale is a check.
-const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
-
-/// The carpet merchant in the Haunted Wasteland, whose first sale is a
-/// check.
-const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
-
-/// The plain sale only he calls.
-const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
-
-/// What he sells: ten Bombchus, shown by the shop's stand-in.
-const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
-
-/// The Bool every plain sale sets. Only he calls it, so it is his own.
-const CARPET_SOLD: &Name = flag::NPC_HYLIA_044_BUY;
-
-/// The flow every simple sale goes through.
-const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
-
-/// The Bool Medigoron's sale sets, so that a sale of anything else still
-/// happens once.
-const MEDIGORON_SOLD: &str = "Randomizer_Medigoron";
 
 /// The query for how long since a wait began. Case 0 is "long enough".
 const ELAPSED: &Name = flow::EVENT_QUERY_CHECK_ELAPSED_TIME;
