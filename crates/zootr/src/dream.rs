@@ -32,9 +32,14 @@ pub fn flag(hash: u64) -> String {
     format!("Randomizer_Dream_{hash}")
 }
 
+/// Whether the holder placed as `hash` is a Dream World check.
+pub fn is_check(hash: u64) -> bool {
+    CHESTS.contains(&hash)
+}
+
 /// [`flag`], when `hash` is a Dream World check.
 pub fn flag_at(hash: u64) -> Option<String> {
-    CHESTS.contains(&hash).then(|| flag(hash))
+    is_check(hash).then(|| flag(hash))
 }
 
 /// The once flags of the checks `drops` deals.
@@ -49,7 +54,7 @@ pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
 /// one's placement, once flag and vanilla drop.
 pub fn table(spots: &[Spot]) -> Vec<DreamSpec<'_>> {
     (spots.iter())
-        .filter(|s| CHESTS.contains(&s.hash))
+        .filter(|s| is_check(s.hash))
         .map(|s| DreamSpec {
             placement: s.hash,
             flag: murmur3(flag(s.hash).as_bytes()),
