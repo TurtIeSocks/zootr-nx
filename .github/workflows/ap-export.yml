@@ -9,10 +9,39 @@ name: AP export
 # export. The PR's own CI skips the dump job (ci.yml). Its merge is a push
 # by GITHUB_TOKEN, which starts no workflow, so it starts no run here or
 # in ci.yml either.
+#
+# The paths are what the export reads: zootr, the dump's parsers, and the
+# committed derive output in logic/. Game-driving tools, and derive and
+# nav (whose output is committed in logic/), never reach it, nor do tests.
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "ap/**"]
+    paths:
+      - crates/zootr/**
+      - crates/ounce-formats/**
+      - crates/nup-format/**
+      - crates/zbic/**
+      - "!crates/zootr/src/**/tests/**"
+      - "!crates/zootr/src/**/tests.rs"
+      - "!crates/zootr/src/cli/**"
+      - "!crates/zootr/src/cli.rs"
+      - "!crates/zootr/src/derive/**"
+      - "!crates/zootr/src/derive.rs"
+      - "!crates/zootr/src/dev/**"
+      - "!crates/zootr/src/dev.rs"
+      - "!crates/zootr/src/live/**"
+      - "!crates/zootr/src/live.rs"
+      - "!crates/zootr/src/nav/**"
+      - "!crates/zootr/src/play/**"
+      - "!crates/zootr/src/probe/**"
+      - "!crates/zootr/src/probe.rs"
+      - "!crates/zootr/src/recorder/**"
+      - "!crates/zootr/src/recorder.rs"
+      - "!crates/zootr/src/sweep/**"
+      - "!crates/zootr/src/sweep.rs"
+      - "!crates/zootr/src/turn/**"
+      - "!crates/zootr/src/turn.rs"
+      - "!crates/zootr/src/vision.rs"
   workflow_dispatch:
 
 permissions:
@@ -23,9 +52,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A push whose merge exported already (it changed ap/znx/data) skips the
+  # dump runner. If a merge without one lands just before it, that one's
+  # export was cancelled by this push and main stays stale until the next
+  # export: the nightly's freshness test says so.
+  exported:
+    name: Did the push export?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      already: ${{ steps.diff.outputs.already }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          already=false
+          if [ "$GITHUB_EVENT_NAME" = push ] &&
+            gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' |
+            grep -q '^ap/znx/data/'; then
+            already=true
+          fi
+          echo "already=$already" >> "$GITHUB_OUTPUT"
+          echo "exported already: $already"
+
   export:
     name: Export the AP world
-    if: github.ref == 'refs/heads/main'
+    needs: exported
+    if: needs.exported.outputs.already != 'true'
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 30
     steps:
