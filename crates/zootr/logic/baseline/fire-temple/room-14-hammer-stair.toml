@@ -3,6 +3,13 @@ room = 14
 name = "Hammer Stair"
 
 [[link]]
+to = 25
+needs = "hammer"
+via = "fall"
+why = "fall; Fire Temple Hammer Drop Floor A 01 14787586599670225959: hammer"
+guess = true
+
+[[link]]
 to = 27
 needs = "hammer"
 via = "jump"

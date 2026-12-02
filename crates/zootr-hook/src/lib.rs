@@ -50,6 +50,26 @@ pub mod starts;
 /// 13th, a duplicate of `Back` nothing asks for, which the patch points at
 /// `Warp`, the guide line the seed names.
 pub const WARP_GUIDE: u32 = 13;
+/// The Randomizer tab's pause overlay preset, which its page opens the
+/// overlay with, and the − menu category the preset maps to: the first
+/// past the game's 0 to 6. The preset's low 5 bits are 0, so the tab sound
+/// table answers it with its first entry, the − menu's sounds.
+pub const ZNX_PRESET: u32 = 0x7a0;
+pub const ZNX_CATEGORY: u32 = 7;
+const _: () = assert!(ZNX_PRESET > 19 && ZNX_PRESET & 0x1f == 0 && ZNX_PRESET < 0x1000);
+macro_rules! znx_screen {
+    () => {
+        "ZnxMenu_00"
+    };
+}
+/// The Randomizer page's screen and layout, which the seed adds, and its
+/// name's hash (murmur3), which the screen manager finds it by.
+pub const ZNX_SCREEN: &str = znx_screen!();
+pub const ZNX_SCREEN_HASH: u32 = 0x15c0_9883;
+/// The page's message file and its title's line, which the seed adds,
+/// nul-terminated for the game's lookup.
+pub const ZNX_PAGE_FILE: &str = concat!("LayoutMsg/", znx_screen!(), "\0");
+pub const ZNX_TITLE: &str = "Title\0";
 pub mod switches;
 mod table;
 pub mod traps;
@@ -119,9 +139,11 @@ pub const fn list(b: &Build) -> u32 {
 /// entries: each function hook's resume, in the order the hooks are
 /// listed, then the full key, handheld and joy dual controller reads. The
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
-/// the game's `GetNpadStates` stub for that style.
+/// the game's `GetNpadStates` stub for that style. Then the Randomizer
+/// tab's five: back into the preset map, its sound pick and the − header
+/// build.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::SYSTEM_UPDATE + 4;
+pub const SLOTS: u32 = entry::JUMP_CHECK + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

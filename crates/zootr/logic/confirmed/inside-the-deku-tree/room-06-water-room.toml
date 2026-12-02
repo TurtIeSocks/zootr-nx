@@ -2,12 +2,25 @@
 room = 6
 name = "Water Room"
 
-# The jump across the pool's corner lands where the walk already goes.
+# The pool with the turning spiked log over its floating platform: Link
+# dives to the switch on the pool's floor, which lowers the water and the
+# platform under the spikes, then rides across. Both ways over ask a swim.
 [[link]]
 to = 7
-needs = "always"
-via = "jump"
-why = "the room's walk to 7 needs nothing either, so the jump grants no more"
+needs = "swim"
+via = "walk"
+why = "past the pool and the turning spike: a dive to the pool floor's switch lowers the platform under the spikes"
 evidence = [
-    "game data: derive walks room 6 to room 7 over three navmesh edges with no obstacle on the way (the baseline's walk link needs always)",
+    "playtest 2026-12-02, the maintainer: can't get past the pool and turning spike room without swim",
+    "game data: Obj DiveSwitch A 01 (6901805157709704592) lies on the pool's floor at -25.6, 74.2, 40.6",
+]
+
+[[link]]
+to = 7
+needs = "swim"
+via = "jump"
+why = "the jump across the pool's corner lands where the walk goes, past the same spike"
+evidence = [
+    "playtest 2026-12-02, the maintainer: can't get past the pool and turning spike room without swim",
+    "game data: derive walks room 6 to room 7 over three navmesh edges with no obstacle on the way, so the jump grants no more than the walk",
 ]

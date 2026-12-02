@@ -191,7 +191,7 @@ why = "derived: a walk of 22 faces"
 [[part]]
 key = "am"
 at = "-54.374348,101.32031,25.81901"
-why = "derived: a walk of 15 faces"
+why = "derived: a walk of 14 faces"
 
 [[part]]
 key = "an"
@@ -777,9 +777,9 @@ part = "u"
 [[link]]
 from = "v"
 to = "c"
-needs = "jump"
+needs = "explosives or hammer"
 via = "jump"
-why = "gap 0.8 to 1.0 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
+why = "gap 0.8 to 1.0 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall); Broken Rock A 01 399653387701256048: explosives or hammer; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -927,9 +927,9 @@ why = "walk, 14 edges; Broken Rock A 01 8580335210618464267: explosives or hamme
 [[link]]
 from = "ak"
 to = "m"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 8580335210618464267: explosives or hammer"
 
 [[link]]
 from = "al"

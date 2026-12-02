@@ -35,15 +35,16 @@ place = "lost-woods-child"
 era = "child"
 needs = "ocarina"
 
-# The frogs' heart piece comes after the sixth song they're played. The
-# ocarina game opens once they've heard all six too. They sit upriver,
-# past the boulders at its mouth (zora-river.toml).
+# The frogs give their heart piece the first time they hear the Song of
+# Storms, whatever else they've heard. Their ocarina game opens once
+# they've heard all six songs. They sit upriver, past the boulders at its
+# mouth (zora-river.toml).
 [[check]]
 hash = 11346219189188191312
 name = "Frogs' Songs"
 place = "zora-river-child"
 era = "child"
-needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "song-of-storms"
 
 [[check]]
 hash = 5229953148841764865
@@ -559,13 +560,16 @@ place = "zora-domain-child"
 era = "child"
 needs = "wallet and swim"
 
-# The third prize comes only after the first two, each a win.
+# The third prize comes only after the first two, each a win. The alley
+# opens once the Goron's Ruby quest is complete (its flow asks it before a
+# game, as the Bombchu Shop's keeper does) and lends its own ten Bombchus:
+# no Bombchus or Bomb Bag asked.
 [[check]]
 hash = 9935389509796719985
 name = "Bombchu bowling: first prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -573,14 +577,14 @@ hash = 8748954161277078873
 name = "Bombchu bowling: second prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 
 [[check]]
 hash = 8052831843135618910
 name = "Bombchu bowling: third prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The Market gallery lends its own slingshot. The Kakariko one needs Link's

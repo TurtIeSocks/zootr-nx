@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand, Switch};
 use crate::config::{Config, Target, TestSetup};
-use crate::nav::{act, drive, shove};
+use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
 use crate::tracker::Flag;
@@ -176,6 +176,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         cmd,
         DevCommand::State
             | DevCommand::Here { .. }
+            | DevCommand::Where { .. }
             | DevCommand::Around { .. }
             | DevCommand::Scene { .. }
             | DevCommand::Go { plan: true, .. }
@@ -193,6 +194,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             format!("{} as {age}{busy}{rescue}", s.map)
         }
         DevCommand::Here { json } => said(&game.here()?, json)?,
+        DevCommand::Where { json } => said(&bounds::read(&game, romfs, game_path)?, json)?,
         DevCommand::Teleport {
             place,
             near,
@@ -214,7 +216,10 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 None => went.into(),
             }
         }
-        DevCommand::Warp { actor, side } => warp::beside(&game, romfs, &actor, side)?,
+        DevCommand::Warp { actor, side } => {
+            let warped = warp::beside(&game, romfs, &actor, side)?;
+            bounds::after(&game, romfs, game_path, warped, false, false)
+        }
         DevCommand::Around { radius, all, json } => {
             said(&crate::around::read(&game, romfs, radius, all)?, json)?
         }
@@ -244,15 +249,16 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 warp,
                 budget: Duration::from_secs(budget),
             };
-            said(
-                &drive::go(&game, &mut input()?, romfs, game_path, hash, &how)?,
-                json,
-            )?
+            let gone = drive::go(&game, &mut input()?, romfs, game_path, hash, &how)?;
+            // No route from where he stands: say where that is, in bounds
+            // or not.
+            let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
+            bounds::after(&game, romfs, game_path, said(&gone, json)?, json, stuck)
         }
-        DevCommand::Move { hour, secs, json } => said(
-            &shove::moved(&game, &mut input()?, romfs, game_path, hour, secs)?,
-            json,
-        )?,
+        DevCommand::Move { hour, secs, json } => {
+            let moved = shove::moved(&game, &mut input()?, romfs, game_path, hour, secs)?;
+            bounds::after(&game, romfs, game_path, said(&moved, json)?, json, false)
+        }
         DevCommand::Trace {
             steps,
             settle,
@@ -314,14 +320,50 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&reach, json)?
         }
         DevCommand::Equip { item } => {
-            crate::gear::equip(&game, &recorder::gamedata(romfs)?, &mut input()?, &item)?;
-            format!("equipped {item}")
+            let gd = recorder::gamedata(romfs)?;
+            match dev::aim::weapon(&item) {
+                Some(w) => dev::aim::equip(&game, &gd, &mut input()?, w)?,
+                None => crate::gear::equip(&game, &gd, &mut input()?, &item)?,
+            }
+            crate::gear::equipped(&game, &gd, &item)?
         }
         DevCommand::Face { target } => {
             let (faced, off) = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
             let word = if faced { "facing" } else { "not facing" };
             format!("{word} {target}, {off:.1} m off")
         }
+        DevCommand::Aim { target, item, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            let aimed = dev::aim::aim(&game, &gd, &mut input()?, romfs, game_path, &target, item)?;
+            said(&aimed, json)?
+        }
+        DevCommand::Collect { hash, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            said(
+                &dev::collect::collect(&game, &gd, &mut input()?, hash)?,
+                json,
+            )?
+        }
+        DevCommand::Ocarina { song, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            said(&dev::ocarina::play(&game, &gd, &mut input()?, song)?, json)?
+        }
+        DevCommand::Act {
+            r#move,
+            target,
+            json,
+        } => match (r#move, target) {
+            (dev::moves::Move::Slash, Some(hash)) => {
+                let gd = recorder::gamedata(romfs)?;
+                let input = &mut input()?;
+                said(
+                    &dev::fight::slash(&game, &gd, input, (romfs, game_path), hash)?,
+                    json,
+                )?
+            }
+            (_, Some(_)) => anyhow::bail!("only slash takes a target"),
+            (_, None) => said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?,
+        },
         DevCommand::Fish { hash, budget, json } => {
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a
@@ -383,12 +425,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         DevCommand::Slay {
             target,
             within,
+            list,
+            budget,
             json,
-            ..
-        } => match target {
-            Some(t) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
-            None => said(&game.foes(within)?, json)?,
-        },
+        } => {
+            let budget = Duration::from_secs(budget);
+            match (target, list) {
+                (_, true) => said(&game.foes(within)?, json)?,
+                (Some(t), false) => {
+                    let target = dev::Target::parse(&t);
+                    said(&game.slay(romfs, &target, within, budget)?, json)?
+                }
+                (None, false) => said(&game.slay_all(romfs, within, budget)?, json)?,
+            }
+        }
         DevCommand::Nearby {
             grep,
             limit,

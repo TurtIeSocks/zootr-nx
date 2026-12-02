@@ -11,6 +11,8 @@ use crate::switches::{RUPEE, top_up, wallet_cap};
 ///
 /// # Safety
 /// The table's offsets are this build's.
+#[inline(never)]
+#[unsafe(link_section = ".far4")]
 pub(super) unsafe fn fill(main: usize, table: &Table, added: Option<&[u8]>) {
     let cap = added.map_or(0, wallet_cap);
     if table.flags & crate::FULL_WALLETS == 0 || cap == 0 {

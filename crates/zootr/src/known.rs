@@ -33,6 +33,8 @@ const SOURCES: [&[&str]; 2] = [
         "Tex",
         // The leaf types the foliage system draws, a marked shrub's among them.
         "Pack/Foliage.pack.zs",
+        // The rooms' environments: which a dungeon's data heats.
+        crate::derive::rooms::heat::ENV_PACK,
         // The collision filter's layers, masks and material presets.
         crate::nav::filter::BOOTUP,
     ],
@@ -56,6 +58,7 @@ pub mod flag;
 pub mod flow;
 pub mod item;
 pub mod map;
+pub mod menu;
 pub mod pane;
 pub mod scene;
 pub mod texture;
@@ -452,6 +455,7 @@ mod tests {
             ("flow", include_str!("known/flow.rs")),
             ("item", include_str!("known/item.rs")),
             ("map", include_str!("known/map.rs")),
+            ("menu", include_str!("known/menu.rs")),
             ("scene", include_str!("known/scene.rs")),
             ("texture", include_str!("known/texture.rs")),
         ];

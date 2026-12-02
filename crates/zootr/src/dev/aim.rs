@@ -1,0 +1,568 @@
+//! `dev aim`: shoot an item on ZR at a target above, below or level with
+//! Link. He turns to it, the right stick turns the camera until its look
+//! passes through the target (read from the camera actor's rotation, so
+//! the loop closes on what the game holds), then ZR aims along that look
+//! and the item fires. Says what came of it from evidence: the flags that
+//! changed, how far a hook pulled Link, and whether the target is still
+//! there.
+//!
+//! The aim takes the camera's pitch as it enters, and keeps it after: the
+//! stick turns the camera 2 degrees a frame (60 a second) in or out of aim
+//! (other machine, 2026-12-01). A hook fires as ZR is let go, and X fires
+//! one too while ZR is held: a hook's ZR is let go, never X, or a second
+//! shot follows the first. The Bow and the Slingshot fire on X with ZR
+//! held.
+
+use std::fmt;
+use std::path::Path;
+
+use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::Romfs;
+use serde::Serialize;
+
+use super::Dev;
+use super::evidence::{self, Watch};
+use crate::checks::flat;
+use crate::gamedata::GameData;
+use crate::gear;
+use crate::known::{Name, actor, item};
+use crate::live::Memory;
+use crate::live::actors;
+use crate::nav::Level;
+use crate::nav::drive::Drive;
+use crate::nav::trace::{self, Step};
+use crate::play::Input;
+use crate::warp;
+
+/// The camera's turn per millisecond of a full stick, in degrees, as first
+/// guessed: each axis learns its own from the turns it makes.
+const RATE: f32 = 0.06;
+/// How near the target's bearing the camera's look must come, in degrees:
+/// over half the 2 degrees a frame's push turns it, or it swings past.
+const NEAR: f32 = 1.2;
+/// How many stick turns the camera gets. It orbits Link as it turns, so
+/// the target's bearing moves too, and a turn or two more go to that.
+const TURNS: usize = 16;
+/// The shortest and longest stick turn, in ms.
+const SHORTEST: u64 = 34;
+const LONGEST: u64 = 1500;
+/// How long ZR is held to enter aim, and X to fire, in s.
+const ENTER: f32 = 0.8;
+const FIRE: f32 = 0.2;
+/// How near the target a placed thing that moved counts, in m.
+const NEARBY: f32 = 8.0;
+/// The least turn, in degrees, that teaches an axis its rate.
+const LEARN: f32 = 1.0;
+
+/// An item that fires on ZR.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum Weapon {
+    Bow,
+    Hookshot,
+    Longshot,
+    Slingshot,
+    Boomerang,
+}
+
+impl Weapon {
+    const ALL: [Weapon; 5] = [
+        Weapon::Bow,
+        Weapon::Hookshot,
+        Weapon::Longshot,
+        Weapon::Slingshot,
+        Weapon::Boomerang,
+    ];
+
+    /// Its name in the ZR item's Enum ([`gear::on_zr`]).
+    fn ring(self) -> &'static str {
+        match self {
+            Weapon::Bow => "Bow",
+            Weapon::Hookshot => "Hookshot",
+            Weapon::Longshot => "Longshot",
+            Weapon::Slingshot => "SlingShot",
+            Weapon::Boomerang => "Boomerang",
+        }
+    }
+
+    /// The one the ZR item's Enum names `name`.
+    fn on_ring(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|w| w.ring() == name)
+    }
+
+    /// The item to give and equip it by.
+    pub fn item(self) -> &'static Name {
+        match self {
+            Weapon::Bow => actor::WEAPON_RANGE_BOW,
+            Weapon::Hookshot => item::HOOKSHOT,
+            Weapon::Longshot => item::LONGSHOT,
+            Weapon::Slingshot => actor::WEAPON_RANGE_SLING_SHOT,
+            Weapon::Boomerang => item::BOOMERANG,
+        }
+    }
+
+    fn hook(self) -> bool {
+        matches!(self, Weapon::Hookshot | Weapon::Longshot)
+    }
+
+    /// The control steps that fire it, in aim with the camera turned: X
+    /// with ZR held, or for a hook none, as letting ZR go fires it.
+    pub fn steps(self) -> Vec<Step> {
+        match self.hook() {
+            true => vec![],
+            // ZR held on as the shot flies, so letting go doesn't cancel it.
+            false => vec![
+                Step::Hold("ZR+X".into(), FIRE),
+                Step::Hold("ZR".into(), 0.5),
+            ],
+        }
+    }
+
+    /// How long the shot and what follows it take, in s: a hook's flight
+    /// there and back or its pull.
+    fn flight(self) -> f32 {
+        match self {
+            Weapon::Longshot => 3.0,
+            Weapon::Hookshot | Weapon::Boomerang => 2.5,
+            Weapon::Bow | Weapon::Slingshot => 1.5,
+        }
+    }
+}
+
+/// Where the camera is and where it looks, from its pose
+/// ([`actors::pose`]): the look is minus the rotation's third column.
+/// Pitch and yaw in radians, pitch up from level, yaw as Link's (he faces
+/// `(sin, 0, cos)` of it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    pub at: [f32; 3],
+    pub pitch: f32,
+    pub yaw: f32,
+}
+
+impl View {
+    pub fn of(pose: [f32; 12]) -> Self {
+        let look = [-pose[5], -pose[8], -pose[11]];
+        Self {
+            at: [pose[0], pose[1], pose[2]],
+            pitch: look[1].clamp(-1.0, 1.0).asin(),
+            yaw: look[0].atan2(look[2]),
+        }
+    }
+
+    /// The pitch and yaw a look from here at `target` has.
+    pub fn toward(&self, target: [f32; 3]) -> (f32, f32) {
+        let [dx, dy, dz] = [0, 1, 2].map(|k| target[k] - self.at[k]);
+        (dy.atan2(dx.hypot(dz)), dx.atan2(dz))
+    }
+
+    /// How far the look is off `target`, pitch and yaw, in degrees: what
+    /// to turn by. Yaw wraps to the short way round.
+    pub fn off(&self, target: [f32; 3]) -> (f32, f32) {
+        let (pitch, yaw) = self.toward(target);
+        (
+            (pitch - self.pitch).to_degrees(),
+            wrap(yaw - self.yaw).to_degrees(),
+        )
+    }
+}
+
+/// An angle in radians, the short way round: -PI to PI.
+fn wrap(a: f32) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    (a + PI).rem_euclid(TAU) - PI
+}
+
+/// One axis of the right stick: its two directions and what a millisecond
+/// turns the camera, in degrees, toward the first. Learned as it turns.
+struct Axis {
+    more: &'static str,
+    less: &'static str,
+    rate: f32,
+}
+
+impl Axis {
+    /// The stick and how long to push it to turn `by` degrees, or `None`
+    /// when it's near enough.
+    fn turn(&self, by: f32) -> Option<(&'static str, u64)> {
+        if by.abs() <= NEAR {
+            return None;
+        }
+        let ms = (by / self.rate).abs().round() as u64;
+        let side = if (by > 0.0) == (self.rate > 0.0) {
+            self.more
+        } else {
+            self.less
+        };
+        Some((side, ms.clamp(SHORTEST, LONGEST)))
+    }
+
+    /// Learn from a push of `ms` toward `side` that turned the camera
+    /// `turned` degrees.
+    fn learn(&mut self, side: &str, ms: u64, turned: f32) {
+        if turned.abs() < LEARN {
+            return;
+        }
+        let toward = if side == self.more { 1.0 } else { -1.0 };
+        self.rate = toward * turned / ms as f32;
+    }
+}
+
+/// The right stick's axes: up raises the look (other machine, 2026-12-01).
+/// Which way right turns the yaw is learned at the first turn.
+fn axes() -> [Axis; 2] {
+    [
+        Axis {
+            more: "RUp",
+            less: "RDown",
+            rate: RATE,
+        },
+        Axis {
+            more: "RLeft",
+            less: "RRight",
+            rate: RATE,
+        },
+    ]
+}
+
+/// What an aim did.
+#[derive(Debug, Serialize)]
+pub struct Aimed {
+    pub item: Weapon,
+    pub target: [f32; 3],
+    /// How far off the target the camera looked when it fired, pitch and
+    /// yaw in degrees, and after how many turns.
+    pub off: (f32, f32),
+    pub turns: usize,
+    /// The look's pitch at the shot, in degrees.
+    pub pitch: f32,
+    /// The flags that changed, and every other value that did.
+    pub flags: Vec<String>,
+    pub changed: Vec<String>,
+    /// How much nearer the target Link came, flat: a hook's pull.
+    pub pulled: f32,
+    /// Whether the target's live actor was there after, for a placement.
+    pub there: Option<bool>,
+    /// The placed things near the target that moved (a shutter opening),
+    /// and whether an event started (a switch's camera).
+    pub moved: Vec<String>,
+    pub event: bool,
+}
+
+impl Aimed {
+    /// Whether the evidence says it hit: a flag changed, a hook pulled Link
+    /// a metre or more, the target is gone, something near it moved or an
+    /// event started.
+    pub fn hit(&self) -> bool {
+        let reacted = !self.moved.is_empty() || self.event;
+        reacted || !self.flags.is_empty() || self.pulled >= 1.0 || self.there == Some(false)
+    }
+}
+
+impl fmt::Display for Aimed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let word = if self.hit() {
+            "hit"
+        } else {
+            "no sign of a hit"
+        };
+        let [x, y, z] = self.target;
+        writeln!(f, "aim {:?} at {x:.1},{y:.1},{z:.1}: {word}", self.item)?;
+        write!(
+            f,
+            "look {:.1} deg up, {:.1} deg off in pitch and {:.1} in yaw after {} turns",
+            self.pitch, self.off.0, self.off.1, self.turns
+        )?;
+        if self.pulled.abs() >= 0.1 {
+            write!(f, "\npulled {:.1} m nearer", self.pulled)?;
+        }
+        if let Some(there) = self.there {
+            write!(f, "\ntarget {}", if there { "still there" } else { "gone" })?;
+        }
+        if self.event {
+            write!(f, "\nan event started")?;
+        }
+        for line in &self.moved {
+            write!(f, "\n{line}")?;
+        }
+        for line in &self.flags {
+            write!(f, "\nflag {line}")?;
+        }
+        for line in &self.changed {
+            write!(f, "\nchanged {line}")?;
+        }
+        Ok(())
+    }
+}
+
+/// The ZR item's Enum value.
+/// The camera actor's look now.
+fn view<M: Memory>(dev: &Dev<M>, camera: u64) -> Result<View> {
+    Ok(View::of(actors::pose(dev.game(), camera)?))
+}
+
+/// Turn the camera until its look passes within [`NEAR`] of `target`, or
+/// [`TURNS`] pushes are spent, each push with `held` held too (ZR, to
+/// stay in aim: pushes back to back leave no frame between them, so a
+/// hook doesn't fire). The look it ended on and the pushes made.
+fn turn_to<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    (camera, held): (u64, Option<&str>),
+    target: [f32; 3],
+) -> Result<(View, usize)> {
+    let mut axes = axes();
+    let mut look = view(dev, camera)?;
+    for turn in 0..TURNS {
+        let off = look.off(target);
+        let push = [off.0, off.1]
+            .into_iter()
+            .enumerate()
+            .find_map(|(i, by)| Some((i, axes[i].turn(by)?)));
+        let Some((i, (side, ms))) = push else {
+            return Ok((look, turn));
+        };
+        match held {
+            Some(held) => input.hold(&format!("{held}+{side}"), ms)?,
+            None => input.hold(side, ms)?,
+        }
+        let now = view(dev, camera)?;
+        let turned = match i {
+            0 => (now.pitch - look.pitch).to_degrees(),
+            _ => wrap(now.yaw - look.yaw).to_degrees(),
+        };
+        axes[i].learn(side, ms, turned);
+        look = now;
+    }
+    Ok((look, TURNS))
+}
+
+/// `target` as a spot: `x,y,z`, or a placement hash of the current map.
+pub fn spot<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, target: &str) -> Result<[f32; 3]> {
+    Ok(match warp::point(target) {
+        Some(at) => at,
+        None => {
+            let hash = target.parse().context("a placement hash or a spot x,y,z")?;
+            Level::read(dev, romfs, game)?.placement(hash)?.pose.at
+        }
+    })
+}
+
+/// Put `want` on ZR through the menu, a second time if the first missed:
+/// the Longshot given over the Hookshot left the Items page's cursor on
+/// the Deku Nuts, and the next give moved it to the Longshot (other
+/// machine, 2026-12-02).
+pub fn equip<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    want: Weapon,
+) -> Result<()> {
+    for _ in 0..2 {
+        gear::equip(dev, gd, input, want.item())?;
+        if gear::on_zr(dev, gd)? == want.ring() {
+            return Ok(());
+        }
+    }
+    let now = gear::on_zr(dev, gd)?;
+    bail!("the menu put {now} on ZR, not {}", want.ring())
+}
+
+/// The weapon `item` (a name `give` or `--start` takes) is, if any.
+pub fn weapon(item: &str) -> Option<Weapon> {
+    let item = gear::named(item);
+    Weapon::ALL.into_iter().find(|w| w.item().get() == item)
+}
+
+/// Aim `item` at `target` (a placement hash or `x,y,z`) and fire, with
+/// the item put on ZR first unless it's there, or without `item` whatever
+/// ZR holds.
+pub fn aim<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    romfs: &Romfs,
+    game: &Path,
+    target: &str,
+    item: Option<Weapon>,
+) -> Result<Aimed> {
+    let at = spot(dev, romfs, game, target)?;
+    let hash = target.parse::<u64>().ok();
+    let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
+    let item = match (item, held) {
+        (Some(want), Some(held)) if want == held => want,
+        (Some(want), _) => {
+            equip(dev, gd, input, want)?;
+            want
+        }
+        (None, Some(held)) => held,
+        (None, None) => bail!("ZR holds nothing that fires: name one with --item"),
+    };
+    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
+        .context("no camera actor in the game")?
+        .at;
+    // Facing it first: the aim turns Link to the camera's yaw, and a big
+    // turn by the stick alone swings the camera round him.
+    Drive::new(dev, input).face(at)?;
+    input.press("ZL")?;
+    // Near first, out of aim, where a gap between pushes costs nothing.
+    turn_to(dev, input, (camera, None), at)?;
+    // The evidence's first looks before aiming: in aim, a hook fires the
+    // moment ZR is let go.
+    let before = dev.link()?;
+    let still = evidence::scene(dev)?;
+    let mut watch = Watch::start(dev, gd)?;
+    let scene = evidence::scene(dev)?;
+    // What moves on its own (a rolling rock, an enemy) isn't the shot's.
+    let busy = evidence::moved(&still, &scene, at, NEARBY);
+    // Then in aim, whose camera sits over Link's shoulder.
+    input.hold("ZR", (ENTER * 1000.0) as u64)?;
+    let (look, turns) = turn_to(dev, input, (camera, Some("ZR")), at)?;
+    let off = look.off(at);
+    let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
+    let event = dev.busy()?;
+    let changes = watch.changes()?;
+    let after = evidence::scene(dev)?;
+    let moved = (evidence::moved(&scene, &after, at, NEARBY).into_iter())
+        .filter(|m| !busy.iter().any(|b| b.hash == m.hash))
+        .map(|m| m.to_string())
+        .collect();
+    ensure!(!traced.samples.is_empty(), "Link's position was never read");
+    let nearest = (traced.samples.iter())
+        .map(|s| flat(s.at, at))
+        .fold(f32::MAX, f32::min);
+    // A target with no live actor of its own (a hook target is part of the
+    // room) says nothing by being absent after.
+    let seen = |h: u64, all: &[actors::Actor]| all.iter().any(|a| a.hash == Some(h));
+    let there = (hash.filter(|&h| seen(h, &scene))).map(|h| seen(h, &after));
+    let (flags, changed) = evidence::split(&changes);
+    Ok(Aimed {
+        item,
+        target: at,
+        off,
+        turns,
+        pitch: look.pitch.to_degrees(),
+        flags,
+        changed,
+        pulled: flat(before, at) - nearest,
+        there,
+        moved,
+        event,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A camera at `at` looking along `look` (a unit vector), with an
+    /// upright frame round it.
+    fn pose(at: [f32; 3], look: [f32; 3]) -> [f32; 12] {
+        // Only the third column is read: minus the look.
+        let mut p = [0.0; 12];
+        p[..3].copy_from_slice(&at);
+        p[5] = -look[0];
+        p[8] = -look[1];
+        p[11] = -look[2];
+        p
+    }
+
+    #[test]
+    fn the_look_is_minus_the_third_column() {
+        // As read live: the camera above Link looking 70 degrees down, +Z.
+        let raw = [
+            -1.376, 104.923, -1.924, -1.0, 0.006, -0.002, 0.0, 0.342, 0.940, 0.006, 0.940, -0.342,
+        ];
+        let v = View::of(raw);
+        assert!((v.pitch.to_degrees() + 70.0).abs() < 0.5, "{v:?}");
+        assert!(v.yaw.to_degrees().abs() < 1.0, "{v:?}");
+    }
+
+    #[test]
+    fn a_target_up_and_ahead_wants_the_look_raised() {
+        let level = View::of(pose([0.0, 100.0, 0.0], [0.0, 0.0, 1.0]));
+        let (up, side) = level.off([0.0, 110.0, 10.0]);
+        assert!((up - 45.0).abs() < 0.01);
+        assert!(side.abs() < 0.01);
+        // To +X is a positive yaw, as Link's.
+        let (_, side) = level.off([10.0, 100.0, 0.0]);
+        assert!((side - 90.0).abs() < 0.01);
+        // The short way round across the back.
+        let back = View::of(pose([0.0; 3], [0.1f32.sin(), 0.0, -(0.1f32.cos())]));
+        let (_, side) = back.off([-(0.1f32.sin()), 0.0, -(0.1f32.cos())]);
+        assert!(side.abs() < 12.0, "{side}");
+    }
+
+    #[test]
+    fn an_axis_pushes_toward_the_turn_for_as_long_as_its_rate_says() {
+        let [pitch, _] = axes();
+        assert_eq!(pitch.turn(1.0), None);
+        assert_eq!(pitch.turn(30.0), Some(("RUp", 500)));
+        assert_eq!(pitch.turn(-30.0), Some(("RDown", 500)));
+        assert_eq!(pitch.turn(1.5), Some(("RUp", SHORTEST)));
+        assert_eq!(pitch.turn(200.0), Some(("RUp", LONGEST)));
+    }
+
+    #[test]
+    fn an_axis_learns_which_way_and_how_fast_it_turns() {
+        let [_, mut yaw] = axes();
+        // RLeft turned the yaw down 12 degrees in 200 ms: left is less.
+        yaw.learn("RLeft", 200, -12.0);
+        assert_eq!(yaw.turn(30.0), Some(("RRight", 500)));
+        // Too small a turn to learn from.
+        yaw.learn("RRight", 34, 0.2);
+        assert_eq!(yaw.turn(-6.0), Some(("RLeft", 100)));
+    }
+
+    #[test]
+    fn a_weapon_is_named_as_give_or_start_names_it() {
+        assert_eq!(weapon("slingshot"), Some(Weapon::Slingshot));
+        assert_eq!(weapon(item::LONGSHOT.get()), Some(Weapon::Longshot));
+        assert_eq!(weapon("bow"), Some(Weapon::Bow));
+        assert_eq!(weapon("deku-shield"), None);
+    }
+
+    #[test]
+    fn each_weapon_is_known_by_its_ring_name() {
+        for w in Weapon::ALL {
+            assert_eq!(Weapon::on_ring(w.ring()), Some(w));
+        }
+        assert_eq!(Weapon::on_ring("Empty"), None);
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let names = gd.info("#bc32ce24").unwrap().choices;
+        for w in Weapon::ALL {
+            assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
+        }
+    }
+
+    #[test]
+    fn a_hook_fires_on_letting_go_and_the_bow_on_x() {
+        let hold = |b: &str, s| Step::Hold(b.into(), s);
+        assert_eq!(Weapon::Longshot.steps(), []);
+        assert_eq!(Weapon::Bow.steps(), [hold("ZR+X", FIRE), hold("ZR", 0.5)]);
+    }
+
+    #[test]
+    fn a_pull_or_a_flag_or_a_gone_target_is_a_hit() {
+        let aimed = |flags: Vec<String>, pulled, there| Aimed {
+            item: Weapon::Bow,
+            target: [0.0; 3],
+            off: (0.0, 0.0),
+            turns: 0,
+            pitch: 0.0,
+            flags,
+            changed: vec![],
+            pulled,
+            there,
+            moved: vec![],
+            event: false,
+        };
+        assert!(!aimed(vec![], 0.2, Some(true)).hit());
+        assert!(aimed(vec!["FakeEye true".into()], 0.0, None).hit());
+        assert!(aimed(vec![], 6.0, None).hit());
+        assert!(aimed(vec![], 0.0, Some(false)).hit());
+    }
+}

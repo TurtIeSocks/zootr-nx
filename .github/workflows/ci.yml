@@ -83,32 +83,23 @@ jobs:
   #
   # Nor on the release PR: its tree is main's plus a version bump and the
   # changelog, which main's own run already tests. Run on every merge, it
-  # only halved the box for main's run. A skipped required check passes.
+  # only halved the box for main's run. Nor on the AP export PR
+  # (ap-export.yml): main's code plus a fresh export, which the
+  # Archipelago jobs test. A skipped required check passes.
   dump:
     name: Dump tests
     if: >-
       github.head_ref != 'release' && github.ref_name != 'release' &&
+      github.head_ref != 'ap-export' && github.ref_name != 'ap-export' &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 45
     # dump-tests.sh picks CARGO_TARGET_DIR, one folder a job.
-    env:
-      CARGO_HOME: /cache/cargo
-      RUSTUP_HOME: /cache/rustup
-      ZOOTR_CACHE: /cache/zootr
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The runner image has no Rust. rustup lives in the cache, so only the
-      # first run on a box installs it.
-      - name: Install the pinned toolchain
-        run: |
-          if [ ! -x "$CARGO_HOME/bin/rustup" ]; then
-            curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
-          fi
-          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
-          "$CARGO_HOME/bin/rustup" toolchain install
+      - uses: ./.github/actions/dump-toolchain
 
       - name: cargo test, with the dump
         run: .github/scripts/dump-tests.sh

@@ -57,6 +57,7 @@ unsafe extern "C" {
 /// Called by the grant stub with the game's original result, live pouch
 /// and the same actor name argument as the original function.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far4")]
 unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: usize, added: *const *const u8) {
     if result & 1 == 0 {
         return;

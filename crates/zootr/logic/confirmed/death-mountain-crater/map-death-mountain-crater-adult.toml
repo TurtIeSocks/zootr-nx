@@ -1,0 +1,31 @@
+# The crater floor past the gap, as the hand rules have it: its own
+# region, which the Fire Temple's door and the Bolero pad stand on.
+# Overrides baseline/ by key.
+room = 1
+name = "Death Mountain Crater Adult"
+
+# The floor round the Bolero pad, where Sheik stands, the Fire Temple's
+# door and the bean soil by the warp.
+[[part]]
+key = "b"
+at = "4.1,111.84,-11.4"
+why = "the crater floor, round the Bolero pad and up to the Fire Temple's door"
+region = "death-mountain-crater-floor"
+evidence = [
+    "hand rules: the floor was its own region, past the gap, which the temple's exit and the warp land in",
+    "game data: Start Pos Fire Bolero (0.4, 111.8, -8.6) and Outside Of Fire Temple (0.6, 113.0, -30.7) stand on this floor, which derive walks as one from 4.1, 111.84, -11.4",
+]
+
+# Down the rock wall to the heart piece's alcove.
+[[link]]
+from = "2.5,126.01,37.7"
+to = "1.3,116.61,30.2"
+needs = "always"
+via = "climb"
+why = "from the trail's way in, Link climbs down the rock wall under the ledge into the alcove; derive reads no climb on terrain"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/death-mountain-crater.md:229, heart-pieces.md:205): enter from the top of the trail, walk to the edge ahead, and climb down the rock wall into a small alcove holding the piece; either age",
+    "both references: Archipelago's DMC Upper Local holds DMC Wall Freestanding PoH for True, and Ship asks nothing more of either age",
+    "logic explain: the ledge at 2.5, 126.0, 37.7 is the floor the trail's way in walks onto (16.6, 132.2, 60.1); the alcove's floor at 1.3, 116.6, 30.2 lies 9.4 m under it with no arc between, and no climb actor stands there",
+]

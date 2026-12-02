@@ -87,6 +87,8 @@ pub struct Standing {
     needs: HashMap<u64, Vec<String>>,
     /// The checks generation left out as impossible (`Spot::impossible`).
     left: HashSet<u64>,
+    /// The places Link reaches holding every item the rules name.
+    ever: Vec<bool>,
     statuses: HashMap<u64, CheckStatus>,
 }
 
@@ -110,6 +112,11 @@ impl Standing {
         let keys = (world.items().into_iter())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
+        let mut all = Have::default();
+        for actor in world.items() {
+            all.items.insert(actor.to_owned(), 9);
+        }
+        let ever = world.seen(&world.play(&all, &HashMap::new()).have);
         let ways = (ways_by_node(words.book()).into_iter())
             .map(|(node, ways)| (node.to_owned(), ways))
             .collect();
@@ -125,6 +132,7 @@ impl Standing {
             first: HashMap::new(),
             needs: HashMap::new(),
             left: HashSet::new(),
+            ever,
             statuses: HashMap::new(),
         })
     }
@@ -248,15 +256,28 @@ impl Standing {
     /// What the check `hash` lacks as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
         let seen = self.world.seen(&self.have);
-        let copies: Vec<(Era, bool)> = (self.world.locations.iter())
+        let copies: Vec<(Era, usize)> = (self.world.locations.iter())
             .filter(|l| l.hash == hash)
-            .map(|l| (self.world.places[l.place].1, seen[l.place]))
+            .map(|l| (self.world.places[l.place].1, l.place))
             .collect();
-        let era = (copies.iter().find(|(_, s)| *s).or(copies.first())).map(|(e, _)| *e);
-        let Some(era) = era else {
-            return Details::default();
+        // The rule reads at each age Link could ever get it at, the lack at
+        // each he reaches it at; failing those, its first copy's.
+        let eras = |keep: &dyn Fn(usize) -> bool| {
+            let mut eras: Vec<Era> = (copies.iter().filter(|(_, p)| keep(*p)))
+                .map(|(e, _)| *e)
+                .collect();
+            eras.sort();
+            eras.dedup();
+            if eras.is_empty() {
+                eras.extend(copies.first().map(|(e, _)| *e));
+            }
+            eras
         };
-        let needs = (self.words.needs(hash, &self.have, era)).unwrap_or_default();
+        let (ever, seen_eras) = (eras(&|p| self.ever[p]), eras(&|p| seen[p]));
+        if ever.is_empty() {
+            return Details::default();
+        }
+        let needs = (self.words.needs(hash, &self.have, &ever)).unwrap_or_default();
         let unmet: Vec<(Need, Era)> = (self.world.locations.iter())
             .filter(|l| l.hash == hash && seen[l.place])
             .map(|l| {
@@ -284,7 +305,7 @@ impl Standing {
                 ..Details::default()
             };
         }
-        let missing = (self.words.missing(hash, &self.have, era))
+        let missing = (self.words.missing(hash, &self.have, &seen_eras))
             .filter(|m| !m.is_empty())
             .unwrap_or_else(|| {
                 let unmet: Vec<(&Need, Era)> = unmet.iter().map(|(n, e)| (n, *e)).collect();
@@ -453,7 +474,12 @@ mod tests {
 
     #[test]
     fn a_check_two_items_away_needs_both() {
-        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        // With the stick bag shuffled a lit stick can't open the web, so
+        // the Skulltula past it wants a bomb and the Slingshot.
+        let skulltulas = Settings::from([
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::settings::SHUFFLE_STICK_BAG.into(), true.into()),
+        ]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
@@ -664,7 +690,7 @@ mod tests {
             .map(|l| (&l.need, s.world.places[l.place].1))
             .collect();
         let (text, items) = s.words.texts(&needs);
-        assert_eq!(text, "Lenses of Truth", "{items:?}");
+        assert_eq!(text, "Lens", "{items:?}");
         let lens = crate::known::item::GLASS_TRUTH.as_ref();
         assert!(
             items.iter().any(|i| i == lens),
@@ -674,6 +700,237 @@ mod tests {
         assert!(
             (missing.iter()).all(|t| !t.text.contains('_')),
             "in words, not ids: {missing:?}"
+        );
+    }
+
+    /// The Deku Tree's 2F Scrub Near Slingshot Room Recovery Heart: under
+    /// the room's scrub, its rule the flag beating it sets.
+    const DEKU_SCRUB_HEART: u64 = 8632533875205065781;
+
+    #[test]
+    fn a_flag_reads_as_its_own_rule_never_its_hash() {
+        let Some(mut s) = standing(&crate::impossible::every_kind(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let heart = s.details(DEKU_SCRUB_HEART);
+        let texts: Vec<&str> = (heart.needs.iter().chain(&heart.missing))
+            .map(|t| t.text.as_str())
+            .collect();
+        assert!(texts.iter().all(|t| !t.contains('#')), "{texts:?}");
+        assert!(
+            (heart.needs.iter()).any(|t| t.text.contains("Slingshot") && !t.items.is_empty()),
+            "the scrub's own rule, its items listed: {heart:?}"
+        );
+        // A compiled need naming every room flag reads it the same way.
+        let flags: Vec<Need> = (s.words.book().rooms.iter())
+            .flat_map(|r| &r.file.flag)
+            .map(|f| Need::Flag(format!("#{:08x}", f.hash)))
+            .collect();
+        assert!(!flags.is_empty());
+        for flag in &flags {
+            let (text, _) = s.words.texts(&[(flag, Era::Child), (flag, Era::Adult)]);
+            assert!(
+                !text.contains('#') && !text.contains("flag:"),
+                "{flag}: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_check_both_ages_reach_reads_both_ages_ways() {
+        let read = |adult_deku: bool| {
+            let on = Settings::from([
+                (crate::settings::SKULLTULAS.into(), true.into()),
+                (crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into()),
+            ]);
+            let mut s = standing(&on, &[])?;
+            s.update(&[sword()], &[], &BTreeSet::new());
+            let needs = s.details(DEKU_BASEMENT_GS).needs;
+            Some(needs.into_iter().map(|t| t.text).collect::<Vec<_>>())
+        };
+        let Some(both) = read(true) else {
+            return;
+        };
+        assert!(
+            both.iter()
+                .any(|t| t.contains("Slingshot") && t.contains("Bow")),
+            "the child's slingshot and the adult's bow: {both:?}"
+        );
+        let child = read(false).unwrap();
+        assert!(
+            child.iter().all(|t| !t.contains("Bow")),
+            "no adult gets in without the setting: {child:?}"
+        );
+    }
+
+    /// Every check's text the Checks tab can print with Link holding
+    /// nothing: its rule, what it lacks and the ways in. Each one that
+    /// reads wrong is named by check, place and why.
+    fn needs_text_offenders(adult_deku: bool) -> Option<Vec<String>> {
+        let mut on = crate::impossible::every_kind();
+        on.insert(crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into());
+        let mut s = standing(&on, &[])?;
+        s.update(&[], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        assert!(hashes.len() > 1000, "{} checks", hashes.len());
+        let items_of = |terms: &[Term]| -> BTreeSet<String> {
+            (terms.iter())
+                .flat_map(|t| t.items.iter().cloned())
+                .collect()
+        };
+        let mut out = Vec::new();
+        for hash in hashes {
+            let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
+            let place = (s.world.locations.iter())
+                .find(|l| l.hash == hash)
+                .map_or("", |l| s.world.places[l.place].0.as_str());
+            let who = format!("{name} [{hash}] in {place}");
+            let details = s.details(hash);
+            let texts = (details.needs.iter().chain(&details.missing))
+                .flat_map(|t| [Some(&t.text), t.more.as_ref()])
+                .flatten()
+                .chain(details.ways_in.iter().map(|w| &w.needs));
+            for text in texts {
+                if text.contains("flag:") || has_hash(text) {
+                    out.push(format!("{who}: raw flag in \"{text}\""));
+                }
+            }
+            // The eras Link could ever get the check at: its text reads
+            // each one's rule, not just the first copy's.
+            let mut eras: Vec<Era> = (s.world.locations.iter())
+                .filter(|l| l.hash == hash && s.ever[l.place])
+                .map(|l| s.world.places[l.place].1)
+                .collect();
+            eras.sort();
+            eras.dedup();
+            let shown = items_of(&details.needs);
+            for era in &eras {
+                let own = s.words.needs(hash, &s.have, &[*era]).unwrap_or_default();
+                let own = items_of(&own);
+                let lacks: Vec<&String> = own.difference(&shown).collect();
+                if eras.len() > 1 && !lacks.is_empty() {
+                    out.push(format!(
+                        "{who}: reachable at {eras:?}, its text leaves out {era:?}'s {lacks:?}"
+                    ));
+                }
+            }
+        }
+        Some(out)
+    }
+
+    /// Whether `text` holds a `#` and hex digits the way a raw flag hash
+    /// prints.
+    fn has_hash(text: &str) -> bool {
+        text.split('#')
+            .skip(1)
+            .any(|rest| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4)
+    }
+
+    #[test]
+    fn no_needs_text_has_a_raw_hash_or_leaves_out_an_age() {
+        assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
+        let mut offenders = Vec::new();
+        for adult_deku in [false, true] {
+            let Some(found) = needs_text_offenders(adult_deku) else {
+                return;
+            };
+            offenders.extend(
+                found
+                    .into_iter()
+                    .map(|o| format!("adult Deku Tree {adult_deku}: {o}")),
+            );
+        }
+        assert!(
+            offenders.is_empty(),
+            "{} offending checks:\n{}",
+            offenders.len(),
+            offenders.join("\n")
+        );
+    }
+
+    /// The item actors ability `word` comes down to under `settings`.
+    fn word_items(s: &Standing, settings: &Settings, word: &str) -> BTreeSet<String> {
+        let settings = crate::settings::favorites::randomizer_and(settings.clone());
+        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let need = (s.words.book())
+            .resolve(word, &crate::rules::Ctx::new(&new_game))
+            .unwrap();
+        let mut items = BTreeSet::new();
+        need.items(&mut items);
+        items.into_iter().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn both_deku_tree_basement_blocks_ask_a_push() {
+        let on = Settings::from([
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::settings::SHUFFLE_LIFT.into(), true.into()),
+        ]);
+        let Some(mut s) = standing(&on, &[]) else {
+            return;
+        };
+        let push = word_items(&s, &on, "push");
+        assert!(!push.is_empty());
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let lacks = needs(&s, DEKU_GOHMA_GS).expect("Needs");
+        assert!(
+            lacks.iter().any(|a| push.contains(a)),
+            "above Gohma, past the torch room's block: {lacks:?}"
+        );
+        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
+        let ledge = (s.words.book().rooms.iter())
+            .find(|r| r.node == deku && r.file.room == 4)
+            .unwrap();
+        assert!(
+            (ledge.file.link.iter())
+                .filter(|l| l.to == 9)
+                .all(|l| l.needs.contains("sticks and push")),
+            "a stick climbs back to the floor web up the ledge's block"
+        );
+    }
+
+    /// The Deku Tree basement's chest, behind the web its switch candle
+    /// burns.
+    const DEKU_STICKS_CHEST: u64 = 12889104996486369065;
+
+    #[test]
+    fn the_deku_tree_basement_asks_a_swim_and_its_sticks_chest_nothing_more() {
+        let swim = Settings::from([(crate::settings::SHUFFLE_SWIM.into(), true.into())]);
+        let Some(mut s) = standing(&swim, &[]) else {
+            return;
+        };
+        let held = word_items(&s, &swim, "swim");
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
+        assert!(
+            lacks.len() == 1 && held.contains(&lacks[0]),
+            "a scale, and no bomb or fire for the web: {lacks:?}"
+        );
+        holding_all_but(&mut s, "");
+        assert_eq!(s.status(DEKU_STICKS_CHEST, false), CheckStatus::InLogic);
+        let room = |n: u32| {
+            (s.words.book().rooms.iter())
+                .find(|r| {
+                    r.node == crate::known::map::INSIDE_THE_DEKU_TREE.get() && r.file.room == n
+                })
+                .map(|r| &r.file)
+                .unwrap()
+        };
+        let chest = (room(4).check.iter())
+            .find(|c| c.hash == DEKU_STICKS_CHEST)
+            .unwrap();
+        assert_eq!(chest.needs, "always", "the switch candle burns its web");
+        let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
+            (room.link.iter())
+                .filter(|l| l.to == to && l.via.word() == via)
+                .all(|l| l.needs.contains("swim"))
+        };
+        assert!(swims(room(0), 4, "climb"), "the ivy down to the basement");
+        assert!(swims(room(4), 9, "drop"), "the drop into B2's pit of water");
+        assert!(
+            swims(room(6), 7, "walk") && swims(room(6), 7, "jump"),
+            "past the pool and the turning spike"
         );
     }
 

@@ -59,8 +59,10 @@ pub(crate) fn maps_move(new_game: &NewGame) -> bool {
 pub(crate) struct Let {
     /// Maps and compasses.
     pub(crate) maps: bool,
-    /// The chests of keys Link starts with.
+    /// The chests of small keys moved, and Ganon's Castle's boss key.
     pub(crate) keys: bool,
+    /// The chests of the temples' boss keys moved.
+    pub(crate) bosses: bool,
 }
 
 impl Let {
@@ -68,6 +70,7 @@ impl Let {
         Self {
             maps: maps_move(new_game),
             keys: new_game.keys.moved(),
+            bosses: new_game.boss_keys.moved(),
         }
     }
 }
@@ -86,8 +89,7 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
     }
     // Keys moved around can soft-lock, since logic doesn't count them.
     // Keys Link starts with aren't moved: their chests bring a rupee.
-    let moves = open.maps && MAPS_COMPASSES.iter().any(|d| **d == *c.item)
-        || open.keys && keys::is_dungeon_key(&c.item);
+    let moves = open.maps && MAPS_COMPASSES.iter().any(|d| **d == *c.item) || key_moves(c, open);
     if c.item.starts_with("Item_Dungeon_") && !moves {
         return Some(LeftOut::Setting);
     }
@@ -100,6 +102,18 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
         .as_deref()
         .is_some_and(|e| e.starts_with("MiniGame_"));
     (minigame && !gifts::is_prize(c)).then_some(LeftOut::Narrowed(Narrowing::Minigame))
+}
+
+/// Whether `c` holds a dungeon key its setting moves: a small key with
+/// `keys`, a temple's boss key with `boss-keys`, and Ganon's Castle's with
+/// `keys` until it has a setting of its own.
+fn key_moves(c: &ItemCheck, open: Let) -> bool {
+    match &*c.item {
+        i if i == keys::SMALL => open.keys,
+        i if i == keys::BOSS && keys::boss_chest_with_smalls(&c.area) => open.keys,
+        i if i == keys::BOSS => open.bosses,
+        _ => false,
+    }
 }
 
 /// Whether `item` asks on `check`, which a gift can't answer unless it
@@ -170,6 +184,7 @@ pub(crate) mod tests {
         Let {
             maps: false,
             keys: false,
+            bosses: false,
         }
     }
 
@@ -342,6 +357,32 @@ pub(crate) mod tests {
             };
             assert_eq!(why(&repeat), Some(LeftOut::Maintainer));
         }
+    }
+
+    /// Each key chest is dealt by its own setting: a small key's by Keys,
+    /// a temple's boss key's by Boss Keys, Ganon's Castle's by Keys.
+    #[test]
+    fn each_key_chest_moves_with_its_own_setting() {
+        needs_names!();
+        let in_area = |area: &crate::known::Name, item: &crate::known::Name| ItemCheck {
+            area: area.to_string(),
+            ..chest(1, item.get())
+        };
+        let small = in_area(flag::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
+        let temple = in_area(flag::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
+        let castle = in_area(flag::INSIDE_GANON_CASTLE, item::DUNGEON_BOSS_KEY);
+        let dealt = |keys, bosses| {
+            let open = Let {
+                keys,
+                bosses,
+                ..no()
+            };
+            [&small, &temple, &castle].map(|c| shuffleable(c, open))
+        };
+        assert_eq!(dealt(false, false), [false, false, false]);
+        assert_eq!(dealt(true, false), [true, false, true]);
+        assert_eq!(dealt(false, true), [false, true, false]);
+        assert_eq!(dealt(true, true), [true, true, true]);
     }
 
     #[test]

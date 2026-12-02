@@ -204,7 +204,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::known::{actor, field, flag};
-    use crate::pickups::{FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS};
+    use crate::pickups::{FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
     use crate::world::presence_of;
 
     /// A Kokiri Forest pot, and the Death Mountain Crater heart piece.
@@ -380,6 +380,25 @@ mod tests {
         // Only a built stand-in reads a BoolExp of its own.
         assert!(!steps.exps.iter().any(|(n, _)| *n == stale::exp(&rupee)));
         exp(&steps, &stale::exp(&bundle));
+    }
+
+    #[test]
+    fn a_gold_skulltula_holding_loose_arrows_shows_a_red_rupee_until_link_has_a_bow() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        // A Gold Skulltula in the Deku Tree.
+        let skulltula = 17501688996789643983;
+        let arrows = actor::OBJ_ARROW_BUNDLE_SMALL.get();
+        let checks: Vec<ItemCheck> = (SKULLTULAS.checks(&romfs).unwrap().into_iter())
+            .filter(|c| c.hash == skulltula)
+            .collect();
+        let drops = HashMap::from([(skulltula, Drop::from(arrows.to_string()))]);
+        let moved = moved(&checks, &drops, crate::progressive::Lines::climbing());
+        let shown: Vec<_> = moved.iter().map(|m| m.item).collect();
+        assert_eq!(shown, [crate::ammo::WITHOUT.get(), arrows]);
+        // Each step hovers, as the token does.
+        assert!(moved.iter().all(|m| m.actor.starts_with(stale::HOVER_STEP)));
     }
 
     #[test]

@@ -69,6 +69,7 @@ mod tests {
         let (checks, none) = (with_keys(), Fixed::new());
         let on = NewGame {
             keys: settings::DungeonKeys::Start,
+            boss_keys: settings::BossKeys::Start,
             ..game(false, &[])
         };
         let p = shuffle(&checks, 7, &none, &on).unwrap();

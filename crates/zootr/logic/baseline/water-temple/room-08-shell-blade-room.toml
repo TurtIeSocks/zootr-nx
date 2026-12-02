@@ -13,5 +13,5 @@ guess = true
 hash = 0x0374071e
 name = "Water Temple Room08 Cleared"
 needs = "slingshot or bow or longshot"
-why = "Water Temple Switch Shutter A 07 sets it (2): always; Switch Hit A 02 sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; 9.1 m from its room's floor, past a blade: in each one's range"
+why = "Water Temple Switch Shutter A 07 sets it (2): always; Switch Hit A 02 sets it (2): damage; 9.1 m from its room's floor, past a blade: in each one's range"
 guess = true

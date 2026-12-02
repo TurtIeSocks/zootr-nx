@@ -36,8 +36,8 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x88cc699c
 name = "Gerudo Training Ground Dungeon Room05 Defeat Enemy"
-needs = "(melee or explosives or hammer or bow or fire) and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire)"
-why = "Enemy Torch Slug sets it (4): melee or explosives or hammer or bow or fire; Enemy Keese Fire sets it (4): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+needs = "(melee or explosives or hammer or bow or fire) and (damage)"
+why = "Enemy Torch Slug sets it (4): melee or explosives or hammer or bow or fire; Enemy Keese Fire sets it (4): damage"
 guess = true
 
 [[flag]]

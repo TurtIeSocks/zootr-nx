@@ -1,0 +1,63 @@
+# The broken bridge, which the navmesh bakes whole. Overrides baseline/
+# by key.
+room = 1
+name = "Gerudo Valley Adult"
+
+# The fortress side, past the big bridge.
+[[part]]
+key = "b"
+at = "-62.4,102.6,-6.5"
+why = "the fortress side, past the big bridge: the fortress's way in lands here"
+region = "gerudo-valley-fortress-side"
+evidence = [
+    "hand rules: the fortress side was its own region, where the fortress's way in lands, reached over the bridge by valley-crossing",
+    "game data: Start Pos Gerudo Valley From Gerudo Fortress stands at -62.4, 102.6, -6.5, west of the bridge (x -10.5 to 14.6)",
+]
+
+# The gap in the bridge, until the carpenters mend it.
+[[wall]]
+from = "2.0,96.0,-70.0"
+to = "2.0,96.0,70.0"
+tall = 8.0
+why = "the big bridge's broken span: the adult map places both the broken bridge (Obj Gerudo Valley Bridge A 01) and the mended one (A 02), and the navmesh bakes the mended deck"
+evidence = [
+    "game data: Obj Gerudo Valley Bridge A 01 and A 02 both stand at 0, 100, 0 in the adult map's static layer; A 01's collision hangs 16.6 m down, A 02 is a flat deck from x -8.4 to 12.9; the child map has only A 03",
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37): the span over the gorge is wrecked; Longshot the far remains, or jump the gap on Epona; the carpenters mend it once freed",
+    "both references: Archipelago's and Ship's crossing to the fortress side asks Epona, the Longshot or the carpenters freed",
+]
+
+[[link]]
+from = "12.3,97.94,0.1"
+to = "-7.0,98.04,0.3"
+needs = "valley-crossing"
+via = "jump"
+why = "over the broken span: the carpenters' mended one, Epona's jump or the Longshot to the far remains"
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
+    "hand rules: abilities.toml's valley-crossing",
+]
+
+[[link]]
+from = "-7.0,98.04,0.3"
+to = "12.3,97.94,0.1"
+needs = "valley-crossing"
+via = "jump"
+why = "back over the broken bridge, the same ways"
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
+    "hand rules: abilities.toml's valley-crossing",
+]
+
+# The chest the red boulders by the tent hide.
+[[check]]
+hash = 13612880783193811229
+name = "GV Chest"
+needs = "hammer"
+why = "three red boulders (Broken Rock A 02, the hammer's) close the alcove the chest stands in; derive finds no floor within its reach"
+part = "b"
+guess = true
+evidence = [
+    "game data: the chest (Obj TBox A 01) stands at -33.7, 102.2, 22.1 with an air wall (Fld Obj Air Wall Player) at -33.6, 101.4, 22.8 behind it, and Broken Rock A 02 at -36.0, 101.9, 20.6, -32.7, 101.7, 20.4 and -30.8, 101.7, 22.4 in front",
+    "guide (raw/thewayfinder/gerudo-valley.md:49): smash the boulders near the tent with the Megaton Hammer; one hides a chest with a Purple Rupee",
+    "both references: GV Chest asks the Megaton Hammer",
+]

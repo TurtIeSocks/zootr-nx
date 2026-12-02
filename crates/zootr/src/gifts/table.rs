@@ -170,7 +170,7 @@ pub const GIFTS: [Gift; 90] = [
         "Frogs' Songs",
         HEART,
         &[GET_QUIETLY],
-        flag::MINI_GAME_FROG_TENORS_SONG_CLEAR,
+        flag::MINI_GAME_FROG_TENORS_STORM_SONG,
     ),
     npc(
         flow::MINI_GAME_FROG_TENORS,

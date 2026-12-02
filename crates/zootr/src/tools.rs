@@ -377,7 +377,7 @@ pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
         )));
     }
     Ok(Some((
-        tools.join(" or "),
+        crate::derive::any_attack(&tools),
         format!("hurt by {}", types.join(", ")),
     )))
 }
@@ -593,7 +593,7 @@ mod tests {
             "{why}"
         );
         let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
-        assert!(gold.contains("boomerang or hookshot"), "{gold}");
+        assert_eq!(gold, crate::derive::HIT, "every attack reads as the word");
     }
 
     #[test]

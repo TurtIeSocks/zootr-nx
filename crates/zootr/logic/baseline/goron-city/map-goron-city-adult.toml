@@ -195,32 +195,32 @@ why = "derived: a walk of 51 faces"
 
 [[part]]
 key = "an"
-at = "24.652994,115.850914,20.016275"
-why = "derived: a walk of 47 faces"
-
-[[part]]
-key = "ao"
 at = "21.643229,115.82682,16.785482"
 why = "derived: a walk of 45 faces"
 
 [[part]]
-key = "ap"
+key = "ao"
 at = "-3.744466,115.48795,31.029297"
 why = "derived: a walk of 45 faces"
 
 [[part]]
-key = "aq"
+key = "ap"
 at = "-2.5735676,104.92448,13.960612"
 why = "derived: a walk of 44 faces"
 
 [[part]]
-key = "ar"
+key = "aq"
 at = "-41.997925,113.75403,-4.9718833"
 why = "derived: a walk of 44 faces"
 
 [[part]]
-key = "as"
+key = "ar"
 at = "27.949219,115.79948,20.722656"
+why = "derived: a walk of 43 faces"
+
+[[part]]
+key = "as"
+at = "24.652994,115.850914,20.016275"
 why = "derived: a walk of 43 faces"
 
 [[part]]
@@ -265,8 +265,8 @@ why = "derived: a walk of 32 faces"
 
 [[part]]
 key = "bb"
-at = "33.40755,116.009766,19.56836"
-why = "derived: a walk of 31 faces"
+at = "32.864582,115.856445,19.29069"
+why = "derived: a walk of 29 faces"
 
 [[part]]
 key = "bc"
@@ -548,39 +548,39 @@ why = "walk, 17 edges; Bomb Flower A 03 7043415660827355832: goron-bracelet"
 
 [[link]]
 to = "an"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 10 edges; Wall Crack 3921114376291107533: explosives or hammer"
-
-[[link]]
-to = "ao"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
 
 [[link]]
-to = "ap"
+to = "ao"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
 
 [[link]]
-to = "aq"
+to = "ap"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 20 edges; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-to = "aq"
+to = "ap"
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 0.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-to = "aq"
+to = "ap"
 needs = "goron-bracelet"
 via = "jump"
 why = "gap 1.0 to 1.5 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall); Bomb Flower A 03 2438703331718758676: goron-bracelet"
+
+[[link]]
+to = "as"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 10 edges; Wall Crack 3921114376291107533: explosives or hammer"
 
 [[link]]
 to = "aw"
@@ -825,14 +825,14 @@ part = "d"
 
 [[link]]
 from = "e"
-to = "an"
+to = "as"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
 from = "e"
-to = "an"
+to = "as"
 needs = "explosives or hammer"
 via = "jump"
 why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
@@ -1496,90 +1496,47 @@ why = "walk, 17 edges; Bomb Flower A 03 7043415660827355832: goron-bracelet"
 [[link]]
 from = "an"
 to = 1
-needs = "explosives or hammer"
+needs = "goron-bracelet"
 via = "walk"
-why = "walk, 10 edges; Wall Crack 3921114376291107533: explosives or hammer; Wall Crack 13998689331476538657 on the way across the room: explosives or hammer"
-
-[[link]]
-from = "an"
-to = "e"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
-
-[[link]]
-from = "an"
-to = "e"
-needs = "explosives or hammer"
-via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "an"
-to = "as"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 33 edges; Wall Crack 13998689331476538657: explosives or hammer; Wall Crack 13982487283639748188 on the way across the room: explosives or hammer"
-
-[[link]]
-from = "an"
-to = "bb"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 16 edges; Wall Crack 13982487283639748188: explosives or hammer; Wall Crack 8707685800385094154 on the way across the room: explosives or hammer"
-
-[[link]]
-from = "an"
-to = "bc"
-needs = "explosives or hammer"
-via = "walk"
-why = "walk, 12 edges; Wall Crack 8707685800385094154: explosives or hammer"
+why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
 
 [[link]]
 from = "ao"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
+why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
 
 [[link]]
 from = "ap"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
-
-[[link]]
-from = "aq"
-to = 1
-needs = "goron-bracelet"
-via = "walk"
 why = "walk, 20 edges; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "aq"
+from = "ap"
 to = 1
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 4.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "aq"
+from = "ap"
 to = 1
 needs = "goron-bracelet"
 via = "step"
 why = "step up 0.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "aq"
+from = "ap"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "ar"
+from = "aq"
 to = "bn"
 needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
@@ -1590,21 +1547,64 @@ hash = 7786742868332468713
 name = "GC Maze Adult Silver Rock 10"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 7786742868332468713 in front: silver-gauntlets"
-part = "ar"
+part = "aq"
 
 [[check]]
 hash = 18014792176135301990
 name = "GC Maze Adult Silver Rock 11"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 18014792176135301990 in front: silver-gauntlets"
-part = "ar"
+part = "aq"
 
 [[link]]
-from = "as"
-to = "an"
+from = "ar"
+to = "as"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 33 edges; Wall Crack 13998689331476538657: explosives or hammer"
+
+[[link]]
+from = "as"
+to = 1
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 10 edges; Wall Crack 3921114376291107533: explosives or hammer; Wall Crack 13998689331476538657 on the way across the room: explosives or hammer"
+
+[[link]]
+from = "as"
+to = "e"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
+
+[[link]]
+from = "as"
+to = "e"
+needs = "explosives or hammer"
+via = "jump"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: explosives or hammer; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "as"
+to = "ar"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 33 edges; Wall Crack 13998689331476538657: explosives or hammer; Wall Crack 13982487283639748188 on the way across the room: explosives or hammer"
+
+[[link]]
+from = "as"
+to = "bb"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 16 edges; Wall Crack 13982487283639748188: explosives or hammer; Wall Crack 8707685800385094154 on the way across the room: explosives or hammer"
+
+[[link]]
+from = "as"
+to = "bc"
+needs = "explosives or hammer"
+via = "walk"
+why = "walk, 12 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
 from = "at"
@@ -1685,7 +1685,7 @@ why = "walk, 13 edges; Bomb Flower A 03 9316970488062789031: goron-bracelet"
 
 [[link]]
 from = "bb"
-to = "an"
+to = "as"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 13982487283639748188: explosives or hammer"
@@ -1699,7 +1699,7 @@ why = "walk, 4 edges; Wall Crack 8707685800385094154: explosives or hammer"
 
 [[link]]
 from = "bc"
-to = "an"
+to = "as"
 needs = "explosives or hammer"
 via = "walk"
 why = "walk, 12 edges; Wall Crack 8707685800385094154: explosives or hammer"
@@ -1958,7 +1958,7 @@ why = "walk, 18 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Bro
 
 [[link]]
 from = "bn"
-to = "ar"
+to = "aq"
 needs = "(silver-gauntlets) or (explosives or hammer)"
 via = "walk"
 why = "walk, 22 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Broken Rock A 01 13404489088146365032: explosives or hammer; Lift Rock B 01 18014792176135301990: silver-gauntlets"
