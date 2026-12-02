@@ -550,11 +550,28 @@
     "label": "Fast Fishing"
   },
   {
-    "default": false,
-    "description": "Every Business Scrub outside the Dream World sells a check once. Scrubs that sold ammo on repeat sell their one item and leave",
+    "default": "off",
+    "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",
-    "kind": "toggle",
-    "label": "Business Scrubs"
+    "kind": "choice",
+    "label": "Business Scrubs",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off"
+      },
+      {
+        "forces": [],
+        "id": "one-time",
+        "label": "One-Time Only"
+      },
+      {
+        "forces": [],
+        "id": "all",
+        "label": "All"
+      }
+    ]
   },
   {
     "default": false,
