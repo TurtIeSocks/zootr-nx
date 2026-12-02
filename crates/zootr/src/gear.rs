@@ -34,14 +34,28 @@ enum Page {
 
 /// The page `item` sits on: swords, shields, tunics, boots and gauntlets
 /// on Equipment, every ZR item (masks too) on Items.
+/// Matched by name, not prefix: without a dump (CI) a name reads as its hash.
 fn page(item: &str) -> Page {
+    use actor::*;
     let gear = [
-        "Weapon_Sword_",
-        "Weapon_Shield_",
-        "Armor_Adult_",
-        "Armor_Child_Gauntlet_",
+        WEAPON_SWORD_KOKIRI,
+        WEAPON_SWORD_MASTER,
+        WEAPON_SWORD_BIGGORON,
+        WEAPON_SWORD_GIANT,
+        WEAPON_SWORD_BROKEN_GIANT,
+        WEAPON_SHIELD_DEKU,
+        WEAPON_SHIELD_HYLIAN,
+        WEAPON_SHIELD_MIRROR,
+        ARMOR_ADULT_NORMAL,
+        ARMOR_ADULT_GORON,
+        ARMOR_ADULT_ZORA,
+        ARMOR_ADULT_HEAVY_BOOT,
+        ARMOR_ADULT_HOVER_BOOT,
+        ARMOR_ADULT_GAUNTLET_SILVER,
+        ARMOR_ADULT_GAUNTLET_GOLD,
+        ARMOR_CHILD_GAUNTLET_GORON,
     ];
-    match gear.iter().any(|g| item.starts_with(g)) {
+    match gear.iter().any(|g| g.get() == item) {
         true => Page::Equipment,
         false => Page::Items,
     }
