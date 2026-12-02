@@ -1,5 +1,5 @@
-# Sourced by the jobs on the self-hosted dump runner (dump-tests.sh,
-# dump-suite.sh, ap-export.sh). The runner mounts the dump at /dump and a
+# Sourced by the jobs that build on the self-hosted dump runner
+# (dump-suite.sh, ap-export.sh). The runner mounts the dump at /dump and a
 # cache at /cache. This claims a build folder (`slot`, CARGO_TARGET_DIR),
 # copies the checkout into that folder's fixed source copy and moves
 # there, with the dump linked where the crate looks for it. The caller
