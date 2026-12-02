@@ -11,6 +11,7 @@ const OWN_TITLE = new Set([
   "Card",
   "CardHeader",
   "Checklist",
+  "CornerPopover",
   "DevCard",
   "Disclosure",
   "Fold",
