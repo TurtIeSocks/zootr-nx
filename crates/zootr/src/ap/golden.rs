@@ -15,7 +15,7 @@ use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
 use crate::rng::Rng;
-use crate::settings::{Kind, Settings, schema};
+use crate::settings::{Settings, schema};
 
 /// Shares of the pool each case holds, from none to all of it: the goal
 /// only shows once enough is in hand.
@@ -28,11 +28,7 @@ fn exposed(settings: &Settings) -> Result<serde_json::Map<String, Value>> {
     let defs = schema();
     let value = |id: &str| -> Result<Value> {
         let def = defs.iter().find(|d| d.id == id);
-        let default = match &def.with_context(|| format!("no setting {id}"))?.kind {
-            Kind::Toggle { default } => Value::Bool(*default),
-            Kind::Choice { default, .. } => Value::String(default.clone()),
-            Kind::Inventory { default } => serde_json::to_value(default)?,
-        };
+        let default = (def.with_context(|| format!("no setting {id}"))?.kind).default_value();
         Ok(settings.get(id).cloned().unwrap_or(default))
     };
     let mut out = serde_json::Map::new();

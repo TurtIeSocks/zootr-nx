@@ -33,6 +33,15 @@ pub(super) fn options() -> Value {
                     })
                     .collect::<Vec<_>>(),
             }),
+            Kind::Number {
+                default,
+                min,
+                max,
+                step,
+            } => json!({
+                "id": d.id, "label": d.label, "description": d.description,
+                "kind": "number", "default": default, "min": min, "max": max, "step": step,
+            }),
             Kind::Inventory { default } => json!({
                 "id": d.id, "label": d.label, "description": d.description,
                 "kind": "inventory", "default": default,

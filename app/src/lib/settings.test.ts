@@ -10,6 +10,7 @@ import {
   isChanged,
   isOn,
   markedChips,
+  numberOf,
   patched,
   settingsChanges,
   startForcers,
@@ -331,4 +332,21 @@ test("a setting's value names what it gives the grid", () => {
     ["Met Fake", ["zeldas-letter"]],
     ["Fake Fort: Freed", ["gerudo-card"]],
   ]);
+});
+
+test("a number holds its default until set, and is summed up off it", () => {
+  const price = def("price", {
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+  });
+  expect(numberOf(price, {})).toBe(40);
+  expect(isChanged(price, {})).toBe(false);
+  expect(summary([price], {})).toBe("Nothing extra");
+  const set: Settings = { price: 90 };
+  expect(numberOf(price, set)).toBe(90);
+  expect(isChanged(price, set)).toBe(true);
+  expect(summary([price], set)).toBe("PRICE: 90");
+  expect(settingsChanges([price], {}, set)).toEqual([
+    { def: price, before: "40", after: "90" },
+  ]);
+  expect(numberOf(def("other"), set)).toBeUndefined();
 });
