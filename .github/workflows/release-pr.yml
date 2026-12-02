@@ -7,10 +7,17 @@ name: Release PR
 #     the release PR, which bumps the version and prepends CHANGELOG.md.
 # cliff.toml decides the next version and what the changelog keeps. See
 # .github/RELEASING.md.
+#
+# And when auto-merge is switched on, on the release PR: run CI on it.
+# That switch is how a release is asked for. The PR is refreshed by every
+# merge, and testing it each time cost a full CI run a merge for a PR that
+# merges once a release.
 
 on:
   push:
     branches: [main]
+  pull_request:
+    types: [auto_merge_enabled]
 
 permissions:
   contents: write
@@ -18,7 +25,11 @@ permissions:
   actions: write
 
 concurrency:
-  group: release-pr
+  # GitHub keeps only the newest waiting run of a group. So the pushes
+  # share one group, and each PR's switch has its own: the event comes
+  # for any PR whose auto-merge is switched on, and another PR's run
+  # must never take the place of a push's or of the release PR's.
+  group: release-pr-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: false
 
 env:
@@ -27,6 +38,7 @@ env:
 jobs:
   tag:
     name: Tag a new version
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -63,6 +75,7 @@ jobs:
   pr:
     name: Open or update the release PR
     needs: tag
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,5 +134,28 @@ jobs:
           else
             gh pr create --head release --base main --title "chore(release): $NEXT" --body-file "$RUNNER_TEMP/body.md"
           fi
-          # A PR opened with GITHUB_TOKEN gets no pull_request run.
-          gh workflow run ci.yml --ref release
+          # A PR opened with GITHUB_TOKEN gets no pull_request run, so its
+          # CI is dispatched: by the `ci` job when auto-merge is switched
+          # on, and here while it stays on, since this push moved the
+          # branch and left its new head with no checks.
+          if [ "$(gh pr view release --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
+            gh workflow run ci.yml --ref release
+          else
+            echo "auto-merge is off: CI runs once it's switched on"
+          fi
+
+  # Auto-merge was switched on, on the release PR: a release is wanted, so
+  # its CI runs, and green checks merge it. Never for a fork's PR, whose
+  # branch can be named `release` too.
+  ci:
+    name: Run CI on the release PR
+    if: >-
+      github.event_name == 'pull_request' && github.head_ref == 'release' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref release --repo "$GITHUB_REPOSITORY"

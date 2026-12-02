@@ -36,14 +36,23 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    vX.Y.Z`, on the `release` branch. It bumps `version` in the root
    `Cargo.toml` (every crate inherits it, and the app's bundles take it
    from the app crate) and `world_version` in `ap/znx/archipelago.json`,
-   and prepends the version's section to `CHANGELOG.md`. CI runs on it
-   through `workflow_dispatch`.
-3. Merge the release PR when it's time for a release, once no `chore(ap):
-   export the world` PR is open: `ap-export.yml` opens one after merges
-   that change the AP world, and a release before it lands ships a stale
-   world. The workflow tags `vX.Y.Z` and calls `release.yml` with the
-   tag, which builds every platform into a draft with the changelog
-   section as its notes.
+   and prepends the version's section to `CHANGELOG.md`. CI doesn't run
+   on it yet: its checks stay empty until a release is wanted.
+3. When it's time for a release, switch on auto-merge on the release PR
+   (merge commit). Two things first:
+   - No `chore(ap): export the world` PR is open: `dump.yml` opens one
+     after merges that change the AP world, and a release before it
+     lands ships a stale world.
+   - No `main-red` issue is open: one means a run on main failed and
+     hasn't passed since.
+
+   The switch starts CI on the PR (`workflow_dispatch`, about 7 min),
+   and green checks merge it. A merge to `main` in the meantime
+   refreshes the PR and starts its CI again, with auto-merge still on.
+   If no checks start, run the CI workflow by hand on the `release`
+   branch, from the Actions tab. The merge tags `vX.Y.Z` and calls
+   `release.yml` with the tag, which builds every platform into a draft
+   with the changelog section as its notes.
 4. Each platform builds on its own, and a failed one doesn't stop the
    others.
 5. Once every build passed, the Publish job checks that `latest.json`
