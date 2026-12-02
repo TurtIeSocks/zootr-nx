@@ -29,6 +29,7 @@ mod start;
 mod swap;
 mod swim;
 mod weapon_bags;
+mod znx;
 mod zr;
 
 use chests::{Count, drop_value, level_for, owned, record, recreate, rewrite};
@@ -179,6 +180,10 @@ global_asm!(
     "b bracelet_worn",
     "b guides_set_entry",
     "b system_update_entry",
+    "b preset_map_entry",
+    "b preset_sound_entry",
+    "b minus_header_entry",
+    "b jump_check_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -218,11 +223,23 @@ global_asm!(
     "brk #0",
     "system_update_resume:",
     "brk #0",
+    "jump_check_resume:",
+    "brk #0",
     "npad_full_stub:",
     "brk #0",
     "npad_handheld_stub:",
     "brk #0",
     "npad_dual_stub:",
+    "brk #0",
+    "preset_map_rebuild:",
+    "brk #0",
+    "preset_map_store:",
+    "brk #0",
+    "preset_sound_default:",
+    "brk #0",
+    "preset_sound_table:",
+    "brk #0",
+    "minus_header_resume:",
     "brk #0",
     ".text",
     "content_name_entry:",
@@ -321,6 +338,9 @@ global_asm!(
     ".pushsection .far2, \"ax\"",
     "lift_grade_entry:",
     "function_hook_after lift_grade, lift_grade_resume, 0",
+    // Link's jump check: `jump_check` answers in its place.
+    "jump_check_entry:",
+    "function_hook_after jump_check, jump_check_resume, 0",
     // Return to Start: the System page's guide and its frames up.
     "guides_set_entry:",
     "function_hook_after guides_set, guides_set_resume",

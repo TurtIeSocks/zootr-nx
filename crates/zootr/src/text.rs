@@ -4,7 +4,9 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ModBuilder, Msbt, Part, Romfs, files_with_suffix, messages, replace_file};
+use ounce_formats::{
+    ModBuilder, Msbt, Part, Romfs, add_file, files_with_suffix, messages, replace_file,
+};
 use roead::sarc::Sarc;
 
 use crate::hints::{self, Hint};
@@ -26,6 +28,18 @@ pub struct Lines<'a> {
     pub fallback: &'a str,
     /// Each new line's label, with the item it names.
     pub new: Vec<(String, &'a str)>,
+}
+
+/// A message file of our own, started in every language as a copy of
+/// one of the game's, with our lines set in it (the same in every
+/// language).
+pub struct NewFile {
+    /// The new file, as `LayoutMsg/NAME`.
+    pub file: String,
+    /// The file it starts as.
+    pub from: String,
+    /// Each line's label and text.
+    pub lines: Vec<(String, String)>,
 }
 
 /// New lines for one message file, each a copy of the first of its
@@ -111,18 +125,19 @@ pub(crate) fn archives(romfs: &Romfs) -> Result<Vec<String>> {
     Ok(rels)
 }
 
-/// Write `lines` and `copies`, one per message file, and `hints` into
-/// every language's archive.
+/// Write `files`, then `lines` and `copies`, one per message file, and
+/// `hints` into every language's archive.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
+    files: &[NewFile],
     lines: &[Lines],
     copies: &[Copies],
     hints: &[Hint],
 ) -> Result<()> {
     let lines: Vec<&Lines> = lines.iter().filter(|l| !l.new.is_empty()).collect();
     let copies: Vec<&Copies> = copies.iter().filter(|c| !c.new.is_empty()).collect();
-    if lines.is_empty() && copies.is_empty() && hints.is_empty() {
+    if files.is_empty() && lines.is_empty() && copies.is_empty() && hints.is_empty() {
         return Ok(());
     }
     let items = lines
@@ -131,6 +146,9 @@ pub fn write(
     let labels = name_labels(romfs, items.chain(hints.iter().map(|h| h.item.as_str())))?;
     for rel in archives(romfs)? {
         let mut data = romfs.read(&rel)?;
+        for f in files {
+            data = added(&data, &rel, f)?;
+        }
         // Copies first: a line names its item from the item text, which
         // holds a key copy's name only once its copy is in.
         for c in &copies {
@@ -227,6 +245,21 @@ fn language<'l>(
         msbt.set(label, &text)?;
     }
     Ok((replace_file(data, &path, &msbt.to_binary())?, missed))
+}
+
+/// The archive at `rel` with `file` added: a copy of its `from`, with
+/// its lines.
+pub(crate) fn added(data: &[u8], rel: &str, file: &NewFile) -> Result<Vec<u8>> {
+    let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
+    let from = format!("{}.msbt", file.from);
+    let base = sarc
+        .get_data(&from)
+        .with_context(|| format!("{rel} has no {from}"))?;
+    let mut msbt = Msbt::parse(base)?;
+    for (label, text) in &file.lines {
+        msbt.set(label, &[Part::Text(text.clone())])?;
+    }
+    add_file(data, &format!("{}.msbt", file.file), &msbt.to_binary(), 1)
 }
 
 /// The archive at `rel` with `copies` added where it has a source.

@@ -88,6 +88,7 @@ mod key_rooms;
 mod key_tints;
 mod keys;
 mod rocs_feather;
+mod znx_menu;
 #[macro_use]
 pub mod known;
 pub mod labels;

@@ -1,13 +1,14 @@
 //! A map as derive reads it: its level, its rooms and the obstacles
 //! placed in it, with how a path meets one.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_map};
 
 use super::label::{self, label};
+use super::tuning::CATCH;
 use crate::nav::Level;
 use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
@@ -26,11 +27,11 @@ const ROUND: f32 = 0.5;
 /// Whether the straight path from `a` to `b` passes through `solid`.
 /// Over an overworld's open floor (`area`), a path that starts and ends
 /// within it stands in it, as on the floor of a rock's own part, unless
-/// it falls from its top to under it, as down a grotto's covered hole.
+/// it leaves through its bottom, as down a grotto's covered hole from its
+/// top or from the floor under it.
 fn blocks(solid: &Solid, a: [f32; 3], b: [f32; 3], area: bool) -> bool {
     let within = |p: [f32; 3]| solid.holds([p[0], p[2]]);
-    let (lo, hi) = (a[1].min(b[1]), a[1].max(b[1]));
-    let through = hi >= solid.high - ON && lo < solid.low - ON;
+    let through = a[1].min(b[1]) < solid.low - ON;
     meets(solid, a, b) && !(area && within(a) && within(b) && !through)
 }
 
@@ -93,6 +94,8 @@ pub(super) struct Floor<'k> {
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
+    /// The gold skulltulas that drop to the floor when they show.
+    pub pops_out: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
 }
@@ -146,6 +149,7 @@ impl<'k> Floor<'k> {
             level,
             rooms_of,
             obstacles,
+            pops_out: crate::warp::pops_out(romfs, map)?,
             area,
         })
     }
@@ -189,8 +193,31 @@ impl<'k> Floor<'k> {
     }
 }
 
+/// Where a fall through the breaking floor at `at` stops, when it would
+/// land at height `land`: the highest other breaking floor on its way
+/// down, which holds until it's broken in turn.
+pub(super) fn catches(breaking: &[[f32; 3]], at: [f32; 3], land: f32) -> Option<[f32; 3]> {
+    let flat = |q: &[f32; 3]| (q[0] - at[0]).hypot(q[2] - at[2]);
+    (breaking.iter())
+        .filter(|q| q[1] < at[1] && q[1] > land && flat(q) <= CATCH)
+        .max_by(|a, b| a[1].total_cmp(&b[1]))
+        .copied()
+}
+
 #[cfg(test)]
 mod tests {
+    /// Two face blocks the hammer breaks, one 14 m over the other, over a
+    /// floor 8 m further down: the fall through the top one stops on the
+    /// lower one; the lower one's falls to the floor.
+    #[test]
+    fn a_fall_stops_on_the_breaking_floor_under_it() {
+        let (top, low) = ([0.0, 167.5, 0.0], [0.0, 153.1, 0.0]);
+        let breaking = [top, low, [9.0, 160.0, 0.0]];
+        assert_eq!(catches(&breaking, top, 145.0), Some(low));
+        assert_eq!(catches(&breaking, low, 145.0), None);
+        assert_eq!(catches(&breaking, top, 155.0), None);
+    }
+
     use super::*;
 
     #[test]
@@ -280,6 +307,27 @@ mod tests {
             [-0.6, 10.1, 0.2],
         ];
         assert!(!blocks_way(&cover, &across, true));
+    }
+
+    /// The Lost Woods' grotto by the shortcuts: the floor round the mouth
+    /// lies under the rock, far below its top. A fall from that floor
+    /// down the hole still leaves through the rock's bottom.
+    #[test]
+    fn a_fall_from_the_floor_under_a_rock_passes_through_it() {
+        let rock = Solid {
+            name: "Obj_FakeRock".into(),
+            hash: Some(6),
+            ring: vec![[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]],
+            low: 9.3,
+            high: 13.3,
+        };
+        let fall = [
+            [-1.1, 10.0, 0.0],
+            [-1.1, 10.0, -0.1],
+            [0.0, -7.0, 0.0],
+            [0.5, -7.0, -0.4],
+        ];
+        assert!(blocks_way(&rock, &fall, true));
     }
 
     /// The floor round a rock, outside its footprint and within reach of

@@ -103,13 +103,6 @@ needs = "explosives or hammer"
 via = "drop"
 why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
 
-[[check]]
-hash = 17479747339356189279
-name = "LW Ledge Near Bridge Chest"
-needs = "always"
-why = "no floor of its room within a small chest's reach (1.25 m)"
-guess = true
-
 [[arrival]]
 hash = 0xd529929a
 name = "Lost Wood Adult Entrance Pos"
@@ -139,9 +132,9 @@ guess = true
 [[link]]
 from = "b"
 to = "e"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
 
 [[link]]
 from = "b"
@@ -200,6 +193,14 @@ name = "Lost Woods Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
 part = "b"
+
+[[check]]
+hash = 17479747339356189279
+name = "LW Ledge Near Bridge Chest"
+needs = "bean:5234955674857122897"
+why = "no floor of its room within a small chest's reach (1.25 m); 2.9 m from a stop of bean plant 8765528183303847440, which grows from soil 5234955674857122897"
+part = "b"
+guess = true
 
 [[exit]]
 hash = 0x6347d4e4
@@ -371,9 +372,9 @@ why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hamme
 [[link]]
 from = "l"
 to = "g"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
 
 [[check]]
 hash = 4335656213162247230

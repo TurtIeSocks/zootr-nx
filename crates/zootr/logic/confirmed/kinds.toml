@@ -115,3 +115,14 @@ evidence = [
     "game data: its pack holds no lift grade of its own; Lift Rock A 01's is None (the bracelet's), and nothing in Kokiri Forest asks for gauntlets in either reference",
     "unverified live: a playtest lifting it bare-handed settles it",
 ]
+
+[[kind]]
+hash = 0xd89f55fe
+name = "Hrl City Shop Door Chain Lock A 01"
+uses = "always"
+sets = "opens"
+why = "the Treasure Chest Game's lock on each room's way on, opened by the game's own key from that room's chest, never a pool key; the rule for the game sits on its prize chest"
+evidence = [
+    "game data: six placements, all in the child Market's Treasure Chest Game, one on each of its six doors (x -69.8 to -124.4)",
+    "game data: the game's flow (#207) hands over the minigame's own small key, counted in its own key tally, not a dungeon's small key; the room chests stay out of the pool (the maintainer's call)",
+]

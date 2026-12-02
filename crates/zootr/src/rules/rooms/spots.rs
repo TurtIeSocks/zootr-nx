@@ -17,6 +17,8 @@ pub(super) struct RawFile {
     room: u32,
     name: String,
     #[serde(default)]
+    hot: bool,
+    #[serde(default)]
     link: Vec<RawLink>,
     #[serde(default)]
     check: Vec<Check>,
@@ -165,6 +167,7 @@ impl TryFrom<RawFile> for RoomFile {
         Ok(RoomFile {
             room: raw.room,
             name: raw.name,
+            hot: raw.hot,
             link,
             check: raw.check,
             flag: raw.flag,

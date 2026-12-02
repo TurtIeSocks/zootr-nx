@@ -82,6 +82,28 @@ pub fn copies_where(
     Ok(out)
 }
 
+/// One SFAT node: its name hash, its name and its data's range.
+pub struct Entry {
+    pub hash: u32,
+    pub name: Option<String>,
+    pub range: Range<usize>,
+}
+
+/// Every SFAT node of `sarc`, in SFAT order.
+pub fn table(sarc: &[u8]) -> Result<Vec<Entry>> {
+    let r = Reader(sarc);
+    let (base, nodes) = nodes(sarc)?;
+    (nodes.into_iter())
+        .map(|n| {
+            Ok(Entry {
+                hash: r.u32(n.at)?,
+                name: n.name.map(|b| String::from_utf8_lossy(b).into_owned()),
+                range: base + n.start..base + n.end,
+            })
+        })
+        .collect()
+}
+
 /// `sarc` with the file at `name` holding `data`. Files stored after it
 /// move by as much as keeps each on its old alignment. A name stored more
 /// than once has its last copy replaced.
@@ -136,6 +158,97 @@ fn replace(
     Ok(out)
 }
 
+/// How far an add may move the data block: a whole page, so every file
+/// keeps any alignment up to it.
+const PAGE: usize = 0x1000;
+/// Where an added file's data starts, past the data offset.
+const ADDED_ALIGN: usize = 0x40;
+
+/// A name's SFAT hash.
+fn name_hash(name: &str, mult: u32) -> u32 {
+    (name.bytes()).fold(0, |h, b| h.wrapping_mul(mult).wrapping_add(b as i8 as u32))
+}
+
+/// `sarc` with `count` new copies of the file `name` holding `data`, each
+/// a node of its own (with its own name and data, as the game's layout
+/// archives store theirs) in hash order. The data block moves by whole
+/// pages when the table grows past it.
+pub fn add_file(sarc: &[u8], name: &str, data: &[u8], count: usize) -> Result<Vec<u8>> {
+    let r = Reader(sarc);
+    let (base, nodes) = nodes(sarc)?;
+    ensure!(
+        nodes.iter().all(|n| n.name != Some(name.as_bytes())),
+        "SARC already has {name}"
+    );
+    let sfat = r.u16(4)? as usize;
+    let mult = r.u32(sfat + 8)?;
+    let first = sfat + r.u16(sfat + 4)? as usize;
+    let sfnt = first + nodes.len() * 16;
+    let names = sfnt + r.u16(sfnt + 4)? as usize;
+    let used = (nodes.iter().filter_map(|n| n.name.map(|b| (n, b))))
+        .map(|(n, b)| {
+            let at = (r.u32(n.at + 4)? as usize & 0xff_ffff) * 4;
+            Ok((at + b.len() + 1).next_multiple_of(4))
+        })
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .max()
+        .unwrap_or(0);
+    let hash = name_hash(name, mult);
+    let at = nodes
+        .iter()
+        .position(|n| r.u32(n.at).is_ok_and(|h| h > hash));
+    let at = at.unwrap_or(nodes.len());
+    let tail = nodes.iter().map(|n| n.end).max().unwrap_or(0);
+
+    let mut entries: Vec<[u8; 16]> = (nodes.iter())
+        .map(|n| Ok(r.bytes(n.at, 16)?.try_into()?))
+        .collect::<Result<_>>()?;
+    let mut table = r.bytes(names, used)?.to_vec();
+    let mut added = Vec::new();
+    let mut end = tail;
+    for i in 0..count {
+        let start = end.next_multiple_of(ADDED_ALIGN);
+        end = start + data.len();
+        added.push((start, end));
+        let mut e = [0; 16];
+        e[..4].copy_from_slice(&hash.to_le_bytes());
+        let attrs = (1 << 24) | (table.len() / 4) as u32;
+        e[4..8].copy_from_slice(&attrs.to_le_bytes());
+        e[8..12].copy_from_slice(&(start as u32).to_le_bytes());
+        e[12..16].copy_from_slice(&(end as u32).to_le_bytes());
+        entries.insert(at + i, e);
+        table.extend(name.as_bytes());
+        table.push(0);
+        table.resize(table.len().next_multiple_of(4), 0);
+    }
+
+    let mut out = r.bytes(0, first)?.to_vec();
+    entries.iter().for_each(|e| out.extend(e));
+    out.extend(r.bytes(sfnt, names - sfnt)?);
+    out.extend(&table);
+    let new_base = match out.len() <= base {
+        true => base,
+        false => base + (out.len() - base).next_multiple_of(PAGE),
+    };
+    out.resize(new_base, 0);
+    out.extend(
+        sarc.get(base..base + tail)
+            .context("SARC ends inside a file")?,
+    );
+    for (start, _) in &added {
+        out.resize(new_base + start, 0);
+        out.extend(data);
+    }
+    let count_at = sfat + 6;
+    let total = u16::try_from(entries.len()).context("too many files for a SARC")?;
+    out[count_at..count_at + 2].copy_from_slice(&total.to_le_bytes());
+    out[0x0c..0x10].copy_from_slice(&(new_base as u32).to_le_bytes());
+    let size = (out.len() as u32).to_le_bytes();
+    out[8..12].copy_from_slice(&size);
+    Ok(out)
+}
+
 /// The null-terminated bytes at `at`.
 fn cstr<'a>(r: &Reader<'a>, at: usize) -> Result<&'a [u8]> {
     let rest = r.0.get(at..).context("name past the end")?;
@@ -160,6 +273,42 @@ mod tests {
             .with_file("b.bfres", vec![2; 7])
             .with_file("c.msbt", vec![3; 30])
             .to_binary()
+    }
+
+    #[test]
+    fn an_added_file_lands_in_hash_order_with_every_copy() {
+        let data = sample();
+        let new = add_file(&data, "b2.msbt", &[7; 21], 3).unwrap();
+        let sarc = Sarc::new(&new).unwrap();
+        for f in ["a.msbt", "b.bfres", "c.msbt"] {
+            let old = Sarc::new(&data).unwrap();
+            assert_eq!(sarc.get_data(f), old.get_data(f), "{f}");
+        }
+        let copies = copies(&new, "b2.msbt").unwrap();
+        assert_eq!(copies.len(), 3);
+        for range in copies {
+            assert_eq!(new[range], [7; 21]);
+        }
+        let hashes: Vec<u32> = table(&new).unwrap().iter().map(|e| e.hash).collect();
+        assert!(hashes.is_sorted(), "{hashes:x?}");
+        let ours = table(&new).unwrap();
+        let ours = ours.iter().find(|e| e.name.as_deref() == Some("b2.msbt"));
+        assert_eq!(ours.unwrap().hash, name_hash("b2.msbt", 0x65));
+        assert!(add_file(&new, "b2.msbt", &[1], 1).is_err());
+    }
+
+    #[test]
+    fn the_data_block_moves_by_whole_pages() {
+        let data = sample();
+        let long = "x".repeat(300);
+        let new = add_file(&data, &long, &[5; 4], 4).unwrap();
+        let base = |d: &[u8]| u32::from_le_bytes(d[0x0c..0x10].try_into().unwrap()) as usize;
+        assert_eq!((base(&new) - base(&data)) % PAGE, 0);
+        assert!(base(&new) > base(&data));
+        assert_eq!(
+            Sarc::new(&new).unwrap().get_data("c.msbt"),
+            Some(&[3; 30][..])
+        );
     }
 
     #[test]

@@ -16,6 +16,15 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Whether Link is in bounds: what's under him (navmesh, collision
+    /// floor, water or nothing), the room file part he's on, whether
+    /// logic reaches it with what he holds, whether he's in the abyss, and
+    /// a verdict: `in bounds`, `out of bounds (why)` or `unknown (why)`.
+    /// `move`, `go` and `warp` add the verdict when it isn't in bounds.
+    Where {
+        #[arg(long)]
+        json: bool,
+    },
     /// Send Link to `MAP/SPOT`, switching age first when it's the other
     /// age's map.
     Teleport {
@@ -184,8 +193,9 @@ pub(super) enum DevCommand {
         json: bool,
     },
     /// Put an item on ZR, or gear (boots, a tunic) on or off, through the
-    /// menu: the item is given once more, so the menu opens on it, then A.
-    /// Names as `give` takes them.
+    /// menu: the item is given once more, so its page's cursor is on it,
+    /// then A. Names as `give` or `--start` takes them. Says what ZR holds
+    /// after.
     Equip { item: String },
     /// Turn Link to face a placed actor of the current map, by its
     /// placement hash, or a spot given as `x,y,z`, then ZL, for aiming: a
@@ -194,6 +204,56 @@ pub(super) enum DevCommand {
     Face {
         #[arg(allow_hyphen_values = true)]
         target: String,
+    },
+    /// Shoot an item on ZR at a placement hash or a spot `x,y,z`, above or
+    /// below Link too: face it, turn the camera until it looks through it,
+    /// then fire. Says `hit` from evidence (a flag changed, a hook pulled
+    /// Link, the target gone) and how far off the look was.
+    Aim {
+        #[arg(allow_hyphen_values = true)]
+        target: String,
+        /// The item to fire, put on ZR through the menu unless it's there.
+        /// Without it, whatever ZR holds fires.
+        #[arg(long, value_enum)]
+        item: Option<crate::dev::aim::Weapon>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
+    /// a jump attack; or a running roll), played while Link's position is
+    /// read: says how far it took him and which way by clock hour. `slash`
+    /// with a target's placement hash turns Link to it, closes to sword
+    /// range, locks on and swings, then says whether its Life dropped.
+    Act {
+        #[arg(value_enum)]
+        r#move: crate::dev::moves::Move,
+        /// For `slash`: the target's placement hash.
+        target: Option<u64>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Take the ocarina out (d-pad Left), play a song's notes, and say from
+    /// evidence whether the game heard it: `registered` once the prompt
+    /// closes by itself, else `not registered` (and `not in songbook` when
+    /// Link lacks it), the ocarina put away. With the flags and values
+    /// that changed, and the map when the song took Link elsewhere.
+    Ocarina {
+        #[arg(value_enum)]
+        song: crate::dev::ocarina::Song,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Take a pickup by its placement hash, as a player does: run through
+    /// it, then jump through it, then A on it. Says whether its live actor
+    /// went and the flags and counts that changed.
+    Collect {
+        hash: u64,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
     },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
@@ -232,11 +292,12 @@ pub(super) enum DevCommand {
     /// Beat an enemy for real: its Life goes to 0, so its own death, drop
     /// and defeat event run. A dormant one gets its Life back after 10 s.
     /// A boss gets the death event its pack names played instead, since
-    /// a 0 alone never ends one.
+    /// a 0 alone never ends one. With no target, every enemy in reach (in
+    /// a dungeon, in Link's room). What a death spawns (a Floormaster's
+    /// hands) is slain too.
     Slay {
         /// A placement hash (its live actor nearest its spot) or an actor
-        /// name (every one in reach).
-        #[arg(required_unless_present = "list")]
+        /// name (every one in reach). Left out: every enemy in reach.
         target: Option<String>,
         /// How far from Link to look, in metres.
         #[arg(long, default_value_t = 30.0)]
@@ -244,6 +305,10 @@ pub(super) enum DevCommand {
         /// List the enemies in reach with their Life instead.
         #[arg(long, conflicts_with = "target")]
         list: bool,
+        /// Seconds the whole call may take. What's still alive then is
+        /// reported and given its Life back.
+        #[arg(long, default_value_t = crate::dev::BUDGET.as_secs())]
+        budget: u64,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,
@@ -445,6 +510,12 @@ mod tests {
     fn a_reach_steps_forward() {
         assert!(parses("zootr dev reach 1 --step 0.2"));
         assert!(!parses("zootr dev reach 1 --step 0"));
+    }
+
+    #[test]
+    fn ocarina_takes_a_song_by_its_start_word() {
+        assert!(parses("zootr dev ocarina song-of-time --json"));
+        assert!(!parses("zootr dev ocarina scarecrow"));
     }
 
     #[test]

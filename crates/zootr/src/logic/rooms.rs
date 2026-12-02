@@ -31,6 +31,8 @@ pub(super) struct RoomPlaces {
 struct Rooms {
     /// The part an exit from outside lands in: the dungeon's own place.
     entrance: Part,
+    /// Whether it's an overworld area's map, not a dungeon.
+    area: bool,
     every: BTreeSet<Part>,
     /// The part each exit leaves from, and each spot is in, by key.
     exits: HashMap<u32, Part>,
@@ -85,9 +87,11 @@ impl RoomPlaces {
                 .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
             // Else an exit's, from another area before a dungeon's front
             // exit, which lands on its doorstep: the Forest Temple's ledge,
-            // not the meadow Saria and Sheik stand in.
+            // not the meadow Saria and Sheik stand in. An `_Alternative`
+            // map is entered by its plain map's exits.
+            let plain = node.strip_suffix("_Alternative").unwrap_or(node);
             let mut ins: Vec<_> = (exits.iter())
-                .filter(|e| e.to == node && e.from != node)
+                .filter(|e| e.to == plain && e.from != plain)
                 .collect();
             ins.sort_by_key(|e| {
                 let role = crate::entrances::role(&e.from, [e.to.as_str()], &e.to_start);
@@ -95,7 +99,7 @@ impl RoomPlaces {
             });
             let entrance = (front.or(start))
                 .or_else(|| {
-                    (ins.into_iter()).find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
+                    (ins.into_iter()).find_map(|e| arrivals.get(&spot(node, &e.to_start)).copied())
                 })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
             let every = (rooms.iter())
@@ -103,6 +107,7 @@ impl RoomPlaces {
                 .collect();
             let dungeon = Rooms {
                 entrance,
+                area: DUNGEONS.iter().all(|d| d.node.get() != node),
                 every,
                 exits: exits_at,
                 arrivals,
@@ -160,6 +165,13 @@ impl RoomPlaces {
             .exits
             .get(&spot(to, start))
             .copied()
+    }
+
+    /// Whether an exit to `to`'s spot `start` lands anywhere: not in a live
+    /// area map without that spot, like the child's Zora's Fountain for
+    /// the Ice Cavern's way out, which only the adult's map has.
+    pub fn lands(&self, to: &str, start: &str) -> bool {
+        (self.dungeons.get(to)).is_none_or(|d| !d.area || d.arrivals.contains_key(&spot(to, start)))
     }
 
     /// Where an exit to `to`'s spot `start` lands.
@@ -283,6 +295,41 @@ mod tests {
         assert_eq!(places.region("FakeField", "fake-den"), None);
     }
 
+    /// A live area map lacking an exit's spot takes no one in by it, as
+    /// the child's fountain lacks the Ice Cavern's way out.
+    #[test]
+    fn an_area_map_without_the_spot_lands_no_one() {
+        let vale = format!(
+            "room = 1\nname = \"Vale\"\n[[arrival]]\nhash = {}\nname = \"in\"\n",
+            spot("FakeVale_Child", "Front")
+        );
+        let rooms = [room("FakeVale_Child", &vale)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeVale_Child", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert!(places.lands("FakeVale_Child", "Front"));
+        assert!(!places.lands("FakeVale_Child", "FromFakeCave"));
+        assert!(places.lands("FakeField", "Anywhere"));
+    }
+
+    /// The game loads an `_Alternative` map through its plain map's exits,
+    /// so the same spot lands in the copy.
+    #[test]
+    fn an_alternative_map_is_entered_by_its_plain_maps_exits() {
+        let alt = "FakeVale_Adult_Alternative";
+        let vale = format!(
+            "room = 1\nname = \"Vale\"\n[[arrival]]\nhash = {}\nname = \"in\"\n\
+             [[part]]\nkey = \"b\"\nat = \"1,2,3\"\nwhy = \"den\"\n\
+             [[arrival]]\nhash = {}\nname = \"back\"\npart = \"b\"\n",
+            spot(alt, "Front"),
+            spot(alt, "Back")
+        );
+        let rooms = [room(alt, &vale)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeVale_Adult", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert_eq!(places.arrive(alt, "Front").unwrap(), alt);
+        assert_eq!(places.arrive(alt, "Back").unwrap(), format!("{alt}#01b"));
+    }
+
     #[test]
     fn a_live_deku_tree_leaves_for_gohma_from_her_room() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -403,5 +450,125 @@ mod tests {
         let need = format!("{:?}", vine.unwrap().need);
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert!(need.contains(slingshot), "{need}");
+    }
+
+    /// The crater's middle platform: the Longshot pulls the adult to
+    /// Pierre there once the Scarecrow's Song calls him, and nothing else
+    /// reaches it.
+    #[test]
+    fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("death-mountain-crater");
+        let new_game = crate::settings::NewGame {
+            loose_items: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let song = crate::known::item::MELODY_SCARECROW_SONG.get();
+        let seen = |with_song: bool| {
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            match with_song {
+                true => all.add(song),
+                false => drop(all.items.remove(song)),
+            }
+            let sources = |s: &super::super::Source| with_song || s.item != song;
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            // The platform's purple rupee.
+            (world.locations.iter())
+                .filter(|l| l.hash == 12599391464019187002)
+                .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
+        };
+        assert!(seen(true));
+        assert!(!seen(false));
+    }
+
+    /// The Training Ground's Statue Room and Lava Room are scorching in the
+    /// game's data: their checks wait on the Goron Tunic, or the trick
+    /// that goes without it (GTG heat spec).
+    #[test]
+    fn the_training_grounds_hot_rooms_wait_on_the_goron_tunic() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        use crate::known::actor::{ARMOR_ADULT_GORON, OBJ_ARMOR_GORON};
+        let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
+        // The Statue Room's eye statue chest, and the Underwater Room's
+        // chest past the Lava Room's silver rupees.
+        let chests = [11563468890171962383, 3717705376223508790];
+        let got = |trick: bool, tunic: bool| {
+            let new_game = crate::settings::NewGame {
+                on: (trick.then(|| crate::settings::TRICK_NO_GORON_TUNIC.into()))
+                    .into_iter()
+                    .collect(),
+                ..Default::default()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let ctx = crate::rules::Ctx::new(&new_game);
+            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            if !tunic {
+                for t in tunics {
+                    all.items.remove(t);
+                }
+            }
+            let sources = |s: &super::super::Source| tunic || !tunics.contains(&s.item.as_str());
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            chests.map(|hash| {
+                (world.locations.iter())
+                    .filter(|l| l.hash == hash && seen[l.place])
+                    .any(|l| l.need.met(&play.have, Era::Adult))
+            })
+        };
+        assert_eq!(got(false, false), [false, false]);
+        assert_eq!(got(false, true), [true, true]);
+        assert_eq!(got(true, false), [true, true]);
+    }
+
+    /// Kakariko's beehives hang over the grotto under a bombable cover:
+    /// Link breaks in, then knocks one down.
+    #[test]
+    fn a_live_kakarikos_beehive_waits_on_its_grotto_and_a_knock_down() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("kakariko-village");
+        let new_game = crate::settings::NewGame {
+            hives: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let hive = (world.locations.iter()).find(|l| l.hash == 630435123241072803);
+        let hive = hive.unwrap();
+        let have = |items: &[&crate::known::Name]| {
+            let mut have = crate::rules::Have::default();
+            items.iter().for_each(|i| have.add(i.get()));
+            have
+        };
+        use crate::known::item::{BOMB_BAG_SMALL, BOOMERANG};
+        let met = |items: &[&crate::known::Name]| hive.need.met(&have(items), Era::Child);
+        assert!(met(&[BOOMERANG]));
+        assert!(!met(&[BOMB_BAG_SMALL]));
+        // It hangs in the grotto's part, which the village's floor falls
+        // into through the cover.
+        let village = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+        let place = world.places[hive.place].0.as_str();
+        assert!(place.starts_with(village) && place != village, "{place}");
     }
 }

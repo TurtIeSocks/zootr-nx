@@ -31,14 +31,27 @@ pub(super) struct Reach {
     pub guess: bool,
 }
 
+/// Where a gold skulltula's token is left once it's hit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Shows {
+    /// Where it hangs.
+    Hangs,
+    /// On the floor: it pops out (of a tree Link rolls into) and drops.
+    PopsOut,
+    /// On a ladder or a wall Link climbs to it.
+    OnClimb,
+}
+
 /// The weapons that take the gold skulltula at `at` from the nearest
 /// floor `stands` keeps: its room's, where Link can stand. Past a
 /// blade's reach its token (or a shuffled item's hovering stand-in)
-/// stays where it hung, so only a weapon that fetches it takes the check.
+/// stays where it hung, so only a weapon that fetches it takes the check,
+/// unless it `shows` on the floor or on a climb.
 pub(super) fn skulltula_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],
+    shows: Shows,
 ) -> Reach {
     let far = |why: String| Reach {
         needs: "gold-skulltula".into(),
@@ -49,6 +62,12 @@ pub(super) fn skulltula_reach(
         return far(format!("no floor of its room within {REACH_MAX} m"));
     };
     let d = dist(floor.at, at);
+    if shows == Shows::PopsOut && d > BLADE {
+        let mut drop = skulltula_reach(graph, stands, floor.at, Shows::Hangs);
+        drop.why =
+            format!("it pops out and drops {d:.1} m to its room's floor, within a blade's reach");
+        return drop;
+    }
     let words = limits().reaching(d);
     if words.is_empty() {
         return far(format!("{d:.1} m from its room's floor, past every weapon"));
@@ -57,8 +76,15 @@ pub(super) fn skulltula_reach(
         let mut close: Vec<&str> = CLOSE.to_vec();
         close.extend(words.iter().copied().filter(|w| !CLOSE.contains(w)));
         return Reach {
-            needs: close.join(" or "),
+            needs: crate::derive::any_attack(&close),
             why: format!("{d:.1} m from its room's floor, within a blade's reach ({BLADE} m)"),
+            guess: false,
+        };
+    }
+    if shows == Shows::OnClimb {
+        return Reach {
+            needs: words.join(" or "),
+            why: format!("{d:.1} m from its room's floor, on a climb Link takes its token from"),
             guess: false,
         };
     }
@@ -195,7 +221,7 @@ mod tests {
     fn a_low_gold_skulltula_falls_to_a_blade_too() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
-        let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0]);
+        let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0], Shows::Hangs);
         assert!(!low.guess);
         assert!(low.needs.starts_with("melee or explosives or hammer or "));
         assert!(low.needs.contains("slingshot"));
@@ -208,11 +234,36 @@ mod tests {
     fn a_high_gold_skulltula_needs_a_fetching_weapon() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
-        let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0]);
+        let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0], Shows::Hangs);
         assert_eq!(high.needs, "boomerang or hookshot");
         assert!(!high.guess);
-        let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0]);
+        let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0], Shows::Hangs);
         assert_eq!(far.needs, "longshot");
+    }
+
+    /// Kakariko's tree gold skulltula hides 7 m up the tree. Link rolls
+    /// into it and it pops out onto the ground.
+    #[test]
+    fn a_gold_skulltula_that_pops_out_falls_to_a_blade() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let tree = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::PopsOut);
+        assert!(tree.needs.starts_with("melee or "), "{}", tree.needs);
+        assert!(tree.why.contains("pops out"), "{}", tree.why);
+        // One that shows where it hides is measured there.
+        let soil = skulltula_reach(&g, |_| true, [2.0, 0.2, 2.0], Shows::PopsOut);
+        assert!(!soil.why.contains("pops out"), "{}", soil.why);
+    }
+
+    /// Kakariko's watchtower gold skulltula hangs 7 m up its ladder: a
+    /// slingshot kills it and Link climbs to its token.
+    #[test]
+    fn a_gold_skulltula_on_a_climb_falls_to_what_reaches_it() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let ladder = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::OnClimb);
+        assert!(ladder.needs.contains("slingshot"), "{}", ladder.needs);
+        assert!(!ladder.needs.contains("melee"), "{}", ladder.needs);
     }
 
     /// Kokiri Forest's Twins' house: the adult's gold skulltula hangs over
@@ -254,12 +305,12 @@ mod tests {
         let (a, b, c) = (1, 1 | 2 << 16, 1 | 3 << 16);
         let room = [Some(b), Some(a), Some(c), Some(2)];
         let at = [2.0, 6.2, 2.0];
-        let needs = skulltula_reach(&g, |f| room[f] == Some(b), at).needs;
+        let needs = skulltula_reach(&g, |f| room[f] == Some(b), at, Shows::Hangs).needs;
         assert_eq!(needs, "boomerang or hookshot");
         let parts = skulltula_parts(&g, &room, |_| true, b, at, &needs);
         assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
         let low = [2.0, 5.1, 2.0];
-        let blade = skulltula_reach(&g, |f| room[f] == Some(b), low).needs;
+        let blade = skulltula_reach(&g, |f| room[f] == Some(b), low, Shows::Hangs).needs;
         assert!(skulltula_parts(&g, &room, |_| true, b, low, &blade).is_empty());
     }
 }

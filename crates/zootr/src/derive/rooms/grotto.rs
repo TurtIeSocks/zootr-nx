@@ -36,12 +36,16 @@ pub(super) fn holes(graph: &Graph, placed: &[Placement], keep: impl Fn(usize) ->
                 let off = (m.pose.at[0] - at[0]).hypot(m.pose.at[2] - at[2]);
                 m.name.starts_with(MODEL) && off <= MODEL_OFF && m.pose.at[1] < at[1]
             });
-            let top = model.map_or(at[1] - RIM_BELOW, |m| m.pose.at[1]);
+            // A model's own floor (Hyrule Castle's) lies at it: the grotto's
+            // is under that.
+            let top = model.map_or(at[1], |m| m.pose.at[1]) - RIM_BELOW;
             let land = graph.floor_under([at[0], top, at[2]], DEPTH, &keep)?;
+            // He falls in through the mouth, past its cover, wherever on
+            // the rim he steps off.
             (land.face != rim.face).then_some(Hop {
                 from: rim.face,
                 to: land.face,
-                leave: rim.at,
+                leave: [at[0], rim.at[1], at[2]],
                 land: land.at,
             })
         })
@@ -80,6 +84,27 @@ mod tests {
         assert!(holes(&g, &[other], |_| true).is_empty(), "no mouth");
     }
 
+    /// Link falls in through the mouth, so past the cover over it, from
+    /// whichever side of the rim he steps off: Zora's River's storm grotto
+    /// for the child, whose rim lies off to one side of its cover.
+    #[test]
+    fn a_grotto_hole_falls_through_its_mouth() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 10.0),
+            quad(3.0, 0.0, 8.0, 4.0, -7.5),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let mouth = placed(
+            actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
+            Some(1),
+            [5.0, 10.0, 2.0],
+        );
+        let hops = holes(&g, &[mouth], |_| true);
+        let [x, y, z] = hops[0].leave;
+        assert_eq!((x, z), (5.0, 2.0));
+        assert_eq!(y, 10.0, "at the rim's height");
+    }
+
     /// Death Mountain Trail's grottos: a floor under the trail lies between
     /// the mouth and the grotto, whose model stands over its floor.
     #[test]
@@ -101,6 +126,27 @@ mod tests {
         let hops = holes(&g, &[mouth, model], |_| true);
         assert_eq!(hops.len(), 1);
         assert_eq!((hops[0].from, hops[0].to), (0, 2));
+        assert_eq!(hops[0].land[1], 0.0);
+    }
+
+    /// Hyrule Castle's storm grotto: its model's own floor lies at the
+    /// model, 5 m down the hole, and the grotto 15.5 m under that.
+    #[test]
+    fn a_grotto_lands_past_its_models_own_floor() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 20.0),
+            quad(3.0, 0.0, 8.0, 4.0, 15.0),
+            quad(3.0, 0.0, 8.0, 4.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let mouth = placed(
+            actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
+            Some(1),
+            [5.0, 20.0, 2.0],
+        );
+        let model = placed("Land_HidingHole_Base_FakeD", Some(2), [5.0, 15.0, 2.0]);
+        let hops = holes(&g, &[mouth, model], |_| true);
+        assert_eq!(hops[0].to, 2);
         assert_eq!(hops[0].land[1], 0.0);
     }
 }

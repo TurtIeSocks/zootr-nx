@@ -21,9 +21,9 @@ mod new_game;
 mod schema;
 mod upgrade;
 pub use choices::{
-    AdultJabu, Beans, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots, SilverRupees,
-    StartingAge, Trials,
+    AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots,
+    SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -428,6 +428,10 @@ pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 /// Pro's No Lens of Truth, which the `lens` logic word reads.
 pub(crate) const TRICK_NO_LENS: &str = "trick-no-lens";
+/// Pro's No Goron Tunic, which the `goron-tunic` logic word reads.
+pub(crate) const TRICK_NO_GORON_TUNIC: &str = "trick-no-goron-tunic";
+/// Pro's No Zora Tunic, which the `zora-tunic` logic word reads.
+pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
 const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const QUIET_ENEMIES: &str = "quiet-enemies";
@@ -468,6 +472,7 @@ pub(crate) const HIVES: &str = "hives";
 pub(crate) const COWS: &str = "cows";
 pub(crate) const FISHSANITY: &str = "fishsanity";
 pub(crate) const KEYS: &str = "keys";
+pub(crate) const BOSS_KEYS: &str = "boss-keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub(crate) const ICE_TRAPS: &str = "ice-traps";
@@ -618,7 +623,7 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 14] = [
+const ORDER: [&str; 15] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -631,6 +636,7 @@ const ORDER: [&str; 14] = [
     MAPS_COMPASSES,
     BOSS_HEARTS,
     KEYS,
+    BOSS_KEYS,
     FORTRESS_KEYS,
     SILVER_RUPEES,
 ];
@@ -696,6 +702,8 @@ mod tests {
         assert_eq!(at(SKIP_ALL), is(place::CUTSCENES));
         assert_eq!(at(DUNGEON_ENTRANCES), is(place::ENTRANCES));
         assert_eq!(at(TRICK_NO_LENS), is(place::TRICKS));
+        assert_eq!(at(TRICK_NO_GORON_TUNIC), is(place::TRICKS));
+        assert_eq!(at(TRICK_NO_ZORA_TUNIC), is(place::TRICKS));
         // The Logic & Access sections and Shuffles' Dungeons and Shops &
         // Merchants, row by row.
         let rows = |p: Place| {
@@ -805,7 +813,6 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
-                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
                 (EARLY_GRANNY, Requires::on(MERCHANTS)),
@@ -815,6 +822,7 @@ mod tests {
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
+                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
             ]
         );
         assert_eq!(

@@ -12,7 +12,7 @@ use crate::ap::ids::Ids;
 use crate::ap::names;
 use crate::ap::rule;
 use crate::ap::seed::Seed;
-use crate::ap::when::{Counts, steps};
+use crate::ap::when::{Counts, steps, sums};
 use crate::ice_traps;
 use crate::known::{Name, item};
 use crate::progressive::Lines;
@@ -123,22 +123,27 @@ impl<'s> Counted<'s> {
                 base: count[0],
                 by_variant: &count[1..],
             };
-            for (count, rule) in steps(cx.domains, cx.variants, &counts) {
-                let mut row = json!({ "item": name, "count": count });
-                if rule != Value::Bool(true) {
-                    row["when"] = rule;
-                }
-                if is_added {
-                    row["added"] = true.into();
-                }
-                if is_junk {
-                    row["junk"] = true.into();
-                }
-                if is_trappable {
-                    row["trappable"] = true.into();
-                }
-                pool.push(row);
+            let (base, adds) = sums(cx.domains, cx.variants, &counts);
+            if base == 0 && adds.is_empty() {
+                continue;
             }
+            let mut row = json!({ "item": name, "count": base });
+            if !adds.is_empty() {
+                let adds = adds
+                    .into_iter()
+                    .map(|(n, when)| json!({ "count": n, "when": when }));
+                row["adds"] = adds.collect();
+            }
+            if is_added {
+                row["added"] = true.into();
+            }
+            if is_junk {
+                row["junk"] = true.into();
+            }
+            if is_trappable {
+                row["trappable"] = true.into();
+            }
+            pool.push(row);
         }
         // With progressive items on, each line's levels go by its name, under
         // its key level's id.

@@ -191,6 +191,7 @@ fn unit() -> Part {
         kind: "Box".into(),
         min: [-HALF; 3],
         max: [HALF; 3],
+        points: vec![],
     }
 }
 

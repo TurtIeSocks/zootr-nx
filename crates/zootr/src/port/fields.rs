@@ -100,6 +100,10 @@ const SOURCES: &[(&str, &str)] = &[
         "game/zr.rs",
         include_str!("../../../zootr-hook/src/game/zr.rs"),
     ),
+    (
+        "game/znx.rs",
+        include_str!("../../../zootr-hook/src/game/znx.rs"),
+    ),
     ("keys.rs", include_str!("../../../zootr-hook/src/keys.rs")),
     (
         "switches.rs",

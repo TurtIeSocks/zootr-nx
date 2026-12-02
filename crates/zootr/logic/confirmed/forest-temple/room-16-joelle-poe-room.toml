@@ -15,7 +15,7 @@ evidence = [
 [[flag]]
 hash = 0xfa3b4acc
 name = "Forest Temple Room 12 Appear Treasure Chest"
-needs = "flag:#16282cdb and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire)"
+needs = "flag:#16282cdb and damage"
 why = "Joelle sleeps in her painting until an arrow calls her out, then any weapon beats her"
 evidence = [
     "as Beth's twin room: a playtest (2026-11-29, Forest round 1) saw Beth never wake, her flags at 0, with her painting unshot; Joelle's room wasn't played",
