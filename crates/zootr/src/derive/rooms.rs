@@ -595,12 +595,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
         }
         // A bean ride from the soil's part to each landing's.
+        let mut stops = vec![];
         for ride in beans::rides(romfs, game, &soils, map)? {
             traced.plants.insert(ride.plant, ride.soil);
             let Some(a) = on_floor(ride.from) else {
                 continue;
             };
-            for &land in &ride.lands {
+            for l in &ride.lands {
+                let Some(land) = l.floor else { continue };
+                stops.extend(room[a.face].map(|from| beans::Stop {
+                    from,
+                    plant: ride.plant,
+                    soil: ride.soil,
+                    at: l.stop.anchor.at,
+                }));
                 let Some(b) = on_floor(land) else { continue };
                 let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
                     continue;
@@ -797,7 +805,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         part: &labels.part,
                         crossings: &crossings,
                     };
-                    taken.hand(kind, r, at, &|p| main(r, p), &on)
+                    // A ledge with no floor of its room in reach, where a
+                    // bean plant stops, is taken from the plant's soil.
+                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                        Ok(taken) => taken,
+                        Err(why) => match beans::stop_near(&stops, at) {
+                            Some((s, d)) => {
+                                r = s.from;
+                                Taken {
+                                    on: vec![],
+                                    needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
+                                    why: format!(
+                                        "{why}; {d:.1} m from a stop of bean plant {}, which grows from soil {}",
+                                        s.plant, s.soil
+                                    ),
+                                    guess: true,
+                                }
+                            }
+                            None => Taken::guess(why),
+                        },
+                    }
                 }
                 (None, None) => {
                     let blocking = nearest

@@ -212,12 +212,6 @@ area = "KokiriForest"
 why = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
-hash = 17479747339356189279
-name = "LW Ledge Near Bridge Chest"
-area = "LostWood"
-why = "Logic holding every item never reaches either age's place for it in Lost Wood."
-
-[[check]]
 hash = 9333354743976439033
 name = "Lost Wood Child Gold Skulltula 1"
 area = "LostWood"
