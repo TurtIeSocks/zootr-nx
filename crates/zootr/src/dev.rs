@@ -23,6 +23,7 @@ use crate::patch;
 pub mod aim;
 pub mod collect;
 pub mod evidence;
+pub mod fight;
 mod here;
 mod hide;
 pub mod moves;
