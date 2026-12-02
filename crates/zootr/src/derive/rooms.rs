@@ -11,14 +11,13 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::{field, flag, map as maps};
+use crate::known::flag;
 use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
 use crate::warp::Placement;
-use crate::world::NO_START_POS;
 
 pub use derived::{Derived, Jump};
 pub use files::each;
@@ -42,6 +41,7 @@ mod reach;
 mod render;
 mod ride;
 mod seen;
+mod spots;
 mod tuning;
 mod walks;
 
@@ -58,6 +58,7 @@ use reach::{
 pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
+use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
     PIERRE, PIERRE_BODY, WITH,
@@ -185,78 +186,17 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 .collect()
         };
         confirmed.writers(setter_rooms, &mut warnings);
-        let name_of = |to: &str, start: &str| match start {
-            NO_START_POS => super::words(to),
-            _ => format!("{} {}", super::words(to), super::words(start)),
-        };
-        // An exit's trigger box stands high over its door, often further
-        // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
-        // Castle's 17 m). It takes the room of the spot an entry by that
-        // door lands on: the one named as it is, else the closest flat.
-        // The Adult Jabu-Jabu setting copies his door, and Link's arrival
-        // from his belly, into the adult fountain: placed where they stand.
-        let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
-            true => (
-                crate::adult_jabu::placed(romfs)?,
-                Some(crate::adult_jabu::door()),
-            ),
-            false => (vec![], None),
-        };
-        let placed: Vec<&Placement> = level.placed.iter().chain(&jabu.0).collect();
-        let starts: Vec<&Placement> = (placed.iter().copied())
-            .filter(|p| p.name == flag::START_POS.get())
-            .collect();
-        let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
-        let exit_placed = |label: &str| {
-            let trigger = (placed.iter().copied())
-                .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
-                .find(|p| p.label.as_deref() == Some(label))?;
-            let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
-            let below = (starts.iter())
-                .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
-                .map(|s| (flat(s.pose.at, trigger.pose.at), s))
-                .filter(|(d, _)| *d < NEAR)
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map(|(_, s)| s);
-            (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
-        };
-        for e in (whole.exits.iter().chain(&jabu.1)).filter(|e| e.from == map) {
-            let name = name_of(&e.to, &e.to_start);
-            match e.name.as_deref().and_then(exit_placed) {
-                Some(r) => drop(
-                    traced
-                        .spots
-                        .entry((r, "exit"))
-                        .or_default()
-                        .insert(rooms::spot(&e.to, &e.to_start), name),
-                ),
-                None => exitless.push(name),
-            }
-        }
-        // A boss exit the rule files add leaves from the boss's own room.
-        let boss = (level.placed.iter())
-            .find(|p| p.name.starts_with("Enemy") && p.name.contains("DungeonBoss"))
-            .and_then(room_near);
-        let added = (book.exits.iter()).filter(|r| r.added && r.from == map);
-        for rule in added {
-            let name = name_of(&rule.to, NO_START_POS);
-            match boss.filter(|_| scope.boss.as_ref().is_some_and(|b| *b == rule.to)) {
-                Some(r) => drop(
-                    traced
-                        .spots
-                        .entry((r, "exit"))
-                        .or_default()
-                        .insert(rooms::spot(&rule.to, NO_START_POS), name),
-                ),
-                None => exitless.push(name),
-            }
-        }
-        for p in starts.iter().copied() {
-            if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
-                let at = traced.spots.entry((r, "arrival")).or_default();
-                at.insert(rooms::spot(map, label), name_of(map, label));
-            }
-        }
+        spots::place(
+            romfs,
+            scope,
+            book,
+            &whole,
+            map,
+            level,
+            room_near,
+            &mut traced.spots,
+            &mut exitless,
+        )?;
         // The flag `name` and what sets it: the placements a graph names
         // (`setters`), or else those playing an event. Beating enemies or
         // playing an event clears the setters' room.

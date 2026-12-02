@@ -541,13 +541,16 @@ place = "zora-domain-child"
 era = "child"
 needs = "wallet and swim"
 
-# The third prize comes only after the first two, each a win.
+# The third prize comes only after the first two, each a win. The alley
+# opens once the Goron's Ruby quest is complete (its flow asks it before a
+# game, as the Bombchu Shop's keeper does) and lends its own ten Bombchus:
+# no Bombchus or Bomb Bag asked.
 [[check]]
 hash = 9935389509796719985
 name = "Bombchu bowling: first prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
@@ -555,14 +558,14 @@ hash = 8748954161277078873
 name = "Bombchu bowling: second prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 
 [[check]]
 hash = 8052831843135618910
 name = "Bombchu bowling: third prize"
 place = "market-child"
 era = "child"
-needs = "bombchus and wallet"
+needs = "beat:king-dodongo and wallet"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The Market gallery lends its own slingshot. The Kakariko one needs Link's

@@ -15,6 +15,7 @@ pub const LIVE: &[&str] = &[
     "sacred-forest-meadow",
     "goron-city",
     "death-mountain-trail",
+    "market",
 ];
 
 /// The folder of the area map `node` stands in: `kokiri-forest` for
