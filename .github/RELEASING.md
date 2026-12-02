@@ -209,8 +209,10 @@ Windows code signing when it's wanted.
 
 ## The build cache
 
-A tag can only restore caches saved on its own ref or on `main`, so the
-Release workflow also runs on `main` every Monday, and by hand from the
-Actions tab. Those runs build everything, release nothing, and save the
-cache the next tag starts from. Tag runs don't save one. Nightly runs are
-on `main` too, so they save it as well.
+A tag can only restore caches saved on its own ref or on `main`. The
+nightly builds on `main` each night that has a new merge, and saves the
+cache the next tag starts from. Tag runs don't save one. The Release
+workflow also runs by hand on `main`, from the Actions tab: it builds
+everything, releases nothing and saves the cache too. Unused caches go
+after 7 days, so a week with no merge makes the next release build cold,
+once.
