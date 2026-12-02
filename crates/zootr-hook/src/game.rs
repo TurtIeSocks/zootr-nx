@@ -17,6 +17,7 @@ mod dev;
 mod feather;
 mod fish;
 mod freeze;
+mod full_wallets;
 mod landing;
 mod look;
 mod menu;
@@ -332,7 +333,8 @@ global_asm!(
     "function_hook chest_made, chest_made_resume",
     "granted_entry:",
     "function_hook granted, granted_call, 0, 0",
-    // Check for missing starter bags after the pouch accepts a grant.
+    // Check for missing starter bags, and fill a new wallet, after the
+    // pouch accepts a grant.
     // Forward the add's ninth argument on the stack as well as its registers.
     "granted_call:",
     "sub sp, sp, #0x30",

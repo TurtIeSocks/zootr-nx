@@ -358,7 +358,6 @@ pub const IS_GET_SMALL_KEY_GERUDO_FORTRESS: &Name = &n!(0x291d725ac6a4ec55);
 pub const IS_HIT_BLUE_FIRE: &Name = &n!(0x92fbc7242f07553e);
 pub const IS_HIT_HOOK_SHOT: &Name = &n!(0xc4abbc5c6a45f125);
 pub const IS_IGNORE_CHALLENGE_PROGRESS_UI: &Name = &n!(0x8cc00bb808260d9d);
-pub const IS_ITEM_STOCK_MAX_IF_GET: &Name = &n!(0xaf20a32f0dc46bcb);
 pub const IS_ITEM_WARP: &Name = &n!(0xea0d91333f0be234);
 pub const IS_LIGHT_MAX: &Name = &n!(0xcf4ad40cd05d3a57);
 pub const IS_NEGATION: &Name = &n!(0x63dbaa19d59d3f9a);

@@ -91,7 +91,11 @@ const NUTS: [i32; 3] = [20, 30, 40];
 const SEEDS: [i32; 3] = [30, 40, 50];
 const ARROWS: [i32; 3] = [30, 40, 50];
 const BOMBS: [i32; 3] = [20, 30, 40];
-const RUPEES: [i32; 3] = [200, 500, 1000];
+/// What each wallet holds, Link's rupees, and the wallet's expansion
+/// value, which caps them.
+pub(crate) const RUPEES: [i32; 3] = [200, 500, 1000];
+pub(crate) const RUPEE: u32 = 0xa779_21d7;
+pub(crate) const WALLET_SLOT: u32 = 0x3e42_affa;
 
 const fn bag(value: u32, kind: u32, caps: [i32; 3]) -> Refill {
     Refill {
@@ -137,7 +141,7 @@ pub const REFILLS: [Refill; 9] = [
         meter: None,
     },
     // Link's rupees to the wallet's expansion value.
-    bag(0xa779_21d7, 0x3e42_affa, RUPEES),
+    bag(RUPEE, WALLET_SLOT, RUPEES),
 ];
 
 /// Where Link's player object `owner` keeps the meter `m`, if the name hash
@@ -187,6 +191,20 @@ pub fn bag_cap(text: &[u8], caps: [i32; 3]) -> i32 {
         large
     } else {
         0
+    }
+}
+
+/// What the wallet `name` holds, which Full Wallets fills on its add, or
+/// 0 for anything else. The Kokiri Wallet's copy has no size: the
+/// smallest. The add runs before the game names the new wallet in
+/// [`WALLET_SLOT`], so the cap comes from the name added.
+pub fn wallet_cap(name: &[u8]) -> i32 {
+    if !name.windows(6).any(|w| w == b"Wallet") {
+        return 0;
+    }
+    match bag_cap(name, RUPEES) {
+        0 => RUPEES[0],
+        cap => cap,
     }
 }
 
@@ -295,6 +313,15 @@ mod tests {
         // A cleared string keeps its old text after the NUL.
         assert_eq!(bag_cap(b"\0tem_BombBag_Large\0", BOMBS), 0);
         assert_eq!(bag_cap(b"FakeBag_BombBag_Small\0Large", BOMBS), 20);
+    }
+
+    #[test]
+    fn only_a_wallet_fills_the_rupees_to_its_own_size() {
+        assert_eq!(wallet_cap(b"FakeBag_Wallet_Medium"), 500);
+        assert_eq!(wallet_cap(b"FakeBag_Wallet_Large"), 1000);
+        assert_eq!(wallet_cap(b"FakeBag_Rando_KokiriWallet"), 200);
+        assert_eq!(wallet_cap(b"FakeBag_BombBag_Large"), 0);
+        assert_eq!(wallet_cap(b""), 0);
     }
 
     #[test]

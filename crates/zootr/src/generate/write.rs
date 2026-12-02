@@ -754,10 +754,6 @@ impl<'a> Parts<'a> {
             bombchu_bags::write(romfs, builder, tables)?;
         }
         starter_bags::write(romfs, new_game, builder, tables)?;
-        // After the Kokiri Wallet's copy, so its row fills too.
-        if new_game.on.contains(crate::settings::FULL_WALLETS) {
-            crate::full_wallets::rows(tables)?;
-        }
         if crate::beans::made(new_game.beans, drops.values().map(|d| d.item.as_str())) {
             crate::beans::write(romfs, builder, tables)?;
         }
