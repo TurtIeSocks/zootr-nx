@@ -131,5 +131,5 @@ Both commands need an Archipelago checkout with its `.venv`, named by
 ## Design
 
 Bigger features start as a short design, agreed in an issue before the
-code. Ask the game's data with `cargo run -p zootr -- probe` before
+code. Ask the game's data with `cargo run -p zootr-cli -- probe` before
 writing a scratch test.

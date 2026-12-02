@@ -392,7 +392,7 @@ The app is also the CLI: run it with arguments and it skips the window. From
 a source checkout, run the `zootr` binary:
 
 ```sh
-cargo run -p zootr -- --game path/to/oot.nup shuffle --help
+cargo run -p zootr-cli -- --game path/to/oot.nup shuffle --help
 ```
 
 `--game` defaults to the dump set in the app, then `dump/oot.nup`.
