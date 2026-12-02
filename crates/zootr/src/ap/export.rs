@@ -9,6 +9,7 @@ mod shrink;
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
+use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Romfs, par_map};
@@ -43,11 +44,14 @@ pub const VICTORY: &str = "victory";
 /// export's `ids.json`.
 pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>> {
     let base = base();
+    let mut laps = Laps::start();
     // Every seed below reads the same game data, so it's read once.
     let dump = Dump::new(romfs)?;
+    laps.lap("the game's data");
     let variants = variants()?;
     let domains = domains()?;
     let (base_seed, built) = built(&dump, &base, &variants)?;
+    laps.lap("each option's seed");
     // The base first, then each variant's seed.
     let seeds: Vec<&Seed> = std::iter::once(&base_seed).chain(&built).collect();
     // The same, each with its settings set rather than left as words.
@@ -63,6 +67,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .into_iter()
         .collect::<Result<Vec<_>>>()?,
     );
+    laps.lap("what each seed reaches");
     let mut ids: Ids = serde_json::from_str(ids)?;
     let names = Namer::new(romfs, &seeds)?;
     let w = &base_seed.world;
@@ -74,6 +79,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let (flag_settings, item_settings) = option_starts(&base, &base_seed)?;
     let (givers, pooled) = givers(&seeds);
     let levels = lined(&givers)?;
+    laps.lap("names and starts");
     let mut rules = Rules {
         start: &base_seed.start,
         pooled: &pooled,
@@ -104,10 +110,12 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let checks = cx.json_rows(checks.into_values().collect())?;
     let mut events = cx.json_rows(events.into_values().collect())?;
     events.push(json!({ "name": VICTORY, "at": goal }));
+    laps.lap("rows");
     let counted = pool::Counted::new(&seeds, &settings)?;
     counted.check_sources(&seeds)?;
     let (items, pool) = counted.items_and_pool(&cx, &rules.used, &mut ids)?;
     let kept = pool::kept(&cx, &seeds)?;
+    laps.lap("pool");
     // Where a variant starts Link elsewhere (Starting Age), that start
     // under the settings that pick it; the world takes the first that
     // holds, else `start`.
@@ -142,6 +150,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .collect();
     shrink::merge(&mut world, &lined);
     shrink::share(&mut world);
+    laps.lap("world");
     // The golden takes each option alone and each joint group's pairs
     // (`paired`), not every combination the world was read from.
     let paired = paired()?;
@@ -179,6 +188,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;
+    laps.lap("golden cases");
     let mut out = BTreeMap::new();
     out.insert("world.json", pretty(&world)?);
     out.insert("items.json", pretty(&Value::Array(items))?);
@@ -189,10 +199,38 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     out.insert("options.json", pretty(&options::options())?);
     out.insert("golden.json", super::golden::write(&golden)?);
     out.insert("ids.json", pretty(&serde_json::to_value(&ids)?)?);
+    laps.lap("text");
     // Dropping the variants' seeds is most of a second of frees. A thread
     // of its own does it, so the caller has its files without the wait.
     std::thread::spawn(move || drop(built));
     Ok(out)
+}
+
+/// Set to have the export write each phase's seconds to stderr.
+const TIMINGS: &str = "ZOOTR_AP_TIMINGS";
+
+/// The export's phases timed, to find where a slow one spends its time.
+/// Silent unless [`TIMINGS`] is set.
+struct Laps {
+    on: bool,
+    last: Instant,
+}
+
+impl Laps {
+    fn start() -> Self {
+        Self {
+            on: std::env::var_os(TIMINGS).is_some(),
+            last: Instant::now(),
+        }
+    }
+
+    /// The phase that just ended, and how long it took.
+    fn lap(&mut self, phase: &str) {
+        if self.on {
+            eprintln!("{:7.2} s  {phase}", self.last.elapsed().as_secs_f64());
+        }
+        self.last = Instant::now();
+    }
 }
 
 /// Each start flag an option sets, and the settings that set it.
