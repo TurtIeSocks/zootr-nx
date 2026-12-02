@@ -662,10 +662,9 @@ mod tests {
 
     /// One hash for each thing `h`'s patch writes, for a fixed seed (every
     /// setting that adds a site, a spot, credits and the progressive
-    /// lines), and how many of them hold without the dump: the seed's
-    /// outputs carry game names, which only the dump gives, so without it
-    /// they hold stand-ins and only the code is pinned.
-    fn pins(h: &Hook) -> ([(&'static str, u64); 13], usize) {
+    /// lines). From `code` on they carry game names, which only the dump
+    /// gives, so without it they hash stand-ins.
+    fn pins(h: &Hook) -> [(&'static str, u64); 13] {
         let credits = [
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
@@ -693,7 +692,7 @@ mod tests {
                 .collect()
         };
         let sites: Vec<_> = h.sites().collect();
-        let got = [
+        [
             ("hook", fingerprint(h.code)),
             ("far", fingerprint(h.far)),
             ("far2", fingerprint(h.far2)),
@@ -702,74 +701,22 @@ mod tests {
             ("far5", fingerprint(h.far5)),
             ("far6", fingerprint(h.far6)),
             ("sites", fingerprint(&flat(&sites))),
-            // From here on the patch holds game names (the fixed starts'),
-            // which only the dump has.
             ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
             ("patches", fingerprint(&flat(&seed))),
             ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
-        ];
-        let pinned = if crate::game::no_names() { 8 } else { 13 };
-        (got, pinned)
-    }
-
-    /// Pins the 1.1.1 patch: one hash for each thing the patch writes, for
-    /// a fixed seed (every setting that adds a site, a spot, credits and
-    /// the progressive lines). Moving an offset, or the table the offsets
-    /// come from, changes none of them. A change that is meant to change
-    /// the patch updates these in the same commit and says why.
-    #[test]
-    fn the_1_1_1_patch_is_pinned() {
-        let (got, pinned) = pins(v111());
-        let want = [
-            ("hook", 0xbcc8_c035_853c_f4ca),
-            ("far", 0xb2e2_1020_3de1_48b7),
-            ("far2", 0x953b_3090_b4ec_96c4),
-            ("far3", 0xd6ff_35fa_8ed9_fc50),
-            ("far4", 0x5335_346f_0cbb_fbc4),
-            ("far5", 0x87da_4956_3ada_722b),
-            ("far6", 0xa095_04c5_8af7_8846),
-            ("sites", 0x4543_18d5_8e87_4d71),
-            ("code", 0xff5c_c3ce_58a7_3c40),
-            ("patches", 0x73b8_728b_2092_5032),
-            ("pchtxt", 0xfdec_724f_c206_7853),
-            ("ips", 0xc3bc_0300_6717_efef),
-            ("cheat", 0xc9fd_af6f_35ab_ca63),
-        ];
-        assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
-    }
-
-    /// The same pins for 1.0.0's patch, the same code built against
-    /// `V65536`.
-    #[test]
-    fn the_1_0_0_patch_is_pinned() {
-        let (got, pinned) = pins(Hook::of(Release::V100));
-        let want = [
-            ("hook", 0xbac4_7450_c611_531f),
-            ("far", 0x8292_f84c_42ed_6567),
-            ("far2", 0x7c17_17df_4071_6455),
-            ("far3", 0x1544_b8f0_a764_3d43),
-            ("far4", 0x8f00_0352_5271_0986),
-            ("far5", 0x78f1_1c41_fab8_8820),
-            ("far6", 0x5f9c_d854_64c9_bf22),
-            ("sites", 0xccc2_4f3f_cee3_2eb8),
-            ("code", 0xe491_ce8e_8b16_b8a9),
-            ("patches", 0xddf3_4582_a46d_f51b),
-            ("pchtxt", 0xd098_a32f_2b5b_8abc),
-            ("ips", 0x6ae4_6a45_96f0_f16e),
-            ("cheat", 0x8fe8_d173_840f_8213),
-        ];
-        assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
+        ]
     }
 
     /// Prints every build's pins, a `pin RELEASE NAME HASH` line each, and
-    /// checks nothing: CI compares the lines across the OSes and against
-    /// main's.
+    /// checks nothing: CI's Patch check compares the lines across the OSes
+    /// and with main's, and a PR that changes them carries the `patch`
+    /// label.
     #[test]
     fn each_patch_prints_its_pins() {
         for h in Hook::all() {
-            for (name, hash) in pins(h).0 {
+            for (name, hash) in pins(h) {
                 println!("pin {} {name} {hash:016x}", h.release.name());
             }
         }
