@@ -18,6 +18,7 @@ import {
   startOf,
   summary,
   summaryParts,
+  tucked,
   unmet,
   withForced,
 } from "@/lib/settings";
@@ -354,6 +355,34 @@ test("a setting's value names what it gives the grid", () => {
     ["Met Fake", ["zeldas-letter"]],
     ["Fake Fort: Freed", ["gerudo-card"]],
   ]);
+});
+
+test("a setting hides while unmet only when what it needs shares its section", () => {
+  const shops = def("shops", { label: "Shops" });
+  const price = def("price", {
+    label: "Price",
+    requires: [{ id: shops.id, not: null, is: null, holds: null }],
+  });
+  const elsewhere = def("elsewhere", {
+    label: "Elsewhere",
+    section: "Another section",
+    requires: [{ id: shops.id, not: null, is: null, holds: null }],
+  });
+  const either = def("either", {
+    label: "Either",
+    requires: [
+      { id: shops.id, not: null, is: null, holds: null },
+      { id: elsewhere.id, not: null, is: null, holds: null },
+    ],
+  });
+  const schema = [shops, price, elsewhere, either];
+  expect(tucked(price, {}, schema)).toBe(true);
+  expect(tucked(price, { shops: true }, schema)).toBe(false);
+  // Its lock names the way from another section.
+  expect(tucked(elsewhere, {}, schema)).toBe(false);
+  // One way out of view keeps the lock too.
+  expect(tucked(either, {}, schema)).toBe(false);
+  expect(tucked(shops, {}, schema)).toBe(false);
 });
 
 test("a number holds its default until set, and is summed up off it", () => {
