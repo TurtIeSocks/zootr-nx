@@ -391,6 +391,7 @@ pub fn write_mod(
         spots: &spots,
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(),
+        dream: &crate::dream::table(&dealt),
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {
@@ -576,6 +577,7 @@ impl<'a> Parts<'a> {
         }
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
+        bools.extend(crate::dream::flags(self.drops));
         if new_game.quiet_enemies {
             bools.push(enemies::FLAG.into());
         }

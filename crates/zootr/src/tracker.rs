@@ -207,7 +207,8 @@ impl Tracker {
                 .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &spot.item))
                 .or_else(|| picked::flag_at(spot))
                 .or_else(|| keys::loose_taken(spot.hash).map(str::to_owned))
-                .or_else(|| trap_chests::opened_at(spot.hash));
+                .or_else(|| trap_chests::opened_at(spot.hash))
+                .or_else(|| crate::dream::flag_at(spot.hash));
             if let Some(name) = name {
                 return Some(named(name));
             }

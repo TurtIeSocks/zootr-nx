@@ -6,7 +6,7 @@
 //! `BowParam.ShootableActor` already names its own Link's projectile, so
 //! vanilla play nocks and says what it always did.
 
-use super::{Hash, at, func};
+use super::{ACTOR, Hash, at, func};
 use crate::traps::COMPONENTS;
 use crate::{DEKU_SEED, OFFSETS};
 
@@ -122,7 +122,7 @@ pub unsafe fn emptied(main: usize, node: usize) {
 /// `node` is null or the Bow node.
 unsafe fn parts_of(node: usize) -> Option<(usize, usize)> {
     unsafe {
-        let link = at(at(at(node, 8)?, 8)?, 0x1f0)?;
+        let link = at(at(at(node, 8)?, 8)?, ACTOR)?;
         let parts = at(link, COMPONENTS)?;
         Some((at(parts, 0x200)?, at(parts, 0x358)?))
     }

@@ -11,7 +11,6 @@ use unicorn_engine::RegisterARM64 as R;
 use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
 
 use super::*;
-use crate::progressive;
 
 /// The fake game's memory, apart from everything else.
 pub(super) const FAKE: u64 = 0x5000_0000;
@@ -80,7 +79,7 @@ impl Game {
     pub(super) fn new(h: &'static Hook) -> Option<Self> {
         let mut m = Machine::new(h)?;
         let r = &h.build.regions;
-        let table = h.patches(&progressive::LINES, &[], 0, &[], &[], None, &[]);
+        let table = h.plain(0, &[]);
         let table = table.unwrap();
         for p in table
             .iter()

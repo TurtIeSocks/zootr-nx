@@ -92,7 +92,7 @@ mod tests {
     fn the_boot_state_skips_the_child_return() {
         for h in Hook::all() {
             let (at, to) = boots(&h.build);
-            let p = h.patches(&crate::progressive::LINES, &[], 0, &[], &[], None, &[]);
+            let p = h.plain(0, &[]);
             let p = p.unwrap().into_iter().find(|p| p.at == at).unwrap();
             assert_eq!(p.bytes, branch(at, to, false), "{}", h.release.name());
         }

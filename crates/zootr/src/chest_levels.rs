@@ -152,7 +152,10 @@ impl Levels {
     /// Name, as the get event of each chest in `root` holding one of the
     /// items, the copy of the event it runs: its own when it keeps one,
     /// else its holder's default. A chest whose event is no base (a scene)
-    /// is left to the hook. `defaults` caches each holder's default event.
+    /// is left to the hook, and so is a Dream World chest: once it gave its
+    /// item the hook makes it give its vanilla drop through `ContentName`,
+    /// which a copy, naming its item, never reads. `defaults` caches each
+    /// holder's default event.
     /// Returns how many were named.
     pub fn name(
         &self,
@@ -162,6 +165,9 @@ impl Levels {
     ) -> Result<usize> {
         let mut named = 0;
         for actor in checks::actors_mut(root)? {
+            if checks::hash_of(actor).is_some_and(crate::dream::is_check) {
+                continue;
+            }
             let gyaml = str_field(actor, GYAML).unwrap_or_default().to_owned();
             let Some(dynamic) = actor.as_mut_map()?.get_mut(checks::DYNAMIC) else {
                 continue;
@@ -447,14 +453,16 @@ mod tests {
             .find(|b| b.entry != **flow::SUCCESS)
             .map(|b| b.event.clone())
             .unwrap();
-        let chest = |gyaml: &str, item: &str, event: Option<&str>| {
+        let placed = |hash: u64, gyaml: &str, item: &str, event: Option<&str>| {
             let mut dynamic = vec![(DROP_ACTOR.get(), Byml::from(item))];
             dynamic.extend(event.map(|e| (field::GET_EVENT_NAME.get(), Byml::from(e))));
             Byml::from_iter([
+                ("Hash", Byml::from(hash)),
                 (GYAML, gyaml.into()),
                 (crate::checks::DYNAMIC, Byml::from_iter(dynamic)),
             ])
         };
+        let chest = |gyaml: &str, item: &str, event: Option<&str>| placed(1, gyaml, item, event);
         let small = actor::OBJ_T_BOX_A_01;
         let mut root = Byml::from_iter([(
             "Actors",
@@ -464,6 +472,7 @@ mod tests {
                 chest(small, item::HOOKSHOT, Some(&mido)),
                 chest(small, item::HOOKSHOT, Some("FakeScene_Open")),
                 chest(small, actor::OBJ_RUPEE_RED, None),
+                placed(crate::dream::CHESTS[0], small, item::HOOKSHOT, None),
             ]),
         )]);
         let n = levels.name(&romfs, &mut root, &mut HashMap::new()).unwrap();
@@ -483,6 +492,8 @@ mod tests {
         assert_eq!(named[2], Some(&*copy(&mido)));
         assert_eq!(named[3], Some("FakeScene_Open"));
         assert_eq!(named[4], None);
+        // The Dream World chest is the hook's.
+        assert_eq!(named[5], None);
     }
 
     #[test]

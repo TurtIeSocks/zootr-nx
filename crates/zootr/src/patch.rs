@@ -6,6 +6,7 @@
 
 use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
+use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::LookSpec;
 use zootr_hook::starts::StartSpec;
 use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, SLOTS, Spot, V65536, V131072, encode};
@@ -26,13 +27,14 @@ pub struct Hook {
     /// out, the exefs patch's `@nsobid`, so a build these offsets weren't
     /// found in never loads either.
     pub id: [u8; 32],
-    /// The cave's code and the far code, in its five rooms.
+    /// The cave's code and the far code, in its six rooms.
     code: &'static [u8],
     far: &'static [u8],
     far2: &'static [u8],
     far3: &'static [u8],
     far4: &'static [u8],
     far5: &'static [u8],
+    far6: &'static [u8],
     /// How many of the cave's bytes are code, before its strings.
     #[cfg(test)]
     code_end: &'static str,
@@ -53,6 +55,7 @@ static HOOKS: [Hook; 2] = [
         far3: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far3.bin")),
         far4: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far4.bin")),
         far5: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far5.bin")),
+        far6: include_bytes!(concat!(env!("OUT_DIR"), "/v65536/far6.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V65536"),
     },
@@ -69,6 +72,7 @@ static HOOKS: [Hook; 2] = [
         far3: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far3.bin")),
         far4: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far4.bin")),
         far5: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far5.bin")),
+        far6: include_bytes!(concat!(env!("OUT_DIR"), "/v131072/far6.bin")),
         #[cfg(test)]
         code_end: env!("HOOK_CODE_V131072"),
     },
@@ -200,6 +204,7 @@ impl Hook {
             (r.far3, self.far3_room(), r.far3_end, "third far room"),
             (r.far4, self.far4.to_vec(), r.far4_end, "fourth far room"),
             (r.far5, self.far5.to_vec(), r.far5_end, "fifth far room"),
+            (r.far6, self.far6.to_vec(), r.far6_end, "sixth far room"),
         ];
         let far = (far.into_iter())
             .map(|(at, bytes, end, what)| fit(at, bytes, end, self.release, what))
@@ -228,11 +233,27 @@ impl Hook {
         Ok(self.code()?.into_iter().chain(self.sites()).collect())
     }
 
+    /// [`Hook::patches`] for a seed with the progressive lines, `flags` and
+    /// `spots`, and nothing else.
+    pub(crate) fn plain(&self, flags: u32, spots: &[Spot]) -> Result<Vec<Patch>> {
+        self.patches(
+            &crate::progressive::LINES,
+            &[],
+            flags,
+            &[],
+            spots,
+            None,
+            &[],
+            &[],
+        )
+    }
+
     /// The skips, the hook, its table for `lines`, the
     /// [`zootr_hook::KEYED`] lines `keyed`, `flags` (with [`DEV`] always, so
     /// the mailbox answers in every seed), `credits`, `spots`, the ice
-    /// traps' `look` and Return to Start's `starts`, then the calls and
-    /// function hooks that reach it, every one in every seed.
+    /// traps' `look`, Return to Start's `starts` and the Dream World's
+    /// checks `dream`, then the calls and function hooks that reach it,
+    /// every one in every seed.
     #[allow(clippy::too_many_arguments)]
     pub fn patches<A: AsRef<str>>(
         &self,
@@ -243,6 +264,7 @@ impl Hook {
         spots: &[Spot],
         look: Option<&LookSpec>,
         starts: &[StartSpec],
+        dream: &[DreamSpec],
     ) -> Result<Vec<Patch>> {
         let owned: Vec<Vec<(&str, &str)>> = (lines.iter())
             .map(|l| l.iter().map(|(a, b)| (a.as_ref(), b.as_ref())).collect())
@@ -256,7 +278,9 @@ impl Hook {
         let cycled = menu_slots::ALL.iter().filter(|_| flags & MENU_CYCLE != 0);
         let actors: Vec<_> = cycled.clone().map(|s| s.actors()).collect();
         let slots: Vec<_> = cycled.zip(&actors).map(|(s, a)| s.spec(a)).collect();
-        let table = encode(flags, &lines, &keyed, credits, &slots, spots, look, starts);
+        let table = encode(
+            flags, &lines, &keyed, credits, &slots, spots, look, starts, dream,
+        );
         let r = &self.build.regions;
         let table = fit(r.table, table, r.table_end, self.release, "table")?;
         Ok((self.code()?.into_iter())
@@ -274,8 +298,7 @@ pub(crate) fn needs() -> crate::port::Needs {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, ICE_TRAPS};
     let h = Hook::of(Release::V111);
     let flags = BUNNY_HOOD | MENU_CYCLE | ICE_TRAPS | FREE_BOMBCHUS;
-    let p = (h.patches(&crate::progressive::LINES, &[], flags, &[], &[], None, &[]))
-        .expect("the table fits 1.1.1's room");
+    let p = (h.plain(flags, &[])).expect("the table fits 1.1.1's room");
     let r = &h.build.regions;
     let table = p.iter().filter(|p| (r.table..r.table_end).contains(&p.at));
     crate::port::Needs {
@@ -285,6 +308,7 @@ pub(crate) fn needs() -> crate::port::Needs {
         far3: h.far3_room().len() as u32,
         far4: h.far4.len() as u32,
         far5: h.far5.len() as u32,
+        far6: h.far6.len() as u32,
         table: table.map(|p| p.bytes.len() as u32).sum(),
     }
 }
@@ -357,6 +381,17 @@ mod tests {
         }
     }
 
+    /// Every Dream World chest dealt, each with its Gold Rupee.
+    fn every_dream_chest() -> Vec<DreamSpec<'static>> {
+        (crate::dream::CHESTS.iter())
+            .map(|&placement| DreamSpec {
+                placement,
+                flag: u32::MAX,
+                vanilla: crate::known::actor::T_BOX_RUPEE_GOLD.get(),
+            })
+            .collect()
+    }
+
     #[test]
     fn the_fullest_table_fits() {
         use crate::settings::DungeonKeys;
@@ -391,6 +426,7 @@ mod tests {
                     &[SPOT],
                     None,
                     &crate::return_start::seed_starts(),
+                    &every_dream_chest(),
                 );
                 assert!(
                     p.is_ok(),
@@ -404,7 +440,7 @@ mod tests {
 
     /// Where the table's two writes start in `patches`: after the skips,
     /// the hook and its far code.
-    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 6;
+    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + 7;
     /// Where the sites start in `patches`, after the table.
     pub(super) const SITES_AT: usize = TABLE_AT + 2;
 
@@ -421,7 +457,7 @@ mod tests {
         for h in Hook::all() {
             let code = h.code_patches().unwrap();
             for (flags, spots) in [(0, &[][..]), (ALL | ICE_TRAPS | FREE_BOMBCHUS, &[SPOT])] {
-                let p = h.patches(&progressive::LINES, &[], flags, &[], spots, None, &[]);
+                let p = h.plain(flags, spots);
                 assert_eq!(without_table(h, p.unwrap()), code, "{flags}");
             }
         }
@@ -431,9 +467,7 @@ mod tests {
     fn every_seed_s_table_answers_the_mailbox() {
         for h in Hook::all() {
             let table = h.build.regions.table;
-            let p = h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap();
+            let p = h.plain(0, &[]).unwrap();
             let magic = p.iter().find(|p| p.at == table).unwrap();
             let body = p.iter().find(|p| p.at == table + 4).unwrap();
             let header = Header::read(&[&magic.bytes[..], &body.bytes].concat());
@@ -445,10 +479,9 @@ mod tests {
     fn the_code_and_table_go_in_their_places_and_read_back() {
         for h in Hook::all() {
             let r = &h.build.regions;
-            let p = h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap();
-            let [code, far, far2, far3, far4, far5, body, magic, ..] = &p[TABLE_AT - 6..] else {
+            let p = h.plain(0, &[]).unwrap();
+            let [code, far, far2, far3, far4, far5, far6, body, magic, ..] = &p[TABLE_AT - 7..]
+            else {
                 panic!("patches")
             };
             assert_eq!((code.at, code.bytes.len()), (r.cave, h.code.len()));
@@ -457,6 +490,7 @@ mod tests {
             assert_eq!((far3.at, &far3.bytes[..h.far3.len()]), (r.far3, h.far3));
             assert_eq!((far4.at, &far4.bytes[..]), (r.far4, h.far4));
             assert_eq!((far5.at, &far5.bytes[..]), (r.far5, h.far5));
+            assert_eq!((far6.at, &far6.bytes[..]), (r.far6, h.far6));
             assert_eq!((magic.at, &magic.bytes[..]), (r.table, &MAGIC[..]));
             assert_eq!(magic.at % 8, 0, "the header is read in place");
             assert_eq!(body.at, r.table + 4);
@@ -531,7 +565,7 @@ mod tests {
     /// Each piece of `h`: where it goes, its bytes, and how many of them
     /// are code. The cave's strings follow its code, and the third far
     /// room's fixed starts its.
-    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 6] {
+    fn pieces(h: &Hook) -> [(u32, &'static [u8], usize); 7] {
         let code: usize = h.code_end.parse().unwrap();
         let r = &h.build.regions;
         [
@@ -541,6 +575,7 @@ mod tests {
             (r.far3, h.far3_room().leak(), h.far3.len()),
             (r.far4, h.far4, h.far4.len()),
             (r.far5, h.far5, h.far5.len()),
+            (r.far6, h.far6, h.far6.len()),
         ]
     }
 
@@ -586,7 +621,7 @@ mod tests {
     fn calls_and_hooks_branch_to_the_hook() {
         for h in Hook::all() {
             let b = &h.build;
-            let p = h.patches(&progressive::LINES, &[], ALL, &[], &[SPOT], None, &[]);
+            let p = h.plain(ALL, &[SPOT]);
             let p = p.unwrap();
             assert_eq!(p[SITES_AT..], h.sites().collect::<Vec<_>>());
             let at = |i: usize| u32::from_le_bytes(p[SITES_AT + i].bytes[..].try_into().unwrap());
@@ -611,7 +646,10 @@ mod tests {
         let name = "Item_".repeat(40);
         let big = vec![(name.as_str(), name.as_str()); 20];
         for h in Hook::all() {
-            assert!(h.patches(&[&big], &[], 0, &[], &[], None, &[]).is_err());
+            assert!(
+                h.patches(&[&big], &[], 0, &[], &[], None, &[], &[])
+                    .is_err()
+            );
         }
     }
 
@@ -627,15 +665,24 @@ mod tests {
     /// lines), and how many of them hold without the dump: the seed's
     /// outputs carry game names, which only the dump gives, so without it
     /// they hold stand-ins and only the code is pinned.
-    fn pins(h: &Hook) -> ([(&'static str, u64); 12], usize) {
+    fn pins(h: &Hook) -> ([(&'static str, u64); 13], usize) {
         let credits = [
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
             ("Key_03", Credit::Add(0xfeed_face, 1)),
         ];
         let all = ALL | ICE_TRAPS | FREE_BOMBCHUS;
-        let seed =
-            (h.patches(&progressive::LINES, &[], all, &credits, &[SPOT], None, &[])).unwrap();
+        let seed = (h.patches(
+            &progressive::LINES,
+            &[],
+            all,
+            &credits,
+            &[SPOT],
+            None,
+            &[],
+            &[],
+        ))
+        .unwrap();
         let flat = |p: &[Patch]| -> Vec<u8> {
             (p.iter())
                 .flat_map(|p| {
@@ -653,6 +700,7 @@ mod tests {
             ("far3", fingerprint(h.far3)),
             ("far4", fingerprint(h.far4)),
             ("far5", fingerprint(h.far5)),
+            ("far6", fingerprint(h.far6)),
             ("sites", fingerprint(&flat(&sites))),
             // From here on the patch holds game names (the fixed starts'),
             // which only the dump has.
@@ -662,7 +710,7 @@ mod tests {
             ("ips", fingerprint(&files::ips(&seed))),
             ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
         ];
-        let pinned = if crate::game::no_names() { 7 } else { 12 };
+        let pinned = if crate::game::no_names() { 8 } else { 13 };
         (got, pinned)
     }
 
@@ -675,18 +723,19 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x3018_8c83_fca8_54c7),
-            ("far", 0x59b0_61a1_ce63_a177),
-            ("far2", 0xfe1a_28e2_b2e1_a7d5),
-            ("far3", 0xb535_6ba9_390e_ea87),
-            ("far4", 0xbe33_1075_9ac5_acef),
-            ("far5", 0x982e_7cdb_7002_db49),
+            ("hook", 0xff94_f25d_dd8b_467c),
+            ("far", 0xb9de_ddf4_181d_bedf),
+            ("far2", 0x2386_9ad4_c97a_f493),
+            ("far3", 0x714d_eac9_b19f_f86f),
+            ("far4", 0x5609_a49c_a7ff_2663),
+            ("far5", 0x9878_a350_9477_e80b),
+            ("far6", 0x7cfa_b073_c32a_9c52),
             ("sites", 0x2390_7e6e_ebee_bae6),
-            ("code", 0x8eff_92d4_2791_91c3),
-            ("patches", 0x78df_9879_7ff8_5fdd),
-            ("pchtxt", 0xb109_9cd4_6ff5_368e),
-            ("ips", 0xdc5e_0fb1_681c_7c82),
-            ("cheat", 0x4e2a_ee07_3d2f_17d5),
+            ("code", 0x4d6f_98a5_c1b1_6909),
+            ("patches", 0x0707_fb61_6b2b_0f07),
+            ("pchtxt", 0xfd98_8357_110d_7ff2),
+            ("ips", 0xef7e_7379_1ce8_7b40),
+            ("cheat", 0x49c1_73d1_975f_3736),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -697,18 +746,19 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xee75_3d57_0910_d9d1),
-            ("far", 0x5766_147f_0d1b_1dd1),
-            ("far2", 0x6fbd_f94e_adf0_14aa),
-            ("far3", 0xe7bf_9969_4367_5868),
-            ("far4", 0x36b0_e880_5435_df61),
-            ("far5", 0x7e6c_2625_5761_5a14),
+            ("hook", 0x5728_6438_82f4_081b),
+            ("far", 0x8bff_e962_b27b_9ecb),
+            ("far2", 0xf989_cb06_d441_d7d6),
+            ("far3", 0xd8bc_89f2_a14d_7ab4),
+            ("far4", 0xea15_cebb_350f_9370),
+            ("far5", 0xa7ba_6de1_4ad5_44d7),
+            ("far6", 0x5659_f94d_9dd2_113d),
             ("sites", 0x7105_c448_6231_71aa),
-            ("code", 0x11d8_7b69_c9be_8157),
-            ("patches", 0x0a49_f564_dff7_6321),
-            ("pchtxt", 0x866d_105a_1075_e1ab),
-            ("ips", 0x835a_447e_017e_17f2),
-            ("cheat", 0x6055_b030_d0a3_3b43),
+            ("code", 0x2981_bb07_7cba_f264),
+            ("patches", 0x7ff5_d7b5_fc4f_d33a),
+            ("pchtxt", 0xa25f_0428_4415_ce65),
+            ("ips", 0xa3ab_982e_460d_f201),
+            ("cheat", 0xe599_df06_ce92_8bbf),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -802,6 +852,10 @@ mod tests {
             r.far5_end - r.far5 >= h.far5.len() as u32,
             "the fifth far room"
         );
+        assert!(
+            r.far6_end - r.far6 >= h.far6.len() as u32,
+            "the sixth far room"
+        );
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
     }
@@ -839,6 +893,11 @@ mod tests {
             0xd2d7_2205,
             "the fifth far room"
         );
+        assert_eq!(
+            fnv(room(r.far6, r.far6_end)),
+            0x912c_5ecc,
+            "the sixth far room"
+        );
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
@@ -848,13 +907,10 @@ mod tests {
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain([run_call(b).0])
             .chain(guides(b).map(|g| g.at))
-            .chain([r.cave, r.far, r.far2, r.far3, r.far4, r.far5])
+            .chain([r.cave, r.far, r.far2, r.far3, r.far4, r.far5, r.far6])
             .chain([r.table, r.table + 4])
             .collect();
-        for p in h
-            .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-            .unwrap()
-        {
+        for p in h.plain(0, &[]).unwrap() {
             assert!(
                 checked.contains(&p.at),
                 "nothing checks what {:#x} holds",
