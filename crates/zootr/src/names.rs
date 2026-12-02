@@ -142,6 +142,23 @@ pub fn pretty(id: &str) -> String {
     out
 }
 
+/// `name` fit for a file name.
+pub fn slug(name: &str) -> String {
+    let s: String = (name.chars())
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    s.split('-')
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 /// The label naming an actor in `ITEMS`, through the `ActorName` its param
 /// points at: `?ActorSystem/ActorName/<stem>.engine__actor__ActorName.bgyml`
 /// is named by `<stem>_Name`. A key copy is named by its own lines.
@@ -243,5 +260,15 @@ mod tests {
         assert_eq!(pretty(flow::BOTTOM_OF_THE_WELL), "Bottom Of The Well");
         assert_eq!(pretty("Arrow_10"), "Arrow 10");
         assert_eq!(pretty("Item_Rando_FakeMeter"), "Fake Meter");
+    }
+
+    #[test]
+    fn slugs_are_file_names() {
+        assert_eq!(slug("Mido's House: Back Left"), "mido-s-house-back-left");
+        // The other age's try names its frames apart from the first's.
+        assert_ne!(
+            slug("Ice Cavern Red Rupee"),
+            slug("Ice Cavern Red Rupee (as child)")
+        );
     }
 }
