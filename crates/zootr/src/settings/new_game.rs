@@ -109,7 +109,7 @@ pub struct NewGame {
     pub shuffle_lift: bool,
     /// The Bronze Scale is in the pool, and swimming needs a scale.
     pub shuffle_swim: bool,
-    /// Roc's Feather is in the pool, and X's jump needs it.
+    /// Roc's Feather is in the pool, and Link's jump needs it.
     pub shuffle_jump: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
