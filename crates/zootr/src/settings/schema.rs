@@ -318,7 +318,7 @@ fn economy_defs() -> Vec<SettingDef> {
             FISHERMANS_HAT,
             place::ECONOMY,
             "Shuffle the Fisherman's Hat",
-            "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks him, as in the game",
+            "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
         ),
         toggle(
             SHUFFLE_KOKIRI_WALLET,
