@@ -34,6 +34,7 @@ pub mod moves;
 pub mod ocarina;
 mod place;
 pub mod push;
+pub mod quest;
 mod redirect;
 mod rescue;
 pub mod said;
@@ -721,10 +722,11 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Run quest `challenge`'s `step` through the quest system, and wait
-    /// for its event to end.
-    pub fn step(&self, challenge: &str, step: &str) -> Result<()> {
-        self.ask(&Request::Step(challenge.into(), step.into()))?;
-        self.settle()
+    /// for its event to end. The hook's word for it.
+    pub fn step(&self, challenge: &str, step: &str) -> Result<&'static str> {
+        let done = self.ask(&Request::Step(challenge.into(), step.into()))?;
+        self.settle()?;
+        Ok(done)
     }
 }
 

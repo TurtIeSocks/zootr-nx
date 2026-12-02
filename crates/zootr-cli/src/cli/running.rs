@@ -12,7 +12,7 @@ use crate::config::{Config, Target, TestSetup};
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
-use crate::{gamedata, live, recorder, steps};
+use crate::{gamedata, live, recorder};
 
 /// Whether `hash`'s name contains `grep`, or there's no `grep`.
 pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
@@ -126,7 +126,7 @@ pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
 }
 
 pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()> {
-    use crate::dev::{self, Dev, Request};
+    use crate::dev::{self, Dev};
     let reads = matches!(
         cmd,
         DevCommand::State
@@ -417,9 +417,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             after,
         } => game.redirect([&map, &spot, &event], secs, after)?,
         DevCommand::Step { challenge, step } => {
-            steps::check(&recorder::gamedata(romfs)?, &challenge, &step)?;
-            let done = game.ask(&Request::Step(challenge.clone(), step.clone()))?;
-            format!("{done} {challenge}={step}")
+            let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
+            said(&stepped, false)?
         }
         DevCommand::Play { event } => match game.play(&event)? {
             true => format!("played {event}"),
