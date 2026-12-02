@@ -96,9 +96,8 @@ export interface Ui {
   /** The Checks tab's search, filter, and whether its detail shows what
    * each check holds. */
   checks: { query: string; filter: Filter; spoilers: boolean };
-  /** The map pop out's own filter (the Map tab shares the Checks tab's),
-   * and the age an area opens at. */
-  map: { filter: Filter; age: 0 | 1 };
+  /** The map pop out's own filter: the Map tab shares the Checks tab's. */
+  map: { filter: Filter };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
   /** How much of the map shows, as the game's pause map would. */
@@ -209,7 +208,7 @@ const INITIAL: Ui = {
   },
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", spoilers: false },
-  map: { filter: "all", age: 0 },
+  map: { filter: "all" },
   linkArrow: LINK_RED,
   mapReveal: "all",
   mapAuto: true,
