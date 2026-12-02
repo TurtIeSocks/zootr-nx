@@ -17,8 +17,8 @@ use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
 use logic_args::LogicCommand;
 use model::{ModelCommand, model_command};
 use play::{
-    Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, sweep,
-    sweep_report,
+    Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, quit_command,
+    sweep, sweep_report,
 };
 use research::{
     census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
@@ -241,6 +241,7 @@ pub fn run() -> Result<()> {
             dump()?;
             boot_command(start, limit)
         }
+        Command::Quit { session } => quit_command(&session),
         Command::Live { grep, all, named } => live(&romfs()?, grep, all, named),
         Command::Give { actor, count } => give(&romfs()?, &actor, count),
         Command::Set { name, value } => set(&romfs()?, &name, &value),

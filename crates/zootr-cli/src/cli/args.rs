@@ -167,6 +167,16 @@ pub(super) enum Command {
         #[arg(long, default_value_t = 600)]
         limit: u64,
     },
+    /// Quit the game on this session's slot: asked first, and its process
+    /// ended when it stays up. On Claude's turn only, when run from
+    /// Claude's shell.
+    #[command(hide = true)]
+    Quit {
+        /// This Claude session's name, as it took the turn. Needed from
+        /// Claude's shell.
+        #[arg(long, default_value = "", env = crate::turn::SESSION)]
+        session: String,
+    },
     /// Extract the game files zootr reads from the dump into the cache,
     /// and print where they are.
     Extract,
