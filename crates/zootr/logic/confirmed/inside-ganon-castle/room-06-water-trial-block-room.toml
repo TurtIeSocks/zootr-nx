@@ -21,3 +21,50 @@ evidence = [
     "playtest round 2: blue fire melted the red ice at 61.1, 99.5, -20.9 between the entry room and the block room; Link opened the door, walked to 0.7 m from the pot and broke it with the sword, no Megaton Hammer given",
     "Archipelago: Water Trial Pot 1 on Blue Fire and the Hammer, which is the rusted switch's need further in (this file's flag), not the pot's",
 ]
+
+# The room's ice blocks: one pushed into the hole, one slid to the red
+# ice's ledge to climb to the rusted switch (its flag asks push).
+
+[[pushable]]
+hash = 7508790737923699382
+moved = true
+why = "one of the room's ice blocks, pushed into the hole or slid to the ledge under the red ice, the step up to the rusted switch (its flag)"
+evidence = [
+    "the Ganon's Castle walkthrough, line 139: push one block into the hole in the floor, then slide the other until it stops in front of the red ice on the ledge",
+    "the Ganon's Castle walkthrough, line 145: melt the red ice with Blue Fire, climb onto the block and smash the rusted switch with the Megaton Hammer",
+    "game data: Obj SliderBox A 01 7508790737923699382 (room 6) carries a grab-move parameter and links no answer anchor: it slides wherever it's pushed",
+    "not read here: which two of the room's four slider placements the walkthrough's two blocks are",
+]
+
+[[pushable]]
+hash = 9179242107631304346
+moved = true
+why = "one of the room's ice blocks, pushed into the hole or slid to the ledge under the red ice, the step up to the rusted switch (its flag)"
+evidence = [
+    "the Ganon's Castle walkthrough, line 139: push one block into the hole in the floor, then slide the other until it stops in front of the red ice on the ledge",
+    "the Ganon's Castle walkthrough, line 145: melt the red ice with Blue Fire, climb onto the block and smash the rusted switch with the Megaton Hammer",
+    "game data: Obj SliderBox A 01 9179242107631304346 (room 6) carries a grab-move parameter and links no answer anchor: it slides wherever it's pushed",
+    "not read here: which two of the room's four slider placements the walkthrough's two blocks are",
+]
+
+[[pushable]]
+hash = 2013557926542478374
+moved = true
+why = "one of the room's ice blocks, pushed into the hole or slid to the ledge under the red ice, the step up to the rusted switch (its flag)"
+evidence = [
+    "the Ganon's Castle walkthrough, line 139: push one block into the hole in the floor, then slide the other until it stops in front of the red ice on the ledge",
+    "the Ganon's Castle walkthrough, line 145: melt the red ice with Blue Fire, climb onto the block and smash the rusted switch with the Megaton Hammer",
+    "game data: Obj SliderBox A 01 2013557926542478374 (room 6) carries a grab-move parameter and links no answer anchor: it slides wherever it's pushed",
+    "not read here: which two of the room's four slider placements the walkthrough's two blocks are",
+]
+
+[[pushable]]
+hash = 2563778310301044611
+moved = true
+why = "one of the room's ice blocks, pushed into the hole or slid to the ledge under the red ice, the step up to the rusted switch (its flag)"
+evidence = [
+    "the Ganon's Castle walkthrough, line 139: push one block into the hole in the floor, then slide the other until it stops in front of the red ice on the ledge",
+    "the Ganon's Castle walkthrough, line 145: melt the red ice with Blue Fire, climb onto the block and smash the rusted switch with the Megaton Hammer",
+    "game data: Obj SliderBox A 01 2563778310301044611 (room 6) carries a grab-move parameter and links no answer anchor: it slides wherever it's pushed",
+    "not read here: which two of the room's four slider placements the walkthrough's two blocks are",
+]
