@@ -232,4 +232,11 @@ export const GROUP_HELP: Record<string, Topic> = {
       "Which places become checks, what the item pool holds, what dungeons give and where their keys go, and hints.",
     ],
   },
+  Pro: {
+    title: "Pro",
+    body: [
+      "Tricks a seasoned player does that logic leaves out. Each one on lets logic expect Link to manage without what it names.",
+      "All off by default, so logic asks for everything a first run needs.",
+    ],
+  },
 };

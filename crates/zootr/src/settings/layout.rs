@@ -13,14 +13,17 @@ pub mod group {
     pub const ENHANCEMENTS: &str = "Enhancements";
     /// What a new save starts holding or having done.
     pub const INVENTORY: &str = "Inventory";
+    /// Tricks a seasoned player does that logic leaves out by default.
+    pub const PRO: &str = "Pro";
 }
 
 /// Every panel, in the order the app lists them.
-pub const GROUPS: [&str; 4] = [
+pub const GROUPS: [&str; 5] = [
     group::LOGIC,
     group::SHUFFLES,
     group::ENHANCEMENTS,
     group::INVENTORY,
+    group::PRO,
 ];
 
 /// Where a setting shows: its panel, and the section of that panel.
@@ -124,9 +127,14 @@ pub mod place {
         "Starting Inventory",
         "What a new game starts with",
     );
+    pub const TRICKS: Place = rows(
+        group::PRO,
+        "Tricks",
+        "What logic expects Link to manage without, all off by default",
+    );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 15] = [
+    pub const ALL: [Place; 16] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -142,5 +150,6 @@ pub mod place {
         CUTSCENES,
         CUTSCENE_AREAS,
         START,
+        TRICKS,
     ];
 }

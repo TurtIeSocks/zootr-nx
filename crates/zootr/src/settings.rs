@@ -322,6 +322,8 @@ const BUNNY_HOOD: &str = "bunny-hood";
 const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
+/// Pro's No Lens of Truth, which the `lens` logic word reads.
+pub(crate) const TRICK_NO_LENS: &str = "trick-no-lens";
 const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const QUIET_ENEMIES: &str = "quiet-enemies";
@@ -572,6 +574,7 @@ mod tests {
         assert_eq!(at(BREAKABLES_RESPAWN), is(place::GAMEPLAY));
         assert_eq!(at(SKIP_ALL), is(place::CUTSCENES));
         assert_eq!(at(DUNGEON_ENTRANCES), is(place::ENTRANCES));
+        assert_eq!(at(TRICK_NO_LENS), is(place::TRICKS));
         // The Logic & Access sections and Shuffles' Dungeons, row by row.
         let rows = |p: Place| {
             (schema().into_iter())
@@ -608,6 +611,11 @@ mod tests {
         assert_eq!(place::ENTRANCES.group, group::LOGIC);
         assert_eq!(place::DUNGEONS.group, group::SHUFFLES);
         assert!(!GROUPS.contains(&"Dungeons"));
+        // Pro: every trick off, so default logic stays strict.
+        for id in rows(place::TRICKS) {
+            let d = schema().into_iter().find(|d| d.id == id).unwrap();
+            assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+        }
     }
 
     #[test]

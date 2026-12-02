@@ -62,7 +62,8 @@ blue-fire = "adult and bottle"
 # only makes its emblem glow (playtest 2026-11-30, eight hits on two
 # switches, neither flag set), as in both references.
 light = "mirror-shield"
-lens = "magic and item:lens-of-truth"
+# Pro's No Lens of Truth expects Link to find what it shows without it.
+lens = "setting:trick-no-lens or (magic and item:lens-of-truth)"
 
 kokiri-sword = "child and item:kokiri-sword"
 deku-shield = "child and item:deku-shield-chest"

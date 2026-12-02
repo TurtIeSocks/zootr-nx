@@ -119,7 +119,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   Inventory: Package,
   Shuffles: Shuffle,
   Hints: Lightbulb,
-  Tricks: Sparkles,
+  Pro: Sparkles,
 };
 
 export const groupIcon = (group: string) => GROUP_ICONS[group] ?? Settings2;

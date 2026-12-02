@@ -275,6 +275,24 @@ mod tests {
         assert!(met(Era::Adult) && !met(Era::Child));
     }
 
+    /// Bottom of the Well's Purple Rupee (50) Chest, inside an invisible
+    /// wall: a playtest opened it blind (2026-12-01), which the No Lens of
+    /// Truth trick lets logic expect.
+    #[test]
+    fn no_lens_of_truth_opens_the_wells_hidden_chest_blind() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let chest = &book.check(11718708984125260282).unwrap().needs;
+        let lens: &[&str] = &[item::GLASS_TRUTH, crate::magic::meter::METER];
+        let strict = book.need(chest, &ctx(true, &[])).unwrap();
+        assert!(!strict.met(&have(&[]), Era::Child));
+        assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
+        assert!(strict.met(&have(lens), Era::Child));
+        let trick = crate::settings::TRICK_NO_LENS;
+        let blind = book.need(chest, &ctx(true, &[trick])).unwrap();
+        assert!(blind.met(&have(&[]), Era::Child));
+    }
+
     #[test]
     fn the_well_drains_with_zeldas_lullaby() {
         needs_names!();

@@ -196,6 +196,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("shuffle-jump", Later(ROCS_FEATHER)),
+    ("trick-no-lens", Later(TRICKS)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
@@ -209,6 +210,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
+/// Pro's tricks, each a logic word the world's rules would read.
+const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for
 /// it.
 const ROCS_FEATHER: &str = "Roc's Feather";
