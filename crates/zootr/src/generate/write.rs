@@ -455,7 +455,8 @@ fn write_text(
     ]);
     copies.extend(crate::return_start::captions());
     copies.push(crate::znx_menu::captions());
-    text::write(romfs, builder, &lines, &copies, hints)
+    let files = [crate::znx_menu::page_text()];
+    text::write(romfs, builder, &files, &lines, &copies, hints)
 }
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
