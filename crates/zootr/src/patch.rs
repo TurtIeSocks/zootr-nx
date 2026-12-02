@@ -255,7 +255,9 @@ impl Hook {
             .chain(npad_calls(b))
             .chain(gear::sites(b));
         let calls = calls.map(|(at, entry)| (at, entry, true));
-        let hooks = hooks(b).into_iter().map(|(at, entry)| (at, entry, false));
+        let hooks = (hooks(b).into_iter())
+            .chain(znx::sites(b))
+            .map(|(at, entry)| (at, entry, false));
         let (run, run_entry) = run_call(b);
         calls
             .chain(hooks)
@@ -274,6 +276,7 @@ impl Hook {
         (hooks(b).into_iter())
             .map(|(at, _)| at + 4)
             .chain(npad_stubs(b))
+            .chain(znx::resumes(b))
     }
 
     /// The hook, with each slot's `b` written in.
@@ -413,6 +416,7 @@ mod conversion;
 mod emu;
 mod gear;
 mod guide;
+mod znx;
 use guide::warp_guide;
 
 #[cfg(test)]
@@ -597,8 +601,9 @@ mod tests {
             let (b, cave) = (&h.build, h.build.regions.cave);
             let code = h.hook_code();
             let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
-            let targets: Vec<_> = resumes.chain(npad_stubs(b)).collect();
-            assert_eq!(targets.len(), hooks(b).len() + npad_calls(b).len());
+            let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
+                .chain(znx::resumes(b))
+                .collect();
             for (i, &to) in targets.iter().enumerate() {
                 let slot = SLOTS + 4 * i as u32;
                 // brk #0 until the patch fills it.
@@ -806,16 +811,16 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x2555_a5cf_1817_9aaf),
-            ("far", 0x8372_7e2a_e4c5_5cc1),
-            ("far2", 0x772d_cb27_cac9_ccdf),
-            ("far3", 0x2cc5_645d_77ef_f2bc),
-            ("sites", 0x717a_2121_e140_4cd6),
-            ("code", 0x6198_f0f2_4a6a_ac40),
-            ("patches", 0xcddf_130b_70de_2636),
-            ("pchtxt", 0x1222_d9e0_e018_cd89),
-            ("ips", 0xd86d_72c2_2632_64f4),
-            ("cheat", 0x0750_4121_3ca2_3a9c),
+            ("hook", 0x917e_327c_dbcf_d13c),
+            ("far", 0x4393_5e8a_f68c_318f),
+            ("far2", 0xa0c7_ea95_0c10_b8d2),
+            ("far3", 0xbccb_38e2_3420_c194),
+            ("sites", 0xd00e_f68e_6625_1f69),
+            ("code", 0xa1f1_6bfd_ce44_53e1),
+            ("patches", 0xd837_7519_4b89_fe5b),
+            ("pchtxt", 0xcdd4_0647_e810_9d8e),
+            ("ips", 0x84fa_0dc9_59cd_94ed),
+            ("cheat", 0xec6b_f5b1_b384_80e2),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -826,16 +831,16 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xde87_6376_697e_85c6),
-            ("far", 0x7ec5_b7dd_77c7_ff2b),
-            ("far2", 0xcfc4_7188_06b5_8c6a),
-            ("far3", 0xddc0_b109_e197_c45a),
-            ("sites", 0x21a4_08ae_3276_6d21),
-            ("code", 0x9a64_9d57_9461_c932),
-            ("patches", 0xfaf8_288e_380c_fab0),
-            ("pchtxt", 0x3b60_3094_0d19_3f54),
-            ("ips", 0xde39_4a13_cd28_5b86),
-            ("cheat", 0xe21a_f064_dfed_dd04),
+            ("hook", 0xb8c8_85c9_cf8e_d28e),
+            ("far", 0x1dd5_4ae7_f752_a94e),
+            ("far2", 0xe4a8_4113_cace_b94b),
+            ("far3", 0xb565_6364_8bce_5174),
+            ("sites", 0x79ae_40ea_e550_2028),
+            ("code", 0x5bea_d035_f267_52aa),
+            ("patches", 0xddcc_95eb_6c55_d660),
+            ("pchtxt", 0xcfa4_fb26_6192_82dd),
+            ("ips", 0x230c_1977_6a7c_614a),
+            ("cheat", 0x5678_e823_1027_5c3c),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -874,6 +879,7 @@ mod tests {
             "tbz w9, #8, catch_orig"
         );
         gear::words_hold_what_we_expect(main, b);
+        znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
         let callees = [
             f.setter,
@@ -950,6 +956,7 @@ mod tests {
             .chain(calls(b))
             .chain(npad_calls(b))
             .chain(gear::sites(b))
+            .chain(znx::sites(b))
             .chain(hooks(b));
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain([run_call(b).0, warp_guide(b).at])

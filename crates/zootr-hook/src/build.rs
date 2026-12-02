@@ -183,6 +183,37 @@ pub struct Funcs {
     /// target's id and the message's kind, the payload), as a void area
     /// sends one.
     pub send: u32,
+    /// A header tab's fill: `(tab, category, open)` sets its label (the
+    /// category's, or "Unopened") and its − or + look. `(tab, current,
+    /// animate)` lights it, `(tab, 0)` shows it. The − menu's tabs are
+    /// built in `minus_tabs`, which adds the Randomizer tab.
+    pub tab_set: u32,
+    pub tab_light: u32,
+    pub tab_show: u32,
+    /// The pouch manager's list of one kind's items: `(manager, kind)`,
+    /// kind 4 the key items. Each item's name, its pouch entry, the entry's
+    /// key and whether Link holds it chain from the item, as the header's
+    /// Key Items test does.
+    pub pouch_list: u32,
+    pub item_name: u32,
+    pub item_entry: u32,
+    pub entry_key: u32,
+    pub key_held: u32,
+    /// Whether Threads of Time and the Map are open, as the header asks:
+    /// `(challenge log)` and `()`.
+    pub log_open: u32,
+    pub map_open: u32,
+    /// A message by file and label: `(messages, out, &file, &label)`, 0
+    /// when found. The pane at a path under a layout: `(path, root,
+    /// &layout)`, the path's leaf. Sets each text pane of `layout` that
+    /// names `key`: `(layout, key, message, 0, 0)`.
+    pub message: u32,
+    pub pane_find: u32,
+    pub pane_text: u32,
+    /// Rodata: the header's message file and its tabs' text pane, the
+    /// names the tab fill looks its label up by.
+    pub tab_file: u32,
+    pub tab_pane: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -272,6 +303,19 @@ pub struct Branches {
     /// goes. Made a `b`, a child's boots work as the adult's do.
     pub boots: u32,
     pub boots_to: u32,
+    /// The pause overlay's preset map (`setPreset`): its `cmp` of the
+    /// preset with the last one, and where the `b.hi` after it goes, the
+    /// header rebuild. Made a `b`, the Randomizer tab's preset maps to its
+    /// category there.
+    pub preset_map: u32,
+    pub preset_map_to: u32,
+    /// Its tab sound pick, the same `cmp`, and where its `b.hi` goes, the
+    /// default sounds. Made a `b`, the tab's preset takes the − menu's.
+    pub preset_sound: u32,
+    pub preset_sound_to: u32,
+    /// The header build's − branch, its `mov w1, #4` after the pouch
+    /// manager's GOT page. Made a `b`, `minus_tabs` builds the four tabs.
+    pub minus_header: u32,
 }
 
 /// The game's stubs for `nn::hid::GetNpadStates` the `npad_*` calls go to.
@@ -310,6 +354,10 @@ pub struct Bss {
     /// host reads.
     pub actors_table: u32,
     pub actors_capacity: u32,
+    /// The pointer to the challenge log, which says whether Threads of
+    /// Time is open, and to the message system's holder.
+    pub challenges: u32,
+    pub messages: u32,
 }
 
 /// The vtables objects are recognised by.
@@ -458,6 +506,23 @@ offsets! {
     release_pause = funcs.release_pause,
     guide_count = funcs.guide_count,
     guide_set = funcs.guide_set,
+    tab_set = funcs.tab_set,
+    tab_light = funcs.tab_light,
+    tab_show = funcs.tab_show,
+    pouch_list = funcs.pouch_list,
+    item_name = funcs.item_name,
+    item_entry = funcs.item_entry,
+    entry_key = funcs.entry_key,
+    key_held = funcs.key_held,
+    log_open = funcs.log_open,
+    map_open = funcs.map_open,
+    message = funcs.message,
+    pane_find = funcs.pane_find,
+    pane_text = funcs.pane_text,
+    tab_file = funcs.tab_file,
+    tab_pane = funcs.tab_pane,
+    challenges = bss.challenges,
+    messages = bss.messages,
 }
 
 mod v65536;
@@ -529,6 +594,21 @@ pub const V131072: Build = Build {
         guide_set: 0xa6_acb0,
         guide_base: 0x3f1_65d0,
         send: 0x265_4b20,
+        tab_set: 0xa6_ab50,
+        tab_light: 0x2c_cf60,
+        tab_show: 0x20_8350,
+        pouch_list: 0xa6_f690,
+        item_name: 0xa520,
+        item_entry: 0xd4_66a0,
+        entry_key: 0xa4c0,
+        key_held: 0x18_1160,
+        log_open: 0x338_5f50,
+        map_open: 0x33e_6710,
+        message: 0xa6_b060,
+        pane_find: 0x43_c4a0,
+        pane_text: 0x43_b970,
+        tab_file: 0x3cd_bf28,
+        tab_pane: 0x3dc_2306,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -568,6 +648,11 @@ pub const V131072: Build = Build {
         catch_orig: 0x41_02f0,
         boots: 0x4b_6ed8,
         boots_to: 0x4b_6ef4,
+        preset_map: 0xa6_8f0c,
+        preset_map_to: 0xa6_8ed4,
+        preset_sound: 0xa6_8ee4,
+        preset_sound_to: 0xa6_8c04,
+        minus_header: 0xa6_949c,
     },
     imports: Imports {
         npad_full: 0x3c4_2800,
@@ -587,6 +672,8 @@ pub const V131072: Build = Build {
         effects: 0x4e8_40e0,
         actors_table: 0x4e9_0da8,
         actors_capacity: 0x4e9_0da0,
+        challenges: 0x4e7_cfa8,
+        messages: 0x4e9_82e0,
     },
     vtables: Vtables {
         slot: 0x4b4_69a0,

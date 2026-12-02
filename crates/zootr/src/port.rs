@@ -51,6 +51,19 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
         "likeness 0.873; its referrer's two address loads agree; it saves \
          one more register, so its body sits a word later",
     ),
+    (
+        "branches.preset_map_to",
+        0xb0_673c,
+        "likeness 0.677; where the `b.hi` after the preset map's `cmp w1, #0x13` (0xb067d8) \
+         goes, as in 1.1.1: the header rebuild, after the category's store",
+    ),
+    (
+        "branches.preset_sound",
+        0xb0_674c,
+        "likeness 0.677; the `cmp w21, #0x13` after the header build's call, as in 1.1.1; \
+         its `b.hi` goes to the default sounds (0xb0645c) and its table's \
+         first four entries are the − menu's (2)",
+    ),
 ];
 /// How many words from each entry [`likeness`] compares.
 pub const LIKENESS_WORDS: u32 = 600;

@@ -154,6 +154,21 @@ rows! {
         guide_set: Code,
         guide_base: Global,
         send: Code,
+        tab_set: Code,
+        tab_light: Code,
+        tab_show: Code,
+        pouch_list: Code,
+        item_name: Code,
+        item_entry: Code,
+        entry_key: Code,
+        key_held: Code,
+        log_open: Code,
+        map_open: Code,
+        message: Code,
+        pane_find: Code,
+        pane_text: Code,
+        tab_file: Global,
+        tab_pane: Global,
     }
     calls: Calls {
         content1: Code,
@@ -193,6 +208,11 @@ rows! {
         catch_orig: Target("branches.catch"),
         boots: Code,
         boots_to: Target("branches.boots"),
+        preset_map: Code,
+        preset_map_to: Code,
+        preset_sound: Code,
+        preset_sound_to: Code,
+        minus_header: Code,
     }
     imports: Imports {
         npad_full: Import,
@@ -210,6 +230,8 @@ rows! {
         effects: Global,
         actors_table: Global,
         actors_capacity: Global,
+        challenges: Global,
+        messages: Global,
     }
     vtables: Vtables {
         slot: Vtable,
