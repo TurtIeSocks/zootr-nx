@@ -703,7 +703,9 @@ impl<M: Memory> Dev<M> {
             match tried {
                 Ok((done, here)) if stayed(at, here, before) => return Ok(done),
                 Ok((_, here)) if start.elapsed() < HOLD => before = Some(here),
-                Err(_) if start.elapsed() < HOLD => std::thread::sleep(TICK),
+                Err(e) if !live::out_of_time(&e) && start.elapsed() < HOLD => {
+                    std::thread::sleep(TICK)
+                }
                 Ok((_, here)) => bail!("Link didn't stay at {at:?}, he stands at {here:?}"),
                 Err(e) => return Err(e),
             }
@@ -835,6 +837,31 @@ mod tests {
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
+    }
+
+    /// Memory past its deadline.
+    struct Late;
+
+    impl Memory for Late {
+        fn read(&self, _: u64, _: usize) -> Result<Vec<u8>> {
+            Err(live::OutOfTime.into())
+        }
+
+        fn write(&self, _: u64, _: &[u8]) -> Result<()> {
+            Err(live::OutOfTime.into())
+        }
+    }
+
+    #[test]
+    fn a_warp_out_of_time_is_not_tried_again() {
+        let dev = Dev {
+            game: Late,
+            global: 0,
+            main: 0,
+        };
+        let start = Instant::now();
+        assert!(live::out_of_time(&dev.warp([0.0; 3]).unwrap_err()));
+        assert!(start.elapsed() < Duration::from_secs(1));
     }
 
     #[test]
