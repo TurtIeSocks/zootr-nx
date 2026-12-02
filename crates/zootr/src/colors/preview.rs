@@ -274,7 +274,8 @@ impl Previews {
                     super::check_vfx(&romfs.read(bundle)?, write)?;
                 }
                 (None, Kind::Layout { archive, .. }) => {
-                    super::check_layout(&romfs.read(archive)?, write)?;
+                    let game = romfs.read(archive)?;
+                    super::check_layout(&game, &game, write)?;
                 }
                 (None, _) => unreachable!("a band or tint has a texture"),
             }

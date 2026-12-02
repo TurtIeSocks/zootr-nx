@@ -14,7 +14,7 @@ pub mod paint;
 mod pick;
 pub mod preview;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
@@ -219,7 +219,8 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
         }
     }
     for (archive, jobs) in &by_archive {
-        match paint_archive(&builder.read(archive)?, jobs) {
+        let game = builder.romfs().read(archive)?;
+        match paint_archive(&builder.read(archive)?, &game, jobs) {
             Ok(data) => builder.write(archive, &data)?,
             Err(e) if modded(archive) => skip(archive, e),
             Err(e) => return Err(e.context(archive.to_string())),
@@ -313,11 +314,12 @@ fn paint_bundle(bundle: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
     Ok(data)
 }
 
-/// `archive` with each of its layout jobs written, each checked first.
-fn paint_archive(archive: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
+/// `archive` with each of its layout jobs written, each checked first
+/// against `game`, the archive as the game has it.
+fn paint_archive(archive: &[u8], game: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
     let mut data = archive.to_vec();
     for job in jobs {
-        let at = check_layout(archive, job.write).with_context(|| job.palette.id)?;
+        let at = check_layout(archive, game, job.write).with_context(|| job.palette.id)?;
         let rgb = job.goal.map(|c| c as f32 / 255.0);
         for at in at {
             ounce_formats::set_rgb(&mut data, at, rgb);
@@ -327,9 +329,11 @@ fn paint_archive(archive: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
 }
 
 /// Where the entries `write` changes are in `archive`: each one holding
-/// its color in a layout it names, in every copy. Fails unless there are
-/// as many as recorded, or when a layout's copies differ.
-fn check_layout(archive: &[u8], write: &Write) -> Result<Vec<usize>> {
+/// its color in a layout it names, in every copy. Fails unless the layouts
+/// `game` (the archive as the game has it) holds too have as many as
+/// recorded, or when a layout's copies differ. A layout the seed added (the
+/// Randomizer tab's page) is painted with the rest but not counted.
+fn check_layout(archive: &[u8], game: &[u8], write: &Write) -> Result<Vec<usize>> {
     let Kind::Layout {
         prefix,
         vanilla,
@@ -344,8 +348,11 @@ fn check_layout(archive: &[u8], write: &Write) -> Result<Vec<usize>> {
     };
     let mut out = Vec::new();
     let mut per_layout = BTreeMap::new();
-    let layouts =
-        ounce_formats::copies_where(archive, |n| n.starts_with(prefix) && n.ends_with(LAYOUT))?;
+    let named = |n: &str| n.starts_with(prefix) && n.ends_with(LAYOUT);
+    let games: BTreeSet<String> = (ounce_formats::copies_where(game, named)?.into_iter())
+        .map(|(name, _)| name)
+        .collect();
+    let layouts = ounce_formats::copies_where(archive, named)?;
     for (name, copy) in layouts {
         let entries =
             ounce_formats::layout::palette(&archive[copy.clone()]).with_context(|| name.clone())?;
@@ -358,7 +365,10 @@ fn check_layout(archive: &[u8], write: &Write) -> Result<Vec<usize>> {
         ensure!(first == found.len(), "{name}'s copies differ");
         out.extend(found);
     }
-    let got: usize = per_layout.values().sum();
+    let got: usize = (per_layout.iter())
+        .filter(|(name, _)| games.contains(*name))
+        .map(|(_, n)| n)
+        .sum();
     ensure!(
         got == count,
         "{} is in {got} entries of {prefix}* where {count} were recorded",
@@ -779,12 +789,13 @@ mod tests {
                     // Each entry moved off vanilla holds the write's goal:
                     // its slot's color, or what follows it.
                     let data = crate::game::read_built(&romfs, &dir, archive);
+                    let game = romfs.read(archive).unwrap();
                     assert!(
-                        check_layout(&data, w).is_err(),
+                        check_layout(&data, &game, w).is_err(),
                         "{} {archive} is painted",
                         palette.id
                     );
-                    let vanilla = check_layout(&romfs.read(archive).unwrap(), w).unwrap();
+                    let vanilla = check_layout(&game, &game, w).unwrap();
                     let goal = jobs(palette, &colors[palette.id]).unwrap()[i].goal;
                     for at in vanilla {
                         let got: [f32; 3] = std::array::from_fn(|i| {
@@ -895,6 +906,33 @@ mod tests {
         }
     }
 
+    /// A layout the seed adds, as the Randomizer tab's page copies Key
+    /// Items', is painted with the game's own, which alone are counted.
+    #[test]
+    fn a_layout_the_seed_adds_is_painted_but_not_counted() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = romfs.read(files::COMMON_UI).unwrap();
+        let source = format!("{}.buil", crate::known::menu::KEY_ITEMS_LAYOUT.get());
+        let copies = ounce_formats::copies(&game, &source).unwrap();
+        let layout = &game[copies[0].clone()];
+        let added =
+            ounce_formats::add_file(&game, "FakeMenu_00.buil", layout, copies.len()).unwrap();
+        let writes = palette("ui-text").unwrap().writes.iter();
+        let common = writes.filter(
+            |w| matches!(w.kind, Kind::Layout { archive, .. } if archive == files::COMMON_UI),
+        );
+        let mut checked = 0;
+        for write in common {
+            let theirs = check_layout(&game, &game, write).unwrap();
+            let all = check_layout(&added, &game, write).unwrap();
+            assert!(all.len() > theirs.len(), "the added layout is painted too");
+            checked += 1;
+        }
+        assert!(checked > 0, "ui-text paints the Common layouts");
+    }
+
     /// Every write finds its part in the dump as recorded, and every
     /// palette paints without error.
     #[test]
@@ -921,7 +959,8 @@ mod tests {
                     continue;
                 }
                 if let Kind::Layout { archive, .. } = write.kind {
-                    if let Err(e) = check_layout(&romfs.read(archive).unwrap(), write) {
+                    let game = romfs.read(archive).unwrap();
+                    if let Err(e) = check_layout(&game, &game, write) {
                         wrong.push(format!("{} {archive}: {e:#}", palette.id));
                     }
                     continue;

@@ -21,6 +21,7 @@ mod exefs;
 mod filter;
 mod formats;
 mod gamedata;
+mod guard;
 mod heights;
 mod hurts;
 mod logic;
@@ -517,6 +518,8 @@ pub enum Probe {
     /// The map tab's probes: floor plans, picture fits, areas, Follow.
     #[command(flatten)]
     Map(map::Probe),
+    #[command(flatten)]
+    Guard(guard::Probe),
     /// A draft names file for one area (`logic/names/`): each check the
     /// world has a location for, by room and position, its current name on
     /// the line, and its rule's name and comment, room and vanilla item as
@@ -716,6 +719,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Map(p) => map::run(romfs, game, p),
+        Probe::Guard(p) => guard::run(p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),

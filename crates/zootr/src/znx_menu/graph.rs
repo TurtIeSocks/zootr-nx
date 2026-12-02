@@ -5,7 +5,7 @@
 //! ```text
 //! our page
 //!   in order: open our screen, its in-animation, our header preset,
-//!             the menu scene's lighting; show Link
+//!             the menu scene's lighting; no model in the 3D view
 //!   then each frame:
 //!     B or −, and the menu may close   -> Main
 //!     R or ZR                          -> our out-animation, Next
@@ -28,8 +28,10 @@ fn path(module: &str) -> String {
     format!("Sequence/{module}.ainb")
 }
 
-/// The display type showing Link in the menu's 3D view.
-const SHOW_LINK: i32 = 0;
+/// The display type with nothing in the menu's 3D view, as the game's
+/// own graphs set it on leaving the menu: the detail panel stands where
+/// Link would.
+const NO_MODEL: i32 = 5;
 /// A bool selector's input and children.
 const INPUT: &str = "Input";
 const YES: &str = "True";
@@ -248,7 +250,7 @@ fn page(t: &Templates) -> Result<File> {
     enter.push(env);
     let enter = n.together(&enter)?;
     let display = n.key(menu::DISPLAY_TYPE)?;
-    let show = Value::Int(SHOW_LINK);
+    let show = Value::Int(NO_MODEL);
     n.f.set_input(display, menu::DISPLAY_TYPE_INPUT.get(), &show)?;
 
     let root = n.in_order(&[enter, display])?;

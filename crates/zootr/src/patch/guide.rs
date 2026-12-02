@@ -1,30 +1,45 @@
-//! The guide Return to Start shows, pointed at a name the game already has.
+//! The guides our pages show, each pointed at a name the game already
+//! has: the guide reads the `Guide_` line of that name, which the seed
+//! writes.
 
 use super::Patch;
 use zootr_hook::Build;
 
-/// The guide Return to Start shows: the guide name table's entry
-/// [`WARP_GUIDE`], which nothing asks for, pointed at the `Warp` in the
-/// game's `CannotWarp`, so the guide reads its `Warp` line. One data word,
-/// the same in every seed.
-pub(super) fn warp_guide(b: &Build) -> Patch {
-    let at = b.funcs.guide_base + GUIDE_NAMES + 4 * zootr_hook::WARP_GUIDE;
-    Patch {
-        at,
-        bytes: WARP_NAME.to_le_bytes().to_vec(),
-    }
+/// Each guide we add: a guide name table entry nothing asks for (a
+/// duplicate of `Back`), pointed at a name inside another of the game's
+/// strings. Return to Start's [`WARP_GUIDE`](zootr_hook::WARP_GUIDE) reads
+/// `Warp` (in `CannotWarp`), the Randomizer tab's sort guides `Key` (in
+/// `InputtingKey`) and `Order` (in `UseOrder`). One data word each, the
+/// same in every seed.
+pub(super) fn guides(b: &Build) -> [Patch; 3] {
+    GUIDES.map(|(slot, name)| Patch {
+        at: b.funcs.guide_base + GUIDE_NAMES + 4 * slot,
+        bytes: name.to_le_bytes().to_vec(),
+    })
 }
 
-/// From the guide names: their table, and the `Warp` in `CannotWarp`. The
-/// same in every build (`the_guide_names_lie_alike_in_every_build`).
+/// From the guide names: their table, and each guide we add with the name
+/// it reads. The same in every build
+/// (`the_guide_names_lie_alike_in_every_build`).
 const GUIDE_NAMES: u32 = 0x68;
-const WARP_NAME: u32 = 0x920;
+const GUIDES: [(u32, u32); 3] = [
+    (zootr_hook::WARP_GUIDE, 0x920),
+    (zootr_hook::SORT_GUIDE, 0x398),
+    (zootr_hook::ORDER_GUIDE, 0x85d),
+];
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::Release;
     use crate::patch::Hook;
+
+    /// The names [`GUIDES`] read, and the strings they end.
+    const NAMES: [(&str, &str); 3] = [
+        ("Warp", "CannotWarp"),
+        ("Key", "InputtingKey"),
+        ("Order", "UseOrder"),
+    ];
 
     #[test]
     fn the_guide_names_lie_alike_in_every_build() {
@@ -46,11 +61,16 @@ mod tests {
                 ["Back", "Select"],
                 "{release:?}"
             );
-            assert_eq!(
-                name(WARP_NAME as usize - "Cannot".len()),
-                "CannotWarp",
-                "{release:?}"
-            );
+            for ((slot, at), (word, whole)) in GUIDES.into_iter().zip(NAMES) {
+                let at = at as usize;
+                assert_eq!(
+                    entry(slot as usize),
+                    0,
+                    "{release:?}: slot {slot} reads Back"
+                );
+                assert_eq!(name(at), word, "{release:?}");
+                assert_eq!(name(at + word.len() - whole.len()), whole, "{release:?}");
+            }
         }
     }
 }

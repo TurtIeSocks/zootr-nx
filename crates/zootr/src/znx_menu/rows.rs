@@ -1,11 +1,12 @@
-//! The page's area rows (znx menu step 2b): text boxes added to our
-//! layout, each a copy of Key Items' caption, which the hook fills. Left
-//! of Link, top down: the cursor's mark, the area's name and its count
-//! (found, a slash, total).
+//! The page's text boxes, each a copy of Key Items' caption, which the
+//! hook fills. On the left, the area rows (znx menu step 2b), top down:
+//! the cursor's mark, the area's name and its count (found, a slash,
+//! total). On the right, the detail panel's lines (step 3): a word and
+//! its value, and on the first line the keys' numbers.
 
 use anyhow::Result;
 use ounce_formats::layout::{NewText, Place, Tree, add_text};
-use zootr_hook::ui::znx::{Cell, ROWS};
+use zootr_hook::ui::znx::{Cell, LINES, Label, ROWS, Side};
 
 use crate::known::pane;
 
@@ -27,26 +28,55 @@ fn column(cell: Cell) -> (f32, f32, Place) {
     }
 }
 
-/// Every row's cells, added to our layout.
+/// Where a panel pane sits on its line, as [`column`].
+fn side(side: Side) -> (f32, f32, Place) {
+    match side {
+        Side::Word => (150.0, 600.0, Place::Left),
+        Side::Value => (1115.0, 1270.0, Place::Left),
+        Side::Held => (560.0, 150.0, Place::Right),
+        Side::Of => (655.0, 40.0, Place::Centre),
+        Side::Total => (750.0, 150.0, Place::Left),
+    }
+}
+
+/// Every row's cells and every panel line's panes, added to our layout.
 pub(super) fn add(tree: &mut Tree) -> Result<()> {
     for row in 0..ROWS {
         for cell in Cell::ALL {
-            let name = cell.pane(row);
-            let (x, width, place) = column(cell);
-            // `@`: the hook fills it.
-            let key = format!("@{}", name.text());
-            add_text(
-                tree,
-                &NewText {
-                    source: pane::T_CAPTION_00.get(),
-                    name: name.text(),
-                    at: [x, TOP - PITCH * row as f32],
-                    size: [width, HEIGHT],
-                    place,
-                    key: &key,
-                },
-            )?;
+            text(tree, cell.pane(row), row, column(cell))?;
+        }
+    }
+    for line in 0..LINES {
+        // The keys' numbers: the keys are always the first line.
+        let sides = match line {
+            0 => &Side::ALL[..],
+            _ => &Side::ALL[..2],
+        };
+        for &s in sides {
+            text(tree, s.pane(line), line, side(s))?;
         }
     }
     Ok(())
+}
+
+/// A text box `name` on line `line`, placed `(x, width, place)`.
+fn text(
+    tree: &mut Tree,
+    name: Label,
+    line: usize,
+    (x, width, place): (f32, f32, Place),
+) -> Result<()> {
+    // `@`: the hook fills it.
+    let key = format!("@{}", name.text());
+    add_text(
+        tree,
+        &NewText {
+            source: pane::T_CAPTION_00.get(),
+            name: name.text(),
+            at: [x, TOP - PITCH * line as f32],
+            size: [width, HEIGHT],
+            place,
+            key: &key,
+        },
+    )
 }

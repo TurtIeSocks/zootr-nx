@@ -11,7 +11,9 @@ use crate::text::{Copies, CopyLine, Says};
 mod data;
 mod graph;
 mod header;
+mod hops;
 mod page;
+mod panel;
 mod rows;
 
 /// Our page's module and screen. Our own names, in no dump.
@@ -34,25 +36,58 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 }
 
 /// Our page's message file, in every language, with the tab's data for
-/// the seed's `spots` (their stand-ins' taken flags on them).
+/// the seed's `spots` (their stand-ins' taken flags on them), the ways
+/// between their areas through its `entrances`, and its stones' `hints`.
 pub fn page_text(
+    romfs: &ounce_formats::Romfs,
     gd: &crate::gamedata::GameData,
     spots: &[crate::generate::Spot],
+    entrances: &crate::entrances::Entrances,
+    hints: &[crate::hints::Hint],
 ) -> Result<crate::text::NewFile> {
-    Ok(page::text(data::lines(gd, spots)?))
+    let mut lines = data::lines(gd, spots)?;
+    lines.extend(panel::lines(romfs, gd, spots, hints)?);
+    let (folders, areas) = data::folders(spots);
+    let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
+    lines.push((data::label(zootr_hook::ui::znx::MAPS), maps));
+    lines.push((data::label(zootr_hook::ui::znx::HOPS), hops));
+    Ok(page::text(lines))
 }
 
-/// The tab's label, beside Key Items' in the header's message file.
+/// The GameData entries the page keeps the player's order in, saved:
+/// the sort key, its direction and the maps Link last entered.
+pub fn game_data(root: &mut Byml) -> Result<()> {
+    use zootr_hook::ui::znx::{RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY};
+    crate::gamedata::add_ints(root, &[SORT_KEY.0.into()])?;
+    crate::gamedata::add_bools(root, &[SORT_DOWN.0.into()])?;
+    crate::gamedata::add_u64_arrays(root, &[RECENT_MAPS.0.into()], RECENT)
+}
+
+/// The tab's label, beside Key Items' in the header's message file, and
+/// its sort guides' (the names the patch points them at), beside Back's.
 pub fn captions() -> Copies<'static> {
+    let line = |label: String, source: String, says: &str| CopyLine {
+        label,
+        sources: vec![source],
+        says: Says::Text(says.into()),
+    };
+    let guide = |(name, says)| line(format!("{GUIDE}{name}"), format!("{GUIDE}Back"), says);
     Copies {
         file: HEADER_TEXT,
-        new: vec![CopyLine {
-            label: LABEL.into(),
-            sources: vec![menu::KEY_ITEMS_LABEL.get().into()],
-            says: Says::Text(LABEL.into()),
-        }],
+        new: [line(
+            LABEL.into(),
+            menu::KEY_ITEMS_LABEL.get().into(),
+            LABEL,
+        )]
+        .into_iter()
+        .chain(GUIDES.map(guide))
+        .collect(),
     }
 }
+
+/// Each sort guide's name and what it says.
+const GUIDES: [(&str, &str); 2] = [("Key", "Sort"), ("Order", "Order")];
+const GUIDE: &str = crate::return_start::GUIDE;
 
 /// A screen row's name.
 fn row_name(r: &Byml) -> Option<String> {

@@ -212,7 +212,10 @@ extern "C" fn ui_update() {
             unsafe { show(main, table, i) };
         }
         // SAFETY: the table's offsets are this build's.
-        unsafe { super::znx::page(main, &table.offsets) };
+        unsafe {
+            super::znx::page(main, &table.offsets);
+            super::znx::note_map(main, &table.offsets);
+        }
     })
 }
 

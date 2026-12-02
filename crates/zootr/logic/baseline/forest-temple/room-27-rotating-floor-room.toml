@@ -4,9 +4,9 @@ name = "Rotating Floor Room"
 
 [[link]]
 to = 29
-needs = "always"
+needs = "push"
 via = "walk"
-why = "confirmed: from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump"
+why = "confirmed: from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump, once the turned walls open the barred passage"
 
 [[check]]
 hash = 845052341770025044

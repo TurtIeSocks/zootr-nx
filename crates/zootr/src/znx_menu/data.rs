@@ -4,7 +4,7 @@
 //! counts show. Areas are the app's Checks tab's: by name, A to Z,
 //! impossible checks left out.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
 use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
@@ -20,13 +20,9 @@ const MOST: u32 = 999;
 /// taken flags already on them.
 pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
     let tracker = Tracker::new(gd, spots)?;
-    let mut areas: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
-    for s in spots.iter().filter(|s| !s.impossible) {
-        areas.entry(area_of(s)).or_default().push(s);
-    }
     let mut lines = vec![];
     let (mut counts, mut flags) = (vec![], String::new());
-    for (i, (name, checks)) in areas.into_iter().take(MAX_AREAS).enumerate() {
+    for (i, (name, checks)) in areas(spots).into_iter().enumerate() {
         lines.push((Label::area(i).text().into(), name.into()));
         counts.push(checks.len() as u16);
         for check in checks {
@@ -40,6 +36,43 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
     Ok(lines)
 }
 
+/// The areas the page lists, A to Z, each with its checks.
+fn areas(spots: &[Spot]) -> Vec<(&str, Vec<&Spot>)> {
+    let mut areas: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
+    for s in spots.iter().filter(|s| !s.impossible) {
+        areas.entry(area_of(s)).or_default().push(s);
+    }
+    areas.into_iter().take(MAX_AREAS).collect()
+}
+
+/// Each listed check's area, by its index in the page, by the check's
+/// hash.
+pub(super) fn spot_areas(spots: &[Spot]) -> HashMap<u64, usize> {
+    (areas(spots).into_iter().enumerate())
+        .flat_map(|(i, (_, checks))| checks.into_iter().map(move |s| (s.hash, i)))
+        .collect()
+}
+
+/// Each Banc folder's area, by its index in the page: the one most of
+/// its checks are in, the first A to Z on a tie. Also how many areas.
+pub fn folders(spots: &[Spot]) -> (HashMap<String, usize>, usize) {
+    let areas = areas(spots);
+    let mut counts: BTreeMap<&str, BTreeMap<usize, usize>> = BTreeMap::new();
+    for (i, (_, checks)) in areas.iter().enumerate() {
+        for s in checks {
+            *counts.entry(&s.area).or_default().entry(i).or_default() += 1;
+        }
+    }
+    let folders = (counts.into_iter())
+        .filter_map(|(folder, by)| {
+            let most = by.values().max()?;
+            let (&a, _) = by.iter().find(|(_, n)| *n == most)?;
+            Some((folder.to_string(), a))
+        })
+        .collect();
+    (folders, areas.len())
+}
+
 /// A spot's area, as the app's Checks tab names it.
 fn area_of(s: &Spot) -> &str {
     match s.area_name.as_str() {
@@ -48,7 +81,7 @@ fn area_of(s: &Spot) -> &str {
     }
 }
 
-fn hook_flag(f: tracker::Flag) -> Flag {
+pub(super) fn hook_flag(f: tracker::Flag) -> Flag {
     match f {
         tracker::Flag::Bool(h) => Flag::Bool(h),
         tracker::Flag::Key(k) => Flag::Key(k),
@@ -56,7 +89,7 @@ fn hook_flag(f: tracker::Flag) -> Flag {
 }
 
 /// A data label without its nul.
-fn label(l: &[u8]) -> String {
+pub(super) fn label(l: &[u8]) -> String {
     String::from_utf8_lossy(&l[..l.len() - 1]).into()
 }
 
@@ -105,5 +138,22 @@ mod tests {
         );
         assert_eq!(d.done(|_| true), Some(false));
         assert_eq!(d.done(|_| true), None);
+    }
+
+    #[test]
+    fn a_folder_takes_the_area_most_of_its_checks_are_in() {
+        let mut spots = [
+            spot(1, "Fake Woods"),
+            spot(2, "Fake Hill"),
+            spot(3, "Fake Hill"),
+            spot(4, "Fake Woods"),
+        ];
+        let folders = ["FakeHill", "FakeHill", "FakeHill", "FakeWoods"];
+        spots
+            .iter_mut()
+            .zip(folders)
+            .for_each(|(s, f)| s.area = f.into());
+        let (by, n) = super::folders(&spots);
+        assert_eq!((by["FakeHill"], by["FakeWoods"], n), (0, 1, 2));
     }
 }

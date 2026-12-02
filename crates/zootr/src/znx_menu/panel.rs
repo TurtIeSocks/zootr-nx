@@ -1,0 +1,221 @@
+//! The detail panel's data (znx menu spec, step 3), as lines of our
+//! message file: `Dungeons` (each dungeon's area, its small key total and
+//! counter, and the flags of its boss key, map, compass and reward),
+//! `Stones` (each stone's read flag and the area its hint names), and the
+//! names the panel shows once found: each reward's (`R<n>`) and each
+//! hinted item's (`H<n>`).
+
+use anyhow::Result;
+use ounce_formats::{Romfs, murmur3};
+use zootr_hook::ui::znx::{
+    self, Flag, HINT_ITEM, Label, MAX_AREAS, REWARD_NAME, encode_dungeon, encode_stone,
+};
+
+use super::data::{self, hook_flag, label};
+use crate::gamedata::GameData;
+use crate::generate::Spot;
+use crate::gifts::{GIFTS, Gift};
+use crate::hints::{self, Hint};
+use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
+use crate::known::flag;
+use crate::names::Names;
+use crate::settings::DUNGEON_REWARDS;
+use crate::tracker::Tracker;
+
+/// The area a hint naming no area on the page is given: none.
+const NO_AREA: usize = MAX_AREAS;
+
+/// The panel's lines for a seed's `spots` (their stand-ins' taken flags
+/// on them) and its `hints`.
+pub fn lines(
+    romfs: &Romfs,
+    gd: &GameData,
+    spots: &[Spot],
+    hints: &[Hint],
+) -> Result<Vec<(String, String)>> {
+    let tracker = Tracker::new(gd, spots)?;
+    let (folders, _) = data::folders(spots);
+    let rewards = crate::inventory::DUNGEONS.map(|(d, ..)| reward(d.get()));
+    let actors = (hints.iter().map(|h| h.item.as_str()))
+        .chain(rewards.iter().flatten().map(|g| g.item.get()));
+    let names = Names::load(romfs, actors)?;
+
+    let mut lines = vec![];
+    let mut dungeons = String::new();
+    let on_page = (crate::inventory::DUNGEONS.iter().zip(rewards))
+        .filter_map(|((d, ..), r)| Some((d.get(), *folders.get(d.get())?, r)));
+    for (i, (dungeon, area, gift)) in on_page.enumerate() {
+        let (got, name) = match gift {
+            Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
+                // Dealt: whatever the seed put at the boss's check.
+                Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
+                None => (
+                    vec![bool(&format!("IsGet.{}", g.item))],
+                    names.item(g.item.get()),
+                ),
+            },
+            None => (vec![], String::new()),
+        };
+        if !got.is_empty() {
+            lines.push((Label::new(REWARD_NAME, i as u32, 1).text().into(), name));
+        }
+        let held = |field| -> Vec<Flag> { vec![bool(&dungeon_flag(dungeon, field))] };
+        let boss = keys::dungeon_in(dungeon).is_some_and(keys::has_boss);
+        let map = crate::map_copies::DUNGEONS
+            .iter()
+            .any(|d| d.get() == dungeon);
+        let none = vec![];
+        encode_dungeon(
+            &mut dungeons,
+            area,
+            small_keys(dungeon),
+            [
+                &if boss {
+                    held(IS_GET_BOSS_KEY)
+                } else {
+                    none.clone()
+                },
+                &if map { held(IS_GET_MAP) } else { none.clone() },
+                &if map { held(IS_GET_COMPASS) } else { none },
+                &got,
+            ],
+        );
+    }
+    lines.push((label(znx::DUNGEONS), dungeons));
+
+    let area_of = data::spot_areas(spots);
+    let stones = hints::names(romfs)?;
+    let mut text = String::new();
+    for (i, stone) in hints::on_stones(&stones, hints, str::to_owned, |i| names.item(i))
+        .into_iter()
+        .enumerate()
+    {
+        let area = (stone.hash.and_then(|h| area_of.get(&h)))
+            .or_else(|| folders.get(&stone.area))
+            .copied()
+            .unwrap_or(NO_AREA);
+        let read = murmur3(hints::read_flag(&stone.name).as_bytes());
+        encode_stone(&mut text, read, area);
+        let name = Label::new(HINT_ITEM, i as u32, 1).text().into();
+        lines.push((name, stone.item_name));
+    }
+    lines.push((label(znx::STONES), text));
+    Ok(lines)
+}
+
+/// The reward gift of `dungeon`, a Banc folder, if a boss there gives one.
+fn reward(dungeon: &str) -> Option<&'static Gift> {
+    (GIFTS.iter()).find(|g| g.setting == Some(DUNGEON_REWARDS) && g.area.get() == dungeon)
+}
+
+/// A dungeon's small key total and the hash of the Int counting them,
+/// none for a dungeon without keys.
+fn small_keys(dungeon: &str) -> (u8, u32) {
+    match keys::dungeon_in(dungeon) {
+        Some(n) => (
+            keys::dungeon(n).keys as u8,
+            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get()).as_bytes()),
+        ),
+        None => (0, 0),
+    }
+}
+
+fn bool(name: &str) -> Flag {
+    Flag::Bool(murmur3(name.as_bytes()))
+}
+
+/// What ticks check `hash`, as the hook reads it.
+fn ticks(tracker: &Tracker, hash: u64) -> Vec<Flag> {
+    tracker.ticks(hash).map(hook_flag).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::hints::Place;
+    use crate::known::item;
+    use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
+
+    fn spot(hash: u64, area: &str, item: &str) -> Spot {
+        Spot {
+            hash,
+            area: area.into(),
+            item: item.into(),
+            ..Spot::default()
+        }
+    }
+
+    /// The panel the hook would show for area `area` with `set` flags,
+    /// every key counter at 3.
+    fn panel(lines: &BTreeMap<String, String>, area: usize, set: &[Flag]) -> Vec<Line> {
+        let (d, s) = (&lines["Dungeons"], &lines["Stones"]);
+        let mut out = [Line::Hint(0); LINES];
+        let mut game = Game { set };
+        let n = znx::lines((d.as_bytes(), s.as_bytes()), area, &mut game, &mut out);
+        out[..n].to_vec()
+    }
+
+    /// A game whose key counters all read 3 and whose `set` flags are set.
+    struct Game<'a> {
+        set: &'a [Flag],
+    }
+
+    impl Reads for Game<'_> {
+        fn int(&mut self, _: u32) -> u32 {
+            3
+        }
+        fn done(&mut self, flag: Flag) -> bool {
+            self.set.contains(&flag)
+        }
+    }
+
+    #[test]
+    fn a_dungeon_s_panel_reads_its_own_flags_and_its_read_hints() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let forest = flag::FOREST_TEMPLE.get();
+        let spots = [
+            spot(1, forest, item::HOOKSHOT.get()),
+            spot(2, "FakeHill", ""),
+        ];
+        let hints = [Hint {
+            place: Place::Area(forest.into()),
+            item: item::HOOKSHOT.get().into(),
+            hash: Some(1),
+        }];
+        let lines: BTreeMap<String, String> = lines(&romfs, &gd, &spots, &hints)
+            .unwrap()
+            .into_iter()
+            .collect();
+        // A to Z, the hill then the forest, the one dungeon. Its reward isn't
+        // dealt: the medallion's own flag says Link has it.
+        let medal = bool(&format!("IsGet.{}", item::MEDAL_FOREST));
+        let map = bool(&dungeon_flag(forest, IS_GET_MAP));
+        let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
+        assert_eq!(
+            panel(&lines, 1, &[medal, map, stone]),
+            [
+                Line::Keys { held: 3, total: 5 },
+                Line::Has(Part::BossKey, false),
+                Line::Has(Part::Map, true),
+                Line::Has(Part::Compass, false),
+                Line::Reward(Some(0)),
+                Line::Hint(0),
+            ]
+        );
+        assert_eq!(lines["R0"], "Forest Medallion");
+        assert_eq!(lines["H0"], "Hookshot");
+        // Every stone repeats the one hint; only the read one shows.
+        assert_eq!(lines["H39"], "Hookshot");
+        assert_eq!(
+            panel(&lines, 0, &[stone]),
+            [],
+            "the hill: no dungeon, no hint"
+        );
+    }
+}

@@ -11,7 +11,10 @@ use super::{func, shared};
 use crate::starts::{find, fixed};
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{
+    ARG_ASK, ARG_WARP, NAME, ORDER_GUIDE, Offsets, Outcome, RETURN_EVENT, SORT_GUIDE, Table,
+    WARP_GUIDE,
+};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -21,6 +24,7 @@ const SYSTEM: u32 = 8;
 /// page's own two, then the warp's.
 const A: u32 = 1;
 const B: u32 = 2;
+const X: u32 = 3;
 const Y: u32 = 4;
 const SELECT: u32 = 1;
 const BACK: u32 = 0;
@@ -33,7 +37,7 @@ type GuideCount = unsafe extern "C" fn(usize, u32);
 type GuideSet = unsafe extern "C" fn(usize, u32, u32, u32);
 
 /// The pause overlay set its guide strip for its state: on the System
-/// page, add the warp's.
+/// page, add the warp's, and on the Randomizer tab, its sort's.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this, with its overlay.
@@ -41,17 +45,20 @@ type GuideSet = unsafe extern "C" fn(usize, u32, u32, u32);
 #[unsafe(link_section = ".far2")]
 unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
     super::hooked(|main, table| unsafe {
-        if *((overlay + OVERLAY_STATE) as *const u32) != SYSTEM {
-            return;
-        }
+        let guides = match (
+            *((overlay + OVERLAY_STATE) as *const u32),
+            super::znx::shown(overlay),
+        ) {
+            (SYSTEM, _) => &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..],
+            // The areas' (znx menu spec, Layout); A's comes with the checks.
+            (_, true) => &[(X, SORT_GUIDE), (Y, ORDER_GUIDE)],
+            _ => return,
+        };
         let o = table.offsets;
         let count: GuideCount = func(main, o.guide_count);
         let set: GuideSet = func(main, o.guide_set);
-        count(overlay, 3);
-        for (slot, (button, guide)) in [(A, SELECT), (B, BACK), (Y, WARP_GUIDE)]
-            .into_iter()
-            .enumerate()
-        {
+        count(overlay, guides.len() as u32);
+        for (slot, &(button, guide)) in guides.iter().enumerate() {
             set(overlay, slot as u32, button, guide);
         }
     })
@@ -92,10 +99,7 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
-    let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
-    // SAFETY: a String64's value is its 64 bytes, NUL ended.
-    let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
-    let banc = banc.split(|&b| b == 0).next().unwrap_or(banc);
+    let banc = unsafe { current_banc(gd)? };
     let (asks, to) = find(fixed(), table.starts, banc, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
     // The prompt's end after its shared beginning, kept short of the 0.
@@ -140,4 +144,16 @@ fn text(name: &[u8]) -> [u8; NAME] {
     let n = name.len().min(NAME - 1);
     out[..n].copy_from_slice(&name[..n]);
     out
+}
+
+/// The name of the map Link is in, from GameData `gd`.
+///
+/// # Safety
+/// `gd` is GameData; the name is good until the next map change.
+#[unsafe(link_section = ".far5")]
+pub(super) unsafe fn current_banc(gd: usize) -> Option<&'static [u8]> {
+    let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
+    // SAFETY: a String64's value is its 64 bytes, NUL ended.
+    let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
+    banc.split(|&b| b == 0).next()
 }

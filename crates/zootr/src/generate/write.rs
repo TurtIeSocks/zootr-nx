@@ -330,7 +330,7 @@ pub fn write_mod(
         .collect();
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
-    let page = crate::znx_menu::page_text(&gd, &dealt)?;
+    let page = crate::znx_menu::page_text(romfs, &gd, &dealt, &new_game.entrances, hints)?;
     write_text(romfs, &mut builder, drops, new_game, &shelves, hints, page)?;
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;
@@ -661,6 +661,7 @@ impl<'a> Parts<'a> {
         }
         crate::power_bracelet::game_data(root)?;
         crate::rescue::game_data(root)?;
+        crate::znx_menu::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();

@@ -90,9 +90,9 @@ evidence = [
 [[link]]
 from = "131.1,46.4,-62.3"
 to = "-132.9,42.11,-52.8"
-needs = "zeldas-lullaby"
+needs = "zeldas-lullaby and push"
 via = "ride"
-why = "the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock"
+why = "the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock; Link reaches the dock up the ladder, off the block he pushes to its foot"
 evidence = [
     "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) is driven by graph Shadow Temple Level Room B3FB4F J Prefab 0d87, which sets Shadow Temple Room B3FB4FJ Departure after event Shadow Temple Gimmick Ocarina; Navi's hint anchor BoatOcarinaPoint (12755103746681393328) stands on the dock at 131.1, 46.4, -62.3; that the song is Zelda's Lullaby is from Archipelago, not read",
     "Archipelago: Shadow Temple Boat to Beyond Boat, can_play(Zeldas Lullaby)",
@@ -101,8 +101,8 @@ evidence = [
 [[check]]
 hash = 9528320623415061098
 name = "Shadow Temple B4 After Boat Lower Pot 1"
-needs = "zeldas-lullaby"
-why = "on the far landing, which only the boat reaches"
+needs = "zeldas-lullaby and push"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
@@ -111,8 +111,8 @@ evidence = [
 [[check]]
 hash = 9913774638860555567
 name = "Shadow Temple B4 After Boat Lower Pot 2"
-needs = "zeldas-lullaby"
-why = "on the far landing, which only the boat reaches"
+needs = "zeldas-lullaby and push"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
@@ -121,8 +121,8 @@ evidence = [
 [[check]]
 hash = 1269682677594157588
 name = "Shadow Temple B4 After Boat Lower Pot 3"
-needs = "zeldas-lullaby"
-why = "on the far landing, which only the boat reaches"
+needs = "zeldas-lullaby and push"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
@@ -153,8 +153,8 @@ evidence = [
 [[check]]
 hash = 3535930098895909483
 name = "Shadow Temple B4 After Boat Upper Pot 1"
-needs = "zeldas-lullaby and longshot and scarecrow"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat"
+needs = "zeldas-lullaby and push and longshot and scarecrow"
+why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
@@ -164,8 +164,8 @@ evidence = [
 [[check]]
 hash = 645964684709624210
 name = "Shadow Temple B4 After Boat Upper Pot 2"
-needs = "zeldas-lullaby and longshot and scarecrow"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat"
+needs = "zeldas-lullaby and push and longshot and scarecrow"
+why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
@@ -175,8 +175,8 @@ evidence = [
 [[check]]
 hash = 8781054380795091131
 name = "Shadow Temple B4 After Boat Upper Pot 3"
-needs = "zeldas-lullaby and longshot and scarecrow"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat"
+needs = "zeldas-lullaby and push and longshot and scarecrow"
+why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
@@ -186,8 +186,8 @@ evidence = [
 [[check]]
 hash = 3756369741882798824
 name = "Shadow Temple B4 After Boat Upper Pot 4"
-needs = "zeldas-lullaby and longshot and scarecrow"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat"
+needs = "zeldas-lullaby and push and longshot and scarecrow"
+why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
@@ -232,14 +232,15 @@ evidence = [
     "game data: the bridge is the pillar its base's crack (explosives or hammer) drops",
 ]
 
-# The block Link pushes to the ladder's foot to climb to the dock. No rule
-# here asks push for it yet.
+# The block Link pushes to the ladder's foot to climb to the dock: the
+# boat and everything past it ask push.
 [[pushable]]
 hash = 3873385058732997992
 moved = true
-why = "pushed to the foot of the ladder, the step up to the dock and the boat; no rule in the room asks push for it yet"
+why = "pushed to the foot of the ladder, the step up to the dock and the boat: the boat's link and the far landing's checks ask push"
 evidence = [
     "the Shadow Temple walkthrough, line 319: push the block over to the foot of the ladder, climb up to the dock and board the ship moored there",
     "the Shadow Temple walkthrough, line 473: in the boat room, push the block into the gap under the ladder, climb up",
     "game data: Obj MovableBox A 05 at 106.5, 42.0, -43.6 (room 17) links its answer anchors 2277114657977879272 at 111.4, 42.0, -43.6 and 12122213309291200490 at 116.5, 41.8, -43.6",
+    "not read here: whether the before-boat pots on the scarecrow ledge over the dock need the dock (Pierre called from the floor), so they don't ask push",
 ]

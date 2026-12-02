@@ -1,10 +1,16 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
-use super::dev::{get_bool, single};
+use super::dev::{get_bool, set_bool, single};
+use super::refill::entry;
+use super::start::current_banc;
 use super::{at, func, table};
+use crate::switches::{INT, UINT64_ARRAY};
 use crate::ui::Buttons;
-use crate::ui::znx::{self, Cell, Digits, Flag, Label, MAX_AREAS, ROWS};
-use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH, ZNX_TITLE};
+use crate::ui::znx::{
+    self, Cell, Digits, Flag, Key, LINES, Label, Line, MAX_AREAS, Order, RECENT, ROWS, Reads, Side,
+    Sort, map_area,
+};
+use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
 use core::sync::atomic::Ordering::Relaxed;
 
@@ -259,11 +265,41 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let flags = flags.map(Text::bytes).unwrap_or_default();
         let n = Digits::new(areas).areas().min(MAX_AREAS);
         let held = Buttons(shared.znx_held.load(Relaxed));
+        let gd = single(main, o.gamedata);
+        let maps = line(main, o, file, znx::MAPS)
+            .map(Text::bytes)
+            .unwrap_or_default();
+        let hops = line(main, o, file, znx::HOPS)
+            .map(Text::bytes)
+            .unwrap_or_default();
+        let recent = gd.and_then(|gd| recent(gd)).map_or(&[][..], |r| &*r);
+        // Link's area: his map's, else the last he entered that has one.
+        let here = (gd
+            .and_then(|gd| map_hash(gd))
+            .and_then(|h| map_area(maps, h)))
+        .or_else(|| recent.iter().find_map(|&h| map_area(maps, h as u32)));
+        let mut sort = gd.map_or(DEFAULT_SORT, |gd| read_sort(main, o, gd));
+        let mut by = [0; MAX_AREAS];
+        znx::keys(sort.key, n, here, (maps, hops), recent, &mut by);
+        let before = sort;
+        let order = Order {
+            keys: by.get(..n).unwrap_or_default(),
+            down: sort.down,
+        };
         // SAFETY: only the UI update reaches it.
         let page = shared.znx.get();
-        if page.step(held, n) {
+        let refill = page.step(held, &order, &mut sort);
+        if sort != before {
+            // The rows refill from the next frame, in the new order.
+            if let Some(gd) = gd {
+                write_sort(main, o, gd, sort);
+            }
+            return;
+        }
+        if refill {
             let pane = (main + o.page_pane as usize) as *const u8;
-            put_text(main, o, root, file, pane, ZNX_TITLE.as_bytes());
+            let title = Label::new(znx::TITLE, sort.title(), 1);
+            put_text(main, o, root, file, pane, title.bytes());
             if n == 0 {
                 let pane = Cell::Name.pane(0);
                 let label = Label::word(znx::NO_DATA.0.as_bytes());
@@ -275,7 +311,12 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let Some(row) = page.next_row().filter(|_| n > 0) else {
             return;
         };
-        let area = page.area(row, n);
+        if let Some(k) = row.checked_sub(ROWS) {
+            let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
+            panel_line(main, o, root, file, cursor, k);
+            return;
+        }
+        let area = page.area(row, &order);
         let (found, total) = match area {
             Some(a) => count(main, o, areas, flags, a),
             None => (0, 0),
@@ -294,6 +335,93 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             };
             let pane = cell.pane(row);
             put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
+        }
+    }
+}
+
+/// Whether the pause overlay `overlay` shows the Randomizer tab.
+///
+/// # Safety
+/// `overlay` is the pause overlay.
+pub(super) unsafe fn shown(overlay: usize) -> bool {
+    unsafe { *((overlay + SHOWN) as *const u32) == ZNX_CATEGORY }
+}
+
+/// The order before the player picks one: nearest first.
+const DEFAULT_SORT: Sort = Sort {
+    key: Key::Nearest,
+    down: false,
+};
+
+/// The player's order, from GameData.
+///
+/// # Safety
+/// `gd` is GameData.
+#[unsafe(link_section = ".far5")]
+unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: usize) -> Sort {
+    unsafe {
+        let key = entry(gd, INT, znx::SORT_KEY.1).map_or(0, |at| *(at as *const u32));
+        let down = get_bool(main, o, gd, znx::SORT_DOWN.1).unwrap_or(false);
+        Sort {
+            key: Key::of(key),
+            down,
+        }
+    }
+}
+
+/// Keep the player's order in GameData, which saves it.
+///
+/// # Safety
+/// `gd` is GameData.
+#[unsafe(link_section = ".far5")]
+unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: usize, sort: Sort) {
+    unsafe {
+        if let Some(at) = entry(gd, INT, znx::SORT_KEY.1) {
+            *(at as *mut u32) = sort.key as u32;
+        }
+        set_bool(main, o, gd, znx::SORT_DOWN.1, sort.down);
+    }
+}
+
+/// The `fnv` of the map Link is in, if any.
+///
+/// # Safety
+/// `gd` is GameData.
+#[unsafe(link_section = ".far5")]
+unsafe fn map_hash(gd: usize) -> Option<u32> {
+    let banc = unsafe { current_banc(gd)? };
+    (!banc.is_empty()).then(|| crate::fnv(banc))
+}
+
+/// `Znx.Recent`'s maps, newest first: none on a seed without it.
+///
+/// # Safety
+/// `gd` is GameData; the slice is good until GameData changes it.
+#[unsafe(link_section = ".far5")]
+unsafe fn recent(gd: usize) -> Option<&'static mut [u64]> {
+    unsafe {
+        let at = entry(gd, UINT64_ARRAY, znx::RECENT_MAPS.1)?;
+        let len = *(at as *const u64) as usize;
+        let values = *((at + 8) as *const *mut u64);
+        (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values, len.min(RECENT)))
+    }
+}
+
+/// Each UI update: put Link's map first in `Znx.Recent`, menu open or
+/// not. Only the UI thread runs it: Link's update runs on more than one
+/// thread at once, and two shifts at once left maps doubled.
+///
+/// # Safety
+/// `o` is this build's.
+#[unsafe(link_section = ".far5")]
+#[inline(never)]
+pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
+    unsafe {
+        let Some(gd) = single(main, o.gamedata) else {
+            return;
+        };
+        if let (Some(map), Some(recent)) = (map_hash(gd), recent(gd)) {
+            znx::remember(recent, map.into());
         }
     }
 }
@@ -330,14 +458,7 @@ unsafe fn count(
                     if a < area {
                         continue;
                     }
-                    done |= match flag {
-                        Some(Flag::Bool(h)) => get_bool(main, o, gd, h) == Some(true),
-                        Some(Flag::Key(k)) => match &keys {
-                            Some(e) => crate::keys::value(e, k).is_some_and(|v| v != 0),
-                            None => false,
-                        },
-                        None => false,
-                    };
+                    done |= flag.is_some_and(|f| is_set(main, o, gd, keys.as_deref(), f));
                 }
                 found += done as u16;
             }
@@ -346,6 +467,111 @@ unsafe fn count(
             }
         }
         (0, 0)
+    }
+}
+
+/// Whether `flag` is set: a Bool in GameData, or a placement's own flag
+/// in GameData's key table `keys`.
+///
+/// # Safety
+/// `gd` is GameData.
+#[unsafe(link_section = ".far4")]
+unsafe fn is_set(
+    main: usize,
+    o: &crate::Offsets,
+    gd: usize,
+    keys: Option<&[u8]>,
+    flag: Flag,
+) -> bool {
+    match flag {
+        Flag::Bool(h) => (unsafe { get_bool(main, o, gd, h) }) == Some(true),
+        Flag::Key(k) => keys.is_some_and(|e| crate::keys::value(e, k).is_some_and(|v| v != 0)),
+    }
+}
+
+/// Panel line `k` of area `area`'s: its word, then its value or, for the
+/// keys, the held and total numbers, blank past the panel's lines.
+///
+/// # Safety
+/// `o` is this build's; `root` is our layout's root.
+#[unsafe(link_section = ".far5")]
+#[inline(never)]
+unsafe fn panel_line(
+    main: usize,
+    o: &crate::Offsets,
+    root: usize,
+    file: *const u8,
+    area: Option<usize>,
+    k: usize,
+) {
+    unsafe {
+        let gd = single(main, o.gamedata);
+        let mut out = [Line::Hint(0); LINES];
+        let n = match (gd, area) {
+            (Some(gd), Some(area)) => {
+                let dungeons = line(main, o, file, znx::DUNGEONS);
+                let stones = line(main, o, file, znx::STONES);
+                let data = (bytes(dungeons), bytes(stones));
+                let keys = super::key_entries(gd);
+                let mut game = Game {
+                    main,
+                    o,
+                    gd,
+                    keys: keys.as_deref(),
+                };
+                znx::lines(data, area, &mut game, &mut out)
+            }
+            _ => 0,
+        };
+        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let shown = out.get(k).filter(|_| k < n);
+        let numbers = match shown {
+            Some(&Line::Keys { held, total }) => [
+                Label::number(held),
+                Label::word(znx::SLASH.0.as_bytes()),
+                Label::number(total),
+            ],
+            _ => [blank; 3],
+        };
+        let texts = [
+            shown.map_or(blank, |l| l.word()),
+            shown.and_then(|l| l.value()).unwrap_or(blank),
+        ];
+        for (side, text) in Side::ALL.into_iter().zip(texts.into_iter().chain(numbers)) {
+            let pane = side.pane(k);
+            put_text(main, o, root, file, pane.bytes().as_ptr(), text.bytes());
+        }
+    }
+}
+
+/// A line's text, empty for none.
+#[unsafe(link_section = ".far5")]
+fn bytes(text: Option<Text>) -> &'static [u8] {
+    match text {
+        Some(t) => t.bytes(),
+        None => &[],
+    }
+}
+
+/// The game as the panel reads it: GameData `gd` and its key table.
+struct Game<'a> {
+    main: usize,
+    o: &'a crate::Offsets,
+    gd: usize,
+    keys: Option<&'a [u8]>,
+}
+
+impl Reads for Game<'_> {
+    #[unsafe(link_section = ".far5")]
+    fn int(&mut self, hash: u32) -> u32 {
+        // SAFETY: `gd` is GameData, and an Int's value is its first word.
+        unsafe { entry(self.gd, INT, hash).map_or(0, |at| *(at as *const u32)) }
+    }
+
+    #[unsafe(link_section = ".far5")]
+    fn done(&mut self, flag: Flag) -> bool {
+        // SAFETY: `gd` is GameData and `o` this build's.
+        unsafe { is_set(self.main, self.o, self.gd, self.keys, flag) }
     }
 }
 
