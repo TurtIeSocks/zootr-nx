@@ -134,7 +134,7 @@ impl Label {
     }
 
     /// `prefix`, then `n` in decimal in at least `width` digits.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     pub fn new(prefix: &[u8], n: u32, width: usize) -> Self {
         // Lowest digit first, then pushed highest first. No slicing: its
         // helpers would land outside the far room.
@@ -479,7 +479,7 @@ impl Page {
 
     /// Which way the cursor moves this frame: on a press, then repeating
     /// while held.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
         let dir = match (held.any(UP), held.any(DOWN)) {
             (true, false) => -1,

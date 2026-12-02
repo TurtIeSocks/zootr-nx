@@ -60,6 +60,18 @@ pub struct List {
     noticed: u32,
     /// Where a no-swim void brings Link back on this map.
     ground: Ground,
+    /// The Dream World check whose get is under way: its grants also go to
+    /// Link's own pouch.
+    dream: DreamGet,
+}
+
+/// A Dream World check's get: its once flag (0 for none) and the
+/// [`crate::table::fnv`] of the item it gives, whose grant ends it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DreamGet {
+    pub flag: u32,
+    pub item: u32,
 }
 
 /// A key copy credited: its name's hash, and whether the pickup window
@@ -76,6 +88,7 @@ impl List {
         self.count = 0;
         self.needs_refresh = false;
         self.ground = Ground::default();
+        self.dream = DreamGet::default();
     }
 
     pub fn ground(&mut self) -> &mut Ground {
@@ -130,7 +143,26 @@ impl List {
         self.needs_refresh = true;
     }
 
-    /// Forget the last credit and report any grants since the last idle frame.
+    /// A Dream World check is giving its item. The get lasts until its
+    /// item's grant, through the grants before it (a bow's quiver), or
+    /// until the next map: a chest's content is set a frame before its get
+    /// event starts, so an idle frame can come between.
+    pub fn dream_opened(&mut self, get: DreamGet) {
+        self.dream = get;
+    }
+
+    /// The Dream World get under way, if any.
+    pub fn dream(&self) -> Option<DreamGet> {
+        (self.dream.flag != 0).then_some(self.dream)
+    }
+
+    /// The Dream World get's item was granted.
+    pub fn dream_given(&mut self) {
+        self.dream = DreamGet::default();
+    }
+
+    /// Forget the last credit and report any grants since the last idle
+    /// frame.
     pub fn idle(&mut self) -> bool {
         self.credited = Credited::default();
         core::mem::take(&mut self.needs_refresh)
@@ -280,6 +312,23 @@ mod tests {
             assert!(l.noticed(7));
             // The next window on it is a real get.
             assert!(!l.noticed(7));
+        });
+    }
+
+    #[test]
+    fn a_dream_get_outlasts_idle_frames_until_its_item_or_the_next_map() {
+        let shared = list();
+        let get = DreamGet { flag: 9, item: 4 };
+        shared.with(|l| {
+            assert_eq!(l.dream(), None);
+            l.dream_opened(get);
+            l.idle();
+            assert_eq!(l.dream(), Some(get));
+            l.dream_given();
+            assert_eq!(l.dream(), None);
+            l.dream_opened(get);
+            l.clear();
+            assert_eq!(l.dream(), None);
         });
     }
 

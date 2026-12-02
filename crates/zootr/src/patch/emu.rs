@@ -152,13 +152,14 @@ impl Machine {
         // Every instruction outside the hook's pieces is the game's: the
         // first one past the start stops the run, unless it's where the run
         // ends.
-        let ours: [Range<u32>; 6] = [
+        let ours: [Range<u32>; 7] = [
             r.cave..r.cave_end,
             r.far..r.far_end,
             r.far2..r.far2_end,
             r.far3..r.far3_end,
             r.far4..r.far4_end,
             r.far5..r.far5_end,
+            r.far6..r.far6_end,
         ];
         uc.add_code_hook(BASE, at(r.text_end), move |uc, pc, _| {
             let ours = ours.iter().any(|r| r.contains(&((pc - BASE) as u32)));
@@ -370,7 +371,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
             let text = format!("{source}\0");
             m.uc.mem_write(name, text.as_bytes()).unwrap();
             for flags in [0, NUTS, STICKS, NUTS | STICKS] {
-                let header = encode(flags, &[], &[], &[], &[], &[], None, &[]);
+                let header = encode(flags, &[], &[], &[], &[], &[], None, &[], &[]);
                 m.uc.mem_write(at(m.h.build.regions.table), &header)
                     .unwrap();
                 for owned in [0, NUTS, STICKS, NUTS | STICKS] {
@@ -439,7 +440,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             (RING, Credit::Int(counter, 8)),
             (KEY, Credit::Add(counter, 1)),
         ];
-        let header = encode(0, &[], &[], &credits, &[], &[], None, &[]);
+        let header = encode(0, &[], &[], &credits, &[], &[], None, &[], &[]);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
@@ -477,7 +478,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
         write(at(b.got.gamedata), cell);
         write(cell, gd);
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[]);
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[]);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.shop_select;
         let what = format!("{} shop cursor", m.h.release.name());
@@ -562,7 +563,7 @@ mod weapon_bags;
 fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
     for mut m in machines() {
         let b = m.h.build;
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[]);
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[]);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         for site in [b.calls.zr_first1, b.calls.zr_first2] {
             let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());

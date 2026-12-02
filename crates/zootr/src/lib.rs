@@ -48,6 +48,7 @@ mod derive;
 pub mod dev;
 mod dig;
 mod door;
+mod dream;
 mod enemies;
 mod entrances;
 mod events;
@@ -88,6 +89,7 @@ mod key_rooms;
 mod key_tints;
 mod keys;
 mod rocs_feather;
+mod songbook;
 mod znx_menu;
 #[macro_use]
 pub mod known;

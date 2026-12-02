@@ -697,6 +697,35 @@
     ]
   },
   {
+    "default": "similar",
+    "description": "What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook); Misspelled changes one vowel; Identical keeps its disguise's name; Revealed says Ice Trap",
+    "id": "ice-trap-names",
+    "kind": "choice",
+    "label": "Ice Trap Names",
+    "options": [
+      {
+        "forces": [],
+        "id": "similar",
+        "label": "Similar"
+      },
+      {
+        "forces": [],
+        "id": "misspelled",
+        "label": "Misspelled"
+      },
+      {
+        "forces": [],
+        "id": "identical",
+        "label": "Identical"
+      },
+      {
+        "forces": [],
+        "id": "revealed",
+        "label": "Revealed"
+      }
+    ]
+  },
+  {
     "default": false,
     "description": "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
     "id": "progressive-items",

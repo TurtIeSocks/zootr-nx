@@ -391,6 +391,7 @@ pub fn write_mod(
         spots: &spots,
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(),
+        dream: &crate::dream::table(&dealt),
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {
@@ -452,7 +453,7 @@ fn write_text(
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
     let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
     if new_game.shop_slots.is_some() {
-        copies.push(shops::captions(romfs, shelves)?);
+        copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
     }
     copies.extend([
         starter_bags::captions(new_game),
@@ -461,6 +462,9 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions());
+    if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
+        copies.push(crate::songbook::captions());
+    }
     copies.push(crate::znx_menu::captions());
     let files = [page];
     text::write(romfs, builder, &files, &lines, &copies, hints)
@@ -531,7 +535,8 @@ impl<'a> Parts<'a> {
         gd: &GameData,
     ) -> Result<Self> {
         let pieces = &reads.pieces;
-        let picked = picked::holders(pieces, drops);
+        let mut picked = picked::holders(pieces, drops);
+        picked::hold(&mut picked, gd);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
@@ -575,6 +580,7 @@ impl<'a> Parts<'a> {
         }
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
+        bools.extend(crate::dream::flags(self.drops));
         if new_game.quiet_enemies {
             bools.push(enemies::FLAG.into());
         }
@@ -625,6 +631,7 @@ impl<'a> Parts<'a> {
         }
         let defaults = presets::apply(gd, root, edits)?;
         gamedata::add_bools(root, &self.bools(slots, shelves))?;
+        gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, shelves)?)?;
         let mut keyed = picked::pairs(&self.picked);

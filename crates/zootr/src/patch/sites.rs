@@ -84,7 +84,7 @@ pub(super) const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-pub(super) const fn hooks(b: &Build) -> [(u32, u32); 20] {
+pub(super) const fn hooks(b: &Build) -> [(u32, u32); 21] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -107,6 +107,7 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 20] {
         (e.guides_set, entry::GUIDES_SET),
         (e.system_update, entry::SYSTEM_UPDATE),
         (e.jump_check, entry::JUMP_CHECK),
+        (e.song_guides, entry::SONG_GUIDES),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
@@ -122,14 +123,11 @@ const _: () = assert!(lists_fit(&V65536) && lists_fit(&V131072));
 #[cfg(test)]
 mod tests {
     use super::super::Hook;
-    use crate::progressive;
 
     #[test]
     fn the_gate_skips_the_recorder() {
         for h in Hook::all() {
-            let gate = &h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap()[0];
+            let gate = &h.plain(0, &[]).unwrap()[0];
             assert_eq!(gate.at, h.build.branches.gate);
             // b gate_to, two words on
             assert_eq!(gate.bytes, 0x1400_0002u32.to_le_bytes());
@@ -139,9 +137,7 @@ mod tests {
     #[test]
     fn the_catch_skips_the_child_test() {
         for h in Hook::all() {
-            let catch = &h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap()[1];
+            let catch = &h.plain(0, &[]).unwrap()[1];
             assert_eq!(catch.at, h.build.branches.catch);
             // b catch_to, over tbz w9, #8, catch_orig
             assert_eq!(catch.bytes, 0x1400_0002u32.to_le_bytes());

@@ -3,7 +3,7 @@
 
 use core::ffi::CStr;
 
-use super::{Hash, MAX, at, dev, func, name, shared};
+use super::{ACTOR, Hash, MAX, at, dev, dream, func, name, shared};
 use crate::traps::COMPONENTS;
 use crate::{CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
 
@@ -36,7 +36,7 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
     let (line, _, level) = table.find(file)?;
     let index = unsafe { *(input(0x30)? as *const u32) };
     let actor = unsafe { at(at(node, 8)?, 8)? };
-    let holder = unsafe { at(at(at(actor, 0x1f0)?, COMPONENTS)?, 0x110)? };
+    let holder = unsafe { at(at(at(actor, ACTOR)?, COMPONENTS)?, 0x110)? };
     let chest = Chest {
         actor,
         holder,
@@ -159,12 +159,15 @@ unsafe fn slot(main: usize, o: &Offsets, chest: &Chest) -> Option<usize> {
     (vtable == main + o.slot_vtable as usize).then_some(slot)
 }
 
+/// The game actor of the drop reader's placement argument.
+const PLACED: usize = 0x40;
+
 /// The placement's `Drop__DropActor` string.
 ///
 /// # Safety
 /// `placement` is the reader's placement argument.
 pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
-    let list = unsafe { at(at(at(at(placement, 0x40)?, COMPONENTS)?, 0)?, 0x10)? };
+    let list = unsafe { at(at(at(at(placement, PLACED)?, COMPONENTS)?, 0)?, 0x10)? };
     let count = unsafe { *(list as *const i32) };
     if !(0..=PARAMS).contains(&count) {
         return None;
@@ -178,15 +181,21 @@ pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
         .map(|v| v as *mut u8)
 }
 
-/// Write the level Link should get over the fixed string at `value`,
-/// when it has room.
+/// Write what the holder placed as `placement` should give over the fixed
+/// string at `value`, when it has room: its vanilla drop once a Dream World
+/// check gave its item, else the level Link should get.
 ///
 /// # Safety
-/// `value` is a placement param's string buffer.
-pub(super) unsafe fn rewrite(main: usize, table: &Table, value: *mut u8) {
-    let Some(give) =
-        (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
-    else {
+/// `placement` is the reader's placement argument, `value` its param's
+/// string buffer.
+pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value: *mut u8) {
+    let actor = unsafe { at(placement, PLACED) };
+    let give = actor
+        .and_then(|a| unsafe { dream::given(main, table, a) })
+        .or_else(|| {
+            (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
+        });
+    let Some(give) = give else {
         return;
     };
     let header = value as usize - 0x10;
@@ -219,8 +228,11 @@ pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) ->
 pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
     let count = unsafe { owned(main, o) }?;
     let gd = unsafe { dev::single(main, o.gamedata) };
-    Some(move |pouch: &[u8]| {
-        count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) })
+    // In the Hall of Fallen Foes, Link's own pouch is in its stash.
+    let stash = unsafe { dream::stash(main, o) };
+    Some(move |pouch: &[u8]| match stash {
+        Some(stash) => unsafe { dream::stashed(stash, pouch) },
+        None => count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) }),
     })
 }
 

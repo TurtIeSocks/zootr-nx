@@ -14,6 +14,7 @@ mod bunny;
 mod chests;
 mod cursor;
 mod dev;
+mod dream;
 mod feather;
 mod fish;
 mod freeze;
@@ -47,6 +48,9 @@ type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
 const KEY: &[u8] = b"ContentName";
 /// Longer than any actor name, so a runaway string stops here.
 const MAX: usize = 128;
+/// The game actor of an AI's actor object (`[[node + 8] + 8]`): the one
+/// with the components and the placement record.
+const ACTOR: usize = 0x1f0;
 
 // The call sites `bl` to content_name, drop_actor, run_speed, the
 // controller reads and seed_guide, and the hooked functions `b` to their
@@ -184,6 +188,7 @@ global_asm!(
     "b preset_sound_entry",
     "b minus_header_entry",
     "b jump_check_entry",
+    "b song_guides_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -224,6 +229,8 @@ global_asm!(
     "system_update_resume:",
     "brk #0",
     "jump_check_resume:",
+    "brk #0",
+    "song_guides_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -341,6 +348,9 @@ global_asm!(
     // Link's jump check: `jump_check` answers in its place.
     "jump_check_entry:",
     "function_hook_after jump_check, jump_check_resume, 0",
+    // The one-tap songs: Y's guide in the songbook's strip.
+    "song_guides_entry:",
+    "function_hook_after song_guides, song_guides_resume",
     // Return to Start: the System page's guide and its frames up.
     "guides_set_entry:",
     "function_hook_after guides_set, guides_set_resume",
@@ -496,6 +506,7 @@ unsafe fn func<F: Copy>(main: usize, off: u32) -> F {
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far6")]
 pub unsafe extern "C" fn content_name(
     request: *mut u8,
     key: *const *const u8,
@@ -512,10 +523,14 @@ pub unsafe extern "C" fn content_name(
             return setter(request, key, value);
         };
         let give = if name(*key).is_some_and(|k| *k == *KEY) {
+            let now = name(*value);
+            let level = now.and_then(|now| level_for(main, &table, now));
+            let mut vanilla = None;
             if let Some(actor) = at(node, 8).and_then(|n| at(n, 8)) {
                 shared(main).with(|l| l.opened(actor));
+                vanilla = dream::opening(main, &table, actor, level.or(now));
             }
-            name(*value).and_then(|now| level_for(main, &table, now))
+            vanilla.or(level)
         } else {
             None
         };
@@ -542,7 +557,7 @@ pub unsafe extern "C" fn drop_actor(
         if let Some((main, table)) = table()
             && let Some(value) = drop_value(placement as usize)
         {
-            rewrite(main, &table, value);
+            rewrite(main, &table, placement as usize, value);
         }
         let reader: Reader = func(main(), OFFSETS.funcs.reader);
         reader(out, placement, a2, a3)
@@ -768,18 +783,24 @@ unsafe extern "C" fn chest_made(node: usize) {
     })
 }
 
-/// `name` is about to be added to the pouch: credit it, then remake the
-/// closed chests of its line. Every holder that adds to the pouch passes
-/// here once, so a copy credits its dungeon once. [`picked`] also handles
-/// the pickup window.
+/// `count` of `name` is about to be added to the pouch for `reason`:
+/// credit it, then remake the closed chests of its line. Every holder that
+/// adds to the pouch passes here once, so a copy credits its dungeon once.
+/// [`picked`] also handles the pickup window. The Hall of Fallen Foes' swap
+/// adds its loadout and puts Link's pouch back through here too, which
+/// credits nothing; a Dream World check's get also goes to Link's own
+/// pouch ([`dream`]).
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn granted(_: usize, added: *const *const u8) {
+unsafe extern "C" fn granted(_: usize, added: *const *const u8, _: usize, count: i32, reason: u32) {
     hooked(|main, table| unsafe {
         if let Some(added) = name(*added) {
-            credit(main, table, added, false);
+            dream::granted(main, table, added, count, reason);
+            if !crate::dream::swapping(reason) {
+                credit(main, table, added, false);
+            }
             recreate(main, table, added);
             menu::granted(main, table, added);
         }
@@ -879,6 +900,11 @@ unsafe extern "C" fn taken(pouched: usize) {
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
         if let Some(spot) = nearest(spots, name, lies, picked, whole) {
             dev::set_bool(main, table.offsets, gd, spot.flag, true);
+            if spot.held != 0 {
+                // A keyless holder's twin waits for the next map load,
+                // which clears this.
+                dev::set_bool(main, table.offsets, gd, spot.held, true);
+            }
             if spot.twin != 0
                 && let Some(entries) = key_entries(gd)
             {

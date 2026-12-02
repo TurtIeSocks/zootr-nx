@@ -152,7 +152,8 @@ pub fn shuffle(
         }
     };
     let needed = filled.as_ref().map(|(world, _)| world.items());
-    let traps = ice_traps::disguise(romfs, &mut placements, needed.as_ref(), seed)?;
+    let how = new_game.ice_trap_names;
+    let traps = ice_traps::disguise(romfs, &mut placements, needed.as_ref(), how, seed)?;
     let foreign = [new_game.foreign.clone(), traps].concat();
     let placed = placements.iter().map(|p| p.item);
     let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;

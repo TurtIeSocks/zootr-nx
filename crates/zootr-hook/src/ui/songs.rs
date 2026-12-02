@@ -1,5 +1,6 @@
-//! One-tap songs: with the ocarina out and the songbook open (ZL held), A
-//! on a song plays it. The hook keeps ZL from the game so the book
+//! One-tap songs: with the ocarina out and the songbook open (ZL held), Y
+//! on a song plays it, while A still plays its preview. The hook keeps ZL
+//! from the game so the book
 //! closes, then enters the song's notes itself, so the game's own matcher
 //! hears the song and does what it does. See
 //! `docs/superpowers/specs/2026-11-25-one-tap-songs-design.md`.
@@ -45,6 +46,13 @@ impl Note {
         })
     }
 }
+
+/// The button that plays the hovered song. A stays the game's preview.
+pub const TAP: Buttons = Buttons::Y;
+/// The songbook guide strip's message file and the tap's line in it,
+/// which the seed adds, nul-terminated for the game's lookup.
+pub const GUIDE_FILE: &str = "LayoutMsg/Ocarina_00\0";
+pub const GUIDE: &str = "PlayMelody\0";
 
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;
@@ -262,18 +270,18 @@ impl OneTap {
                 let Book::Open(hovered) = book else {
                     return Out::default();
                 };
-                if !pressed.any(Buttons::A) {
+                if !pressed.any(TAP) {
                     return Out::default();
                 }
                 let Some(notes) = hovered.filter(|n| !n.is_empty()) else {
                     return Out {
-                        swallow: Buttons::A,
+                        swallow: TAP,
                         ..Out::default()
                     };
                 };
                 *self = Self::Closing { notes, since: ms };
                 Out {
-                    swallow: Buttons::A | Buttons::ZL,
+                    swallow: TAP | Buttons::ZL,
                     ..Out::default()
                 }
             }
@@ -334,7 +342,7 @@ mod tests {
     /// A tap on the Lullaby at 0 ms, the book shut at 50 ms.
     fn tapped() -> OneTap {
         let mut tap = OneTap::default();
-        tap.step(Buttons::A, at(Book::Open(Some(LULLABY)), 0));
+        tap.step(TAP, at(Book::Open(Some(LULLABY)), 0));
         tap.step(Buttons::NONE, at(Book::Shut, 50));
         tap
     }
@@ -353,10 +361,10 @@ mod tests {
     }
 
     #[test]
-    fn a_in_the_book_keeps_a_and_zl_and_waits_for_the_book_to_close() {
+    fn y_in_the_book_keeps_y_and_zl_and_waits_for_the_book_to_close() {
         let mut tap = OneTap::default();
-        let out = tap.step(Buttons::A, at(Book::Open(Some(LULLABY)), 0));
-        assert_eq!(out.swallow, Buttons::A | Buttons::ZL);
+        let out = tap.step(TAP, at(Book::Open(Some(LULLABY)), 0));
+        assert_eq!(out.swallow, TAP | Buttons::ZL);
         assert_eq!(out.press, Buttons::NONE);
         assert_eq!(
             tap,
@@ -396,7 +404,7 @@ mod tests {
     fn a_repeated_note_is_let_go_between_its_presses() {
         let serenade = Song::Serenade.notes().unwrap();
         let mut tap = OneTap::default();
-        tap.step(Buttons::A, at(Book::Open(Some(serenade)), 0));
+        tap.step(TAP, at(Book::Open(Some(serenade)), 0));
         tap.step(Buttons::NONE, at(Book::Shut, 0));
         let third = SETTLE_MS + 2 * (HOLD_MS + GAP_MS);
         assert_eq!(press(&mut tap, third), Buttons::A);
@@ -421,9 +429,9 @@ mod tests {
         assert_eq!(tap, OneTap::Idle);
         assert_eq!(press(&mut tap, end + 1), Buttons::NONE);
         assert_eq!(
-            tap.step(Buttons::A, at(Book::Shut, end + 2)),
+            tap.step(TAP, at(Book::Shut, end + 2)),
             Out::default(),
-            "A is the game's again"
+            "Y is the game's again"
         );
     }
 
@@ -431,7 +439,7 @@ mod tests {
     fn a_book_that_never_closes_gives_up() {
         let mut tap = OneTap::default();
         let open = Book::Open(Some(LULLABY));
-        tap.step(Buttons::A, at(open, 0));
+        tap.step(TAP, at(open, 0));
         tap.step(Buttons::NONE, at(open, CLOSE_MS));
         assert!(tap.busy());
         tap.step(Buttons::NONE, at(open, CLOSE_MS + 1));
@@ -439,31 +447,31 @@ mod tests {
     }
 
     #[test]
-    fn a_with_no_song_or_no_melody_does_nothing_but_keeps_the_preview_off() {
+    fn y_with_no_song_or_no_melody_does_nothing_but_keeps_its_note_off() {
         let mut tap = OneTap::default();
-        let out = tap.step(Buttons::A, at(Book::Open(None), 0));
+        let out = tap.step(TAP, at(Book::Open(None), 0));
         assert_eq!(
             out,
             Out {
-                swallow: Buttons::A,
+                swallow: TAP,
                 press: Buttons::NONE
             }
         );
         assert_eq!(tap, OneTap::Idle);
         let empty = Book::Open(Some(Notes::default()));
-        assert_eq!(tap.step(Buttons::A, at(empty, 1)).swallow, Buttons::A);
+        assert_eq!(tap.step(TAP, at(empty, 1)).swallow, TAP);
         assert_eq!(tap, OneTap::Idle);
     }
 
     #[test]
-    fn a_outside_the_book_is_the_game_s() {
+    fn y_outside_the_book_and_a_in_it_are_the_game_s() {
         let mut tap = OneTap::default();
-        assert_eq!(tap.step(Buttons::A, at(Book::Shut, 0)), Out::default());
+        assert_eq!(tap.step(TAP, at(Book::Shut, 0)), Out::default());
         let open = Book::Open(Some(LULLABY));
         assert_eq!(
-            tap.step(Buttons::Y, at(open, 1)),
+            tap.step(Buttons::A, at(open, 1)),
             Out::default(),
-            "only A taps"
+            "A plays the preview, only Y taps"
         );
         assert_eq!(tap, OneTap::Idle);
     }
@@ -471,7 +479,7 @@ mod tests {
     #[test]
     fn with_the_setting_off_nothing_is_kept_or_pressed() {
         let mut tap = OneTap::default();
-        assert_eq!(tap.step(Buttons::A, None), Out::default());
+        assert_eq!(tap.step(TAP, None), Out::default());
         let mut tap = tapped();
         assert_eq!(tap.step(Buttons::NONE, None), Out::default());
         assert_eq!(tap, OneTap::Idle, "a tap under way stops");

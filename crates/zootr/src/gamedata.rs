@@ -36,9 +36,9 @@ pub struct GameData {
     /// Table (`Bool`, `BoolExp`, `Enum`...) and entry, by hash.
     entries: HashMap<u32, (String, Byml)>,
     names: HashMap<u32, String>,
-    /// The per-placement flags (Bool64bitKey) that never reset, by
-    /// placement hash.
-    keys: HashSet<u64>,
+    /// Each per-placement flag's (Bool64bitKey's) reset type, by placement
+    /// hash.
+    keys: HashMap<u64, i64>,
     /// From [`labels`](crate::labels), changeable while shared.
     labels: RwLock<HashMap<u32, String>>,
 }
@@ -136,7 +136,7 @@ impl GameData {
         let doc = BymlDoc::parse(data).context(PATH)?;
         let mut entries = HashMap::new();
         let mut names = HashMap::new();
-        let mut keys = HashSet::new();
+        let mut keys = HashMap::new();
         for (table, list) in doc
             .root
             .as_map()?
@@ -148,9 +148,7 @@ impl GameData {
                 let hash = int(&e.as_map()?["Hash"])?;
                 if table == KEYED {
                     let reset = e.as_map()?.get(&**field::RESET_TYPE_VALUE);
-                    if reset.map(int).transpose()? == Some(NO_RESPAWN) {
-                        keys.insert(hash as u64);
-                    }
+                    keys.insert(hash as u64, reset.map(int).transpose()?.unwrap_or(0));
                     continue;
                 }
                 let Ok(hash) = u32::try_from(hash) else {
@@ -178,13 +176,19 @@ impl GameData {
     /// A pot's resets with its area, and it sets on the break, not when
     /// Link picks up the drop, so it can't say the check is done.
     pub fn has_key(&self, hash: u64) -> bool {
-        self.keys.contains(&hash)
+        self.keys.get(&hash) == Some(&NO_RESPAWN)
+    }
+
+    /// Whether placement `hash` has a per-placement flag at all. An
+    /// `AlwaysRespawn` actor (a regrowing shrub, a respawning pot) has none.
+    pub fn is_keyed(&self, hash: u64) -> bool {
+        self.keys.contains_key(&hash)
     }
 
     /// It with a key for placement `hash`, as a seed adds one.
     #[cfg(test)]
     pub fn with_key(mut self, hash: u64) -> Self {
-        self.keys.insert(hash);
+        self.keys.insert(hash, NO_RESPAWN);
         self
     }
 

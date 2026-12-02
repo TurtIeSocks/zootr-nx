@@ -6,7 +6,9 @@ use anyhow::{Context, Result};
 use ounce_formats::{Msbt, Part, Romfs, messages};
 use roead::sarc::Sarc;
 
+use crate::ice_traps::{Trick, Words, item_names};
 use crate::names::TEXT;
+use crate::settings::IceTrapNames;
 
 pub(super) fn text(romfs: &Romfs, pattern: &str, mod_dir: Option<&Path>, tags: bool) -> Result<()> {
     let data = match mod_dir {
@@ -38,6 +40,30 @@ pub(super) fn text(romfs: &Romfs, pattern: &str, mod_dir: Option<&Path>, tags: b
             };
             println!("{name}:{id} {}", t.replace('\n', " / "));
         }
+    }
+    Ok(())
+}
+
+/// `zootr probe trap-names`: each item's name in `language`, then
+/// `rolls` of the names a trap passing for it can take.
+pub(super) fn trap_names(romfs: &Romfs, language: &str, rolls: u64) -> Result<()> {
+    let rel = (crate::text::archives(romfs)?.into_iter())
+        .find(|r| r.contains(&format!("/{language}.")))
+        .with_context(|| format!("the dump has no {language} text"))?;
+    let data = romfs.read(&rel)?;
+    let sarc = Sarc::new(&data).with_context(|| format!("reading {rel}"))?;
+    let words = Words::of(&sarc)?;
+    for (label, name) in item_names(&sarc)? {
+        let names: Vec<String> = (0..rolls)
+            .map(|roll| {
+                let trick = Trick {
+                    how: IceTrapNames::Similar,
+                    roll,
+                };
+                tagged(&trick.rename(name.clone(), &words, &rel))
+            })
+            .collect();
+        println!("{label}\t{}\t{}", tagged(&name), names.join(" | "));
     }
     Ok(())
 }

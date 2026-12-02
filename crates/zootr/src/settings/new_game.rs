@@ -74,6 +74,8 @@ pub struct NewGame {
     pub gerudo_fortress: GerudoFortress,
     /// How much junk becomes ice traps.
     pub ice_traps: IceTraps,
+    /// What a disguised trap is called on a shelf and in an offer.
+    pub ice_trap_names: IceTrapNames,
     /// Which dungeon doors swap.
     pub dungeon_entrances: DungeonEntrances,
     /// The ways between overworld areas swap.
@@ -271,6 +273,7 @@ impl NewGame {
             chest_size: chosen(settings, CHEST_SIZE),
             chest_looks: on(CHEST_LOOKS),
             ice_traps: chosen(settings, ICE_TRAPS),
+            ice_trap_names: chosen(settings, ICE_TRAP_NAMES),
             vanilla: false,
             keep_chests: !on(CHESTS),
             keep_gifts: !on(NPC_GIFTS),
@@ -598,6 +601,7 @@ mod tests {
                 silver_rupees: SilverRupees::Vanilla,
                 gerudo_fortress: GerudoFortress::Normal,
                 ice_traps: IceTraps::Off,
+                ice_trap_names: IceTrapNames::Similar,
                 dungeon_entrances: DungeonEntrances::Off,
                 overworld_entrances: false,
                 mixed_entrances: false,
