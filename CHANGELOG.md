@@ -3,6 +3,180 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.23.0] - 2026-12-02
+
+### Added
+
+- Death Mountain Trail's derived rooms and confirmed backbone
+- Death Mountain Trail goes live
+- Logic explain tags collision floor with its slope
+- A Pro panel for tricks, first No Lens of Truth
+- The Pro panel's icon and page bubble
+- Pro tricks No Goron Tunic and No Zora Tunic
+- A bare dev slay beats every enemy in reach
+- Aim, a ZR item fired at a target above or below Link
+- Act, Link's movement tricks with their displacement
+- Collect, a pickup taken by touch with its flags as proof
+- Judge whether a spot is in bounds, measured on labelled spots
+- Dev where, and the verdict after move, go and warp
+- Ocarina plays a song and says whether the game heard it
+- Kakariko and the Graveyard's derived rooms
+- The crater floor is its own part once the crater is live
+- Link climbs down the crater wall to its heart piece
+- Death Mountain Crater's derived rooms
+- Boss Keys, a setting of their own
+- Build a graph of our own
+- A fourth tab in the − menu's header
+- The Randomizer tab, empty, in every seed
+- The Market's and Hyrule Castle's derived rooms
+- The Market goes live
+- Act slash at a target
+- Pool rows count as sums of each option's effect
+- Add a file to an archive, in as many copies as it needs
+- The Randomizer tab gets a layout and message file of its own
+- The hook writes the page's title, from a fourth far room
+- Ways into scorching dungeon rooms ask the Goron Tunic
+- A damage word for every attack that does damage
+- A Dream World section, holding the Boss Rush chests
+- Add a text box, a copy of another, at the end of a layout
+- The Randomizer tab lists areas with their found and total
+- Keep the zoom and pan while the window's open
+- Keep the list's search
+- Keep the map's level and Items drawer
+- Move the icon key to its own legend popover
+- A web takes a Deku Stick lit at a flame in reach
+- ZOOTR_AP_TIMINGS writes the export's phases to stderr
+- A Shops & Merchants section for the economy settings
+- A Number setting kind, a slider with a number box
+- A confirmed file records each pushable, moved or in the way
+- The Deku Tree records both its blocks as moved
+- Dodongo's Cavern asks push for its pushed statues and block
+- The Fire Temple records its two pushed blocks
+- The Water Temple records two of its pushed blocks
+- The Shadow Temple records its three pushables
+- The Spirit Temple asks push for its statue and mirror
+- The Ice Cavern records its sliding ice block
+- Gerudo Training Ground records its silver block
+- Ganon's Castle records the water trial's ice blocks
+- The Forest Temple asks push for Amy's portrait
+- A price block for shops, scrubs and merchants
+- Business Scrubs picks Off, One-Time Only or All
+- Shop Slots Random rolls each shop's count
+- Early Granny's Shop, a toggle
+- Gate Shop Shields & Tunics
+- Shop Slots Random rolls 1-8 per shop
+- A setting waiting on its own section folds away
+- A seed can add UInt64Array entries
+- `set NAME '?'` reads an array or a binary
+- X and Y sort the Randomizer tab's areas, with footer hints
+- A detail panel for the area under the Randomizer tab's cursor
+- No model in the menu's 3D view on the Randomizer tab
+- Push and pull blocks a step at a time
+- A check view under the Randomizer tab's areas
+- Full Wallets
+- The Beggar ✅ and the Fisherman's Hat ✅
+- Warp to a thing's top or the floor below it, clear of its body
+- Color the Randomizer tab's mark and what's done
+- Name disguised traps after look-alikes of their disguise
+- Keep capitalised words, leave out the credits
+- The Hall's chests give to Link's own pouch, once
+- The songbook's guide strip shows Y's "Play this melody"
+
+### Fixed
+
+- A grotto's hole lands under its model and pays its cover
+- A fall from the floor under a rock pays the rock
+- Read the floor beside chests, obstacles by their corners
+- Cut a rock at Link's waist, and score a held-out set
+- No void out on a long walk, judge where Link settles
+- Slay fights every foe at once within a budget
+- Bare slay keeps to Link's room in a dungeon
+- Slay finishes a Floormaster and its hands for good
+- Burning Kakariko is entered through the village's exits
+- Kakariko's beehives hang in their grotto and need knocking down
+- A gold skulltula that pops out of a tree drops to the floor
+- A gold skulltula on a ladder leaves its token where Link climbs
+- An exit to a spot a live area map lacks lands no one
+- The adult fountain's rooms hold the copied Jabu door
+- The frogs' heart piece needs only the Song of Storms
+- A grotto hole falls through its mouth, past its cover
+- The hookshot strikes Pierre in his body, not his marker
+- The child's Gerudo Valley map has a place word
+- The wallets past the Kokiri Wallet have item words
+- Key defaults leave choice_edits for clippy
+- List the Goron City child silver rocks and the forest's west ledge chest as impossible
+- Take a floorless ledge's check from the bean plant that stops beside it
+- Fall through the Fire Temple's hammer face blocks into the pillar room
+- The − tab state animation spans its four shapes
+- A grotto hole lands past its model's own floor
+- Bombchu bowling needs the Goron's Ruby, not Bombchus
+- The Door of Time's exit leaves from the Master Sword
+- Equip reaches the Items page and reads the age's ZR item
+- Equip finds gear's page by name, with or without the dump
+- Our page's layout drops Key Items' animations, so it shows
+- The hook's pieces come back as an array
+- Loose arrows, seeds and nuts wait for what fires them
+- The Fire Temple stays adult-only without the tunic at its door
+- The hot rooms test drops the tunics with a loop, not drop()
+- A flag reads as the rule that sets it, never its hash
+- A check both ages reach reads both ages' ways
+- The basement's sticks chest is free, the basement asks a swim
+- Both basement blocks ask a push
+- The Deku Tree's webs burn to a lit Deku Stick
+- The Deku Tree's vines down to B2 end over the pool
+- Refuse the jump at the game's jump check
+- Say Link can't jump, not that X can't
+- The Deku Tree scrubs' heart and rupee leave the pool
+- Come back to the map where it was left
+- A check slot asks its stand-in's price
+- Scrub prices by .asking, AP tests take numbers
+- Number words match, unreachable checks get filler
+- Every shuffle deals every Business Scrub
+- Granny's late gate asks the Odd Powder, not an event
+- A layout the seed adds is painted, not counted
+- The Shadow boat asks push, for the block under the dock's ladder
+- Spirit's lobby block and statues recorded, its mirrors ask push
+- Water's red block points at the rule that already asks for it
+- The Forest boss room asks push, for the rotating walls
+- The panel's marks in words, and dealt rewards by their name
+- Key Items' detail button off the Randomizer tab
+- Music swaps copy their calls before the others read their places
+- Keep the scan inside the checkout it's given
+- Push grabs from a ZL-centred camera, A before the stick
+- The summit owl flies a child holding Din's Fire to Kakariko
+- The child drops off Impa's roof into the pen with her heart piece
+- The adult drops from the Fire Temple's doorstep into the rupee pocket
+- Ganon's Spirit Trial Armos statues are recorded as in the way
+- Full Wallets fills through the hook, as the spec says
+- Read the hook's Full Wallets file
+- The hat's description thanks Link
+- The hat's reward waits until his hat is back on
+- The Beggar is a man
+- Push sizes a block from its pack, retries a no grab
+- Leaving the Randomizer tab clears it, and moves are quick
+- Make room in the fifth far room after the wallet fill
+- A keyless holder's twin waits for the next map load
+- Add_string64s keeps its whole doc comment
+- The dev teleport moves to the fourth far room
+- A trap on a shelf reads its disguise's description
+- Read the placement hash from the chest's game actor
+- Leave the Hall's chests to the hook, not a level copy
+- Name the Beggar and the Fisherman's Hat checks
+- The adult pond owner gives the Fisherman's Hat
+
+### Faster
+
+- Read each spot's rule once for all the export's seeds
+- Compare the seeds' edges without writing each one out
+- Keep per dump what every seed reads again from the game
+- Hold the parsed maps while the export reads the game's data
+- Look up a node's eras, read each place's map once
+- Hash a name once where it's asked of many
+- Find a check's gift by its hash
+- Count the pool on every core, each variant's key read once
+- Drop the variants' seeds on a thread of their own
+- Fill four of the tab's lines a frame
+
 ## [0.22.0] - 2026-12-02
 
 ### Added
