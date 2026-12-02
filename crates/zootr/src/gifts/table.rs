@@ -103,7 +103,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 88] = [
+pub const GIFTS: [Gift; 90] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -843,5 +843,28 @@ pub const GIFTS: [Gift; 88] = [
             found: Some(SCENE_PLAYED),
         },
         setting: Some(SONGS),
+    },
+    // The Beggar pays for bottled goods in the Market and in Kakariko,
+    // and the fishing pond owner thanks Link for his hat: Ship's checks,
+    // each a Purple Rupee in the pool, its pay in Ship.
+    Gift {
+        flow: actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD,
+        area: flag::MARKET,
+        giver: "Beggar",
+        item: actor::OBJ_RUPEE_PURPLE,
+        how: How::Reward {
+            at: rewards::after_pay,
+        },
+        setting: Some(BEGGAR),
+    },
+    Gift {
+        flow: flow::MINI_GAME_FISHING_SUB,
+        area: flag::HYRULE_FIELD,
+        giver: "Fisherman's Hat",
+        item: actor::OBJ_RUPEE_PURPLE,
+        how: How::Reward {
+            at: rewards::hat_back,
+        },
+        setting: Some(FISHERMANS_HAT),
     },
 ];

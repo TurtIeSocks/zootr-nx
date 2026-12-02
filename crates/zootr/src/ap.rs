@@ -103,6 +103,8 @@ pub const OPTIONS: &[&str] = &[
     "progressive-items",
     "shuffle-nut-bag",
     "shuffle-stick-bag",
+    "beggar",
+    "fishermans-hat",
     "shuffle-kokiri-wallet",
     "full-wallets",
     "shuffle-lift",
