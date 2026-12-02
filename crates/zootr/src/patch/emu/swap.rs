@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::mem::offset_of;
 
 use unicorn_engine::RegisterARM64 as R;
-use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap};
+use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
 
 use super::*;
 use crate::progressive;
