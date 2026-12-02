@@ -89,7 +89,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[flag]]
 hash = 0xdba3c3ef
 name = "Gimmick Defeat Enemy Open Dodongo Cave 01"
-needs = "defeat"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 why = "Enemy Middle Boss Lizalfos sets it (2): melee or explosives or hammer or slingshot or bow or fire"
-defeats = [142426840690835842, 11294355317777031047]
 guess = true
