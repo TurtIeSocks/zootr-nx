@@ -5,7 +5,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use anyhow::{Result, anyhow, bail};
-use ounce_formats::murmur3;
 
 use super::Shape::Inline;
 use super::{
@@ -380,33 +379,10 @@ pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()>
     mem.write(entry + *off as u64, &bytes.repeat(copies))
 }
 
-/// A GameData name's hash, or a hash as given: `0x612320f9`, or
-/// `#612320f9` as `probe data` and the live log print it.
-pub fn hash(name: &str) -> Result<u32> {
-    Ok(
-        match (name.strip_prefix("0x")).or_else(|| name.strip_prefix('#')) {
-            Some(hex) => u32::from_str_radix(hex, 16)?,
-            None => murmur3(name.as_bytes()),
-        },
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::tests::{Fake, entry, game, hash, ints};
     use super::*;
-
-    #[test]
-    fn a_hash_is_taken_as_printed() {
-        let h = 0x612320f9;
-        assert_eq!(super::super::hash("0x612320f9").unwrap(), h);
-        assert_eq!(super::super::hash("#612320f9").unwrap(), h);
-        assert_eq!(
-            super::super::hash("IsGet.Item_X").unwrap(),
-            murmur3(b"IsGet.Item_X")
-        );
-        assert!(super::super::hash("#nothex").is_err());
-    }
 
     #[derive(Debug, PartialEq)]
     enum Read {
