@@ -15,6 +15,8 @@ use crate::flows;
 pub const CAP: usize = 50;
 /// Shortest paths `trace` lists.
 const PATHS: usize = 5;
+/// The input a graph wires to light a candle.
+const BURN: &str = "Burn";
 
 #[derive(Clone, Copy)]
 pub enum Dir {
@@ -161,6 +163,28 @@ impl Graph {
             .flat_map(|entry| into(entry, Link::Runs))
             .flat_map(|row| into(row, Link::Plays))
             .filter_map(|p| self.nodes[p].name.rsplit(' ').next()?.parse().ok())
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
+
+    /// The placements the level graphs that light placement `hash` of
+    /// actor `actor` read: a switch candle's switches. Empty when no graph
+    /// drives its burning.
+    pub fn lit_by(&self, actor: &str, hash: u64) -> Vec<u64> {
+        let Some(&node) = self.ids.get(&format!("placement:{actor} {hash}")) else {
+            return Vec::new();
+        };
+        let burns = |e: &Edge| e.label.split(", ").any(|l| l == BURN);
+        let graphs = (self.ins[node].iter())
+            .map(|&e| &self.edges[e])
+            .filter(|e| e.link == Link::Drives && burns(e))
+            .map(|e| e.from);
+        let mut found: Vec<u64> = graphs
+            .flat_map(|g| self.ins[g].iter().map(|&e| &self.edges[e]))
+            .filter(|e| e.link == Link::Reads && e.from != node)
+            .filter_map(|e| self.nodes[e.from].name.rsplit(' ').next()?.parse().ok())
             .collect();
         found.sort_unstable();
         found.dedup();
