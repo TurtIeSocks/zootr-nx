@@ -10,6 +10,7 @@ pub fn schema() -> Vec<SettingDef> {
     let mut all: Vec<SettingDef> = presets.collect();
     all.extend(logic_defs());
     all.extend(check_defs());
+    all.extend(economy_defs());
     all.extend(breakable_defs());
     all.extend(pool_defs());
     all.extend(dungeon_defs());
@@ -160,22 +161,6 @@ fn check_defs() -> Vec<SettingDef> {
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
         ),
         toggle(
-            SCRUBS,
-            place::CHECKS,
-            "Business Scrubs",
-            "Every Business Scrub outside the Dream World sells a check once. Scrubs that sold ammo on repeat sell their one item and leave",
-        ),
-        requires(
-            SCRUBS,
-            choice(
-                SCRUB_PRICE,
-                place::CHECKS,
-                "Scrub Price",
-                "What every Business Scrub asks for its check, with Business scrubs on",
-                ScrubPrice::label,
-            ),
-        ),
-        toggle(
             NPC_GIFTS,
             place::CHECKS,
             "NPC Gifts",
@@ -195,22 +180,6 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Songs",
             "Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is",
-        ),
-        toggle(
-            SHOPS,
-            place::CHECKS,
-            "Shopsanity",
-            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
-        ),
-        requires(
-            SHOPS,
-            choice(
-                SHOP_SLOTS,
-                place::CHECKS,
-                "Shop Slots",
-                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did",
-                ShopSlots::label,
-            ),
         ),
         toggle(
             FREESTANDING,
@@ -237,44 +206,6 @@ fn check_defs() -> Vec<SettingDef> {
             "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
         ),
         toggle(
-            MERCHANTS,
-            place::CHECKS,
-            "Merchants",
-            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
-        ),
-        choice(
-            BEANS,
-            place::CHECKS,
-            "Beans",
-            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
-            Beans::label,
-        ),
-        any_of(
-            &[
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-                Requires::holds(MAGIC_BEANS),
-            ],
-            toggle(
-                PLANT_BEANS,
-                place::CHECKS,
-                "Plant Beans",
-                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
-            ),
-        ),
-        any_of(
-            &[
-                Requires::on(MERCHANTS),
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-            ],
-            choice(
-                MERCHANT_PRICE,
-                place::CHECKS,
-                "Merchant Price",
-                "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
-                MerchantPrice::label,
-            ),
-        ),
-        toggle(
             TRADE_CHAIN,
             place::CHECKS,
             "Adult Trade Quest",
@@ -297,6 +228,89 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Gold Skulltulas",
             "Each of the 100 Gold Skulltulas drops a check when killed. A token for each goes in the pool, so the House of Skulltula still counts them. Logic wants the Boomerang or Hookshot for every one",
+        ),
+    ]
+}
+
+/// The economy: what shops, scrubs and merchants sell, what it costs, and
+/// the wallet that holds it.
+fn economy_defs() -> Vec<SettingDef> {
+    vec![
+        toggle(
+            SHOPS,
+            place::ECONOMY,
+            "Shopsanity",
+            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
+        ),
+        requires(
+            SHOPS,
+            choice(
+                SHOP_SLOTS,
+                place::ECONOMY,
+                "Shop Slots",
+                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did",
+                ShopSlots::label,
+            ),
+        ),
+        toggle(
+            SCRUBS,
+            place::ECONOMY,
+            "Business Scrubs",
+            "Every Business Scrub outside the Dream World sells a check once. Scrubs that sold ammo on repeat sell their one item and leave",
+        ),
+        requires(
+            SCRUBS,
+            choice(
+                SCRUB_PRICE,
+                place::ECONOMY,
+                "Scrub Price",
+                "What every Business Scrub asks for its check, with Business scrubs on",
+                ScrubPrice::label,
+            ),
+        ),
+        toggle(
+            MERCHANTS,
+            place::ECONOMY,
+            "Merchants",
+            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+        ),
+        choice(
+            BEANS,
+            place::ECONOMY,
+            "Beans",
+            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+            Beans::label,
+        ),
+        any_of(
+            &[
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::holds(MAGIC_BEANS),
+            ],
+            toggle(
+                PLANT_BEANS,
+                place::ECONOMY,
+                "Plant Beans",
+                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+            ),
+        ),
+        any_of(
+            &[
+                Requires::on(MERCHANTS),
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+            ],
+            choice(
+                MERCHANT_PRICE,
+                place::ECONOMY,
+                "Merchant Price",
+                "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
+                MerchantPrice::label,
+            ),
+        ),
+        toggle(
+            SHUFFLE_KOKIRI_WALLET,
+            place::ECONOMY,
+            "Shuffle the Kokiri Wallet",
+            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
     ]
 }
@@ -364,12 +378,6 @@ fn pool_defs() -> Vec<SettingDef> {
             place::ITEM_POOL,
             "Shuffle the Stick Bag",
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
-        ),
-        toggle(
-            SHUFFLE_KOKIRI_WALLET,
-            place::ITEM_POOL,
-            "Shuffle the Kokiri Wallet",
-            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
         toggle(
             SHUFFLE_LIFT,

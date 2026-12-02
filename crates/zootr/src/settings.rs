@@ -572,7 +572,7 @@ mod tests {
         let is = |p: Place| (p.group, p.section);
         assert_eq!(at(CHEST_SIZE), is(place::COMFORT));
         assert_eq!(at(starting::SETTING), is(place::START));
-        assert_eq!(at(SHOP_SLOTS), is(place::CHECKS));
+        assert_eq!(at(SHOP_SLOTS), is(place::ECONOMY));
         assert_eq!(at(ICE_TRAPS), is(place::CHECKS));
         assert_eq!(at(PROGRESSIVE), is(place::ITEM_POOL));
         assert_eq!(at(HINTS), is(place::HINTS));
@@ -583,7 +583,8 @@ mod tests {
         assert_eq!(at(TRICK_NO_LENS), is(place::TRICKS));
         assert_eq!(at(TRICK_NO_GORON_TUNIC), is(place::TRICKS));
         assert_eq!(at(TRICK_NO_ZORA_TUNIC), is(place::TRICKS));
-        // The Logic & Access sections and Shuffles' Dungeons, row by row.
+        // The Logic & Access sections and Shuffles' Dungeons and Shops &
+        // Merchants, row by row.
         let rows = |p: Place| {
             (schema().into_iter())
                 .filter(|d| (d.group, d.section) == is(p))
@@ -605,6 +606,21 @@ mod tests {
             [LOGIC, STARTING_AGE, GERUDO_FORTRESS, MET_ZELDA]
         );
         assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
+        // Shops & Merchants: shops, scrubs, merchants, then the wallet.
+        assert_eq!(
+            rows(place::ECONOMY),
+            [
+                SHOPS,
+                SHOP_SLOTS,
+                SCRUBS,
+                SCRUB_PRICE,
+                MERCHANTS,
+                BEANS,
+                PLANT_BEANS,
+                MERCHANT_PRICE,
+                SHUFFLE_KOKIRI_WALLET,
+            ]
+        );
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
         assert_eq!(
@@ -663,9 +679,9 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
-                (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
+                (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
                 (MERCHANT_PRICE, Requires::on(MERCHANTS)),

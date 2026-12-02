@@ -80,6 +80,11 @@ pub mod place {
         "Checks",
         "Which places and people give a check",
     );
+    pub const ECONOMY: Place = rows(
+        group::SHUFFLES,
+        "Shops & Merchants",
+        "What shops, scrubs and merchants sell, and what it costs",
+    );
     pub const BREAKABLES: Place = rows(
         group::SHUFFLES,
         "Breakables",
@@ -139,12 +144,13 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 17] = [
+    pub const ALL: [Place; 18] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
         ENTRANCES,
         CHECKS,
+        ECONOMY,
         BREAKABLES,
         ITEM_POOL,
         DUNGEONS,
