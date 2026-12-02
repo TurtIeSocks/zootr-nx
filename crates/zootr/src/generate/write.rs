@@ -462,6 +462,9 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions());
+    if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
+        copies.push(crate::songbook::captions());
+    }
     copies.push(crate::znx_menu::captions());
     let files = [page];
     text::write(romfs, builder, &files, &lines, &copies, hints)

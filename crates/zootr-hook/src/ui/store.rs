@@ -297,8 +297,8 @@ mod tests {
             ms: 0,
         };
         store.read(Buttons::ZL, &none, Some(0), 0);
-        let tap = store.read(Buttons::ZL | Buttons::A, &none, Some(1), 1);
-        assert_eq!(tap.hide, Buttons::ZL | Buttons::A);
+        let tap = store.read(Buttons::ZL | songs::TAP, &none, Some(1), 1);
+        assert_eq!(tap.hide, Buttons::ZL | songs::TAP);
         // The ocarina's input sees the book shut.
         store.book = Seen {
             book: Book::Shut,

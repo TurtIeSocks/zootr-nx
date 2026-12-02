@@ -84,7 +84,7 @@ pub(super) const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-pub(super) const fn hooks(b: &Build) -> [(u32, u32); 20] {
+pub(super) const fn hooks(b: &Build) -> [(u32, u32); 21] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -107,6 +107,7 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 20] {
         (e.guides_set, entry::GUIDES_SET),
         (e.system_update, entry::SYSTEM_UPDATE),
         (e.jump_check, entry::JUMP_CHECK),
+        (e.song_guides, entry::SONG_GUIDES),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte

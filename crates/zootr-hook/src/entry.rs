@@ -75,13 +75,15 @@ pub const MINUS_HEADER: u32 = 160;
 /// Link's jump check, which a seed with jumping shuffled refuses until
 /// he owns Roc's Feather.
 pub const JUMP_CHECK: u32 = 164;
+/// The songbook's guide strip, which the one-tap songs add Y to.
+pub const SONG_GUIDES: u32 = 168;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 42] = [
+    const ENTRIES: [(&str, u32); 43] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -124,6 +126,7 @@ mod tests {
         ("preset_sound_entry", PRESET_SOUND),
         ("minus_header_entry", MINUS_HEADER),
         ("jump_check_entry", JUMP_CHECK),
+        ("song_guides_entry", SONG_GUIDES),
     ];
 
     #[test]
