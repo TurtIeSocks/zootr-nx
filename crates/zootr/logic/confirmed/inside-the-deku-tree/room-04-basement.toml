@@ -99,16 +99,15 @@ evidence = [
 ]
 
 # The passage to the basement scrub's room has the same web, then a door.
-# The switch candle doesn't burn it: no burn start point of the passage
-# web's stands by the candle, 25 m away.
+# The switch candle lights a Deku Stick, which Link carries 25 m to it.
 [[link]]
 to = 5
-needs = "explosives or fire"
+needs = "explosives or fire or sticks"
 via = "walk"
 why = "Spider Web A 02 fills the passage before the door to the scrub's room; derive saw a way round its edge that isn't there"
 evidence = [
     "playtest 2026-11-29, a slot: adult Link pushed into the web three ways and stayed blocked; after a bomb by it he walked through to the door's Open prompt",
     "playtest 2026-11-29, a slot: child Link reached the web's edge and stayed blocked in front of it; the sword does nothing to it",
-    "no lit torch stands before it for a Deku Stick: the lit ones are in rooms 7 and 8, past it",
+    "the maintainer, 2026-12-02: every Deku Tree web but the lobby's burns to a stick lit at a candle, since Link has no fire this early",
     "Ship's Deku Tree: the passage web needs fire from a torch or the bow; the remake moved the torch past it (dungeons-live-patches.tsv)",
 ]
