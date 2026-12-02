@@ -74,6 +74,7 @@ impl Fish {
             at: self.pos.map(|v| v.round() as i16),
             placed: self.hash,
             twin: 0,
+            held: 0,
         }
     }
 }

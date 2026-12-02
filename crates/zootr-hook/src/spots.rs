@@ -43,8 +43,9 @@ pub const SPOT_KEY: u32 = 0xa5b7_e07e;
 /// copies: the Bool its drop sets once taken, the drop's name by
 /// [`Spot::name_hash`], where it stands, in whole metres, its own
 /// placement and its twin's (0 for none), whose keys
-/// ([`crate::keys`]) the take keeps alike. The seed writes each as
-/// unsaved UInt64s in GameData, at [`Spot::key`].
+/// ([`crate::keys`]) the take keeps alike, and the Bool that holds a
+/// keyless holder's twin back until the next map load (0 for none). The
+/// seed writes each as unsaved UInt64s in GameData, at [`Spot::key`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub flag: u32,
@@ -52,14 +53,15 @@ pub struct Spot {
     pub at: [i16; 3],
     pub placed: u64,
     pub twin: u64,
+    pub held: u32,
 }
 
 impl Spot {
     /// How many GameData words a spot takes.
-    pub const WORDS: u32 = 4;
+    pub const WORDS: u32 = 5;
 
     /// The GameData hash of spot `i`'s `word`: 0 its flag and name, 1
-    /// where it stands, 2 its placement, 3 its twin's.
+    /// where it stands, 2 its placement, 3 its twin's, 4 its twin's hold.
     pub fn key(i: u32, word: u32) -> u32 {
         SPOT_KEY
             .wrapping_add(i.wrapping_mul(Self::WORDS))
@@ -72,22 +74,23 @@ impl Spot {
     }
 
     /// The spot from its GameData words.
-    pub fn from_words([who, at, placed, twin]: [u64; Self::WORDS as usize]) -> Self {
+    pub fn from_words([who, at, placed, twin, held]: [u64; Self::WORDS as usize]) -> Self {
         Self {
             flag: who as u32,
             name: (who >> 32) as u16,
             at: unpack(at),
             placed,
             twin,
+            held: held as u32,
         }
     }
 
     /// Its GameData words: the flag and name, where it stands, its
-    /// placement, then its twin's.
+    /// placement, its twin's, then its twin's hold.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
         let who = u64::from(self.flag) | u64::from(self.name) << 32;
-        [who, pack(self.at), self.placed, self.twin]
+        [who, pack(self.at), self.placed, self.twin, self.held.into()]
     }
 
     fn distance2(&self, at: [f32; 3]) -> f32 {
@@ -137,6 +140,7 @@ pub(crate) mod tests {
             at,
             placed: flag as u64 + 100,
             twin: flag as u64 + 200,
+            held: 0,
         }
     }
 
@@ -203,11 +207,12 @@ pub(crate) mod tests {
 
     #[test]
     fn a_spot_round_trips_through_its_words_and_far_off_spots_keep_their_sign() {
-        let far = spot(u32::MAX, "Obj_FakeGreen", [-32768, -1, 32767]);
+        let mut far = spot(u32::MAX, "Obj_FakeGreen", [-32768, -1, 32767]);
+        far.held = u32::MAX;
         assert_eq!(Spot::from_words(far.words()), far);
         assert_eq!(
-            (Spot::key(0, 0), Spot::key(0, 3), Spot::key(1, 0)),
-            (SPOT_KEY, SPOT_KEY + 3, SPOT_KEY + 4)
+            (Spot::key(0, 0), Spot::key(0, 4), Spot::key(1, 0)),
+            (SPOT_KEY, SPOT_KEY + 4, SPOT_KEY + 5)
         );
     }
 

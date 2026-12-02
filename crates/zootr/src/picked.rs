@@ -5,6 +5,11 @@
 //! Presence. The twin keeps a key of its own, so it stays broken until its
 //! area resets, as the vanilla holder does.
 //!
+//! A holder with no key (`AlwaysRespawn`: a regrowing shrub, a respawning
+//! pot) leaves the take nothing to copy, so the hook also sets its twin's
+//! [`held`] Bool, which the game clears on the next map load. Until then
+//! the twin stays away, as the vanilla holder stays cut.
+//!
 //! A holder the game already takes away once it's crushed (two Ice Cavern
 //! pots) gets no twin, since the vanilla one is gone after the pickup too.
 //! It stands until its drop is picked up instead, so a drop left behind
@@ -43,7 +48,7 @@ use crate::checks::{
     self, DROP_ACTOR, Drop, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3,
 };
 use crate::flows::Rewrites;
-use crate::gamedata::Op;
+use crate::gamedata::{GameData, Op};
 use crate::graphs::logic;
 use crate::known::{field, flag, map};
 use crate::pickups::seats;
@@ -94,6 +99,9 @@ pub struct Holder {
     pub after: After,
     /// How it looks until picked, if it's a breakable that's marked.
     pub look: crate::marks::Look,
+    /// Whether its twin waits for the next map load after the take, as
+    /// it has no key to copy onto the twin ([`hold`]).
+    pub held: bool,
 }
 
 /// What stands in a holder's place once it's picked.
@@ -126,6 +134,18 @@ pub fn flag(hash: u64) -> String {
 
 fn placed_flag(hash: u64) -> String {
     format!("Rando_Picked_{hash}")
+}
+
+/// The unsaved Bool that keeps the twin of the keyless holder placed as
+/// `hash` away from its take until the next map load, which clears it.
+pub fn held(hash: u64) -> String {
+    format!("Rando_Held_{hash}")
+}
+
+/// The BoolExp the twin of the keyless holder placed as `hash` stands by:
+/// its [`got`], and not [`held`].
+pub fn grown(hash: u64) -> String {
+    format!("Rando_Grown_{hash}")
 }
 
 /// The BoolExp every gate of the holder placed as `hash` reads: its
@@ -188,10 +208,29 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
             (c.hash, (after(c), look))
         })
         .collect();
-    let holders = found
-        .into_iter()
-        .map(|(hash, (after, look))| Holder { hash, after, look });
+    let holders = found.into_iter().map(|(hash, (after, look))| Holder {
+        hash,
+        after,
+        look,
+        held: false,
+    });
     holders.collect()
+}
+
+/// Mark each twinned one of `holders` with no key in `gd` as [`held`].
+pub fn hold(holders: &mut [Holder], gd: &GameData) {
+    for h in holders.iter_mut() {
+        h.held = matches!(h.after, After::Twin(_)) && !gd.is_keyed(h.hash);
+    }
+}
+
+/// Each held holder's [`held`] Bool.
+pub fn held_flags(holders: &[Holder]) -> Vec<String> {
+    holders
+        .iter()
+        .filter(|h| h.held)
+        .map(|h| held(h.hash))
+        .collect()
 }
 
 pub fn flags(holders: &[Holder]) -> Vec<String> {
@@ -204,7 +243,8 @@ pub fn flags(holders: &[Holder]) -> Vec<String> {
 }
 
 /// Each of `holders`' [`got`], from its flag and its `stand_ins`, by
-/// holder, then the BoolExp each gated Gold Skulltula shows by.
+/// holder, then the BoolExp each gated Gold Skulltula shows by, then each
+/// held holder's [`grown`].
 pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
     let bool_of = |name: &str| Op::Bool(murmur3(name.as_bytes()));
     let got_of = |hash: u64| {
@@ -236,6 +276,14 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
         (shown(hash), program)
     });
     out.extend(exps);
+    let grown_of = |h: &Holder| {
+        let got = Op::Exp(murmur3(got(h.hash).as_bytes()));
+        (
+            grown(h.hash),
+            vec![got, bool_of(&held(h.hash)), Op::Not, Op::And],
+        )
+    };
+    out.extend(holders.iter().filter(|h| h.held).map(grown_of));
     out
 }
 
@@ -279,8 +327,9 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
 
 /// Place a twin beside each of `holders` in `root`, a Banc file's doc:
 /// a copy as it is now, under the twin's hash, standing once the flag is
-/// set, while the holder stands until then, as its marked copy when it's
-/// a breakable that's marked (`marks`). Run before the holder's drop
+/// set (or once it's [`grown`], when [`held`]), while the holder stands
+/// until then, as its marked copy when it's a breakable that's marked
+/// (`marks`). Run before the holder's drop
 /// changes, so the twin keeps the vanilla one. Returns how many holders
 /// it changed.
 pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
@@ -332,7 +381,8 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor, h.look)?;
         crate::shows::rehash(&mut twin, twin_hash)?;
-        checks::gate(&mut twin, &flag, false)?;
+        let twin_flag = if h.held { grown(hash) } else { flag };
+        checks::gate(&mut twin, &twin_flag, false)?;
         twins.push(twin);
     }
     let changed = twins.len() + gated;
@@ -371,7 +421,13 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
         let Some(placed) = hash_of(actor) else {
             continue;
         };
-        let Some(Holder { hash, after, .. }) = holder(placed) else {
+        let Some(Holder {
+            hash,
+            after,
+            held: is_held,
+            ..
+        }) = holder(placed)
+        else {
             continue;
         };
         if *after == After::Seated && placed == *hash {
@@ -392,12 +448,16 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
                 After::Twin(twin) => *twin,
                 _ => 0,
             },
+            held: match is_held {
+                true => murmur3(held(*hash).as_bytes()),
+                false => 0,
+            },
         });
     }
     Ok(out)
 }
 
-/// The GameData entries the hook reads `spots` from: two words each, at
+/// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
 /// [`Spot::key`].
 pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
     (spots.iter().zip(0..))
@@ -650,6 +710,59 @@ mod tests {
         assert_eq!(gd.expr(&shown.0).unwrap(), Some(expr));
     }
 
+    /// The Deku Tree's regrowing shrub in its push block room (keyless),
+    /// and the plain grass beside it (keyed).
+    const SHRUB: u64 = 2540384747854371104;
+    const PLAIN_GRASS: u64 = 16523077681389688437;
+
+    #[test]
+    fn a_keyless_holders_twin_waits_for_the_next_load_and_a_keyed_ones_doesnt() {
+        let Some(_) = dev_dump() else { return };
+        let (romfs, pieces) = pool();
+        let gd = GameData::load(&romfs).unwrap();
+        let mut holders = holders(&pieces, &moved(&pieces));
+        hold(&mut holders, &gd);
+        let of = |hash| holders.iter().find(|h| h.hash == hash).unwrap();
+        assert!(of(SHRUB).held);
+        assert!(!of(PLAIN_GRASS).held);
+        assert!(
+            holders
+                .iter()
+                .filter(|h| h.held)
+                .all(|h| matches!(h.after, After::Twin(_)))
+        );
+        let flags = held_flags(&holders);
+        assert!(flags.contains(&held(SHRUB)) && !flags.contains(&held(PLAIN_GRASS)));
+        let exps = exps(&holders, &[]);
+        let grown_exp = exps.iter().find(|(n, _)| *n == grown(SHRUB)).unwrap();
+        let program = vec![
+            Op::Exp(murmur3(got(SHRUB).as_bytes())),
+            Op::Bool(murmur3(held(SHRUB).as_bytes())),
+            Op::Not,
+            Op::And,
+        ];
+        assert_eq!(grown_exp.1, program);
+        assert!(exps.iter().all(|(n, _)| *n != grown(PLAIN_GRASS)));
+        for (hash, gate, word) in [
+            (SHRUB, grown(SHRUB), murmur3(held(SHRUB).as_bytes())),
+            (PLAIN_GRASS, got(PLAIN_GRASS), 0),
+        ] {
+            let file = &pieces.iter().find(|c| c.hash == hash).unwrap().file;
+            let mut doc = checks::load_banc(&romfs, file).unwrap();
+            place(&mut doc.root, &holders).unwrap();
+            let After::Twin(twin) = of(hash).after else {
+                panic!("{hash} has no twin")
+            };
+            let actors = checks::actors(&doc.root).unwrap();
+            let placed = actors.iter().find(|a| hash_of(a) == Some(twin)).unwrap();
+            let presence = presence_of(placed).unwrap();
+            assert_eq!((presence.flag, presence.negated), (gate, false));
+            let spots = spots(&doc.root, &holders, &[]).unwrap();
+            let spot = spots.iter().find(|s| s.placed == hash).unwrap();
+            assert_eq!((spot.twin, spot.held), (twin, word));
+        }
+    }
+
     #[test]
     fn a_holder_stands_until_picked_and_its_vanilla_twin_after() {
         let Some(_) = dev_dump() else { return };
@@ -768,24 +881,27 @@ mod tests {
     }
 
     #[test]
-    fn each_spot_is_four_entries_the_hook_reads_back_by_index() {
+    fn each_spot_is_five_entries_the_hook_reads_back_by_index() {
         let spot = |flag| Spot {
             flag,
             name: 7,
             at: [-3, 0, 900],
             placed: u64::MAX - u64::from(flag),
             twin: u64::from(flag) << 40,
+            held: flag * 3,
         };
         let spots = [spot(1), spot(2)];
         let entries = entries(&spots);
         let keys: Vec<u32> = entries.iter().map(|e| e.0).collect();
         assert_eq!(
             keys,
-            (0..8).map(|k| zootr_hook::SPOT_KEY + k).collect::<Vec<_>>()
+            (0..10)
+                .map(|k| zootr_hook::SPOT_KEY + k)
+                .collect::<Vec<_>>()
         );
         for (i, s) in (0..).zip(spots) {
             let word = |w| entries.iter().find(|e| e.0 == Spot::key(i, w)).unwrap().1;
-            assert_eq!(Spot::from_words([0, 1, 2, 3].map(word)), s);
+            assert_eq!(Spot::from_words([0, 1, 2, 3, 4].map(word)), s);
         }
     }
 
