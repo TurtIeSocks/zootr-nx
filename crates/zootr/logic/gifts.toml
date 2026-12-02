@@ -741,9 +741,9 @@ hash = 1333489285124955016
 name = "Granny"
 place = "kakariko-village-adult"
 era = "adult"
-needs = "wallet and (setting:early-granny or event:fado-odd-powder)"
+needs = "wallet and (setting:early-granny or item:odd-powder)"
 setting = "merchants"
-quest-gate-ok = "Early Granny's Shop opens her shop from the start (gifts/granny.rs); off, the rule asks event:fado-odd-powder, the event that moves her quest past the step her shop waits on"
+quest-gate-ok = "Early Granny's Shop opens her shop from the start (gifts/granny.rs); off, the rule asks item:odd-powder, which an adult takes to Fado in the Lost Woods to move her quest past the step her shop waits on"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),
 # dealt with Beans shuffled. He's sold out after it. He sits upriver,

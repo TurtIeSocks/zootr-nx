@@ -222,7 +222,6 @@ pub const SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME: &Name = &n!(0xe0d1f262b474e43
 pub const SUB_EVENT_FIND_RICHARD: &Name = &n!(0xf060153a48db419a);
 pub const SUB_EVENT_GET_GLASS_TRUTH_NAVI_REPEAT: &Name = &n!(0xdb3cb1021217ef49);
 pub const SUB_EVENT_GET_SWORD_BIG_GORON: &Name = &n!(0xf0811cd102e65d92);
-pub const SUB_EVENT_GET_SWORD_BIG_GORON_STEP05: &Name = &n!(0x93dc4e9c3c3335ce);
 pub const SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN: &Name = &n!(0x6fda61bc03484766);
 pub const SUCCESS: &Name = &n!(0x92a0d19a28995530);
 pub const SUCCESS_: &Name = &n!(0xc09997f2fc8c2b9d);

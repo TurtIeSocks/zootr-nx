@@ -329,15 +329,6 @@ era = "adult"
 item = "item:gerudo-card"
 needs = "always"
 
-# Fado at Grog's stump takes the Odd Powder, moving the trade quest past
-# Step05_01: Granny's shop opens then, unless Early Granny's Shop opened it.
-[[source]]
-name = "Fado takes the Odd Powder"
-place = "lost-woods-adult"
-era = "adult"
-item = "event:fado-odd-powder"
-needs = "item:odd-powder"
-
 # All four carpenters freed: the valley bridge, the running man's race and
 # the carpenters' talk wait for it, as in Ship. Freeing them is the card's
 # rule, which `carpenters::logic` adds.
