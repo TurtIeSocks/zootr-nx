@@ -4,6 +4,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::Need;
+use crate::known::Name;
 use crate::progressive::Lines;
 
 /// The game's own words naming an item actor start with one of these.
@@ -49,9 +50,11 @@ pub(crate) fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> 
     if n == 1 && lines.held_from_start(actor) {
         return Ok(Need::Always);
     }
+    // A name is its hash, so the actor is hashed once, not once a level.
+    let named = Name(crate::known::hash(actor));
     let Some((line, at)) = lines.all().find_map(|l| {
         l.iter()
-            .position(|&(drop, _)| drop == actor)
+            .position(|&(drop, _)| *drop == named)
             .map(|i| (l, i))
     }) else {
         return Ok(Need::Items {
