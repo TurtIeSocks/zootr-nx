@@ -110,6 +110,11 @@ const MARKED: &[(&Name, &[&Name])] = &[
             actor::NPC_HYLIA_FISHMAN_001_ADULT,
         ],
     ),
+    // The Fisherman's Hat is an adult's check.
+    (
+        flow::MINI_GAME_FISHING_SUB,
+        &[actor::NPC_HYLIA_FISHMAN_001_ADULT],
+    ),
     (flow::MINIGAME_HORSEBACK_ARCHERY, &[actor::NPC_GERUDO_008]),
     (flow::MINI_GAME_DIVING, &[actor::MINI_GAME_SUPPORTER]),
     (

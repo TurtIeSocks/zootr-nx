@@ -77,6 +77,10 @@
 8052831843135618910 = "Market Bombchu Bowling Second Prize" # guess: the heart piece, OoTR second prize
 9935389509796719985 = "Market Bombchu Bowling Bombchus" # guess: the remake win before the bomb bag
 11342286987436207867 = "Market Lost Dog"
+# The Beggar's first purchase of a bottled bug, fish or Blue Fire. He
+# stands in the Market for a child and in Kakariko for an adult, one check
+# for both. Not in OoTR.
+15081304055420735295 = "Market Beggar"
 7148370261830864548 = "Market Potion Shop Bottle"
 
 # The Poe collector in the guard house. OoTR's 10 Big Poes is his bottle;
