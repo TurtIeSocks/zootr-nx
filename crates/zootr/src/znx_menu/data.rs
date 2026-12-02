@@ -45,6 +45,14 @@ fn areas(spots: &[Spot]) -> Vec<(&str, Vec<&Spot>)> {
     areas.into_iter().take(MAX_AREAS).collect()
 }
 
+/// Each listed check's area, by its index in the page, by the check's
+/// hash.
+pub(super) fn spot_areas(spots: &[Spot]) -> HashMap<u64, usize> {
+    (areas(spots).into_iter().enumerate())
+        .flat_map(|(i, (_, checks))| checks.into_iter().map(move |s| (s.hash, i)))
+        .collect()
+}
+
 /// Each Banc folder's area, by its index in the page: the one most of
 /// its checks are in, the first A to Z on a tie. Also how many areas.
 pub fn folders(spots: &[Spot]) -> (HashMap<String, usize>, usize) {
@@ -73,7 +81,7 @@ fn area_of(s: &Spot) -> &str {
     }
 }
 
-fn hook_flag(f: tracker::Flag) -> Flag {
+pub(super) fn hook_flag(f: tracker::Flag) -> Flag {
     match f {
         tracker::Flag::Bool(h) => Flag::Bool(h),
         tracker::Flag::Key(k) => Flag::Key(k),

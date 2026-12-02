@@ -13,6 +13,7 @@ mod graph;
 mod header;
 mod hops;
 mod page;
+mod panel;
 mod rows;
 
 /// Our page's module and screen. Our own names, in no dump.
@@ -35,15 +36,17 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 }
 
 /// Our page's message file, in every language, with the tab's data for
-/// the seed's `spots` (their stand-ins' taken flags on them) and the ways
-/// between their areas through its `entrances`.
+/// the seed's `spots` (their stand-ins' taken flags on them), the ways
+/// between their areas through its `entrances`, and its stones' `hints`.
 pub fn page_text(
     romfs: &ounce_formats::Romfs,
     gd: &crate::gamedata::GameData,
     spots: &[crate::generate::Spot],
     entrances: &crate::entrances::Entrances,
+    hints: &[crate::hints::Hint],
 ) -> Result<crate::text::NewFile> {
     let mut lines = data::lines(gd, spots)?;
+    lines.extend(panel::lines(romfs, gd, spots, hints)?);
     let (folders, areas) = data::folders(spots);
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
     lines.push((data::label(zootr_hook::ui::znx::MAPS), maps));

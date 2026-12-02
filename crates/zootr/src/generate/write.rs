@@ -330,7 +330,7 @@ pub fn write_mod(
         .collect();
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
-    let page = crate::znx_menu::page_text(romfs, &gd, &dealt, &new_game.entrances)?;
+    let page = crate::znx_menu::page_text(romfs, &gd, &dealt, &new_game.entrances, hints)?;
     write_text(romfs, &mut builder, drops, new_game, &shelves, hints, page)?;
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;

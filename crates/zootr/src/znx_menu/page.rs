@@ -56,6 +56,7 @@ pub fn text(data: Vec<(String, String)>) -> NewFile {
         from: format!("LayoutMsg/{}", menu::KEY_ITEMS_LAYOUT.get()),
         lines: (words.into_iter())
             .chain(znx::Sort::titles(TITLE.1))
+            .chain(znx::WORDS.map(|(label, text)| (label.into(), text.into())))
             .chain(data)
             .collect(),
     }

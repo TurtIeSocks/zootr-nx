@@ -5,7 +5,13 @@
 
 use super::{Buttons, Input};
 
+mod panel;
 mod sort;
+pub use panel::{
+    DUNGEONS, HINT_ITEM, LINES, Line, Part, REWARD_NAME, Reads, STONES, Side, WORDS, lines,
+};
+#[cfg(not(target_os = "none"))]
+pub use panel::{encode_dungeon, encode_stone};
 pub use sort::{
     FAR, HOPS, Key, MAPS, NONE, Order, RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY, Sort, TITLE, hops,
     keys, map_area, remember,
@@ -15,6 +21,8 @@ pub use sort::{KEY_NAMES, encode_hops, encode_maps};
 
 /// Rows on the page, top down.
 pub const ROWS: usize = 12;
+/// The rows, then the panel's lines: what a refill fills, one a frame.
+pub const FILLS: usize = ROWS + LINES;
 /// The most areas the page lists; a seed's areas past them are left off.
 pub const MAX_AREAS: usize = 128;
 /// UI frames between refills while nothing is pressed.
@@ -308,7 +316,7 @@ pub struct Page {
     held_for: u16,
     frame: u32,
     open: bool,
-    /// The next row to fill, `ROWS` once all are.
+    /// The next row or panel line to fill, [`FILLS`] once all are.
     next: u16,
 }
 
@@ -376,11 +384,11 @@ impl Page {
     }
 
     /// The row to fill this frame, one a frame from the top after each
-    /// refill.
+    /// refill, then the panel's lines, numbered on from [`ROWS`].
     #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn next_row(&mut self) -> Option<usize> {
         let row = usize::from(self.next);
-        (row < ROWS).then(|| {
+        (row < FILLS).then(|| {
             self.next += 1;
             row
         })
@@ -531,7 +539,11 @@ mod tests {
         let mut p = Page::default();
         step(&mut p, Buttons::NONE, 20);
         let rows: Vec<_> = core::iter::from_fn(|| p.next_row()).collect();
-        assert_eq!(rows, (0..ROWS).collect::<Vec<_>>());
+        assert_eq!(
+            rows,
+            (0..FILLS).collect::<Vec<_>>(),
+            "the rows, then the panel"
+        );
         step(&mut p, Buttons::D_DOWN, 20);
         assert_eq!(p.next_row(), Some(0), "a move starts over");
     }
