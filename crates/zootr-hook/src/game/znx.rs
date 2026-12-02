@@ -7,7 +7,8 @@ use super::{at, func, table};
 use crate::switches::{INT, UINT64_ARRAY};
 use crate::ui::Buttons;
 use crate::ui::znx::{
-    self, Cell, Digits, Flag, Key, Label, MAX_AREAS, Order, RECENT, Sort, map_area,
+    self, Cell, Digits, Flag, Key, LINES, Label, Line, MAX_AREAS, Order, RECENT, ROWS, Reads, Side,
+    Sort, map_area,
 };
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
@@ -310,6 +311,11 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let Some(row) = page.next_row().filter(|_| n > 0) else {
             return;
         };
+        if let Some(k) = row.checked_sub(ROWS) {
+            let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
+            panel_line(main, o, root, file, cursor, k);
+            return;
+        }
         let area = page.area(row, &order);
         let (found, total) = match area {
             Some(a) => count(main, o, areas, flags, a),
@@ -408,6 +414,7 @@ unsafe fn recent(gd: usize) -> Option<&'static mut [u64]> {
 /// # Safety
 /// `o` is this build's.
 #[unsafe(link_section = ".far5")]
+#[inline(never)]
 pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
     unsafe {
         let Some(gd) = single(main, o.gamedata) else {
@@ -451,14 +458,7 @@ unsafe fn count(
                     if a < area {
                         continue;
                     }
-                    done |= match flag {
-                        Some(Flag::Bool(h)) => get_bool(main, o, gd, h) == Some(true),
-                        Some(Flag::Key(k)) => match &keys {
-                            Some(e) => crate::keys::value(e, k).is_some_and(|v| v != 0),
-                            None => false,
-                        },
-                        None => false,
-                    };
+                    done |= flag.is_some_and(|f| is_set(main, o, gd, keys.as_deref(), f));
                 }
                 found += done as u16;
             }
@@ -467,6 +467,111 @@ unsafe fn count(
             }
         }
         (0, 0)
+    }
+}
+
+/// Whether `flag` is set: a Bool in GameData, or a placement's own flag
+/// in GameData's key table `keys`.
+///
+/// # Safety
+/// `gd` is GameData.
+#[unsafe(link_section = ".far4")]
+unsafe fn is_set(
+    main: usize,
+    o: &crate::Offsets,
+    gd: usize,
+    keys: Option<&[u8]>,
+    flag: Flag,
+) -> bool {
+    match flag {
+        Flag::Bool(h) => (unsafe { get_bool(main, o, gd, h) }) == Some(true),
+        Flag::Key(k) => keys.is_some_and(|e| crate::keys::value(e, k).is_some_and(|v| v != 0)),
+    }
+}
+
+/// Panel line `k` of area `area`'s: its word, then its value or, for the
+/// keys, the held and total numbers, blank past the panel's lines.
+///
+/// # Safety
+/// `o` is this build's; `root` is our layout's root.
+#[unsafe(link_section = ".far5")]
+#[inline(never)]
+unsafe fn panel_line(
+    main: usize,
+    o: &crate::Offsets,
+    root: usize,
+    file: *const u8,
+    area: Option<usize>,
+    k: usize,
+) {
+    unsafe {
+        let gd = single(main, o.gamedata);
+        let mut out = [Line::Hint(0); LINES];
+        let n = match (gd, area) {
+            (Some(gd), Some(area)) => {
+                let dungeons = line(main, o, file, znx::DUNGEONS);
+                let stones = line(main, o, file, znx::STONES);
+                let data = (bytes(dungeons), bytes(stones));
+                let keys = super::key_entries(gd);
+                let mut game = Game {
+                    main,
+                    o,
+                    gd,
+                    keys: keys.as_deref(),
+                };
+                znx::lines(data, area, &mut game, &mut out)
+            }
+            _ => 0,
+        };
+        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let shown = out.get(k).filter(|_| k < n);
+        let numbers = match shown {
+            Some(&Line::Keys { held, total }) => [
+                Label::number(held),
+                Label::word(znx::SLASH.0.as_bytes()),
+                Label::number(total),
+            ],
+            _ => [blank; 3],
+        };
+        let texts = [
+            shown.map_or(blank, |l| l.word()),
+            shown.and_then(|l| l.value()).unwrap_or(blank),
+        ];
+        for (side, text) in Side::ALL.into_iter().zip(texts.into_iter().chain(numbers)) {
+            let pane = side.pane(k);
+            put_text(main, o, root, file, pane.bytes().as_ptr(), text.bytes());
+        }
+    }
+}
+
+/// A line's text, empty for none.
+#[unsafe(link_section = ".far5")]
+fn bytes(text: Option<Text>) -> &'static [u8] {
+    match text {
+        Some(t) => t.bytes(),
+        None => &[],
+    }
+}
+
+/// The game as the panel reads it: GameData `gd` and its key table.
+struct Game<'a> {
+    main: usize,
+    o: &'a crate::Offsets,
+    gd: usize,
+    keys: Option<&'a [u8]>,
+}
+
+impl Reads for Game<'_> {
+    #[unsafe(link_section = ".far5")]
+    fn int(&mut self, hash: u32) -> u32 {
+        // SAFETY: `gd` is GameData, and an Int's value is its first word.
+        unsafe { entry(self.gd, INT, hash).map_or(0, |at| *(at as *const u32)) }
+    }
+
+    #[unsafe(link_section = ".far5")]
+    fn done(&mut self, flag: Flag) -> bool {
+        // SAFETY: `gd` is GameData and `o` this build's.
+        unsafe { is_set(self.main, self.o, self.gd, self.keys, flag) }
     }
 }
 
