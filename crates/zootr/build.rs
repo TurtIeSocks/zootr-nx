@@ -138,7 +138,7 @@ fn hook_for(name: &str, cfg: Option<&str>, build: &Build, src: &Path, script: &P
         "the hook didn't build. Is the {TARGET} target installed?"
     );
     let data = std::fs::read(&elf).unwrap();
-    let (code, far, far2, far3, far4) = code(&data, name, build);
+    let [code, far, far2, far3, far4] = code(&data, name, build);
     std::fs::write(out.join("hook.bin"), code).unwrap();
     std::fs::write(out.join("far.bin"), far).unwrap();
     std::fs::write(out.join("far2.bin"), far2).unwrap();
@@ -148,11 +148,7 @@ fn hook_for(name: &str, cfg: Option<&str>, build: &Build, src: &Path, script: &P
 
 /// `.text` and the four far rooms, after checking the hook needs nothing
 /// outside them and is linked at `build`'s cave and far rooms.
-fn code<'a>(
-    d: &'a [u8],
-    folder: &str,
-    build: &Build,
-) -> (&'a [u8], &'a [u8], &'a [u8], &'a [u8], &'a [u8]) {
+fn code<'a>(d: &'a [u8], folder: &str, build: &Build) -> [&'a [u8]; 5] {
     let u16_at = |at: usize| u16::from_le_bytes(d[at..at + 2].try_into().unwrap()) as usize;
     let u32_at = |at: usize| u32::from_le_bytes(d[at..at + 4].try_into().unwrap());
     let u64_at = |at: usize| u64::from_le_bytes(d[at..at + 8].try_into().unwrap());
@@ -239,7 +235,7 @@ fn code<'a>(
         end - entry == ENTRIES * 4 && branches as u64 >= ENTRIES,
         "the hook doesn't start with {ENTRIES} entry branches"
     );
-    (text, far, far2, far3, far4)
+    [text, far, far2, far3, far4]
 }
 
 /// Lists every room file under `logic/baseline` and `logic/confirmed` with
