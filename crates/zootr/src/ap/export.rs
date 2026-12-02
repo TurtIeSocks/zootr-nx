@@ -189,6 +189,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     out.insert("options.json", pretty(&options::options())?);
     out.insert("golden.json", super::golden::write(&golden)?);
     out.insert("ids.json", pretty(&serde_json::to_value(&ids)?)?);
+    // Dropping the variants' seeds is most of a second of frees. A thread
+    // of its own does it, so the caller has its files without the wait.
+    std::thread::spawn(move || drop(built));
     Ok(out)
 }
 
