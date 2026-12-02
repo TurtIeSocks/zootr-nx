@@ -41,6 +41,21 @@ pub struct Climb {
     pub half: f32,
 }
 
+/// How far, flat, from a climb's face a thing on it may stand, in m.
+const ON: f32 = 1.0;
+
+impl Climb {
+    /// Whether `at` is on it: between its foot and top, and within [`ON`]
+    /// of its face, flat.
+    pub fn holds(&self, at: [f32; 3]) -> bool {
+        let rise = self.top[1] - self.foot[1];
+        let t = ((at[1] - self.foot[1]) / rise).clamp(0.0, 1.0);
+        let on: [f32; 3] = std::array::from_fn(|i| self.foot[i] + t * (self.top[i] - self.foot[i]));
+        let flat = (at[0] - on[0]).hypot(at[2] - on[2]);
+        (self.foot[1]..=self.top[1]).contains(&at[1]) && flat <= ON + self.half
+    }
+}
+
 /// The climb of the box `min` to `max` in the actor's space, placed as
 /// `placed`, or `None` when it rises under [`RISE`] or its thinnest side
 /// stands upright.
@@ -159,6 +174,19 @@ mod tests {
         assert!(near(c.top, [9.995, 8.5, 5.1]), "{:?}", c.top);
         assert_eq!(c.out.map(f32::abs), [0.0, 1.0]);
         assert!((c.half - 0.1).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_ladder_holds_what_hangs_on_it_and_not_what_stands_off_it() {
+        let c = climb(
+            [-0.57, 0.0, 0.0],
+            [0.56, 6.5, 0.2],
+            &placed([10.0, 2.0, 5.0], [0.0; 3]),
+        )
+        .unwrap();
+        assert!(c.holds([10.0, 6.0, 5.1]));
+        assert!(!c.holds([10.0, 9.5, 5.1]), "over its top");
+        assert!(!c.holds([13.0, 6.0, 5.1]), "beside it");
     }
 
     #[test]

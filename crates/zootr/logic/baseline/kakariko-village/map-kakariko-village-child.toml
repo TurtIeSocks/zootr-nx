@@ -294,8 +294,8 @@ part = "b"
 [[check]]
 hash = 15118290503807073158
 name = "Kakariko Village Child Gold Skulltula 4"
-needs = "boomerang or hookshot"
-why = "7.0 m from its room's floor: its token stays there, in each one's range"
+needs = "slingshot or bow or boomerang or hookshot"
+why = "7.0 m from its room's floor, on a climb Link takes its token from"
 part = "b"
 
 [[check]]

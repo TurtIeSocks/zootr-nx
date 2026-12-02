@@ -51,8 +51,8 @@ use hand::{Taken, TakenBy, in_front, is_chest};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
-    switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
+    skulltula_reach, switch_reach,
 };
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
@@ -858,8 +858,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 }
             }
             let in_r = |f: usize| room[f] == Some(r) && stands(f);
-            let pops = floor.pops_out.contains(&check.hash);
-            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, pops));
+            // An area's on a ladder or a climbing wall leaves its token
+            // there, where Link climbs. Dungeons keep their rules.
+            let shows = match floor.pops_out.contains(&check.hash) {
+                true => Shows::PopsOut,
+                false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
+                false => Shows::Hangs,
+            };
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
