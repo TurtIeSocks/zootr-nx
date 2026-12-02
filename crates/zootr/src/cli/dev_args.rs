@@ -210,6 +210,16 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
+    /// a jump attack; or a running roll), played while Link's position is
+    /// read: says how far it took him and which way by clock hour.
+    Act {
+        #[arg(value_enum)]
+        r#move: crate::dev::moves::Move,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash (fishsanity): cast from the
     /// shore nearest it, let it bite, strike and reel, renting the rod
     /// first if Link has none. Says `landed` and which fish (whichever

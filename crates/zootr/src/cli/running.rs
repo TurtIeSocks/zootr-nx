@@ -327,6 +327,9 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let aimed = dev::aim::aim(&game, &gd, &mut input()?, romfs, game_path, &target, item)?;
             said(&aimed, json)?
         }
+        DevCommand::Act { r#move, json } => {
+            said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?
+        }
         DevCommand::Fish { hash, budget, json } => {
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a

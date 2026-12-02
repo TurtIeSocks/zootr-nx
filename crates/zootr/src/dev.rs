@@ -24,6 +24,7 @@ pub mod aim;
 pub mod evidence;
 mod here;
 mod hide;
+pub mod moves;
 mod place;
 mod redirect;
 mod rescue;
