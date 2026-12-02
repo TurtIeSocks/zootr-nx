@@ -3,288 +3,32 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  commands,
-  type SettingDef,
-  type StartInventory,
-  type Summary,
-} from "@/bindings";
+import { commands, type SettingDef, type StartInventory } from "@/bindings";
 import { keep } from "@/lib/api";
-import { type FullConfig, full, type Settings } from "@/lib/config";
-import { SettingsView } from "@/settings/settings-view";
+import { type FullConfig, full } from "@/lib/config";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { summary, toggleDef } from "@/test/fixtures";
+import { summary } from "@/test/fixtures";
+import {
+  choice,
+  installed,
+  saved,
+  schema,
+  show,
+  toggle,
+} from "@/test/settings-view";
 
 afterEach(() => {
   cleanup();
   clearMocks();
   vi.restoreAllMocks();
   useUi.setPath("settings", { closed: [], reset: "defaults" });
-});
-
-// jsdom has none, and a number's slider measures its thumb with one.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-} as unknown as typeof ResizeObserver;
-
-const toggle = (id: string, label: string, patch: Partial<SettingDef> = {}) =>
-  toggleDef(id, { group: "General", label, ...patch });
-
-const choice = (id: string, label: string, options: string[]): SettingDef => ({
-  ...toggle(id, label),
-  kind: {
-    type: "choice",
-    default: options[0]?.toLowerCase() ?? "",
-    options: options.map((o) => ({
-      id: o.toLowerCase(),
-      label: o,
-      forces: [],
-      starts: [],
-      archipelago: { ap: "offered" },
-    })),
-  },
-});
-
-const schema: SettingDef[] = [
-  toggle("open-forest", "Open forest", { description: "Mido moves" }),
-  toggle("skip-intro", "Skip the intro", {
-    kind: { type: "toggle", default: true },
-  }),
-  choice("chest-size", "Chest size", ["Vanilla", "All small"]),
-  choice("hints", "Gossip stones", ["None", "Way", "Items", "Junk", "All"]),
-  toggle("menus", "Menus open", { description: "Untested. Pop-ups go" }),
-  toggle("elsewhere", "Not in this group", { group: "Cutscenes" }),
-];
-
-const installed = (settings: Settings) => summary({ settings, chests: 1 });
-
-function show({
-  defs = schema,
-  settings = {},
-  section = "General",
-  seed = null,
-  older = [],
-  devTools = false,
-  config = {},
-}: {
-  defs?: SettingDef[];
-  settings?: Settings;
-  section?: string;
-  seed?: Summary | null;
-  /** History's other seeds, newest first. */
-  older?: Summary[];
-  devTools?: boolean;
-  /** The rest of the config: the panes' drafts. */
-  config?: Parameters<typeof full>[0];
-} = {}) {
-  const setConfig = vi
-    .spyOn(commands, "setConfig")
-    .mockResolvedValue({ status: "ok", data: [] });
-  useConfig.setPath("schema", defs);
-  useConfig.setPath(
-    "config",
-    full({ ...config, settings, dev_tools: devTools }),
-  );
-  useSeeds.setPath("status", { game: true, targets: [] });
-  useSeeds.setPath("history", {
-    installed: seed,
-    entries: [...(seed ? [seed] : []), ...older],
-  });
-  useUi.setPath("section", section);
-  render(<SettingsView />);
-  return setConfig;
-}
-
-/** The settings last saved. */
-const saved = (setConfig: ReturnType<typeof show>) =>
-  (setConfig.mock.lastCall?.[0] as FullConfig | undefined)?.settings;
-
-test("a toggle renders a switch at its value", () => {
-  const onChange = show();
-  const forest = screen.getByRole("switch", { name: "Open forest" });
-  expect(forest.getAttribute("aria-checked")).toBe("false");
-  expect(
-    screen
-      .getByRole("switch", { name: "Skip the intro" })
-      .getAttribute("aria-checked"),
-  ).toBe("true");
-  expect(screen.queryByText("Not in this group")).toBeNull();
-  fireEvent.click(forest);
-  expect(saved(onChange)).toEqual({ "open-forest": true });
-});
-
-test("a two-option choice is a segmented control", () => {
-  const onChange = show();
-  const size = screen.getByRole("group", { name: "Chest size" });
-  const small = within(size).getByRole("button", { name: "All small" });
-  expect(
-    within(size)
-      .getByRole("button", { name: "Vanilla" })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
-  fireEvent.click(small);
-  expect(saved(onChange)).toEqual({ "chest-size": "all small" });
-});
-
-test("a number is a slider and a box that saves on its steps", () => {
-  const price: SettingDef = {
-    ...toggle("scrub-price-fixed", "Scrub fixed price"),
-    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
-  };
-  const onChange = show({ defs: [...schema, price] });
-  expect(screen.getByRole("slider").getAttribute("aria-valuenow")).toBe("40");
-  const box = screen.getByRole("spinbutton");
-  expect((box as HTMLInputElement).value).toBe("40");
-  // Typing saves nothing until the box is left, then lands on a step.
-  fireEvent.change(box, { target: { value: "43" } });
-  expect(saved(onChange)).toBeUndefined();
-  fireEvent.blur(box);
-  expect(saved(onChange)).toEqual({ "scrub-price-fixed": 45 });
-});
-
-test("a number box puts back its value when left empty", () => {
-  const price: SettingDef = {
-    ...toggle("scrub-price-fixed", "Scrub fixed price"),
-    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
-  };
-  const onChange = show({ defs: [...schema, price] });
-  const box = screen.getByRole("spinbutton");
-  fireEvent.change(box, { target: { value: "" } });
-  fireEvent.blur(box);
-  expect((box as HTMLInputElement).value).toBe("40");
-  expect(saved(onChange)).toBeUndefined();
-});
-
-test("a choice of three or more is a select", () => {
-  const ages = choice("age", "Age", ["Child", "Adult", "Random"]);
-  show({ defs: [...schema, ages] });
-  const hints = screen.getByRole("combobox", { name: "Gossip stones" });
-  expect(hints.textContent).toContain("None");
-  expect(screen.queryByRole("group", { name: "Gossip stones" })).toBeNull();
-  expect(screen.getByRole("combobox", { name: "Age" })).toBeTruthy();
-  expect(screen.queryByRole("group", { name: "Age" })).toBeNull();
-});
-
-test("a setting greys out while the toggle it needs, in another section, is off", () => {
-  const shops = toggle("shops", "Shopsanity");
-  const slots = {
-    ...choice("slots", "Shop slots", ["One", "All"]),
-    requires: [{ id: "shops", not: null, is: null, holds: null }],
-    section: "Fake other section",
-  };
-  show({ defs: [shops, slots] });
-  const one = () => screen.getByRole("button", { name: "One" });
-  expect(one().hasAttribute("disabled")).toBe(true);
-  expect(screen.getByText(/Needs/).textContent).toBe(
-    "Needs Shopsanity on first",
-  );
-  cleanup();
-  show({ defs: [shops, slots], settings: { shops: true } });
-  expect(one().hasAttribute("disabled")).toBe(false);
-  expect(screen.queryByText(/Needs/)).toBeNull();
-});
-
-test("a setting greys out while the choice it needs, in another section, sits at a pick", () => {
-  const fort = choice("fort", "Fake Fort", ["Normal", "Fast", "Freed"]);
-  const keys = {
-    ...choice("keys", "Fake Keys", ["Vanilla", "Rings"]),
-    requires: [{ id: "fort", not: "freed", is: null, holds: null }],
-    section: "Fake other section",
-  };
-  const rings = () => screen.getByRole("button", { name: "Rings" });
-  show({ defs: [fort, keys], settings: { fort: "freed", keys: "rings" } });
-  expect(rings().hasAttribute("disabled")).toBe(true);
-  expect(rings().getAttribute("aria-pressed")).toBe("false");
-  expect(screen.getByText(/Off with/).textContent).toBe(
-    "Off with Fake Fort: Freed",
-  );
-  cleanup();
-  show({ defs: [fort, keys], settings: { fort: "fast", keys: "rings" } });
-  expect(rings().hasAttribute("disabled")).toBe(false);
-  expect(rings().getAttribute("aria-pressed")).toBe("true");
-  expect(screen.queryByText(/Off with/)).toBeNull();
-});
-
-test("a toggle whose requirement is unmet shows off, and keeps its value", () => {
-  const shops = toggle("shops", "Shopsanity");
-  const prices = {
-    ...toggle("prices", "Cheap prices"),
-    requires: [{ id: "shops", not: null, is: null, holds: null }],
-    section: "Fake other section",
-  };
-  const settings = { prices: true };
-  const cheap = () => screen.getByRole("switch", { name: "Cheap prices" });
-  show({ defs: [shops, prices], settings });
-  expect(cheap().getAttribute("aria-checked")).toBe("false");
-  expect(cheap().hasAttribute("disabled")).toBe(true);
-  expect(useConfig.getState().config.settings.prices).toBe(true);
-  cleanup();
-  // With Shopsanity on, the stored value is back.
-  show({ defs: [shops, prices], settings: { ...settings, shops: true } });
-  expect(cheap().getAttribute("aria-checked")).toBe("true");
-  expect(cheap().hasAttribute("disabled")).toBe(false);
-});
-
-test("a choice whose requirement is unmet shows no pick, and keeps its value", () => {
-  const shops = toggle("shops", "Shopsanity");
-  const size = {
-    ...choice("size", "Size", ["Small", "Big"]),
-    requires: [{ id: "shops", not: null, is: null, holds: null }],
-    section: "Fake other section",
-  };
-  const hints = {
-    ...choice("hints", "Gossip stones", [
-      "None",
-      "Way",
-      "Items",
-      "Junk",
-      "All",
-    ]),
-    requires: [{ id: "shops", not: null, is: null, holds: null }],
-    section: "Fake other section",
-  };
-  const settings = { size: "big", hints: "items" };
-  show({ defs: [shops, size, hints], settings });
-  const big = () => screen.getByRole("button", { name: "Big" });
-  const select = () => screen.getByRole("combobox");
-  expect(big().getAttribute("aria-pressed")).toBe("false");
-  expect(select().textContent).toBe("Off");
-  expect(useConfig.getState().config.settings).toMatchObject(settings);
-  cleanup();
-  // With Shopsanity on, the stored picks are back.
-  show({ defs: [shops, size, hints], settings: { ...settings, shops: true } });
-  expect(big().getAttribute("aria-pressed")).toBe("true");
-  expect(select().textContent).toBe("Items");
-});
-
-test("a setting hides while what it needs, in its own section, is off", () => {
-  const shops = toggle("shops", "Shopsanity");
-  const slots = {
-    ...choice("slots", "Shop slots", ["One", "All"]),
-    requires: [{ id: "shops", not: null, is: null, holds: null }],
-  };
-  const settings = { slots: "all" };
-  show({ defs: [shops, slots], settings });
-  // Folded away but still mounted: out of reach, not out of the page.
-  expect(screen.queryByRole("button", { name: "One" })).toBeNull();
-  const row = screen.getByText("Shop slots").closest("[inert]");
-  expect(row?.getAttribute("aria-hidden")).toBe("true");
-  expect(useConfig.getState().config.settings).toMatchObject(settings);
-  cleanup();
-  show({ defs: [shops, slots], settings: { ...settings, shops: true } });
-  expect(
-    screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed"),
-  ).toBe("true");
 });
 
 test("an untested description becomes a badge", () => {
