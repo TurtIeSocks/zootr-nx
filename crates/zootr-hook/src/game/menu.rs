@@ -8,6 +8,7 @@
 use super::{at, chests, dev, func, hooked, name, shared, songbook, table};
 use crate::Table;
 use crate::ui::{Buttons, MAX_SLOTS, Page, PageUp, Seen};
+use core::sync::atomic::Ordering::Relaxed;
 
 /// Where a page keeps what the hook reads.
 struct Layout {
@@ -80,10 +81,11 @@ const PLAIN: [f32; 4] = [1.0; 4];
 const ANIM_CONTROL: usize = 0x20;
 const ANIM_FRAME: usize = 0x18;
 /// One controller state as `GetNpadStates` writes it, its buttons, and
-/// its left stick's x (an `i32`, y follows).
+/// its left stick's x and y (`i32`s).
 const NPAD_STATE: usize = 0x28;
 const NPAD_BUTTONS: usize = 8;
 const NPAD_STICK_X: usize = 0x10;
+const NPAD_STICK_Y: usize = 0x14;
 
 type CellSet = unsafe extern "C" fn(usize, *const *const u8, i32, i32, i32);
 type Focus = unsafe extern "C" fn(usize, usize, usize, usize);
@@ -118,16 +120,33 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let (pads, cycling) = shared(main)
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
+    // The Randomizer tab's page takes its keys, as the rows read them.
+    let znx = shared(main).znx_open.load(Relaxed) != 0;
+    let znx_takes = match znx {
+        true => crate::ui::znx::TAKEN,
+        false => Buttons::NONE,
+    };
+    if znx {
+        // SAFETY: as above.
+        let y = unsafe { *((state(0) + NPAD_STICK_Y) as *const i32) };
+        shared(main)
+            .znx_held
+            .store(now.0 | crate::ui::znx::stick(y).0, Relaxed);
+    }
+    let hide = pads.hide | znx_takes;
     for i in 0..n {
         // SAFETY: as above.
         unsafe {
             let buttons = (state(i) + NPAD_BUTTONS) as *mut u64;
-            *buttons = *buttons & !u64::from(pads.hide.0) | u64::from(pads.press.0);
+            *buttons = *buttons & !u64::from(hide.0) | u64::from(pads.press.0);
             // The menu moves on the stick's position, not only its
             // direction bits, and left and right belong to the cycle.
             // Up and down still reach the menu, to leave the slot.
             if cycling {
                 *((state(i) + NPAD_STICK_X) as *mut i32) = 0;
+            }
+            if znx {
+                *((state(i) + NPAD_STICK_Y) as *mut i32) = 0;
             }
         }
     }

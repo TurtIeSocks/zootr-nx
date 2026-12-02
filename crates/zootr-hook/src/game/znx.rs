@@ -1,9 +1,12 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
-use super::dev::single;
+use super::dev::{get_bool, single};
 use super::{at, func, table};
+use crate::ui::Buttons;
+use crate::ui::znx::{self, Cell, Digits, Flag, Label, MAX_AREAS, ROWS};
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH, ZNX_TITLE};
 use core::arch::global_asm;
+use core::sync::atomic::Ordering::Relaxed;
 
 // The tab's entries, which the entries table in `game.rs` branches to.
 global_asm!(
@@ -110,11 +113,33 @@ type ScreenFind = unsafe extern "C" fn(usize, u32) -> i32;
 
 /// A message the lookup fills: its text, its length, and a word the
 /// game starts at -1.
+#[derive(Clone, Copy)]
 #[repr(C)]
 struct Text {
     text: usize,
     len: u32,
     end: i64,
+}
+
+impl Text {
+    /// Its UTF-8 text, up to its nul. The lookup's `len` isn't known to
+    /// count bytes, so it's left alone.
+    fn bytes(self) -> &'static [u8] {
+        /// The longest line read: a `Flags` label runs to some 30,000.
+        const LONGEST: usize = 1 << 17;
+        if self.text == 0 {
+            return &[];
+        }
+        let at = self.text as *const u8;
+        let mut len = 0;
+        // SAFETY: the message system's own text, nul-terminated.
+        unsafe {
+            while len < LONGEST && *at.add(len) != 0 {
+                len += 1;
+            }
+            core::slice::from_raw_parts(at, len)
+        }
+    }
 }
 
 /// The − menu's header, in place of the build's own − branch: the
@@ -204,32 +229,123 @@ unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
     }
 }
 
-/// Our page's line: the seed's title on it while it's open. Each UI
-/// update calls this.
+/// Our page while it's open: the seed's title, and the area rows, each
+/// with its found and total checks. Refilled on opening, on a move and
+/// every so often (`ui::znx::Page::step`); the panes keep their text
+/// between. Each UI update calls this.
+///
+/// # Safety
+/// `o` is this build's.
+// Never inlined: in its caller it would leave the far room for the full
+// cave.
+#[inline(never)]
+#[unsafe(link_section = ".far4")]
+pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
+    unsafe {
+        let shared = super::shared(main);
+        let root = screen(main, o, ZNX_SCREEN_HASH)
+            .filter(|&s| *((s + SCREEN_OPEN) as *const u8) != 0)
+            .and_then(|s| at(s, SCREEN_ROOT));
+        shared.znx_open.store(root.is_some() as u32, Relaxed);
+        let Some(root) = root else {
+            // SAFETY: only the UI update reaches it.
+            shared.znx.get().close();
+            return;
+        };
+        let file = ZNX_PAGE_FILE.as_ptr();
+        let areas = line(main, o, file, znx::AREAS);
+        let flags = line(main, o, file, znx::FLAGS);
+        let areas = areas.map(Text::bytes).unwrap_or_default();
+        let flags = flags.map(Text::bytes).unwrap_or_default();
+        let n = Digits::new(areas).areas().min(MAX_AREAS);
+        let held = Buttons(shared.znx_held.load(Relaxed));
+        // SAFETY: only the UI update reaches it.
+        let page = shared.znx.get();
+        if page.step(held, n) {
+            let pane = (main + o.page_pane as usize) as *const u8;
+            put_text(main, o, root, file, pane, ZNX_TITLE.as_bytes());
+            if n == 0 {
+                let pane = Cell::Name.pane(0);
+                let label = Label::word(znx::NO_DATA.0.as_bytes());
+                put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
+            }
+        }
+        // One row a frame: a frame that sets every row's text leaves most
+        // of them blank.
+        let Some(row) = page.next_row().filter(|_| n > 0) else {
+            return;
+        };
+        let area = page.area(row, n);
+        let (found, total) = match area {
+            Some(a) => count(main, o, areas, flags, a),
+            None => (0, 0),
+        };
+        for cell in Cell::ALL {
+            let label = match (area, cell) {
+                (None, _) => Label::word(znx::BLANK.0.as_bytes()),
+                (Some(a), Cell::Mark) if a == page.cursor as usize => {
+                    Label::word(znx::MARK.0.as_bytes())
+                }
+                (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                (Some(a), Cell::Name) => Label::area(a),
+                (Some(_), Cell::Found) => Label::number(u32::from(found)),
+                (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
+                (Some(_), Cell::Total) => Label::number(u32::from(total)),
+            };
+            let pane = cell.pane(row);
+            put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
+        }
+    }
+}
+
+/// Area `area`'s done and total checks: its count from the `Areas`
+/// label, and which of its checks are done from the `Flags` label read
+/// against GameData. The areas before it are read past, not checked.
 ///
 /// # Safety
 /// `o` is this build's.
 #[unsafe(link_section = ".far4")]
-pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
+unsafe fn count(
+    main: usize,
+    o: &crate::Offsets,
+    areas: &[u8],
+    flags: &[u8],
+    area: usize,
+) -> (u16, u16) {
     unsafe {
-        let Some(screen) = screen(main, o, ZNX_SCREEN_HASH) else {
-            return;
+        let Some(gd) = single(main, o.gamedata) else {
+            return (0, 0);
         };
-        if *((screen + SCREEN_OPEN) as *const u8) == 0 {
-            return;
+        let keys = super::key_entries(gd);
+        let (mut areas, mut flags) = (Digits::new(areas), Digits::new(flags));
+        let mut found = 0;
+        for a in 0..=area {
+            let Some(checks) = areas.count() else {
+                return (0, 0);
+            };
+            for _ in 0..checks {
+                let mut done = false;
+                for _ in 0..flags.flags().unwrap_or(0) {
+                    let flag = flags.flag();
+                    if a < area {
+                        continue;
+                    }
+                    done |= match flag {
+                        Some(Flag::Bool(h)) => get_bool(main, o, gd, h) == Some(true),
+                        Some(Flag::Key(k)) => match &keys {
+                            Some(e) => crate::keys::value(e, k).is_some_and(|v| v != 0),
+                            None => false,
+                        },
+                        None => false,
+                    };
+                }
+                found += done as u16;
+            }
+            if a == area {
+                return (found, checks);
+            }
         }
-        let Some(root) = at(screen, SCREEN_ROOT) else {
-            return;
-        };
-        let pane = (main + o.page_pane as usize) as *const u8;
-        put_text(
-            main,
-            o,
-            root,
-            ZNX_PAGE_FILE.as_ptr(),
-            pane,
-            ZNX_TITLE.as_bytes(),
-        );
+        (0, 0)
     }
 }
 
@@ -253,6 +369,28 @@ unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
     }
 }
 
+/// The line `label` of the message file `file`, if it has it.
+///
+/// # Safety
+/// `o` is this build's; the two names are nul-terminated.
+#[unsafe(link_section = ".far4")]
+unsafe fn line(main: usize, o: &crate::Offsets, file: *const u8, label: &[u8]) -> Option<Text> {
+    unsafe {
+        let [system, lookup] = MESSAGES_AT;
+        let messages = at(main, o.messages as usize)
+            .and_then(|h| at(h, system))
+            .and_then(|s| at(s, lookup))?;
+        let message: Message = func(main, o.message);
+        let mut text = Text {
+            text: 0,
+            len: 0,
+            end: -1,
+        };
+        let label = label.as_ptr();
+        (message(messages, &mut text, &file, &label) == 0).then_some(text)
+    }
+}
+
 /// Puts the line `label` of the message file `file` in the text pane at
 /// `pane` under the layout `root`, if the file has it.
 ///
@@ -268,23 +406,9 @@ unsafe fn put_text(
     label: &[u8],
 ) {
     unsafe {
-        let [system, lookup] = MESSAGES_AT;
-        let Some(messages) = at(main, o.messages as usize)
-            .and_then(|h| at(h, system))
-            .and_then(|s| at(s, lookup))
-        else {
+        let Some(text) = line(main, o, file, label) else {
             return;
         };
-        let message: Message = func(main, o.message);
-        let mut text = Text {
-            text: 0,
-            len: 0,
-            end: -1,
-        };
-        let label = label.as_ptr();
-        if message(messages, &mut text, &file, &label) != 0 {
-            return;
-        }
         let find: PaneFind = func(main, o.pane_find);
         let set: PaneText = func(main, o.pane_text);
         let mut layout = 0;

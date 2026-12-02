@@ -1,15 +1,16 @@
 //! Our page's own files: the `ZnxMenu_00` layout (Key Items' layout under
-//! our name with no animations, every copy the archive keeps), its row in
-//! the layout archives' list, and its message file.
+//! our name with no animations and our rows added, every copy the archive
+//! keeps), its row in the layout archives' list, and its message file.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Obj, Slot, Tree};
 use ounce_formats::{Byml, BymlDoc, ModBuilder, add_file};
 
-use super::SCREEN;
+use super::{SCREEN, rows};
 use crate::colors::files::COMMON_UI;
 use crate::known::menu;
 use crate::text::NewFile;
+use zootr_hook::ui::znx;
 
 /// Which layout archive loads each layout, by archive.
 pub(super) const CATEGORIES: &str = "UI/LayoutArchiveCategory.Product.100.byml.zs";
@@ -45,17 +46,20 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     builder.write(CATEGORIES, &doc.to_binary())
 }
 
-/// Our message file: Key Items' with our lines.
-pub fn text() -> NewFile {
+/// Our message file: Key Items' with our lines, the seed's `data` among
+/// them.
+pub fn text(data: Vec<(String, String)>) -> NewFile {
+    let words = [TITLE, znx::BLANK, znx::MARK, znx::SLASH, znx::NO_DATA];
+    let words = words.map(|(label, text)| (label.into(), text.into()));
     NewFile {
         file: format!("LayoutMsg/{SCREEN}"),
         from: format!("LayoutMsg/{}", menu::KEY_ITEMS_LAYOUT.get()),
-        lines: vec![(TITLE.0.into(), TITLE.1.into())],
+        lines: words.into_iter().chain(data).collect(),
     }
 }
 
 /// Key Items' layout as ours: its root's name, the one string that holds
-/// it, and no animations. Key Items' own screen class plays its state
+/// it, no animations, and our rows. Key Items' own screen class plays its state
 /// animations (open, guide, detail), which hide every pane until it
 /// does. Our screen has no class, so without them the panes rest as the
 /// layout places them, shown.
@@ -76,6 +80,7 @@ fn ours(layout: &[u8]) -> Result<Vec<u8>> {
     let ours = tree.intern(SCREEN);
     tree.set_slot(tree.root, at, Slot::Pool(ours))?;
     tree.dict_mut(ANIMS)?.clear();
+    rows::add(&mut tree)?;
     Ok(tree.build())
 }
 
@@ -118,6 +123,31 @@ mod tests {
         let ours = ours(&archive[copies[0].clone()]).unwrap();
         let tree = Tree::parse(&ours).unwrap();
         assert!(tree.dict(ANIMS).unwrap().is_empty());
+        // Each row's cell is a text box naming its own pane.
+        let panes: Vec<&str> = (tree.dict(0x20).unwrap().iter())
+            .map(|n| tree.text(n.name))
+            .collect();
+        let texts = tree.dict(0x80).unwrap();
+        let materials: Vec<&str> = (tree.dict(0x40).unwrap().iter())
+            .map(|n| tree.text(n.name))
+            .collect();
+        for row in 0..znx::ROWS {
+            for cell in znx::Cell::ALL {
+                let name = cell.pane(row);
+                let at = panes.iter().position(|p| *p == name.text()).unwrap();
+                let text = texts.iter().find(|n| tree.text(n.name) == name.text());
+                let record = tree.buf(text.unwrap().obj).unwrap();
+                assert_eq!(
+                    record[0x8c..0x90],
+                    (at as u32).to_le_bytes(),
+                    "{}",
+                    name.text()
+                );
+                // And has its own material, named after it.
+                let material = u32::from_le_bytes(record[0x88..0x8c].try_into().unwrap());
+                assert_eq!(materials[material as usize], name.text());
+            }
+        }
         let texts: Vec<&str> = (0..tree.pool.len()).map(|i| tree.text(i)).collect();
         assert!(texts.contains(&SCREEN));
         assert!(!texts.contains(&menu::KEY_ITEMS_LAYOUT.get()));
@@ -131,7 +161,10 @@ mod tests {
     fn the_hook_finds_our_screen_and_message_file_by_these_names() {
         let hash = ounce_formats::murmur3(SCREEN.as_bytes());
         assert_eq!(hash, zootr_hook::ZNX_SCREEN_HASH);
-        assert_eq!(format!("{}\0", text().file), zootr_hook::ZNX_PAGE_FILE);
+        assert_eq!(
+            format!("{}\0", text(vec![]).file),
+            zootr_hook::ZNX_PAGE_FILE
+        );
     }
 
     #[test]
@@ -156,7 +189,7 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let file = text();
+        let file = text(vec![]);
         for rel in crate::text::archives(&romfs).unwrap() {
             let data = crate::text::added(&romfs.read(&rel).unwrap(), &rel, &file).unwrap();
             let sarc = roead::sarc::Sarc::new(&data).unwrap();

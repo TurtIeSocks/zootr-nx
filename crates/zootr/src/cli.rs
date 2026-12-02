@@ -226,7 +226,7 @@ pub fn run() -> Result<()> {
             let (romfs, run) = (romfs()?, Run::silent());
             let release = crate::game::Release::of(romfs.root());
             let (written, _) = out.write(release, &run, None, |d| {
-                generate::write_mod(&romfs, d, &drops, &new_game, &[], &run)
+                generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &run)
             })?;
             print_written(&written);
             Ok(())

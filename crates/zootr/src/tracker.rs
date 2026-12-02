@@ -269,7 +269,14 @@ impl Tracker {
 
     /// Whether any flag it watches ticks spot `hash`.
     fn tracks(&self, hash: u64) -> bool {
-        self.flags.contains_key(&hash) || self.taken.iter().any(|&(s, _)| s == hash)
+        self.ticks(hash).next().is_some()
+    }
+
+    /// Every flag that ticks spot `hash`: its own, then its stand-ins'
+    /// and seats'.
+    pub fn ticks(&self, hash: u64) -> impl Iterator<Item = Flag> + '_ {
+        let taken = self.taken.iter().filter(move |&&(s, _)| s == hash);
+        self.flag(hash).into_iter().chain(taken.map(|&(_, f)| f))
     }
 
     /// Takes every flag from `set`, a save or values read live.

@@ -13,7 +13,7 @@ use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 
-use super::Written;
+use super::{Spot, Written};
 use crate::ageless::toggles::Enabled;
 use crate::bombchu_bags;
 use crate::checks::{self, Drop, ItemCheck};
@@ -299,6 +299,7 @@ pub fn write_mod(
     drops: &HashMap<u64, Drop>,
     new_game: &NewGame,
     hints: &[Hint],
+    spots: &[Spot],
     run: &Run,
 ) -> Result<Written> {
     check_drops(romfs, drops)?;
@@ -320,8 +321,14 @@ pub fn write_mod(
     };
     let mut tables = standins::Tables::load(romfs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
-    write_text(romfs, &mut builder, drops, new_game, &shelves, hints)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
+    let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
+        .map(|(hash, actor)| (pickups::variants::canonical(*hash), actor.clone()))
+        .collect();
+    let mut dealt = spots.to_vec();
+    pickups::taken::put(&mut dealt, &stand_ins);
+    let page = crate::znx_menu::page_text(&gd, &dealt)?;
+    write_text(romfs, &mut builder, drops, new_game, &shelves, hints, page)?;
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;
     edits.extend(carpenters::start::edits(&gd, new_game.gerudo_fortress)?);
@@ -387,11 +394,7 @@ pub fn write_mod(
         defaults,
         actors,
         files,
-        stand_ins: parts
-            .stand_ins
-            .into_iter()
-            .map(|(hash, actor)| (pickups::variants::canonical(hash), actor))
-            .collect(),
+        stand_ins,
         release,
         custom_files,
     })
@@ -431,6 +434,7 @@ fn write_text(
     new_game: &NewGame,
     shelves: &shops::Shelves,
     hints: &[Hint],
+    page: crate::text::NewFile,
 ) -> Result<()> {
     let mut lines = gifts::lines(drops, Lines::of(new_game));
     lines.push(scrubs::lines(drops, Lines::of(new_game)));
@@ -455,7 +459,7 @@ fn write_text(
     ]);
     copies.extend(crate::return_start::captions());
     copies.push(crate::znx_menu::captions());
-    let files = [crate::znx_menu::page_text()];
+    let files = [page];
     text::write(romfs, builder, &files, &lines, &copies, hints)
 }
 
