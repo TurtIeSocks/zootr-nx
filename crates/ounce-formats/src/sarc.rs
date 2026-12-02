@@ -195,7 +195,9 @@ pub fn add_file(sarc: &[u8], name: &str, data: &[u8], count: usize) -> Result<Ve
         .max()
         .unwrap_or(0);
     let hash = name_hash(name, mult);
-    let at = nodes.iter().position(|n| r.u32(n.at).is_ok_and(|h| h > hash));
+    let at = nodes
+        .iter()
+        .position(|n| r.u32(n.at).is_ok_and(|h| h > hash));
     let at = at.unwrap_or(nodes.len());
     let tail = nodes.iter().map(|n| n.end).max().unwrap_or(0);
 
@@ -230,7 +232,10 @@ pub fn add_file(sarc: &[u8], name: &str, data: &[u8], count: usize) -> Result<Ve
         false => base + (out.len() - base).next_multiple_of(PAGE),
     };
     out.resize(new_base, 0);
-    out.extend(sarc.get(base..base + tail).context("SARC ends inside a file")?);
+    out.extend(
+        sarc.get(base..base + tail)
+            .context("SARC ends inside a file")?,
+    );
     for (start, _) in &added {
         out.resize(new_base + start, 0);
         out.extend(data);
@@ -300,7 +305,10 @@ mod tests {
         let base = |d: &[u8]| u32::from_le_bytes(d[0x0c..0x10].try_into().unwrap()) as usize;
         assert_eq!((base(&new) - base(&data)) % PAGE, 0);
         assert!(base(&new) > base(&data));
-        assert_eq!(Sarc::new(&new).unwrap().get_data("c.msbt"), Some(&[3; 30][..]));
+        assert_eq!(
+            Sarc::new(&new).unwrap().get_data("c.msbt"),
+            Some(&[3; 30][..])
+        );
     }
 
     #[test]
