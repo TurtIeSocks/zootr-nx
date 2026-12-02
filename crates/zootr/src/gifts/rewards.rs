@@ -1,7 +1,7 @@
 //! Checks the game has no grant for: the seed adds one of the dealt item,
 //! once, at the moment the vanilla game only thanks Link. The Beggar's
 //! first pay for a bottled bug, fish or Blue Fire, and the fishing pond
-//! owner's hat handed back.
+//! owner's thanks once his hat is back on.
 
 use super::later::models;
 use super::rewrite::relink;
@@ -25,8 +25,8 @@ pub(super) fn after_pay(flow: &Flowchart) -> Result<u16> {
     }
 }
 
-/// Where the hat's reward goes: before the fork in which the owner puts his
-/// hat back on, after he thanks Link for it.
+/// Where the hat's reward goes: after the fork in which Link puts the hat
+/// away and the owner puts it back on, so the get shows on empty hands.
 pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
     let worn: Vec<u16> = (running(flow, SET_BOOL).into_iter())
         .filter(|&e| match &flow.events[e as usize].kind {
@@ -36,21 +36,24 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
             _ => false,
         })
         .collect();
-    let forks: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| {
-            matches!(&e.kind, EventKind::Fork { branches, .. }
-                if branches.iter().any(|b| worn.contains(b)))
+    let joins: Vec<u16> = (flow.events.iter())
+        .filter_map(|e| match &e.kind {
+            EventKind::Fork { branches, join } if branches.iter().any(|b| worn.contains(b)) => {
+                Some(*join)
+            }
+            _ => None,
         })
-        .map(|(i, _)| i)
         .collect();
-    match forks[..] {
-        [fork] => Ok(fork),
-        _ => bail!(
+    let [join] = joins[..] else {
+        bail!(
             "{} puts the hat back on in {} forks",
             flow.name,
-            forks.len()
-        ),
+            joins.len()
+        );
+    };
+    match flow.events[join as usize].kind {
+        EventKind::Join { next: Some(next) } => Ok(next),
+        _ => bail!("{}'s hat fork ends the talk", flow.name),
     }
 }
 
