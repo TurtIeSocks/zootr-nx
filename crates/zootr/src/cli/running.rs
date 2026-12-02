@@ -218,7 +218,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         }
         DevCommand::Warp { actor, side } => {
             let warped = warp::beside(&game, romfs, &actor, side)?;
-            bounds::after(&game, romfs, game_path, warped, false)
+            bounds::after(&game, romfs, game_path, warped, false, false)
         }
         DevCommand::Around { radius, all, json } => {
             said(&crate::around::read(&game, romfs, radius, all)?, json)?
@@ -250,11 +250,14 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 budget: Duration::from_secs(budget),
             };
             let gone = drive::go(&game, &mut input()?, romfs, game_path, hash, &how)?;
-            bounds::after(&game, romfs, game_path, said(&gone, json)?, json)
+            // No route from where he stands: say where that is, in bounds
+            // or not.
+            let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
+            bounds::after(&game, romfs, game_path, said(&gone, json)?, json, stuck)
         }
         DevCommand::Move { hour, secs, json } => {
             let moved = shove::moved(&game, &mut input()?, romfs, game_path, hour, secs)?;
-            bounds::after(&game, romfs, game_path, said(&moved, json)?, json)
+            bounds::after(&game, romfs, game_path, said(&moved, json)?, json, false)
         }
         DevCommand::Trace {
             steps,

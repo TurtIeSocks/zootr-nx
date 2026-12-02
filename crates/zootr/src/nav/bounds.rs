@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -33,6 +34,12 @@ const BELOW: f32 = 3.0;
 /// How far above his feet a floor still counts as his, in m: a read lags
 /// a step up, and a warp sinks him a little.
 const ABOVE: f32 = 0.5;
+/// How far Link moves between two reads [`TICK`] apart once he's still,
+/// in m.
+const STILL: f32 = 0.05;
+const TICK: Duration = Duration::from_millis(100);
+/// How long a warp's fall or float may take before he's read anyway.
+const SETTLE: Duration = Duration::from_secs(3);
 /// How far over his floor Link's feet may read once he's settled, in m:
 /// higher, he stands on something the map's floors don't hold (a wall's
 /// rim) or is still in the air.
@@ -483,8 +490,8 @@ fn held<M: Memory>(dev: &Dev<M>, gd: &crate::gamedata::GameData) -> Result<Have>
 
 /// `dev where`: the verdict on where Link stands in the running game.
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where> {
+    let at = settled(dev)?;
     let state = dev.state()?;
-    let at = dev.link()?;
     let gd = crate::gamedata::GameData::load(romfs)?;
     let have = held(dev, &gd)?;
     let level = level(romfs, game, &state.map, state.child)?;
@@ -492,18 +499,37 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where
     Ok(Sight::of(romfs, &level, &book, &have)?.at(at))
 }
 
+/// Where Link stands once he's still: a warp sets him down over the
+/// floor or the water and he falls or floats from there, so the spot
+/// asked for isn't where he ends. Two reads [`TICK`] apart within
+/// [`STILL`] of each other, or the last read after [`SETTLE`].
+fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
+    let start = Instant::now();
+    let mut at = dev.link()?;
+    loop {
+        std::thread::sleep(TICK);
+        let now = dev.link()?;
+        if super::graph::dist(at, now) <= STILL || start.elapsed() >= SETTLE {
+            return Ok(now);
+        }
+        at = now;
+    }
+}
+
 /// `said`, a command's answer, with the verdict on where Link stands
-/// after it when that isn't in bounds: a line, or `where` in its JSON
-/// object. A failed read is said, not an error: the command already ran.
+/// after it when that isn't in bounds, or `always`: a line, or `where`
+/// in its JSON object. A failed read is said, not an error: the command
+/// already ran.
 pub fn after<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
     game: &Path,
     said: String,
     json: bool,
+    always: bool,
 ) -> String {
     let verdict = match read(dev, romfs, game) {
-        Ok(w) if w.verdict.is_in() => return said,
+        Ok(w) if w.verdict.is_in() && !always => return said,
         Ok(w) => w.verdict,
         Err(e) => Verdict::Unknown(format!("where: {e:#}")),
     };

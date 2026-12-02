@@ -75,12 +75,12 @@ const VOID: f32 = 10.0;
 /// Whether a push meant to cover `expected` m that took Link from
 /// `before` to `after` in one map was a void out: the game put him back
 /// at a safe spot after he fell out of the map (the Shadow Temple's
-/// 29.7 m pits read as arrived). He jumped over [`VOID`] m and ended
-/// further than the push takes him, or no lower than he started: a fall
-/// that far only goes down.
+/// 29.7 m pits read as arrived). He ended over [`VOID`] m further than
+/// the push takes him. A flat walk longer than [`VOID`] is no void out
+/// (`move` from the Shadow Temple's entry read as one twice, live), and
+/// a put-back nearer than that isn't told from a walk.
 pub fn voided(before: [f32; 3], after: [f32; 3], expected: f32) -> bool {
-    super::graph::dist(before, after) > VOID
-        && (flat(before, after) > expected + VOID / 2.0 || rise(before, after) > -LEVEL)
+    flat(before, after) > expected + VOID
 }
 
 /// How far apart two clock hours are, in hours.
@@ -336,15 +336,15 @@ mod tests {
         assert!(json.contains(r#""verdict":"free""#), "{json}");
     }
 
-    /// A jump far past the push, or back up, is a void out; a long fall
-    /// straight down isn't.
+    /// A jump far past the push is a void out; a long walk, a long fall
+    /// straight down and a near put-back aren't.
     #[test]
     fn a_far_jump_with_no_map_change_voided_out() {
         let at = |x: f32, y: f32| [x, y, 0.0];
         assert!(voided(ORIGIN, at(20.0, 0.0), 5.0));
-        assert!(voided(ORIGIN, at(3.0, 12.0), 5.0));
+        assert!(!voided(ORIGIN, at(16.2, 0.04), 15.0), "a long flat walk");
         assert!(!voided(ORIGIN, at(2.0, -14.0), 5.0), "a fall");
-        assert!(!voided(ORIGIN, at(8.0, 0.0), 5.0), "too near");
+        assert!(!voided(ORIGIN, at(3.0, 12.0), 5.0), "too near");
         let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 40.0, 4.0, 0.0)]), vec![]);
         let push = Shove {
             hour: 12,
