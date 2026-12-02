@@ -903,13 +903,6 @@ why = "in reach from its room"
 part = "j"
 
 [[link]]
-from = "k"
-to = "u"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 3.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
-
-[[link]]
 from = "q"
 to = "c"
 needs = "always"

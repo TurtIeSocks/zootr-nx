@@ -115,19 +115,6 @@ via = "hover"
 why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
-[[link]]
-to = "m"
-needs = "always"
-via = "drop"
-why = "drop 3.4 to 4.9 m"
-
-[[link]]
-to = "m"
-needs = "jump"
-via = "jump"
-why = "gap 1.3 to 1.5 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall); on terrain floor no live run has walked"
-guess = true
-
 [[check]]
 hash = 17479747339356189279
 name = "LW Ledge Near Bridge Chest"

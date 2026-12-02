@@ -5160,7 +5160,24 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 363
+            "all": [
+              {
+                "all": [
+                  {
+                    "count": 1,
+                    "items": [
+                      "Beat Gohma"
+                    ]
+                  },
+                  {
+                    "ref": 111
+                  }
+                ]
+              },
+              {
+                "ref": 336
+              }
+            ]
           }
         }
       ],
@@ -35544,13 +35561,13 @@
         {
           "place": "kokiri-forest-room-01h-adult",
           "rule": {
-            "ref": 467
+            "ref": 430
           }
         },
         {
           "place": "kokiri-forest-room-02h-child",
           "rule": {
-            "ref": 423
+            "ref": 367
           }
         }
       ],
