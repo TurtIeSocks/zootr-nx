@@ -8243,6 +8243,12 @@
             "setting": "running-race"
           },
           {
+            "setting": "fishermans-hat"
+          },
+          {
+            "setting": "beggar"
+          },
+          {
             "setting": "loose-items"
           },
           {
@@ -8258,6 +8264,26 @@
       "when": {
         "any": [
           {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          },
+          {
             "setting": "loose-items"
           },
           {
@@ -8267,6 +8293,137 @@
               },
               {
                 "setting": "crates"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "count": 1,
+      "item": "Purple Rupee (50)",
+      "trappable": true,
+      "when": {
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "loose-items"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
               }
             ]
           }
@@ -8286,6 +8443,64 @@
               },
               {
                 "setting": "loose-items"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
               }
             ]
           },
@@ -8296,6 +8511,95 @@
               },
               {
                 "setting": "loose-items"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "count": 1,
+      "item": "Purple Rupee (50)",
+      "trappable": true,
+      "when": {
+        "any": [
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "fishermans-hat"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "running-race"
+              },
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "setting": "crates"
+              },
+              {
+                "setting": "loose-items"
+              },
+              {
+                "setting": "beggar"
+              },
+              {
+                "setting": "fishermans-hat"
               }
             ]
           }
@@ -8316,6 +8620,12 @@
           },
           {
             "setting": "loose-items"
+          },
+          {
+            "setting": "beggar"
+          },
+          {
+            "setting": "fishermans-hat"
           }
         ]
       }
