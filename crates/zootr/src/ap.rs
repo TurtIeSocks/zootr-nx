@@ -197,6 +197,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     ),
     ("shuffle-jump", Later(ROCS_FEATHER)),
     ("trick-no-lens", Later(TRICKS)),
+    ("trick-no-goron-tunic", Later(TRICKS)),
+    ("trick-no-zora-tunic", Later(TRICKS)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
