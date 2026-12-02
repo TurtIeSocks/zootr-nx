@@ -22,7 +22,7 @@ import {
 import { useRequest } from "@/lib/request";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
-import { WORLD } from "@/map/levels";
+import { known } from "@/map/levels";
 import { MapCard, type MapCardProps } from "@/map/map-card";
 import { MapView } from "@/map/map-view";
 import { useCard } from "@/map/use-card";
@@ -31,6 +31,7 @@ import { ItemField } from "@/settings/plando-item-field";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { useSaveConfig } from "@/settings/use-save-config";
 import { init, useMap } from "@/stores/map";
+import { useUi } from "@/stores/ui";
 
 const loadPins = () => call(commands.plandoPins());
 
@@ -42,7 +43,8 @@ interface PlandoMapProps {
 
 /** The draft on the map: every check it can pin where it stands, a pinned
  * one drawn as its item. A click opens a check's card to pin or clear it,
- * or with an item picked in the drawer beside it, pins that item. */
+ * or with an item picked in the drawer beside it, pins that item. Its
+ * level, zoom and drawer stay as last left. */
 export function PlandoMap({ plando, options }: PlandoMapProps) {
   const [loaded] = useMap.usePath("loaded");
   const [state] = useMap.usePath("state");
@@ -80,7 +82,8 @@ interface DrawnProps {
 }
 
 function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
-  const [level, setLevel] = useState(WORLD);
+  const [kept, setLevel] = useUi.usePath("plando.level");
+  const level = known(base, kept);
   const [picked, setPicked] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box, [picked, setPicked]);
@@ -106,7 +109,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     options.checks.find((c) => c.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   const store = useSaveConfig();
-  const [drawer, setDrawer] = useState(true);
+  const [drawer, setDrawer] = useUi.usePath("plando.drawer");
   const [stamp, setStamp] = useState<string | null>(null);
   useEffect(() => {
     if (!stamp) return;
@@ -166,10 +169,10 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
             onPick={pick}
             onHover={hover}
             art
+            keep="plando"
           />
         </div>
         {drawer && (
-            keep="plando"
           <ItemDrawer
             items={options.items}
             outside={options.outside}

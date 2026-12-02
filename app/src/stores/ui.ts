@@ -19,6 +19,7 @@ import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
 import type { Follow } from "@/map/follow";
+import { type Level as MapLevel, WORLD } from "@/map/levels";
 import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import type { SaveTab } from "@/save/tabs";
@@ -121,8 +122,9 @@ export interface Ui {
   ap: { rooms: Record<number, { server: string; password: string }> };
   /** The Timeline lists the areas Link loaded between its checks. */
   timeline: { areas: boolean };
-  /** The Plando page shows its pins as a table or on the map. */
-  plando: { view: PlandoView };
+  /** The Plando page shows its pins as a table or on the map, the map's
+   * level, and whether its Items drawer is open. */
+  plando: { view: PlandoView; level: MapLevel; drawer: boolean };
   /** The Items tab's banner about zootr-nx's own icons was dismissed. */
   items: { bannerDismissed: boolean };
   /** The first-launch welcome screen was finished or skipped. */
@@ -221,7 +223,7 @@ const INITIAL: Ui = {
   play: { tab: null, history: "all" },
   ap: { rooms: {} },
   timeline: { areas: true },
-  plando: { view: "table" },
+  plando: { view: "table", level: WORLD, drawer: true },
   items: { bannerDismissed: false },
   welcome: { done: false },
   getStarted: { dismissed: false },
