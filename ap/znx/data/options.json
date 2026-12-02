@@ -722,6 +722,20 @@
   },
   {
     "default": false,
+    "description": "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
+    "id": "beggar",
+    "kind": "toggle",
+    "label": "Shuffle the Beggar"
+  },
+  {
+    "default": false,
+    "description": "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
+    "id": "fishermans-hat",
+    "kind": "toggle",
+    "label": "Shuffle the Fisherman's Hat"
+  },
+  {
+    "default": false,
     "description": "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
     "id": "shuffle-kokiri-wallet",
     "joint": 1,

@@ -198,6 +198,7 @@ pub const NPC_HYLIA_001_IS_GET_HEART_PIECE: &Name = &n!(0x96ca74fc0dad3479);
 pub const NPC_HYLIA_044_BUY: &Name = &n!(0x28c5c3c22ec70670);
 pub const NPC_HYLIA_045_DEPTH_OF_DIVING: &Name = &n!(0x718265cae41633e6);
 pub const NPC_HYLIA_045_HAS_DIVED: &Name = &n!(0xddaa1140ddedbafb);
+pub const NPC_HYLIA_FISHMAN_TAKE_OFF_HAT: &Name = &n!(0xf7c86e23304f8cab);
 pub const NPC_HYLIA_SOLDIER_003_GATE_OPEN: &Name = &n!(0x8b155469f53c9873);
 pub const NPC_LAKE_HRL_0010_JUST_BEFORE_TALK: &Name = &n!(0xe56ea9858fade89e);
 pub const NPC_SKULL_KID_CHILD_IS_GET_HEART_PIECE: &Name = &n!(0x75ed7ebc72c68196);

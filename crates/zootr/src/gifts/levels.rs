@@ -390,6 +390,14 @@ mod tests {
             return;
         };
         for (_, flow) in dealt {
+            // A reward's sale loops back to it, where its once-guard, set by
+            // then, passes the grant over.
+            let guard = (0u16..).zip(&flow.events).find_map(|(i, e)| match &e.kind {
+                EventKind::Switch { params, .. } => flows::param(params, flows::GAME_DATA)
+                    .is_some_and(|n| n.starts_with("Rando_Gift_"))
+                    .then_some(i),
+                _ => None,
+            });
             let grants: Vec<u16> = [item::HOOKSHOT, item::LONGSHOT]
                 .iter()
                 .flat_map(|i| events(&flow, i))
@@ -402,7 +410,7 @@ mod tests {
                     EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => next,
                     _ => None,
                 };
-                let reached = flows::reachable_from(&flow, after);
+                let reached = flows::reachable_avoiding(&flow, after, guard);
                 let twice: Vec<_> = grants.iter().filter(|e| reached.contains(e)).collect();
                 assert!(twice.is_empty(), "{}: #{g} then {twice:?}", flow.name);
             }

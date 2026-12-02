@@ -13,6 +13,7 @@ mod pedestal;
 mod pocket;
 mod potion;
 pub(crate) use potion::DONE as BOTTLE_TUTORIAL_DONE;
+mod rewards;
 mod rewrite;
 mod rock_circle;
 mod rolling;
@@ -57,8 +58,8 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, HUNDRED_TOKENS, MASTER_SWORD,
-    MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
+    HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -75,6 +76,9 @@ pub struct Gift {
 
 /// An edit to one flow.
 type Edit = fn(&mut Flowchart) -> Result<()>;
+
+/// Finds one event of a flow.
+type Find = fn(&Flowchart) -> Result<u16>;
 
 pub enum How {
     /// Rename the item in the grant and the "You got" window.
@@ -119,6 +123,10 @@ pub enum How {
         gate: Option<Edit>,
         shop: Edit,
     },
+    /// No grant in the vanilla game: the seed adds one of the dealt item,
+    /// once, before the event `at` finds (`rewards`). Given whenever dealt,
+    /// its vanilla item too.
+    Reward { at: Find },
     /// Granny's shop (`granny`): open from the start, her first sale the
     /// dealt item at Merchant Price with no bottle needed. Like every sale,
     /// edited whenever dealt, her own item too, since her shop is shut
@@ -421,6 +429,7 @@ pub fn give_all(
         };
         let given = item != gift.item
             || matches!(gift.how, How::Cut { .. })
+            || (matches!(gift.how, How::Reward { .. }) && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
@@ -540,6 +549,9 @@ fn give(
             }
             How::Later { call, .. } => silence_calls(flow, call, gift.item),
             How::Added { .. } => Ok(()),
+            How::Reward { at } => {
+                rewards::reward(flow, flows, at, item, kept.as_deref().context("no Bool")?)
+            }
             How::Pedestal => pedestal::in_draw(romfs, flow, flows, item).map(|g| took = vec![g]),
             How::Sale {
                 call,

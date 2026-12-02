@@ -2798,6 +2798,18 @@
     {
       "adds": [
         {
+          "count": 1,
+          "when": {
+            "setting": "fishermans-hat"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "beggar"
+          }
+        },
+        {
           "count": 2,
           "when": {
             "setting": "loose-items"

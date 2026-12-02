@@ -118,6 +118,7 @@ pub const NPC_HYLIA_044_ADULT: &Name = &n!(0x29b01bd71186d910);
 pub const NPC_HYLIA_045_ADULT: &Name = &n!(0x19cc6f87200f3dbb);
 pub const NPC_HYLIA_045_CHILD: &Name = &n!(0x56e843357eae3a39);
 pub const NPC_HYLIA_045_CHILD_DIVING_CHALLENGE: &Name = &n!(0xa930e2402496ae55);
+pub const NPC_HYLIA_046_BOTTLE_SHOP_CHILD: &Name = &n!(0xd14b8e225d02cf3f);
 pub const NPC_HYLIA_047_CHILD: &Name = &n!(0xe9c27836ad286d47);
 pub const NPC_HYLIA_048_BOTTLE_SHOP: &Name = &n!(0x88022239b8764288);
 pub const NPC_HYLIA_049_ADULT: &Name = &n!(0x990cb11dc1eb196f);

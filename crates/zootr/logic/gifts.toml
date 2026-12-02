@@ -516,6 +516,25 @@ place = "hyrule-field-adult"
 era = "adult"
 needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
 
+# The owner's hat, snagged with the rented rod and handed back: the adult
+# pond, as fishing as an adult.
+[[check]]
+hash = 7260098176190407628
+name = "Fisherman's Hat"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
+
+# The Beggar buys a bottled bug, fish or Blue Fire, in the Market as a
+# child or in Kakariko as an adult. A child fills a bottle with a bug from
+# under a rock or a fish from a pond.
+[[check]]
+hash = 15081304055420735295
+name = "Beggar"
+place = "market-child"
+era = "child"
+needs = "bottle"
+
 # Gerudos let only members ride the course, on Epona.
 [[check]]
 hash = 9443244066451772166

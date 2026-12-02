@@ -503,7 +503,9 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gifts;
     use crate::known::{actor, item};
-    use crate::settings::{BEANS_SHUFFLED, MASTER_SWORD, MERCHANTS, NPC_GIFTS, TRADE_CHAIN};
+    use crate::settings::{
+        BEANS_SHUFFLED, BEGGAR, FISHERMANS_HAT, MASTER_SWORD, MERCHANTS, NPC_GIFTS, TRADE_CHAIN,
+    };
 
     /// Mido's House, front left to far right, and each chest's flag.
     const MIDO: [(u64, u32); 4] = [
@@ -811,6 +813,8 @@ mod tests {
             NPC_GIFTS,
             TRADE_CHAIN,
             MASTER_SWORD,
+            BEGGAR,
+            FISHERMANS_HAT,
         ]
         .map(String::from)
         .into();
