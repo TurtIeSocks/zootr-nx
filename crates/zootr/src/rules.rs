@@ -599,6 +599,23 @@ mod tests {
         }
     }
 
+    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
+    /// item set (`logic sample`) names the wallet that holds it by word.
+    #[test]
+    fn a_wallet_word_pays_the_dearest_great_fairy() {
+        needs_names!();
+        let nayru = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Great Fairy of Nayru");
+        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
+        let pay = ctx(true, &[]).wallet(rupees).unwrap();
+        assert!(!pay.met(&have(&[]), Era::Adult));
+        for word in ["item:adults-wallet", "item:giants-wallet"] {
+            let wallet = vocab::id(word).unwrap();
+            assert!(pay.met(&have(&[&wallet]), Era::Adult), "{word}");
+        }
+    }
+
     #[test]
     fn the_minigame_chests_need_the_lens_and_the_races_nothing() {
         needs_names!();
