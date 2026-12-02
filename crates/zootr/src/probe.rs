@@ -31,6 +31,7 @@ mod navmesh;
 mod panes;
 mod plan;
 mod poses;
+mod pushables;
 mod rails;
 mod rooms;
 mod shapes;
@@ -319,6 +320,9 @@ pub enum Probe {
     /// ride's length and stops, the checks near its path, and each stop's
     /// floor and the checks near it.
     Beans,
+    /// Each block, statue and grave Link pushes in a LIVE dungeon (or one,
+    /// by id), with its answer anchors, beside its room's links and checks.
+    Pushables { dungeon: Option<String> },
     /// Map exits into or out of a node whose name contains this, any case:
     /// era, from, to, the flag that gates it (`-` for none, `!flag` while
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
@@ -803,6 +807,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::DoorEvents { filter, all } => door_events::doors(romfs, filter.as_deref(), all),
         Probe::Rails { map, hash } => rails::rails(romfs, &map, hash),
         Probe::Beans => beans::beans(romfs, game),
+        Probe::Pushables { dungeon } => pushables::pushables(romfs, dungeon.as_deref()),
         Probe::Exits { node } => exits(romfs, &node),
         Probe::Calls {
             user,
