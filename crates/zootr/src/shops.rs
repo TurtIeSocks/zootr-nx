@@ -4,6 +4,7 @@
 
 pub mod bombs;
 pub(crate) mod cursors;
+pub mod gate;
 mod goods;
 mod price;
 pub mod rupees;

@@ -27,7 +27,7 @@ use crate::prices::Pricing;
 use crate::progress::Run;
 use crate::progressive::Lines;
 use crate::settings::{Bombchus, Bridge, Scrubs};
-use crate::settings::{NewGame, TRADE_CHAIN};
+use crate::settings::{GATE_SHOP_SHIELDS, NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -595,6 +595,9 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
         exps.extend(crate::silver::escape::exps(gd)?);
+        if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
+            exps.extend(shops::gate::exps());
+        }
         Ok(exps)
     }
 
@@ -705,6 +708,9 @@ impl<'a> Parts<'a> {
             let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
             fields.extend(shelved);
             cursors = entries;
+        }
+        if new_game.on.contains(GATE_SHOP_SHIELDS) {
+            shops::gate::write(romfs, builder, &shelves.sold)?;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;

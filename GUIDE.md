@@ -224,6 +224,7 @@ A section of the Shuffles page.
 | Setting | What it does |
 |---|---|
 | Shopsanity | 1 to 8 slots in each of the eight shops sell a check once (Random: each shop rolls 1 to 7), at the price Shop prices sets. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
+| Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else. A Shopsanity check slot isn't gated |
 | Business scrubs | Which Business Scrubs outside the Dream World sell a check once, at the price Scrub prices sets. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
 | Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion are checks. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
 | Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder, and logic waits for that |

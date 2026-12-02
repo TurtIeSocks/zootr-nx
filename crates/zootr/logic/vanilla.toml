@@ -348,13 +348,14 @@ era = "adult"
 item = "event:carpenters-freed"
 needs = "always"
 
-# The Kokiri shop.
+# The Kokiri shop. Gate Shop Shields & Tunics keeps it off sale until Link
+# has one from somewhere else, so it gives none then.
 [[source]]
 name = "Deku Shield"
 place = "kokiri-forest-child"
 era = "child"
 item = "item:deku-shield-chest"
-needs = "always"
+needs = "setting:gate-shop-shields=off"
 
 # Anju's cuccos, carried back to her pen.
 [[source]]

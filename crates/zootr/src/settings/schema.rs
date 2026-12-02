@@ -261,6 +261,12 @@ fn economy_defs() -> Vec<SettingDef> {
                 ShopSlots::label,
             ),
         ),
+        toggle(
+            GATE_SHOP_SHIELDS,
+            place::ECONOMY,
+            "Gate Shop Shields & Tunics",
+            "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
+        ),
         choice(
             SCRUBS,
             place::ECONOMY,

@@ -69,6 +69,7 @@ pub const OPTIONS: &[&str] = &[
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
+    "gate-shop-shields",
     "shop-prices",
     "shop-price-fixed",
     "freestanding",

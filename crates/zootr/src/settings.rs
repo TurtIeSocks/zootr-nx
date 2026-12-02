@@ -454,6 +454,7 @@ const HINTS: &str = "hints";
 pub(crate) const MAPS_COMPASSES: &str = "maps-compasses";
 pub(crate) const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";
+pub(crate) const GATE_SHOP_SHIELDS: &str = "gate-shop-shields";
 pub(crate) const FREESTANDING: &str = "freestanding";
 pub(crate) const LOOSE_ITEMS: &str = "loose-items";
 pub(crate) const SKULLTULAS: &str = "gold-skulltulas";
@@ -720,17 +721,21 @@ mod tests {
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));
-        let economy: Vec<&str> = [&[SHOPS, SHOP_SLOTS][..], &block(Seller::Shop)]
-            .into_iter()
-            .chain([&[SCRUBS][..], &block(Seller::Scrub)])
-            .chain([
-                &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
-                &block(Seller::Merchant),
-            ])
-            .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
-            .flatten()
-            .copied()
-            .collect();
+        let economy: Vec<&str> = [
+            &[SHOPS, SHOP_SLOTS][..],
+            &block(Seller::Shop),
+            &[GATE_SHOP_SHIELDS][..],
+        ]
+        .into_iter()
+        .chain([&[SCRUBS][..], &block(Seller::Scrub)])
+        .chain([
+            &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
+            &block(Seller::Merchant),
+        ])
+        .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
+        .flatten()
+        .copied()
+        .collect();
         assert_eq!(rows(place::ECONOMY), economy);
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
