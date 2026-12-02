@@ -1,48 +1,67 @@
 //! Keeps the game's own names out of our source as text. A name is written
 //! as a `known::*` const (`n!(0x…)`), or in the logic vocabulary. This scans
-//! the files below and fails on a game-shaped identifier. The first test knows
+//! a checkout and finds each game-shaped identifier. The first scan knows
 //! the game's prefixes. The second asks the dump, so a name with any prefix
-//! (or none) is found too.
+//! (or none) is found too. The tests below run both over this checkout, and
+//! `zootr probe guard` over any other.
 
 use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use serde::Deserialize;
 
 /// The prefixes the game's identifiers start with.
 const PREFIXES: [&str; 8] = ["Item", "TBox", "Obj", "Armor", "Npc", "Enemy", "Dm", "Beat"];
 
-/// What to scan, as `(folder, extension)` under the workspace root. The app's
-/// generated `bindings.ts` is scanned too and holds no names.
-const SCANNED: [(&str, &str); 4] = [
-    ("crates", "rs"),
-    ("crates/zootr/logic", "toml"),
-    ("app/src", "ts"),
-    ("app/src", "tsx"),
-];
+/// Where a checkout keeps its [`Lists`], from the workspace root.
+const LISTS: &str = "crates/zootr/src/known/guard.toml";
 
-/// Files the guard skips: its own examples.
-const OWN_EXAMPLES: [&str; 1] = ["crates/zootr/src/known/guard.rs"];
+/// What the guard scans and skips: `guard.toml`, read from the tree being
+/// scanned, so a checkout is judged by its own lists whichever build scans
+/// it. A key this build doesn't know is skipped.
+#[derive(Deserialize)]
+struct Lists {
+    /// What to scan, under the workspace root.
+    scanned: Vec<Scanned>,
+    /// Files the guard skips: its own examples.
+    own_examples: Vec<String>,
+    /// Files that hold a name as text because nothing can read it from the
+    /// dump there.
+    no_dump: Vec<String>,
+}
 
-/// Files that hold a name as text because nothing can read it from the
-/// dump there: the hook runs inside the game, and the extract runs before
-/// a dump is open.
-const NO_DUMP: [&str; 17] = [
-    "crates/zootr-hook/src/game/dev.rs",
-    "crates/zootr/src/audio/files.rs",
-    "crates/zootr/src/colors/files.rs",
-    "crates/zootr/src/ageless/files.rs",
-    "crates/zootr/src/ageless_items/files.rs",
-    "crates/zootr/src/bombchu_bags/look.rs",
-    "crates/zootr/src/bronze_scale/look.rs",
-    "crates/zootr/src/chest_looks/files.rs",
-    "crates/zootr/src/foreign.rs",
-    "crates/zootr/src/key_tints.rs",
-    "crates/zootr/src/magic/look.rs",
-    "crates/zootr/src/marks/files.rs",
-    "crates/zootr/src/medallions.rs",
-    "crates/zootr/src/power_bracelet/look.rs",
-    "crates/zootr/src/rocs_feather/look.rs",
-    "crates/zootr/src/silver/look.rs",
-    "crates/zootr/src/sprites.rs",
-];
+#[derive(Deserialize)]
+struct Scanned {
+    folder: String,
+    extension: String,
+}
+
+impl Lists {
+    fn read(root: &Path) -> Result<Self> {
+        let file = root.join(LISTS);
+        let text = std::fs::read_to_string(&file)
+            .with_context(|| format!("reading {}", file.display()))?;
+        toml::from_str(&text).with_context(|| format!("parsing {}", file.display()))
+    }
+}
+
+/// What both scans found under a root, each a `file:line: name`.
+pub(crate) struct Found {
+    /// Identifiers shaped like the game's, by its prefixes.
+    pub(crate) shaped: Vec<String>,
+    /// Words that are, exactly, names in the dump.
+    pub(crate) in_dump: Vec<String>,
+}
+
+/// Both scans over the checkout at `root`, by its own lists. `in_dump` says
+/// whether a word is a name in the dump.
+pub(crate) fn scan(root: &Path, in_dump: impl Fn(&str) -> bool) -> Result<Found> {
+    let lists = Lists::read(root)?;
+    Ok(Found {
+        shaped: offenders(root, &lists),
+        in_dump: catalog_offenders(root, &lists, in_dump),
+    })
+}
 
 /// Whether `word`, what follows a prefix and its `_`, is a game name. Made-up
 /// fixtures (`Item_A`, `Dm_X_0000`) and bare prefixes (`Item_Melody_`, for a
@@ -104,21 +123,18 @@ fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
 }
 
 /// Each scanned file under `root` as `(relative path, text)`, sorted.
-fn scanned_texts(root: &Path) -> Vec<(String, String)> {
+fn scanned_texts(root: &Path, lists: &Lists) -> Vec<(String, String)> {
     let mut paths = Vec::new();
-    for (dir, extension) in SCANNED {
-        files(&root.join(dir), extension, &mut paths);
+    for Scanned { folder, extension } in &lists.scanned {
+        files(&root.join(folder), extension, &mut paths);
     }
     paths.sort();
     let mut out = Vec::new();
     for path in paths {
         let rel = path.strip_prefix(root).unwrap_or(&path);
         let rel = rel.to_string_lossy().replace('\\', "/");
-        if OWN_EXAMPLES
-            .iter()
-            .chain(&NO_DUMP)
-            .any(|p| rel.starts_with(p))
-        {
+        let skipped = lists.own_examples.iter().chain(&lists.no_dump);
+        if skipped.into_iter().any(|p| rel.starts_with(p.as_str())) {
             continue;
         }
         if let Ok(text) = std::fs::read_to_string(&path) {
@@ -129,9 +145,9 @@ fn scanned_texts(root: &Path) -> Vec<(String, String)> {
 }
 
 /// Every `file:line: name` in what's scanned under `root`.
-fn offenders(root: &Path) -> Vec<String> {
+fn offenders(root: &Path, lists: &Lists) -> Vec<String> {
     let mut out = Vec::new();
-    for (rel, text) in scanned_texts(root) {
+    for (rel, text) in scanned_texts(root, lists) {
         for (i, line) in text.lines().enumerate() {
             for name in names_in(line) {
                 out.push(format!("{rel}:{}: {name}", i + 1));
@@ -157,9 +173,9 @@ fn underscored_words(line: &str) -> Vec<&str> {
 
 /// Every `file:line: name` in what's scanned under `root` that `known` says
 /// is a name in the dump, unless it is a made-up fixture.
-fn catalog_offenders(root: &Path, in_dump: impl Fn(&str) -> bool) -> Vec<String> {
+fn catalog_offenders(root: &Path, lists: &Lists, in_dump: impl Fn(&str) -> bool) -> Vec<String> {
     let mut out = Vec::new();
-    for (rel, text) in scanned_texts(root) {
+    for (rel, text) in scanned_texts(root, lists) {
         for (i, line) in text.lines().enumerate() {
             for name in underscored_words(line) {
                 let rest = name.split_once('_').map_or("", |(_, rest)| rest);
@@ -172,87 +188,127 @@ fn catalog_offenders(root: &Path, in_dump: impl Fn(&str) -> bool) -> Vec<String>
     out
 }
 
-#[test]
-fn no_game_name_is_written_as_text() {
-    needs_names!();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let found = offenders(&root);
-    assert!(
-        found.is_empty(),
-        "game names written as text. Use a `known::*` const (`n!(0x…)`, hash \
-         from `zootr probe hash`), a logic vocabulary word, a glyph in the \
-         app, or a made-up name like `Item_A` in a test:\n{}",
-        found.join("\n")
-    );
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn a_game_shaped_name_is_found_and_a_fixture_is_not() {
-    let name = |prefix: &str, rest: &str| format!("{prefix}_{rest}");
-    let real = format!("let x = \"{}\";", name("Item", "Hookshot"));
-    assert_eq!(names_in(&real), [name("Item", "Hookshot")]);
-    let path = format!(
-        "{}/{}.pack",
-        name("Pack", "Actor"),
-        name("Enemy", "Stinger_02")
-    );
-    assert_eq!(names_in(&path), [name("Enemy", "Stinger_02")]);
-    for fine in [
-        "Item_A",
-        "Npc_N_02",
-        "Dm_X_0000",
-        "Item_Melody_{s}",
-        "Mt_Item_FakeMedal_Forest",
-        "Objective_FakeThing",
-        "Item_FakeBow",
-        "Item_RandoFakeBag_Small",
-        "Obj_FakeHeart_Piece",
-        "Item_",
-        "Obj_lower",
-    ] {
-        assert!(names_in(fine).is_empty(), "{fine}");
+    /// This checkout's workspace root.
+    fn root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
-}
 
-#[test]
-fn no_dump_name_is_written_as_text() {
-    if crate::game::dev_dump().is_none() {
-        return;
+    #[test]
+    fn no_game_name_is_written_as_text() {
+        needs_names!();
+        let found = offenders(&root(), &Lists::read(&root()).unwrap());
+        assert!(
+            found.is_empty(),
+            "game names written as text. Use a `known::*` const (`n!(0x…)`, hash \
+             from `zootr probe hash`), a logic vocabulary word, a glyph in the \
+             app, or a made-up name like `Item_A` in a test:\n{}",
+            found.join("\n")
+        );
     }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let found = catalog_offenders(&root, super::is_dump_name);
-    assert!(
-        found.is_empty(),
-        "names from the game's data written as text. Use a `known::*` const \
-         (`n!(0x…)`, hash from `zootr probe hash`), say it in words in a \
-         comment, or a made-up name like `Map_A` in a test:\n{}",
-        found.join("\n")
-    );
-}
 
-#[test]
-fn an_underscored_word_is_found_whole_and_a_fixture_is_not_a_hit() {
-    let name = |a: &str, b: &str| format!("{a}_{b}");
-    let line = format!(
-        "f(\"{}\", x{}, {}_);",
-        name("Map", "FakeReal"),
-        name("Y", "z"),
-        "Item"
-    );
-    assert_eq!(underscored_words(&line), [name("Map", "FakeReal")]);
-    let has = |n: &str| n == name("Map", "FakeReal");
-    let hits = |text: &str| {
-        let dir = scratch::dir("guard");
-        let _ = std::fs::create_dir_all(dir.join("crates"));
-        std::fs::write(dir.join("crates/t.rs"), text).unwrap();
-        let found = catalog_offenders(&dir, has);
+    #[test]
+    fn a_game_shaped_name_is_found_and_a_fixture_is_not() {
+        let name = |prefix: &str, rest: &str| format!("{prefix}_{rest}");
+        let real = format!("let x = \"{}\";", name("Item", "Hookshot"));
+        assert_eq!(names_in(&real), [name("Item", "Hookshot")]);
+        let path = format!(
+            "{}/{}.pack",
+            name("Pack", "Actor"),
+            name("Enemy", "Stinger_02")
+        );
+        assert_eq!(names_in(&path), [name("Enemy", "Stinger_02")]);
+        for fine in [
+            "Item_A",
+            "Npc_N_02",
+            "Dm_X_0000",
+            "Item_Melody_{s}",
+            "Mt_Item_FakeMedal_Forest",
+            "Objective_FakeThing",
+            "Item_FakeBow",
+            "Item_RandoFakeBag_Small",
+            "Obj_FakeHeart_Piece",
+            "Item_",
+            "Obj_lower",
+        ] {
+            assert!(names_in(fine).is_empty(), "{fine}");
+        }
+    }
+
+    #[test]
+    fn no_dump_name_is_written_as_text() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let lists = Lists::read(&root()).unwrap();
+        let found = catalog_offenders(&root(), &lists, crate::known::is_dump_name);
+        assert!(
+            found.is_empty(),
+            "names from the game's data written as text. Use a `known::*` const \
+             (`n!(0x…)`, hash from `zootr probe hash`), say it in words in a \
+             comment, or a made-up name like `Map_A` in a test:\n{}",
+            found.join("\n")
+        );
+    }
+
+    #[test]
+    fn an_underscored_word_is_found_whole_and_a_fixture_is_not_a_hit() {
+        let name = |a: &str, b: &str| format!("{a}_{b}");
+        let line = format!(
+            "f(\"{}\", x{}, {}_);",
+            name("Map", "FakeReal"),
+            name("Y", "z"),
+            "Item"
+        );
+        assert_eq!(underscored_words(&line), [name("Map", "FakeReal")]);
+        let has = |n: &str| n == name("Map", "FakeReal");
+        let hits = |text: &str| {
+            let dir = scratch::dir("guard");
+            let _ = std::fs::create_dir_all(dir.join("crates"));
+            std::fs::write(dir.join("crates/t.rs"), text).unwrap();
+            let lists = Lists {
+                scanned: vec![Scanned {
+                    folder: "crates".into(),
+                    extension: "rs".into(),
+                }],
+                own_examples: vec![],
+                no_dump: vec![],
+            };
+            let found = catalog_offenders(&dir, &lists, has);
+            let _ = std::fs::remove_dir_all(&dir);
+            found
+        };
+        assert_eq!(
+            hits(&name("Map", "FakeReal")),
+            ["crates/t.rs:1: Map_FakeReal"]
+        );
+        assert!(hits(&name("Map", "Other")).is_empty());
+        assert!(hits(&name("Map", "A")).is_empty());
+    }
+
+    #[test]
+    fn a_checkout_is_judged_by_its_own_lists() {
+        let dir = scratch::dir("guard-lists");
+        let lists = dir.join(LISTS);
+        std::fs::create_dir_all(lists.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        let name = format!("{}_{}", "Map", "FakeReal");
+        std::fs::write(dir.join("src/kept.rs"), &name).unwrap();
+        std::fs::write(dir.join("src/skipped.rs"), &name).unwrap();
+        let text = r#"
+            scanned = [{ folder = "src", extension = "rs" }]
+            own_examples = []
+            no_dump = ["src/skipped.rs"]
+            a_key_of_a_later_build = true
+        "#;
+        std::fs::write(&lists, text).unwrap();
+        let found = scan(&dir, |word| word == name).unwrap();
+        assert_eq!(found.in_dump, [format!("src/kept.rs:1: {name}")]);
+        assert!(found.shaped.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
-        found
-    };
-    assert_eq!(
-        hits(&name("Map", "FakeReal")),
-        ["crates/t.rs:1: Map_FakeReal"]
-    );
-    assert!(hits(&name("Map", "Other")).is_empty());
-    assert!(hits(&name("Map", "A")).is_empty());
+        assert!(scan(&dir, |_| false).is_err(), "a tree with no lists");
+    }
 }
