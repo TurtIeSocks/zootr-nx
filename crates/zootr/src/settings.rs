@@ -663,7 +663,6 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
-                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
                 (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
@@ -675,6 +674,7 @@ mod tests {
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
+                (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
             ]
         );
         assert_eq!(

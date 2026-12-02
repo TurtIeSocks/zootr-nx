@@ -13,6 +13,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(breakable_defs());
     all.extend(pool_defs());
     all.extend(dungeon_defs());
+    all.extend(dream_world_defs());
     all.extend(enhancement_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
@@ -157,15 +158,6 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Chests",
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
-        ),
-        requires(
-            CHESTS,
-            toggle(
-                BOSS_RUSH_CHESTS,
-                place::CHECKS,
-                "Boss Rush Chests",
-                "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
-            ),
         ),
         toggle(
             SCRUBS,
@@ -472,6 +464,20 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk",
         ),
     ]
+}
+
+/// The Dream World: the Hall of Fallen Foes' checks, each beside its kind's
+/// own toggle.
+fn dream_world_defs() -> Vec<SettingDef> {
+    vec![requires(
+        CHESTS,
+        toggle(
+            BOSS_RUSH_CHESTS,
+            place::DREAM_WORLD,
+            "Boss Rush Chests",
+            "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+        ),
+    )]
 }
 
 /// The comfort and gameplay changes, and the items either Link can use.
