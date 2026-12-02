@@ -1,11 +1,14 @@
 //! What a seed's rules resolve against: its toggles, lines and rolls.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use anyhow::Result;
 use clap::ValueEnum;
+use ounce_formats::Romfs;
 
 use super::Need;
+use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle};
 use crate::settings::{
     AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
@@ -14,6 +17,7 @@ use crate::settings::{
 use crate::world::Era;
 
 /// What a seed's rules resolve against.
+#[derive(Clone)]
 pub struct Ctx {
     pub progressive: bool,
     /// The levels the seed's upgrade lines hold.
@@ -38,6 +42,12 @@ pub struct Ctx {
     pub adult_jabu: AdultJabu,
     /// How the silver rupees are dealt, read by the words `silver:<slug>`.
     pub silver: SilverRupees,
+    /// What the seed's enemy draw reads.
+    pub draw: Draw,
+    /// The kinds the draw left standing, read by `defeat`. Unread, as a
+    /// tool or the load check has it, `defeat` is always met: a world
+    /// ([`crate::logic::World::from_data`]) reads them before it resolves.
+    pub defeats: Option<Arc<Defeats>>,
 }
 
 impl Ctx {
@@ -68,6 +78,8 @@ impl Ctx {
             age: new_game.age,
             adult_jabu: new_game.adult_jabu,
             silver: new_game.silver_rupees,
+            draw: Draw::of(new_game),
+            defeats: None,
         }
     }
 
@@ -86,6 +98,8 @@ impl Ctx {
             age: Era::Child,
             adult_jabu: AdultJabu::Off,
             silver: SilverRupees::Vanilla,
+            draw: Draw::default(),
+            defeats: None,
         }
     }
 
@@ -137,6 +151,19 @@ impl Ctx {
     /// A seller's `prices` on this seed.
     pub fn prices_on(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
         crate::prices::Pricing::on(prices, self.seed)
+    }
+
+    /// This ctx with the kinds its draw leaves standing, for `defeat` to
+    /// ask what beats them; `None` when it has them already.
+    pub fn with_defeats(&self, romfs: &Romfs) -> Result<Option<Self>> {
+        if self.defeats.is_some() {
+            return Ok(None);
+        }
+        let defeats = Defeats::new(Dump::of(romfs)?, &self.draw);
+        Ok(Some(Self {
+            defeats: Some(Arc::new(defeats)),
+            ..self.clone()
+        }))
     }
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.

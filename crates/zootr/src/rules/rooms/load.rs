@@ -9,7 +9,7 @@ use super::{
     BEAN, Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, areas, folder, part_of,
 };
 use crate::entrances::DUNGEONS;
-use crate::rules::{parse, vocab};
+use crate::rules::{defeat, parse, vocab};
 
 /// Which folder under `logic/` a room file sits in.
 #[derive(Clone, Copy)]
@@ -213,9 +213,16 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for c in &mut file.check {
         c.expr = rule(&c.needs).with_context(|| c.key())?;
+        defeat::scope(&mut c.expr, &c.hash.to_string());
     }
     for f in &mut file.flag {
         f.expr = rule(&f.needs).with_context(|| f.key())?;
+        let asks = defeat::scope(&mut f.expr, &defeat::flag_scope(f.hash));
+        ensure!(
+            asks || f.defeats.is_empty(),
+            "{}: `defeats` without `defeat`",
+            f.key()
+        );
     }
     for b in &mut file.bean {
         b.expr = rule(&b.needs).with_context(|| b.key())?;
@@ -392,6 +399,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             overlay(&mut base.link, file.link)?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             overlay(&mut base.check, file.check)?;
+            for f in &file.flag {
+                let drawn = (base.flag.iter()).any(|b| b.hash == f.hash && !b.defeats.is_empty());
+                ensure!(
+                    !drawn || defeat::asks(&f.expr),
+                    "confirmed {}: enemies the seed may draw anew set it, so its rule says `defeat`",
+                    f.key()
+                );
+            }
             overlay(&mut base.flag, file.flag)?;
             overlay(&mut base.bean, file.bean)?;
             add(&mut base.knowledge, file.knowledge)?;
@@ -404,6 +419,15 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
     check_parts(&rooms)?;
+    for (file, _) in rooms.values() {
+        for f in file.flag.iter().filter(|f| defeat::asks(&f.expr)) {
+            ensure!(
+                !f.defeats.is_empty(),
+                "{}: `defeat` names no enemy",
+                f.key()
+            );
+        }
+    }
     let rooms: Vec<Room> = (rooms.into_iter())
         .map(|((node, _), (file, spots))| {
             let folder = folders.get(&node).cloned().unwrap_or_default();

@@ -16,8 +16,8 @@ evidence = [
 [[flag]]
 hash = 0x1c7725f8
 name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
-needs = "explosives or mirror-shield"
-why = "only bombs and its own laser off the Mirror Shield hurt the Beamos, and the flag waits on it with the Dinolfos"
+needs = "defeat"
+why = "the flag waits on the Beamos with the Dinolfos; only bombs and its own laser off the Mirror Shield hurt a Beamos (confirmed/kinds.toml)"
 evidence = [
     "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt; both Dinolfos died to arrows and the sword with the flag still 0; the third thrown bomb killed the Beamos, the flag went to 1 and the chest rose",
     "both references: the Beamos Chest on explosives (Archipelago has_explosives; Ship CanKillEnemy(RE_BEAMOS))",

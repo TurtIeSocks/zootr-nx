@@ -49,6 +49,6 @@ guess = true
 [[flag]]
 hash = 0x3e9fae66
 name = "Ice Cavern Room04 Unlocked"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Wolfos White sets it (1): melee or explosives or hammer or slingshot or bow or fire"
-guess = true
+needs = "defeat"
+why = "Enemy Wolfos White sets it (1): melee or hammer or slingshot or bow or explosives or dins-fire"
+defeats = [15472048667451368083]

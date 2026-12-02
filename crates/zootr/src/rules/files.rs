@@ -392,6 +392,7 @@ impl Book {
             };
             let mut needs = parse(&rule.needs)?;
             vocab::words(&mut needs)?;
+            super::defeat::scope(&mut needs, &rule.hash.to_string());
             let entry = CheckEntry {
                 name: rule.name,
                 needs,

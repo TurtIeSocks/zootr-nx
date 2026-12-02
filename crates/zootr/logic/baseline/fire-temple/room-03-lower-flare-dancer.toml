@@ -25,13 +25,11 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 [[flag]]
 hash = 0x09efdbb8
 name = "Gimmick Defeat Enemy Open Fire Temple 03"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang"
-why = "Enemy Middle Boss Flare Dancer sets it (1): melee or explosives or hammer or slingshot or bow or boomerang"
-guess = true
+needs = "flare-dancer"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
 
 [[flag]]
 hash = 0xbded4a86
 name = "Fire Temple Room03 Event Has Played"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang"
-why = "Enemy Middle Boss Flare Dancer sets it (1): melee or explosives or hammer or slingshot or bow or boomerang"
-guess = true
+needs = "flare-dancer"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"

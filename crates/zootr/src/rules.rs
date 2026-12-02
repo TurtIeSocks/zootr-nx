@@ -12,6 +12,7 @@ use crate::world::Era;
 
 pub mod audit;
 mod ctx;
+pub(crate) mod defeat;
 mod expand;
 mod files;
 mod item;

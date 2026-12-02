@@ -29,6 +29,7 @@ why = "level gap 1.3 m: within a running jump (2.7 m); Switch Shutter A 02 85773
 [[flag]]
 hash = 0x5d840f9e
 name = "Inside Ganon Castle Dungeon Room20 Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "defeat"
 why = "Enemy Dinolfos sets it (2): melee or explosives or hammer or slingshot or bow or fire"
+defeats = [8516579763721254190, 17652544319625022963]
 guess = true

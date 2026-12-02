@@ -234,6 +234,10 @@ pub struct Flag {
     pub at: Option<Point>,
     /// The part of the room it's set in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// The enemies among its setters whose kind the seed may draw anew,
+    /// by placement: what its rule's `defeat` asks to beat.
+    #[serde(default)]
+    pub defeats: Vec<u64>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
 }
@@ -450,6 +454,11 @@ impl Entry for Flag {
     }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
+        // Confirmed files name no placement: a confirmed `defeat` beats
+        // the enemies derive found setting the flag.
+        if self.defeats.is_empty() && crate::rules::defeat::asks(&self.expr) {
+            self.defeats = base.defeats.clone();
+        }
     }
 }
 

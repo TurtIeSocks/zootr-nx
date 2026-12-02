@@ -512,7 +512,8 @@ part = "v"
 [[flag]]
 hash = 0xe93c9183
 name = "Sacred Forest Meadow Field Wolfos Defeat 02"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "defeat"
 why = "Enemy Wolfos sets it (4): melee or explosives or hammer or slingshot or bow or fire"
 part = "v"
+defeats = [2984701310024756335, 9279649981051854896]
 guess = true

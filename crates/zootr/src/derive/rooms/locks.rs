@@ -1,6 +1,8 @@
 //! The flags a shutter waits on, the rooms that set them, and what
 //! setting each one needs.
 
+use crate::enemies::shuffle::shuffles_hash;
+use crate::rules::defeat::DEFEAT;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ounce_formats::murmur3;
@@ -33,6 +35,9 @@ pub(super) struct Lock {
     /// The one room it bars the door from, for a lattice on one side of
     /// its door (`side_of`): from the other side the door opens.
     pub side: Option<u32>,
+    /// Its setters whose kind the seed may draw anew: its rule asks to
+    /// `defeat` them rather than for their kinds' needs.
+    pub defeats: Vec<u64>,
 }
 
 impl Lock {
@@ -114,9 +119,14 @@ pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) 
         return (ALWAYS.into(), why, true);
     }
     let hit = |k: &Kind| lock.reach.is_some() && k.hit();
-    let mut uses: Vec<&str> = (kinds.iter().filter(|k| !hit(k)))
+    // A kind the seed may draw anew is `defeat`'s, read per seed.
+    let drawn = |k: &Kind| !lock.defeats.is_empty() && shuffles_hash(k.hash);
+    let mut uses: Vec<&str> = (kinds.iter().filter(|k| !hit(k) && !drawn(k)))
         .map(|k| k.uses.as_str())
         .collect();
+    if !lock.defeats.is_empty() {
+        uses.push(DEFEAT);
+    }
     let mut seen = BTreeSet::new();
     let mut why = (kinds.iter())
         .filter(|k| seen.insert(k.hash))
@@ -145,6 +155,7 @@ mod tests {
             clears,
             reach: None,
             side: None,
+            defeats: vec![],
         }
     }
 

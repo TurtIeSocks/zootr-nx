@@ -243,8 +243,14 @@ mod tests {
             assert_ne!(value, default, "{id}");
         }
         for def in &schema {
+            // One on by default does nothing until a setting it needs is
+            // picked away from its own vanilla default (the enemy kinds).
             if let Kind::Toggle { default } = def.kind {
-                assert!(!default, "{} is on by default", def.id);
+                assert!(
+                    !default || !def.requires.is_empty(),
+                    "{} is on by default",
+                    def.id
+                );
             }
         }
     }
