@@ -58,8 +58,12 @@ fn with_stick(uses: &str, flame: &str) -> String {
 }
 
 /// How far along `route` a lit stick stays lit: all of it, unless it
-/// swims, which puts the stick out (its wood's `IsNoExtinguish` is
-/// false), or climbs or crawls, which Link puts it away for. So the
+/// swims in deep water, which puts it out (its wood's `IsNoExtinguish` is
+/// false), or climbs ivy or a ladder. The remake's walkthrough carries one
+/// through shallow water and up a ledge onto the basement block, keeping
+/// it out of deep water (the Deku Tree, 5.4 and 7.5): a wade is a walk
+/// here, and a pull-up no climb. A crawl puts it out too, inferred: Link
+/// puts it away to crawl, as to climb, and no one has played it. So the
 /// Deku Tree's lobby web, which the basement's candle reaches only up the
 /// ivy, keeps its own rule (blocks and webs spec, 2).
 fn carried(route: &Route) -> Option<f32> {
