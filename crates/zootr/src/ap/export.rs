@@ -829,9 +829,10 @@ mod tests {
         assert_rows_match(&romfs, [settings, flipped]);
     }
 
-    /// Each pair of options at each pair of other values. About 330 CPU
-    /// seconds and growing with the square of the options, so it runs only
-    /// in the nightly dump job. Run it locally with `ZOOTR_NIGHTLY=1`.
+    /// Each pair of options at each pair of other values. About 2,900 CPU
+    /// seconds and growing with the square of the options, so it runs once
+    /// a day, in the dump runner's slow tier (`dump-suite.sh daily`). Run
+    /// it locally with `ZOOTR_NIGHTLY=1`.
     #[test]
     fn each_pair_of_options_keeps_its_seeds_rows() {
         if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
@@ -891,27 +892,6 @@ mod tests {
                     .iter()
                     .any(|r| r["items"][0] == "Progressive Hookshot")
         );
-    }
-
-    /// Only in the nightly dump job: ap-export.yml exports after each
-    /// merge, so main's own run would catch the export in the minutes
-    /// before its PR merges. The nightly catches a bot that stopped.
-    #[test]
-    fn the_committed_data_matches_a_fresh_export() {
-        if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
-            return;
-        }
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = super::super::data_dir();
-        for (name, text) in exported(&romfs) {
-            let committed = std::fs::read_to_string(dir.join(name)).unwrap_or_default();
-            assert!(
-                committed == *text,
-                "{name} is stale: run `zootr ap export` and commit it"
-            );
-        }
     }
 
     /// The first internal id in `text`: two capitalised parts joined by `_`.

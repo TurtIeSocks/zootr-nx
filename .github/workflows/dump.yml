@@ -1,0 +1,215 @@
+name: Dump tests
+# After every merge to main, one chain on the self-hosted dump runner,
+# which holds the game dump: a fresh export of the AP world, then the
+# whole zootr suite, then once a day the tests too slow for every merge.
+# A PR runs only the name guards there (ci.yml).
+#
+# A run is never cancelled. With cancel-in-progress off, GitHub lets the
+# running one finish and keeps only the newest one waiting, so a burst of
+# merges costs two runs and every run that starts reports. While the suite
+# ran in ci.yml, the next merge cancelled it: three runs in four.
+#
+# The chain's jobs run one after another, so it never puts two heavy jobs
+# on the box at once. Two at once is what got them killed for memory.
+#
+# Never a fork's code: only a push to main and a dispatch by hand start it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dump
+  cancel-in-progress: false
+
+jobs:
+  # A fresh export of the AP world (ap/znx/data), on every merge: it takes
+  # seconds after a build the suite needs anyway. The next job keeps one PR
+  # that brings main's committed export up to it. Logic PRs don't export:
+  # this does (CLAUDE.md).
+  export:
+    name: Export the AP world
+    # A dispatch from another branch does nothing: the chain is main's.
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 30
+    outputs:
+      daily: ${{ steps.daily.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Read here, on the box, where the file that says so is: an `if` on
+      # the `daily` job can only read another job's output.
+      - name: Is the slow tier due?
+        id: daily
+        run: echo "due=$(.github/scripts/dump-suite.sh due)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/dump-toolchain
+
+      - name: Export
+        run: .github/scripts/ap-export.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ap-data
+          path: ap/znx/data
+
+  # Keeps one PR, from the ap-export branch, that merges itself once its
+  # checks pass. On a hosted runner, which has gh: the dump runner only
+  # exports. The PR's own CI skips the dump job (ci.yml). Its merge is a
+  # push by GITHUB_TOKEN, which starts no workflow, so it starts no run
+  # here or in ci.yml either.
+  pr:
+    name: Open, update or close the AP export PR
+    needs: export
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ap-data
+          path: ap/znx/data
+
+      - name: Open, update or close the PR, then start its CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh pr list --head ap-export --base main --state open --json number --jq '.[0].number')
+          if [ -z "$(git status --porcelain -- ap/znx/data)" ]; then
+            echo "main's export is fresh"
+            if [ -n "$pr" ]; then
+              gh pr close "$pr" --delete-branch --comment "main's export is fresh without it."
+            fi
+            exit 0
+          fi
+          # The open PR already holds this export: leave its head, so the CI
+          # running on it isn't restarted by a merge that changed nothing.
+          if [ -n "$pr" ] && git fetch -q --depth=1 origin ap-export &&
+            git diff --quiet FETCH_HEAD -- ap/znx/data; then
+            echo "PR #$pr already has this export"
+            exit 0
+          fi
+          short=$(git rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C ap-export
+          git add ap/znx/data
+          git commit -m "chore(ap): export the world for $short" \
+            -m "A fresh zootr ap export of main at $short, by dump.yml."
+          git push --force origin ap-export
+          body="A fresh \`zootr ap export\` of main at $short. It merges itself once its checks pass (dump.yml)."
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "chore(ap): export the world for $short" --body "$body"
+          else
+            gh pr create --head ap-export --base main --title "chore(ap): export the world for $short" --body "$body"
+          fi
+          gh pr merge ap-export --auto --merge
+          # GitHub holds the pull_request run of a push GITHUB_TOKEN makes for
+          # approval, and the held run hides the PR's checks. Approve it; with
+          # no held run after two minutes, start CI by hand.
+          head=$(git rev-parse HEAD)
+          for _ in $(seq 12); do
+            held=$(gh run list --branch ap-export --event pull_request --status action_required \
+              --json databaseId,headSha --jq ".[] | select(.headSha == \"$head\") | .databaseId")
+            [ -n "$held" ] && break
+            sleep 10
+          done
+          if [ -z "$held" ]; then
+            gh workflow run ci.yml --ref ap-export
+          fi
+          for id in $held; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" ||
+              echo "::warning::couldn't approve run $id: approve it on the PR"
+          done
+
+  # The whole suite, after the export so the two never share the box, and
+  # whatever the export did: a red export says nothing about the tests.
+  suite:
+    name: Suite
+    needs: export
+    if: ${{ !cancelled() && needs.export.result != 'skipped' }}
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.tests.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/dump-toolchain
+
+      - name: cargo test, with the dump
+        id: tests
+        run: .github/scripts/dump-suite.sh
+
+  # The tests too slow for every merge, once a day: each pair of options
+  # against the seeds table, about half an hour on the box. A cron can't
+  # start a job there (the runner refuses `schedule`), and a second run
+  # beside a merge's would put two heavy jobs on the box, so the chain
+  # carries it: after the suite, when the last green one is over 20 hours
+  # old. A day with no merge runs nothing: main's tree didn't change.
+  daily:
+    name: Slow tier
+    needs: [export, suite]
+    # Whatever the suite did: its tests aren't these.
+    if: ${{ !cancelled() && needs.export.outputs.daily == 'true' }}
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.tests.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/dump-toolchain
+
+      - name: The slow tests, with the dump
+        id: tests
+        run: .github/scripts/dump-suite.sh daily
+
+  # Says in an issue that this run was red, and closes the issue when a
+  # later one is green (main-red.sh). Nobody watches main's runs, and a red
+  # one used to sit there until someone looked. On a hosted runner, which
+  # has gh. Two issues at most: one for the export and the suite, one for
+  # the slow tier, which a merge's run mostly skips.
+  report:
+    name: Red main issue
+    needs: [export, pr, suite, daily]
+    if: ${{ always() && needs.export.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The export and the suite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Red when one of the three failed, green when all three passed.
+          # Anything else was cancelled, and says nothing.
+          RESULT: >-
+            ${{ (needs.export.result == 'failure' || needs.pr.result == 'failure' || needs.suite.result == 'failure') && 'failure'
+            || (needs.export.result == 'success' && needs.pr.result == 'success' && needs.suite.result == 'success') && 'success'
+            || 'cancelled' }}
+          TESTS: ${{ needs.suite.outputs.failed }}
+        run: >-
+          .github/scripts/main-red.sh "Dump tests" "$RESULT"
+          '^(Export the AP world|Open, update or close the AP export PR|Suite)$' "$TESTS"
+
+      - name: The slow tier
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.daily.result }}
+          TESTS: ${{ needs.daily.outputs.failed }}
+        run: .github/scripts/main-red.sh "Dump tests, daily" "$RESULT" '^Slow tier$' "$TESTS"

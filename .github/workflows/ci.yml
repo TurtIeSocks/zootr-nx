@@ -13,9 +13,12 @@ permissions:
 
 concurrency:
   # By event too, so a push to main and a run dispatched there never
-  # cancel each other.
+  # take each other's place.
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  # Never on main: with merges minutes apart, the next merge cancelled most
+  # of its runs and they reported nothing. There GitHub lets the running one
+  # finish and keeps the newest one waiting.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -73,21 +76,20 @@ jobs:
 
   # The tests that need the game dump, which skip themselves above. They run
   # on our own runner, which holds the dump. Never on a fork's code: this
-  # if: skips a fork's PR, and the runner refuses one anyway. A PR runs only
-  # the name guards: the whole suite runs on main and nightly (dump-tests.sh).
+  # if: skips a fork's PR, and the runner refuses one anyway. Only a PR runs
+  # them here, and only the name guards (dump-tests.sh): the whole suite
+  # runs after the merge, in dump.yml.
   #
   # Nor on the release PR: its tree is main's plus a version bump and the
-  # changelog, which main's own run already tests. Run on every merge, it
-  # only halved the box for main's run. Nor on the AP export PR
-  # (ap-export.yml): main's code plus a fresh export, which the
-  # Archipelago jobs test. A skipped required check passes.
+  # changelog, which main's own run already tests. Nor on the AP export PR
+  # (dump.yml): main's code plus a fresh export, which the Archipelago jobs
+  # test. A skipped required check passes.
   dump:
     name: Dump tests
     if: >-
-      github.head_ref != 'release' && github.ref_name != 'release' &&
-      github.head_ref != 'ap-export' && github.ref_name != 'ap-export' &&
-      (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name == 'pull_request' &&
+      github.head_ref != 'release' && github.head_ref != 'ap-export' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 45
     # dump-tests.sh picks CARGO_TARGET_DIR, one folder a job.
@@ -195,3 +197,29 @@ jobs:
       PYTHON: "3.11"
       ZNX_ALL_COMBOS: ${{ github.event_name != 'pull_request' && '1' || '' }}
     steps: *archipelago
+
+  # Says in an issue that main's run was red, and closes the issue when a
+  # later one is green (main-red.sh). The self-hosted runner's chain has
+  # its own (dump.yml).
+  report:
+    name: Red main issue
+    needs: [rust, file-size, app, archipelago, archipelago-oldest]
+    if: ${{ always() && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: >-
+            ${{ contains(needs.*.result, 'failure') && 'failure'
+            || contains(needs.*.result, 'cancelled') && 'cancelled'
+            || 'success' }}
+        # The jobs it needs, by name: the ones a green run is judged by.
+        run: .github/scripts/main-red.sh CI "$RESULT" '^(Rust |File size$|App$|Archipelago world )'
