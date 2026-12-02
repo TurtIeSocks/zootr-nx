@@ -3,6 +3,42 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.22.0] - 2026-12-02
+
+### Added
+
+- A parallel map that keeps only a few items in work at once
+- `zootr logic derive` takes several areas in one run
+- Bring back Roc's Feather (#775), reverted in #778
+- Kaepora Gaebora's feather is Roc's Feather's look
+- CityHash64, which UI layouts key their names with
+- Read a UI layout whole and write it back
+- Replace every copy of a file
+- Roc's Feather gets its own cell on the Equipment page
+- A way out when the seed history won't load
+- History says how many seeds a newer build saved
+
+### Fixed
+
+- Link's treehouse ladder is a ladder
+- Cut the quill out by its brightness
+- Draw the quill on the frame's material, not the stone's
+- X jumps once Link owns the feather
+- Cut the get model's mesh to the feather's outline
+- Satisfy clippy's manual_is_multiple_of
+- The Equipment page cell follows the feather, not the Stone
+- The get model fits the get window
+- Rederive Goron City and the Fire Temple for the jump word
+- The meadow chest test keeps the Song of Time from its giver
+- Keep entries this build can't read, and record who saved it
+- Settle four Kokiri Forest and Lost Woods checks by play
+
+### Faster
+
+- A derive reads the whole game's inputs once, beside its floors
+- A scope's quest gates read its own maps' files alone
+- Every soil is read once per dump
+
 ## [0.21.0] - 2026-12-01
 
 ### Added
