@@ -383,11 +383,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         DevCommand::Slay {
             target,
             within,
+            list,
             json,
-            ..
-        } => match target {
-            Some(t) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
-            None => said(&game.foes(within)?, json)?,
+        } => match (target, list) {
+            (_, true) => said(&game.foes(within)?, json)?,
+            (Some(t), false) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
+            (None, false) => said(&game.slay_all(romfs, within)?, json)?,
         },
         DevCommand::Nearby {
             grep,

@@ -232,11 +232,10 @@ pub(super) enum DevCommand {
     /// Beat an enemy for real: its Life goes to 0, so its own death, drop
     /// and defeat event run. A dormant one gets its Life back after 10 s.
     /// A boss gets the death event its pack names played instead, since
-    /// a 0 alone never ends one.
+    /// a 0 alone never ends one. With no target, every enemy in reach.
     Slay {
         /// A placement hash (its live actor nearest its spot) or an actor
-        /// name (every one in reach).
-        #[arg(required_unless_present = "list")]
+        /// name (every one in reach). Left out: every enemy in reach.
         target: Option<String>,
         /// How far from Link to look, in metres.
         #[arg(long, default_value_t = 30.0)]
