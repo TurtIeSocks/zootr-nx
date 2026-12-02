@@ -854,8 +854,14 @@ mod tests {
         );
     }
 
+    /// Only in the nightly dump job: ap-export.yml exports after each
+    /// merge, so main's own run would catch the export in the minutes
+    /// before its PR merges. The nightly catches a bot that stopped.
     #[test]
     fn the_committed_data_matches_a_fresh_export() {
+        if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
+            return;
+        }
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
