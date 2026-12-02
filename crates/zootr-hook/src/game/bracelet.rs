@@ -21,7 +21,6 @@ const POWER_BRACELET: &[u8] = b"Item_Rando_PowerBracelet\0";
 /// # Safety
 /// Only the game calls this, from the hooked getter's entry.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 unsafe extern "C" fn lift_grade(grade: i32, _lifter: usize) -> i32 {
     let Some((main, table)) = table() else {
         return grade;
@@ -54,7 +53,6 @@ type Grade = unsafe extern "C" fn(*const usize) -> i32;
 /// Only the game calls this, from the rewritten call sites, with
 /// `component` pointing at the target's liftable component.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 unsafe extern "C" fn lift_target(component: *const usize) -> i32 {
     unsafe {
         let grade: Grade = func(main(), OFFSETS.funcs.lift_target);
@@ -72,8 +70,6 @@ unsafe extern "C" fn lift_target(component: *const usize) -> i32 {
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far2")]
 unsafe fn owns_bracelet(main: usize, table: &crate::Table) -> bool {
     table.flags & SHUFFLED_LIFT != 0
         && unsafe { owned(main, table.offsets) }.is_some_and(|owns| owns(POWER_BRACELET))
@@ -94,7 +90,6 @@ type MemberBool = unsafe extern "C" fn(usize, *mut u8, usize, u32) -> u64;
 /// Only the game calls this, from the rewritten call site, with `out`
 /// pointing at the Bool it reads into.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 unsafe extern "C" fn bracelet_worn(gd: usize, out: *mut u8, member: usize, hash: u32) -> u64 {
     unsafe {
         let main = main();
@@ -118,8 +113,6 @@ unsafe extern "C" fn bracelet_worn(gd: usize, out: *mut u8, member: usize, hash:
 ///
 /// # Safety
 /// Only the creator calls this, in the game's thread.
-#[inline(never)]
-#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn worn(main: usize, worn: &[u8]) -> Option<*const *const u8> {
     let shared = shared(main);
     if fnv(worn) != GORON_WORN || shared.bracelet_forced.swap(0, Relaxed) == 0 {

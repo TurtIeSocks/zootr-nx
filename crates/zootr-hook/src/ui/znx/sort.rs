@@ -35,7 +35,6 @@ pub enum Key {
 
 impl Key {
     /// The key `Znx.SortKey` holds.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     pub fn of(v: u32) -> Self {
         match v % 3 {
             0 => Self::Nearest,
@@ -108,7 +107,6 @@ pub fn encode_hops(n: usize, hops: impl Fn(usize, usize) -> u8) -> String {
 }
 
 /// The area of the map whose name's `fnv` is `hash`, from a `Maps` label.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 pub fn map_area(maps: &[u8], hash: u32) -> Option<usize> {
     let mut d = Digits::new(maps);
     loop {
@@ -122,7 +120,6 @@ pub fn map_area(maps: &[u8], hash: u32) -> Option<usize> {
 
 /// The hops from area `a` to area `b` of `n`, from a `Hops` label:
 /// [`NONE`] past its end, as for a seed without one.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 pub fn hops(text: &[u8], n: usize, a: usize, b: usize) -> u8 {
     if a == b {
         return 0;
@@ -136,7 +133,6 @@ pub fn hops(text: &[u8], n: usize, a: usize, b: usize) -> u8 {
 /// Each of `n` areas' key for `key`, into `out`. `here` is Link's area,
 /// `recent` the maps `Znx.Recent` holds, newest first, and `maps` the
 /// `Maps` label that gives their areas.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 #[inline(never)]
 pub fn keys(
     key: Key,
@@ -170,7 +166,6 @@ pub fn keys(
 
 /// `recent` with `map` first: moved there if it's in it, else pushed on,
 /// the oldest falling off. Whether it changed.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 pub fn remember(recent: &mut [u64], map: u64) -> bool {
     if recent.first().is_none_or(|&m| m == map) {
         return false;
@@ -204,7 +199,6 @@ impl Order<'_> {
     }
 
     /// Whether area `a` comes before area `b`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     fn before(&self, a: usize, b: usize) -> bool {
         let key = |i: usize| self.keys.get(i).copied().unwrap_or(NONE);
         let (x, y) = (key(a), key(b));
@@ -217,13 +211,11 @@ impl Order<'_> {
     }
 
     /// Area `a`'s place in the order, from 0.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     pub fn rank(&self, a: usize) -> usize {
         (0..self.len()).filter(|&b| self.before(b, a)).count()
     }
 
     /// The area at place `rank`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     pub fn at(&self, rank: usize) -> Option<usize> {
         (0..self.len()).find(|&a| self.rank(a) == rank)
     }

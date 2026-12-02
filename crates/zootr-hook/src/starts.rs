@@ -43,6 +43,10 @@ pub struct StartSpec<'a> {
     pub to: Option<Arrival<'a, str>>,
 }
 
+/// The bytes the build keeps for the fixed starts at `__starts`, their
+/// u16 length included: 1,118 at the time it was set, plus a quarter.
+pub const STARTS_ROOM: u32 = 0x580;
+
 const CHILD: u8 = 1;
 const ADULT: u8 = 2;
 /// An entry's flags: it lands as a warp, or it refuses.
@@ -90,7 +94,6 @@ pub fn bytes(starts: &[StartSpec]) -> Vec<u8> {
 
 /// One name: its bytes without the 0, and what follows. Far, as
 /// [`find`].
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 fn name(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     let (&len, rest) = bytes.split_first()?;
     let len = len as usize;
@@ -107,7 +110,6 @@ struct Scan<'a> {
 }
 
 /// [`Scan`] `bytes` for `map` at `age`. `None` for no starts at all.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 fn scan<'a>(bytes: &'a [u8], map: &[u8], age: u8) -> Option<Scan<'a>> {
     let (asks, mut rest) = name(bytes)?;
     let mut start = None;
@@ -150,8 +152,7 @@ fn scan<'a>(bytes: &'a [u8], map: &[u8], age: u8) -> Option<Scan<'a>> {
 /// arrival where the `fixed` starts (the patch's, the same every seed) or
 /// the `seed`'s name the map, else his age's start, with that set's
 /// prompts' shared beginning. `None` refuses. The arrival's `ask` is its
-/// prompt's end. Far: the cave is full.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
+/// prompt's end.
 pub fn find<'a>(
     fixed: &'a [u8],
     seed: &'a [u8],
@@ -172,11 +173,10 @@ pub fn find<'a>(
     start
 }
 
-/// The fixed starts the patch writes after the third far room's code
-/// (`__starts`): a little-endian u16 length, then that many bytes of
+/// The fixed starts the patch writes in the room the build keeps for
+/// them (`__starts`): a little-endian u16 length, then that many bytes of
 /// [`bytes`].
 #[cfg(target_os = "none")]
-#[unsafe(link_section = ".far3")]
 pub fn fixed() -> &'static [u8] {
     let at: *const u8;
     // SAFETY: a PC-relative address load (no relocation), nothing else.

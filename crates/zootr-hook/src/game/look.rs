@@ -9,13 +9,11 @@ use crate::look::PATH;
 
 /// Write the table's fit for Link's age into each shell's record, when it
 /// isn't the fit written last. The file loads adult sized, and nothing
-/// is written while any read on the way fails. Far code: past the age
-/// check it runs only when Link's age changes.
+/// is written while any read on the way fails. Past the age check it
+/// runs only when Link's age changes.
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 pub unsafe fn fit(main: usize, table: &Table) {
     let Some(look) = &table.look else {
         return;

@@ -5,9 +5,6 @@
 //! [`RESTORED`], then puts back his rupees. A node the hook adds there
 //! comes back with the rest, its effect (a Heart Container's heart)
 //! included. See `docs/research/dream-world-pouch-swap.md`.
-//!
-//! Plain loops, not iterator closures: those would land in the cave, which
-//! has no room.
 
 use super::{ACTOR, at, dev, name, shared};
 use crate::dream::{find, swapping};
@@ -37,8 +34,6 @@ const HASH: usize = 0x88;
 ///
 /// # Safety
 /// `actor` is null or a live game actor (`[ai + ACTOR]`).
-#[inline(never)]
-#[unsafe(link_section = ".far2")]
 pub(super) unsafe fn placed(actor: usize) -> Option<u64> {
     unsafe { at(actor, PLACEMENT).map(|record| *((record + HASH) as *const u64)) }
 }
@@ -47,8 +42,6 @@ pub(super) unsafe fn placed(actor: usize) -> Option<u64> {
 ///
 /// # Safety
 /// The offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<usize> {
     let pouch = unsafe { at(main, o.manager as usize) }?;
     let n = unsafe { *((pouch + COUNT) as *const u32) };
@@ -59,8 +52,6 @@ pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<usize> {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 unsafe fn node(pouch: usize, item: &[u8]) -> Option<usize> {
     let n = unsafe { *((pouch + COUNT) as *const u32) }.min(MOST) as usize;
     let nodes = unsafe { at(pouch, NODES) }?;
@@ -81,8 +72,6 @@ unsafe fn node(pouch: usize, item: &[u8]) -> Option<usize> {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 pub(super) unsafe fn stashed(pouch: usize, item: &[u8]) -> bool {
     unsafe { node(pouch, item) }.is_some()
 }
@@ -92,8 +81,6 @@ pub(super) unsafe fn stashed(pouch: usize, item: &[u8]) -> bool {
 ///
 /// # Safety
 /// `pouch` is what [`stash`] answered.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 unsafe fn bank(pouch: usize, item: &[u8], count: i32) -> bool {
     unsafe {
         if let Some(node) = node(pouch, item) {
@@ -127,8 +114,6 @@ unsafe fn bank(pouch: usize, item: &[u8], count: i32) -> bool {
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 unsafe fn check<'a>(main: usize, table: &Table<'a>, placed: u64) -> Option<(u32, &'a [u8], bool)> {
     let (flag, vanilla) = find(table.dream, placed)?;
     let o = table.offsets;
@@ -144,8 +129,6 @@ unsafe fn check<'a>(main: usize, table: &Table<'a>, placed: u64) -> Option<(u32,
 ///
 /// # Safety
 /// The table's offsets are this build's, `ai` a live AI's actor object.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 pub(super) unsafe fn opening<'a>(
     main: usize,
     table: &Table<'a>,
@@ -170,8 +153,6 @@ pub(super) unsafe fn opening<'a>(
 ///
 /// # Safety
 /// The table's offsets are this build's, `actor` a live game actor.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 pub(super) unsafe fn given<'a>(main: usize, table: &Table<'a>, actor: usize) -> Option<&'a [u8]> {
     let placed = unsafe { placed(actor) }?;
     match unsafe { check(main, table, placed) }? {
@@ -186,8 +167,6 @@ pub(super) unsafe fn given<'a>(main: usize, table: &Table<'a>, actor: usize) -> 
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 pub(super) unsafe fn granted(main: usize, table: &Table, item: &[u8], count: i32, reason: u32) {
     if swapping(reason) {
         return;

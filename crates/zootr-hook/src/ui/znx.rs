@@ -93,7 +93,6 @@ impl Cell {
         Self::Total,
     ];
 
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     const fn kind(self) -> &'static [u8] {
         match self {
             Self::Mark => b"ZnxMark",
@@ -105,7 +104,6 @@ impl Cell {
     }
 
     /// Its pane in row `row`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn pane(self, row: usize) -> Label {
         Label::new(self.kind(), row as u32, 2)
     }
@@ -123,7 +121,6 @@ const LONGEST: usize = 15;
 
 impl Label {
     /// `word` alone.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn word(word: &[u8]) -> Self {
         let mut label = Self {
             buf: [0; LONGEST + 1],
@@ -134,10 +131,8 @@ impl Label {
     }
 
     /// `prefix`, then `n` in decimal in at least `width` digits.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     pub fn new(prefix: &[u8], n: u32, width: usize) -> Self {
-        // Lowest digit first, then pushed highest first. No slicing: its
-        // helpers would land outside the far room.
+        // Lowest digit first, then pushed highest first.
         let mut digits = [0u8; 10];
         let (mut n, mut count) = (n, 0);
         while count < digits.len() && (n > 0 || count < width.max(1)) {
@@ -153,14 +148,12 @@ impl Label {
     }
 
     /// Adds `bytes`, as many as fit before the nul.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     fn push(&mut self, bytes: &[u8]) {
         for &b in bytes {
             self.push_byte(b);
         }
     }
 
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     fn push_byte(&mut self, b: u8) {
         if self.len < LONGEST
             && let Some(slot) = self.buf.get_mut(self.len)
@@ -171,25 +164,21 @@ impl Label {
     }
 
     /// The label of the number `n`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn number(n: u32) -> Self {
         Self::new(b"", n, 1)
     }
 
     /// The label of area `i`'s name.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn area(i: usize) -> Self {
         Self::new(AREA, i as u32, 1)
     }
 
     /// The label of area `i`'s name once all its checks are done.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn area_done(i: usize) -> Self {
         Self::new(AREA_DONE, i as u32, 1)
     }
 
     /// The label, with its nul.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn bytes(&self) -> &[u8] {
         // SAFETY: `len` stays under the buffer's length (`push_byte`).
         unsafe { core::slice::from_raw_parts(self.buf.as_ptr(), self.len + 1) }
@@ -203,7 +192,6 @@ impl Label {
 
 /// The top row's rank once the cursor's at `rank` of `n`: the cursor kept
 /// in view, no row left empty while there's more above.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 fn scroll(rank: u16, top: u16, n: usize) -> u16 {
     let rows = ROWS as u16;
     let top = match rank {
@@ -242,7 +230,6 @@ pub struct Digits<'a> {
 }
 
 impl<'a> Digits<'a> {
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn new(text: &'a [u8]) -> Self {
         let end = (text.iter())
             .position(|c| !(ZERO..ZERO + BASE).contains(c))
@@ -254,7 +241,6 @@ impl<'a> Digits<'a> {
     }
 
     /// The next `n` digits as one number, the first the highest.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     fn take(&mut self, n: usize) -> Option<u64> {
         let digits = self.text.get(self.at..self.at + n)?;
         self.at += n;
@@ -262,25 +248,21 @@ impl<'a> Digits<'a> {
     }
 
     /// How many areas an `Areas` label lists.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn areas(&self) -> usize {
         self.text.len() / COUNT
     }
 
     /// The next area's check count, from an `Areas` label.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn count(&mut self) -> Option<u16> {
         self.take(COUNT).map(|n| n as u16)
     }
 
     /// How many flags the next check of a `Flags` label has.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn flags(&mut self) -> Option<u64> {
         self.take(KIND)
     }
 
     /// The check's next flag.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn flag(&mut self) -> Option<Flag> {
         Some(match self.take(KIND)? {
             0 => Flag::Bool(self.take(BOOL)? as u32),
@@ -369,7 +351,6 @@ impl Page {
     /// `order`: moves the cursor and scrolls, and X and Y change `sort`.
     /// Whether to refill the rows: on opening, on a press, and every so
     /// often for what Link does.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     #[inline(never)]
     pub fn step(&mut self, held: Buttons, order: &Order, sort: &mut Sort) -> bool {
         let opened = !self.open;
@@ -416,7 +397,6 @@ impl Page {
     }
 
     /// Redraw the marks of ranks `from` and `to`, both in view.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     fn mark(&mut self, from: u16, to: u16) {
         let top = self.checks.map_or(self.top, |v| v.top);
         self.marks = Some([from.saturating_sub(top) as u8, to.saturating_sub(top) as u8]);
@@ -425,7 +405,6 @@ impl Page {
     /// A UI frame in the check view, over `shown` checks: moves its
     /// cursor and scrolls, X flips `hide`, B goes back to the areas, the
     /// cursor on the same area. Whether to refill, as [`Self::step`].
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     #[inline(never)]
     pub fn step_checks(&mut self, held: Buttons, shown: u16, hide: &mut bool) -> bool {
         let pressed = self.frame(held);
@@ -469,7 +448,6 @@ impl Page {
     }
 
     /// A frame's input: what was pressed.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     fn frame(&mut self, held: Buttons) -> Buttons {
         self.input.step(held);
         self.frame = self.frame.wrapping_add(1);
@@ -479,7 +457,6 @@ impl Page {
 
     /// Which way the cursor moves this frame: on a press, then repeating
     /// while held.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
         let dir = match (held.any(UP), held.any(DOWN)) {
             (true, false) => -1,
@@ -501,7 +478,6 @@ impl Page {
 
     /// Whether to refill: when `changed`, after a view change, and every
     /// so often for what Link does.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     fn refill(&mut self, changed: bool) -> bool {
         let refill = changed || self.again || self.frame.is_multiple_of(REFILL_EVERY);
         self.again = false;
@@ -513,7 +489,6 @@ impl Page {
 
     /// The row to fill this frame, one a frame from the top after each
     /// refill, then the panel's lines, numbered on from [`ROWS`].
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn next_row(&mut self) -> Option<usize> {
         let row = usize::from(self.next);
         (row < FILLS).then(|| {
@@ -523,7 +498,6 @@ impl Page {
     }
 
     /// The menu closed or left the page.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn close(&mut self) {
         self.open = false;
         self.held_for = 0;
@@ -533,7 +507,6 @@ impl Page {
     }
 
     /// The area row `row` shows, if any.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn area(&self, row: usize, order: &Order) -> Option<usize> {
         order.at(usize::from(self.top) + row)
     }

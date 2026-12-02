@@ -256,10 +256,7 @@ pub enum OneTap {
 
 impl OneTap {
     /// Moves on one controller read, with this read's `pressed` buttons
-    /// and the `frame`, or `None` with the setting off. In the far code,
-    /// out of the cave, which is full.
-    #[inline(never)]
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far"))]
+    /// and the `frame`, or `None` with the setting off.
     pub fn step(&mut self, pressed: Buttons, frame: Option<Frame>) -> Out {
         let Some(Frame { book, ms }) = frame else {
             *self = Self::Idle;

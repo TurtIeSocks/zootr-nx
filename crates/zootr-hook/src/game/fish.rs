@@ -20,7 +20,6 @@ type Size = unsafe extern "C" fn(*const usize) -> i32;
 /// Only the game calls this, from the rewritten call site, with `fish`
 /// pointing at the landed fish's component.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
     unsafe {
         land(*fish);
@@ -30,12 +29,10 @@ pub unsafe extern "C" fn fish_size(fish: *const usize) -> i32 {
 }
 
 /// Set the `Landed` Bool of the spot whose placement `component`'s actor
-/// is. Plain loops, not iterator closures: those would land in the cave,
-/// which has no room.
+/// is.
 ///
 /// # Safety
 /// `component` is null or a live component.
-#[unsafe(link_section = ".far2")]
 unsafe fn land(component: usize) {
     unsafe {
         let (Some(placed), Some((main, table))) = (placement(component), table()) else {
@@ -62,7 +59,6 @@ unsafe fn land(component: usize) {
 ///
 /// # Safety
 /// `component` is null or a live component.
-#[unsafe(link_section = ".far2")]
 unsafe fn placement(component: usize) -> Option<u64> {
     unsafe { super::dream::placed(at(component, OWNER)?) }
 }

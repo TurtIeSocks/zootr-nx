@@ -17,8 +17,6 @@ use crate::switches::STRING64_SIZE;
 ///
 /// # Safety
 /// The offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far3")]
 pub(super) unsafe fn redirect(main: usize, o: &Offsets) {
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return;

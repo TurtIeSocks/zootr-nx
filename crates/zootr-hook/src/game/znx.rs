@@ -242,10 +242,6 @@ unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
 ///
 /// # Safety
 /// `o` is this build's.
-// Never inlined: in its caller it would leave the far room for the full
-// cave.
-#[inline(never)]
-#[unsafe(link_section = ".far4")]
 pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
     unsafe {
         let shared = super::shared(main);
@@ -373,7 +369,6 @@ const DEFAULT_SORT: Sort = Sort {
 ///
 /// # Safety
 /// `gd` is GameData.
-#[unsafe(link_section = ".far5")]
 unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: usize) -> Sort {
     unsafe {
         let key = entry(gd, INT, znx::SORT_KEY.1).map_or(0, |at| *(at as *const u32));
@@ -389,7 +384,6 @@ unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: usize) -> Sort {
 ///
 /// # Safety
 /// `gd` is GameData.
-#[unsafe(link_section = ".far5")]
 unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: usize, sort: Sort) {
     unsafe {
         if let Some(at) = entry(gd, INT, znx::SORT_KEY.1) {
@@ -403,7 +397,6 @@ unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: usize, sort: Sort) {
 ///
 /// # Safety
 /// `gd` is GameData.
-#[unsafe(link_section = ".far5")]
 unsafe fn map_hash(gd: usize) -> Option<u32> {
     let banc = unsafe { current_banc(gd)? };
     (!banc.is_empty()).then(|| crate::fnv(banc))
@@ -413,7 +406,6 @@ unsafe fn map_hash(gd: usize) -> Option<u32> {
 ///
 /// # Safety
 /// `gd` is GameData; the slice is good until GameData changes it.
-#[unsafe(link_section = ".far5")]
 unsafe fn recent(gd: usize) -> Option<&'static mut [u64]> {
     unsafe {
         let at = entry(gd, UINT64_ARRAY, znx::RECENT_MAPS.1)?;
@@ -429,7 +421,6 @@ unsafe fn recent(gd: usize) -> Option<&'static mut [u64]> {
 ///
 /// # Safety
 /// `o` is this build's.
-#[unsafe(link_section = ".far5")]
 #[inline(never)]
 pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
     unsafe {
@@ -447,8 +438,6 @@ pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
 ///
 /// # Safety
 /// `root` and `file` are our page's, as for [`page`].
-#[inline(never)]
-#[unsafe(link_section = ".far6")]
 unsafe fn put_marks(
     main: usize,
     o: &crate::Offsets,
@@ -475,7 +464,6 @@ unsafe fn put_marks(
 ///
 /// # Safety
 /// `o` is this build's; `root` is our layout's root; `gd` is GameData.
-#[unsafe(link_section = ".far5")]
 #[inline(never)]
 unsafe fn check_view(
     main: usize,
@@ -556,7 +544,6 @@ unsafe fn check_view(
 ///
 /// # Safety
 /// `gd` is GameData.
-#[unsafe(link_section = ".far4")]
 unsafe fn is_set(
     main: usize,
     o: &crate::Offsets,
@@ -575,7 +562,6 @@ unsafe fn is_set(
 ///
 /// # Safety
 /// `o` is this build's; `root` is our layout's root.
-#[unsafe(link_section = ".far5")]
 #[inline(never)]
 unsafe fn panel_line(
     main: usize,
@@ -626,7 +612,6 @@ unsafe fn panel_line(
 ///
 /// # Safety
 /// `overlay` is the pause overlay, on the UI thread.
-#[unsafe(link_section = ".far5")]
 #[inline(never)]
 pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
     use super::start::{A, B, BACK, GuideCount, GuideSet, SELECT, X, Y};
@@ -644,7 +629,6 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
         let root = *((overlay + OVERLAY_ROOT) as *const usize);
         let file = ZNX_PAGE_FILE.as_ptr();
         // The pane's path, its guide's number put in for each guide.
-        // No slicing: its helpers would land outside the far room.
         let mut pane = [0u8; 48];
         let mut digits = None;
         let path = bytes(line(main, o, file, znx::GUIDE_PANE));
@@ -678,7 +662,6 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
 const OVERLAY_ROOT: usize = 0x28;
 
 /// Area `area`'s done and total checks.
-#[unsafe(link_section = ".far5")]
 fn count((areas, flags): (&[u8], &[u8]), area: usize, game: &mut Game) -> (u16, u16) {
     match Checks::of(areas, flags, area) {
         Some(checks) => checks.count(game),
@@ -688,7 +671,6 @@ fn count((areas, flags): (&[u8], &[u8]), area: usize, game: &mut Game) -> (u16, 
 
 /// The checks of area `area` the check view shows: how many, and the one
 /// at `rank`.
-#[unsafe(link_section = ".far5")]
 fn shown_checks(
     (areas, flags): (&[u8], &[u8]),
     area: usize,
@@ -703,7 +685,6 @@ fn shown_checks(
 }
 
 /// A line's text, empty for none.
-#[unsafe(link_section = ".far5")]
 fn bytes(text: Option<Text>) -> &'static [u8] {
     match text {
         Some(t) => t.bytes(),
@@ -724,7 +705,6 @@ impl<'a> Game<'a> {
     ///
     /// # Safety
     /// `gd` is GameData and `o` this build's.
-    #[unsafe(link_section = ".far5")]
     unsafe fn new(main: usize, o: &'a crate::Offsets, gd: usize) -> Self {
         let keys = match unsafe { super::key_entries(gd) } {
             Some(k) => Some(&*k),
@@ -735,13 +715,11 @@ impl<'a> Game<'a> {
 }
 
 impl Reads for Game<'_> {
-    #[unsafe(link_section = ".far5")]
     fn int(&mut self, hash: u32) -> u32 {
         // SAFETY: `gd` is GameData, and an Int's value is its first word.
         unsafe { entry(self.gd, INT, hash).map_or(0, |at| *(at as *const u32)) }
     }
 
-    #[unsafe(link_section = ".far5")]
     fn done(&mut self, flag: Flag) -> bool {
         // SAFETY: `gd` is GameData and `o` this build's.
         unsafe { is_set(self.main, self.o, self.gd, self.keys, flag) }
@@ -752,7 +730,6 @@ impl Reads for Game<'_> {
 ///
 /// # Safety
 /// `o` is this build's.
-#[unsafe(link_section = ".far4")]
 unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
     unsafe {
         let manager = at(main, o.screens as usize)?;
@@ -772,7 +749,6 @@ unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
 ///
 /// # Safety
 /// `o` is this build's; the two names are nul-terminated.
-#[unsafe(link_section = ".far4")]
 pub(super) unsafe fn line(
     main: usize,
     o: &crate::Offsets,
@@ -800,7 +776,6 @@ pub(super) unsafe fn line(
 ///
 /// # Safety
 /// `root` is a layout root; the three names are nul-terminated.
-#[unsafe(link_section = ".far4")]
 unsafe fn put_text(
     main: usize,
     o: &crate::Offsets,

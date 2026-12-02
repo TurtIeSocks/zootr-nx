@@ -97,12 +97,11 @@ type Icon = unsafe extern "C" fn(usize, *const *const u8, u32, u32);
 
 /// Called after each of the controller device's `GetNpadStates` calls,
 /// with the states it wrote and their count, which it hands back. The
-/// newest state comes first. In the far code: the cave is full.
+/// newest state comes first.
 ///
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let Some((main, table)) = table() else {
         return n;
@@ -227,12 +226,8 @@ const REDRAWS: u8 = 30;
 /// would put a second cursor on the page. The trade item Link has on ZR,
 /// picked in the Quick Swap wheel or the page, is the pick.
 ///
-/// Far code: it runs only while a page is up.
-///
 /// # Safety
 /// The table's offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
     let slot = table.slots[i]?;
     let ui = &shared(main).ui;
@@ -326,10 +321,7 @@ unsafe fn focused(button: usize) -> bool {
 ///
 /// # Safety
 /// `cell` is a page's cell, and the offsets are this build's.
-/// Far code, as [`show`].
 #[allow(clippy::too_many_arguments)]
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 unsafe fn draw(
     main: usize,
     o: &crate::Offsets,
@@ -390,7 +382,6 @@ unsafe fn draw(
 ///
 /// # Safety
 /// `cell` is a page's cell, and the offsets are this build's.
-#[unsafe(link_section = ".far")]
 unsafe fn seek(
     main: usize,
     o: &crate::Offsets,
@@ -411,7 +402,6 @@ unsafe fn seek(
 ///
 /// # Safety
 /// `cell` is a page's cell.
-#[unsafe(link_section = ".far")]
 unsafe fn tint(cell: usize, cursor_line: usize, color: [f32; 4]) -> Option<()> {
     unsafe {
         let panes = at(at(cell, CELL_LAYOUT)?, LAYOUT_PANES)?;
@@ -429,7 +419,6 @@ unsafe fn tint(cell: usize, cursor_line: usize, color: [f32; 4]) -> Option<()> {
 ///
 /// # Safety
 /// `page` is the page `l` is for.
-#[unsafe(link_section = ".far")]
 unsafe fn cell(page: usize, l: &Layout, i: u8) -> Option<usize> {
     let count = unsafe { *((page + l.count) as *const u32) };
     (u32::from(i) < count).then_some(())?;

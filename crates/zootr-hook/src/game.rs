@@ -264,9 +264,9 @@ global_asm!(
     "mov w8, w0",
     "ldp x29, x30, [sp], #0x10",
     "ret",
-    // Far, as the rest of the gear stubs: they run only on an equip, or
-    // when the menu shows the equipment.
-    ".pushsection .far, \"ax\"",
+    // A section of their own, so the build packs these stubs like any
+    // function.
+    ".pushsection .text.equip_stubs, \"ax\"",
     // In place of each equipment creation's `bl` to the creator: saves the
     // creator's register args (its stack args stay put), asks `gear_create`
     // which name to make, then goes on to the creator as the call would.
@@ -342,7 +342,7 @@ global_asm!(
     ".popsection",
     // Link's lift grade, as the game works it out: `lift_grade` answers in
     // the getter's place.
-    ".pushsection .far2, \"ax\"",
+    ".pushsection .text.answer_stubs, \"ax\"",
     "lift_grade_entry:",
     "function_hook_after lift_grade, lift_grade_resume, 0",
     // Link's jump check: `jump_check` answers in its place.
@@ -506,7 +506,6 @@ unsafe fn func<F: Copy>(main: usize, off: u32) -> F {
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far6")]
 pub unsafe extern "C" fn content_name(
     request: *mut u8,
     key: *const *const u8,
@@ -608,7 +607,6 @@ pub unsafe extern "C" fn seed_guide(link: usize) -> bool {
 /// # Safety
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn pickup_count(
     manager: usize,
     got: *const *const u8,
@@ -638,7 +636,6 @@ pub unsafe extern "C" fn pickup_count(
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn gear_child(link: usize, slot: u32) -> bool {
     if table().is_some_and(|(_, table)| crate::gear_through(slot, table.flags)) {
         return false;
@@ -672,7 +669,6 @@ const PARAMS_OWNER: usize = 0x70;
 /// Only the game calls this, from a rewritten creation call, with `name`
 /// pointing at a name and `params` at its creation params.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> Created {
     unsafe {
         let main = main();
@@ -718,7 +714,6 @@ extern "C" fn gear_hud(child: bool) -> bool {
 /// rather than testing each cell, for no armor worn (`empty`) and the
 /// game's child answer: [`crate::every_kokiri_worn`].
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 extern "C" fn gear_worn(empty: bool, child: bool) -> bool {
     crate::every_kokiri_worn(empty, child, flags())
 }
@@ -731,7 +726,6 @@ extern "C" fn gear_worn(empty: bool, child: bool) -> bool {
 /// Only the game calls this, from the rewritten call, with `cell` and
 /// `worn` pointing at names.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 pub unsafe extern "C" fn gear_mark(menu: usize, cell: *const *const u8, worn: *const u8) -> bool {
     unsafe {
         let test: WornTest = func(main(), OFFSETS.funcs.worn);
@@ -764,7 +758,6 @@ extern "C" fn resident_made(manager: usize) {
 
 /// A map has started loading: its chests come next.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far3")]
 extern "C" fn map_loaded() {
     hooked(|main, table| {
         shared(main).with(List::clear);
@@ -837,7 +830,6 @@ const PICKED_NAME: usize = 0x20;
 ///
 /// # Safety
 /// The table's offsets are this build's.
-#[unsafe(link_section = ".far")]
 unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
     let Some(credit) = table.credit(added) else {
         return;
@@ -936,7 +928,6 @@ const DROP_SOURCE: usize = 0x40;
 /// Skip selecting a Baba's drop until Link owns the bag for that drop.
 /// An empty result list tells the caller there is nothing to spawn.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize) -> bool {
     use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT, STRING64};
     use crate::{SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG};
@@ -975,7 +966,6 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far3")]
 unsafe extern "C" fn link_update(actor: usize) {
     hooked(|main, table| unsafe {
         landing::redirect(main, table.offsets);

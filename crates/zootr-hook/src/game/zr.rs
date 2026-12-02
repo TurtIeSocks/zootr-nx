@@ -20,7 +20,6 @@ type Setter = unsafe extern "C" fn(usize, usize, i32, u32, u32);
 /// # Safety
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far2")]
 pub unsafe extern "C" fn zr_first(manager: usize, age: usize, kind: i32, reason: u32, flag: u32) {
     let kind = match table() {
         Some(_) => FIRST_USABLE,

@@ -48,7 +48,6 @@ pub enum Side {
 impl Side {
     pub const ALL: [Self; 5] = [Self::Word, Self::Value, Self::Held, Self::Of, Self::Total];
 
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     const fn kind(self) -> &'static [u8] {
         match self {
             Self::Word => b"ZnxWord",
@@ -60,7 +59,6 @@ impl Side {
     }
 
     /// Its pane on line `line`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     pub fn pane(self, line: usize) -> Label {
         Label::new(self.kind(), line as u32, 2)
     }
@@ -93,7 +91,6 @@ pub enum Line {
 
 impl Line {
     /// The word on its left.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     pub fn word(self) -> Label {
         let (label, _) = match self {
             Self::Keys { .. } => SMALL_KEYS,
@@ -108,7 +105,6 @@ impl Line {
 
     /// What it says beside the word, if anything: the keys are numbers of
     /// their own.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     pub fn value(self) -> Option<Label> {
         let word = |(label, _): (&str, &str)| Label::word(label.as_bytes());
         match self {
@@ -122,8 +118,7 @@ impl Line {
     }
 }
 
-/// What the panel reads from the game. A trait, not closures: a
-/// closure's code lands outside the far room its function is in.
+/// What the panel reads from the game.
 pub trait Reads {
     /// The GameData Int `hash`.
     fn int(&mut self, hash: u32) -> u32;
@@ -134,7 +129,6 @@ pub trait Reads {
 /// The panel's lines for `area`, into `out`, and how many there are:
 /// its dungeon's (from `dungeons`, the `Dungeons` label), then each read
 /// hint naming it (from `stones`).
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
 #[inline(never)]
 pub fn lines(
     (dungeons, stones): (&[u8], &[u8]),
@@ -184,7 +178,6 @@ impl Digits<'_> {
     /// The next flag group: none past the end, `Some(None)` for an empty
     /// one (a thing the dungeon doesn't have), else whether any of its
     /// flags is set, asked only when `ask`.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     fn check(&mut self, ask: bool, game: &mut dyn Reads) -> Option<Option<bool>> {
         let flags = self.flags()?;
         let mut set = false;

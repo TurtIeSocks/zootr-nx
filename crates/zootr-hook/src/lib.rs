@@ -81,8 +81,8 @@ pub mod traps;
 pub mod ui;
 
 pub use build::{
-    Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, V65536, V131072,
-    Vtables,
+    Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, Room, V65536,
+    V131072, Vtables,
 };
 pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
@@ -122,7 +122,6 @@ const RUNTIME: Offsets = OFFSETS.offsets();
 
 /// Where our pieces go in `main`, from [`Build::regions`].
 pub const CAVE: u32 = OFFSETS.regions.cave;
-pub const FAR: u32 = OFFSETS.regions.far;
 pub const TABLE: u32 = OFFSETS.regions.table;
 const BSS_END: u32 = OFFSETS.regions.bss_end;
 pub const PANIC: u32 = OFFSETS.regions.panic;

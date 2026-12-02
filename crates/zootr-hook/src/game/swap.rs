@@ -55,8 +55,6 @@ const FOLLOWED: usize = 0xfe0;
 ///
 /// # Safety
 /// `actor` is Link, the offsets this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Option<Outcome> {
     if let Err(busy) = unsafe { idle(main, o) } {
         return Some(busy);
@@ -112,8 +110,6 @@ unsafe fn pause(main: usize, body: u32) {
 ///
 /// # Safety
 /// The offsets are this build's.
-#[inline(never)]
-#[unsafe(link_section = ".far")]
 pub unsafe fn step(main: usize, o: &Offsets) {
     let sh = shared(main);
     let s = sh.swap.with(|s| {

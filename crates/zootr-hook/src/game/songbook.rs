@@ -52,7 +52,6 @@ pub(super) fn now() -> u64 {
 /// The ocarina's input, each frame the ocarina is out: note what the
 /// songbook shows.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far")]
 extern "C" fn ocarina_input(ocarina: usize) {
     hooked(|main, table| {
         if table.flags & ONE_TAP_SONGS == 0 {
@@ -71,7 +70,6 @@ extern "C" fn ocarina_input(ocarina: usize) {
 /// # Safety
 /// Only the hooked function's entry calls this, with the ocarina UI.
 #[unsafe(no_mangle)]
-#[unsafe(link_section = ".far5")]
 unsafe extern "C" fn song_guides(_: usize, ui: usize) {
     hooked(|main, table| unsafe {
         if table.flags & ONE_TAP_SONGS == 0 || *((ui + GUIDE_COUNT) as *const u32) <= TAP_SLOT {

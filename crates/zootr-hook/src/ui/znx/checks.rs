@@ -30,7 +30,6 @@ pub struct Checks<'a> {
 impl<'a> Checks<'a> {
     /// Area `area`'s, from the `Areas` and `Flags` labels, the areas before
     /// it read past. None past the labels' end.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     #[inline(never)]
     pub fn of(areas: &[u8], flags: &'a [u8], area: usize) -> Option<Self> {
         let (mut counts, mut flags) = (Digits::new(areas), Digits::new(flags));
@@ -54,7 +53,6 @@ impl<'a> Checks<'a> {
 
     /// The next check: its place over every area's checks, and whether
     /// any of its flags is set.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     pub fn next(&mut self, game: &mut dyn Reads) -> Option<(u16, bool)> {
         if self.next >= self.end {
             return None;
@@ -69,7 +67,6 @@ impl<'a> Checks<'a> {
     }
 
     /// Its done and total checks.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     #[inline(never)]
     pub fn count(mut self, game: &mut dyn Reads) -> (u16, u16) {
         let total = self.end - self.next;
@@ -82,7 +79,6 @@ impl<'a> Checks<'a> {
 
     /// The checks the view shows, done ones left out when `hide`: how many,
     /// and the one at `rank` among them.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
     #[inline(never)]
     pub fn shown(
         mut self,

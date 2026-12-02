@@ -34,7 +34,6 @@ impl Field {
 
 /// The GameData hash of slot `slot`'s `field`, for the child's landing or
 /// the adult's.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 pub fn key(slot: u32, child: bool, field: Field) -> u32 {
     let landing = slot.wrapping_mul(2).wrapping_add(!child as u32);
     LANDING_KEY
@@ -44,7 +43,6 @@ pub fn key(slot: u32, child: bool, field: Field) -> u32 {
 
 /// The slot a reserved boot event marks, if it's a marker: [`MARKER`],
 /// then the slot's digits, then the end of the text.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 pub fn slot_of(text: &[u8]) -> Option<u32> {
     let digits = text.strip_prefix(MARKER)?;
     let end = digits.iter().position(|&b| b == 0).unwrap_or(digits.len());
@@ -59,7 +57,6 @@ pub fn slot_of(text: &[u8]) -> Option<u32> {
 
 /// The event a redirect boots: the first-time one while it has one and
 /// its flag is unset, else the next one.
-#[cfg_attr(target_os = "none", unsafe(link_section = ".far3"))]
 pub fn event(has_init: bool, flag_set: Option<bool>) -> Field {
     match (has_init, flag_set) {
         (true, Some(false)) => Field::Init,
