@@ -87,7 +87,7 @@ test("pins take the Checks tab's status colours", async () => {
 const settings = () =>
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
 
-test("a pin draws its check's kind, and the settings say what each icon is", async () => {
+test("a pin draws its check's kind, and the legend says what each icon is", async () => {
   useChecks.setState({
     loaded: true,
     id: 7,
@@ -109,6 +109,9 @@ test("a pin draws its check's kind, and the settings say what each icon is", asy
   // A seed from before kinds were kept: a plain disc.
   expect(icon("Far, Available")).toBeNull();
   settings();
+  await screen.findByRole("switch", { name: "Found items" });
+  expect(screen.queryByText("Gold Skulltula")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Map legend" }));
   expect(await screen.findByText("Gold Skulltula")).toBeTruthy();
 });
 

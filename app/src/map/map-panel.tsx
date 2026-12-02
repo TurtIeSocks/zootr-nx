@@ -15,6 +15,7 @@ import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
+import { MapLegend } from "@/map/map-legend";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
@@ -91,8 +92,8 @@ export function MapPanel({
           following={follow.following}
           onMove={follow.moved}
           hidden={reveal.hidden}
-          follow={follow.button}
           keep="map"
+          follow={follow.button}
           corner={
             <>
               {popOut && (
@@ -119,6 +120,7 @@ export function MapPanel({
                 onFilter={onFilter}
                 lost={reveal.lost}
               />
+              <MapLegend />
             </>
           }
         />
