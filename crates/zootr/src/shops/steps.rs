@@ -10,7 +10,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::signs::{BLANK, dst, links, relink, sign};
-use super::{Slot, dealt, sold};
+use super::{Counts, Slot, dealt, sold};
 use crate::checks::{Drop, hash_of};
 use crate::gamedata::{GameData, Op};
 use crate::settings::NewGame;
@@ -54,7 +54,7 @@ pub(super) fn stepped<'a>(
     drops: &'a HashMap<u64, Drop>,
     new_game: &NewGame,
 ) -> Vec<(&'a Slot, Vec<Step>)> {
-    let dealt = dealt(slots, new_game.shop_slots, drops);
+    let dealt = dealt(slots, Counts::of(new_game), drops);
     let counted = dealt.filter_map(|(slot, item)| {
         Some((
             slot,
@@ -105,7 +105,7 @@ impl<'a> Shelves<'a> {
             relinks: HashMap::new(),
         };
         let mut blank = false;
-        for (slot, item) in dealt(slots, new_game.shop_slots, drops) {
+        for (slot, item) in dealt(slots, Counts::of(new_game), drops) {
             shelves.sold.push(slot);
             let Some(steps) = steps(item, crate::progressive::Lines::of(new_game)) else {
                 let (tag, signs) = (
@@ -247,7 +247,7 @@ mod tests {
         let (of, own) = slot.presence.iter().next().unwrap();
         let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
         let new_game = NewGame {
-            shop_slots: 1,
+            shop_slots: Some(crate::settings::ShopSlots::One),
             progressive: true,
             ..NewGame::default()
         };
@@ -334,7 +334,7 @@ mod tests {
         let (&of, &sign) = slot.signs.iter().next().unwrap();
         let drops = HashMap::from([(slot.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
         let new_game = NewGame {
-            shop_slots: 8,
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
             progressive: true,
             ..NewGame::default()
         };
@@ -387,7 +387,7 @@ mod tests {
         let &sign = slot.signs.values().next().unwrap();
         let drops = HashMap::from([(slot.hash(), Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
         let new_game = NewGame {
-            shop_slots: 8,
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();

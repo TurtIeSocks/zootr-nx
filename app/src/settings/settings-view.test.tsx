@@ -30,6 +30,13 @@ afterEach(() => {
   useUi.setPath("settings", { closed: [], reset: "defaults" });
 });
 
+// jsdom has none, and a number's slider measures its thumb with one.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 const toggle = (id: string, label: string, patch: Partial<SettingDef> = {}) =>
   toggleDef(id, { group: "General", label, ...patch });
 
@@ -129,6 +136,35 @@ test("a two-option choice is a segmented control", () => {
   expect(saved(onChange)).toEqual({ "chest-size": "all small" });
 });
 
+test("a number is a slider and a box that saves on its steps", () => {
+  const price: SettingDef = {
+    ...toggle("scrub-price-fixed", "Scrub fixed price"),
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+  };
+  const onChange = show({ defs: [...schema, price] });
+  expect(screen.getByRole("slider").getAttribute("aria-valuenow")).toBe("40");
+  const box = screen.getByRole("spinbutton");
+  expect((box as HTMLInputElement).value).toBe("40");
+  // Typing saves nothing until the box is left, then lands on a step.
+  fireEvent.change(box, { target: { value: "43" } });
+  expect(saved(onChange)).toBeUndefined();
+  fireEvent.blur(box);
+  expect(saved(onChange)).toEqual({ "scrub-price-fixed": 45 });
+});
+
+test("a number box puts back its value when left empty", () => {
+  const price: SettingDef = {
+    ...toggle("scrub-price-fixed", "Scrub fixed price"),
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+  };
+  const onChange = show({ defs: [...schema, price] });
+  const box = screen.getByRole("spinbutton");
+  fireEvent.change(box, { target: { value: "" } });
+  fireEvent.blur(box);
+  expect((box as HTMLInputElement).value).toBe("40");
+  expect(saved(onChange)).toBeUndefined();
+});
+
 test("a choice of three or more is a select", () => {
   const ages = choice("age", "Age", ["Child", "Adult", "Random"]);
   show({ defs: [...schema, ages] });
@@ -143,7 +179,7 @@ test("a setting greys out while the toggle it needs, in another section, is off"
   const shops = toggle("shops", "Shopsanity");
   const slots = {
     ...choice("slots", "Shop slots", ["One", "All"]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
     section: "Fake other section",
   };
   show({ defs: [shops, slots] });
@@ -162,7 +198,7 @@ test("a setting greys out while the choice it needs, in another section, sits at
   const fort = choice("fort", "Fake Fort", ["Normal", "Fast", "Freed"]);
   const keys = {
     ...choice("keys", "Fake Keys", ["Vanilla", "Rings"]),
-    requires: [{ id: "fort", not: "freed", holds: null }],
+    requires: [{ id: "fort", not: "freed", is: null, holds: null }],
     section: "Fake other section",
   };
   const rings = () => screen.getByRole("button", { name: "Rings" });
@@ -183,7 +219,7 @@ test("a toggle whose requirement is unmet shows off, and keeps its value", () =>
   const shops = toggle("shops", "Shopsanity");
   const prices = {
     ...toggle("prices", "Cheap prices"),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
     section: "Fake other section",
   };
   const settings = { prices: true };
@@ -203,7 +239,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
   const shops = toggle("shops", "Shopsanity");
   const size = {
     ...choice("size", "Size", ["Small", "Big"]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
     section: "Fake other section",
   };
   const hints = {
@@ -214,7 +250,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
       "Junk",
       "All",
     ]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
     section: "Fake other section",
   };
   const settings = { size: "big", hints: "items" };
@@ -235,7 +271,7 @@ test("a setting hides while what it needs, in its own section, is off", () => {
   const shops = toggle("shops", "Shopsanity");
   const slots = {
     ...choice("slots", "Shop slots", ["One", "All"]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
   };
   const settings = { slots: "all" };
   show({ defs: [shops, slots], settings });

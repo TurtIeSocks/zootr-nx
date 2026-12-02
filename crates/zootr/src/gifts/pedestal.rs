@@ -226,6 +226,7 @@ mod tests {
             &drops,
             Default::default(),
             &on(ids),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         Some(rewrites)

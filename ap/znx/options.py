@@ -9,6 +9,7 @@ from Options import (
     DefaultOnToggle,
     OptionSet,
     PerGameCommonOptions,
+    Range,
     StartInventoryPool,
     Toggle,
 )
@@ -24,8 +25,7 @@ def choice_values(entry: dict) -> list[int]:
     """A choice's AP value for each option. Numbered options take their own
     number, so YAML's `shop_slots: 4` means 4 and not the fifth option:
     AP reads an int that's a value as that value. A word beside numbers
-    (`merchant-price`'s `vanilla`) takes its place among the words, below
-    every number."""
+    takes its place among the words, below every number."""
     ids = [option["id"] for option in entry["options"]]
     numbers = [int(id_) for id_ in ids if id_.isdigit()]
     if not numbers:
@@ -40,6 +40,9 @@ def option_class(entry: dict) -> type:
     body = {"__doc__": entry["description"], "display_name": entry["label"], "__module__": __name__}
     if entry["kind"] == "toggle":
         base = DefaultOnToggle if entry["default"] else Toggle
+    elif entry["kind"] == "number":
+        base = Range
+        body.update(range_start=entry["min"], range_end=entry["max"], default=entry["default"])
     elif entry["kind"] == "set":
         base = OptionSet
         labels = {option["id"]: option["label"] for option in entry["options"]}
@@ -57,11 +60,13 @@ def option_class(entry: dict) -> type:
     return cls
 
 
-def setting_values(entry: dict, option) -> dict[str, bool | str]:
+def setting_values(entry: dict, option) -> dict[str, bool | int | str]:
     """The option as our settings JSON holds it: a set as one toggle for
-    each setting it lists."""
+    each setting it lists. A number off its step is snapped when read."""
     if entry["kind"] == "toggle":
         return {entry["id"]: bool(option.value)}
+    if entry["kind"] == "number":
+        return {entry["id"]: int(option.value)}
     if entry["kind"] == "set":
         return {o["id"]: o["label"] in option.value for o in entry["options"]}
     at = choice_values(entry).index(option.value)

@@ -89,6 +89,13 @@ pub(crate) fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
             );
         }
         settings::Kind::Inventory { .. } => anyhow::bail!("{id} is set with --start"),
+        settings::Kind::Number { min, max, step, .. } => {
+            let n = value.parse::<i64>();
+            let n = n.map_err(|_| anyhow::anyhow!("{id} is a whole number, not {value}"))?;
+            let n = settings::snap(n, *min, *max, *step);
+            let n = n.with_context(|| format!("{id} is from {min} to {max}, not {value}"))?;
+            return Ok((id.to_owned(), n.into()));
+        }
     }
     let value = value.parse::<bool>().map_or(value.into(), Into::into);
     Ok((id.to_owned(), value))

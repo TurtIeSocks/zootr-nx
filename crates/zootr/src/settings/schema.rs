@@ -1,6 +1,7 @@
 //! Every setting's definition, as the app and the CLI list them.
 
 use super::*;
+use crate::prices::{MOST, Mode, Part, Seller};
 
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
@@ -10,6 +11,7 @@ pub fn schema() -> Vec<SettingDef> {
     let mut all: Vec<SettingDef> = presets.collect();
     all.extend(logic_defs());
     all.extend(check_defs());
+    all.extend(economy_defs());
     all.extend(breakable_defs());
     all.extend(pool_defs());
     all.extend(dungeon_defs());
@@ -160,22 +162,6 @@ fn check_defs() -> Vec<SettingDef> {
             "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
         ),
         toggle(
-            SCRUBS,
-            place::CHECKS,
-            "Business Scrubs",
-            "Every Business Scrub outside the Dream World sells a check once. Scrubs that sold ammo on repeat sell their one item and leave",
-        ),
-        requires(
-            SCRUBS,
-            choice(
-                SCRUB_PRICE,
-                place::CHECKS,
-                "Scrub Price",
-                "What every Business Scrub asks for its check, with Business scrubs on",
-                ScrubPrice::label,
-            ),
-        ),
-        toggle(
             NPC_GIFTS,
             place::CHECKS,
             "NPC Gifts",
@@ -195,22 +181,6 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Songs",
             "Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is",
-        ),
-        toggle(
-            SHOPS,
-            place::CHECKS,
-            "Shopsanity",
-            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
-        ),
-        requires(
-            SHOPS,
-            choice(
-                SHOP_SLOTS,
-                place::CHECKS,
-                "Shop Slots",
-                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did",
-                ShopSlots::label,
-            ),
         ),
         toggle(
             FREESTANDING,
@@ -235,44 +205,6 @@ fn check_defs() -> Vec<SettingDef> {
             place::CHECKS,
             "Fishsanity",
             "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
-        ),
-        toggle(
-            MERCHANTS,
-            place::CHECKS,
-            "Merchants",
-            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
-        ),
-        choice(
-            BEANS,
-            place::CHECKS,
-            "Beans",
-            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
-            Beans::label,
-        ),
-        any_of(
-            &[
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-                Requires::holds(MAGIC_BEANS),
-            ],
-            toggle(
-                PLANT_BEANS,
-                place::CHECKS,
-                "Plant Beans",
-                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
-            ),
-        ),
-        any_of(
-            &[
-                Requires::on(MERCHANTS),
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-            ],
-            choice(
-                MERCHANT_PRICE,
-                place::CHECKS,
-                "Merchant Price",
-                "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
-                MerchantPrice::label,
-            ),
         ),
         toggle(
             TRADE_CHAIN,
@@ -300,6 +232,209 @@ fn check_defs() -> Vec<SettingDef> {
         ),
     ]
 }
+
+/// The economy: what shops, scrubs and merchants sell, what it costs, and
+/// the wallet that holds it.
+fn economy_defs() -> Vec<SettingDef> {
+    let mut all = vec![
+        toggle(
+            SHOPS,
+            place::ECONOMY,
+            "Shopsanity",
+            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
+        ),
+        requires(
+            SHOPS,
+            choice(
+                SHOP_SLOTS,
+                place::ECONOMY,
+                "Shop Slots",
+                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
+                ShopSlots::label,
+            ),
+        ),
+        toggle(
+            GATE_SHOP_SHIELDS,
+            place::ECONOMY,
+            "Gate Shop Shields & Tunics",
+            "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
+        ),
+        choice(
+            SCRUBS,
+            place::ECONOMY,
+            "Business Scrubs",
+            "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
+            Scrubs::label,
+        ),
+        toggle(
+            MERCHANTS,
+            place::ECONOMY,
+            "Merchants",
+            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+        ),
+        requires(
+            MERCHANTS,
+            toggle(
+                EARLY_GRANNY,
+                place::ECONOMY,
+                "Early Granny's Shop",
+                "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
+            ),
+        ),
+        choice(
+            BEANS,
+            place::ECONOMY,
+            "Beans",
+            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+            Beans::label,
+        ),
+        any_of(
+            &[
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::holds(MAGIC_BEANS),
+            ],
+            toggle(
+                PLANT_BEANS,
+                place::ECONOMY,
+                "Plant Beans",
+                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+            ),
+        ),
+        toggle(
+            SHUFFLE_KOKIRI_WALLET,
+            place::ECONOMY,
+            "Shuffle the Kokiri Wallet",
+            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+        ),
+    ];
+    // Each seller's prices after its last row: Shop Slots, Business Scrubs
+    // and Plant Beans.
+    for (after, seller) in [
+        (SHOP_SLOTS, Seller::Shop),
+        (SCRUBS, Seller::Scrub),
+        (PLANT_BEANS, Seller::Merchant),
+    ] {
+        let at = all
+            .iter()
+            .position(|d| d.id == after)
+            .expect("a row in Shops & Merchants");
+        all.splice(at + 1..at + 1, price_block(seller));
+    }
+    all
+}
+
+/// What each seller's checks ask while it sells them, and the mode each
+/// starts at: shops their roll from before the blocks, scrubs 40 each,
+/// merchants their own.
+fn price_block(seller: Seller) -> Vec<SettingDef> {
+    let (label, description, default, sells): (_, _, _, &[Requires]) = match seller {
+        Seller::Shop => (
+            "Shop Prices",
+            "What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for",
+            Mode::Balanced,
+            &[Requires::on(SHOPS)],
+        ),
+        Seller::Scrub => (
+            "Scrub Prices",
+            "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
+            Mode::Fixed,
+            &[Requires::not(SCRUBS, SCRUBS_OFF_PICK)],
+        ),
+        Seller::Merchant => (
+            "Merchant Prices",
+            "What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price",
+            Mode::Vanilla,
+            &[
+                Requires::on(MERCHANTS),
+                Requires::not(BEANS, BEANS_VANILLA_PICK),
+            ],
+        ),
+    };
+    let id = |part| seller.id(part);
+    let at = |mode: Mode| Requires::is(id(Part::Mode), mode.pick());
+    let price = |part, label, description, default| {
+        number(
+            id(part),
+            place::ECONOMY,
+            label,
+            description,
+            (0, MOST, 5),
+            default,
+        )
+    };
+    let mut mode = choice(
+        id(Part::Mode),
+        place::ECONOMY,
+        label,
+        description,
+        Mode::label,
+    );
+    if let Kind::Choice { default: d, .. } = &mut mode.kind {
+        *d = choice_id(default);
+    }
+    let mut block = vec![
+        any_of(sells, mode),
+        any_of(
+            &[at(Mode::Fixed)],
+            price(Part::Fixed, "Fixed Price", "What every check asks", 40),
+        ),
+        any_of(
+            &[at(Mode::Range)],
+            price(Part::Low, "Lowest Price", "The cheapest a check can ask", 0),
+        ),
+        any_of(
+            &[at(Mode::Range)],
+            price(
+                Part::High,
+                "Highest Price",
+                "The dearest a check can ask. Either end can be the higher",
+                100,
+            ),
+        ),
+    ];
+    for (part, (label, description)) in Part::WEIGHTS.into_iter().zip(WEIGHTS) {
+        let weight = number(
+            id(part),
+            place::ECONOMY,
+            label,
+            description,
+            (0, 100, 1),
+            25,
+        );
+        block.push(any_of(&[at(Mode::ByWallet)], weight));
+    }
+    let rolled: Vec<Requires> = (Mode::value_variants().iter())
+        .filter(|m| m.rolls())
+        .map(|&m| at(m))
+        .collect();
+    block.push(any_of(
+        &rolled,
+        toggle(
+            id(Part::Affordable),
+            place::ECONOMY,
+            "Affordable",
+            "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+        ),
+    ));
+    block
+}
+
+/// Set By Wallet's weights, each tier's label and what it weighs.
+const WEIGHTS: [(&str, &str); 4] = [
+    ("Free Weight", "How often Set By Wallet makes a check free"),
+    (
+        "Kokiri Wallet Weight",
+        "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    ),
+    (
+        "Adult's Wallet Weight",
+        "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    ),
+    (
+        "Giant's Wallet Weight",
+        "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    ),
+];
 
 /// The things Link breaks or cuts that give a check once.
 fn breakable_defs() -> Vec<SettingDef> {
@@ -364,12 +499,6 @@ fn pool_defs() -> Vec<SettingDef> {
             place::ITEM_POOL,
             "Shuffle the Stick Bag",
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
-        ),
-        toggle(
-            SHUFFLE_KOKIRI_WALLET,
-            place::ITEM_POOL,
-            "Shuffle the Kokiri Wallet",
-            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
         toggle(
             SHUFFLE_LIFT,

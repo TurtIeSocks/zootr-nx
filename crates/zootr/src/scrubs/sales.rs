@@ -22,18 +22,21 @@ use crate::flows::{
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
 use crate::known::{actor, field, flag};
+use crate::prices::Asking;
+use crate::settings::Scrubs;
 
-/// Sell each edited scrub's item in the shared flow, every one at `price`.
-/// Sales are picked by item, so one price for all keeps two scrubs selling
-/// the same item from asking one price and taking another's.
+/// Sell each scrub's item in the shared flow, each at its own price. Sales
+/// are picked by item, so a sale asks the `PRICE_PARAM` its spot's talk
+/// passes the pouch root: two spots selling one item each ask their own.
 pub(crate) fn write(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
-    price: i32,
+    which: Scrubs,
+    scrubs: Asking,
     level: Level,
 ) -> Result<()> {
-    let edits: Vec<_> = edits(drops).collect();
+    let edits: Vec<_> = edits(drops, which).collect();
     if edits.is_empty() {
         return Ok(());
     }
@@ -44,17 +47,20 @@ pub(crate) fn write(
         let mut sales: Vec<&str> = Vec::new();
         for &(s, item) in &edits {
             match s.branch {
-                Branch::Secret => secret(flow, item, price, level)?,
+                Branch::Secret => {
+                    let price = Value::Int(vec![scrubs.of(s.hash(), s.vanilla)]);
+                    secret(flow, item, price, level)?
+                }
                 _ if sales.contains(&item) => {}
                 _ => sales.push(item),
             }
         }
-        sell(flow, &sales, price, level)?;
+        sell(flow, &sales, level)?;
         let spots: Vec<_> = edits
             .iter()
             .filter(|(s, _)| s.branch != Branch::Secret)
             .collect();
-        entries(flow, &spots)?;
+        entries(flow, &spots, scrubs)?;
         name_lines(flow)
     })
 }
@@ -62,7 +68,7 @@ pub(crate) fn write(
 /// Hyrule Field's sale, the step Link gets picked before its shop opens:
 /// each step opens its own copy of the shop, naming that step and showing
 /// the hearts only for a heart, as the pouch root's sales do.
-pub(super) fn secret(flow: &mut Flowchart, item: &str, price: i32, level: Level) -> Result<()> {
+pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Level) -> Result<()> {
     let talk = reachable(flow, SECRET)?;
     let only = |found: Vec<u16>, what| {
         one(
@@ -112,7 +118,7 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: i32, level: Level)
 
 /// Make `ONE_TIME` call `sale` sell `item` at `price`, through
 /// `PLAIN_ONE_TIME` for a plain item.
-fn set_sale(sale: &mut EventKind, item: &str, price: i32) -> Result<()> {
+fn set_sale(sale: &mut EventKind, item: &str, price: Value) -> Result<()> {
     if let EventKind::SubFlow { entry_point, .. } = sale
         && plain(item)
     {
@@ -120,7 +126,7 @@ fn set_sale(sale: &mut EventKind, item: &str, price: i32) -> Result<()> {
     }
     let params = params_mut(sale);
     flows::set(params, flag::ACTOR_NAME, string(item))?;
-    flows::set(params, PRICE_PARAM, Value::Int(vec![price]))?;
+    flows::set(params, PRICE_PARAM, price)?;
     flows::set(params, SELLER, string(&seller(item)))
 }
 
@@ -198,8 +204,9 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
 }
 
 /// Put a compare for each of `sales` in front of the vanilla chain. A match
-/// sells the item at `price`, the step Link owns for one that asks.
-fn sell(flow: &mut Flowchart, sales: &[&str], price: i32, level: Level) -> Result<()> {
+/// sells the item at the price the spot's talk passed, the step Link owns
+/// for one that asks.
+fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
     if sales.is_empty() {
         return Ok(());
     }
@@ -216,7 +223,7 @@ fn sell(flow: &mut Flowchart, sales: &[&str], price: i32, level: Level) -> Resul
     let mut next = head;
     for &item in sales.iter().rev() {
         let mut sale = last(flow, call);
-        set_sale(&mut sale, item, price)?;
+        set_sale(&mut sale, item, Value::Argument(PRICE_PARAM.into()))?;
         let sale = flow.push(sale);
         let mut compare = flow.events[head as usize].kind.clone();
         flows::set(params_mut(&mut compare), VALUE, string(item))?;
@@ -348,9 +355,10 @@ fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
 }
 
 /// Give each of `spots` an entry for its talk: it names a plain item to
-/// sell, runs what the spot's talk ran before, then sets the spot's own
-/// Bool once Link pays. Never the vanilla sold Bool, which spots share.
-fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)]) -> Result<()> {
+/// sell, runs what the spot's talk ran before with the spot's price, then
+/// sets the spot's own Bool once Link pays. Never the vanilla sold Bool,
+/// which spots share.
+fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> Result<()> {
     if spots.is_empty() {
         return Ok(());
     }
@@ -410,6 +418,16 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)]) -> Result<()> {
         if let EventKind::SubFlow { next, .. } = &mut call {
             *next = Some(ask);
         }
+        // The pouch root takes no price in the vanilla game: our sales ask
+        // for the one each spot passes.
+        let price = Value::Int(vec![scrubs.of(s.hash(), s.vanilla)]);
+        let params = params_mut(&mut call);
+        ensure!(
+            params.iter().all(|(k, _)| k != PRICE_PARAM),
+            "{} already passes a price",
+            s.talk
+        );
+        params.push((PRICE_PARAM.into(), price));
         let mut main = flow.push(call);
         if plain(item) {
             let set = set_string(flow, SELECTED, item, Some(main))?;

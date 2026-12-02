@@ -1,8 +1,9 @@
 import { Link2, Lock, type LucideIcon, RotateCcw } from "lucide-react";
-import { Fragment, type ReactNode, useMemo } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Requires, SettingDef } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { TipButton } from "@/components/tip-button";
+import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import {
   Select,
@@ -11,10 +12,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
-import { affects, chosen, forcedPick, isOn, type Patch } from "@/lib/settings";
+import {
+  affects,
+  chosen,
+  forcedPick,
+  isOn,
+  numberOf,
+  type Patch,
+} from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { ApBadge, Row } from "@/settings/row";
 import {
@@ -274,8 +283,85 @@ function ResetSetting({ def }: SettingRowProps) {
   );
 }
 
+/** Props for {@link NumberControl}. */
+interface NumberControlProps {
+  def: SettingDef;
+  kind: Extract<SettingDef["kind"], { type: "number" }>;
+  value: number;
+  disabled: boolean;
+  onCommit: (value: number) => void;
+}
+
+/** `value` on the steps of `kind`, inside its range. */
+const onStep = (
+  value: number,
+  { min, max, step }: NumberControlProps["kind"],
+) =>
+  Math.min(max, Math.max(min, min + Math.round((value - min) / step) * step));
+
+/** A number setting's slider and box. Both show the value while it moves,
+ * and save it once: when the slider is let go, or the box is left or
+ * Enter pressed. A typed value lands on the nearest step. */
+function NumberControl({
+  def,
+  kind,
+  value,
+  disabled,
+  onCommit,
+}: NumberControlProps) {
+  const [moving, setMoving] = useState(value);
+  const [typed, setTyped] = useState(String(value));
+  useEffect(() => {
+    setMoving(value);
+    setTyped(String(value));
+  }, [value]);
+  const commit = (n: number) => {
+    const next = onStep(n, kind);
+    setMoving(next);
+    setTyped(String(next));
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <div className="flex w-56 items-center gap-3">
+      <Slider
+        aria-labelledby={labelId(def)}
+        min={kind.min}
+        max={kind.max}
+        step={kind.step}
+        value={[moving]}
+        disabled={disabled}
+        onValueChange={([n = value]) => {
+          setMoving(n);
+          setTyped(String(n));
+        }}
+        onValueCommit={([n = value]) => commit(n)}
+      />
+      <Input
+        id={controlId(def)}
+        type="number"
+        aria-labelledby={labelId(def)}
+        boxClassName="w-20 shrink-0"
+        min={kind.min}
+        max={kind.max}
+        step={kind.step}
+        value={typed}
+        disabled={disabled}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => {
+          const n = Number(typed);
+          if (typed.trim() === "" || Number.isNaN(n)) setTyped(String(value));
+          else commit(n);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </div>
+  );
+}
+
 /** The one place a setting's kind becomes its control: a switch, options in
- * place, or a select. */
+ * place, a select, or a slider with a number box. */
 function SettingControl({ def }: SettingRowProps) {
   const { run } = useRequest();
   const on = useConfig((s) => isOn(def, s.config.settings, s.schema));
@@ -289,7 +375,8 @@ function SettingControl({ def }: SettingRowProps) {
   // while its stored value waits for the setting it needs. Forced, it
   // shows the forced pick.
   const shown = forced ?? (off ? undefined : value);
-  const set = (value: boolean | string) =>
+  const number = useConfig((s) => numberOf(def, s.config.settings));
+  const set = (value: boolean | number | string) =>
     run(() => changeSettings({ [def.id]: value }));
   const { kind } = def;
   if (kind.type === "toggle") {
@@ -304,6 +391,17 @@ function SettingControl({ def }: SettingRowProps) {
   }
   // The starting inventory's grid draws on its own, on the group page.
   if (kind.type === "inventory") return null;
+  if (kind.type === "number") {
+    return (
+      <NumberControl
+        def={def}
+        kind={kind}
+        value={number ?? kind.default}
+        disabled={off || locked}
+        onCommit={set}
+      />
+    );
+  }
   if (segmented(kind.options)) {
     return (
       <Segmented

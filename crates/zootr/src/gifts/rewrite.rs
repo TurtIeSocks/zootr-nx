@@ -523,6 +523,7 @@ mod tests {
             &dealt,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         for gift in picked_gifts() {

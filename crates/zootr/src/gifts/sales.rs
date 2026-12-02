@@ -3,6 +3,38 @@
 
 use super::*;
 
+/// Medigoron, who sells the Giant's Knife once.
+pub(super) const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
+
+/// The call that starts his sale.
+pub(super) const MEDIGORON_SALE: Call = call(
+    flow::SIMPLE_SHOP,
+    flow::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
+);
+
+/// The bean seller, whose first sale is a check.
+pub(super) const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
+
+/// The carpet merchant in the Haunted Wasteland, whose first sale is a
+/// check.
+pub(super) const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
+
+/// The plain sale only he calls.
+pub(super) const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
+
+/// What he sells: ten Bombchus, shown by the shop's stand-in.
+pub(super) const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
+
+/// The Bool every plain sale sets. Only he calls it, so it is his own.
+pub(super) const CARPET_SOLD: &Name = flag::NPC_HYLIA_044_BUY;
+
+/// The flow every simple sale goes through.
+pub(super) const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
+
+/// The Bool Medigoron's sale sets, so that a sale of anything else still
+/// happens once.
+pub(super) const MEDIGORON_SOLD: &str = "Randomizer_Medigoron";
+
 /// Make the call to `call` at `price` that sells `sold` sell `item`, named
 /// by its `ActorName` and shown by its `DisplayItemActor` if it has one.
 pub(super) fn sell(

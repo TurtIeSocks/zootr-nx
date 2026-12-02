@@ -22,6 +22,8 @@ pub struct Ctx {
     pub on: BTreeSet<String>,
     /// For what's rolled per seed, like shop prices.
     pub seed: u64,
+    /// What each seller's checks ask, rolled from `seed`.
+    pub prices: crate::prices::Pricing,
     /// How each dungeon's keys are dealt: as copies, logic asks for them.
     pub keys: crate::keys::KeyModes,
     /// Toggles left open, each a [`Need::Setting`] instead of always or
@@ -57,6 +59,7 @@ impl Ctx {
             lines: crate::progressive::Lines::of(new_game),
             on: crate::settings::valued(&new_game.on),
             seed: new_game.seed,
+            prices: new_game.prices,
             keys: new_game.key_modes(),
             open: BTreeSet::new(),
             entrances: Shuffle::of(new_game)
@@ -76,6 +79,7 @@ impl Ctx {
             lines: Default::default(),
             on: BTreeSet::new(),
             seed: 0,
+            prices: Default::default(),
             keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
             open: BTreeSet::new(),
             entrances: None,
@@ -128,6 +132,11 @@ impl Ctx {
             })
             .collect();
         (!forms.is_empty()).then_some(Need::Any(forms))
+    }
+
+    /// A seller's `prices` on this seed.
+    pub fn prices_on(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
+        crate::prices::Pricing::on(prices, self.seed)
     }
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.

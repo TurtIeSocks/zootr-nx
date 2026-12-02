@@ -15,6 +15,11 @@ use crate::flows::{
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
 use crate::known::{Name, actor, field, flag, item};
+use crate::prices::{Asking, Prices, Pricing};
+use crate::settings::Scrubs;
+
+/// Every scrub dealt, as the tests below mean it.
+const ALL: Scrubs = Scrubs::All;
 
 const KOKIRI: usize = 0;
 const LW_STICKS: usize = 1;
@@ -59,6 +64,11 @@ fn model(romfs: &ounce_formats::Romfs) -> Model {
 /// The flow before and after `write` with progressive items on, or `None`
 /// without a dump.
 fn written(at: &[(usize, impl AsRef<str>)]) -> Option<(Flowchart, Flowchart)> {
+    written_at(at, Pricing::on(Prices::fixed(PRICE_SET), 0))
+}
+
+/// `written`, with the scrubs asking `scrubs`.
+fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowchart, Flowchart)> {
     let romfs = dev_dump()?;
     let parse = |data: &[u8]| Flowchart::parse(data).unwrap().unwrap();
     let before = parse(&romfs.read(&flows::rel(FLOW)).unwrap());
@@ -68,7 +78,7 @@ fn written(at: &[(usize, impl AsRef<str>)]) -> Option<(Flowchart, Flowchart)> {
         model: &model,
         lines: crate::progressive::Lines::climbing(),
     };
-    write(&romfs, &mut rewrites, &drops(at), PRICE_SET, level).unwrap();
+    write(&romfs, &mut rewrites, &drops(at), ALL, scrubs, level).unwrap();
     Some((before, parse(&rewrites[&flows::rel(FLOW)])))
 }
 
@@ -95,13 +105,40 @@ fn branch(flow: &Flowchart, item: &str) -> Option<String> {
     Some(format!("{} {:?}", p(flag::ACTOR_NAME), price.1))
 }
 
+/// The price spot `spot`'s talk passes the pouch root, selling `item`.
+fn passed(flow: &Flowchart, spot: usize, item: &str) -> Option<Value> {
+    let entry = reachable(flow, &sells(&SCRUBS[spot], item)).unwrap();
+    entry
+        .into_iter()
+        .find_map(|e| match &flow.events[e as usize].kind {
+            EventKind::SubFlow {
+                entry_point,
+                params,
+                ..
+            } if entry_point == ROOT => param_value(params, PRICE_PARAM),
+            _ => None,
+        })
+}
+
+fn param_value(params: &ounce_formats::Params, key: &str) -> Option<Value> {
+    params
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.clone())
+}
+
+/// What a shared sale asks: the price the spot's talk passed.
+const ASKED: &str = "Argument(\"Price\")";
+
 #[test]
 fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
     let Some((before, after)) = written(&[(KOKIRI, item::BOOMERANG)]) else {
         return;
     };
     let sold = branch(&after, item::BOOMERANG).unwrap();
-    assert_eq!(sold, format!("{} Int([25])", item::BOOMERANG));
+    assert_eq!(sold, format!("{} {ASKED}", item::BOOMERANG));
+    let price = passed(&after, KOKIRI, item::BOOMERANG);
+    assert_eq!(price, Some(Value::Int(vec![PRICE_SET])));
     assert_eq!(head(&after), head(&before));
     let root = reachable(&after, ROOT).unwrap();
     assert!(root.contains(&head(&after)), "vanilla chain cut off");
@@ -210,7 +247,11 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         assert_eq!(entry_point, PLAIN_ONE_TIME);
         let named = |key| value(&after, call, key).and_then(Value::as_str);
         assert_eq!(named(flag::ACTOR_NAME), Some(item.get()));
-        assert_eq!(named(PRICE_PARAM), None);
+        // The price the spot's talk passed.
+        assert_eq!(
+            value(&after, call, PRICE_PARAM),
+            Some(&Value::Argument(PRICE_PARAM.into()))
+        );
         assert_eq!(named(SELLER), Some(seller(item).as_str()));
 
         // The copy takes the rupees, waits for the count, then grants by
@@ -271,7 +312,7 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     let nuts = &SCRUBS[LW_NUTS];
     // The placement keeps the item it came with and runs its own entry,
     // so the talk starts the way every other scrub's does.
-    let fields = fields(&drops(&[(LW_NUTS, SONG)]));
+    let fields = fields(&drops(&[(LW_NUTS, SONG)]), ALL);
     for h in nuts.placements {
         assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={}", nuts.item)));
         let entry = sells(nuts, SONG);
@@ -397,7 +438,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     ];
     let dir = scratch::dir("zootr-plain-scrubs");
     let new_game = crate::settings::NewGame {
-        scrubs: true,
+        scrubs: crate::settings::Scrubs::All,
         ..Default::default()
     };
     crate::generate::write_mod(
@@ -426,7 +467,7 @@ fn an_edited_spot_with_an_attack_entry_takes_it_over_too() {
         .position(|s| s.talk == actor::ENEMY_SCRUB_BUSINESS_HEART_02)
         .unwrap();
     for item in [MEDAL, item::HAMMER] {
-        let fields = fields(&drops(&[(dm, item)]));
+        let fields = fields(&drops(&[(dm, item)]), ALL);
         let entry = sells(&SCRUBS[dm], item);
         for h in SCRUBS[dm].placements {
             assert!(fields.contains(&format!("{h}.Dynamic.{ATTACKED}={entry}")));
@@ -440,7 +481,7 @@ fn a_plain_item_at_a_shop_spot_keeps_the_spot_s_stock_and_runs_its_own_entry() {
         return;
     };
     let bombs = &SCRUBS[HF_BOMBS];
-    let fields = fields(&drops(&[(HF_BOMBS, STONE)]));
+    let fields = fields(&drops(&[(HF_BOMBS, STONE)]), ALL);
     let h = bombs.hash();
     assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={RED}")));
     assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={}", sells(bombs, STONE))));
@@ -533,36 +574,57 @@ fn a_shop_spot_runs_its_own_entry_into_the_pouch_root() {
     };
     assert_eq!(
         branch(&after, item::DIN_FIRE).unwrap(),
-        format!("{} Int([25])", item::DIN_FIRE)
+        format!("{} {ASKED}", item::DIN_FIRE)
     );
+    let price = passed(&after, HF_BOMBS, item::DIN_FIRE);
+    assert_eq!(price, Some(Value::Int(vec![PRICE_SET])));
     assert!(branch(&after, RED).is_some());
     let entry = reachable(&after, &sells(&SCRUBS[HF_BOMBS], item::DIN_FIRE)).unwrap();
     assert!(entry.contains(&head(&after)));
 }
 
+/// One-Time Only deals the scrubs that sell once in the vanilla game: the
+/// bag upgrades and the heart pieces. The repeat sellers stay unedited.
 #[test]
-fn an_unchanged_seed_edits_only_the_shop_spots() {
+fn one_time_only_deals_the_bags_and_heart_pieces() {
+    let dealt = |which| -> Vec<&str> {
+        let one = SCRUBS.iter().filter(|s| s.dealt(which));
+        one.map(|s| s.name).collect()
+    };
+    assert!(dealt(Scrubs::Off).is_empty());
+    assert_eq!(dealt(ALL).len(), SCRUBS.len());
+    let once = SCRUBS.iter().filter(|s| s.dealt(Scrubs::OneTime));
+    assert!(once.clone().all(|s| s.branch != Branch::Shop));
+    assert_eq!(once.count(), 5);
+    let edited: Vec<_> = edits(&HashMap::new(), Scrubs::OneTime)
+        .map(|(s, _)| s.branch)
+        .collect();
+    assert!(!edited.contains(&Branch::Shop));
+}
+
+/// A spot keeping its own item is edited too, so its talk passes its
+/// price: the Kokiri Forest scrub's still sells its pouch through its own
+/// entry.
+#[test]
+fn an_unchanged_seed_edits_every_spot() {
     needs_names!();
-    let edited: Vec<_> = edits(&HashMap::new()).map(|(s, _)| s.branch).collect();
-    assert_eq!(edited, [Branch::Shop; 10]);
-    let fields = fields(&HashMap::new());
-    let hf = SCRUBS[HF_BOMBS].hash();
-    let talk = sells(&SCRUBS[HF_BOMBS], RED);
-    assert!(fields.contains(&format!("{hf}.Dynamic.{TALK}={talk}")));
-    assert!(fields.contains(&format!("{hf}.Dynamic.{ITEM}={RED}")));
-    assert!(
-        !fields
-            .iter()
-            .any(|f| f.starts_with(&SCRUBS[KOKIRI].hash().to_string()))
-    );
+    let edited: Vec<_> = edits(&HashMap::new(), ALL).map(|(s, _)| s.hash()).collect();
+    assert_eq!(edited, SCRUBS.map(|s| s.hash()));
+    let fields = fields(&HashMap::new(), ALL);
+    for (spot, item) in [(HF_BOMBS, RED), (KOKIRI, SCRUBS[KOKIRI].item)] {
+        let h = SCRUBS[spot].hash();
+        let talk = sells(&SCRUBS[spot], item);
+        assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={talk}")));
+        assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={item}")));
+    }
 }
 
 #[test]
 fn every_copy_of_a_spot_takes_the_item_its_entry_and_its_sold_flag() {
     let kokiri = &SCRUBS[KOKIRI];
     let drops = drops(&[(KOKIRI, item::BOOMERANG)]);
-    let fields = fields(&drops);
-    let gone = gone(&drops);
+    let fields = fields(&drops, ALL);
+    let gone = gone(&drops, ALL);
     for h in kokiri.placements {
         assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={}", item::BOOMERANG)));
         let talk = sells(kokiri, item::BOOMERANG);
@@ -581,7 +643,7 @@ fn riddle(item: &str) -> Option<Flowchart> {
         model: &model,
         lines: crate::progressive::Lines::climbing(),
     };
-    secret(&mut flow, item, PRICE_SET, level).unwrap();
+    secret(&mut flow, item, Value::Int(vec![PRICE_SET]), level).unwrap();
     Some(flow)
 }
 
@@ -624,7 +686,7 @@ fn the_riddle_scrub_opens_its_shop_naming_what_it_sells() {
     let sales = riddle_sales(&flow);
     let hammer = item::HAMMER.to_string();
     assert_eq!(sales, [(hammer.clone(), vec![hammer], false)]);
-    let fields = fields(&drops(&[(HF_HEART, item::HAMMER)]));
+    let fields = fields(&drops(&[(HF_HEART, item::HAMMER)]), ALL);
     let hf = SCRUBS[HF_HEART].placements;
     assert!(
         fields
@@ -671,18 +733,25 @@ fn each_item_sold_gets_one_line() {
         (HF_HEART, item::HAMMER),
     ];
     let drops = drops(&at);
-    let lines = lines(&drops, Default::default());
+    let lines = lines(&drops, ALL, Default::default());
     let items: Vec<&str> = lines.new.iter().map(|(_, i)| *i).collect();
-    assert_eq!(items, ["Item_L", item::HAMMER, RED]);
-    assert_eq!(
-        format!("{}:{}", *TEXT, lines.new[1].0),
-        seller(item::HAMMER)
-    );
+    let once = |item| items.iter().filter(|i| **i == item).count() == 1;
     assert!(
-        super::lines(&HashMap::new(), Default::default())
-            .new
-            .iter()
-            .all(|(_, i)| *i == RED)
+        ["Item_L", item::HAMMER, RED].into_iter().all(once),
+        "{items:?}"
+    );
+    assert!(items.iter().all(|i| once(i)), "{items:?}");
+    let (hammer, _) = lines.new.iter().find(|(_, i)| *i == item::HAMMER).unwrap();
+    assert_eq!(format!("{}:{hammer}", *TEXT), seller(item::HAMMER));
+    // Every spot keeping its own item sells it at its own price too.
+    let none = HashMap::new();
+    let own: Vec<&str> = (super::lines(&none, ALL, Default::default()).new)
+        .iter()
+        .map(|(_, i)| *i)
+        .collect();
+    assert!(
+        SCRUBS.iter().all(|s| own.contains(&s.item.as_ref())),
+        "{own:?}"
     );
 }
 
@@ -717,7 +786,7 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
         (LW_STICKS, SONG),
         (HF_HEART, MEDAL),
     ]);
-    let talks: Vec<String> = fields(&drops)
+    let talks: Vec<String> = fields(&drops, ALL)
         .iter()
         .filter_map(|f| f.split_once(&format!(".Dynamic.{TALK}=")))
         .map(|(_, t)| t.to_owned())
@@ -731,7 +800,7 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
         "{talks:?}"
     );
     let mut tables = crate::rsdb::Events::load(&romfs).unwrap();
-    crate::scrubs::events(&drops, &mut tables).unwrap();
+    crate::scrubs::events(&drops, ALL, &mut tables).unwrap();
     for t in &talks {
         let setting = crate::standins::row(&tables.setting, t).unwrap();
         let entry = setting
@@ -745,30 +814,25 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
 }
 
 /// Sales are picked by item, so two scrubs selling one item share a sale.
-/// Its price is the setting's, never the vanilla price of whichever spot came
-/// first (the Death Mountain heart scrub asked 100, then took 100 for a
-/// Blue Rupee in a Hyrule Field grotto that said 40).
+/// It asks the price each spot's talk passes, never the one of whichever
+/// spot came first (the Death Mountain heart scrub asked 100, then took 100
+/// for a Blue Rupee in a Hyrule Field grotto that said 40).
 #[test]
-fn every_sale_asks_the_set_price() {
-    let Some((_, after)) = written(&[(DMC_HEART, item::BOOMERANG), (HF_BOMBS, item::BOOMERANG)])
-    else {
+fn every_sale_asks_the_price_its_spot_passes() {
+    let at = [(DMC_HEART, item::BOOMERANG), (HF_BOMBS, item::BOOMERANG)];
+    let scrubs = Pricing::on(Pricing::default().shops, 3);
+    let Some((_, after)) = written_at(&at, scrubs) else {
         return;
     };
-    let prices: Vec<String> = calls(&after, ONE_TIME)
-        .into_iter()
-        .filter_map(|e| match &after.events[e as usize].kind {
-            EventKind::SubFlow { params, .. } => Some(format!(
-                "{:?}",
-                params.iter().find(|(k, _)| k == PRICE_PARAM)?.1
-            )),
-            _ => None,
-        })
-        .collect();
-    assert!(prices.contains(&"Int([25])".to_owned()), "{prices:?}");
     assert_eq!(
         branch(&after, item::BOOMERANG).unwrap(),
-        format!("{} Int([25])", item::BOOMERANG)
+        format!("{} {ASKED}", item::BOOMERANG)
     );
+    for (spot, item) in at {
+        let s = &SCRUBS[spot];
+        let own = Value::Int(vec![scrubs.of(s.hash(), s.vanilla)]);
+        assert_eq!(passed(&after, spot, item), Some(own), "{}", s.name);
+    }
 }
 
 /// The Bool a root call `call` sets once Link pays.
@@ -796,7 +860,7 @@ fn every_edited_spot_sets_its_own_bool_once_paid() {
         return;
     };
     let drops = drops(&at);
-    let mut flags = flags(&drops);
+    let mut flags = flags(&drops, ALL);
     for &(s, item) in &at {
         let spot = &SCRUBS[s];
         let main = entry_of(&after, &sells(spot, item)).main.unwrap();
@@ -813,7 +877,7 @@ fn every_edited_spot_sets_its_own_bool_once_paid() {
     assert_eq!(flags.len(), all);
     assert_eq!(all, SCRUBS.len() - 1);
     let placed: usize = at.iter().map(|(s, _)| SCRUBS[*s].placements.len()).sum();
-    assert_eq!(gone(&drops).len(), placed);
+    assert_eq!(gone(&drops, ALL).len(), placed);
 }
 
 #[test]
@@ -830,7 +894,7 @@ fn a_scrub_dealt_the_hookshot_offers_and_sells_the_step_link_owns() {
     let both = [item::HOOKSHOT, item::LONGSHOT].map(|i| (i.to_string(), seller(i)));
     assert_eq!(sales_from(&after, ask), both);
     let dealt = drops(&[(KOKIRI, item::HOOKSHOT)]);
-    let lines = lines(&dealt, Default::default());
+    let lines = lines(&dealt, ALL, Default::default());
     for i in [item::HOOKSHOT, item::LONGSHOT] {
         assert!(lines.new.iter().any(|(_, l)| *l == i.get()), "{i}");
     }
@@ -893,33 +957,21 @@ fn the_riddle_scrub_as_an_adult_names_what_it_was_dealt() {
     }
 }
 
+/// Every spot's seed registers the flag it's sold by, its own item or
+/// not, but the riddle scrub's, which keeps its vanilla one.
 #[test]
 fn a_spot_is_sold_by_the_flag_its_seed_registers() {
     let other = actor::OBJ_HEART_PIECE.to_string();
     for (i, s) in SCRUBS.iter().enumerate() {
-        let item = match s.item == other.as_str() {
-            true => item::STICK_BAG_MEDIUM.to_string(),
-            false => other.clone(),
-        };
-        let registered = flags(&drops(&[(i, &item)]));
-        let sold = s.sold(&item).unwrap();
-        let own = s.branch != Branch::Secret;
-        assert_eq!(registered.contains(&sold), own, "{}", s.name);
+        for item in [s.item.to_string(), other.clone()] {
+            let registered = flags(&drops(&[(i, &item)]), ALL);
+            let sold = s.sold().unwrap();
+            let own = s.branch != Branch::Secret;
+            assert_eq!(registered.contains(&sold), own, "{}", s.name);
+        }
     }
-}
-
-#[test]
-fn an_unedited_spot_keeps_its_vanilla_sold_flag() {
-    needs_names!();
-    for s in SCRUBS.iter().filter(|s| s.branch != Branch::Shop) {
-        let vanilla = s.sold.map(|f| f.to_string());
-        assert!(vanilla.is_some(), "{}", s.name);
-        assert_eq!(s.sold(s.item.as_ref()), vanilla, "{}", s.name);
-    }
-    let hf = &SCRUBS[HF_HEART];
-    let other = item::STICK_BAG_MEDIUM.to_string();
     assert_eq!(
-        hf.sold(&other),
+        SCRUBS[HF_HEART].sold(),
         Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01.to_string())
     );
     assert!(

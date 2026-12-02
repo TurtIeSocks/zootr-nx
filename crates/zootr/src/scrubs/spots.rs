@@ -8,6 +8,7 @@ use crate::checks::{Drop, ItemCheck};
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, flag, flow, item};
+use crate::settings::Scrubs;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Branch {
@@ -37,6 +38,10 @@ pub struct Scrub {
     pub sold: Option<&'static Name>,
     /// Whether the placements run their talk entry when hit, too.
     pub attacked: bool,
+    /// What its first item sells for in the vanilla game: what Vanilla
+    /// scrub prices ask. A dungeon scrub and the bug buyer roll their
+    /// stock, so theirs is 30, a potion's.
+    pub vanilla: i32,
 }
 
 /// The empty name, which no entry point has: a scrub that talks to no one.
@@ -60,6 +65,7 @@ const fn shop(
         item: RED,
         sold: None,
         attacked,
+        vanilla: 0,
     }
 }
 
@@ -81,6 +87,27 @@ const fn pouch(
         item,
         sold: Some(sold),
         attacked,
+        vanilla: 0,
+    }
+}
+
+impl Scrub {
+    /// Whether `scrubs` makes this one a check: One-Time Only leaves the
+    /// repeat sellers theirs.
+    pub fn dealt(&self, scrubs: Scrubs) -> bool {
+        match scrubs {
+            Scrubs::Off => false,
+            Scrubs::OneTime => self.branch != Branch::Shop,
+            Scrubs::All => true,
+        }
+    }
+
+    /// This scrub, asking `rupees` in the vanilla game.
+    const fn asking(self, rupees: i32) -> Self {
+        Self {
+            vanilla: rupees,
+            ..self
+        }
     }
 }
 
@@ -93,7 +120,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::LOST_WOOD,
         "sticks",
@@ -102,7 +130,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::LOST_WOOD,
         "nuts",
@@ -111,7 +140,8 @@ pub const SCRUBS: [Scrub; 15] = [
         item::NUT_BAG_MEDIUM,
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         false,
-    ),
+    )
+    .asking(40),
     pouch(
         flag::DEATH_MOUNTAIN_CRATER,
         "heart piece",
@@ -120,7 +150,8 @@ pub const SCRUBS: [Scrub; 15] = [
         actor::OBJ_HEART_PIECE,
         flag::DEATH_MOUNTAIN_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01,
         true,
-    ),
+    )
+    .asking(100),
     Scrub {
         talk: NO_TALK,
         area: flag::HYRULE_FIELD,
@@ -130,32 +161,36 @@ pub const SCRUBS: [Scrub; 15] = [
         item: actor::OBJ_HEART_PIECE,
         sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
         attacked: false,
+        vanilla: 100,
     },
-    shop(flag::HYRULE_FIELD, "seeds", &[12901354557574090016], false),
-    shop(flag::HYRULE_FIELD, "nuts", &[17418042722045679657], false),
-    shop(flag::HYRULE_FIELD, "bombs", &[16672855544778411393], false),
+    shop(flag::HYRULE_FIELD, "seeds", &[12901354557574090016], false).asking(15),
+    shop(flag::HYRULE_FIELD, "nuts", &[17418042722045679657], false).asking(20),
+    shop(flag::HYRULE_FIELD, "bombs", &[16672855544778411393], false).asking(35),
     shop(
         flag::LOST_WOOD,
         "rock grotto",
         &[2214083465643671502, 14619830301496284497],
         false,
-    ),
+    )
+    .asking(15),
     shop(
         flag::LOST_WOOD,
         "potions",
         &[15048088372638595204, 11385057993574159532],
         true,
-    ),
-    shop(flag::LOST_WOOD, "bug buyer", &[2569517939889411425], true),
-    shop(flag::DODONGO_CAVERN, "", &[7388739057158296701], true),
+    )
+    .asking(30),
+    shop(flag::LOST_WOOD, "bug buyer", &[2569517939889411425], true).asking(30),
+    shop(flag::DODONGO_CAVERN, "", &[7388739057158296701], true).asking(30),
     shop(
         flag::INSIDE_JABU_JABU_BELLY,
         "",
         &[9496373148524757782],
         true,
-    ),
-    shop(flow::BOTTOM_OF_THE_WELL, "", &[15945446340598299551], false),
-    shop(flag::SHADOW_TEMPLE, "", &[8721287453021850502], false),
+    )
+    .asking(30),
+    shop(flow::BOTTOM_OF_THE_WELL, "", &[15945446340598299551], false).asking(30),
+    shop(flag::SHADOW_TEMPLE, "", &[8721287453021850502], false).asking(30),
 ];
 
 impl Scrub {
@@ -168,12 +203,12 @@ impl Scrub {
         format!("Rando_ScrubSold_{}", self.hash())
     }
 
-    /// The Bool set once Link buys `item` here: the spot's own when the seed
-    /// edits its sale, else the vanilla sale's.
-    pub fn sold(&self, item: &str) -> Option<String> {
-        match self.branch != Branch::Secret && self.edited(item) {
-            true => Some(self.flag()),
-            false => self.sold.map(|f| f.to_string()),
+    /// The Bool set once Link buys here: the spot's own, which its entry
+    /// sets, or the riddle scrub's vanilla one.
+    pub fn sold(&self) -> Option<String> {
+        match self.branch {
+            Branch::Secret => self.sold.map(|f| f.to_string()),
+            _ => Some(self.flag()),
         }
     }
 
@@ -182,12 +217,6 @@ impl Scrub {
             "" => HOLDER.into(),
             name => format!("{HOLDER}, {name}"),
         }
-    }
-
-    /// Whether the seed's `item` means editing it: always for a repeat
-    /// spot, which mustn't sell its ammo.
-    fn edited(&self, item: &str) -> bool {
-        self.branch == Branch::Shop || item != self.item
     }
 }
 
@@ -220,10 +249,13 @@ pub fn plain(item: &str) -> bool {
     PLAIN.iter().any(|family| item.starts_with(family))
 }
 
-/// The scrubs to edit, each with the item it sells.
-pub(super) fn edits(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (&'static Scrub, &str)> {
-    SCRUBS
-        .iter()
+/// Every scrub `scrubs` deals, each with the item it sells. Each is
+/// edited, its own item too, so its talk passes its own price, and a dealt
+/// repeat spot never sells its ammo.
+pub(super) fn edits(
+    drops: &HashMap<u64, Drop>,
+    scrubs: Scrubs,
+) -> impl Iterator<Item = (&'static Scrub, &str)> {
+    (SCRUBS.iter().filter(move |s| s.dealt(scrubs)))
         .map(|s| (s, gifts::item_at(drops, s.hash(), s.item)))
-        .filter(|(s, item)| s.edited(item))
 }

@@ -166,7 +166,7 @@ fn scrubs_are_checks_only_with_the_option_on() {
         r.spots.iter().filter(of).count()
     };
     let on = NewGame {
-        scrubs: true,
+        scrubs: crate::settings::Scrubs::All,
         ..Default::default()
     };
     let report = shuffle(
@@ -312,7 +312,7 @@ fn shop_slots_are_checks_with_shopsanity_on() {
         r.spots.iter().filter(of).cloned().collect()
     };
     let on = NewGame {
-        shop_slots: 4,
+        shop_slots: Some(crate::settings::ShopSlots::Four),
         progressive: true,
         ..Default::default()
     };

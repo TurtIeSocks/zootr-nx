@@ -12,6 +12,7 @@ use crate::checks::{self, Drop, GYAML, TRANSLATE};
 use crate::gifts::levels;
 use crate::known::actor;
 use crate::rsdb::Events;
+use crate::settings::Scrubs;
 use crate::text::Lines;
 
 /// The entry point `s` runs when talked to, while it sells `item`, and the
@@ -22,19 +23,19 @@ pub(super) fn sells(s: &Scrub, item: &str) -> String {
 
 /// The edited spots whose talk is their own entry: all but the riddle one,
 /// which keeps its vanilla sold flag.
-fn own(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (&'static Scrub, &str)> {
-    edits(drops).filter(|(s, _)| s.branch != Branch::Secret)
+fn own(drops: &HashMap<u64, Drop>, which: Scrubs) -> impl Iterator<Item = (&'static Scrub, &str)> {
+    edits(drops, which).filter(|(s, _)| s.branch != Branch::Secret)
 }
 
 /// The Bools the spots' entries set once Link buys, one per spot.
-pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
-    own(drops).map(|(s, _)| s.flag()).collect()
+pub fn flags(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
+    own(drops, which).map(|(s, _)| s.flag()).collect()
 }
 
 /// Each placement of a spot with its Bool, so a sold spot is gone in
 /// every copy, as a vanilla sold scrub is.
-pub fn gone(drops: &HashMap<u64, Drop>) -> Vec<(u64, String)> {
-    own(drops)
+pub fn gone(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<(u64, String)> {
+    own(drops, which)
         .flat_map(|(s, _)| s.placements.iter().map(move |h| (*h, s.flag())))
         .collect()
 }
@@ -77,14 +78,18 @@ pub(super) fn seller(item: &str) -> String {
 
 /// The seller lines the edited scrubs need, one per item and per step a
 /// sale of it can give by what Link owns.
-pub fn lines(drops: &HashMap<u64, Drop>, seed: crate::progressive::Lines) -> Lines<'_> {
+pub fn lines(
+    drops: &HashMap<u64, Drop>,
+    which: Scrubs,
+    seed: crate::progressive::Lines,
+) -> Lines<'_> {
     let mut new: Vec<(String, &str)> = Vec::new();
     let mut add = |item| {
         if new.iter().all(|(_, i)| *i != item) {
             new.push((line(item), item));
         }
     };
-    for (_, item) in edits(drops) {
+    for (_, item) in edits(drops, which) {
         add(item);
         for step in levels::steps(item, seed) {
             add(step);
@@ -105,8 +110,9 @@ pub(super) fn naming(like: &str, item: &str) -> String {
 
 /// The riddle scrub's sold-out lines, naming what it was dealt instead of
 /// the heart piece.
-pub fn sold_out(drops: &HashMap<u64, Drop>) -> Vec<Lines<'_>> {
-    let riddle = edits(drops).filter(|(s, item)| s.branch == Branch::Secret && **item != **HEART);
+pub fn sold_out(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<Lines<'_>> {
+    let riddle =
+        edits(drops, which).filter(|(s, item)| s.branch == Branch::Secret && **item != **HEART);
     riddle
         .flat_map(|(_, item)| {
             SOLD_OUT.iter().map(move |like| Lines {
@@ -124,9 +130,9 @@ pub fn sold_out(drops: &HashMap<u64, Drop>) -> Vec<Lines<'_>> {
 ///
 /// A plain sale leaves the placement's own item alone, since the talk reads
 /// it before anything else and the game doesn't know these items as stock.
-pub fn fields(drops: &HashMap<u64, Drop>) -> Vec<String> {
+pub fn fields(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
     let mut out = Vec::new();
-    for (s, item) in own(drops) {
+    for (s, item) in own(drops, which) {
         let entry = sells(s, item);
         let stock = if plain(item) { s.item } else { item };
         for h in s.placements {
@@ -142,7 +148,7 @@ pub fn fields(drops: &HashMap<u64, Drop>) -> Vec<String> {
 
 /// Event rows for every talk the edited scrubs run, without which the game
 /// starts nothing when one is talked to.
-pub fn events(drops: &HashMap<u64, Drop>, events: &mut Events) -> Result<()> {
-    let talks: BTreeSet<String> = own(drops).map(|(s, i)| sells(s, i)).collect();
+pub fn events(drops: &HashMap<u64, Drop>, which: Scrubs, events: &mut Events) -> Result<()> {
+    let talks: BTreeSet<String> = own(drops, which).map(|(s, i)| sells(s, i)).collect();
     talks.iter().try_for_each(|t| events.copy(t, LIKE))
 }

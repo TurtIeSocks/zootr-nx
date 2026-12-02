@@ -45,8 +45,6 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
             continue;
         };
         let default: serde_json::Value = match &def.kind {
-            settings::Kind::Toggle { default } => (*default).into(),
-            settings::Kind::Choice { default, .. } => default.as_str().into(),
             settings::Kind::Inventory { default } => {
                 let start = starting::Start::from_settings(settings).unwrap_or_default();
                 if start == *default {
@@ -64,6 +62,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
                 }
                 continue;
             }
+            kind => kind.default_value(),
         };
         if *value == default {
             continue;

@@ -233,6 +233,7 @@ mod tests {
                 ..Default::default()
             },
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let flow = match rewrites.get(&flows::rel(NAMED[0].0)) {
@@ -298,6 +299,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(flow)])

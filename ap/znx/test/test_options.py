@@ -18,6 +18,8 @@ from . import ZnxTestBase, ap_value
 def other_values(entry: dict) -> list:
     if entry["kind"] == "toggle":
         return [not entry["default"]]
+    if entry["kind"] == "number":
+        return [n for n in (entry["min"], entry["max"]) if n != entry["default"]]
     return [ap_value(entry["id"], option["id"]) for option in entry["options"] if option["id"] != entry["default"]]
 
 
@@ -66,12 +68,11 @@ class TestTheExportNamesItsJointGroups(unittest.TestCase):
 
 
 class TestANumberedChoiceTakesItsNumber(unittest.TestCase):
-    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value.
-    `merchant_price: vanilla` stays a word."""
+    """YAML gives `shop_slots: 4` as the int 4, which AP reads as a value."""
 
     def test_the_number_is_the_option(self) -> None:
         for entry in OPTIONS:
-            if entry["id"] not in ("shop-slots", "scrub-price", "merchant-price"):
+            if entry["id"] != "shop-slots":
                 continue
             option = ZnxOptions.type_hints[attr(entry["id"])]
             for o in entry["options"]:

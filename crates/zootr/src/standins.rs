@@ -2,7 +2,7 @@
 //! another item. A shop slot's sells it at a price, a pickup's gives it
 //! where Link finds it.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
@@ -241,6 +241,18 @@ pub(crate) fn path_of(pack: &ActorPack, key: &str) -> Result<String> {
         .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
     let r = component(&param, key).with_context(|| format!("{} has no {key}", pack.name))?;
     Ok(pack_path(&r))
+}
+
+/// What `actor` sells for on a shelf: its table's price, as bought.
+pub(crate) fn buying_price(romfs: &Romfs, actor: &str) -> Result<i32> {
+    let pack = ActorPack::load(romfs, actor)?;
+    let table = resolved(&pack, &path_of(&pack, TABLE)?)?;
+    let price =
+        component(&table, PRICE).with_context(|| format!("{actor}'s table has no price"))?;
+    match resolved(&pack, &pack_path(&price))?.get(BUYING.get()) {
+        Some(Byml::I32(rupees)) => Ok(*rupees),
+        other => bail!("{actor}'s price is {other:?}"),
+    }
 }
 
 pub(crate) fn resolved(pack: &ActorPack, path: &str) -> Result<BymlMap> {

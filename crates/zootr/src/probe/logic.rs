@@ -14,15 +14,17 @@ use crate::known::field;
 use crate::tools::Tools;
 
 pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
+    let shops = crate::prices::Pricing::default().shops;
     for slot in crate::shops::slots(romfs)? {
-        let price = crate::shops::price(seed, slot.hash());
+        let price = shops.of(seed, slot.hash(), slot.vanilla);
         let rest: Vec<String> = slot.placements[1..].iter().map(u64::to_string).collect();
         println!(
-            "{} {} {} {} {price} {}",
+            "{} {} {} {} {price} (vanilla {}) {}",
             slot.shop,
             slot.number,
             slot.hash(),
             slot.goods,
+            slot.vanilla,
             rest.join(",")
         );
     }
@@ -510,9 +512,8 @@ pub(super) fn settings() {
         println!("## {group}");
         for d in defs.iter().filter(|d| d.group == group) {
             let default = match &d.kind {
-                Kind::Toggle { default } => default.to_string(),
                 Kind::Choice { default, .. } => default.clone(),
-                Kind::Inventory { .. } => "{}".into(),
+                kind => kind.default_value().to_string(),
             };
             let nest = [
                 d.parent.map(|p| format!("under {p}")),

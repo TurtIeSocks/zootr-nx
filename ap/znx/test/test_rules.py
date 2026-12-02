@@ -3,7 +3,7 @@
 import unittest
 
 from .. import kept
-from ..rules import lined
+from ..rules import held, lined
 from . import ZnxTestBase
 
 FAKE = {"Progressive Fake": [["Fake One", "Fake Gift"], ["Fake Two"]]}
@@ -34,13 +34,20 @@ class TestLined(unittest.TestCase):
         self.assertEqual(lined(rule(["Longshot"], 1), every), rule(["Progressive Hookshot"], 2))
 
 
+class TestHeld(unittest.TestCase):
+    def test_a_number_holds_its_own_value(self) -> None:
+        settings = {"fake-price": 40}
+        self.assertTrue(held("fake-price=40", settings))
+        self.assertFalse(held("fake-price=400", settings))
+
+
 class TestNutBagLine(ZnxTestBase):
     """With progressive items on, the Nut Bag (30) is the line's first
     level. The pool deals one upgrade as the line, from the scrub that
     sells it."""
 
     run_default_tests = False
-    options = {"progressive_items": True, "scrubs": True}
+    options = {"progressive_items": True, "scrubs": "all"}
     level = 1
     dealt = 1
 
@@ -56,7 +63,7 @@ class TestNutBagLineShuffled(TestNutBagLine):
     """The shuffle puts the (20) first: the (30) is the second, and the
     pool deals the (20) as the line too."""
 
-    options = {"progressive_items": True, "scrubs": True, "shuffle_nut_bag": True}
+    options = {"progressive_items": True, "scrubs": "all", "shuffle_nut_bag": True}
     level = 2
     dealt = 2
 

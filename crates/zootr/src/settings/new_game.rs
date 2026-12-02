@@ -26,19 +26,17 @@ pub struct NewGame {
     pub progressive: bool,
     /// The Door of Time starts open.
     pub open_door: bool,
-    /// Business scrubs are checks.
-    pub scrubs: bool,
-    /// Rupees every scrub asks for its check.
-    pub scrub_price: i32,
+    /// Which Business Scrubs are checks.
+    pub scrubs: super::Scrubs,
     /// Whether the bean seller's first sale is a check.
     pub beans: Beans,
     /// Every soil is planted for Link: with the pack, or at the start when
     /// he starts with beans. Off while neither can be.
     pub plant_beans: bool,
-    /// Rupees every merchant check asks, or none for each one's own.
-    pub merchant_price: Option<i32>,
-    /// Slots per shop that are checks, 0 for none.
-    pub shop_slots: usize,
+    /// What each seller's checks ask: Shops & Merchants' price blocks.
+    pub prices: crate::prices::Pricing,
+    /// How many check slots each shop has: none with shopsanity off.
+    pub shop_slots: Option<ShopSlots>,
     /// Freestanding heart pieces are checks.
     pub freestanding: bool,
     /// Rupees, hearts and other pickups lying loose are checks.
@@ -276,11 +274,10 @@ impl NewGame {
             start,
             progressive: on(PROGRESSIVE),
             open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
-            scrubs: on(SCRUBS),
-            scrub_price: chosen::<ScrubPrice>(settings, SCRUB_PRICE).rupees(),
+            scrubs: chosen(settings, SCRUBS),
             beans,
             plant_beans,
-            merchant_price: chosen::<MerchantPrice>(settings, MERCHANT_PRICE).rupees(),
+            prices: crate::prices::Pricing::read(&schema, settings),
             freestanding: on(FREESTANDING),
             loose_items: on(LOOSE_ITEMS),
             skulltulas: on(SKULLTULAS),
@@ -304,11 +301,7 @@ impl NewGame {
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             entrances: Entrances::default(),
-            shop_slots: if on(SHOPS) {
-                chosen::<ShopSlots>(settings, SHOP_SLOTS).count()
-            } else {
-                0
-            },
+            shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
             seed: 0,
             age: match chosen::<StartingAge>(settings, STARTING_AGE) {
                 StartingAge::Adult => Era::Adult,
@@ -398,7 +391,8 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
                 .and_then(Value::as_str)
                 .filter(|v| options.iter().any(|o| o.id == *v))
                 .unwrap_or(default),
-            Kind::Inventory { .. } => return None,
+            // Rules never read a number: the code that needs one reads it.
+            Kind::Inventory { .. } | Kind::Number { .. } => return None,
         };
         Some(value_word(&d.id, value))
     });
@@ -437,7 +431,7 @@ pub(crate) fn toggles() -> BTreeSet<String> {
             Kind::Choice { options, .. } => {
                 (options.iter()).map(|o| value_word(&d.id, &o.id)).collect()
             }
-            Kind::Inventory { .. } => vec![],
+            Kind::Inventory { .. } | Kind::Number { .. } => vec![],
         };
         values
     });
@@ -488,13 +482,13 @@ pub fn fit_bottles(settings: &mut Settings) -> Result<Option<String>> {
 const BOTTLE_5: &str = "bottle-5";
 
 /// Whether setting `id` is on: its own value or default, or its parent's.
-fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
+pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
     schema.iter().find(|d| d.id == id).is_some_and(|d| {
         let own = match d.kind {
             Kind::Toggle { default } => {
                 settings.get(id).and_then(Value::as_bool).unwrap_or(default)
             }
-            Kind::Choice { .. } | Kind::Inventory { .. } => false,
+            Kind::Choice { .. } | Kind::Inventory { .. } | Kind::Number { .. } => false,
         };
         own || d.parent.is_some_and(|p| is_on(schema, settings, p))
             || super::forced(schema, settings).0.contains(&id)
@@ -580,12 +574,11 @@ mod tests {
                 start: starting::Start::of(&starting::DEFAULT),
                 progressive: false,
                 open_door: false,
-                scrubs: false,
-                scrub_price: ScrubPrice::default().rupees(),
+                scrubs: Scrubs::Off,
                 beans: Beans::default(),
                 plant_beans: false,
-                merchant_price: None,
-                shop_slots: 0,
+                prices: crate::prices::Pricing::default(),
+                shop_slots: None,
                 freestanding: false,
                 loose_items: false,
                 skulltulas: false,

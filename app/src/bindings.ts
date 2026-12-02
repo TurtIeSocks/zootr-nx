@@ -1020,7 +1020,12 @@ export type Kind = { type: "toggle"; default: boolean } |
  *  What a new game starts holding, the save editor's grid: a
  *  [`starting::Start`].
  */
-{ type: "inventory"; default: StartInventory };
+{ type: "inventory"; default: StartInventory } | 
+/**
+ *  A whole number from `min` to `max` in steps of `step`, saved as a
+ *  JSON number. One off its step snaps to the nearest ([`snap`]).
+ */
+{ type: "number"; default: number; min: number; max: number; step: number };
 
 /**  What a seed is for, in the player's words. Both may be blank. */
 export type Label = {
@@ -1343,12 +1348,13 @@ export type Release = "1.0.0" | "1.1.1";
 
 /**
  *  What a setting needs of another to do anything: toggle `id` on; with
- *  `not`, choice `id` at any pick but that one; with `holds`, the starting
- *  inventory `id` holding that word.
+ *  `not`, choice `id` at any pick but that one; with `is`, at that one;
+ *  with `holds`, the starting inventory `id` holding that word.
  */
 export type Requires = {
 	id: string,
 	not: string | null,
+	is: string | null,
 	holds: string | null,
 };
 

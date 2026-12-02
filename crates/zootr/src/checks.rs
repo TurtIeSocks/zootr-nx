@@ -330,12 +330,13 @@ pub fn dealt_of(
     let boss_rush = new_game.on.contains(crate::settings::BOSS_RUSH_CHESTS);
     out.retain(|c| {
         (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
-            && (new_game.scrubs || crate::scrubs::of(c).is_none())
+            && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
             && crate::gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
     });
-    if new_game.shop_slots > 0 {
+    if new_game.shop_slots.is_some() {
         let slots = crate::shops::slots(romfs)?;
-        out.extend(crate::shops::checks(&slots, new_game.shop_slots));
+        let counts = crate::shops::Counts::of(new_game);
+        out.extend(crate::shops::checks(&slots, counts));
     }
     out.retain(|c| !(new_game.fortress_keys.moved() && crate::carpenters::keys::is_carried(c)));
     let pickups = crate::pickups::dealt(romfs, new_game)?;

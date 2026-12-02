@@ -2954,6 +2954,12 @@
           }
         },
         {
+          "count": -10,
+          "when": {
+            "setting": "scrubs=one-time"
+          }
+        },
+        {
           "count": 68,
           "when": {
             "setting": "silver-rupees=pouches"

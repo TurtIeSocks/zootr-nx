@@ -119,6 +119,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &on,
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         rewrites

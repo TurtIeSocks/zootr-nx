@@ -29,6 +29,18 @@ export function chosen(
   );
 }
 
+/** A number setting's value, its default when unset or not a number.
+ * Undefined for any other kind. The app sets it on its steps; one set by
+ * hand off them is snapped when a seed reads it. */
+export function numberOf(
+  def: SettingDef,
+  settings: Settings,
+): number | undefined {
+  if (def.kind.type !== "number") return undefined;
+  const value = settings[def.id];
+  return typeof value === "number" ? value : def.kind.default;
+}
+
 /** A starting inventory's words and counts, its default when unset. */
 export function startOf(def: SettingDef, settings: Settings): StartInventory {
   const value = settings[def.id];
@@ -58,6 +70,9 @@ export function isChanged(def: SettingDef, settings: Settings): boolean {
   if (def.kind.type === "inventory") {
     return !sameStart(startOf(def, settings), def.kind.default);
   }
+  if (def.kind.type === "number") {
+    return numberOf(def, settings) !== def.kind.default;
+  }
   const value = settings[def.id];
   return typeof value === "boolean" && value !== def.kind.default;
 }
@@ -82,7 +97,7 @@ export function tally(
  * default. */
 export type Patch = Record<
   string,
-  boolean | string | StartInventory | undefined
+  boolean | number | string | StartInventory | undefined
 >;
 
 /** `settings` with `patch` applied. */
@@ -161,15 +176,19 @@ export function forcedPick(
 }
 
 /** Whether requirement `needs` holds: a toggle on, a choice at any pick
- * but `not`, or the starting inventory holding a word. One naming no
- * setting holds. */
+ * but `not` or at `is`, or the starting inventory holding a word. A
+ * setting that itself waits meets nothing, so a price waits on its mode
+ * and on the seller that mode needs. One naming no setting holds. */
 function met(needs: Requires, settings: Settings, schema: SettingDef[]) {
   const needed = schema.find((d) => d.id === needs.id);
   if (!needed) return true;
+  if (unmet(needed, settings, schema)) return false;
   if (needs.holds !== null) {
     return (startOf(needed, settings)[needs.holds] ?? 0) > 0;
   }
-  if (needs.not !== null) return chosen(needed, settings)?.id !== needs.not;
+  const pick = chosen(needed, settings)?.id;
+  if (needs.not !== null) return pick !== needs.not;
+  if (needs.is !== null) return pick === needs.is;
   return isOn(needed, settings, schema);
 }
 
@@ -256,8 +275,8 @@ export interface Chip {
 export const chipText = ({ label, value }: Chip) =>
   value === undefined ? label : `${label}: ${value}`;
 
-/** The chip of a toggle that is on, a choice off its default, or an
- * inventory holding anything. A toggle its parent turns on has none: the
+/** The chip of a toggle that is on, a choice or number off its default,
+ * or an inventory holding anything. A toggle its parent turns on has none: the
  * parent stands in. Nor does a setting whose needed toggle is off, since
  * it does nothing. */
 function chipOf(
@@ -278,6 +297,11 @@ function chipOf(
   if (def.kind.type === "inventory") {
     const n = held(def, settings);
     return n > 0 ? { id, label, value: count(n, "item") } : null;
+  }
+  if (def.kind.type === "number") {
+    return isChanged(def, settings)
+      ? { id, label, value: String(numberOf(def, settings)) }
+      : null;
   }
   return isOn(def, settings, schema) && !forcedOn(def, settings, schema)
     ? { id, label }
@@ -338,9 +362,11 @@ export function markedChips(
   });
 }
 
-/** A setting's effective value as a word: a choice's label, or on/off. */
+/** A setting's effective value as a word: a choice's label, a number, or
+ * on/off. */
 function shown(def: SettingDef, settings: Settings, schema: SettingDef[]) {
   if (def.kind.type === "choice") return chosen(def, settings)?.label ?? "";
+  if (def.kind.type === "number") return String(numberOf(def, settings));
   if (def.kind.type === "inventory") {
     const start = startOf(def, settings);
     const words = Object.entries(start).map(([w, n]) =>

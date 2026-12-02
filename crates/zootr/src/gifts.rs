@@ -21,6 +21,11 @@ mod table;
 mod weeding;
 mod zora;
 
+use sales::{
+    BEAN_SELLER, CARPET_BOMBCHUS, CARPET_MERCHANT, CARPET_SALE, CARPET_SOLD, MEDIGORON,
+    MEDIGORON_SALE, MEDIGORON_SOLD, SIMPLE_SHOP,
+};
+
 pub use cutscene::straight;
 pub use found::flags;
 pub(crate) use later::scene_marks;
@@ -50,9 +55,10 @@ use crate::flows::{
 };
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
+use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS,
-    MerchantPrice, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, HUNDRED_TOKENS, MASTER_SWORD,
+    MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -205,38 +211,6 @@ const FAIRY: Call = get(flow::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY);
 /// Biggoron, who hands over the sword three days after the claim check.
 const BIGGORON: &Name = actor::NPC_GORON_BIGGORON_ADULT;
 
-/// Medigoron, who sells the Giant's Knife once.
-const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
-
-/// The call that starts his sale.
-const MEDIGORON_SALE: Call = call(
-    flow::SIMPLE_SHOP,
-    flow::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
-);
-
-/// The bean seller, whose first sale is a check.
-const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
-
-/// The carpet merchant in the Haunted Wasteland, whose first sale is a
-/// check.
-const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
-
-/// The plain sale only he calls.
-const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
-
-/// What he sells: ten Bombchus, shown by the shop's stand-in.
-const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
-
-/// The Bool every plain sale sets. Only he calls it, so it is his own.
-const CARPET_SOLD: &Name = flag::NPC_HYLIA_044_BUY;
-
-/// The flow every simple sale goes through.
-const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
-
-/// The Bool Medigoron's sale sets, so that a sale of anything else still
-/// happens once.
-const MEDIGORON_SOLD: &str = "Randomizer_Medigoron";
-
 /// The query for how long since a wait began. Case 0 is "long enough".
 const ELAPSED: &Name = flow::EVENT_QUERY_CHECK_ELAPSED_TIME;
 
@@ -349,10 +323,25 @@ impl Gift {
             .collect()
     }
 
+    /// What its sale asks in the vanilla game, if it's a sale: what
+    /// Vanilla merchant prices ask.
+    pub fn vanilla_price(&self) -> Option<i32> {
+        match self.how {
+            How::Sale { price, .. } => Some(price),
+            How::Shop => Some(granny::PRICE),
+            _ => None,
+        }
+    }
+
     /// Whether it's a sale, which keeps selling what it sold.
     pub fn is_sale(&self) -> bool {
-        matches!(self.how, How::Sale { .. } | How::Shop)
+        self.vanilla_price().is_some()
     }
+}
+
+/// What the merchant check `hash` asks in the vanilla game, if it's one.
+pub fn sale_price(hash: u64) -> Option<i32> {
+    GIFTS.iter().find(|g| g.hash() == hash)?.vanilla_price()
 }
 
 /// Windows in another flow that show a gift's item before it's given, as
@@ -396,9 +385,9 @@ pub fn give_all(
     drops: &HashMap<u64, Drop>,
     lines: crate::progressive::Lines,
     on: &BTreeSet<String>,
+    merchants: Asking,
 ) -> Result<()> {
     let mut marks = found::Marks::default();
-    let price = MerchantPrice::of(on).rupees();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
     let mut by_level = BTreeSet::new();
@@ -435,8 +424,10 @@ pub fn give_all(
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
-            (true, _) => give(romfs, flows, rewrites, gift, item, mine, placement, price)
-                .with_context(|| format!("{} giving {item}", gift.giver))?,
+            (true, _) => give(
+                romfs, flows, rewrites, gift, item, mine, placement, merchants,
+            )
+            .with_context(|| format!("{} giving {item}", gift.giver))?,
             (false, How::Calls { call, .. }) => {
                 let flow = flows::current(romfs, rewrites, gift.flow)?;
                 naming(&flow, call, item, mine)
@@ -444,6 +435,10 @@ pub fn give_all(
             _ => Vec::new(),
         };
         mine.extend(&took);
+        // Her shop opens early only while her sale is a check.
+        if matches!(gift.how, How::Shop) && given && on.contains(EARLY_GRANNY) {
+            flows::edit(romfs, rewrites, gift.flow, granny::early)?;
+        }
         marks.mark(romfs, rewrites, gift, &took, on)?;
         // A sale that isn't a check this seed sells the game's own goods,
         // and its pouch question holds ammo without a bag like a full
@@ -527,7 +522,7 @@ fn give(
     item: &str,
     taken: &BTreeSet<u16>,
     placement: Placement,
-    merchant: Option<i32>,
+    merchants: Asking,
 ) -> Result<Vec<u16>> {
     let kept = gift.found();
     let mut back = None;
@@ -555,12 +550,11 @@ fn give(
             } => {
                 sell(flow, call, sold, price, item)?;
                 gate.map_or(Ok(()), |g| g(flow))?;
-                let to = merchant.unwrap_or(price);
+                let to = merchants.of(gift.hash(), price);
                 sales::reprice(flow, item, price, to, kept.as_deref())
             }
-            How::Shop => {
-                granny::open(flow, flows, item, merchant.unwrap_or(granny::PRICE)).map(|t| took = t)
-            }
+            How::Shop => granny::open(flow, flows, item, merchants.of(gift.hash(), granny::PRICE))
+                .map(|t| took = t),
         })?;
         if let How::Sale { shop, .. } = gift.how {
             flows::edit(romfs, rewrites, SIMPLE_SHOP, shop)?;
@@ -868,6 +862,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         (rewrites, flags)
@@ -899,6 +894,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         flows::render(&written(&rewrites, deal[0].0.flow))

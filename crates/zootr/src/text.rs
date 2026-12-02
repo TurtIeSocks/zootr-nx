@@ -514,7 +514,7 @@ mod tests {
         let copy = crate::key_tints::boss(forest + 1);
         let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy.clone()))]);
         let new_game = NewGame {
-            scrubs: true,
+            scrubs: crate::settings::Scrubs::All,
             keys: crate::settings::DungeonKeys::Singles,
             ..Default::default()
         };
@@ -528,7 +528,7 @@ mod tests {
             &crate::progress::Run::silent(),
         )
         .unwrap();
-        let lines = scrubs::lines(&drops, Default::default());
+        let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
         let (label, _) = lines.new.iter().find(|(_, i)| *i == copy).unwrap();
         let rel = archives(&romfs)
             .unwrap()
@@ -549,7 +549,7 @@ mod tests {
     fn scrub_mod(romfs: &Romfs, drops: &HashMap<u64, Drop>, tag: &str) -> scratch::Scratch {
         let dir = scratch::dir(&format!("zootr-text-{tag}"));
         let new_game = NewGame {
-            scrubs: true,
+            scrubs: crate::settings::Scrubs::All,
             ..Default::default()
         };
         let run = crate::progress::Run::silent();
@@ -593,7 +593,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let drops = hammer_at_kokiri();
         let dir = scrub_mod(&romfs, &drops, "kokiri");
-        let lines = scrubs::lines(&drops, Default::default());
+        let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
         hammer_named(&romfs, &dir, &lines);
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -605,7 +605,7 @@ mod tests {
             (SCRUBS.iter()).find(|s| s.area == flag::HYRULE_FIELD && s.name == "heart piece");
         let drops = HashMap::from([(riddle.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
         let dir = scrub_mod(&romfs, &drops, "riddle");
-        let lines = scrubs::sold_out(&drops);
+        let lines = scrubs::sold_out(&drops, crate::settings::Scrubs::All);
         assert_eq!(lines.len(), 3);
         for l in &lines {
             hammer_named(&romfs, &dir, l);
@@ -623,7 +623,7 @@ mod tests {
             .find(|g| g.giver == "Link the Goron");
         drops.insert(goron.unwrap().hash(), Drop::from(item::HAMMER.to_string()));
         let new_game = NewGame {
-            scrubs: true,
+            scrubs: crate::settings::Scrubs::All,
             ..Default::default()
         };
         crate::generate::write_mod(
@@ -637,7 +637,11 @@ mod tests {
         )
         .unwrap();
         let mut lines = crate::gifts::lines(&drops, Default::default());
-        lines.push(scrubs::lines(&drops, Default::default()));
+        lines.push(scrubs::lines(
+            &drops,
+            crate::settings::Scrubs::All,
+            Default::default(),
+        ));
         assert_eq!(lines.len(), 2);
         let rel = archives(&romfs)
             .unwrap()
@@ -701,7 +705,7 @@ mod tests {
     fn only_languages_without_item_names_fall_back() {
         let Some(romfs) = dev_dump() else { return };
         let drops = hammer_at_kokiri();
-        let lines = scrubs::lines(&drops, Default::default());
+        let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
         let items = lines.new.iter().map(|(_, i)| *i).chain([lines.like.1]);
         let labels = name_labels(&romfs, items).unwrap();
         let mut fell_back = Vec::new();
