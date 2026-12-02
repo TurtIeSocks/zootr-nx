@@ -575,7 +575,7 @@
   },
   {
     "default": false,
-    "description": "With the ocarina out and the songbook open (hold ZL), A on a song plays it, as if Link had entered its notes, instead of a preview",
+    "description": "With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview",
     "id": "one-tap-songs",
     "kind": "toggle",
     "label": "One-Tap Songs"
