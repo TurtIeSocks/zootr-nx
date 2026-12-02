@@ -531,7 +531,8 @@ impl<'a> Parts<'a> {
         gd: &GameData,
     ) -> Result<Self> {
         let pieces = &reads.pieces;
-        let picked = picked::holders(pieces, drops);
+        let mut picked = picked::holders(pieces, drops);
+        picked::hold(&mut picked, gd);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
@@ -625,6 +626,7 @@ impl<'a> Parts<'a> {
         }
         let defaults = presets::apply(gd, root, edits)?;
         gamedata::add_bools(root, &self.bools(slots, shelves))?;
+        gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, shelves)?)?;
         let mut keyed = picked::pairs(&self.picked);

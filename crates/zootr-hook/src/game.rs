@@ -879,6 +879,11 @@ unsafe extern "C" fn taken(pouched: usize) {
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
         if let Some(spot) = nearest(spots, name, lies, picked, whole) {
             dev::set_bool(main, table.offsets, gd, spot.flag, true);
+            if spot.held != 0 {
+                // A keyless holder's twin waits for the next map load,
+                // which clears this.
+                dev::set_bool(main, table.offsets, gd, spot.held, true);
+            }
             if spot.twin != 0
                 && let Some(entries) = key_entries(gd)
             {
