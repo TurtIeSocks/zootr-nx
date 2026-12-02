@@ -50,6 +50,10 @@ pub mod starts;
 /// 13th, a duplicate of `Back` nothing asks for, which the patch points at
 /// `Warp`, the guide line the seed names.
 pub const WARP_GUIDE: u32 = 13;
+/// The Randomizer tab's sort guides, the 11th and 12th, also duplicates
+/// of `Back`: X's names the sort key, Y's its order.
+pub const SORT_GUIDE: u32 = 11;
+pub const ORDER_GUIDE: u32 = 12;
 /// The Randomizer tab's pause overlay preset, which its page opens the
 /// overlay with, and the − menu category the preset maps to: the first
 /// past the game's 0 to 6. The preset's low 5 bits are 0, so the tab sound

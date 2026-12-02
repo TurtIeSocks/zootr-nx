@@ -391,8 +391,9 @@ pub struct Vtables {
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
 /// a function only the recorder's dispatcher calls, dead with it, more far
 /// code (`.far2`) over a dead stretch past it, more (`.far3`) over a
-/// function only the far function calls, and more (`.far4`) over trace
-/// collector helpers only the recorder and the far function call, the
+/// function only the far function calls, more (`.far4`) over trace
+/// collector helpers only the recorder and the far function call, and more
+/// (`.far5`) over the recorder's shape payload writer and its helpers, the
 /// table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
@@ -422,6 +423,13 @@ pub struct Regions {
     /// to the third far room's function, and where it ends.
     pub far4: u32,
     pub far4_end: u32,
+    /// The fifth far room (link section `.far5`), over the trace
+    /// recorder's shape payload writer and six of the helpers only it
+    /// calls, and where it ends. Both ends sit a way into a function: the
+    /// writer's and the helpers' first words are templated code the game
+    /// has many copies of, which the port can't find once.
+    pub far5: u32,
+    pub far5_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -715,6 +723,8 @@ pub const V131072: Build = Build {
         far3_end: 0x18c_fa20,
         far4: 0x18c_d3ac,
         far4_end: 0x18c_e238,
+        far5: 0x18a_fa8c,
+        far5_end: 0x18b_18bc,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

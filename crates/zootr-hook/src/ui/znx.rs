@@ -5,6 +5,14 @@
 
 use super::{Buttons, Input};
 
+mod sort;
+pub use sort::{
+    FAR, HOPS, Key, MAPS, NONE, Order, RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY, Sort, TITLE, hops,
+    keys, map_area, remember,
+};
+#[cfg(not(target_os = "none"))]
+pub use sort::{KEY_NAMES, encode_hops, encode_maps};
+
 /// Rows on the page, top down.
 pub const ROWS: usize = 12;
 /// The most areas the page lists; a seed's areas past them are left off.
@@ -16,8 +24,9 @@ const REPEAT_AFTER: u16 = 15;
 const REPEAT_EVERY: u16 = 4;
 const UP: Buttons = Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0);
 const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
-/// The buttons the page takes from the game while it's showing.
-pub const TAKEN: Buttons = Buttons(UP.0 | DOWN.0);
+/// The buttons the page takes from the game while it's showing: moves,
+/// X for the sort key, Y for its direction.
+pub const TAKEN: Buttons = Buttons(UP.0 | DOWN.0 | Buttons::X.0 | Buttons::Y.0);
 /// How far the stick leans before it counts as up or down: half its
 /// range, as the controller's own direction bits (which a slot doesn't
 /// always send).
@@ -290,7 +299,8 @@ pub fn encode_check(out: &mut String, flags: &[Flag]) {
 /// The page's cursor and scroll, kept while the menu is open.
 #[derive(Clone, Copy, Default)]
 pub struct Page {
-    /// The area the cursor is on, and the area in the top row.
+    /// The area the cursor is on, and the place in the order of the top
+    /// row's: the cursor stays on its area through a re-sort.
     pub cursor: u16,
     pub top: u16,
     input: Input,
@@ -303,15 +313,25 @@ pub struct Page {
 }
 
 impl Page {
-    /// A UI frame with the page showing and `held` down, over `areas`
-    /// areas: moves the cursor and scrolls. Whether to refill the rows:
-    /// on opening, on a press, and every so often for what Link does.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
-    pub fn step(&mut self, held: Buttons, areas: usize) -> bool {
+    /// A UI frame with the page showing and `held` down, over the areas in
+    /// `order`: moves the cursor and scrolls, and X and Y change `sort`.
+    /// Whether to refill the rows: on opening, on a press, and every so
+    /// often for what Link does.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[inline(never)]
+    pub fn step(&mut self, held: Buttons, order: &Order, sort: &mut Sort) -> bool {
         let opened = !self.open;
         self.open = true;
         self.input.step(held);
         self.frame = self.frame.wrapping_add(1);
+        let pressed = self.input.pressed();
+        let before = *sort;
+        if pressed.any(Buttons::X) {
+            sort.key = sort.key.next();
+        }
+        if pressed.any(Buttons::Y) {
+            sort.down = !sort.down;
+        }
         let dir = match (held.any(UP), held.any(DOWN)) {
             (true, false) => -1,
             (false, true) => 1,
@@ -324,21 +344,31 @@ impl Page {
         };
         let repeat = self.held_for > REPEAT_AFTER
             && (self.held_for - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
-        let moved = dir != 0 && (self.input.pressed().any(TAKEN) || repeat);
-        let last = areas.saturating_sub(1) as i32;
-        let before = self.cursor;
+        let moved = dir != 0 && (pressed.any(Buttons(UP.0 | DOWN.0)) || repeat);
+        let n = order.len();
+        let last = n.saturating_sub(1);
+        let cursor = self.cursor;
+        // Opening starts at the top: the nearest area, on Nearest.
+        let mut rank = match !opened && usize::from(cursor) < n {
+            true => order.rank(cursor.into()),
+            false => 0,
+        };
         if moved {
-            self.cursor = (i32::from(self.cursor) + dir).clamp(0, last) as u16;
+            rank = (rank as i32 + dir).max(0).min(last as i32) as usize;
         }
-        self.cursor = self.cursor.min(last as u16);
+        self.cursor = order.at(rank).unwrap_or(0) as u16;
         let rows = ROWS as u16;
-        if self.cursor < self.top {
-            self.top = self.cursor;
-        } else if self.cursor >= self.top + rows {
-            self.top = self.cursor + 1 - rows;
+        let rank = rank as u16;
+        if rank < self.top {
+            self.top = rank;
+        } else if rank >= self.top + rows {
+            self.top = rank + 1 - rows;
         }
-        self.top = self.top.min(areas.saturating_sub(ROWS) as u16);
-        let refill = opened || self.cursor != before || self.frame.is_multiple_of(REFILL_EVERY);
+        self.top = self.top.min(n.saturating_sub(ROWS) as u16);
+        let refill = opened
+            || self.cursor != cursor
+            || *sort != before
+            || self.frame.is_multiple_of(REFILL_EVERY);
         if refill {
             self.next = 0;
         }
@@ -365,9 +395,8 @@ impl Page {
 
     /// The area row `row` shows, if any.
     #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
-    pub fn area(&self, row: usize, areas: usize) -> Option<usize> {
-        let a = self.top as usize + row;
-        (a < areas).then_some(a)
+    pub fn area(&self, row: usize, order: &Order) -> Option<usize> {
+        order.at(usize::from(self.top) + row)
     }
 }
 
@@ -427,34 +456,65 @@ mod tests {
         );
     }
 
+    const AZ: Sort = Sort {
+        key: Key::Az,
+        down: false,
+    };
+
+    /// `n` areas A to Z.
+    fn az(n: usize) -> Vec<u8> {
+        (0..n as u8).collect()
+    }
+
+    /// A frame with `held` down over `n` areas A to Z.
+    fn step(p: &mut Page, held: Buttons, n: usize) -> bool {
+        let keys = az(n);
+        let order = Order {
+            keys: &keys,
+            down: false,
+        };
+        p.step(held, &order, &mut AZ.clone())
+    }
+
+    fn area(p: &Page, row: usize, n: usize) -> Option<usize> {
+        let keys = az(n);
+        p.area(
+            row,
+            &Order {
+                keys: &keys,
+                down: false,
+            },
+        )
+    }
+
     #[test]
     fn the_cursor_moves_on_a_press_repeats_on_a_hold_and_scrolls() {
         let mut p = Page::default();
-        assert!(p.step(Buttons::NONE, 20), "opening refills");
-        assert!(!p.step(Buttons::NONE, 20));
-        assert!(p.step(Buttons::D_DOWN, 20));
+        assert!(step(&mut p, Buttons::NONE, 20), "opening refills");
+        assert!(!step(&mut p, Buttons::NONE, 20));
+        assert!(step(&mut p, Buttons::D_DOWN, 20));
         assert_eq!(p.cursor, 1);
         // Held: no move until the repeat starts.
         for _ in 0..REPEAT_AFTER - 1 {
-            p.step(Buttons::D_DOWN, 20);
+            step(&mut p, Buttons::D_DOWN, 20);
         }
         assert_eq!(p.cursor, 1);
         for _ in 0..REPEAT_EVERY * 20 + 1 {
-            p.step(Buttons::STICK_DOWN, 20);
+            step(&mut p, Buttons::STICK_DOWN, 20);
         }
         assert_eq!(p.cursor, 19, "stops at the last area");
         assert_eq!(p.top as usize, 20 - ROWS);
-        assert_eq!(p.area(ROWS - 1, 20), Some(19));
-        p.step(Buttons::NONE, 20);
-        p.step(Buttons::D_UP, 20);
+        assert_eq!(area(&p, ROWS - 1, 20), Some(19));
+        step(&mut p, Buttons::NONE, 20);
+        step(&mut p, Buttons::D_UP, 20);
         assert_eq!(p.cursor, 18);
         // Fewer areas than rows: no scroll, and rows past them are empty.
         let mut p = Page::default();
-        p.step(Buttons::NONE, 3);
-        assert_eq!((p.top, p.area(2, 3), p.area(3, 3)), (0, Some(2), None));
+        step(&mut p, Buttons::NONE, 3);
+        assert_eq!((p.top, area(&p, 2, 3), area(&p, 3, 3)), (0, Some(2), None));
         // No areas: the cursor stays put.
         let mut p = Page::default();
-        p.step(Buttons::D_DOWN, 0);
+        step(&mut p, Buttons::D_DOWN, 0);
         assert_eq!(p.cursor, 0);
     }
 
@@ -469,10 +529,54 @@ mod tests {
     #[test]
     fn a_refill_fills_one_row_a_frame_from_the_top() {
         let mut p = Page::default();
-        p.step(Buttons::NONE, 20);
+        step(&mut p, Buttons::NONE, 20);
         let rows: Vec<_> = core::iter::from_fn(|| p.next_row()).collect();
         assert_eq!(rows, (0..ROWS).collect::<Vec<_>>());
-        p.step(Buttons::D_DOWN, 20);
+        step(&mut p, Buttons::D_DOWN, 20);
         assert_eq!(p.next_row(), Some(0), "a move starts over");
+    }
+
+    #[test]
+    fn x_and_y_change_the_sort_and_the_cursor_keeps_its_area() {
+        let mut p = Page::default();
+        let mut sort = AZ;
+        let keys = az(20);
+        let up = Order {
+            keys: &keys,
+            down: false,
+        };
+        p.step(Buttons::NONE, &up, &mut sort);
+        p.step(Buttons::D_DOWN, &up, &mut sort);
+        assert_eq!(p.cursor, 1);
+        assert!(p.step(Buttons::Y, &up, &mut sort), "a re-sort refills");
+        assert!(sort.down);
+        // Z to A: area 1 is now second from last, and stays the cursor's,
+        // on the bottom row.
+        let down = Order {
+            keys: &keys,
+            down: true,
+        };
+        p.step(Buttons::NONE, &down, &mut sort);
+        assert_eq!((p.cursor, p.top as usize), (1, 20 - 1 - ROWS));
+        p.step(Buttons::D_DOWN, &down, &mut sort);
+        assert_eq!(p.cursor, 0);
+        p.step(Buttons::X, &down, &mut sort);
+        assert_eq!(sort.key, Key::Nearest);
+    }
+
+    #[test]
+    fn opening_starts_on_the_first_area_in_order() {
+        let mut p = Page::default();
+        let keys = az(20);
+        let down = Order {
+            keys: &keys,
+            down: true,
+        };
+        p.step(Buttons::NONE, &down, &mut AZ.clone());
+        assert_eq!((p.cursor, p.top), (19, 0));
+        p.step(Buttons::D_DOWN, &down, &mut AZ.clone());
+        p.close();
+        p.step(Buttons::NONE, &down, &mut AZ.clone());
+        assert_eq!((p.cursor, p.top), (19, 0), "not where it was left");
     }
 }
