@@ -47,6 +47,7 @@ pub const WORDS: &[(&str, &Name)] = &[
     ("mirror-shield", actor::WEAPON_SHIELD_MIRROR),
     ("kokiri-tunic", actor::ARMOR_ADULT_NORMAL), ("goron-tunic", actor::ARMOR_ADULT_GORON), ("zora-tunic", actor::ARMOR_ADULT_ZORA),
     ("iron-boots", actor::ARMOR_ADULT_HEAVY_BOOT), ("hover-boots", actor::ARMOR_ADULT_HOVER_BOOT),
+    ("rocs-feather", crate::rocs_feather::FEATHER),
     ("power-bracelet", crate::power_bracelet::BRACELET), ("goron-bracelet", actor::ARMOR_CHILD_GAUNTLET_GORON), ("silver-gauntlets", actor::ARMOR_ADULT_GAUNTLET_SILVER),
     ("golden-gauntlets", actor::ARMOR_ADULT_GAUNTLET_GOLD),
     ("bronze-scale", crate::bronze_scale::SCALE), ("silver-scale", item::SCALE_SILVER), ("golden-scale", item::SCALE_GOLD),

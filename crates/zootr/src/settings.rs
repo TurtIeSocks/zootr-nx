@@ -28,7 +28,7 @@ pub use choices::{
 pub use layout::{GROUPS, Place, group, place};
 pub(crate) use new_game::value_word;
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
-pub(crate) use new_game::{toggles, toggles_on};
+pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
 pub(crate) use upgrade::{OLD_PRESETS, OLD_TOGGLES, dropped, renamed, renamed_as, upgrade};
@@ -316,6 +316,7 @@ pub(crate) const SHUFFLE_STICK_BAG: &str = "shuffle-stick-bag";
 pub(crate) const SHUFFLE_KOKIRI_WALLET: &str = "shuffle-kokiri-wallet";
 pub(crate) const SHUFFLE_LIFT: &str = "shuffle-lift";
 pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
+pub(crate) const SHUFFLE_JUMP: &str = "shuffle-jump";
 pub(crate) const SHUFFLE_MASKS: &str = "shuffle-masks";
 const BUNNY_HOOD: &str = "bunny-hood";
 const DAY_SKULLTULAS: &str = "day-skulltulas";

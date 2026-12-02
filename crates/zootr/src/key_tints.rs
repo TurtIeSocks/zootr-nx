@@ -42,6 +42,7 @@ const SMALL_LOOK: Look = Look {
     copy: "Obj_Rando_SmallKey",
     matte: false,
     glows: false,
+    flat: false,
 };
 /// The boss key's. Its gem glows from its own emissive map, left red so a
 /// boss key still reads as one.
@@ -53,6 +54,7 @@ const BOSS_LOOK: Look = Look {
     copy: "Item_Rando_BossKey",
     matte: false,
     glows: false,
+    flat: false,
 };
 /// A key ring's: the small key's textures with a plain metal corner, on a
 /// model of the dungeon's keys around a hoop.

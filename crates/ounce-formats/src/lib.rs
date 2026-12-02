@@ -21,6 +21,7 @@ mod blocks;
 mod bntx;
 pub mod bwav;
 mod byml_doc;
+mod cityhash;
 mod crc32;
 mod dds;
 mod evfl;
@@ -58,6 +59,7 @@ pub use bntx::{
     textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
+pub use cityhash::city_hash64;
 pub use crc32::crc32;
 pub use dds::dds_rgba;
 pub use evfl::{Actor, EntryPoint, Event, EventKind, Flowchart, Link, Params, Value, relink};
@@ -74,7 +76,7 @@ pub use rename::{rename, rename_keeping};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
 pub use romfs::{ModBuilder, Romfs, copy_mod, stamped, stamped_among};
-pub use sarc::{copies, copies_where, replace_file};
+pub use sarc::{copies, copies_where, replace_every, replace_file};
 pub use save::{BOOL, Entry as SaveEntry, KEYED, Save, width as save_width};
 pub use shape_mesh::{Material, ShapeMesh};
 pub use tagfile::{Field, Item, Obj, Tagfile, Type};

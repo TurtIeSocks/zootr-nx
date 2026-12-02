@@ -161,7 +161,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 }
 
 /// How many rows the table at `root` has, on every page.
-fn rows(root: &Byml) -> usize {
+pub(crate) fn rows(root: &Byml) -> usize {
     let pages = root.as_map().into_iter().flat_map(|m| m.values());
     pages
         .filter_map(|p| p.as_array().ok())

@@ -10,7 +10,7 @@ why = "walk, 18 edges; Spirit Temple Switch Shutter A 01 322920475917812712 shut
 
 [[link]]
 to = 30
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.8 to 3.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); on terrain floor no live run has walked"
 guess = true

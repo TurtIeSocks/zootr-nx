@@ -75,7 +75,7 @@ guess = true
 [[link]]
 from = "c"
 to = 12
-needs = "always"
+needs = "jump"
 via = "jump"
 why = "gap 0.8 to 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
 

@@ -86,14 +86,34 @@ pub fn copies_where(
 /// move by as much as keeps each on its old alignment. A name stored more
 /// than once has its last copy replaced.
 pub fn replace_file(sarc: &[u8], name: &str, data: &[u8]) -> Result<Vec<u8>> {
+    replace(sarc, name, data, |nodes| {
+        nodes.last().into_iter().copied().collect()
+    })
+}
+
+/// [`replace_file`] for every copy of `name`: a layout archive's four
+/// copies of a layout all change, as the game may read any of them.
+pub fn replace_every(sarc: &[u8], name: &str, data: &[u8]) -> Result<Vec<u8>> {
+    replace(sarc, name, data, |nodes| nodes.to_vec())
+}
+
+/// `sarc` with the copies of `name` that `pick` keeps (from their SFAT
+/// nodes' offsets, in SFAT order) holding `data`.
+fn replace(
+    sarc: &[u8],
+    name: &str,
+    data: &[u8],
+    pick: impl Fn(&[usize]) -> Vec<usize>,
+) -> Result<Vec<u8>> {
     let r = Reader(sarc);
     let (base, mut nodes) = nodes(sarc)?;
-    let target = nodes
+    let named: Vec<usize> = nodes
         .iter()
-        .rev()
-        .find(|n| n.name == Some(name.as_bytes()))
-        .map(|n| n.at);
-    let target = target.with_context(|| format!("SARC has no {name}"))?;
+        .filter(|n| n.name == Some(name.as_bytes()))
+        .map(|n| n.at)
+        .collect();
+    ensure!(!named.is_empty(), "SARC has no {name}");
+    let targets = pick(&named);
     nodes.sort_by_key(|n| n.start);
     let mut out = r.bytes(0, base)?.to_vec();
     let mut tail = 0;
@@ -101,7 +121,7 @@ pub fn replace_file(sarc: &[u8], name: &str, data: &[u8]) -> Result<Vec<u8>> {
         let align = 1 << (base + n.start).trailing_zeros();
         out.resize(out.len().next_multiple_of(align), 0);
         let start = out.len() - base;
-        match n.at == target {
+        match targets.contains(&n.at) {
             true => out.extend(data),
             false => out.extend(r.bytes(base + n.start, n.end.saturating_sub(n.start))?),
         }
@@ -140,6 +160,30 @@ mod tests {
             .with_file("b.bfres", vec![2; 7])
             .with_file("c.msbt", vec![3; 30])
             .to_binary()
+    }
+
+    #[test]
+    fn every_copy_of_a_name_is_replaced() {
+        // Two nodes named a.msbt, as the game's layout archives repeat
+        // names: rename b.bfres's name in the name table (same length).
+        let mut data = sample();
+        let at = data.windows(7).position(|w| w == b"b.bfres").unwrap();
+        data[at..at + 7].copy_from_slice(b"a.msbt\0");
+        let new = replace_every(&data, "a.msbt", &[9; 20]).unwrap();
+        let copies = copies(&new, "a.msbt").unwrap();
+        assert_eq!(copies.len(), 2);
+        for range in copies {
+            assert_eq!(new[range], [9; 20]);
+        }
+        let last = replace_file(&data, "a.msbt", &[9; 20]).unwrap();
+        let changed = copies_where(&last, |n| n == "a.msbt").unwrap();
+        assert_eq!(
+            changed
+                .iter()
+                .filter(|(_, r)| last[r.clone()] == [9; 20])
+                .count(),
+            1
+        );
     }
 
     /// Each file's name and offset in `data`.

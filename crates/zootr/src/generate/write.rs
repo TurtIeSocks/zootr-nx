@@ -1,6 +1,9 @@
 //! Writes a seed's drops, new-game edits and flows into a mod.
 
 mod banc;
+mod hook_flags;
+
+use hook_flags::hook_flags;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -651,6 +654,7 @@ impl<'a> Parts<'a> {
         crate::power_bracelet::game_data(root)?;
         crate::rescue::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
+        crate::rocs_feather::game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
@@ -819,39 +823,11 @@ fn credits(new_game: &NewGame) -> Vec<(String, zootr_hook::Credit)> {
     crate::copies::as_credits(sets(new_game))
 }
 
-/// The settings the hook acts on, as the table's flag bits. Every seed
-/// lets Link pick what the trade slot shows.
-fn hook_flags(new_game: &NewGame) -> u32 {
-    [
-        (
-            new_game.bombchus == Bombchus::Free,
-            zootr_hook::FREE_BOMBCHUS,
-        ),
-        (new_game.bombchus == Bombchus::Bag, zootr_hook::BOMBCHU_BAG),
-        (new_game.shuffle_nut_bag, zootr_hook::SHUFFLED_NUT_BAG),
-        (new_game.shuffle_stick_bag, zootr_hook::SHUFFLED_STICK_BAG),
-        (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
-        (new_game.shuffle_swim, zootr_hook::SHUFFLED_SWIM),
-        (new_game.bunny_hood, zootr_hook::BUNNY_HOOD),
-        (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
-        (true, zootr_hook::MENU_CYCLE),
-        (Enabled::of(&new_game.on).gear(), zootr_hook::CHILD_GEAR),
-        (
-            new_game.on.contains(crate::settings::ONE_TAP_SONGS),
-            zootr_hook::ONE_TAP_SONGS,
-        ),
-    ]
-    .into_iter()
-    .filter_map(|(on, bit)| on.then_some(bit))
-    .fold(0, |all, bit| all | bit)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::known::actor;
     use crate::pickups::{BOSS_HEARTS, FORTRESS_KEYS};
-    use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, MENU_CYCLE};
 
     /// A thief dealt ammo keeps its node, and a boss heart dealt the same
     /// doesn't: her call names each step's key and picks one by its BoolExp,
@@ -943,57 +919,5 @@ mod tests {
         assert!(swap.contains(sword));
         let (with, _) = opening(serde_json::json!({ "master-sword": 1 }));
         assert!(with.contains(sword));
-    }
-
-    #[test]
-    fn each_hook_setting_sets_its_own_bit() {
-        assert_eq!(FREE_BOMBCHUS & BUNNY_HOOD & MENU_CYCLE, 0);
-        let flags = |free: bool, bunny_hood| {
-            hook_flags(&NewGame {
-                bombchus: [Bombchus::BombBag, Bombchus::Free][usize::from(free)],
-                bunny_hood,
-                ..Default::default()
-            })
-        };
-        assert_eq!(flags(false, false), MENU_CYCLE);
-        assert_eq!(flags(true, false), FREE_BOMBCHUS | MENU_CYCLE);
-        assert_eq!(flags(false, true), BUNNY_HOOD | MENU_CYCLE);
-        assert_eq!(flags(true, true), FREE_BOMBCHUS | BUNNY_HOOD | MENU_CYCLE);
-        let plain = hook_flags(&NewGame::default());
-        for (nuts, sticks, want) in [
-            (false, false, 0),
-            (true, false, zootr_hook::SHUFFLED_NUT_BAG),
-            (false, true, zootr_hook::SHUFFLED_STICK_BAG),
-            (
-                true,
-                true,
-                zootr_hook::SHUFFLED_NUT_BAG | zootr_hook::SHUFFLED_STICK_BAG,
-            ),
-        ] {
-            let game = NewGame {
-                shuffle_nut_bag: nuts,
-                shuffle_stick_bag: sticks,
-                ..Default::default()
-            };
-            assert_eq!(hook_flags(&game), plain | want);
-        }
-        assert_eq!(plain & zootr_hook::CHILD_GEAR, 0);
-        let with = |id: &str| {
-            hook_flags(&NewGame {
-                on: [id.to_string()].into_iter().collect(),
-                ..Default::default()
-            })
-        };
-        // Any boots or tunic, and nothing else.
-        for toggle in &crate::ageless::toggles::TOGGLES {
-            let gear = Enabled::of(&[toggle.id.to_string()].into_iter().collect()).gear();
-            let want = [plain, plain | zootr_hook::CHILD_GEAR][usize::from(gear)];
-            assert_eq!(with(toggle.id), want, "{}", toggle.id);
-        }
-        assert_eq!(with("both-ages-iron-boots"), plain | zootr_hook::CHILD_GEAR);
-        assert_eq!(with("both-ages-hammer"), plain);
-        let songs = crate::settings::ONE_TAP_SONGS;
-        assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
-        assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);
     }
 }

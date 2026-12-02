@@ -6,8 +6,8 @@ name = "Rotating Floor Room"
 from = "0.5,72.04,-76.4"
 to = "-2.2,74.99,-73.4"
 needs = "always"
-via = "jump"
-why = "from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece"
+via = "walk"
+why = "from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump"
 evidence = [
     "game data: room 27's stair (part 554) tops out at 72.0 m by the arena; room 29's floor (part 910, Warp Point A 01 7322827475260825437 at 0.0, 74.7, -62.5) has no edge to it",
     "both references reach the boss from the basement once its hallway is open (Ship Basement to Boss Entryway on the Goron Bracelet, then the boss key door)",

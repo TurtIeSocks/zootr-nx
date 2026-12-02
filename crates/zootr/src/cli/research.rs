@@ -576,6 +576,12 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             )?;
             println!("{}", path.display());
         }
+        LogicCommand::Gated { files } => {
+            let texts = (files.iter())
+                .map(|p| Ok((p.display().to_string(), std::fs::read_to_string(p)?)))
+                .collect::<Result<Vec<_>>>()?;
+            crate::rules::rooms::gated::print(&texts)?;
+        }
         LogicCommand::Rooms { dungeon, json, dir } => {
             let rooms = write::rooms(&dir, dungeon_of(&dungeon)?)?;
             if json {
