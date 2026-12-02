@@ -8,7 +8,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use super::Scope;
-use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
+use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
 use crate::rules::vocab::IMPLIES;
 use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
@@ -77,12 +77,10 @@ pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
     let mut checks: BTreeSet<u64> = crate::checks::all(romfs)?.iter().map(|c| c.hash).collect();
     checks.extend(crate::pickups::every(romfs)?.iter().map(|c| c.hash));
     let mut out = vec![];
-    for (rel, doc) in bancs(romfs)? {
-        let map = map_of(&rel);
-        if !maps.contains(map) {
-            continue;
-        }
-        let doc = doc?;
+    let own = |rel: &String| maps.contains(map_of(rel));
+    let own = banc_files(romfs)?.into_iter().filter(own).collect();
+    for (rel, doc) in load_bancs(romfs, own) {
+        let (map, doc) = (map_of(&rel), doc?);
         for a in actors(&doc.root)? {
             let Some(presence) = presence_of(a).filter(|p| quest_step(&p.flag).is_some()) else {
                 continue;
@@ -126,7 +124,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let scope = Scope::area(&romfs, "KokiriForest").unwrap();
+        let scope = Scope::of(&romfs, "kokiri-forest").unwrap();
         let gated = gated(&romfs, &scope).unwrap();
         let woken: Vec<_> = (gated.iter())
             .filter(|g| g.word == Some("beat:phantom-ganon"))

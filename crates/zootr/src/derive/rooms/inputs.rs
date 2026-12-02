@@ -1,14 +1,22 @@
 //! What a derive reads from the game: its scope's maps, and every check
 //! with its name in words.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, par_join};
 
-use crate::checks::ItemCheck;
-use crate::entrances::Dungeon;
+use super::ride;
+use super::tuning::SHUTTER;
+use crate::checks::{ItemCheck, banc_area, banc_files};
+use crate::entrances::{DUNGEONS, Dungeon};
+use crate::gamedata::GameData;
+use crate::gates::{self, Gate};
 use crate::known::{Name, actor};
+use crate::per_dump::PerDump;
+use crate::rules::rooms::{areas, folder};
+use crate::world::Exit;
 
 /// What one derive covers: a dungeon's maps, or an overworld area's.
 pub struct Scope {
@@ -43,15 +51,45 @@ impl Scope {
     /// A dungeon by its id (`deku-tree`), or an overworld area by its
     /// folder (`kokiri-forest`).
     pub fn of(romfs: &Romfs, id: &str) -> Result<Self> {
-        if let Some(dungeon) = crate::entrances::DUNGEONS.iter().find(|d| d.id == id) {
+        if let Some(dungeon) = DUNGEONS.iter().find(|d| d.id == id) {
             return Self::dungeon(romfs, dungeon);
         }
-        let files = crate::checks::banc_files(romfs)?;
+        let files = banc_files(romfs)?;
         let area = (files.iter())
-            .filter_map(|rel| rel.strip_prefix("Banc/")?.split('/').next())
-            .find(|a| crate::rules::rooms::folder(a) == id)
+            .filter_map(|rel| banc_area(rel))
+            .find(|a| folder(a) == id)
             .with_context(|| format!("no dungeon or area `{id}`"))?;
-        Self::area(romfs, area)
+        Self::area(&files, area)
+    }
+
+    /// The scopes a derive is asked for, each once: every dungeon
+    /// (`dungeons`) in [`DUNGEONS`]' order, with `all` every overworld area
+    /// after them in name order, then each of `ids` as named.
+    pub fn asked(romfs: &Romfs, ids: &[String], dungeons: bool, all: bool) -> Result<Vec<Self>> {
+        let mut scopes = vec![];
+        if dungeons || all {
+            for dungeon in &DUNGEONS {
+                scopes.push(Self::dungeon(romfs, dungeon)?);
+            }
+        }
+        if all {
+            let files = banc_files(romfs)?;
+            let folders: BTreeSet<&str> = files.iter().filter_map(|rel| banc_area(rel)).collect();
+            // A dungeon's folder is its own scope, and one with no map of
+            // its own (shared resources, a cutscene's stage) is no area.
+            let areas = (folders.into_iter())
+                .filter(|a| DUNGEONS.iter().all(|d| d.node.get() != *a))
+                .filter(|a| files.iter().any(|rel| own_map(rel, a).is_some()));
+            for area in areas {
+                scopes.push(Self::area(&files, area)?);
+            }
+        }
+        for id in ids {
+            scopes.push(Self::of(romfs, id)?);
+        }
+        let mut seen = HashSet::new();
+        scopes.retain(|s| seen.insert(s.node.clone()));
+        Ok(scopes)
     }
 
     /// Whether it's an overworld area, whose maps are one room each.
@@ -59,19 +97,23 @@ impl Scope {
         self.maps.iter().any(|(_, seed)| seed.is_some())
     }
 
-    /// The overworld `area` (its Banc folder, `KokiriForest`): each of its
-    /// age maps is one room, numbered in name order. Demo maps (cutscene
-    /// stages) are left out.
-    pub fn area(romfs: &Romfs, area: &str) -> Result<Self> {
-        let files = crate::checks::banc_files(romfs)?;
-        let names: BTreeSet<String> = (files.iter())
-            .filter(|rel| rel.strip_prefix("Banc/").and_then(|r| r.split('/').next()) == Some(area))
-            .map(|rel| crate::warp::map_of(rel).to_owned())
-            .filter(|m| m.starts_with(area))
+    /// Whether its room files are written, to drive logic: a dungeon's
+    /// are, and an overworld area's once it's live. Until then an area's
+    /// derive is a report.
+    pub fn written(&self) -> bool {
+        !self.is_area() || areas::LIVE.contains(&folder(&self.node).as_str())
+    }
+
+    /// The overworld `area` (its Banc folder, `KokiriForest`) among the
+    /// Banc `files`: each of its age maps is one room, numbered in name
+    /// order. Demo maps (cutscene stages) are left out.
+    fn area(files: &[String], area: &str) -> Result<Self> {
+        let names: BTreeSet<&str> = (files.iter())
+            .filter_map(|rel| own_map(rel, area))
             .collect();
         anyhow::ensure!(!names.is_empty(), "no maps in the area `{area}`");
         let maps = (names.into_iter().zip(1..))
-            .map(|(m, n)| (m, Some(n)))
+            .map(|(m, n)| (m.to_owned(), Some(n)))
             .collect();
         Ok(Self {
             node: area.to_owned(),
@@ -82,9 +124,16 @@ impl Scope {
     }
 }
 
+/// The map Banc file `rel` places, when it's one of `area`'s own: in its
+/// folder and under its name.
+fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
+    let map = crate::warp::map_of(rel);
+    (banc_area(rel) == Some(area) && map.starts_with(area)).then_some(map)
+}
+
 /// Every map the Banc files place.
 fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
-    let files = crate::checks::banc_files(romfs)?;
+    let files = banc_files(romfs)?;
     Ok((files.iter())
         .map(|rel| crate::warp::map_of(rel).to_owned())
         .collect())
@@ -102,7 +151,7 @@ const LOOSE_NAMES: [(&Name, &str); 5] = [
 /// Every check, every pickup kind included whatever the settings deal,
 /// and each one's name in words, but a gold skulltula's, which takes its
 /// room's name.
-pub(super) fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
+fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
     let by_room = |c: &ItemCheck| crate::pickups::SKULLTULAS.holds(c);
@@ -121,4 +170,140 @@ pub(super) fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap
         named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
     }
     Ok((checks, named))
+}
+
+/// What a derive reads of the whole game, the same for every scope: read
+/// once a dump, its parts side by side.
+pub(super) struct Whole {
+    /// What opens each shutter, what starts each lift, and what each chest
+    /// waits on.
+    pub shutters: Vec<Gate>,
+    pub lifts: Vec<Gate>,
+    pub chest_gates: Vec<Gate>,
+    /// Every check, and its name in words by its hash.
+    pub checks: Vec<ItemCheck>,
+    pub named: HashMap<u64, String>,
+    pub game_data: GameData,
+    pub exits: BTreeSet<Exit>,
+}
+
+impl Whole {
+    /// The dump's, read the first time it's asked.
+    pub fn of(romfs: &Romfs) -> Result<Arc<Self>> {
+        static KEPT: PerDump<Arc<Whole>> = PerDump::new();
+        KEPT.get(romfs, || Self::read(romfs).map(Arc::new))
+    }
+
+    fn read(romfs: &Romfs) -> Result<Self> {
+        let logic = || {
+            let shutters = || gates::trace_inputs(romfs, SHUTTER, &["Open"]);
+            let lifts = || gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS]);
+            par_join(shutters, || par_join(lifts, || gates::trace(romfs)))
+        };
+        let rest = || {
+            let exits = || crate::world::exits(romfs);
+            par_join(exits, || (checks_and_names(romfs), GameData::load(romfs)))
+        };
+        let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
+            par_join(logic, rest);
+        let (checks, named) = checks?;
+        Ok(Self {
+            shutters: shutters?,
+            lifts: lifts?,
+            chest_gates: chest_gates?,
+            checks,
+            named,
+            game_data: game_data?,
+            exits: exits?,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The scopes asked for.
+    fn asked(ids: &[&str], dungeons: bool, all: bool) -> Option<Vec<Scope>> {
+        let romfs = crate::game::dev_dump()?;
+        let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
+        Some(Scope::asked(&romfs, &ids, dungeons, all).unwrap())
+    }
+
+    fn nodes(scopes: &[Scope]) -> Vec<&str> {
+        scopes.iter().map(|s| s.node.as_str()).collect()
+    }
+
+    fn dungeon_nodes() -> Vec<&'static str> {
+        DUNGEONS.iter().map(|d| d.node.get()).collect()
+    }
+
+    #[test]
+    fn named_scopes_come_in_the_order_named() {
+        needs_names!();
+        let [first, second] = [&DUNGEONS[3], &DUNGEONS[0]];
+        let Some(scopes) = asked(&[first.id, areas::LIVE[0], second.id], false, false) else {
+            return;
+        };
+        let nodes = nodes(&scopes);
+        assert_eq!(nodes[0], first.node.get());
+        assert_eq!(folder(nodes[1]), areas::LIVE[0]);
+        assert_eq!(nodes[2], second.node.get());
+    }
+
+    #[test]
+    fn every_dungeon_comes_first_and_a_scope_named_twice_once() {
+        needs_names!();
+        let Some(scopes) = asked(&[DUNGEONS[5].id, areas::LIVE[0]], true, false) else {
+            return;
+        };
+        let nodes = nodes(&scopes);
+        let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
+        assert_eq!(dungeons, dungeon_nodes());
+        assert_eq!(rest.len(), 1, "{rest:?}");
+        assert_eq!(folder(rest[0]), areas::LIVE[0]);
+    }
+
+    #[test]
+    fn all_is_every_dungeon_then_every_area_with_maps_of_its_own() {
+        needs_names!();
+        let Some(scopes) = asked(&[], false, true) else {
+            return;
+        };
+        let nodes = nodes(&scopes);
+        let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
+        assert_eq!(dungeons, dungeon_nodes());
+        assert!(rest.is_sorted(), "{rest:?}");
+        assert!(rest.iter().all(|a| !dungeons.contains(a)), "{rest:?}");
+        for live in areas::LIVE {
+            assert!(rest.iter().any(|a| folder(a) == *live), "{live}: {rest:?}");
+        }
+        // A folder with no map of its own is no area.
+        assert!(scopes.iter().all(|s| !s.maps.is_empty()));
+        assert!(scopes[DUNGEONS.len()..].iter().all(Scope::is_area));
+    }
+
+    #[test]
+    fn a_dungeon_and_a_live_area_are_written_and_another_area_reported() {
+        needs_names!();
+        let Some(scopes) = asked(&[], false, true) else {
+            return;
+        };
+        let (dungeons, rest) = scopes.split_at(DUNGEONS.len());
+        assert!(dungeons.iter().all(Scope::written));
+        assert!(rest.iter().any(|s| !s.written()), "an area that isn't live");
+        for area in rest {
+            let live = areas::LIVE.contains(&folder(&area.node).as_str());
+            assert_eq!(area.written(), live, "{}", area.node);
+        }
+    }
+
+    #[test]
+    fn the_whole_games_inputs_are_read_once_a_dump() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (first, again) = (Whole::of(&romfs).unwrap(), Whole::of(&romfs).unwrap());
+        assert!(Arc::ptr_eq(&first, &again));
+    }
 }

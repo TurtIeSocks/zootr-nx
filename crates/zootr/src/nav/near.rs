@@ -82,7 +82,9 @@ impl Near {
     /// [`through`](super::mesh::through) answers by how its sums round,
     /// the same however far over or under the triangle the line is. Every
     /// triangle in the line's column is given, so those answers stay what
-    /// testing every triangle gives.
+    /// testing every triangle gives. Without it Ganon's Castle gains a
+    /// Hover Boots link between rooms 1 and 5, which already link with no
+    /// item, off one wall triangle's rounding.
     pub fn any(&self, a: [f32; 3], b: [f32; 3], mut hit: impl FnMut(usize, &Tri) -> bool) -> bool {
         if self.nodes.is_empty() {
             return false;

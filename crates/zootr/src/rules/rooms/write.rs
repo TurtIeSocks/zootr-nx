@@ -273,7 +273,7 @@ fn append(text: &str, table: &str, lines: &[String]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     const FILE: &str = "# Settled by playtest. Overrides baseline/ by key.\nroom = 1\nname = \"Fake Hall\"\n\n# A note.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"always\"\nwhy = \"open\"\nevidence = [\n    \"playtest, the maintainer: one\",\n]\n\n[[flag]]\nhash = 0x0000000a\nname = \"Fake flag\"\nneeds = \"always\"\nwhy = \"set\"\n";
@@ -333,8 +333,8 @@ mod tests {
         assert_eq!(number("baseline/fake-hall/kinds.toml"), None);
     }
 
-    /// The Deku Tree's logic folder copied to a scratch one.
-    fn scratch(tag: &str) -> scratch::Scratch {
+    /// The logic folder copied to a scratch one.
+    pub(crate) fn scratch(tag: &str) -> scratch::Scratch {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
         let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
         let _ = fs::remove_dir_all(&dir);

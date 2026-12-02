@@ -12,6 +12,7 @@ use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
 use crate::known::{actor, field};
+use crate::per_dump::PerDump;
 use crate::rails::{Rail, rails_from};
 use crate::settings::NewGame;
 use crate::warp::map_of;
@@ -67,8 +68,13 @@ pub struct Stop {
     pub along: f32,
 }
 
-/// Every soil, by area and hash.
+/// Every soil, by area and hash. Kept per dump: each area's derive asks.
 pub fn soils(romfs: &Romfs) -> Result<Vec<Soil>> {
+    static KEPT: PerDump<Vec<Soil>> = PerDump::new();
+    KEPT.get(romfs, || read_soils(romfs))
+}
+
+fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     let mut soils: BTreeMap<u64, (String, Option<Placed>, Option<Placed>)> = BTreeMap::new();
     let mut plants = vec![];
     for (rel, doc) in bancs(romfs)? {
