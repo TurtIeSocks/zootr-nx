@@ -35,15 +35,16 @@ place = "lost-woods-child"
 era = "child"
 needs = "ocarina"
 
-# The frogs' heart piece comes after the sixth song they're played. The
-# ocarina game opens once they've heard all six too. They sit upriver,
-# past the boulders at its mouth (zora-river.toml).
+# The frogs give their heart piece the first time they hear the Song of
+# Storms, whatever else they've heard. Their ocarina game opens once
+# they've heard all six songs. They sit upriver, past the boulders at its
+# mouth (zora-river.toml).
 [[check]]
 hash = 11346219189188191312
 name = "Frogs' Songs"
 place = "zora-river-child"
 era = "child"
-needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "song-of-storms"
 
 [[check]]
 hash = 5229953148841764865
