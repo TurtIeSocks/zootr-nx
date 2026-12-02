@@ -152,42 +152,6 @@ area = "HyruleField"
 why = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
-hash = 160199974268797383
-name = "Green Rupee"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 09. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
-hash = 9391308054738304433
-name = "Green Rupee"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 01. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
-hash = 10420058391592786882
-name = "Green Rupee"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 05. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
-hash = 5920725837809443985
-name = "Recovery Heart"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 05. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
-hash = 8632533875205065781
-name = "Recovery Heart"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 01. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
-hash = 9056903661273588275
-name = "Recovery Heart"
-area = "InsideTheDekuTree"
-why = "A Deku Scrub's drop in Inside The Deku Tree room 09. Its need asks for the scrub's drop flag, which logic never sets."
-
-[[check]]
 hash = 182031956235860994
 name = "KF Deku Scrub Near Bridge"
 area = "KokiriForest"

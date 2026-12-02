@@ -238,7 +238,8 @@ pub const RUTOS_LETTER: Kind = Kind {
 /// its own pickup, taken once as the game has it (`NoRespawn`): the three
 /// hearts under the Deku Tree's water, and the Deku Nut, Seed and Stick on
 /// child Lake Hylia's bed, which `logic/hyrule-field.toml` puts past the
-/// Silver Scale. The loose items setting deals them.
+/// Silver Scale. The loose items setting deals them. A Deku Tree scrub's
+/// heart and rupee aren't among them ([`crate::scrub_drops`]).
 pub const LOOSE: Kind = Kind {
     actors: &[
         actor::OBJ_RUPEE_GREEN,
@@ -406,7 +407,11 @@ fn read_kinds(romfs: &Romfs) -> Result<Vec<Vec<ItemCheck>>> {
         let mut out = vec![Vec::new(); KINDS.len()];
         let list = actors(&doc.root)?;
         let linked = crate::silver::linked(list)?;
-        for actor in list {
+        let scrubs = crate::scrub_drops::flags(list);
+        for actor in list
+            .iter()
+            .filter(|a| !crate::scrub_drops::dropped(a, &scrubs))
+        {
             for (kind, checks) in KINDS.iter().zip(&mut out) {
                 let check = kind.check_of(actor, file)?;
                 checks.extend(match *kind == &SILVER {
@@ -599,7 +604,7 @@ mod tests {
             (&LOOSE_KEYS, 2),
             (&FIRE_ARROWS, 1),
             (&RUTOS_LETTER, 1),
-            (&LOOSE, 140),
+            (&LOOSE, 134),
             (&BOULDERS, 40),
             (&RED_BOULDERS, 30),
             (&SILVER_ROCKS, 46),
@@ -656,14 +661,14 @@ mod tests {
     }
 
     /// Each pickup lying loose is a check holding itself, dealt only with
-    /// the loose items setting on: 192 rupee and heart placements, the
+    /// the loose items setting on: 186 rupee and heart placements, the
     /// Deku Tree's three underwater hearts and Lake Hylia's nut, seed and
     /// stick.
     #[test]
     fn a_loose_pickup_holds_itself_and_its_setting_deals_it() {
         let Some(romfs) = dev_dump() else { return };
         let loose = LOOSE.checks(&romfs).unwrap();
-        assert_eq!(loose.len(), 198);
+        assert_eq!(loose.len(), 192);
         assert!(loose.iter().all(|c| c.item == c.holder));
         let deals = |on: bool| {
             let mut settings = crate::ledger::every_shuffle();
@@ -673,6 +678,25 @@ mod tests {
             dealt.iter().filter(|c| LOOSE.holds(c)).count()
         };
         assert_eq!(deals(false), 0);
-        assert_eq!(deals(true), 198);
+        assert_eq!(deals(true), 192);
+    }
+
+    /// The heart and rupee under each of the Deku Tree's three scrubs are
+    /// its drops, not checks: no kind holds them, and loose items deal
+    /// none of them.
+    #[test]
+    fn a_scrubs_drops_are_no_checks() {
+        let Some(romfs) = dev_dump() else { return };
+        let drops = crate::scrub_drops::placements(&romfs).unwrap();
+        assert_eq!(drops.len(), 6);
+        // The 2F scrub's Recovery Heart, near the Slingshot room.
+        assert!(drops.contains(&8632533875205065781));
+        let every = every(&romfs).unwrap();
+        assert!(every.iter().all(|c| !drops.contains(&c.hash)));
+        let mut settings = crate::ledger::every_shuffle();
+        settings.insert(crate::settings::LOOSE_ITEMS.into(), true.into());
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let dealt = dealt(&romfs, &new_game).unwrap();
+        assert!(dealt.iter().all(|c| !drops.contains(&c.hash)));
     }
 }

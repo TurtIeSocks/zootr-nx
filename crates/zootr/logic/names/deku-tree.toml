@@ -18,10 +18,6 @@
 16164791133086825945 = "Deku Tree 3F Upper Lobby Recovery Heart 2" # guess: OoTR has one upper heart, the remake three
 1922216023914752593 = "Deku Tree 3F Upper Lobby Recovery Heart 3" # guess: OoTR has one upper heart, the remake three
 
-# The Deku Scrub guarding the way to the Slingshot room drops these.
-9391308054738304433 = "Deku Tree 2F Scrub Near Slingshot Room Green Rupee"
-8632533875205065781 = "Deku Tree 2F Scrub Near Slingshot Room Recovery Heart"
-
 # Slingshot room: the Slingshot Chest, the side chest up on the ledge.
 821372075822700622 = "Deku Tree 2F Slingshot Chest"
 13027331340815880287 = "Deku Tree 2F Slingshot Room Side Chest"
@@ -45,9 +41,7 @@
 6108036589892819583 = "Deku Tree B1 Basement Grass 1"
 4077483205678899114 = "Deku Tree B1 Basement Grass 2"
 
-# The basement's Deku Scrub and its room.
-10420058391592786882 = "Deku Tree B1 Basement Scrub Green Rupee"
-5920725837809443985 = "Deku Tree B1 Basement Scrub Recovery Heart"
+# The basement's Deku Scrub's room.
 12259396602144487886 = "Deku Tree B1 Basement Scrub Grass 1"
 10930275110907912056 = "Deku Tree B1 Basement Scrub Grass 2"
 
@@ -66,8 +60,6 @@
 16597323285320397604 = "Deku Tree B2 Basement Recovery Heart 1"
 2222711177065858733 = "Deku Tree B2 Basement Recovery Heart 2"
 729508615351641392 = "Deku Tree B2 Basement Recovery Heart 3"
-160199974268797383 = "Deku Tree B2 Scrub Brothers Green Rupee"
-9056903661273588275 = "Deku Tree B2 Scrub Brothers Recovery Heart"
 13873141578313882881 = "Deku Tree B2 Scrub Brothers Grass 1"
 9991051747036366069 = "Deku Tree B2 Scrub Brothers Grass 2"
 7457705918063319421 = "Deku Tree B2 Scrub Brothers Grass 3"
