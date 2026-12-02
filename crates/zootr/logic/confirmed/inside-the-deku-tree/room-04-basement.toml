@@ -23,14 +23,21 @@ evidence = [
 ]
 
 # The only way down to the scrub room is through the floor web into the
-# water. Logic burns it first: a drop that slips past the unburned web
-# is a trick, not a route.
+# water, or down the vines past it, whose foot stands on the scrub room's
+# floor (y 53.1) by its shore. Logic burns it first: a drop that slips
+# past the unburned web is a trick, not a route. A child on the upper
+# ledge (by the crawl) burns it with magic fire, or pushes the ledge's
+# block into the water below, lights a stick at the switch candle and
+# climbs back up the block with it.
 [[link]]
 to = 9
-needs = "(sticks or fire) and (adult or flag:#f85ceb3f)"
+needs = "swim and ((fire and (adult or flag:#f85ceb3f)) or (sticks and push and flag:#f85ceb3f))"
 via = "drop"
-why = "the floor web burns to a lit stick or magic fire, not bombs, then the drop lands in the water. Both burn it from the upper ledge, where a stick lights at the torch: adult Link climbs to it, a child reaches it only by the crawl back from above Gohma, past the torch room's shutter (its flag)"
+why = "the floor web burns to a lit stick or magic fire, not bombs, then the drop lands in a pit of water. Both burn it from the upper ledge: adult Link climbs to it, a child reaches it only by the crawl back from above Gohma, past the torch room's shutter (its flag), and carries a stick lit at the switch candle below back up the block he pushed off the ledge"
 evidence = [
+    "the maintainer, 2026-12-02: the way down to B2 drops into a pit of water",
+    "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
+    "game data: Obj MovableBox A 01 (9484888122590010371, room 4) on the ledge at -25.4, 80.1, -6.3 is pushed off to its answer anchor at -20.1, 77.2, -6.2, in the water below",
     "Ship's Deku Tree: the basement web breaks from the upper ledge (to sticks or magic fire), or from below to sticks only once the block is pushed or as adult; Archipelago's: the ledge's way down needs a torch fire source, and a child reaches the ledge only through the back room",
     "playtest 2026-11-24, the maintainer: bombs don't break the web",
     "playtest 2026-11-24, the maintainer: a lit Deku Stick burns it too",
@@ -39,10 +46,11 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "(sticks or fire) and (adult or flag:#f85ceb3f)"
+needs = "(fire and (adult or flag:#f85ceb3f)) or (sticks and push and flag:#f85ceb3f)"
 via = "climb"
-why = "the vines down to the scrub room start on the upper ledge, past the floor web: the drop's rule"
+why = "the vines down to the scrub room start on the upper ledge, past the floor web: the drop's rule, landing dry"
 evidence = [
+    "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
     "playtest 2026-11-24, the maintainer: bombs don't break the web, a lit Deku Stick burns it",
     "Ship's Deku Tree: the basement's upper ledge is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
 ]
@@ -76,27 +84,30 @@ evidence = [
     "dev go finds no floor within 1.5 m of it",
 ]
 
-# The chest sits in a wall hollow behind a web.
+# The chest sits in a wall hollow behind a web, which the switch candle
+# beside it burns once its floor switch lights it.
 [[check]]
 hash = 12889104996486369065
 name = "Lower Three Deku Sticks"
-needs = "explosives or fire"
-why = "Spider Web A 02 covers the hollow the chest sits in: Link can't reach it until a bomb or fire clears the web"
+needs = "always"
+why = "Spider Web A 02 covers the hollow the chest sits in; the floor switch beside it lights the switch candle, whose flame burns the web away"
 evidence = [
+    "playtest 2026-12-02, the maintainer: a switch in the basement burns the webs away",
+    "game data: the web (108641270484685267, -11.4, 79.4, -11.0) links its burn start point (9113968805030315352) at -12.9, 80.9, -10.7, right over the switch candle (876478605270402086, -12.9, 79.4, -10.5); the floor switch (17170937338614320480) stands at -10.2, 79.4, -9.0",
     "playtest 2026-11-29, a slot: Link walked into the web and the chest wouldn't open; after a bomb by the web it opened",
-    "no lit torch stands before the web: the switch candle beside it starts unlit (seen live, 2026-11-29)",
     "Ship and Archipelago have no web here (the chest is free in both): the remake adds it",
 ]
 
 # The passage to the basement scrub's room has the same web, then a door.
+# The switch candle lights a Deku Stick, which Link carries 25 m to it.
 [[link]]
 to = 5
-needs = "explosives or fire"
+needs = "explosives or fire or sticks"
 via = "walk"
 why = "Spider Web A 02 fills the passage before the door to the scrub's room; derive saw a way round its edge that isn't there"
 evidence = [
     "playtest 2026-11-29, a slot: adult Link pushed into the web three ways and stayed blocked; after a bomb by it he walked through to the door's Open prompt",
     "playtest 2026-11-29, a slot: child Link reached the web's edge and stayed blocked in front of it; the sword does nothing to it",
-    "no lit torch stands before it for a Deku Stick: the lit ones are in rooms 7 and 8, past it",
+    "the maintainer, 2026-12-02: every Deku Tree web but the lobby's burns to a stick lit at a candle, since Link has no fire this early",
     "Ship's Deku Tree: the passage web needs fire from a torch or the bow; the remake moved the torch past it (dungeons-live-patches.tsv)",
 ]
