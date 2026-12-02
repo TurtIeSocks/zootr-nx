@@ -452,6 +452,45 @@ mod tests {
         assert!(need.contains(slingshot), "{need}");
     }
 
+    /// The crater's middle platform: the Longshot pulls the adult to
+    /// Pierre there once the Scarecrow's Song calls him, and nothing else
+    /// reaches it.
+    #[test]
+    fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("death-mountain-crater");
+        let new_game = crate::settings::NewGame {
+            loose_items: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let song = crate::known::item::MELODY_SCARECROW_SONG.get();
+        let seen = |with_song: bool| {
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            match with_song {
+                true => all.add(song),
+                false => drop(all.items.remove(song)),
+            }
+            let sources = |s: &super::super::Source| with_song || s.item != song;
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            // The platform's purple rupee.
+            (world.locations.iter())
+                .filter(|l| l.hash == 12599391464019187002)
+                .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
+        };
+        assert!(seen(true));
+        assert!(!seen(false));
+    }
+
     /// Kakariko's beehives hang over the grotto under a bombable cover:
     /// Link breaks in, then knocks one down.
     #[test]

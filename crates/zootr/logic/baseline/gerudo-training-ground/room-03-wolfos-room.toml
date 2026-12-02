@@ -90,5 +90,5 @@ from = "b"
 to = 4
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 6572899987226388103 from 16.3 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
+why = "longshot to target 6572899987226388103 from 16.2 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
 guess = true

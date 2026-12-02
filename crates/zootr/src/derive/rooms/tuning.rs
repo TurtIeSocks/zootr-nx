@@ -14,6 +14,15 @@ pub(super) const FLOOR_DEPTH: f32 = 1.0;
 /// Dodongo's arena lies 18.5 m under the floor that drops Link in.
 pub(super) const FALL_REACH: f32 = 30.0;
 
+/// The word a Scarecrow Marker's kind uses: Pierre stands on the marker
+/// once the Scarecrow's Song calls him.
+pub(super) const PIERRE: &str = "scarecrow";
+/// How far over his marker the hookshot strikes Pierre, in m: the middle
+/// of his body, among the capsules his pack's shape marks to stick the
+/// hookshot (body 1.15 m up, crossbar 1.32, head 1.75). Aimed
+/// at the marker, a pull from below clips the ledge he stands on.
+pub(super) const PIERRE_BODY: f32 = 1.15;
+
 /// How far from the floor a holder whose placement names no room may sit
 /// and still take the nearest floor's room, in metres: the Forest Temple's
 /// Boss Key chest is about 7 m from Wallmaster Hall's.

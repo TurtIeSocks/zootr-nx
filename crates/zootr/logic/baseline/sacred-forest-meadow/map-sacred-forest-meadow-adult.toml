@@ -162,7 +162,7 @@ why = "gap 0.8 to 2.0 m, falling up to 4.8 m: within a running jump off the edge
 to = "h"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 10439607860043865459 from 12.5 to 19.7 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
+why = "longshot to target 10439607860043865459 from 11.1 to 19.8 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
 guess = true
 
 [[link]]
@@ -328,7 +328,7 @@ from = "b"
 to = "h"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 10439607860043865459 from 15.8 to 20.0 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
+why = "longshot to target 10439607860043865459 from 15.8 to 19.9 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
 guess = true
 
 [[link]]
@@ -542,7 +542,7 @@ from = "m"
 to = "h"
 needs = "(hookshot) and (scarecrow)"
 via = "hookshot"
-why = "hookshot to target 10439607860043865459 from 6.5 to 8.4 m, within its reach (10 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
+why = "hookshot to target 10439607860043865459 from 6.4 to 10.0 m, within its reach (10 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
 guess = true
 
 [[link]]
@@ -550,7 +550,7 @@ from = "m"
 to = "h"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 10439607860043865459 from 10.0 to 19.8 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
+why = "longshot to target 10439607860043865459 from 10.4 to 19.8 m, within its reach (20 m); Scarecrow Marker B 00 10439607860043865459: scarecrow"
 guess = true
 
 [[link]]
