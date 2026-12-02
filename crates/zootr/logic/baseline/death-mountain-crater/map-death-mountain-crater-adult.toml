@@ -418,6 +418,13 @@ guess = true
 
 [[link]]
 from = "b"
+to = "p"
+needs = "always"
+via = "drop"
+why = "confirmed: from the Fire Temple's doorstep Link walks off the lip and drops 4.5 m into the pocket under it, where a Red Rupee and two Green Rupees lie; the navmesh has no arc down, and play found no way back up"
+
+[[link]]
+from = "b"
 to = "u"
 needs = "lift"
 via = "walk"

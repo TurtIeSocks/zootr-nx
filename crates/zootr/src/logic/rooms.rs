@@ -617,4 +617,19 @@ mod tests {
         let eras = eras_getting("kakariko-village", heart);
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
+
+    /// From the Fire Temple's doorstep the adult walks off the lip into
+    /// the pocket under it, among its rupees (playtest 2026-12-02, a slot).
+    #[test]
+    fn the_adult_drops_from_the_fire_temples_doorstep_to_the_pockets_rupees() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let red = 14962149652005504200;
+        let greens = [2137181062354999972, 9089638521355540295];
+        for rupee in greens.into_iter().chain([red]) {
+            let eras = eras_getting("death-mountain-crater", rupee);
+            assert!(eras.contains(&Era::Adult), "{rupee}: {eras:?}");
+        }
+    }
 }
