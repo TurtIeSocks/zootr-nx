@@ -97,6 +97,10 @@ pub trait Sense {
     fn state(&self) -> Result<State>;
     /// His hearts, in quarters.
     fn hearts(&self) -> Result<i32>;
+    /// Loading or in an event, so not in play.
+    fn busy(&self) -> Result<bool> {
+        self.state().map(|s| s.loading || s.event)
+    }
 }
 
 impl<M: Memory> Sense for Dev<M> {
@@ -114,6 +118,10 @@ impl<M: Memory> Sense for Dev<M> {
 
     fn hearts(&self) -> Result<i32> {
         Dev::hearts(self)
+    }
+
+    fn busy(&self) -> Result<bool> {
+        Dev::busy(self)
     }
 }
 
