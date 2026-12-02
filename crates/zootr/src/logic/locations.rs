@@ -12,6 +12,9 @@ use crate::tools::Tools;
 use crate::world::node_of;
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
+/// What a soft soil's Gold Skulltula waits on: bugs let into the soil.
+const BUGS: &str = "bugs";
+
 impl Build<'_> {
     /// The place of hand region `region` in `node`'s map: once its area is
     /// live, the part that stands for it.
@@ -39,6 +42,10 @@ impl Build<'_> {
             let rule = self.book.check(check.hash);
             let pocketed = pocket.contains(&check.hash);
             let presence = match &check.presence {
+                // A soil's Gold Skulltula: its flag is the bugs let in.
+                Some(p) if !p.negated && self.scan.bug_soils.contains(&p.flag) => {
+                    self.resolve(BUGS)?
+                }
                 Some(p) if !p.negated => Need::Flag(p.flag.clone()),
                 _ => Need::Always,
             };
@@ -268,6 +275,47 @@ mod tests {
                 "{} at {hash}",
                 spot.need
             );
+        }
+    }
+
+    /// A soft soil's Gold Skulltula shows once bugs dive into the soil,
+    /// which takes a bottle: Kokiri Forest's, Lost Wood's two and Death
+    /// Mountain Trail's.
+    #[test]
+    fn a_soil_s_gold_skulltula_waits_on_bugs() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            skulltulas: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let mut armed = Have::default();
+        for weapon in [
+            item::SWORD_KOKIRI,
+            item::RANGE_SLING_SHOT,
+            item::BOOMERANG,
+            item::BOMB_BAG_SMALL,
+            item::GAUNTLET_GORON,
+        ] {
+            armed.add(weapon);
+        }
+        let mut bugs = armed.clone();
+        bugs.add(item::BOTTLE);
+        for hash in [
+            9623998892552467148,
+            9333354743976439033,
+            17796658857969527112,
+            17425319789138387506,
+        ] {
+            let spot = (world.locations.iter())
+                .find(|l| l.hash == hash)
+                .unwrap_or_else(|| panic!("{hash}"));
+            assert!(!spot.need.met(&armed, Era::Child), "{hash}: {}", spot.need);
+            assert!(spot.need.met(&bugs, Era::Child), "{hash}: {}", spot.need);
         }
     }
 

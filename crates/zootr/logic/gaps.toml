@@ -8,12 +8,6 @@
 # 2026-12-01).
 
 [[check]]
-hash = 6397182598322965076
-name = "Death Mountain Crater Child Gold Skulltula"
-area = "DeathMountainCrater"
-why = "Only the child gets it, from the bean patch in Death Mountain Crater, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
 hash = 5416806354710087510
 name = "Death Mountain Crater Child Red Boulder 1"
 area = "DeathMountainCrater"
@@ -36,18 +30,6 @@ hash = 17444962966713158176
 name = "Death Mountain Crater Child Red Boulder 4"
 area = "DeathMountainCrater"
 why = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 17425319789138387506
-name = "Death Mountain Trail Child Gold Skulltula"
-area = "DeathMountainTrail"
-why = "Only the child gets it, from the bean patch in Death Mountain Trail, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
-hash = 234735562946824289
-name = "Colossus GS Bean Patch"
-area = "DesertColossus"
-why = "Only the child gets it, from the bean patch in Desert Colossus, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 12414690125675705208
@@ -102,12 +84,6 @@ hash = 18166761150827896849
 name = "Fire Temple 3F Near Highest Goron Red Boulder 2"
 area = "FireTemple"
 why = "Logic never reaches Fire Temple room 25, even holding every item and the dungeon's keys."
-
-[[check]]
-hash = 8326970197618554626
-name = "GV GS Bean Patch"
-area = "GerudoValley"
-why = "Only the child gets it, from the bean patch in Gerudo Valley, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 38670353231231228
@@ -218,12 +194,6 @@ area = "GoronCity"
 why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
-hash = 16798263777516949500
-name = "Graveyard Child Gold Skulltula"
-area = "Graveyard"
-why = "Only the child gets it, from the bean patch in Graveyard, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
 hash = 17072091790119450948
 name = "Haunted Wasteland Child Crate"
 area = "HountedWasteland"
@@ -252,12 +222,6 @@ hash = 15199213860662802000
 name = "Haunted Wasteland Child Pot 4"
 area = "HountedWasteland"
 why = "Logic holding every item never reaches the child's Haunted Wasteland."
-
-[[check]]
-hash = 7014193622407727514
-name = "Hyrule Field Child Gold Skulltula"
-area = "HyruleField"
-why = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 13505816572168486267
@@ -314,12 +278,6 @@ area = "KokiriForest"
 why = "Logic holding every item never reaches its place in Kokiri Forest."
 
 [[check]]
-hash = 9623998892552467148
-name = "Kokiri Forest Child Gold Skulltula 1"
-area = "KokiriForest"
-why = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
 hash = 4349272251343787229
 name = "West ledge chest"
 area = "KokiriForest"
@@ -330,18 +288,6 @@ hash = 17479747339356189279
 name = "LW Ledge Near Bridge Chest"
 area = "LostWood"
 why = "Logic holding every item never reaches either age's place for it in Lost Wood."
-
-[[check]]
-hash = 9333354743976439033
-name = "Lost Wood Child Gold Skulltula 1"
-area = "LostWood"
-why = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
-hash = 17796658857969527112
-name = "Lost Wood Child Gold Skulltula 2"
-area = "LostWood"
-why = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 4117475603241592218
@@ -361,8 +307,3 @@ name = "Zora Fountain Child Silver Rock 3"
 area = "ZoraFountain"
 why = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
 
-[[check]]
-hash = 12370559827741970774
-name = "Zora River Child Gold Skulltula"
-area = "ZoraRiver"
-why = "Only the child gets it, from the bean patch in Zora River, and its need asks for the patch's planted-bean flag, which logic never sets."

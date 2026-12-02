@@ -58,6 +58,9 @@ fire = "dins-fire or (magic and bow and item:fire-arrows)"
 # the letter.
 bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
 blue-fire = "adult and bottle"
+# Bugs let into a soft soil bring out its Gold Skulltula: a bottle catches
+# them under a rock or in grass, as in both references.
+bugs = "bottle"
 # A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
 # only makes its emblem glow (playtest 2026-11-30, eight hits on two
 # switches, neither flag set), as in both references.

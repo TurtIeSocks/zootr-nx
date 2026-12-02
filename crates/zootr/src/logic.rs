@@ -9,7 +9,7 @@ use ounce_formats::Romfs;
 
 use crate::checks::{self, ItemCheck, actors, bancs, hash_of, str_field};
 use crate::entrances::DUNGEONS;
-use crate::known::{Name, actor, flag, item, map};
+use crate::known::{Name, actor, field, flag, item, map};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::tools::Tools;
 use crate::world::{self, Era, node_of};
@@ -124,6 +124,9 @@ struct Scan {
     /// Each warp pad: its node, its song and its era.
     warps: BTreeSet<(String, String, Era)>,
     nodes_of: HashMap<u64, BTreeSet<String>>,
+    /// The flag each soft soil sets once bugs dive into it, which brings
+    /// out its Gold Skulltula.
+    bug_soils: HashSet<String>,
 }
 
 fn scan(romfs: &Romfs, tools: &mut Tools) -> Result<Scan> {
@@ -132,6 +135,7 @@ fn scan(romfs: &Romfs, tools: &mut Tools) -> Result<Scan> {
         obstacles: BTreeMap::new(),
         warps: BTreeSet::new(),
         nodes_of: HashMap::new(),
+        bug_soils: HashSet::new(),
     };
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
@@ -147,6 +151,10 @@ fn scan(romfs: &Romfs, tools: &mut Tools) -> Result<Scan> {
                     .or_default()
                     .entry(tool)
                     .or_default() += 1;
+            }
+            let dynamic = actor.as_map().ok().and_then(|m| m.get(checks::DYNAMIC));
+            if let Some(soil) = dynamic.and_then(|d| str_field(d, field::DIVE_INSECT_GAME_DATA)) {
+                s.bug_soils.insert(soil.to_owned());
             }
             let gyaml = str_field(actor, checks::GYAML).unwrap_or_default();
             let name = str_field(actor, "Name").unwrap_or_default();
