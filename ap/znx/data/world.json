@@ -41,7 +41,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -142,7 +142,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -160,7 +160,7 @@
         {
           "place": "water-temple-room-02-adult",
           "rule": {
-            "ref": 732
+            "ref": 733
           }
         }
       ],
@@ -178,13 +178,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 735
+            "ref": 736
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 686
+            "ref": 687
           }
         }
       ],
@@ -217,7 +217,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -235,7 +235,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -267,17 +267,6 @@
       }
     },
     {
-      "at": [],
-      "forbid": [],
-      "hash": "160199974268797383",
-      "id": 1435,
-      "name": "Deku Tree B2 Scrub Brothers Green Rupee",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
-      }
-    },
-    {
       "at": [
         {
           "place": "gerudo-valley-adult",
@@ -300,7 +289,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -318,7 +307,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 713
+            "ref": 714
           }
         }
       ],
@@ -374,7 +363,7 @@
                 ]
               },
               {
-                "ref": 597
+                "ref": 598
               }
             ]
           }
@@ -423,7 +412,7 @@
         {
           "place": "forest-temple-room-25-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -459,7 +448,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -555,7 +544,7 @@
         {
           "place": "bottom-of-the-well-room-10-child",
           "rule": {
-            "ref": 583
+            "ref": 584
           }
         }
       ],
@@ -611,7 +600,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -647,13 +636,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -671,7 +660,7 @@
         {
           "place": "spirit-temple-room-33-adult",
           "rule": {
-            "ref": 702
+            "ref": 703
           }
         }
       ],
@@ -689,13 +678,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02ab-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -766,7 +755,7 @@
         {
           "place": "ice-cavern-room-09-adult",
           "rule": {
-            "ref": 561
+            "ref": 562
           }
         }
       ],
@@ -784,13 +773,13 @@
         {
           "place": "death-mountain-trail-room-01i-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "death-mountain-trail-room-02j-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -893,7 +882,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -911,7 +900,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -1011,13 +1000,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02ar-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -1035,7 +1024,7 @@
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         }
       ],
@@ -1053,7 +1042,7 @@
         {
           "place": "twinrova-room-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -1071,7 +1060,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -1107,7 +1096,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 721
+            "ref": 722
           }
         }
       ],
@@ -1161,7 +1150,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -1230,7 +1219,7 @@
         {
           "place": "shadow-temple-room-02-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -1248,7 +1237,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 722
+            "ref": 723
           }
         }
       ],
@@ -1284,13 +1273,13 @@
         {
           "place": "spirit-temple-room-22-child",
           "rule": {
-            "ref": 710
+            "ref": 711
           }
         },
         {
           "place": "spirit-temple-room-22-adult",
           "rule": {
-            "ref": 701
+            "ref": 702
           }
         }
       ],
@@ -1308,7 +1297,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -1326,7 +1315,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -1344,7 +1333,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -1378,7 +1367,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -1468,7 +1457,7 @@
         {
           "place": "spirit-temple-room-07d-adult",
           "rule": {
-            "ref": 700
+            "ref": 701
           }
         }
       ],
@@ -1486,7 +1475,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         }
       ],
@@ -1542,7 +1531,7 @@
         {
           "place": "forest-temple-room-27-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -1587,7 +1576,7 @@
         {
           "place": "spirit-temple-room-33-adult",
           "rule": {
-            "ref": 702
+            "ref": 703
           }
         }
       ],
@@ -1605,7 +1594,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -1635,13 +1624,13 @@
         {
           "place": "spirit-temple-room-18-child",
           "rule": {
-            "ref": 620
+            "ref": 621
           }
         },
         {
           "place": "spirit-temple-room-18-adult",
           "rule": {
-            "ref": 620
+            "ref": 621
           }
         }
       ],
@@ -1656,7 +1645,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -1724,13 +1713,13 @@
         {
           "place": "spirit-temple-room-30-child",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         },
         {
           "place": "spirit-temple-room-30-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -1766,7 +1755,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -1843,7 +1832,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -1916,7 +1905,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -2034,7 +2023,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -2052,7 +2041,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -2086,7 +2075,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -2104,13 +2093,13 @@
         {
           "place": "goron-city-room-01r-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -2128,7 +2117,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -2167,7 +2156,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -2198,13 +2187,13 @@
         {
           "place": "dodongos-cavern-room-03-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "dodongos-cavern-room-03-adult",
           "rule": {
-            "ref": 557
+            "ref": 558
           }
         }
       ],
@@ -2269,7 +2258,7 @@
                 "ref": 391
               },
               {
-                "ref": 617
+                "ref": 618
               }
             ]
           }
@@ -2308,7 +2297,7 @@
               {
                 "all": [
                   {
-                    "ref": 558
+                    "ref": 559
                   },
                   {
                     "ref": 426
@@ -2331,10 +2320,10 @@
               {
                 "all": [
                   {
-                    "ref": 558
+                    "ref": 559
                   },
                   {
-                    "ref": 574
+                    "ref": 575
                   }
                 ]
               },
@@ -2453,7 +2442,7 @@
         {
           "place": "shadow-temple-room-15-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -2510,7 +2499,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 712
+            "ref": 713
           }
         }
       ],
@@ -2564,7 +2553,7 @@
         {
           "place": "inside-ganons-castle-room-08-adult",
           "rule": {
-            "ref": 591
+            "ref": 592
           }
         }
       ],
@@ -2598,7 +2587,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 727
+            "ref": 728
           }
         }
       ],
@@ -2640,13 +2629,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02h-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -2818,7 +2807,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -2836,7 +2825,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -2878,7 +2867,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -2896,7 +2885,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -2938,7 +2927,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 606
+            "ref": 607
           }
         }
       ],
@@ -2994,13 +2983,13 @@
         {
           "place": "spirit-temple-room-10-child",
           "rule": {
-            "ref": 729
+            "ref": 730
           }
         },
         {
           "place": "spirit-temple-room-10-adult",
           "rule": {
-            "ref": 720
+            "ref": 721
           }
         }
       ],
@@ -3036,7 +3025,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3072,7 +3061,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -3090,7 +3079,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3158,7 +3147,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -3176,13 +3165,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02ab-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -3200,13 +3189,13 @@
         {
           "place": "spirit-temple-room-06-child",
           "rule": {
-            "ref": 630
+            "ref": 631
           }
         },
         {
           "place": "spirit-temple-room-06-adult",
           "rule": {
-            "ref": 630
+            "ref": 631
           }
         }
       ],
@@ -3239,7 +3228,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 568
+            "ref": 569
           }
         }
       ],
@@ -3291,7 +3280,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3379,7 +3368,7 @@
         {
           "place": "fire-temple-room-21-adult",
           "rule": {
-            "ref": 725
+            "ref": 726
           }
         }
       ],
@@ -3397,7 +3386,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -3503,7 +3492,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3521,7 +3510,7 @@
         {
           "place": "fire-temple-room-22-adult",
           "rule": {
-            "ref": 677
+            "ref": 678
           }
         }
       ],
@@ -3636,7 +3625,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3888,7 +3877,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -3926,7 +3915,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -4073,7 +4062,7 @@
         {
           "place": "forest-temple-room-14-adult",
           "rule": {
-            "ref": 625
+            "ref": 626
           }
         }
       ],
@@ -4109,7 +4098,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -4205,7 +4194,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -4277,13 +4266,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 604
+            "ref": 605
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 560
+            "ref": 561
           }
         }
       ],
@@ -4301,7 +4290,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 695
+            "ref": 696
           }
         }
       ],
@@ -4417,13 +4406,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -4441,7 +4430,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -4475,7 +4464,7 @@
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 644
+            "ref": 645
           }
         }
       ],
@@ -4493,7 +4482,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -4645,7 +4634,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -4719,7 +4708,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -4737,7 +4726,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -4797,13 +4786,13 @@
         {
           "place": "spirit-temple-room-22-child",
           "rule": {
-            "ref": 710
+            "ref": 711
           }
         },
         {
           "place": "spirit-temple-room-22-adult",
           "rule": {
-            "ref": 701
+            "ref": 702
           }
         }
       ],
@@ -4821,13 +4810,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -4845,7 +4834,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -4863,7 +4852,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -4881,7 +4870,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -4899,7 +4888,7 @@
         {
           "place": "shadow-temple-room-20-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -5261,7 +5250,7 @@
         {
           "place": "shadow-temple-room-23-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -5299,7 +5288,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 581
+            "ref": 582
           }
         },
         {
@@ -5325,7 +5314,7 @@
           "rule": {
             "any": [
               {
-                "ref": 578
+                "ref": 579
               },
               {
                 "ref": 389
@@ -5354,7 +5343,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -5390,7 +5379,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 655
+            "ref": 656
           }
         }
       ],
@@ -5504,7 +5493,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -5522,7 +5511,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -5592,7 +5581,7 @@
         {
           "place": "forest-temple-room-04-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -5610,7 +5599,7 @@
         {
           "place": "water-temple-room-02-adult",
           "rule": {
-            "ref": 732
+            "ref": 733
           }
         }
       ],
@@ -5628,13 +5617,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -5652,7 +5641,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -5670,7 +5659,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -5706,7 +5695,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -5735,7 +5724,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 757
+            "ref": 760
           }
         }
       ],
@@ -5773,7 +5762,7 @@
         {
           "place": "inside-ganons-castle-room-15-adult",
           "rule": {
-            "ref": 683
+            "ref": 684
           }
         }
       ],
@@ -5836,7 +5825,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 724
+            "ref": 725
           }
         }
       ],
@@ -5854,7 +5843,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 746
+            "ref": 747
           }
         }
       ],
@@ -5953,7 +5942,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -5989,7 +5978,7 @@
         {
           "place": "ice-cavern-room-11-adult",
           "rule": {
-            "ref": 561
+            "ref": 562
           }
         }
       ],
@@ -6007,13 +5996,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -6046,13 +6035,13 @@
         {
           "place": "goron-city-room-01p-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -6070,7 +6059,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -6124,7 +6113,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 727
+            "ref": 728
           }
         }
       ],
@@ -6142,13 +6131,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 742
+            "ref": 743
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 742
+            "ref": 743
           }
         }
       ],
@@ -6193,7 +6182,7 @@
                 ]
               },
               {
-                "ref": 613
+                "ref": 614
               }
             ]
           }
@@ -6213,7 +6202,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -6314,7 +6303,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -6368,7 +6357,7 @@
         {
           "place": "forest-temple-room-14c-adult",
           "rule": {
-            "ref": 607
+            "ref": 608
           }
         }
       ],
@@ -6386,7 +6375,7 @@
         {
           "place": "inside-ganons-castle-room-08-adult",
           "rule": {
-            "ref": 591
+            "ref": 592
           }
         }
       ],
@@ -6404,7 +6393,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -6462,7 +6451,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -6516,7 +6505,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -6534,7 +6523,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -6599,7 +6588,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 612
+            "ref": 613
           }
         }
       ],
@@ -6781,13 +6770,13 @@
         {
           "place": "death-mountain-trail-room-01h-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "death-mountain-trail-room-02i-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -6823,7 +6812,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -6859,7 +6848,7 @@
         {
           "place": "shadow-temple-room-14-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -6877,7 +6866,7 @@
         {
           "place": "forest-temple-room-16-adult",
           "rule": {
-            "ref": 647
+            "ref": 648
           }
         }
       ],
@@ -6895,7 +6884,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -6913,7 +6902,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 668
+            "ref": 669
           }
         }
       ],
@@ -6990,7 +6979,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 581
+            "ref": 582
           }
         },
         {
@@ -7061,7 +7050,7 @@
         {
           "place": "ice-cavern-room-11-adult",
           "rule": {
-            "ref": 561
+            "ref": 562
           }
         }
       ],
@@ -7095,7 +7084,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 722
+            "ref": 723
           }
         }
       ],
@@ -7215,7 +7204,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 757
+            "ref": 760
           }
         }
       ],
@@ -7233,7 +7222,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 606
+            "ref": 607
           }
         }
       ],
@@ -7269,13 +7258,13 @@
         {
           "place": "spirit-temple-room-30-child",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         },
         {
           "place": "spirit-temple-room-30-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -7333,7 +7322,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 741
+            "ref": 742
           }
         }
       ],
@@ -7351,7 +7340,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -7369,7 +7358,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -7444,7 +7433,7 @@
         {
           "place": "gerudo-training-ground-room-09-adult",
           "rule": {
-            "ref": 552
+            "ref": 553
           }
         }
       ],
@@ -7467,7 +7456,7 @@
                 "ref": 344
               },
               {
-                "ref": 608
+                "ref": 609
               }
             ]
           }
@@ -7484,13 +7473,13 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -7526,7 +7515,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -7544,7 +7533,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -7575,7 +7564,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 722
+            "ref": 723
           }
         }
       ],
@@ -7611,7 +7600,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -7629,7 +7618,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -7701,7 +7690,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -7927,7 +7916,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -7945,7 +7934,7 @@
         {
           "place": "forest-temple-room-06-adult",
           "rule": {
-            "ref": 694
+            "ref": 695
           }
         }
       ],
@@ -7963,7 +7952,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 675
+            "ref": 676
           }
         }
       ],
@@ -8112,7 +8101,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -8221,7 +8210,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -8312,7 +8301,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -8372,7 +8361,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -8430,7 +8419,7 @@
         {
           "place": "forest-temple-room-18-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -8448,7 +8437,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -8484,7 +8473,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -8537,7 +8526,7 @@
         {
           "place": "spirit-temple-room-07d-adult",
           "rule": {
-            "ref": 700
+            "ref": 701
           }
         }
       ],
@@ -8555,7 +8544,7 @@
         {
           "place": "gerudo-training-ground-room-08-adult",
           "rule": {
-            "ref": 690
+            "ref": 691
           }
         }
       ],
@@ -8575,7 +8564,7 @@
           "rule": {
             "any": [
               {
-                "ref": 588
+                "ref": 589
               },
               {
                 "ref": 389
@@ -8606,10 +8595,10 @@
           "rule": {
             "any": [
               {
-                "ref": 557
+                "ref": 558
               },
               {
-                "ref": 557
+                "ref": 558
               }
             ]
           }
@@ -8706,13 +8695,13 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 620
+            "ref": 621
           }
         },
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 620
+            "ref": 621
           }
         }
       ],
@@ -9029,7 +9018,7 @@
         {
           "place": "shadow-temple-room-02-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -9047,7 +9036,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -9111,13 +9100,13 @@
         {
           "place": "dodongos-cavern-room-18-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "dodongos-cavern-room-18-adult",
           "rule": {
-            "ref": 557
+            "ref": 558
           }
         }
       ],
@@ -9309,7 +9298,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 741
+            "ref": 742
           }
         }
       ],
@@ -9327,7 +9316,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 756
+            "ref": 757
           }
         }
       ],
@@ -9452,7 +9441,7 @@
                 ]
               },
               {
-                "ref": 622
+                "ref": 623
               }
             ]
           }
@@ -9524,7 +9513,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -9542,7 +9531,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 628
+            "ref": 629
           }
         }
       ],
@@ -9576,7 +9565,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -9678,7 +9667,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -9751,7 +9740,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 671
+            "ref": 672
           }
         }
       ],
@@ -9769,7 +9758,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -9859,7 +9848,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -9877,7 +9866,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -9913,7 +9902,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 746
+            "ref": 747
           }
         }
       ],
@@ -9949,7 +9938,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -10021,7 +10010,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 758
+            "ref": 761
           }
         }
       ],
@@ -10039,7 +10028,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 693
+            "ref": 694
           }
         }
       ],
@@ -10082,7 +10071,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 668
+            "ref": 669
           }
         }
       ],
@@ -10100,7 +10089,7 @@
         {
           "place": "forest-temple-room-06-adult",
           "rule": {
-            "ref": 694
+            "ref": 695
           }
         }
       ],
@@ -10126,7 +10115,7 @@
                 ]
               },
               {
-                "ref": 620
+                "ref": 621
               }
             ]
           }
@@ -10139,7 +10128,7 @@
                 "ref": 37
               },
               {
-                "ref": 620
+                "ref": 621
               }
             ]
           }
@@ -10159,7 +10148,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 606
+            "ref": 607
           }
         }
       ],
@@ -10177,7 +10166,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 640
+            "ref": 641
           }
         }
       ],
@@ -10256,13 +10245,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 735
+            "ref": 736
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 686
+            "ref": 687
           }
         }
       ],
@@ -10350,7 +10339,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -10368,7 +10357,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -10484,7 +10473,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -10520,7 +10509,7 @@
         {
           "place": "bottom-of-the-well-room-10-child",
           "rule": {
-            "ref": 583
+            "ref": 584
           }
         }
       ],
@@ -10538,7 +10527,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -10556,7 +10545,7 @@
         {
           "place": "forest-temple-room-11-adult",
           "rule": {
-            "ref": 627
+            "ref": 628
           }
         }
       ],
@@ -10625,7 +10614,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -10643,7 +10632,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -10663,7 +10652,7 @@
           "rule": {
             "any": [
               {
-                "ref": 588
+                "ref": 589
               },
               {
                 "ref": 409
@@ -10707,13 +10696,13 @@
         {
           "place": "spirit-temple-room-30-child",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         },
         {
           "place": "spirit-temple-room-30-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -10757,7 +10746,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -10775,7 +10764,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 581
+            "ref": 582
           }
         },
         {
@@ -10866,7 +10855,7 @@
         {
           "place": "shadow-temple-room-23-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -10884,7 +10873,7 @@
         {
           "place": "fire-temple-room-07-adult",
           "rule": {
-            "ref": 674
+            "ref": 675
           }
         }
       ],
@@ -10975,7 +10964,7 @@
         {
           "place": "water-temple-room-02-adult",
           "rule": {
-            "ref": 732
+            "ref": 733
           }
         }
       ],
@@ -10993,7 +10982,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -11029,7 +11018,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -11047,13 +11036,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -11224,7 +11213,7 @@
                 ]
               },
               {
-                "ref": 612
+                "ref": 613
               }
             ]
           }
@@ -11259,7 +11248,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -11277,7 +11266,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 640
+            "ref": 641
           }
         }
       ],
@@ -11308,7 +11297,7 @@
         {
           "place": "shadow-temple-room-09d-adult",
           "rule": {
-            "ref": 693
+            "ref": 694
           }
         }
       ],
@@ -11331,7 +11320,7 @@
                 "ref": 53
               },
               {
-                "ref": 617
+                "ref": 618
               }
             ]
           }
@@ -11344,7 +11333,7 @@
                 "ref": 53
               },
               {
-                "ref": 573
+                "ref": 574
               }
             ]
           }
@@ -11361,7 +11350,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -11397,7 +11386,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 668
+            "ref": 669
           }
         }
       ],
@@ -11415,7 +11404,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 673
+            "ref": 674
           }
         }
       ],
@@ -11621,13 +11610,13 @@
         {
           "place": "spirit-temple-room-27-child",
           "rule": {
-            "ref": 730
+            "ref": 731
           }
         },
         {
           "place": "spirit-temple-room-27-adult",
           "rule": {
-            "ref": 747
+            "ref": 748
           }
         }
       ],
@@ -11656,17 +11645,6 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
-      }
-    },
-    {
-      "at": [],
-      "forbid": [],
-      "hash": "5920725837809443985",
-      "id": 1484,
-      "name": "Deku Tree B1 Basement Scrub Recovery Heart",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
       }
     },
     {
@@ -11760,7 +11738,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -11811,7 +11789,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -11847,7 +11825,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -11883,7 +11861,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -11961,7 +11939,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -12008,7 +11986,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -12026,7 +12004,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -12100,7 +12078,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 655
+            "ref": 656
           }
         }
       ],
@@ -12129,7 +12107,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -12147,7 +12125,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -12173,13 +12151,13 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -12363,7 +12341,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 695
+            "ref": 696
           }
         }
       ],
@@ -12410,7 +12388,7 @@
         {
           "place": "water-temple-room-21-adult",
           "rule": {
-            "ref": 706
+            "ref": 707
           }
         }
       ],
@@ -12428,7 +12406,7 @@
         {
           "place": "inside-ganons-castle-room-15-adult",
           "rule": {
-            "ref": 716
+            "ref": 717
           }
         }
       ],
@@ -12526,7 +12504,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -12544,7 +12522,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 758
+            "ref": 761
           }
         }
       ],
@@ -12625,7 +12603,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -12659,7 +12637,7 @@
         {
           "place": "forest-temple-room-15-adult",
           "rule": {
-            "ref": 637
+            "ref": 638
           }
         }
       ],
@@ -12707,7 +12685,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -12760,13 +12738,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 734
+            "ref": 735
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 734
+            "ref": 735
           }
         }
       ],
@@ -12784,7 +12762,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -12802,7 +12780,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -12885,7 +12863,7 @@
         {
           "place": "shadow-temple-room-13-adult",
           "rule": {
-            "ref": 719
+            "ref": 720
           }
         }
       ],
@@ -12903,7 +12881,7 @@
         {
           "place": "shadow-temple-room-15-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -12937,7 +12915,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -12955,13 +12933,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 595
+            "ref": 596
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 585
+            "ref": 586
           }
         }
       ],
@@ -13031,7 +13009,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 568
+            "ref": 569
           }
         }
       ],
@@ -13109,13 +13087,13 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 751
+            "ref": 752
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 751
+            "ref": 752
           }
         },
         {
@@ -13167,7 +13145,7 @@
         {
           "place": "fire-temple-room-19-adult",
           "rule": {
-            "ref": 663
+            "ref": 664
           }
         }
       ],
@@ -13227,7 +13205,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -13501,7 +13479,7 @@
                 "ref": 517
               },
               {
-                "ref": 711
+                "ref": 712
               }
             ]
           }
@@ -13514,7 +13492,7 @@
                 "ref": 342
               },
               {
-                "ref": 642
+                "ref": 643
               }
             ]
           }
@@ -13549,7 +13527,7 @@
         {
           "place": "forest-temple-room-15-adult",
           "rule": {
-            "ref": 708
+            "ref": 709
           }
         }
       ],
@@ -13567,7 +13545,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -13622,7 +13600,7 @@
         {
           "place": "inside-ganons-castle-room-18-adult",
           "rule": {
-            "ref": 572
+            "ref": 573
           }
         }
       ],
@@ -13640,7 +13618,7 @@
         {
           "place": "forest-temple-room-18-adult",
           "rule": {
-            "ref": 646
+            "ref": 647
           }
         }
       ],
@@ -13694,7 +13672,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -13822,7 +13800,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 671
+            "ref": 672
           }
         }
       ],
@@ -13840,7 +13818,7 @@
         {
           "place": "water-temple-room-21-adult",
           "rule": {
-            "ref": 706
+            "ref": 707
           }
         }
       ],
@@ -13909,7 +13887,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -14019,7 +13997,7 @@
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 599
+            "ref": 600
           }
         }
       ],
@@ -14037,7 +14015,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -14145,13 +14123,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 740
+            "ref": 741
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 740
+            "ref": 741
           }
         }
       ],
@@ -14169,7 +14147,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -14187,7 +14165,7 @@
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 599
+            "ref": 600
           }
         }
       ],
@@ -14205,7 +14183,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -14223,7 +14201,7 @@
         {
           "place": "water-temple-room-06-adult",
           "rule": {
-            "ref": 687
+            "ref": 688
           }
         }
       ],
@@ -14259,13 +14237,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -14283,7 +14261,7 @@
         {
           "place": "fire-temple-room-21-adult",
           "rule": {
-            "ref": 725
+            "ref": 726
           }
         }
       ],
@@ -14319,7 +14297,7 @@
         {
           "place": "water-temple-room-06-adult",
           "rule": {
-            "ref": 687
+            "ref": 688
           }
         }
       ],
@@ -14391,7 +14369,7 @@
         {
           "place": "water-temple-room-06-adult",
           "rule": {
-            "ref": 687
+            "ref": 688
           }
         }
       ],
@@ -14456,7 +14434,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         }
       ],
@@ -14474,7 +14452,7 @@
         {
           "place": "dodongos-cavern-room-07-child",
           "rule": {
-            "ref": 669
+            "ref": 670
           }
         },
         {
@@ -14576,7 +14554,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -14594,13 +14572,13 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 743
+            "ref": 744
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 743
+            "ref": 744
           }
         },
         {
@@ -14706,7 +14684,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 576
+            "ref": 577
           }
         }
       ],
@@ -14832,7 +14810,7 @@
         {
           "place": "forest-temple-room-22-adult",
           "rule": {
-            "ref": 635
+            "ref": 636
           }
         }
       ],
@@ -14868,7 +14846,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -14886,7 +14864,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 746
+            "ref": 747
           }
         }
       ],
@@ -14915,7 +14893,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -14998,7 +14976,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 566
+            "ref": 567
           }
         }
       ],
@@ -15037,7 +15015,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -15091,7 +15069,7 @@
         {
           "place": "ice-cavern-room-09-adult",
           "rule": {
-            "ref": 561
+            "ref": 562
           }
         }
       ],
@@ -15127,7 +15105,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -15145,7 +15123,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -15190,7 +15168,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 693
+            "ref": 694
           }
         }
       ],
@@ -15226,13 +15204,13 @@
         {
           "place": "spirit-temple-room-22-child",
           "rule": {
-            "ref": 710
+            "ref": 711
           }
         },
         {
           "place": "spirit-temple-room-22-adult",
           "rule": {
-            "ref": 701
+            "ref": 702
           }
         }
       ],
@@ -15268,7 +15246,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 746
+            "ref": 747
           }
         }
       ],
@@ -15355,7 +15333,7 @@
         {
           "place": "water-temple-room-21-adult",
           "rule": {
-            "ref": 706
+            "ref": 707
           }
         }
       ],
@@ -15373,13 +15351,13 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 709
+            "ref": 710
           }
         },
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 700
+            "ref": 701
           }
         }
       ],
@@ -15587,7 +15565,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -15605,7 +15583,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -15659,7 +15637,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -15677,7 +15655,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -15695,7 +15673,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -15772,7 +15750,7 @@
                 "ref": 49
               },
               {
-                "ref": 580
+                "ref": 581
               }
             ]
           }
@@ -15785,7 +15763,7 @@
                 "ref": 49
               },
               {
-                "ref": 557
+                "ref": 558
               }
             ]
           }
@@ -15823,7 +15801,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -15847,7 +15825,7 @@
         {
           "place": "kokiri-forest-child",
           "rule": {
-            "ref": 574
+            "ref": 575
           }
         }
       ],
@@ -15948,7 +15926,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -15966,7 +15944,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -16038,7 +16016,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -16105,7 +16083,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -16170,7 +16148,7 @@
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -16206,7 +16184,7 @@
         {
           "place": "forest-temple-room-27-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -16224,13 +16202,13 @@
         {
           "place": "dodongos-cavern-room-10b-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "dodongos-cavern-room-10b-adult",
           "rule": {
-            "ref": 557
+            "ref": 558
           }
         }
       ],
@@ -16269,7 +16247,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -16353,17 +16331,6 @@
       }
     },
     {
-      "at": [],
-      "forbid": [],
-      "hash": "8632533875205065781",
-      "id": 1498,
-      "name": "Deku Tree 2F Scrub Near Slingshot Room Recovery Heart",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
-      }
-    },
-    {
       "at": [
         {
           "place": "bottom-of-the-well-room-03-child",
@@ -16386,13 +16353,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -16542,7 +16509,7 @@
                         "ref": 167
                       },
                       {
-                        "ref": 629
+                        "ref": 630
                       }
                     ]
                   }
@@ -16554,7 +16521,7 @@
                     "ref": 168
                   },
                   {
-                    "ref": 629
+                    "ref": 630
                   }
                 ]
               },
@@ -16572,7 +16539,7 @@
                         ]
                       },
                       {
-                        "ref": 629
+                        "ref": 630
                       }
                     ]
                   }
@@ -16596,7 +16563,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -16614,7 +16581,7 @@
         {
           "place": "forest-temple-room-04-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -16668,7 +16635,7 @@
         {
           "place": "graveyard-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -16686,7 +16653,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 722
+            "ref": 723
           }
         }
       ],
@@ -16704,7 +16671,7 @@
         {
           "place": "kokiri-forest-room-02ad-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -16748,7 +16715,7 @@
                 ]
               },
               {
-                "ref": 614
+                "ref": 615
               }
             ]
           }
@@ -16783,7 +16750,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -16822,7 +16789,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 606
+            "ref": 607
           }
         }
       ],
@@ -16842,7 +16809,7 @@
           "rule": {
             "all": [
               {
-                "ref": 608
+                "ref": 609
               },
               {
                 "ref": 277
@@ -16880,7 +16847,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -16922,7 +16889,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -16982,7 +16949,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         }
       ],
@@ -17047,7 +17014,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -17065,7 +17032,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 628
+            "ref": 629
           }
         }
       ],
@@ -17083,7 +17050,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -17117,7 +17084,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -17150,7 +17117,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -17168,7 +17135,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -17208,7 +17175,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 640
+            "ref": 641
           }
         }
       ],
@@ -17244,7 +17211,7 @@
         {
           "place": "bottom-of-the-well-room-10-child",
           "rule": {
-            "ref": 583
+            "ref": 584
           }
         }
       ],
@@ -17262,7 +17229,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 606
+            "ref": 607
           }
         }
       ],
@@ -17304,7 +17271,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -17340,7 +17307,7 @@
         {
           "place": "forest-temple-room-27-adult",
           "rule": {
-            "ref": 613
+            "ref": 614
           }
         }
       ],
@@ -17355,7 +17322,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         }
       ],
@@ -17384,17 +17351,6 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
-      }
-    },
-    {
-      "at": [],
-      "forbid": [],
-      "hash": "9056903661273588275",
-      "id": 1504,
-      "name": "Deku Tree B2 Scrub Brothers Recovery Heart",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
       }
     },
     {
@@ -17441,13 +17397,13 @@
         {
           "place": "spirit-temple-room-21-child",
           "rule": {
-            "ref": 710
+            "ref": 711
           }
         },
         {
           "place": "spirit-temple-room-21-adult",
           "rule": {
-            "ref": 701
+            "ref": 702
           }
         }
       ],
@@ -17465,7 +17421,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -17483,7 +17439,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -17501,7 +17457,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -17526,12 +17482,12 @@
                     "ref": 496
                   },
                   {
-                    "ref": 581
+                    "ref": 582
                   }
                 ]
               },
               {
-                "ref": 563
+                "ref": 564
               },
               {
                 "all": [
@@ -17539,7 +17495,7 @@
                     "ref": 335
                   },
                   {
-                    "ref": 550
+                    "ref": 551
                   }
                 ]
               }
@@ -17651,7 +17607,7 @@
         {
           "place": "bongo-bongo-room-adult",
           "rule": {
-            "ref": 616
+            "ref": 617
           }
         }
       ],
@@ -17698,7 +17654,7 @@
                 "ref": 393
               },
               {
-                "ref": 617
+                "ref": 618
               }
             ]
           }
@@ -17711,7 +17667,7 @@
                 "ref": 351
               },
               {
-                "ref": 573
+                "ref": 574
               }
             ]
           }
@@ -17744,13 +17700,13 @@
         {
           "place": "spirit-temple-room-23-child",
           "rule": {
-            "ref": 662
+            "ref": 663
           }
         },
         {
           "place": "spirit-temple-room-23-adult",
           "rule": {
-            "ref": 662
+            "ref": 663
           }
         }
       ],
@@ -17765,7 +17721,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -17859,7 +17815,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 674
+            "ref": 675
           }
         }
       ],
@@ -17943,7 +17899,7 @@
         {
           "place": "shadow-temple-room-19-adult",
           "rule": {
-            "ref": 736
+            "ref": 737
           }
         }
       ],
@@ -17972,7 +17928,7 @@
         {
           "place": "shadow-temple-room-14-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -18008,7 +17964,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -18026,7 +17982,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -18098,13 +18054,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 753
+            "ref": 754
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 753
+            "ref": 754
           }
         }
       ],
@@ -18217,17 +18173,6 @@
       }
     },
     {
-      "at": [],
-      "forbid": [],
-      "hash": "9391308054738304433",
-      "id": 1509,
-      "name": "Deku Tree 2F Scrub Near Slingshot Room Green Rupee",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
-      }
-    },
-    {
       "at": [
         {
           "place": "lost-woods-child",
@@ -18254,13 +18199,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 740
+            "ref": 741
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 740
+            "ref": 741
           }
         }
       ],
@@ -18278,7 +18223,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -18448,7 +18393,7 @@
                 ]
               },
               {
-                "ref": 667
+                "ref": 668
               }
             ]
           }
@@ -18486,7 +18431,7 @@
         {
           "place": "fire-temple-room-25-adult",
           "rule": {
-            "ref": 685
+            "ref": 686
           }
         }
       ],
@@ -18506,7 +18451,7 @@
           "rule": {
             "any": [
               {
-                "ref": 578
+                "ref": 579
               },
               {
                 "ref": 409
@@ -18532,7 +18477,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -18568,7 +18513,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -18586,7 +18531,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 712
+            "ref": 713
           }
         }
       ],
@@ -18646,12 +18591,12 @@
                     "ref": 533
                   },
                   {
-                    "ref": 581
+                    "ref": 582
                   }
                 ]
               },
               {
-                "ref": 589
+                "ref": 590
               },
               {
                 "all": [
@@ -18675,7 +18620,7 @@
                 ]
               },
               {
-                "ref": 577
+                "ref": 578
               }
             ]
           }
@@ -18695,7 +18640,7 @@
                 ]
               },
               {
-                "ref": 559
+                "ref": 560
               },
               {
                 "all": [
@@ -18787,7 +18732,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -18827,7 +18772,7 @@
         {
           "place": "forest-temple-room-15-adult",
           "rule": {
-            "ref": 708
+            "ref": 709
           }
         }
       ],
@@ -18863,7 +18808,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 756
+            "ref": 757
           }
         }
       ],
@@ -18955,7 +18900,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 680
+            "ref": 681
           }
         }
       ],
@@ -18973,7 +18918,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 566
+            "ref": 567
           }
         }
       ],
@@ -19043,13 +18988,13 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 752
+            "ref": 753
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 752
+            "ref": 753
           }
         },
         {
@@ -19097,7 +19042,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -19172,13 +19117,13 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -19236,7 +19181,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -19276,7 +19221,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 757
+            "ref": 760
           }
         }
       ],
@@ -19312,7 +19257,7 @@
         {
           "place": "shadow-temple-room-20-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -19352,7 +19297,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -19423,7 +19368,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -19441,7 +19386,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -19459,7 +19404,7 @@
         {
           "place": "shadow-temple-room-19-adult",
           "rule": {
-            "ref": 736
+            "ref": 737
           }
         }
       ],
@@ -19492,7 +19437,7 @@
         {
           "place": "shadow-temple-room-14-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -19534,7 +19479,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -19549,7 +19494,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -19567,7 +19512,7 @@
         {
           "place": "gerudo-training-ground-room-08b-adult",
           "rule": {
-            "ref": 690
+            "ref": 691
           }
         }
       ],
@@ -19585,7 +19530,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 712
+            "ref": 713
           }
         }
       ],
@@ -19603,13 +19548,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -19674,7 +19619,7 @@
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 599
+            "ref": 600
           }
         }
       ],
@@ -19728,7 +19673,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -19801,7 +19746,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -19837,7 +19782,7 @@
         {
           "place": "shadow-temple-room-02-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -19890,7 +19835,7 @@
         {
           "place": "forest-temple-room-23-adult",
           "rule": {
-            "ref": 699
+            "ref": 700
           }
         }
       ],
@@ -19908,7 +19853,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -19926,7 +19871,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -19944,13 +19889,13 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 750
+            "ref": 751
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 750
+            "ref": 751
           }
         },
         {
@@ -20038,7 +19983,7 @@
                 ]
               },
               {
-                "ref": 619
+                "ref": 620
               },
               {
                 "ref": 269
@@ -20058,7 +20003,7 @@
                 ]
               },
               {
-                "ref": 619
+                "ref": 620
               },
               {
                 "ref": 269
@@ -20081,7 +20026,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -20141,7 +20086,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -20159,7 +20104,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 756
+            "ref": 757
           }
         }
       ],
@@ -20195,7 +20140,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -20269,7 +20214,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 721
+            "ref": 722
           }
         }
       ],
@@ -20305,7 +20250,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -20325,10 +20270,10 @@
           "rule": {
             "all": [
               {
-                "ref": 557
+                "ref": 558
               },
               {
-                "ref": 614
+                "ref": 615
               }
             ]
           }
@@ -20430,13 +20375,13 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 604
+            "ref": 605
           }
         },
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 560
+            "ref": 561
           }
         }
       ],
@@ -20454,7 +20399,7 @@
         {
           "place": "shadow-temple-room-02-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -20584,7 +20529,7 @@
         {
           "place": "shadow-temple-room-31-adult",
           "rule": {
-            "ref": 608
+            "ref": 609
           }
         }
       ],
@@ -20624,7 +20569,7 @@
                     "ref": 260
                   },
                   {
-                    "ref": 715
+                    "ref": 716
                   }
                 ]
               },
@@ -20639,7 +20584,7 @@
                         "ref": 167
                       },
                       {
-                        "ref": 715
+                        "ref": 716
                       }
                     ]
                   }
@@ -20659,7 +20604,7 @@
                         ]
                       },
                       {
-                        "ref": 715
+                        "ref": 716
                       }
                     ]
                   }
@@ -20678,7 +20623,7 @@
                     "ref": 260
                   },
                   {
-                    "ref": 672
+                    "ref": 673
                   }
                 ]
               },
@@ -20688,12 +20633,12 @@
                     "ref": 437
                   },
                   {
-                    "ref": 691
+                    "ref": 692
                   }
                 ]
               },
               {
-                "ref": 689
+                "ref": 690
               }
             ]
           }
@@ -20713,7 +20658,7 @@
         {
           "place": "water-temple-room-15-adult",
           "rule": {
-            "ref": 597
+            "ref": 598
           }
         }
       ],
@@ -20724,17 +20669,6 @@
       "unprovable": false,
       "when": {
         "ref": 13
-      }
-    },
-    {
-      "at": [],
-      "forbid": [],
-      "hash": "10420058391592786882",
-      "id": 1522,
-      "name": "Deku Tree B1 Basement Scrub Green Rupee",
-      "unprovable": true,
-      "when": {
-        "setting": "loose-items"
       }
     },
     {
@@ -20753,7 +20687,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -20852,7 +20786,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -20888,7 +20822,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -20906,7 +20840,7 @@
         {
           "place": "fire-temple-room-11-adult",
           "rule": {
-            "ref": 681
+            "ref": 682
           }
         }
       ],
@@ -21006,7 +20940,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -21024,7 +20958,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -21145,7 +21079,7 @@
         {
           "place": "spirit-temple-room-33-adult",
           "rule": {
-            "ref": 702
+            "ref": 703
           }
         }
       ],
@@ -21230,13 +21164,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 744
+            "ref": 745
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 744
+            "ref": 745
           }
         }
       ],
@@ -21300,7 +21234,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -21318,7 +21252,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -21354,7 +21288,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 628
+            "ref": 629
           }
         }
       ],
@@ -21532,7 +21466,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -21566,7 +21500,7 @@
         {
           "place": "forest-temple-room-12-adult",
           "rule": {
-            "ref": 625
+            "ref": 626
           }
         }
       ],
@@ -21584,7 +21518,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -21602,7 +21536,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 581
+            "ref": 582
           }
         },
         {
@@ -21626,7 +21560,7 @@
         {
           "place": "shadow-temple-room-23-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -21644,7 +21578,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 741
+            "ref": 742
           }
         }
       ],
@@ -21686,7 +21620,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -21733,7 +21667,7 @@
                 ]
               },
               {
-                "ref": 611
+                "ref": 612
               }
             ]
           }
@@ -21750,7 +21684,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -21891,7 +21825,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 623
+            "ref": 624
           }
         }
       ],
@@ -21945,7 +21879,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -21996,7 +21930,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -22048,7 +21982,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -22066,7 +22000,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 671
+            "ref": 672
           }
         }
       ],
@@ -22135,7 +22069,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -22187,7 +22121,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -22260,7 +22194,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -22289,7 +22223,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -22376,13 +22310,13 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 709
+            "ref": 710
           }
         },
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 700
+            "ref": 701
           }
         }
       ],
@@ -22400,7 +22334,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -22526,7 +22460,7 @@
         {
           "place": "shadow-temple-room-09d-adult",
           "rule": {
-            "ref": 693
+            "ref": 694
           }
         }
       ],
@@ -22585,7 +22519,7 @@
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 599
+            "ref": 600
           }
         }
       ],
@@ -22675,7 +22609,7 @@
         {
           "place": "bottom-of-the-well-room-10-child",
           "rule": {
-            "ref": 583
+            "ref": 584
           }
         }
       ],
@@ -22838,7 +22772,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 649
+            "ref": 650
           }
         }
       ],
@@ -22871,7 +22805,7 @@
                 ]
               },
               {
-                "ref": 596
+                "ref": 597
               }
             ]
           }
@@ -22986,7 +22920,7 @@
                     "ref": 430
                   },
                   {
-                    "ref": 574
+                    "ref": 575
                   }
                 ]
               },
@@ -23072,7 +23006,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -23143,13 +23077,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 754
+            "ref": 755
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 754
+            "ref": 755
           }
         }
       ],
@@ -23237,7 +23171,7 @@
                 ]
               },
               {
-                "ref": 596
+                "ref": 597
               }
             ]
           }
@@ -23267,7 +23201,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 695
+            "ref": 696
           }
         }
       ],
@@ -23318,7 +23252,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -23372,7 +23306,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -23408,7 +23342,7 @@
         {
           "place": "inside-ganons-castle-room-08-adult",
           "rule": {
-            "ref": 591
+            "ref": 592
           }
         }
       ],
@@ -23460,7 +23394,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 758
+            "ref": 761
           }
         }
       ],
@@ -23512,7 +23446,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -23587,7 +23521,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 726
+            "ref": 727
           }
         }
       ],
@@ -23623,13 +23557,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 714
+            "ref": 715
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -23683,13 +23617,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 745
+            "ref": 746
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 745
+            "ref": 746
           }
         }
       ],
@@ -23743,13 +23677,13 @@
         {
           "place": "spirit-temple-room-26-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-26-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -23794,7 +23728,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -23812,7 +23746,7 @@
         {
           "place": "fire-temple-room-13-adult",
           "rule": {
-            "ref": 666
+            "ref": 667
           }
         }
       ],
@@ -23827,7 +23761,7 @@
         {
           "place": "forest-temple-room-18-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -23869,7 +23803,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -23887,7 +23821,7 @@
         {
           "place": "shadow-temple-room-13-adult",
           "rule": {
-            "ref": 719
+            "ref": 720
           }
         }
       ],
@@ -23934,7 +23868,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -23969,7 +23903,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 576
+            "ref": 577
           }
         }
       ],
@@ -23987,7 +23921,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -24005,7 +23939,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -24117,7 +24051,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 628
+            "ref": 629
           }
         }
       ],
@@ -24231,7 +24165,7 @@
                     "ref": 489
                   },
                   {
-                    "ref": 574
+                    "ref": 575
                   }
                 ]
               },
@@ -24266,7 +24200,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 724
+            "ref": 725
           }
         }
       ],
@@ -24366,7 +24300,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -24404,7 +24338,7 @@
                 "ref": 344
               },
               {
-                "ref": 612
+                "ref": 613
               }
             ]
           }
@@ -24439,7 +24373,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -24468,7 +24402,7 @@
         {
           "place": "zora-fountain-adult",
           "rule": {
-            "ref": 623
+            "ref": 624
           }
         }
       ],
@@ -24570,7 +24504,7 @@
                     "ref": 491
                   },
                   {
-                    "ref": 574
+                    "ref": 575
                   }
                 ]
               },
@@ -24718,7 +24652,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 739
+            "ref": 740
           }
         }
       ],
@@ -24809,7 +24743,7 @@
         {
           "place": "inside-ganons-castle-room-11-adult",
           "rule": {
-            "ref": 565
+            "ref": 566
           }
         }
       ],
@@ -24901,7 +24835,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -24937,7 +24871,7 @@
         {
           "place": "shadow-temple-room-13-adult",
           "rule": {
-            "ref": 707
+            "ref": 708
           }
         }
       ],
@@ -24955,7 +24889,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 679
+            "ref": 680
           }
         }
       ],
@@ -24991,7 +24925,7 @@
         {
           "place": "inside-ganons-castle-room-15-adult",
           "rule": {
-            "ref": 683
+            "ref": 684
           }
         }
       ],
@@ -25177,13 +25111,13 @@
         {
           "place": "spirit-temple-room-27-child",
           "rule": {
-            "ref": 730
+            "ref": 731
           }
         },
         {
           "place": "spirit-temple-room-27-adult",
           "rule": {
-            "ref": 747
+            "ref": 748
           }
         }
       ],
@@ -25235,13 +25169,13 @@
         {
           "place": "spirit-temple-room-20-child",
           "rule": {
-            "ref": 710
+            "ref": 711
           }
         },
         {
           "place": "spirit-temple-room-20-adult",
           "rule": {
-            "ref": 701
+            "ref": 702
           }
         }
       ],
@@ -25280,7 +25214,7 @@
                 "ref": 393
               },
               {
-                "ref": 665
+                "ref": 666
               }
             ]
           }
@@ -25300,7 +25234,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -25335,7 +25269,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 727
+            "ref": 728
           }
         }
       ],
@@ -25377,7 +25311,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -25395,7 +25329,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -25430,7 +25364,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 760
+            "ref": 763
           }
         }
       ],
@@ -25475,13 +25409,13 @@
         {
           "place": "spirit-temple-room-18-child",
           "rule": {
-            "ref": 636
+            "ref": 637
           }
         },
         {
           "place": "spirit-temple-room-18-adult",
           "rule": {
-            "ref": 636
+            "ref": 637
           }
         }
       ],
@@ -25514,7 +25448,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 678
+            "ref": 679
           }
         }
       ],
@@ -25552,10 +25486,10 @@
           "rule": {
             "all": [
               {
-                "ref": 580
+                "ref": 581
               },
               {
-                "ref": 620
+                "ref": 621
               }
             ]
           }
@@ -25565,10 +25499,10 @@
           "rule": {
             "all": [
               {
-                "ref": 557
+                "ref": 558
               },
               {
-                "ref": 620
+                "ref": 621
               }
             ]
           }
@@ -25650,7 +25584,7 @@
         {
           "place": "kokiri-forest-room-02ag-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -25701,7 +25635,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -25742,7 +25676,7 @@
                 "ref": 340
               },
               {
-                "ref": 570
+                "ref": 571
               },
               {
                 "ref": 154
@@ -25765,7 +25699,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -25783,7 +25717,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -25801,7 +25735,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -25876,7 +25810,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 695
+            "ref": 696
           }
         }
       ],
@@ -25942,7 +25876,7 @@
         {
           "place": "inside-ganons-castle-room-18-adult",
           "rule": {
-            "ref": 572
+            "ref": 573
           }
         }
       ],
@@ -25977,7 +25911,7 @@
         {
           "place": "kokiri-forest-child",
           "rule": {
-            "ref": 574
+            "ref": 575
           }
         }
       ],
@@ -26013,7 +25947,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 639
+            "ref": 640
           }
         }
       ],
@@ -26106,7 +26040,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -26124,7 +26058,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -26182,7 +26116,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -26211,7 +26145,7 @@
         {
           "place": "kokiri-forest-room-02ae-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -26253,7 +26187,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 612
+            "ref": 613
           }
         }
       ],
@@ -26271,7 +26205,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -26337,13 +26271,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02ak-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -26509,7 +26443,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 640
+            "ref": 641
           }
         }
       ],
@@ -26857,7 +26791,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -26911,13 +26845,13 @@
         {
           "place": "dodongos-cavern-room-20-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "dodongos-cavern-room-20-adult",
           "rule": {
-            "ref": 557
+            "ref": 558
           }
         }
       ],
@@ -26935,7 +26869,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 724
+            "ref": 725
           }
         }
       ],
@@ -26953,7 +26887,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 756
+            "ref": 757
           }
         }
       ],
@@ -26989,7 +26923,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -27007,13 +26941,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02av-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -27063,13 +26997,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -27105,13 +27039,13 @@
         {
           "place": "spirit-temple-room-31-child",
           "rule": {
-            "ref": 631
+            "ref": 632
           }
         },
         {
           "place": "spirit-temple-room-31-adult",
           "rule": {
-            "ref": 631
+            "ref": 632
           }
         }
       ],
@@ -27144,13 +27078,13 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 633
+            "ref": 634
           }
         },
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 633
+            "ref": 634
           }
         }
       ],
@@ -27209,7 +27143,7 @@
         {
           "place": "water-temple-room-06-adult",
           "rule": {
-            "ref": 687
+            "ref": 688
           }
         }
       ],
@@ -27245,7 +27179,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -27281,7 +27215,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -27353,7 +27287,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 741
+            "ref": 742
           }
         }
       ],
@@ -27382,7 +27316,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -27464,7 +27398,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -27482,13 +27416,13 @@
         {
           "place": "spirit-temple-room-23-child",
           "rule": {
-            "ref": 662
+            "ref": 663
           }
         },
         {
           "place": "spirit-temple-room-23-adult",
           "rule": {
-            "ref": 662
+            "ref": 663
           }
         }
       ],
@@ -27503,7 +27437,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -27555,7 +27489,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -27645,7 +27579,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -27663,7 +27597,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -27681,7 +27615,7 @@
         {
           "place": "inside-ganons-castle-room-04-adult",
           "rule": {
-            "ref": 569
+            "ref": 570
           }
         }
       ],
@@ -27699,7 +27633,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 655
+            "ref": 656
           }
         }
       ],
@@ -27717,7 +27651,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 746
+            "ref": 747
           }
         }
       ],
@@ -27753,7 +27687,7 @@
         {
           "place": "forest-temple-room-06-adult",
           "rule": {
-            "ref": 694
+            "ref": 695
           }
         }
       ],
@@ -27795,7 +27729,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 758
+            "ref": 761
           }
         }
       ],
@@ -27813,7 +27747,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -27891,7 +27825,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -27909,7 +27843,7 @@
         {
           "place": "forest-temple-room-18-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -27959,7 +27893,7 @@
         {
           "place": "forest-temple-room-23-adult",
           "rule": {
-            "ref": 699
+            "ref": 700
           }
         }
       ],
@@ -27977,13 +27911,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -28132,7 +28066,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 726
+            "ref": 727
           }
         }
       ],
@@ -28357,12 +28291,12 @@
                     "ref": 430
                   },
                   {
-                    "ref": 581
+                    "ref": 582
                   }
                 ]
               },
               {
-                "ref": 563
+                "ref": 564
               },
               {
                 "all": [
@@ -28370,7 +28304,7 @@
                     "ref": 225
                   },
                   {
-                    "ref": 550
+                    "ref": 551
                   }
                 ]
               }
@@ -28422,7 +28356,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -28440,7 +28374,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -28458,7 +28392,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -28494,13 +28428,13 @@
         {
           "place": "spirit-temple-room-10-child",
           "rule": {
-            "ref": 729
+            "ref": 730
           }
         },
         {
           "place": "spirit-temple-room-10-adult",
           "rule": {
-            "ref": 720
+            "ref": 721
           }
         }
       ],
@@ -28553,7 +28487,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -28646,7 +28580,7 @@
         {
           "place": "forest-temple-room-04-adult",
           "rule": {
-            "ref": 634
+            "ref": 635
           }
         }
       ],
@@ -28765,7 +28699,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -28801,7 +28735,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -28859,7 +28793,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 758
+            "ref": 761
           }
         }
       ],
@@ -28904,7 +28838,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 643
+            "ref": 644
           }
         }
       ],
@@ -28940,7 +28874,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -29034,13 +28968,13 @@
         {
           "place": "death-mountain-trail-room-01i-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "death-mountain-trail-room-02j-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -29097,7 +29031,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 757
+            "ref": 760
           }
         }
       ],
@@ -29133,7 +29067,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 671
+            "ref": 672
           }
         }
       ],
@@ -29180,7 +29114,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 669
+            "ref": 670
           }
         }
       ],
@@ -29264,7 +29198,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -29279,7 +29213,7 @@
         {
           "place": "inside-ganons-castle-room-01-adult",
           "rule": {
-            "ref": 579
+            "ref": 580
           }
         }
       ],
@@ -29297,13 +29231,13 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 595
+            "ref": 596
           }
         },
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 585
+            "ref": 586
           }
         }
       ],
@@ -29339,7 +29273,7 @@
         {
           "place": "forest-temple-room-24-adult",
           "rule": {
-            "ref": 607
+            "ref": 608
           }
         }
       ],
@@ -29372,13 +29306,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -29405,7 +29339,7 @@
                 ]
               },
               {
-                "ref": 608
+                "ref": 609
               },
               {
                 "ref": 277
@@ -29428,7 +29362,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -29509,7 +29443,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 731
+            "ref": 732
           }
         }
       ],
@@ -29561,7 +29495,7 @@
         {
           "place": "shadow-temple-adult",
           "rule": {
-            "ref": 757
+            "ref": 760
           }
         }
       ],
@@ -29652,7 +29586,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -29840,7 +29774,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -29876,7 +29810,7 @@
         {
           "place": "shadow-temple-room-14-adult",
           "rule": {
-            "ref": 696
+            "ref": 697
           }
         }
       ],
@@ -29940,7 +29874,7 @@
                 ]
               },
               {
-                "ref": 596
+                "ref": 597
               }
             ]
           }
@@ -30007,7 +29941,7 @@
                 ]
               },
               {
-                "ref": 612
+                "ref": 613
               }
             ]
           }
@@ -30054,7 +29988,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -30173,7 +30107,7 @@
         {
           "place": "volvagia-room-adult",
           "rule": {
-            "ref": 667
+            "ref": 668
           }
         }
       ],
@@ -30191,13 +30125,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02k-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -30251,7 +30185,7 @@
         {
           "place": "inside-ganons-castle-room-08-adult",
           "rule": {
-            "ref": 591
+            "ref": 592
           }
         }
       ],
@@ -30340,7 +30274,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 731
+            "ref": 732
           }
         }
       ],
@@ -30374,7 +30308,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -30448,7 +30382,7 @@
         {
           "place": "spirit-temple-room-33-adult",
           "rule": {
-            "ref": 702
+            "ref": 703
           }
         }
       ],
@@ -30477,7 +30411,7 @@
         {
           "place": "forest-temple-room-27-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -30495,7 +30429,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 648
+            "ref": 649
           }
         }
       ],
@@ -30513,7 +30447,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 726
+            "ref": 727
           }
         }
       ],
@@ -30549,7 +30483,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -30591,7 +30525,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -30617,7 +30551,7 @@
                 ]
               },
               {
-                "ref": 609
+                "ref": 610
               }
             ]
           }
@@ -30636,7 +30570,7 @@
           "rule": {
             "any": [
               {
-                "ref": 578
+                "ref": 579
               },
               {
                 "all": [
@@ -30669,7 +30603,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 698
+            "ref": 699
           }
         }
       ],
@@ -30708,7 +30642,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 566
+            "ref": 567
           }
         }
       ],
@@ -30726,13 +30660,13 @@
         {
           "place": "spirit-temple-room-17-child",
           "rule": {
-            "ref": 618
+            "ref": 619
           }
         },
         {
           "place": "spirit-temple-room-17-adult",
           "rule": {
-            "ref": 618
+            "ref": 619
           }
         }
       ],
@@ -30821,7 +30755,7 @@
         {
           "place": "shadow-temple-room-10-adult",
           "rule": {
-            "ref": 723
+            "ref": 724
           }
         }
       ],
@@ -30857,7 +30791,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -30875,7 +30809,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -30893,7 +30827,7 @@
         {
           "place": "morpha-room-adult",
           "rule": {
-            "ref": 597
+            "ref": 598
           }
         }
       ],
@@ -30935,7 +30869,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -31018,7 +30952,7 @@
                 ]
               },
               {
-                "ref": 596
+                "ref": 597
               }
             ]
           }
@@ -31085,7 +31019,7 @@
         {
           "place": "inside-ganons-castle-room-04-adult",
           "rule": {
-            "ref": 569
+            "ref": 570
           }
         }
       ],
@@ -31191,7 +31125,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -31209,7 +31143,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -31227,13 +31161,13 @@
         {
           "place": "spirit-temple-room-29-child",
           "rule": {
-            "ref": 638
+            "ref": 639
           }
         },
         {
           "place": "spirit-temple-room-29-adult",
           "rule": {
-            "ref": 638
+            "ref": 639
           }
         }
       ],
@@ -31251,7 +31185,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -31290,7 +31224,7 @@
         {
           "place": "forest-temple-room-25-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -31385,7 +31319,7 @@
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -31429,7 +31363,7 @@
                 "ref": 230
               },
               {
-                "ref": 570
+                "ref": 571
               },
               {
                 "ref": 267
@@ -31452,7 +31386,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 741
+            "ref": 742
           }
         }
       ],
@@ -31490,7 +31424,7 @@
         {
           "place": "water-temple-room-02-adult",
           "rule": {
-            "ref": 732
+            "ref": 733
           }
         }
       ],
@@ -31596,7 +31530,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 717
+            "ref": 718
           }
         }
       ],
@@ -31614,7 +31548,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -31650,13 +31584,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -31674,7 +31608,7 @@
         {
           "place": "inside-ganons-castle-room-15-adult",
           "rule": {
-            "ref": 716
+            "ref": 717
           }
         }
       ],
@@ -31728,7 +31662,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 703
+            "ref": 704
           }
         }
       ],
@@ -31746,13 +31680,13 @@
         {
           "place": "spirit-temple-room-17-child",
           "rule": {
-            "ref": 618
+            "ref": 619
           }
         },
         {
           "place": "spirit-temple-room-17-adult",
           "rule": {
-            "ref": 618
+            "ref": 619
           }
         }
       ],
@@ -31770,13 +31704,13 @@
         {
           "place": "goron-city-room-01r-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02j-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -31939,7 +31873,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -32021,7 +31955,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 760
+            "ref": 763
           }
         }
       ],
@@ -32063,7 +31997,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 671
+            "ref": 672
           }
         }
       ],
@@ -32081,7 +32015,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -32099,7 +32033,7 @@
         {
           "place": "forest-temple-room-02-adult",
           "rule": {
-            "ref": 692
+            "ref": 693
           }
         }
       ],
@@ -32233,7 +32167,7 @@
         {
           "place": "fire-temple-room-04b-adult",
           "rule": {
-            "ref": 676
+            "ref": 677
           }
         }
       ],
@@ -32378,7 +32312,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -32429,7 +32363,7 @@
         {
           "place": "water-temple-room-21-adult",
           "rule": {
-            "ref": 706
+            "ref": 707
           }
         }
       ],
@@ -32520,13 +32454,13 @@
         {
           "place": "goron-city-room-01bn-adult",
           "rule": {
-            "ref": 682
+            "ref": 683
           }
         },
         {
           "place": "goron-city-room-02ab-child",
           "rule": {
-            "ref": 656
+            "ref": 657
           }
         }
       ],
@@ -32546,10 +32480,10 @@
           "rule": {
             "all": [
               {
-                "ref": 557
+                "ref": 558
               },
               {
-                "ref": 608
+                "ref": 609
               }
             ]
           }
@@ -32569,7 +32503,7 @@
         {
           "place": "phantom-ganon-room-adult",
           "rule": {
-            "ref": 615
+            "ref": 616
           }
         }
       ],
@@ -32623,7 +32557,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 649
+            "ref": 650
           }
         }
       ],
@@ -32648,15 +32582,15 @@
                     "ref": 540
                   },
                   {
-                    "ref": 581
+                    "ref": 582
                   }
                 ]
               },
               {
-                "ref": 589
+                "ref": 590
               },
               {
-                "ref": 577
+                "ref": 578
               }
             ]
           }
@@ -32676,7 +32610,7 @@
                 ]
               },
               {
-                "ref": 559
+                "ref": 560
               },
               {
                 "ref": 532
@@ -32699,7 +32633,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -32732,7 +32666,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -32750,7 +32684,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -32768,7 +32702,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -33003,7 +32937,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 718
+            "ref": 719
           }
         }
       ],
@@ -33039,7 +32973,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         }
       ],
@@ -33089,7 +33023,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -33143,13 +33077,13 @@
         {
           "place": "spirit-temple-room-30-child",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         },
         {
           "place": "spirit-temple-room-30-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -33255,7 +33189,7 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 652
+            "ref": 653
           }
         }
       ],
@@ -33324,7 +33258,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 718
+            "ref": 719
           }
         }
       ],
@@ -33518,7 +33452,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -33554,7 +33488,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -33590,7 +33524,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 726
+            "ref": 727
           }
         }
       ],
@@ -33608,7 +33542,7 @@
         {
           "place": "hyrule-castle-child",
           "rule": {
-            "ref": 602
+            "ref": 603
           }
         }
       ],
@@ -33626,13 +33560,13 @@
         {
           "place": "spirit-temple-room-09-child",
           "rule": {
-            "ref": 632
+            "ref": 633
           }
         },
         {
           "place": "spirit-temple-room-09-adult",
           "rule": {
-            "ref": 632
+            "ref": 633
           }
         }
       ],
@@ -33661,7 +33595,7 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 587
+            "ref": 588
           }
         }
       ],
@@ -33707,7 +33641,7 @@
                     ]
                   },
                   {
-                    "ref": 672
+                    "ref": 673
                   }
                 ]
               },
@@ -33770,12 +33704,12 @@
                     ]
                   },
                   {
-                    "ref": 691
+                    "ref": 692
                   }
                 ]
               },
               {
-                "ref": 689
+                "ref": 690
               }
             ]
           }
@@ -33817,13 +33751,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -33907,7 +33841,7 @@
           "rule": {
             "all": [
               {
-                "ref": 598
+                "ref": 599
               },
               {
                 "any": [
@@ -33951,7 +33885,7 @@
         {
           "place": "death-mountain-crater-child",
           "rule": {
-            "ref": 593
+            "ref": 594
           }
         }
       ],
@@ -34143,7 +34077,7 @@
                 ]
               },
               {
-                "ref": 614
+                "ref": 615
               }
             ]
           }
@@ -34199,7 +34133,7 @@
                 ]
               },
               {
-                "ref": 607
+                "ref": 608
               }
             ]
           }
@@ -34219,7 +34153,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 738
+            "ref": 739
           }
         }
       ],
@@ -34253,7 +34187,7 @@
         {
           "place": "inside-ganons-castle-room-11-adult",
           "rule": {
-            "ref": 565
+            "ref": 566
           }
         }
       ],
@@ -34289,7 +34223,7 @@
         {
           "place": "death-mountain-trail-room-01y-adult",
           "rule": {
-            "ref": 557
+            "ref": 558
           }
         }
       ],
@@ -34427,7 +34361,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 727
+            "ref": 728
           }
         }
       ],
@@ -34510,7 +34444,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 739
+            "ref": 740
           }
         }
       ],
@@ -34546,7 +34480,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 624
+            "ref": 625
           }
         }
       ],
@@ -34598,7 +34532,7 @@
         {
           "place": "forest-temple-room-27-adult",
           "rule": {
-            "ref": 697
+            "ref": 698
           }
         }
       ],
@@ -34616,7 +34550,7 @@
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 599
+            "ref": 600
           }
         }
       ],
@@ -34634,7 +34568,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 651
+            "ref": 652
           }
         }
       ],
@@ -34764,7 +34698,7 @@
         {
           "place": "zora-river-child",
           "rule": {
-            "ref": 601
+            "ref": 602
           }
         }
       ],
@@ -34800,7 +34734,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -34834,7 +34768,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -34852,7 +34786,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -34888,7 +34822,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 727
+            "ref": 728
           }
         }
       ],
@@ -34953,7 +34887,7 @@
                 "ref": 66
               },
               {
-                "ref": 596
+                "ref": 597
               }
             ]
           }
@@ -34981,7 +34915,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 695
+            "ref": 696
           }
         }
       ],
@@ -35059,7 +34993,7 @@
         {
           "place": "kakariko-village-child",
           "rule": {
-            "ref": 592
+            "ref": 593
           }
         }
       ],
@@ -35077,7 +35011,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -35162,7 +35096,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 705
+            "ref": 706
           }
         }
       ],
@@ -35258,7 +35192,7 @@
         {
           "place": "fire-temple-room-25-adult",
           "rule": {
-            "ref": 685
+            "ref": 686
           }
         }
       ],
@@ -35366,7 +35300,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 654
+            "ref": 655
           }
         }
       ],
@@ -35468,7 +35402,7 @@
                 "ref": 46
               },
               {
-                "ref": 607
+                "ref": 608
               }
             ]
           }
@@ -35546,13 +35480,13 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         },
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -35570,7 +35504,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 711
+            "ref": 712
           }
         }
       ],
@@ -35835,7 +35769,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 654
+            "ref": 655
           }
         }
       ],
@@ -36028,11 +35962,15 @@
       "at": [
         {
           "place": "dodongos-cavern-room-02-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "dodongos-cavern-room-02-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Dodongo Cavern Room02 Event Finish"
@@ -36041,11 +35979,15 @@
       "at": [
         {
           "place": "dodongos-cavern-room-19-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "dodongos-cavern-room-19-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Dodongo Cavern Room19 Event Finish"
@@ -36067,11 +36009,15 @@
       "at": [
         {
           "place": "dodongos-cavern-room-12-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "dodongos-cavern-room-12-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Dodongo Cavern Step Switch 02"
@@ -36080,11 +36026,15 @@
       "at": [
         {
           "place": "dodongos-cavern-room-19-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "dodongos-cavern-room-19-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Dodongo Cavern Step Switch 05"
@@ -36183,7 +36133,7 @@
         {
           "place": "forest-temple-room-17-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -36193,7 +36143,9 @@
       "at": [
         {
           "place": "forest-temple-room-25-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Forest Temple Amy Puzzle Box Cleard"
@@ -36203,7 +36155,7 @@
         {
           "place": "forest-temple-room-25-adult",
           "rule": {
-            "ref": 626
+            "ref": 627
           }
         }
       ],
@@ -36231,7 +36183,7 @@
                 ]
               },
               {
-                "ref": 626
+                "ref": 627
               }
             ]
           }
@@ -36252,7 +36204,7 @@
                 ]
               },
               {
-                "ref": 626
+                "ref": 627
               }
             ]
           }
@@ -36265,7 +36217,7 @@
         {
           "place": "forest-temple-room-22-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -36333,7 +36285,7 @@
         {
           "place": "gerudo-fortress-adult",
           "rule": {
-            "ref": 654
+            "ref": 655
           }
         }
       ],
@@ -36358,7 +36310,20 @@
         {
           "place": "gerudo-training-ground-room-01-adult",
           "rule": {
-            "ref": 617
+            "all": [
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              }
+            ]
           }
         }
       ],
@@ -36369,7 +36334,32 @@
         {
           "place": "gerudo-training-ground-room-03-adult",
           "rule": {
-            "ref": 617
+            "all": [
+              {
+                "ref": 550
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 550
+              },
+              {
+                "ref": 550
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 550
+              },
+              {
+                "ref": 618
+              }
+            ]
           }
         }
       ],
@@ -36400,10 +36390,16 @@
           "rule": {
             "all": [
               {
-                "ref": 617
+                "ref": 618
               },
               {
-                "ref": 626
+                "ref": 627
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 627
               }
             ]
           }
@@ -36427,7 +36423,17 @@
         {
           "place": "gerudo-training-ground-room-07-adult",
           "rule": {
-            "ref": 391
+            "all": [
+              {
+                "ref": 391
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              }
+            ]
           }
         }
       ],
@@ -36438,7 +36444,17 @@
         {
           "place": "gerudo-training-ground-room-10-adult",
           "rule": {
-            "ref": 617
+            "all": [
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              }
+            ]
           }
         }
       ],
@@ -36475,13 +36491,13 @@
         {
           "place": "dodongos-cavern-room-05-child",
           "rule": {
-            "ref": 573
+            "ref": 574
           }
         },
         {
           "place": "dodongos-cavern-room-05-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -36492,13 +36508,13 @@
         {
           "place": "dodongos-cavern-room-16-child",
           "rule": {
-            "ref": 573
+            "ref": 574
           }
         },
         {
           "place": "dodongos-cavern-room-16-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -36509,7 +36525,10 @@
         {
           "place": "fire-temple-room-24-adult",
           "rule": {
-            "ref": 470
+            "count": 1,
+            "items": [
+              "Fire Temple Room24 Event Has Played"
+            ]
           }
         }
       ],
@@ -36520,7 +36539,26 @@
         {
           "place": "fire-temple-room-15-adult",
           "rule": {
-            "ref": 617
+            "all": [
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              },
+              {
+                "ref": 618
+              }
+            ]
           }
         }
       ],
@@ -36542,7 +36580,7 @@
         {
           "place": "forest-temple-room-04-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -36553,7 +36591,7 @@
         {
           "place": "forest-temple-room-22-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -36566,10 +36604,10 @@
           "rule": {
             "all": [
               {
-                "ref": 617
+                "ref": 46
               },
               {
-                "ref": 46
+                "ref": 738
               }
             ]
           }
@@ -36712,29 +36750,7 @@
         {
           "place": "ice-cavern-room-10-adult",
           "rule": {
-            "any": [
-              {
-                "count": 1,
-                "items": [
-                  "Big Quiver",
-                  "Fairy Bow"
-                ]
-              },
-              {
-                "ref": 351
-              },
-              {
-                "ref": 342
-              },
-              {
-                "count": 1,
-                "items": [
-                  "Biggoron's Sword",
-                  "Master Sword",
-                  "Megaton Hammer"
-                ]
-              }
-            ]
+            "ref": 550
           }
         }
       ],
@@ -36817,7 +36833,7 @@
         {
           "place": "inside-ganons-castle-room-02-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -36989,10 +37005,10 @@
                 "ref": 344
               },
               {
-                "ref": 617
+                "ref": 618
               },
               {
-                "ref": 626
+                "ref": 627
               }
             ]
           }
@@ -37057,7 +37073,7 @@
         {
           "place": "inside-ganons-castle-room-17-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37082,7 +37098,7 @@
         {
           "place": "inside-ganons-castle-room-20-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37093,7 +37109,7 @@
         {
           "place": "inside-ganons-castle-room-22-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37104,7 +37120,7 @@
         {
           "place": "inside-ganons-castle-room-24-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37115,7 +37131,7 @@
         {
           "place": "inside-ganons-castle-room-24-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37150,7 +37166,7 @@
         {
           "place": "jabu-jabu-room-09-child",
           "rule": {
-            "ref": 573
+            "ref": 574
           }
         }
       ],
@@ -37167,7 +37183,7 @@
         {
           "place": "deku-tree-room-01-adult",
           "rule": {
-            "ref": 590
+            "ref": 591
           }
         }
       ],
@@ -37232,7 +37248,7 @@
         {
           "place": "deku-tree-room-09-adult",
           "rule": {
-            "ref": 590
+            "ref": 591
           }
         }
       ],
@@ -37243,7 +37259,7 @@
         {
           "place": "kokiri-forest-room-01h-adult",
           "rule": {
-            "ref": 590
+            "ref": 591
           }
         },
         {
@@ -37260,7 +37276,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 567
+            "ref": 568
           }
         }
       ],
@@ -37282,7 +37298,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 567
+            "ref": 568
           }
         }
       ],
@@ -37333,7 +37349,7 @@
         {
           "place": "jabu-jabu-room-09-child",
           "rule": {
-            "ref": 573
+            "ref": 574
           }
         }
       ],
@@ -37631,13 +37647,20 @@
         {
           "place": "sacred-forest-meadow-room-01u-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         },
         {
           "place": "sacred-forest-meadow-room-02v-child",
           "rule": {
-            "ref": 573
+            "all": [
+              {
+                "ref": 574
+              },
+              {
+                "ref": 574
+              }
+            ]
           }
         }
       ],
@@ -37727,7 +37750,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37738,7 +37761,7 @@
         {
           "place": "shadow-temple-room-04-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -37758,7 +37781,7 @@
         {
           "place": "shadow-temple-room-03-adult",
           "rule": {
-            "ref": 737
+            "ref": 758
           }
         }
       ],
@@ -37769,7 +37792,7 @@
         {
           "place": "shadow-temple-room-03-adult",
           "rule": {
-            "ref": 737
+            "ref": 758
           }
         }
       ],
@@ -37780,7 +37803,7 @@
         {
           "place": "shadow-temple-room-04-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -37791,7 +37814,7 @@
         {
           "place": "shadow-temple-room-07-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37802,7 +37825,7 @@
         {
           "place": "shadow-temple-room-07-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37813,7 +37836,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -37833,7 +37856,20 @@
         {
           "place": "shadow-temple-room-13-adult",
           "rule": {
-            "ref": 626
+            "all": [
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
+              }
+            ]
           }
         }
       ],
@@ -37844,7 +37880,7 @@
         {
           "place": "shadow-temple-room-15-adult",
           "rule": {
-            "ref": 617
+            "ref": 738
           }
         }
       ],
@@ -37855,7 +37891,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -37866,7 +37902,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -37949,10 +37985,19 @@
           "rule": {
             "all": [
               {
-                "ref": 580
+                "ref": 581
               },
               {
-                "ref": 573
+                "ref": 574
+              },
+              {
+                "ref": 581
+              },
+              {
+                "ref": 581
+              },
+              {
+                "ref": 581
               }
             ]
           }
@@ -37962,10 +38007,19 @@
           "rule": {
             "all": [
               {
-                "ref": 626
+                "ref": 627
               },
               {
-                "ref": 626
+                "ref": 627
+              },
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
               }
             ]
           }
@@ -37978,7 +38032,7 @@
         {
           "place": "spirit-temple-room-03-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         }
       ],
@@ -38090,11 +38144,15 @@
       "at": [
         {
           "place": "spirit-temple-room-07-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "spirit-temple-room-07-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Spirit Temple Room08 Unlocked 00"
@@ -38148,13 +38206,13 @@
         {
           "place": "spirit-temple-room-11-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "spirit-temple-room-11-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -38259,11 +38317,15 @@
       "at": [
         {
           "place": "spirit-temple-room-18-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "spirit-temple-room-18-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Spirit Temple Room19 Light Switch On 01"
@@ -38272,11 +38334,15 @@
       "at": [
         {
           "place": "spirit-temple-room-18-child",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         },
         {
           "place": "spirit-temple-room-18-adult",
-          "rule": true
+          "rule": {
+            "ref": 158
+          }
         }
       ],
       "name": "Spirit Temple Room19 Light Switch On 03"
@@ -38288,7 +38354,13 @@
           "rule": {
             "all": [
               {
-                "ref": 580
+                "ref": 581
+              },
+              {
+                "ref": 581
+              },
+              {
+                "ref": 581
               },
               {
                 "ref": 351
@@ -38301,7 +38373,13 @@
           "rule": {
             "all": [
               {
-                "ref": 626
+                "ref": 627
+              },
+              {
+                "ref": 627
+              },
+              {
+                "ref": 627
               },
               {
                 "ref": 391
@@ -38344,13 +38422,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -38378,13 +38456,13 @@
         {
           "place": "spirit-temple-room-30-child",
           "rule": {
-            "ref": 580
+            "ref": 581
           }
         },
         {
           "place": "spirit-temple-room-30-adult",
           "rule": {
-            "ref": 626
+            "ref": 627
           }
         }
       ],
@@ -38522,7 +38600,7 @@
         {
           "place": "water-temple-room-18-adult",
           "rule": {
-            "ref": 626
+            "ref": 759
           }
         }
       ],
@@ -38533,7 +38611,7 @@
         {
           "place": "water-temple-room-18-adult",
           "rule": {
-            "ref": 626
+            "ref": 759
           }
         }
       ],
@@ -38644,7 +38722,7 @@
         {
           "place": "water-temple-room-15-adult",
           "rule": {
-            "ref": 597
+            "ref": 598
           }
         }
       ],
@@ -38658,7 +38736,7 @@
         {
           "place": "fire-temple-room-11-adult",
           "rule": {
-            "ref": 681
+            "ref": 682
           }
         }
       ],
@@ -38729,13 +38807,13 @@
         {
           "place": "spirit-temple-room-26-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-26-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -38767,7 +38845,7 @@
         {
           "place": "shadow-temple-room-13-adult",
           "rule": {
-            "ref": 707
+            "ref": 708
           }
         }
       ],
@@ -38781,7 +38859,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 679
+            "ref": 680
           }
         }
       ],
@@ -38804,7 +38882,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 678
+            "ref": 679
           }
         }
       ],
@@ -38899,7 +38977,7 @@
         {
           "place": "spirit-temple-room-32-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -38910,13 +38988,13 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 633
+            "ref": 634
           }
         },
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 633
+            "ref": 634
           }
         }
       ],
@@ -38947,7 +39025,7 @@
         {
           "place": "spirit-temple-room-32-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -38958,7 +39036,7 @@
         {
           "place": "forest-temple-room-04-adult",
           "rule": {
-            "ref": 634
+            "ref": 635
           }
         }
       ],
@@ -39035,13 +39113,13 @@
         {
           "place": "spirit-temple-room-29-child",
           "rule": {
-            "ref": 638
+            "ref": 639
           }
         },
         {
           "place": "spirit-temple-room-29-adult",
           "rule": {
-            "ref": 638
+            "ref": 639
           }
         }
       ],
@@ -39093,7 +39171,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -39107,7 +39185,7 @@
         {
           "place": "fire-temple-room-04b-adult",
           "rule": {
-            "ref": 676
+            "ref": 677
           }
         }
       ],
@@ -39121,7 +39199,7 @@
         {
           "place": "shadow-temple-room-16-adult",
           "rule": {
-            "ref": 713
+            "ref": 714
           }
         }
       ],
@@ -39135,7 +39213,7 @@
         {
           "place": "fire-temple-room-22-adult",
           "rule": {
-            "ref": 677
+            "ref": 678
           }
         }
       ],
@@ -39183,13 +39261,13 @@
         {
           "place": "spirit-temple-room-09-child",
           "rule": {
-            "ref": 632
+            "ref": 633
           }
         },
         {
           "place": "spirit-temple-room-09-adult",
           "rule": {
-            "ref": 632
+            "ref": 633
           }
         }
       ],
@@ -39249,7 +39327,7 @@
         {
           "place": "shadow-temple-room-21-adult",
           "rule": {
-            "ref": 651
+            "ref": 652
           }
         }
       ],
@@ -39263,13 +39341,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -39325,13 +39403,13 @@
         {
           "place": "deku-tree-child",
           "rule": {
-            "ref": 573
+            "ref": 574
           }
         },
         {
           "place": "deku-tree-adult",
           "rule": {
-            "ref": 617
+            "ref": 618
           }
         }
       ],
@@ -39354,7 +39432,7 @@
         {
           "place": "spirit-temple-room-07-adult",
           "rule": {
-            "ref": 644
+            "ref": 645
           }
         }
       ],
@@ -39368,13 +39446,13 @@
         {
           "place": "spirit-temple-room-11-child",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         },
         {
           "place": "spirit-temple-room-11-adult",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         }
       ],
@@ -39399,13 +39477,13 @@
         {
           "place": "spirit-temple-room-11-child",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         },
         {
           "place": "spirit-temple-room-11-adult",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         }
       ],
@@ -39416,7 +39494,7 @@
         {
           "place": "spirit-temple-room-32-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -39427,7 +39505,7 @@
         {
           "place": "forest-temple-room-14c-adult",
           "rule": {
-            "ref": 607
+            "ref": 608
           }
         }
       ],
@@ -39485,7 +39563,7 @@
         {
           "place": "forest-temple-room-16-adult",
           "rule": {
-            "ref": 647
+            "ref": 648
           }
         }
       ],
@@ -39516,13 +39594,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -39533,7 +39611,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 665
+            "ref": 666
           }
         }
       ],
@@ -39561,7 +39639,7 @@
         {
           "place": "gerudo-training-ground-room-09-adult",
           "rule": {
-            "ref": 552
+            "ref": 553
           }
         }
       ],
@@ -39575,7 +39653,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 675
+            "ref": 676
           }
         }
       ],
@@ -39621,7 +39699,7 @@
         {
           "place": "gerudo-training-ground-room-08-adult",
           "rule": {
-            "ref": 690
+            "ref": 691
           }
         }
       ],
@@ -39652,13 +39730,13 @@
         {
           "place": "spirit-temple-room-11-child",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         },
         {
           "place": "spirit-temple-room-11-adult",
           "rule": {
-            "ref": 660
+            "ref": 661
           }
         }
       ],
@@ -39698,7 +39776,7 @@
         {
           "place": "forest-temple-room-11-adult",
           "rule": {
-            "ref": 627
+            "ref": 628
           }
         }
       ],
@@ -39766,7 +39844,7 @@
         {
           "place": "shadow-temple-room-11-adult",
           "rule": {
-            "ref": 673
+            "ref": 674
           }
         }
       ],
@@ -39780,13 +39858,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -39797,7 +39875,7 @@
         {
           "place": "forest-temple-room-15-adult",
           "rule": {
-            "ref": 637
+            "ref": 638
           }
         }
       ],
@@ -39831,13 +39909,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -39860,7 +39938,7 @@
         {
           "place": "forest-temple-room-18-adult",
           "rule": {
-            "ref": 646
+            "ref": 647
           }
         }
       ],
@@ -39883,7 +39961,7 @@
         {
           "place": "forest-temple-room-22-adult",
           "rule": {
-            "ref": 635
+            "ref": 636
           }
         }
       ],
@@ -39897,13 +39975,13 @@
         {
           "place": "spirit-temple-room-24-child",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         },
         {
           "place": "spirit-temple-room-24-adult",
           "rule": {
-            "ref": 621
+            "ref": 622
           }
         }
       ],
@@ -39960,7 +40038,7 @@
         {
           "place": "spirit-temple-room-32-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -39971,7 +40049,7 @@
         {
           "place": "shadow-temple-room-19-adult",
           "rule": {
-            "ref": 736
+            "ref": 737
           }
         }
       ],
@@ -40024,7 +40102,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 680
+            "ref": 681
           }
         }
       ],
@@ -40038,7 +40116,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 642
+            "ref": 643
           }
         }
       ],
@@ -40049,7 +40127,7 @@
         {
           "place": "spirit-temple-room-32-adult",
           "rule": {
-            "ref": 622
+            "ref": 623
           }
         }
       ],
@@ -40060,7 +40138,7 @@
         {
           "place": "gerudo-training-ground-room-08b-adult",
           "rule": {
-            "ref": 690
+            "ref": 691
           }
         }
       ],
@@ -40074,7 +40152,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 759
+            "ref": 762
           }
         }
       ],
@@ -41537,7 +41615,7 @@
     {
       "from": "death-mountain-trail-room-02c-child",
       "rule": {
-        "ref": 575
+        "ref": 576
       },
       "to": "death-mountain-trail-room-02g-child"
     },
@@ -41631,7 +41709,7 @@
     {
       "from": "death-mountain-trail-room-02g-child",
       "rule": {
-        "ref": 575
+        "ref": 576
       },
       "to": "death-mountain-trail-room-02c-child"
     },
@@ -41888,7 +41966,7 @@
       "rule": {
         "any": [
           {
-            "ref": 551
+            "ref": 552
           },
           {
             "ref": 62
@@ -42061,7 +42139,7 @@
     {
       "from": "deku-tree-room-04-adult",
       "rule": {
-        "ref": 598
+        "ref": 599
       },
       "to": "deku-tree-room-05-adult"
     },
@@ -42070,10 +42148,10 @@
       "rule": {
         "any": [
           {
-            "ref": 551
+            "ref": 552
           },
           {
-            "ref": 551
+            "ref": 552
           }
         ]
       },
@@ -42111,10 +42189,10 @@
       "rule": {
         "any": [
           {
-            "ref": 562
+            "ref": 563
           },
           {
-            "ref": 562
+            "ref": 563
           }
         ]
       },
@@ -42632,7 +42710,7 @@
     {
       "from": "dodongos-cavern-room-01-child",
       "rule": {
-        "ref": 575
+        "ref": 576
       },
       "to": "dodongos-cavern-room-02-child"
     },
@@ -43707,7 +43785,7 @@
     {
       "from": "dodongos-cavern-room-18-adult",
       "rule": {
-        "ref": 555
+        "ref": 556
       },
       "to": "dodongos-cavern-room-01-adult"
     },
@@ -44743,7 +44821,7 @@
                 ]
               },
               {
-                "ref": 667
+                "ref": 668
               }
             ]
           }
@@ -45675,7 +45753,7 @@
                 ]
               },
               {
-                "ref": 615
+                "ref": 616
               }
             ]
           }
@@ -46717,7 +46795,7 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 555
+        "ref": 556
       },
       "to": "goron-city-room-01r-adult"
     },
@@ -48388,7 +48466,7 @@
     {
       "from": "goron-city-room-02-child",
       "rule": {
-        "ref": 575
+        "ref": 576
       },
       "to": "goron-city-room-02ag-child"
     },
@@ -49958,7 +50036,7 @@
     {
       "from": "inside-ganons-castle-room-01-adult",
       "rule": {
-        "ref": 749
+        "ref": 750
       },
       "to": "inside-ganons-castle-room-19-adult"
     },
@@ -50533,7 +50611,7 @@
     {
       "from": "inside-ganons-castle-room-63-adult",
       "rule": {
-        "ref": 759
+        "ref": 762
       },
       "to": "ganondorf-room-adult"
     },
@@ -53827,7 +53905,7 @@
     {
       "from": "shadow-temple-room-17b-adult",
       "rule": {
-        "ref": 728
+        "ref": 729
       },
       "to": "shadow-temple-room-18-adult"
     },
@@ -53851,7 +53929,7 @@
     {
       "from": "shadow-temple-room-18-adult",
       "rule": {
-        "ref": 728
+        "ref": 729
       },
       "to": "shadow-temple-room-17b-adult"
     },
@@ -54030,7 +54108,7 @@
                 ]
               },
               {
-                "ref": 616
+                "ref": 617
               }
             ]
           }
@@ -55648,7 +55726,7 @@
     {
       "from": "spirit-temple-room-27-adult",
       "rule": {
-        "ref": 586
+        "ref": 587
       },
       "to": "spirit-temple-room-28-adult"
     },
@@ -55989,7 +56067,7 @@
                 ]
               },
               {
-                "ref": 622
+                "ref": 623
               }
             ]
           }
@@ -56585,7 +56663,7 @@
                 ]
               },
               {
-                "ref": 597
+                "ref": 598
               }
             ]
           }
@@ -64982,6 +65060,31 @@
       ]
     },
     {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Big Quiver",
+            "Fairy Bow"
+          ]
+        },
+        {
+          "ref": 351
+        },
+        {
+          "ref": 342
+        },
+        {
+          "count": 1,
+          "items": [
+            "Biggoron's Sword",
+            "Master Sword",
+            "Megaton Hammer"
+          ]
+        }
+      ]
+    },
+    {
       "all": [
         {
           "count": 1,
@@ -65300,7 +65403,7 @@
           ]
         },
         {
-          "ref": 564
+          "ref": 565
         }
       ]
     },
@@ -65310,7 +65413,7 @@
           "ref": 50
         },
         {
-          "ref": 550
+          "ref": 551
         }
       ]
     },
@@ -65965,7 +66068,7 @@
           ]
         },
         {
-          "ref": 607
+          "ref": 608
         }
       ]
     },
@@ -66011,7 +66114,7 @@
           ]
         },
         {
-          "ref": 611
+          "ref": 612
         }
       ]
     },
@@ -66035,7 +66138,7 @@
           ]
         },
         {
-          "ref": 608
+          "ref": 609
         }
       ]
     },
@@ -66048,7 +66151,7 @@
           ]
         },
         {
-          "ref": 619
+          "ref": 620
         }
       ]
     },
@@ -66061,7 +66164,7 @@
           ]
         },
         {
-          "ref": 622
+          "ref": 623
         }
       ]
     },
@@ -66074,7 +66177,7 @@
           ]
         },
         {
-          "ref": 619
+          "ref": 620
         }
       ]
     },
@@ -66087,7 +66190,7 @@
           ]
         },
         {
-          "ref": 620
+          "ref": 621
         }
       ]
     },
@@ -66100,7 +66203,7 @@
           ]
         },
         {
-          "ref": 607
+          "ref": 608
         }
       ]
     },
@@ -66113,7 +66216,7 @@
           ]
         },
         {
-          "ref": 609
+          "ref": 610
         }
       ]
     },
@@ -66126,7 +66229,7 @@
           ]
         },
         {
-          "ref": 620
+          "ref": 621
         }
       ]
     },
@@ -66140,7 +66243,7 @@
           ]
         },
         {
-          "ref": 607
+          "ref": 608
         }
       ]
     },
@@ -66153,7 +66256,7 @@
           ]
         },
         {
-          "ref": 622
+          "ref": 623
         }
       ]
     },
@@ -66255,7 +66358,7 @@
           "ref": 67
         },
         {
-          "ref": 620
+          "ref": 621
         }
       ]
     },
@@ -66275,7 +66378,7 @@
           "ref": 113
         },
         {
-          "ref": 613
+          "ref": 614
         }
       ]
     },
@@ -66285,14 +66388,14 @@
           "ref": 119
         },
         {
-          "ref": 611
+          "ref": 612
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 642
+          "ref": 643
         },
         {
           "count": 1,
@@ -66328,7 +66431,7 @@
           "ref": 144
         },
         {
-          "ref": 614
+          "ref": 615
         }
       ]
     },
@@ -66388,7 +66491,7 @@
     {
       "all": [
         {
-          "ref": 553
+          "ref": 554
         },
         {
           "ref": 473
@@ -66418,7 +66521,7 @@
     {
       "all": [
         {
-          "ref": 620
+          "ref": 621
         },
         {
           "ref": 269
@@ -66441,7 +66544,7 @@
           "ref": 344
         },
         {
-          "ref": 621
+          "ref": 622
         }
       ]
     },
@@ -66531,7 +66634,7 @@
           "ref": 494
         },
         {
-          "ref": 564
+          "ref": 565
         }
       ]
     },
@@ -66551,7 +66654,7 @@
     {
       "all": [
         {
-          "ref": 586
+          "ref": 587
         },
         {
           "ref": 476
@@ -66561,7 +66664,7 @@
     {
       "all": [
         {
-          "ref": 639
+          "ref": 640
         },
         {
           "ref": 275
@@ -66571,7 +66674,7 @@
     {
       "all": [
         {
-          "ref": 642
+          "ref": 643
         },
         {
           "ref": 264
@@ -66590,7 +66693,7 @@
           ]
         },
         {
-          "ref": 608
+          "ref": 609
         },
         {
           "ref": 277
@@ -66607,7 +66710,7 @@
           ]
         },
         {
-          "ref": 665
+          "ref": 666
         }
       ]
     },
@@ -66620,7 +66723,7 @@
           ]
         },
         {
-          "ref": 663
+          "ref": 664
         }
       ]
     },
@@ -66633,7 +66736,7 @@
           ]
         },
         {
-          "ref": 665
+          "ref": 666
         }
       ]
     },
@@ -66646,7 +66749,7 @@
           ]
         },
         {
-          "ref": 663
+          "ref": 664
         }
       ]
     },
@@ -66659,7 +66762,7 @@
           ]
         },
         {
-          "ref": 666
+          "ref": 667
         }
       ]
     },
@@ -66672,7 +66775,7 @@
           ]
         },
         {
-          "ref": 665
+          "ref": 666
         }
       ]
     },
@@ -66685,7 +66788,7 @@
           ]
         },
         {
-          "ref": 665
+          "ref": 666
         }
       ]
     },
@@ -66698,7 +66801,7 @@
           ]
         },
         {
-          "ref": 666
+          "ref": 667
         }
       ]
     },
@@ -66734,7 +66837,7 @@
           ]
         },
         {
-          "ref": 672
+          "ref": 673
         }
       ]
     },
@@ -66744,14 +66847,14 @@
           "ref": 30
         },
         {
-          "ref": 666
+          "ref": 667
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 642
+          "ref": 643
         },
         {
           "ref": 351
@@ -66764,7 +66867,7 @@
           "ref": 476
         },
         {
-          "ref": 596
+          "ref": 597
         }
       ]
     },
@@ -66774,7 +66877,7 @@
           "ref": 15
         },
         {
-          "ref": 672
+          "ref": 673
         }
       ]
     },
@@ -66784,7 +66887,7 @@
           "ref": 18
         },
         {
-          "ref": 684
+          "ref": 685
         }
       ]
     },
@@ -66810,17 +66913,7 @@
           "ref": 167
         },
         {
-          "ref": 672
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 476
-        },
-        {
-          "ref": 607
+          "ref": 673
         }
       ]
     },
@@ -66850,7 +66943,7 @@
           "ref": 476
         },
         {
-          "ref": 611
+          "ref": 610
         }
       ]
     },
@@ -66900,7 +66993,7 @@
           "ref": 476
         },
         {
-          "ref": 620
+          "ref": 616
         }
       ]
     },
@@ -66927,6 +67020,16 @@
     {
       "all": [
         {
+          "ref": 476
+        },
+        {
+          "ref": 623
+        }
+      ]
+    },
+    {
+      "all": [
+        {
           "count": 1,
           "items": [
             "Bottle",
@@ -66937,7 +67040,7 @@
           ]
         },
         {
-          "ref": 598
+          "ref": 599
         },
         {
           "count": 1,
@@ -66978,14 +67081,14 @@
           "ref": 171
         },
         {
-          "ref": 684
+          "ref": 685
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 642
+          "ref": 643
         },
         {
           "ref": 458
@@ -66998,7 +67101,7 @@
           "ref": 527
         },
         {
-          "ref": 596
+          "ref": 597
         }
       ]
     },
@@ -67008,7 +67111,7 @@
           "ref": 351
         },
         {
-          "ref": 610
+          "ref": 611
         },
         {
           "ref": 273
@@ -67021,17 +67124,7 @@
           "ref": 493
         },
         {
-          "ref": 607
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 494
-        },
-        {
-          "ref": 620
+          "ref": 608
         }
       ]
     },
@@ -67048,7 +67141,17 @@
     {
       "all": [
         {
-          "ref": 598
+          "ref": 494
+        },
+        {
+          "ref": 622
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 599
         },
         {
           "ref": 393
@@ -67070,7 +67173,7 @@
           "ref": 508
         },
         {
-          "ref": 614
+          "ref": 615
         }
       ]
     },
@@ -67080,14 +67183,14 @@
           "ref": 522
         },
         {
-          "ref": 612
+          "ref": 613
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 711
+          "ref": 712
         },
         {
           "count": 1,
@@ -67101,7 +67204,7 @@
     {
       "all": [
         {
-          "ref": 711
+          "ref": 712
         },
         {
           "count": 1,
@@ -67115,7 +67218,7 @@
     {
       "all": [
         {
-          "ref": 579
+          "ref": 580
         },
         {
           "ref": 519
@@ -67128,7 +67231,7 @@
     {
       "all": [
         {
-          "ref": 642
+          "ref": 643
         },
         {
           "ref": 494
@@ -67141,7 +67244,7 @@
           "ref": 541
         },
         {
-          "ref": 614
+          "ref": 615
         }
       ]
     },
@@ -67151,7 +67254,7 @@
           "ref": 476
         },
         {
-          "ref": 610
+          "ref": 611
         },
         {
           "ref": 273
@@ -67164,7 +67267,7 @@
           "ref": 476
         },
         {
-          "ref": 619
+          "ref": 620
         },
         {
           "ref": 269
@@ -67177,7 +67280,7 @@
           "ref": 476
         },
         {
-          "ref": 608
+          "ref": 609
         },
         {
           "ref": 277
@@ -67187,30 +67290,20 @@
     {
       "all": [
         {
-          "ref": 571
+          "ref": 572
         },
         {
-          "ref": 614
+          "ref": 615
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 579
+          "ref": 580
         },
         {
-          "ref": 608
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 476
-        },
-        {
-          "ref": 663
+          "ref": 609
         }
       ]
     },
@@ -67245,12 +67338,22 @@
       ]
     },
     {
-      "any": [
+      "all": [
         {
-          "ref": 598
+          "ref": 476
         },
         {
-          "ref": 598
+          "ref": 667
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 599
+        },
+        {
+          "ref": 599
         }
       ]
     },
@@ -67260,7 +67363,7 @@
           "ref": 494
         },
         {
-          "ref": 619
+          "ref": 620
         },
         {
           "ref": 269
@@ -67270,10 +67373,10 @@
     {
       "all": [
         {
-          "ref": 584
+          "ref": 585
         },
         {
-          "ref": 622
+          "ref": 623
         }
       ]
     },
@@ -67283,7 +67386,7 @@
           "ref": 505
         },
         {
-          "ref": 608
+          "ref": 609
         },
         {
           "ref": 277
@@ -67293,10 +67396,10 @@
     {
       "all": [
         {
-          "ref": 603
+          "ref": 604
         },
         {
-          "ref": 596
+          "ref": 597
         }
       ]
     },
@@ -67306,14 +67409,14 @@
           "ref": 441
         },
         {
-          "ref": 691
+          "ref": 692
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 582
+          "ref": 583
         },
         {
           "ref": 469
@@ -67326,7 +67429,7 @@
     {
       "all": [
         {
-          "ref": 711
+          "ref": 712
         },
         {
           "ref": 393
@@ -67336,17 +67439,7 @@
     {
       "all": [
         {
-          "ref": 600
-        },
-        {
-          "ref": 616
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 626
+          "ref": 601
         },
         {
           "ref": 617
@@ -67356,7 +67449,17 @@
     {
       "all": [
         {
-          "ref": 711
+          "ref": 618
+        },
+        {
+          "ref": 618
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 712
         },
         {
           "ref": 465
@@ -67366,7 +67469,7 @@
     {
       "all": [
         {
-          "ref": 711
+          "ref": 712
         },
         {
           "ref": 476
@@ -67376,7 +67479,7 @@
     {
       "any": [
         {
-          "ref": 645
+          "ref": 646
         },
         {
           "ref": 500
@@ -67389,7 +67492,7 @@
     {
       "all": [
         {
-          "ref": 703
+          "ref": 704
         },
         {
           "ref": 519
@@ -67399,7 +67502,7 @@
     {
       "any": [
         {
-          "ref": 653
+          "ref": 654
         },
         {
           "ref": 500
@@ -67412,7 +67515,7 @@
     {
       "any": [
         {
-          "ref": 605
+          "ref": 606
         },
         {
           "ref": 529
@@ -67425,7 +67528,7 @@
     {
       "any": [
         {
-          "ref": 657
+          "ref": 658
         },
         {
           "ref": 469
@@ -67438,7 +67541,7 @@
     {
       "any": [
         {
-          "ref": 594
+          "ref": 595
         },
         {
           "ref": 463
@@ -67454,7 +67557,7 @@
     {
       "all": [
         {
-          "ref": 598
+          "ref": 599
         },
         {
           "ref": 393
@@ -67480,10 +67583,10 @@
     {
       "all": [
         {
-          "ref": 670
+          "ref": 671
         },
         {
-          "ref": 622
+          "ref": 623
         }
       ]
     },
@@ -67595,33 +67698,7 @@
           "setting": "ganons-trials=done"
         },
         {
-          "ref": 748
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 658
-        },
-        {
-          "ref": 529
-        },
-        {
-          "ref": 497
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 661
-        },
-        {
-          "ref": 529
-        },
-        {
-          "ref": 497
+          "ref": 749
         }
       ]
     },
@@ -67631,7 +67708,7 @@
           "ref": 659
         },
         {
-          "ref": 556
+          "ref": 529
         },
         {
           "ref": 497
@@ -67641,7 +67718,33 @@
     {
       "any": [
         {
-          "ref": 641
+          "ref": 662
+        },
+        {
+          "ref": 529
+        },
+        {
+          "ref": 497
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 660
+        },
+        {
+          "ref": 557
+        },
+        {
+          "ref": 497
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 642
         },
         {
           "ref": 463
@@ -67657,7 +67760,7 @@
     {
       "any": [
         {
-          "ref": 650
+          "ref": 651
         },
         {
           "ref": 463
@@ -67673,7 +67776,7 @@
     {
       "all": [
         {
-          "ref": 749
+          "ref": 750
         },
         {
           "ref": 270
@@ -67702,7 +67805,7 @@
     {
       "all": [
         {
-          "ref": 749
+          "ref": 750
         },
         {
           "ref": 476
@@ -67712,43 +67815,69 @@
     {
       "all": [
         {
-          "ref": 746
+          "ref": 627
         },
         {
-          "ref": 608
+          "ref": 618
+        },
+        {
+          "ref": 627
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 746
+          "ref": 627
         },
         {
-          "ref": 610
+          "ref": 627
+        },
+        {
+          "ref": 627
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 755
+          "ref": 747
         },
         {
-          "ref": 554
+          "ref": 609
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 747
+        },
+        {
+          "ref": 611
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 756
+        },
+        {
+          "ref": 555
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 688
+          "ref": 689
         },
         {
-          "ref": 733
+          "ref": 734
         },
         {
-          "ref": 704
+          "ref": 705
         }
       ]
     }
