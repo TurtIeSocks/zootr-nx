@@ -151,9 +151,14 @@ fn lookup(hash: u64) -> Option<&'static str> {
 }
 
 /// Whether `text` is, exactly, a name in the dump. `false` without a dump.
-#[cfg(test)]
 pub(crate) fn is_dump_name(text: &str) -> bool {
     !OURS.contains(&text) && lookup(hash(text)) == Some(text)
+}
+
+/// Whether the open dump's names can be read. [`is_dump_name`] says `false`
+/// to every word when they can't, which a guard must not take for clean.
+pub(crate) fn names_loaded() -> bool {
+    lookup(item::BOMB.0).is_some()
 }
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which
@@ -377,8 +382,7 @@ impl PartialEq<&Name> for str {
     }
 }
 
-#[cfg(test)]
-mod guard;
+pub(crate) mod guard;
 
 #[cfg(test)]
 mod tests {
