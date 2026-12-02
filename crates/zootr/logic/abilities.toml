@@ -88,8 +88,10 @@ wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
 iron-boots = "adult and item:iron-boots"
 hover-boots = "adult and item:hover-boots"
 # Shops sell the pouch item, the givers hand over the pickup actor.
-zora-tunic = "adult and (item:zora-tunic or item:zora-tunic-pickup)"
-goron-tunic = "adult and (item:goron-tunic or item:goron-tunic-pickup)"
+# Pro's No Zora Tunic and No Goron Tunic expect Link to get through on
+# the drowning and heat timers.
+zora-tunic = "setting:trick-no-zora-tunic or (adult and (item:zora-tunic or item:zora-tunic-pickup))"
+goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
 crater-gap = "goron-tunic and (hookshot or hover-boots)"

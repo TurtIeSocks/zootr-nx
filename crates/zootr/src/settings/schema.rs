@@ -535,12 +535,26 @@ fn enhancement_defs() -> Vec<SettingDef> {
 /// Pro: tricks logic leaves out until one is on. Each only changes what a
 /// logic word expects.
 fn trick_defs() -> Vec<SettingDef> {
-    vec![toggle(
-        TRICK_NO_LENS,
-        place::TRICKS,
-        "No Lens of Truth",
-        "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
-    )]
+    vec![
+        toggle(
+            TRICK_NO_LENS,
+            place::TRICKS,
+            "No Lens of Truth",
+            "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
+        ),
+        toggle(
+            TRICK_NO_GORON_TUNIC,
+            place::TRICKS,
+            "No Goron Tunic",
+            "Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic",
+        ),
+        toggle(
+            TRICK_NO_ZORA_TUNIC,
+            place::TRICKS,
+            "No Zora Tunic",
+            "Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic",
+        ),
+    ]
 }
 
 /// The starting inventory.

@@ -275,6 +275,33 @@ mod tests {
         assert!(met(Era::Adult) && !met(Era::Child));
     }
 
+    /// The tunic tricks drop the tunic, for either age, and nothing else.
+    #[test]
+    fn the_tunic_tricks_let_link_go_without_the_tunic() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let tricks = [
+            (
+                "goron-tunic",
+                crate::settings::TRICK_NO_GORON_TUNIC,
+                actor::ARMOR_ADULT_GORON,
+            ),
+            (
+                "zora-tunic",
+                crate::settings::TRICK_NO_ZORA_TUNIC,
+                actor::ARMOR_ADULT_ZORA,
+            ),
+        ];
+        for (word, trick, tunic) in tricks {
+            let strict = book.resolve(word, &ctx(true, &[])).unwrap();
+            assert!(!strict.met(&have(&[]), Era::Adult), "{word}");
+            assert!(strict.met(&have(&[tunic]), Era::Adult), "{word}");
+            let free = book.resolve(word, &ctx(true, &[trick])).unwrap();
+            assert!(free.met(&have(&[]), Era::Adult), "{word}");
+            assert!(free.met(&have(&[]), Era::Child), "{word}");
+        }
+    }
+
     /// Bottom of the Well's Purple Rupee (50) Chest, inside an invisible
     /// wall: a playtest opened it blind (2026-12-01), which the No Lens of
     /// Truth trick lets logic expect.
