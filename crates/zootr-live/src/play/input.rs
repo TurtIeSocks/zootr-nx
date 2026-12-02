@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
 
+use crate::live::Deadline;
+
 /// How long a press holds its button, in milliseconds.
 pub const PRESS: u64 = 150;
 /// The names a button press takes, joined with `+`.
@@ -114,6 +116,11 @@ pub trait Input {
     fn boot(&mut self) -> Result<Option<Boot>> {
         Ok(None)
     }
+
+    /// End presses and waits on the game at `deadline`: the
+    /// [`Game`](crate::live::Game)'s, so one setting cuts both. An input
+    /// that never waits on the game ignores it.
+    fn obey(&mut self, _deadline: Deadline) {}
 }
 
 impl<I: Input + ?Sized> Input for Box<I> {
@@ -163,5 +170,9 @@ impl<I: Input + ?Sized> Input for Box<I> {
 
     fn boot(&mut self) -> Result<Option<Boot>> {
         (**self).boot()
+    }
+
+    fn obey(&mut self, deadline: Deadline) {
+        (**self).obey(deadline)
     }
 }

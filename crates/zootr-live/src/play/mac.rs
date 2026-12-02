@@ -13,7 +13,8 @@ use anyhow::{Context, Result, bail, ensure};
 use super::Input;
 use super::input::{check_buttons, gone, stick};
 use crate::config::with_save;
-use crate::{live, platform};
+use crate::live::{self, Deadline, OutOfTime};
+use crate::platform;
 
 /// How long the game gets to write a screenshot.
 const SHOT: Duration = Duration::from_secs(10);
@@ -41,6 +42,7 @@ pub struct Mac {
     control: Option<PathBuf>,
     /// The game's own log, where it writes how a run ended.
     log: Option<PathBuf>,
+    deadline: Deadline,
 }
 
 impl Mac {
@@ -56,6 +58,7 @@ impl Mac {
             env,
             control,
             log: None,
+            deadline: Deadline::default(),
         }
     }
 
@@ -71,6 +74,7 @@ impl Mac {
     }
 
     fn send(&self, line: &str) -> Result<()> {
+        self.deadline.left()?;
         let path = self.control()?;
         let mut file = (OpenOptions::new().create(true).append(true))
             .open(path)
@@ -175,8 +179,17 @@ impl Input for Mac {
 
     fn hold(&mut self, button: &str, ms: u64) -> Result<()> {
         self.send(&line(button, Some(ms))?)?;
-        std::thread::sleep(Duration::from_millis(ms));
-        Ok(())
+        let hold = Duration::from_millis(ms);
+        match self.deadline.left()? {
+            Some(left) if left < hold => {
+                std::thread::sleep(left);
+                Err(OutOfTime.into())
+            }
+            _ => {
+                std::thread::sleep(hold);
+                Ok(())
+            }
+        }
     }
 
     fn stick(&mut self, direction: &str, ms: u64) -> Result<()> {
@@ -207,6 +220,7 @@ impl Input for Mac {
             if now.is_some() && now == size {
                 return Ok(());
             }
+            self.deadline.left()?;
             if start.elapsed() > SHOT {
                 bail!("the game wrote no screenshot in {} s", SHOT.as_secs());
             }
@@ -224,6 +238,10 @@ impl Input for Mac {
             Some(_) => self.send("dump"),
             None => Ok(()),
         }
+    }
+
+    fn obey(&mut self, deadline: Deadline) {
+        self.deadline = deadline;
     }
 }
 
@@ -307,5 +325,25 @@ mod tests {
         assert!(bare.keys().unwrap_err().to_string().contains("control"));
         assert!(bare.press("A").is_err());
         bare.dump().unwrap();
+    }
+
+    #[test]
+    fn a_hold_ends_at_the_deadline_and_nothing_is_sent_past_it() {
+        let dir = scratch("late");
+        let control = dir.join("input.txt");
+        let mut game = Mac::new(dir.join("none.app"), vec![], vec![], Some(control.clone()));
+        let deadline = Deadline::default();
+        game.obey(deadline.clone());
+        deadline.within(Duration::from_millis(200));
+        let start = Instant::now();
+        assert!(live::out_of_time(&game.hold("A", 5000).unwrap_err()));
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
+        assert!(live::out_of_time(&game.press("B").unwrap_err()));
+        // The hold's line went out before the deadline, the press's didn't.
+        assert_eq!(std::fs::read_to_string(&control).unwrap(), "A~5\n");
     }
 }

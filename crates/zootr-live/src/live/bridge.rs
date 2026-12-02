@@ -600,6 +600,29 @@ mod tests {
     }
 
     #[test]
+    fn a_game_over_the_bridge_shares_its_deadline() {
+        let asked = AtomicU32::new(0);
+        let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
+            0 => vec![ok(req, json!({"data": "0000001001000000"}))],
+            _ => vec![],
+        });
+        let game = super::super::Game::over(game).unwrap();
+        let cancel = game.deadline().clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            cancel.now();
+        });
+        let start = Instant::now();
+        let err = game.read(0, 4).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
+    }
+
+    #[test]
     fn hex_round_trips() {
         let bytes = [0, 1, 0x7f, 0x80, 0xff];
         assert_eq!(unhex(&hex(&bytes)).unwrap(), bytes);
