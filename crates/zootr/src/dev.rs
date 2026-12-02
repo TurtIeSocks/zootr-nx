@@ -29,6 +29,7 @@ mod hide;
 pub mod moves;
 pub mod ocarina;
 mod place;
+pub mod push;
 mod redirect;
 mod rescue;
 mod setup;
