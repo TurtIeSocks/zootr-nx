@@ -1,7 +1,8 @@
 //! A [`Need`] as a rule tree: `true`, `false`, `{items, count}`,
 //! `{setting}`, `{all}` and `{any}`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use serde_json::{Value, json};
 
@@ -31,10 +32,43 @@ pub(super) struct Rules<'a> {
     pub form: Option<bool>,
     /// Each line's name and its levels' names, lowest first (`lined`).
     pub levels: &'a [Line],
+    /// Each spot [`Rules::spot`] has read, by its era and needs.
+    pub spots: HashMap<(Era, Vec<&'a Need>), Arc<Spot>>,
 }
 
-impl Rules<'_> {
+/// A rule with its JSON text, which a row keeps its spots in order by.
+pub(super) struct Spot {
+    pub text: Arc<str>,
+    pub rule: Value,
+}
+
+impl<'a> Rules<'a> {
+    /// Any of `needs` in `era` as one rule. Every seed asks for most of
+    /// the spots the others did, so each is read once.
+    pub fn spot(&mut self, needs: Vec<&'a Need>, era: Era) -> Arc<Spot> {
+        let key = (era, needs);
+        if let Some(spot) = self.spots.get(&key) {
+            return spot.clone();
+        }
+        let rule = any(key.1.iter().map(|n| self.rule(n, era)).collect());
+        let text = rule.to_string().into();
+        let spot = Arc::new(Spot { text, rule });
+        self.spots.insert(key, spot.clone());
+        spot
+    }
+
     pub fn rule(&mut self, need: &Need, era: Era) -> Value {
+        // The names a rule uses are the same whatever was used before it,
+        // so it's read with none. An `all` copies the names to take a
+        // false one's back out, and by the last seed they're hundreds.
+        let before = std::mem::take(&mut self.used);
+        let rule = self.read(need, era);
+        let used = std::mem::replace(&mut self.used, before);
+        self.used.extend(used);
+        rule
+    }
+
+    fn read(&mut self, need: &Need, era: Era) -> Value {
         match need {
             Need::Always => true.into(),
             Need::Never => false.into(),
@@ -110,7 +144,7 @@ impl Rules<'_> {
                 let used = self.used.clone();
                 let form = needs.iter().find_map(form).or(self.form);
                 let outer = std::mem::replace(&mut self.form, form);
-                let rule = all(needs.iter().map(|n| self.rule(n, era)).collect());
+                let rule = all(needs.iter().map(|n| self.read(n, era)).collect());
                 self.form = outer;
                 if rule == Value::Bool(false) {
                     self.used = used;
@@ -123,7 +157,7 @@ impl Rules<'_> {
                     let off = self.rule_in(off, era, Some(false));
                     self.collapse(on, off)
                 }
-                None => any(needs.iter().map(|n| self.rule(n, era)).collect()),
+                None => any(needs.iter().map(|n| self.read(n, era)).collect()),
             },
         }
     }
@@ -146,7 +180,7 @@ impl Rules<'_> {
 
     fn rule_in(&mut self, need: &Need, era: Era, form: Option<bool>) -> Value {
         let outer = std::mem::replace(&mut self.form, form);
-        let rule = self.rule(need, era);
+        let rule = self.read(need, era);
         self.form = outer;
         rule
     }

@@ -14,6 +14,7 @@ use zootr_hook::Spot;
 use crate::checks::{GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3};
 use crate::gifts;
 use crate::known::{Name, actor, flag, map};
+use crate::per_dump::PerDump;
 
 mod display;
 mod files;
@@ -92,8 +93,14 @@ fn files() -> Vec<String> {
         .into()
 }
 
-/// Every fish the pond places, by hash.
+/// Every fish the pond places, by hash. Kept per dump: finding them reads
+/// the pond's maps, and the export asks once a seed.
 pub fn find(romfs: &Romfs) -> Result<Vec<Fish>> {
+    static KEPT: PerDump<Vec<Fish>> = PerDump::new();
+    KEPT.get(romfs, || read(romfs))
+}
+
+fn read(romfs: &Romfs) -> Result<Vec<Fish>> {
     let mut fish = Vec::new();
     for (file, doc) in load_bancs(romfs, files()) {
         let doc = doc?;

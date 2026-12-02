@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
+use ounce_formats::par_map;
 use serde_json::{Value, json};
 
 use super::{Ctx, Namer, USEFUL};
@@ -39,10 +40,6 @@ pub(super) struct Counted<'s> {
 impl<'s> Counted<'s> {
     /// The counts in `seeds`, built with `settings`.
     pub(super) fn new(seeds: &[&'s Seed], settings: &[Settings]) -> Result<Self> {
-        let mut counted = Self {
-            counts: BTreeMap::new(),
-            added: Vec::new(),
-        };
         let junk_actor = |a: &str| starter_bags::JUNK.iter().any(|j| j.get() == a);
         // A seed with progressive items on deals each line's first level, so
         // its pool reads from its twin with them off, which deals each check's
@@ -56,32 +53,51 @@ impl<'s> Counted<'s> {
             let at = settings.iter().position(|s| *s == off);
             Ok(seeds[at.with_context(|| format!("no seed {off:?}"))?])
         };
-        for n in 0..seeds.len() {
+        // Each seed's pool is named alone, on every core. The counts then
+        // join in the seeds' order, which `added` keeps.
+        let named = |&n: &usize| -> Result<(Vec<_>, Vec<_>)> {
             let seed = twin(n)?;
             let modes = seed.dealt.new_game.key_modes();
-            for raw in &seed.dealt.before {
+            let before = (seed.dealt.before.iter()).map(|raw| {
                 let actor = names::same(raw);
                 let name = names::dealt(actor, false, &modes)?;
-                let key = (name, junk_actor(raw), seed.trappable.contains(raw));
-                let row = (counted.counts.entry(key)).or_insert((vec![0; seeds.len()], actor));
-                ensure!(row.1 == actor, "{name} names two items");
-                row.0[n] += 1;
-            }
+                Ok(((name, junk_actor(raw), seed.trappable.contains(raw)), actor))
+            });
             // Added items follow the seed's own settings, not the twin's:
             // a Magic Meter joins the pool for a progressive seed even with
             // magic coming from the first magic item, so its row reads
             // `progressive-items`.
-            let added = &mut counted.added;
-            for actor in seeds[n].dealt.added.iter().map(|a| names::same(a)) {
-                let name = names::item(actor, false)?;
-                let at = match added.iter().position(|(n, _)| *n == name) {
+            let added = (seeds[n].dealt.added.iter()).map(|a| {
+                let actor = names::same(a);
+                Ok((names::item(actor, false)?, actor))
+            });
+            Ok((
+                before.collect::<Result<_>>()?,
+                added.collect::<Result<_>>()?,
+            ))
+        };
+        let mut counted = Self {
+            counts: BTreeMap::new(),
+            added: Vec::new(),
+        };
+        let each: Vec<usize> = (0..seeds.len()).collect();
+        for (n, named) in par_map(&each, named).into_iter().enumerate() {
+            let (before, added) = named?;
+            for (key, actor) in before {
+                let name = key.0;
+                let row = (counted.counts.entry(key)).or_insert((vec![0; seeds.len()], actor));
+                ensure!(row.1 == actor, "{name} names two items");
+                row.0[n] += 1;
+            }
+            for (name, actor) in added {
+                let at = match counted.added.iter().position(|(n, _)| *n == name) {
                     Some(at) => at,
                     None => {
-                        added.push((name, (vec![0; seeds.len()], actor)));
-                        added.len() - 1
+                        counted.added.push((name, (vec![0; seeds.len()], actor)));
+                        counted.added.len() - 1
                     }
                 };
-                added[at].1.0[n] += 1;
+                counted.added[at].1.0[n] += 1;
             }
         }
         Ok(counted)
@@ -99,13 +115,24 @@ impl<'s> Counted<'s> {
         let mut pool = Vec::new();
         let rows = (self.counts.iter()).map(|((n, junk, trap), c)| (*n, c, *junk, *trap, false));
         let added_rows = self.added.iter().map(|(n, c)| (*n, c, false, false, true));
+        let rows: Vec<_> = rows.chain(added_rows).collect();
+        // Each row's sum reads every variant under every assignment of the
+        // options that change it, and no other row: they're summed at once.
+        let summed = par_map(&rows, |(_, (count, _), ..)| {
+            let counts = Counts {
+                base: count[0],
+                by_variant: &count[1..],
+            };
+            sums(cx.domains, cx.variants, &counts)
+        });
         let mut keys: BTreeMap<&str, &str> = BTreeMap::new();
         let class = |name: &str| match () {
             _ if used.contains(name) => "progression",
             _ if USEFUL.contains(&name) => "useful",
             _ => "filler",
         };
-        for (name, (count, actor), is_junk, is_trappable, is_added) in rows.chain(added_rows) {
+        let rows = rows.into_iter().zip(summed);
+        for ((name, (_, actor), is_junk, is_trappable, is_added), (base, adds)) in rows {
             if !items.iter().any(|i| i["name"] == name) {
                 // A line's key level keeps its first id for the line's name.
                 let line = names::line(actor)?;
@@ -119,11 +146,6 @@ impl<'s> Counted<'s> {
                     keys.insert(line, key);
                 }
             }
-            let counts = Counts {
-                base: count[0],
-                by_variant: &count[1..],
-            };
-            let (base, adds) = sums(cx.domains, cx.variants, &counts);
             if base == 0 && adds.is_empty() {
                 continue;
             }
