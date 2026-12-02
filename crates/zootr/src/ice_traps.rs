@@ -7,8 +7,8 @@ mod freeze;
 mod get;
 mod look;
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::LazyLock;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
@@ -21,6 +21,7 @@ pub use look::{FILES, look};
 use crate::copies::MADE;
 use crate::foreign::{Foreign, Owner};
 use crate::known::{Name, item};
+use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{IceTraps, NewGame};
 use crate::shuffle::Placement;
@@ -81,11 +82,30 @@ pub fn junk<'a>(
         if needed.contains(item) || item.starts_with(MADE) {
             continue;
         }
-        if crate::items::get(romfs, item)?.is_some_and(|i| JUNK.contains(&i.category())) {
+        if is_junk(romfs, item)? {
             out.insert(item);
         }
     }
     Ok(out)
+}
+
+/// Whether the pouch files `item` under [`JUNK`]. Kept per dump, an item
+/// at a time: the answer is in the item's pack, and the export asks for
+/// every item of every seed's pool.
+fn is_junk(romfs: &Romfs, item: &str) -> Result<bool> {
+    static KEPT: PerDump<Arc<Mutex<HashMap<String, bool>>>> = PerDump::new();
+    let kept = KEPT.get(romfs, || Ok(Default::default()))?;
+    let known = |kept: &Mutex<HashMap<String, bool>>| {
+        let kept = kept.lock().unwrap_or_else(|e| e.into_inner());
+        kept.get(item).copied()
+    };
+    if let Some(junk) = known(&kept) {
+        return Ok(junk);
+    }
+    let junk = crate::items::get(romfs, item)?.is_some_and(|i| JUNK.contains(&i.category()));
+    let mut kept = kept.lock().unwrap_or_else(|e| e.into_inner());
+    kept.insert(item.to_owned(), junk);
+    Ok(junk)
 }
 
 /// Swap `how` much of the junk among `items` for traps, picked by `seed`.

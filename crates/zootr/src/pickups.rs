@@ -473,20 +473,30 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
     Ok(out)
 }
 
+/// How a logic module watches each placement one makes appear. Kept per
+/// dump: the export marks every seed's checks with it.
+fn watchers(romfs: &Romfs) -> Result<Arc<HashMap<u64, Watched>>> {
+    static KEPT: PerDump<Arc<HashMap<u64, Watched>>> = PerDump::new();
+    KEPT.get(romfs, || {
+        let mut watched: HashMap<u64, Watched> = HashMap::new();
+        for c in crate::gates::creators(romfs)? {
+            let by = if c.quiet {
+                Watched::Quiet
+            } else {
+                Watched::Loud
+            };
+            let was = watched.entry(c.hash).or_insert(by);
+            if by == Watched::Loud {
+                *was = by;
+            }
+        }
+        Ok(Arc::new(watched))
+    })
+}
+
 /// Mark each of `checks` a logic module makes appear or watches.
 fn watch(romfs: &Romfs, checks: &mut [ItemCheck]) -> Result<()> {
-    let mut watched: HashMap<u64, Watched> = HashMap::new();
-    for c in crate::gates::creators(romfs)? {
-        let by = if c.quiet {
-            Watched::Quiet
-        } else {
-            Watched::Loud
-        };
-        let was = watched.entry(c.hash).or_insert(by);
-        if by == Watched::Loud {
-            *was = by;
-        }
-    }
+    let watched = watchers(romfs)?;
     for c in checks {
         c.watched = watched.get(&c.hash).copied().unwrap_or_default();
     }

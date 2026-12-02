@@ -3,6 +3,7 @@
 //! seed's settings from the rule files, the logic graphs and the obstacles.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
@@ -165,7 +166,8 @@ fn scan(romfs: &Romfs, tools: &mut Tools) -> Result<Scan> {
 #[derive(Clone)]
 pub struct Data<'a> {
     tools: Tools<'a>,
-    scan: Scan,
+    /// Shared by every copy [`Data::only`] makes: nothing changes it.
+    scan: Arc<Scan>,
     alternatives: BTreeMap<String, String>,
     exits: BTreeSet<world::Exit>,
     table: crate::entrances::Table,
@@ -218,7 +220,7 @@ impl<'a> Data<'a> {
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
         let data = Self {
             tools,
-            scan,
+            scan: Arc::new(scan),
             alternatives: world::alternatives(romfs)?,
             exits: world::exits(romfs)?,
             table: crate::entrances::Table::read(romfs)?,
@@ -313,6 +315,7 @@ impl World {
             shop_slots,
             cows,
         } = data;
+        let scan: &Scan = scan;
         let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
         let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
             scan.warps

@@ -18,6 +18,7 @@ use crate::checks::{
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, field, item};
+use crate::per_dump::PerDump;
 use crate::standins::{TABLE, component, path_of, resolved};
 
 mod flow;
@@ -192,8 +193,14 @@ fn event_of(pack: &ActorPack) -> Result<String> {
     Ok(stem.split('.').next().unwrap_or(stem).to_owned())
 }
 
-/// Every cow the game places, each with the event its song will run.
+/// Every cow the game places, each with the event its song will run. Kept
+/// per dump: finding them reads every map, and the export asks once a seed.
 pub fn find(romfs: &Romfs) -> Result<Vec<Cow>> {
+    static KEPT: PerDump<Vec<Cow>> = PerDump::new();
+    KEPT.get(romfs, || read(romfs))
+}
+
+fn read(romfs: &Romfs) -> Result<Vec<Cow>> {
     let mut placed = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
