@@ -276,12 +276,12 @@ impl Graph {
             return Ok(i);
         }
         // A state's name hashes to its GameData hash, and one known only
-        // by hash is named `#hash`: either way live::hash reads it back.
+        // by hash is named `#hash`: either way gamedata::hash reads it back.
         if let Some(hex) = text.strip_prefix('#').or_else(|| text.strip_prefix("0x"))
             && let Ok(h) = u32::from_str_radix(hex, 16)
             && let Some(i) = (0..self.nodes.len()).find(|&i| {
                 self.nodes[i].kind == Kind::State
-                    && crate::live::hash(&self.nodes[i].name).is_ok_and(|n| n == h)
+                    && crate::gamedata::hash(&self.nodes[i].name).is_ok_and(|n| n == h)
             })
         {
             return Ok(i);
@@ -329,7 +329,7 @@ pub fn live(nodes: &[String], read: impl Fn(u32) -> Result<String>) -> Values {
         if name.contains(':') {
             bail!("{node} isn't a state");
         }
-        read(crate::live::hash(name)?)
+        read(crate::gamedata::hash(name)?)
     };
     let values = (nodes.iter())
         .map(|n| match one(n) {

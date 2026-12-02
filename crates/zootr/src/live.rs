@@ -407,7 +407,9 @@ pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, GONE, PATIENCE, Refused};
 pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
-pub use lookup::{Places, bools, hash, locate, read, set, value, value_with};
+// A name's hash is GameData's own: the library below reads it too.
+pub use crate::gamedata::hash;
+pub use lookup::{Places, bools, locate, read, set, value, value_with};
 pub use poll::{Baseline, Noise, Poll};
 
 #[cfg(test)]

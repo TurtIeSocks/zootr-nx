@@ -343,7 +343,7 @@ impl Graph {
                 if self.edges[e].link != Link::Reads || self.nodes[to].kind != Kind::State {
                     continue;
                 }
-                let Ok(hash) = crate::live::hash(&self.nodes[to].name) else {
+                let Ok(hash) = crate::gamedata::hash(&self.nodes[to].name) else {
                     continue;
                 };
                 let Ok(Some(expr)) = gd.expr_of(hash) else {

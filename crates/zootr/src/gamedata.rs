@@ -27,6 +27,17 @@ pub fn is_get_copied_from(hash: u32, name: &str, like: &str) -> Option<u32> {
     let is_get = |item: &str| ounce_formats::murmur3(format!("{IS_GET}.{item}").as_bytes());
     (hash == is_get(name)).then(|| is_get(like))
 }
+/// A GameData name's hash, or a hash as given: `0x612320f9`, or
+/// `#612320f9` as `probe data` and the live log print it.
+pub fn hash(name: &str) -> Result<u32> {
+    Ok(
+        match (name.strip_prefix("0x")).or_else(|| name.strip_prefix('#')) {
+            Some(hex) => u32::from_str_radix(hex, 16)?,
+            None => murmur3(name.as_bytes()),
+        },
+    )
+}
+
 const BOOL_EXP: &Name = flag::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.
@@ -274,7 +285,7 @@ impl GameData {
     /// The type, choices and default of `name`, a GameData name or a `0x`
     /// hash.
     pub fn info(&self, name: &str) -> Result<Info> {
-        let hash = crate::live::hash(name)?;
+        let hash = hash(name)?;
         let (kind, entry) = self
             .entries
             .get(&hash)
@@ -476,6 +487,18 @@ pub use edit::*;
 mod tests {
     use super::*;
     use crate::known::flag;
+
+    #[test]
+    fn a_hash_is_taken_as_printed() {
+        let h = 0x612320f9;
+        assert_eq!(hash("0x612320f9").unwrap(), h);
+        assert_eq!(hash("#612320f9").unwrap(), h);
+        assert_eq!(
+            hash("IsGet.Item_Fake").unwrap(),
+            murmur3(b"IsGet.Item_Fake")
+        );
+        assert!(hash("#nothex").is_err());
+    }
 
     #[test]
     fn knows_each_placements_own_flag() {
