@@ -302,6 +302,12 @@ pub struct Branches {
     /// the cave.
     pub gate: u32,
     pub gate_to: u32,
+    /// FreeType's default module setup registering the t1cid driver, the
+    /// first of six for font formats the game doesn't ship, and where it
+    /// skips to: psaux's registration. Made a `b`, those six drivers never
+    /// register and their code holds rooms.
+    pub fonts: u32,
+    pub fonts_to: u32,
     /// Link's "can he catch the Boomerang" check's `tbz` into its child
     /// test (the age override, then `PlayerGameParam.IsChild`), and where it
     /// skips to: whether the Boomerang is back. Made a `b`, the adult
@@ -452,6 +458,27 @@ pub struct Regions {
     /// The dead tails of two recorder functions.
     pub far12: u32,
     pub far12_end: u32,
+    /// FreeType's bdf driver, which only `fonts` skips registering.
+    pub far13: u32,
+    pub far13_end: u32,
+    /// FreeType's winfonts and pcf drivers.
+    pub far14: u32,
+    pub far14_end: u32,
+    /// FreeType's pfr and type42 drivers.
+    pub far15: u32,
+    pub far15_end: u32,
+    /// The tail of FreeType's t1cid driver.
+    pub far16: u32,
+    pub far16_end: u32,
+    /// More of FreeType's skipped drivers' code.
+    pub far17: u32,
+    pub far17_end: u32,
+    /// More of FreeType's skipped drivers' code.
+    pub far18: u32,
+    pub far18_end: u32,
+    /// More of FreeType's skipped drivers' code.
+    pub far19: u32,
+    pub far19_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -487,7 +514,7 @@ impl Regions {
     /// Every room the build packs the hook's code into, the cave first. A
     /// new room is a field pair above, its value in each build, a port
     /// row pair and a line here.
-    pub const fn rooms(&self) -> [Room; 13] {
+    pub const fn rooms(&self) -> [Room; 20] {
         const fn room(name: &'static str, at: u32, end: u32) -> Room {
             Room { name, at, end }
         }
@@ -505,6 +532,13 @@ impl Regions {
             room("far10", self.far10, self.far10_end),
             room("far11", self.far11, self.far11_end),
             room("far12", self.far12, self.far12_end),
+            room("far13", self.far13, self.far13_end),
+            room("far14", self.far14, self.far14_end),
+            room("far15", self.far15, self.far15_end),
+            room("far16", self.far16, self.far16_end),
+            room("far17", self.far17, self.far17_end),
+            room("far18", self.far18, self.far18_end),
+            room("far19", self.far19, self.far19_end),
         ]
     }
 }
@@ -739,6 +773,8 @@ pub const V131072: Build = Build {
     branches: Branches {
         gate: 0x17d_59bc,
         gate_to: 0x17d_59c4,
+        fonts: 0x15f_e2e0,
+        fonts_to: 0x15f_e340,
         catch: 0x41_0250,
         catch_to: 0x41_0258,
         catch_orig: 0x41_02f0,
@@ -807,6 +843,20 @@ pub const V131072: Build = Build {
         far11_end: 0x17e_e024,
         far12: 0x18c_fce8,
         far12_end: 0x18d_01ac,
+        far13: 0x163_7070,
+        far13_end: 0x163_be80,
+        far14: 0x162_f490,
+        far14_end: 0x163_2cc4,
+        far15: 0x162_c75c,
+        far15_end: 0x162_e630,
+        far16: 0x162_7400,
+        far16_end: 0x162_9200,
+        far17: 0x162_a760,
+        far17_end: 0x162_c2a0,
+        far18: 0x162_94e0,
+        far18_end: 0x162_a730,
+        far19: 0x163_2d34,
+        far19_end: 0x163_3520,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

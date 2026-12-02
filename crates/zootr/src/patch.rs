@@ -739,6 +739,10 @@ mod tests {
             0x3400_0008 | imm(gate.0, gate.1, 5),
             "cbz w8, gate_to"
         );
+        let (fonts, fonts_to) = fonts(b);
+        for at in [fonts, fonts_to] {
+            assert_eq!(word(at) & 0x9f00_001f, 0x9000_0001, "{at:#x}: adrp x1");
+        }
         let orig = b.branches.catch_orig;
         assert_eq!(
             word(catch),
@@ -805,6 +809,13 @@ mod tests {
             0x8bb8_6bdc,
             0xcaab_1b77,
             0xbedd_c87a,
+            0x349b_5cc6,
+            0xfdfb_5bae,
+            0x5b13_558e,
+            0xe2f0_6f38,
+            0xf17a_3eb0,
+            0x1b58_386f,
+            0xc0b0_5996,
         ];
         let got = r
             .rooms()
