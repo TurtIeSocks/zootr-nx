@@ -1,12 +1,12 @@
 //! `zootr probe`: quick questions about the game's data, one line per hit
 //! so the output greps well.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::Subcommand;
-use ounce_formats::{Romfs, files_with_suffix, murmur3};
+use ounce_formats::{Romfs, murmur3};
 
 use crate::items::show;
 
@@ -942,22 +942,6 @@ fn tally<'a, T>(
         }
     }
     Ok(())
-}
-
-/// Every actor pack's name by its murmur3, which is how the pouch keys
-/// its items.
-fn actor_names(romfs: &Romfs) -> Result<HashMap<u32, String>> {
-    let (dir, suffix) = ("Pack/Actor", ".pack.zs");
-    Ok(files_with_suffix(&romfs.root().join(dir), suffix)?
-        .iter()
-        .filter_map(|p| {
-            p.file_name()?
-                .to_str()?
-                .strip_suffix(suffix)
-                .map(str::to_owned)
-        })
-        .map(|name| (murmur3(name.as_bytes()), name))
-        .collect())
 }
 
 fn point(arg: &str) -> Result<[f32; 3]> {
