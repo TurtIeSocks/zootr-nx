@@ -96,7 +96,7 @@ pub fn offline(
         generate::throwaway(|d| generate::generate(romfs, d, slot.seed, &settings, &extras, &run))
     })?;
 
-    let gd = crate::recorder::gamedata(romfs)?;
+    let gd = crate::gamedata::GameData::named(romfs)?;
     let mut tracker = Tracker::new(&gd, &report.spots)?;
     let pass = (0..PASSES)
         .map(|i| {

@@ -142,6 +142,13 @@ impl GameData {
         Self::parse(&romfs.read(PATH)?)
     }
 
+    /// [`GameData::load`], with the names the game's maps and flows spell
+    /// for its entries. They take a while to gather.
+    pub fn named(romfs: &Romfs) -> Result<Self> {
+        let flows = crate::events::Flows::load(romfs)?;
+        Ok(crate::flags::Survey::load(romfs, &flows)?.gamedata)
+    }
+
     /// GameData from its decompressed file.
     pub fn parse(data: &[u8]) -> Result<Self> {
         let doc = BymlDoc::parse(data).context(PATH)?;
