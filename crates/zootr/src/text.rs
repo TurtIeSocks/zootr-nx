@@ -10,6 +10,7 @@ use ounce_formats::{
 use roead::sarc::Sarc;
 
 use crate::hints::{self, Hint};
+use crate::ice_traps::{Trick, Words};
 use crate::names::{AREAS, ITEMS, name_label};
 
 /// Each language's text is one archive in `Mals`, stamped with its
@@ -70,6 +71,9 @@ pub enum Says {
     /// It replaces a label that already has a line: a line the game reads
     /// by a fixed label (a banner type's) can only be taken over.
     Tagged(&'static [Piece]),
+    /// Its source, a disguised ice trap's name, as the trap says it in
+    /// that language (`ice_traps::Trick`).
+    Trick(Trick),
 }
 
 /// A run of a [`Says::Tagged`] line.
@@ -270,6 +274,8 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
     let mut msbt = Msbt::parse(file.with_context(|| format!("{rel} has no {path}"))?)?;
     let areas = sarc.get_data(AREAS);
     let places = Msbt::parse(areas.with_context(|| format!("{rel} has no {AREAS}"))?)?;
+    // The language's words, read once its first trap's name needs them.
+    let mut words = None;
     for line in &copies.new {
         let replaces = matches!(line.says, Says::Tagged(_));
         if !replaces && msbt.get(&line.label)?.is_some() {
@@ -285,6 +291,13 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
         let Some(text) = text else { continue };
         let text = match &line.says {
             Says::Source => text,
+            Says::Trick(trick) => {
+                let words = match &mut words {
+                    Some(words) => words,
+                    None => words.insert(Words::of(&sarc)?),
+                };
+                trick.rename(text, words, rel)
+            }
             Says::Named(named) => naming(text, named, rel, &places)?,
             Says::Text(words) => vec![Part::Text(words.clone())],
             Says::Tagged(pieces) => match tagged(&sarc, pieces)? {

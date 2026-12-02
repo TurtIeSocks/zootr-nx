@@ -338,6 +338,31 @@ impl IceTraps {
     }
 }
 
+/// What a disguised ice trap is called on a shelf and in an offer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum IceTrapNames {
+    /// A look-alike of its disguise's name, from the game's own words
+    #[default]
+    Similar,
+    /// Its disguise's name with one vowel changed
+    Misspelled,
+    /// Its disguise's name
+    Identical,
+    /// Ice Trap
+    Revealed,
+}
+
+impl IceTrapNames {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Similar => "Similar",
+            Self::Misspelled => "Misspelled",
+            Self::Identical => "Identical",
+            Self::Revealed => "Revealed",
+        }
+    }
+}
+
 /// When Jabu-Jabu waits in the adult fountain.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum AdultJabu {

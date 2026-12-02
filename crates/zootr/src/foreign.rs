@@ -49,8 +49,11 @@ pub enum Owner {
         progression: bool,
     },
     /// No one: an ice trap, named on a shelf by its disguise's name line,
-    /// `label`.
-    Trap { label: String },
+    /// `label`, as `trick` says it.
+    Trap {
+        label: String,
+        trick: ice_traps::Trick,
+    },
 }
 
 /// The model another game's item shows: a Poe's spirit, a flame Link
@@ -168,7 +171,7 @@ impl Foreign {
 
     /// Each of [`TEXT_PARTS`]' line. Another player's say the same in every
     /// language: AP's item and player names have no translations. A trap's
-    /// name is its disguise's, its get "FOOL!" and its caption a space: an
+    /// name is its disguise's, as its trick says it, its get "FOOL!" and its caption a space: an
     /// empty one held the get open for good (live, 2026-11-18). The copy the
     /// room's traps give has nothing to hide, so its name, which the
     /// received notice shows, is the trap's own.
@@ -183,10 +186,10 @@ impl Foreign {
                 ]
                 .map(Says::Text)
             }
-            Owner::Trap { .. } => [
+            Owner::Trap { trick, .. } => [
                 match self.actor == ice_traps::POOLED {
                     true => Says::Text(ice_traps::NAME.into()),
-                    false => Says::Source,
+                    false => Says::Trick(*trick),
                 },
                 Says::Text(ice_traps::FOOL.into()),
                 Says::Text(" ".into()),
@@ -199,9 +202,21 @@ impl Foreign {
     fn sources(&self, part: &str) -> Vec<String> {
         let key = format!("{}{part}", SMALL.get());
         match &self.owner {
-            Owner::Trap { label } if part == TEXT_PARTS[0] => vec![label.clone(), key],
+            Owner::Trap { label, .. } if part == TEXT_PARTS[0] => vec![label.clone(), key],
             _ => vec![key],
         }
+    }
+}
+
+/// The name label of the item `item` passes for, when it's a trap in
+/// disguise: what a shelf captions it as.
+pub fn disguise<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
+    let trap = foreign
+        .iter()
+        .find(|f| f.actor == item && f.actor != ice_traps::POOLED);
+    match &trap?.owner {
+        Owner::Trap { label, .. } => Some(label),
+        Owner::Player { .. } => None,
     }
 }
 

@@ -77,6 +77,7 @@ mod tests {
         let needed = [item::HOOKSHOT, item::TOKEN_GOLD, keys::SMALL, keys::BOSS];
         let trap = Owner::Trap {
             label: "Fake".into(),
+            trick: crate::ice_traps::Trick::PLAIN,
         };
         NewGame {
             chest_size: ChestSize::Matches,

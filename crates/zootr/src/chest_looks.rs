@@ -469,6 +469,7 @@ mod tests {
             model: None,
             owner: Owner::Trap {
                 label: "Fake".into(),
+                trick: crate::ice_traps::Trick::PLAIN,
             },
         };
         let player = |progression| Foreign {

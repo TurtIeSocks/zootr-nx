@@ -6,6 +6,7 @@
 mod freeze;
 mod get;
 mod look;
+mod names;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -17,13 +18,15 @@ pub(crate) use freeze::adult_effects;
 pub use freeze::{event, flow, sensor, thaw};
 pub use get::one_page;
 pub use look::{FILES, look};
+pub(crate) use names::item_names;
+pub use names::{Trick, Words};
 
 use crate::copies::MADE;
 use crate::foreign::{Foreign, Owner};
 use crate::known::{Name, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
-use crate::settings::{IceTraps, NewGame};
+use crate::settings::{IceTrapNames, IceTraps, NewGame};
 use crate::shuffle::Placement;
 
 /// What a trap's get says, in every language.
@@ -43,7 +46,7 @@ const RECEIVED_SHOWS: &Name = item::HOOKSHOT;
 /// The most disguises a seed's traps take, one actor each.
 const MOST: usize = 999;
 /// Each disguise's actor, in the order the seed draws them.
-static DISGUISED: LazyLock<Vec<String>> =
+pub(crate) static DISGUISED: LazyLock<Vec<String>> =
     LazyLock::new(|| (1..=MOST).map(|n| format!("{POOLED}{n:03}")).collect());
 /// Keeps the traps' rolls apart from the fill's, which starts from the
 /// same seed.
@@ -152,11 +155,12 @@ pub fn wanted<'a>(
 
 /// Dress each trap in `placements` as an item logic needs (`needed`), or
 /// with no logic any item that isn't junk, drawn by `seed` from those the
-/// seed places. Each disguise is one copy, returned to write.
+/// seed places. Each disguise is one copy, named `how`, returned to write.
 pub fn disguise(
     romfs: &Romfs,
     placements: &mut [Placement],
     needed: Option<&BTreeSet<&str>>,
+    how: IceTrapNames,
     seed: u64,
 ) -> Result<Vec<Foreign>> {
     let traps: Vec<usize> = (0..placements.len())
@@ -172,6 +176,8 @@ pub fn disguise(
         .collect();
     ensure!(!shown.is_empty(), "no item for a trap to pass for");
     let mut rng = Rng::new(seed ^ SALT ^ 1);
+    // The names roll on their own, so the disguises stay as they were.
+    let mut names = Rng::new(seed ^ SALT ^ 2);
     let mut actors: BTreeMap<&str, &'static str> = BTreeMap::new();
     let mut copies = vec![];
     for i in traps {
@@ -187,7 +193,13 @@ pub fn disguise(
                     actor: actor.to_owned(),
                     shows: shows.to_owned(),
                     model: None,
-                    owner: Owner::Trap { label },
+                    owner: Owner::Trap {
+                        label,
+                        trick: Trick {
+                            how,
+                            roll: names.next_u64(),
+                        },
+                    },
                 });
                 *actors.entry(shows).or_insert(actor)
             }
@@ -208,7 +220,10 @@ pub fn received(romfs: &Romfs) -> Result<Foreign> {
         actor: POOLED.to_owned(),
         shows: shows.to_owned(),
         model: None,
-        owner: Owner::Trap { label },
+        owner: Owner::Trap {
+            label,
+            trick: Trick::PLAIN,
+        },
     })
 }
 
@@ -295,7 +310,8 @@ mod tests {
             let mut placements: Vec<Placement> = (checks.iter().zip(items))
                 .map(|(check, item)| Placement { check, item })
                 .collect();
-            let copies = disguise(&romfs, &mut placements, Some(needed), seed).unwrap();
+            let how = IceTrapNames::Similar;
+            let copies = disguise(&romfs, &mut placements, Some(needed), how, seed).unwrap();
             let items: Vec<&str> = placements.iter().map(|p| p.item).collect();
             (items, copies)
         };
@@ -310,7 +326,7 @@ mod tests {
             (copy.actor.as_str(), copy.shows.as_str()),
             (placed[0], item::HOOKSHOT.get())
         );
-        assert!(matches!(&copy.owner, Owner::Trap { label } if label.ends_with("_Name")));
+        assert!(matches!(&copy.owner, Owner::Trap { label, .. } if label.ends_with("_Name")));
         let both = BTreeSet::from([item::HOOKSHOT.get(), item::BOOMERANG.get()]);
         assert_eq!(dealt(&both, 7).0, dealt(&both, 7).0, "the seed picks");
     }

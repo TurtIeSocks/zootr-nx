@@ -452,7 +452,7 @@ fn write_text(
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
     let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
     if new_game.shop_slots.is_some() {
-        copies.push(shops::captions(romfs, shelves)?);
+        copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
     }
     copies.extend([
         starter_bags::captions(new_game),

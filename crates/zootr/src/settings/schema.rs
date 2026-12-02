@@ -155,6 +155,17 @@ fn check_defs() -> Vec<SettingDef> {
             "Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him",
             IceTraps::label,
         ),
+        unless(
+            ICE_TRAPS,
+            ICE_TRAPS_OFF_PICK,
+            choice(
+                ICE_TRAP_NAMES,
+                place::CHECKS,
+                "Ice Trap Names",
+                "What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook); Misspelled changes one vowel; Identical keeps its disguise's name; Revealed says Ice Trap",
+                IceTrapNames::label,
+            ),
+        ),
         toggle(
             CHESTS,
             place::CHECKS,
