@@ -155,7 +155,7 @@ const fn npad_stubs(b: &Build) -> [u32; 3] {
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's
 /// projectile to the drawn bow's, so a child Bow fires arrows, and the out
 /// of ammo handler's message follows that projectile, not Link's age.
-const fn hooks(b: &Build) -> [(u32, u32); 19] {
+const fn hooks(b: &Build) -> [(u32, u32); 20] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -177,6 +177,7 @@ const fn hooks(b: &Build) -> [(u32, u32); 19] {
         (e.lift_grade, entry::LIFT_GRADE),
         (e.guides_set, entry::GUIDES_SET),
         (e.system_update, entry::SYSTEM_UPDATE),
+        (e.jump_check, entry::JUMP_CHECK),
     ]
 }
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
@@ -806,17 +807,17 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x6bfc_9f62_cb74_bbba),
-            ("far", 0x878e_ed5a_1f7d_5e82),
-            ("far2", 0x1e5c_f9dd_6e08_3fc3),
-            ("far3", 0x34d2_e2ed_173f_3256),
-            ("far4", 0x1342_904f_caea_aa16),
-            ("sites", 0xd00e_f68e_6625_1f69),
-            ("code", 0x4375_d838_e24c_f560),
-            ("patches", 0xc0a0_eb79_4c27_8892),
-            ("pchtxt", 0xe6cb_0d2f_6425_2dda),
-            ("ips", 0x12a8_2adb_0876_4b6e),
-            ("cheat", 0xc66a_e208_a6ab_bdb6),
+            ("hook", 0x6ca3_216e_c815_f8fa),
+            ("far", 0x1ae1_a68f_d030_fdd8),
+            ("far2", 0x78bd_408c_4862_5025),
+            ("far3", 0x6ead_7837_7586_9490),
+            ("far4", 0x9d09_a3cd_3f39_d80e),
+            ("sites", 0x7b6b_e49f_2bc0_5fbe),
+            ("code", 0xa254_6239_a1fd_d298),
+            ("patches", 0x74b1_182f_e967_b122),
+            ("pchtxt", 0x9ea3_562e_1a95_3b96),
+            ("ips", 0x4200_7786_c91e_ff8d),
+            ("cheat", 0x1268_b116_edb6_1518),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -827,17 +828,17 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0x6521_ca3f_456a_652b),
-            ("far", 0xcc8d_7b13_9115_6d98),
-            ("far2", 0x614d_15eb_04fe_66aa),
-            ("far3", 0xf6a1_89b5_e957_f9d6),
-            ("far4", 0x1342_904f_caea_aa16),
-            ("sites", 0x79ae_40ea_e550_2028),
-            ("code", 0x0fa0_3633_9df2_ce03),
-            ("patches", 0x5eb7_e26e_dbf6_2589),
-            ("pchtxt", 0x16b8_5d5b_2eb8_f140),
-            ("ips", 0x5bec_937d_ad4a_7da9),
-            ("cheat", 0xef5c_e9f7_a267_7796),
+            ("hook", 0x4a43_1330_0651_b38b),
+            ("far", 0x062d_7e98_e7e0_04da),
+            ("far2", 0x182f_65d2_d7b7_7444),
+            ("far3", 0x98ae_c20b_29ae_fadb),
+            ("far4", 0x3560_16bc_7a33_0add),
+            ("sites", 0x466a_a00b_6df2_b5d2),
+            ("code", 0x9c50_679d_de6b_eed1),
+            ("patches", 0xf663_aadd_0c7b_fb93),
+            ("pchtxt", 0x598b_57e9_a843_3cd3),
+            ("ips", 0xb42c_f856_328a_3c10),
+            ("cheat", 0xfd3e_a060_da71_3a19),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }

@@ -110,6 +110,7 @@ rows! {
         lift_grade: Code,
         guides_set: Code,
         system_update: Code,
+        jump_check: Code,
     }
     funcs: Funcs {
         setter: Code,

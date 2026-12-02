@@ -24,6 +24,7 @@ pub const V65536: Build = Build {
         lift_grade: 0x2e3_2ce0,
         guides_set: 0xb0_6830,
         system_update: 0x336_e820,
+        jump_check: 0x7f_10a0,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,

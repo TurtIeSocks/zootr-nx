@@ -84,6 +84,10 @@ pub struct Entries {
     pub guides_set: u32,
     /// The System page's update, each frame it's up (vtable slot 4).
     pub system_update: u32,
+    /// Link's jump check, "may he jump now?" (1 yes), asked by each of his
+    /// schedulers' verb pickers before verb 13. See
+    /// `docs/research/rocs-feather.md`.
+    pub jump_check: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -564,6 +568,7 @@ pub const V131072: Build = Build {
         lift_grade: 0x2e8_78d0,
         guides_set: 0xa6_97b0,
         system_update: 0x33c_e600,
+        jump_check: 0x7f_b690,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,

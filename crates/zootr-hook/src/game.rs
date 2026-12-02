@@ -182,6 +182,7 @@ global_asm!(
     "b preset_map_entry",
     "b preset_sound_entry",
     "b minus_header_entry",
+    "b jump_check_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -220,6 +221,8 @@ global_asm!(
     "guides_set_resume:",
     "brk #0",
     "system_update_resume:",
+    "brk #0",
+    "jump_check_resume:",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -334,6 +337,9 @@ global_asm!(
     ".pushsection .far2, \"ax\"",
     "lift_grade_entry:",
     "function_hook_after lift_grade, lift_grade_resume, 0",
+    // Link's jump check: `jump_check` answers in its place.
+    "jump_check_entry:",
+    "function_hook_after jump_check, jump_check_resume, 0",
     // Return to Start: the System page's guide and its frames up.
     "guides_set_entry:",
     "function_hook_after guides_set, guides_set_resume",

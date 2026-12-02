@@ -142,7 +142,7 @@ pub const fn list(b: &Build) -> u32 {
 /// tab's five: back into the preset map, its sound pick and the − header
 /// build.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::MINUS_HEADER + 4;
+pub const SLOTS: u32 = entry::JUMP_CHECK + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

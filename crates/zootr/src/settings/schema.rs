@@ -387,7 +387,7 @@ fn pool_defs() -> Vec<SettingDef> {
             SHUFFLE_JUMP,
             place::ITEM_POOL,
             "Shuffle jumping (Roc's Feather)",
-            "Roc's Feather is an item in the pool, and X doesn't jump until Link finds it. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
+            "Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
         ),
         toggle(
             SHUFFLE_MASKS,
