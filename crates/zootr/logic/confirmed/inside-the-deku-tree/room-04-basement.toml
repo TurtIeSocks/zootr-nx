@@ -46,10 +46,12 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "(fire and (adult or flag:#f85ceb3f)) or (sticks and push and flag:#f85ceb3f)"
+needs = "swim and ((fire and (adult or flag:#f85ceb3f)) or (sticks and push and flag:#f85ceb3f))"
 via = "climb"
-why = "the vines down to the scrub room start on the upper ledge, past the floor web: the drop's rule, landing dry"
+why = "the vines down to the scrub room start on the upper ledge, past the floor web, and end 17 m above the pool: Link lets go into the water, as the drop does"
 evidence = [
+    "playtest 2026-12-02, a slot, shuffle-swim on and no scale: the climbable vines end at y 71.7; the next climbable wall is 17 m down at y 54.4. Letting go fell 19.7 m into the pool and Link was put back on the ledge 1.2 s later. The burnt web drop lands in the pool too (y 51.3) with the same result",
+    "the maintainer, 2026-12-02: B2 only lands wet",
     "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
     "playtest 2026-11-24, the maintainer: bombs don't break the web, a lit Deku Stick burns it",
     "Ship's Deku Tree: the basement's upper ledge is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
