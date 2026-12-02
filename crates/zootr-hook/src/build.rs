@@ -214,6 +214,8 @@ pub struct Funcs {
     /// names the tab fill looks its label up by.
     pub tab_file: u32,
     pub tab_pane: u32,
+    /// Rodata: the text pane our page's title goes in.
+    pub page_pane: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -358,6 +360,9 @@ pub struct Bss {
     /// Time is open, and to the message system's holder.
     pub challenges: u32,
     pub messages: u32,
+    /// The pointer to the screen manager, which finds a screen by its
+    /// name's hash.
+    pub screens: u32,
 }
 
 /// The vtables objects are recognised by.
@@ -381,8 +386,10 @@ pub struct Vtables {
 /// code goes over Havok's physics trace recorder, which a patch keeps from
 /// ever running, the far code (link section `.far`, what the cave has no room for) over
 /// a function only the recorder's dispatcher calls, dead with it, more far
-/// code (`.far2`) over a dead stretch past it, and more (`.far3`) over a
-/// function only the far function calls, the table
+/// code (`.far2`) over a dead stretch past it, more (`.far3`) over a
+/// function only the far function calls, and more (`.far4`) over trace
+/// collector helpers only the recorder and the far function call, the
+/// table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -406,6 +413,11 @@ pub struct Regions {
     /// it ends.
     pub far3: u32,
     pub far3_end: u32,
+    /// The fourth far room (link section `.far4`), over ten trace
+    /// collector helpers only the recorder and the far function call, up
+    /// to the third far room's function, and where it ends.
+    pub far4: u32,
+    pub far4_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -521,6 +533,8 @@ offsets! {
     pane_text = funcs.pane_text,
     tab_file = funcs.tab_file,
     tab_pane = funcs.tab_pane,
+    page_pane = funcs.page_pane,
+    screens = bss.screens,
     challenges = bss.challenges,
     messages = bss.messages,
 }
@@ -609,6 +623,7 @@ pub const V131072: Build = Build {
         pane_text: 0x43_b970,
         tab_file: 0x3cd_bf28,
         tab_pane: 0x3dc_2306,
+        page_pane: 0x3cf_41c6,
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -674,6 +689,7 @@ pub const V131072: Build = Build {
         actors_capacity: 0x4e9_0da0,
         challenges: 0x4e7_cfa8,
         messages: 0x4e9_82e0,
+        screens: 0x4e8_4518,
     },
     vtables: Vtables {
         slot: 0x4b4_69a0,
@@ -692,6 +708,8 @@ pub const V131072: Build = Build {
         far2_end: 0x17f_9e24,
         far3: 0x18c_e23c,
         far3_end: 0x18c_fa20,
+        far4: 0x18c_d3ac,
+        far4_end: 0x18c_e238,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

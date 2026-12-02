@@ -1,5 +1,5 @@
 //! The − menu's Randomizer tab (znx menu spec): a fourth tab left of Key
-//! Items, on its own screen. Step 1 is the empty tab: the header shows it,
+//! Items, on its own screen and layout. Step 1 is the empty tab: the header shows it,
 //! L and ZL from Key Items reach it, and it leaves as Key Items does.
 
 use anyhow::{Context, Result, ensure};
@@ -10,21 +10,30 @@ use crate::text::{Copies, CopyLine, Says};
 
 mod graph;
 mod header;
+mod page;
 
 /// Our page's module and screen. Our own names, in no dump.
 const MODULE: &str = "ZnxMenu.module";
-const SCREEN: &str = "ZnxMenu_00";
+const SCREEN: &str = zootr_hook::ZNX_SCREEN;
 /// The tab's label in the header's message file, as the hook looks it up.
 const LABEL: &str = "Randomizer";
 /// The header's message file.
 const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 const SCREENS: &str = "UIScreen";
+/// The single files the tab reads, besides the subtrees zootr extracts.
+pub const FILES: [&str; 1] = [page::CATEGORIES];
 
 /// The tab's graphs, header and screen, in every seed.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     graph::write(builder)?;
     header::write(builder)?;
+    page::write(builder)?;
     screen(builder)
+}
+
+/// Our page's message file, in every language.
+pub fn page_text() -> crate::text::NewFile {
+    page::text()
 }
 
 /// The tab's label, beside Key Items' in the header's message file.
@@ -45,7 +54,7 @@ fn row_name(r: &Byml) -> Option<String> {
     Some(n.as_string().ok()?.to_string())
 }
 
-/// The screen table with our screen's row: Key Items', on its layout, with
+/// The screen table with our screen's row: Key Items', on our layout, with
 /// no class of its own and loaded only while the tab is up. Rows stay in
 /// name order.
 fn with_screen(doc: &mut BymlDoc) -> Result<()> {
@@ -67,6 +76,10 @@ fn with_screen(doc: &mut BymlDoc) -> Result<()> {
         row.remove(gone.get());
     }
     row.insert(menu::IS_HEAP_REVERSE.get().into(), Byml::Bool(true));
+    row.insert(
+        menu::BODY_LAYOUT_FILE.get().into(),
+        Byml::String(SCREEN.into()),
+    );
     row.insert(
         menu::SCREEN_ROW_NAME.get().into(),
         Byml::String(SCREEN.into()),
@@ -116,6 +129,10 @@ mod tests {
         assert_eq!(
             ours.get(menu::IS_HEAP_REVERSE.get()),
             Some(&Byml::Bool(true))
+        );
+        assert_eq!(
+            ours.get(menu::BODY_LAYOUT_FILE.get()),
+            Some(&Byml::String(SCREEN.into()))
         );
         assert!(with_screen(&mut doc).is_err(), "a second row");
     }

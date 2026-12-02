@@ -194,6 +194,8 @@ extern "C" fn ui_update() {
             // SAFETY: the table's offsets are this build's.
             unsafe { show(main, table, i) };
         }
+        // SAFETY: the table's offsets are this build's.
+        unsafe { super::znx::page(main, &table.offsets) };
     })
 }
 

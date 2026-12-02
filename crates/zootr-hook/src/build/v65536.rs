@@ -83,6 +83,7 @@ pub const V65536: Build = Build {
         pane_text: 0x4c_44b0,
         tab_file: 0x3c7_b633,
         tab_pane: 0x3d6_319c,
+        page_pane: 0x3c9_3823,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -146,6 +147,7 @@ pub const V65536: Build = Build {
         actors_capacity: 0x4e2_0940,
         challenges: 0x4e0_cb60,
         messages: 0x4e2_7e80,
+        screens: 0x4e1_40b8,
     },
     vtables: Vtables {
         slot: 0x4ae_1998,
@@ -164,6 +166,8 @@ pub const V65536: Build = Build {
         far2_end: 0x17b_4124,
         far3: 0x188_89dc,
         far3_end: 0x188_a1c0,
+        far4: 0x188_7b4c,
+        far4_end: 0x188_89d8,
         table: 0x47e_8258,
         table_end: 0x47e_9000,
         bss_end: 0x4e2_a070,

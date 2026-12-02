@@ -57,6 +57,19 @@ pub const WARP_GUIDE: u32 = 13;
 pub const ZNX_PRESET: u32 = 0x7a0;
 pub const ZNX_CATEGORY: u32 = 7;
 const _: () = assert!(ZNX_PRESET > 19 && ZNX_PRESET & 0x1f == 0 && ZNX_PRESET < 0x1000);
+macro_rules! znx_screen {
+    () => {
+        "ZnxMenu_00"
+    };
+}
+/// The Randomizer page's screen and layout, which the seed adds, and its
+/// name's hash (murmur3), which the screen manager finds it by.
+pub const ZNX_SCREEN: &str = znx_screen!();
+pub const ZNX_SCREEN_HASH: u32 = 0x15c0_9883;
+/// The page's message file and its title's line, which the seed adds,
+/// nul-terminated for the game's lookup.
+pub const ZNX_PAGE_FILE: &str = concat!("LayoutMsg/", znx_screen!(), "\0");
+pub const ZNX_TITLE: &str = "Title\0";
 pub mod switches;
 mod table;
 pub mod traps;

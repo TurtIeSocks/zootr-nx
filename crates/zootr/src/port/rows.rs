@@ -169,6 +169,7 @@ rows! {
         pane_text: Code,
         tab_file: Global,
         tab_pane: Global,
+        page_pane: Global,
     }
     calls: Calls {
         content1: Code,
@@ -232,6 +233,7 @@ rows! {
         actors_capacity: Global,
         challenges: Global,
         messages: Global,
+        screens: Global,
     }
     vtables: Vtables {
         slot: Vtable,
@@ -250,6 +252,8 @@ rows! {
         far2_end: Code,
         far3: Code,
         far3_end: Code,
+        far4: Code,
+        far4_end: Code,
         table: Header(Rule::RodataEnd),
         table_end: Header(Rule::DataStart),
         bss_end: Header(Rule::BssEnd),
