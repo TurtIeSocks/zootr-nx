@@ -16,6 +16,15 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Whether Link is in bounds: what's under him (navmesh, collision
+    /// floor, water or nothing), the room file part he's on, whether
+    /// logic reaches it with what he holds, whether he's in the abyss, and
+    /// a verdict: `in bounds`, `out of bounds (why)` or `unknown (why)`.
+    /// `move`, `go` and `warp` add the verdict when it isn't in bounds.
+    Where {
+        #[arg(long)]
+        json: bool,
+    },
     /// Send Link to `MAP/SPOT`, switching age first when it's the other
     /// age's map.
     Teleport {

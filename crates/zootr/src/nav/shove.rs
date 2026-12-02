@@ -50,6 +50,8 @@ pub enum Contact {
     /// A loading zone took Link to another map, so where he stands isn't
     /// on this map's mesh.
     LeftMap,
+    /// He fell out of the map and the game put him back ([`voided`]).
+    VoidedOut,
 }
 
 impl fmt::Display for Contact {
@@ -62,8 +64,23 @@ impl fmt::Display for Contact {
             Contact::Climbed(m) => write!(f, "climbed {m:.1} m"),
             Contact::Cornered => write!(f, "cornered"),
             Contact::LeftMap => write!(f, "left map"),
+            Contact::VoidedOut => write!(f, "voided out"),
         }
     }
+}
+
+/// A jump this far, in m, with no map change can be a void out.
+const VOID: f32 = 10.0;
+
+/// Whether a push meant to cover `expected` m that took Link from
+/// `before` to `after` in one map was a void out: the game put him back
+/// at a safe spot after he fell out of the map (the Shadow Temple's
+/// 29.7 m pits read as arrived). He jumped over [`VOID`] m and ended
+/// further than the push takes him, or no lower than he started: a fall
+/// that far only goes down.
+pub fn voided(before: [f32; 3], after: [f32; 3], expected: f32) -> bool {
+    super::graph::dist(before, after) > VOID
+        && (flat(before, after) > expected + VOID / 2.0 || rise(before, after) > -LEVEL)
 }
 
 /// How far apart two clock hours are, in hours.
@@ -148,6 +165,7 @@ pub fn judge(level: &Level, push: &Shove) -> Moved {
         .collect();
     let contact = match push.left {
         true => Contact::LeftMap,
+        false if voided(push.before, push.after, expected) => Contact::VoidedOut,
         false => contact(push.before, push.after, expected, &walls),
     };
     let blocked = matches!(contact, Contact::Blocked | Contact::Cornered);
@@ -159,7 +177,7 @@ pub fn judge(level: &Level, push: &Shove) -> Moved {
         moved: flat(push.before, push.after),
         contact,
         link: push.after,
-        on_mesh: around.on_mesh && !push.left,
+        on_mesh: around.on_mesh && !push.left && contact != Contact::VoidedOut,
         there,
     }
 }
@@ -316,6 +334,29 @@ mod tests {
         assert_eq!((moved.contact, &moved.there), (Contact::Free, &None));
         let json = serde_json::to_string(&moved).unwrap();
         assert!(json.contains(r#""verdict":"free""#), "{json}");
+    }
+
+    /// A jump far past the push, or back up, is a void out; a long fall
+    /// straight down isn't.
+    #[test]
+    fn a_far_jump_with_no_map_change_voided_out() {
+        let at = |x: f32, y: f32| [x, y, 0.0];
+        assert!(voided(ORIGIN, at(20.0, 0.0), 5.0));
+        assert!(voided(ORIGIN, at(3.0, 12.0), 5.0));
+        assert!(!voided(ORIGIN, at(2.0, -14.0), 5.0), "a fall");
+        assert!(!voided(ORIGIN, at(8.0, 0.0), 5.0), "too near");
+        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 40.0, 4.0, 0.0)]), vec![]);
+        let push = Shove {
+            hour: 12,
+            secs: 1.0,
+            yaw: 0.0,
+            before: [1.0, 0.0, 2.0],
+            after: [30.0, 0.0, 2.0],
+            left: false,
+        };
+        let moved = judge(&level, &push);
+        assert_eq!(moved.contact, Contact::VoidedOut);
+        assert!(moved.to_string().contains("voided out"), "{moved}");
     }
 
     #[test]
