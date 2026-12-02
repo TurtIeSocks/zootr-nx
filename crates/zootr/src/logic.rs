@@ -249,6 +249,8 @@ impl World {
         ctx: &Ctx,
         checks: &[ItemCheck],
     ) -> Result<Self> {
+        let read = ctx.with_defeats(data.tools.romfs())?;
+        let ctx = read.as_ref().unwrap_or(ctx);
         let Data {
             tools,
             scan,
