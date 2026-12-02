@@ -43,13 +43,15 @@ pub(super) enum DevCommand {
     },
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot
-    /// given as `x,y,z`.
+    /// given as `x,y,z`. By hash it goes by where the actor stands now (a
+    /// pushed block), and lands clear of its collision.
     Warp {
         #[arg(allow_hyphen_values = true)]
         actor: String,
-        /// Which side of the actor to land on.
+        /// Which side of the actor to land on: `top` is on its top face,
+        /// `below` the floor under it (refused when it rests there).
         #[arg(long, value_enum, default_value_t)]
-        side: Side,
+        side: crate::dev::stand::Spot,
     },
     /// What's placed around Link in the current map, nearest first, each
     /// with a clock bearing from his facing (12 ahead, 3 to his right).

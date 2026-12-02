@@ -14,21 +14,23 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::{ActorPack, Romfs};
 use serde::Serialize;
 
 use super::Dev;
+use super::body;
 use super::evidence;
 use crate::checks::flat;
-use crate::known::actor;
+use crate::known::field;
 use crate::live::Memory;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 
-/// Half a block's side, in m: the 1.5 m block, and the 4.5 m silver one
-/// (their shapes' extents).
-const HALF: f32 = 0.75;
-const HALF_LARGE: f32 = 2.25;
+/// How many times a push that never grabbed is tried from the start:
+/// the grab is flaky, and A with the stick by hand moved blocks `dev
+/// push` had called `no grab` (2026-12-02).
+const GRABS: usize = 3;
 /// How far off its face Link is warped, in m: 0.6 m off, the stick's
 /// taps never turned him to it (other machine, 2026-12-02).
 const GAP: f32 = 2.0;
@@ -138,6 +140,10 @@ pub struct Pushed {
     /// The block's live spot before the first step.
     pub start: [f32; 3],
     pub goal: Option<[f32; 3]>,
+    /// Half its side along the way, from its pack and scale.
+    pub half: f32,
+    /// The tries it took: a `no grab` is tried again.
+    pub tries: usize,
     /// Where Link stood to grab it, before the first step, and how far
     /// off its face, flat.
     pub link: [f32; 3],
@@ -169,9 +175,10 @@ impl fmt::Display for Pushed {
         }
         write!(
             f,
-            "\nLink at {}, {:.2} m off its face",
+            "\nLink at {}, {:.2} m off its face ({:.2} m from its middle)",
             xyz(self.link),
-            self.off
+            self.off,
+            self.half
         )?;
         for (i, s) in self.steps.iter().enumerate() {
             let block = s.block.map_or("gone".into(), xyz);
@@ -184,6 +191,9 @@ impl fmt::Display for Pushed {
             )?;
         }
         write!(f, "\n{}", self.ended)?;
+        if self.tries > 1 {
+            write!(f, " after {} tries", self.tries)?;
+        }
         if self.ended == Ended::NoGrab {
             write!(
                 f,
@@ -286,12 +296,39 @@ pub fn ended(
     })
 }
 
-/// Half the side of the block named `name`.
-fn half(name: &str) -> f32 {
-    match name == actor::OBJ_MOVABLE_BOX_A_04.get() {
-        true => HALF_LARGE,
-        false => HALF,
+/// Half a block's sides along x and z, in m, from its actor's pack: the
+/// side lengths its box parameters give (2.5 m for the Fire, Forest and
+/// Water blocks, 4.5 m for the silver one), else its body shape's extent
+/// (the 1.5 m block's parameters give none), times its placement's
+/// `scale`.
+pub fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
+    let pack = ActorPack::load(romfs, actor)?;
+    let mut sides = None::<[f32; 2]>;
+    for path in pack.files().iter().filter(|f| f.ends_with(".bgyml")) {
+        let Ok(Some(param)) = pack.resolve(path) else {
+            continue;
+        };
+        let side = |k| Some(body::key(&param, k)?.as_float().ok()? / 2.0);
+        if let (Some(x), Some(z)) = (side(field::X_SIDE_LENGTH), side(field::Z_SIDE_LENGTH))
+            && sides.is_none_or(|s| s[0].max(s[1]) < x.max(z))
+        {
+            sides = Some([x, z]);
+        }
     }
+    let [x, z] = match sides {
+        Some(sides) => sides,
+        None => {
+            let b = body::body(romfs, actor, [1.0; 3])?
+                .with_context(|| format!("{actor}'s pack gives no size"))?;
+            [b.max[0], b.max[2]]
+        }
+    };
+    Ok([x * scale[0], z * scale[2]])
+}
+
+/// Whether a push that ended `ended` on try `tries` is tried again.
+pub fn again(ended: Option<Ended>, tries: usize) -> bool {
+    ended == Some(Ended::NoGrab) && tries < GRABS
 }
 
 /// ZL alone, so the camera is behind Link and the stick's up is his
@@ -313,10 +350,12 @@ pub enum Toward {
 }
 
 /// Push (or pull) the block whose placement hash is `hash` toward
-/// `toward`, a step at a time, for at most `max` steps.
+/// `toward`, a step at a time, for at most `max` steps. A push that never
+/// grabbed it is tried from the start again, [`GRABS`] tries in all.
 pub fn push<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
+    romfs: &Romfs,
     hash: u64,
     toward: Toward,
     way: Way,
@@ -330,57 +369,69 @@ pub fn push<M: Memory, I: Input>(
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
     let map = dev.state()?.map;
-    let half = half(&block.name);
+    let placed = crate::warp::placements_in(romfs, &map)?;
+    let scale = (placed.iter().find(|p| p.hash == Some(hash))).map_or([1.0; 3], |p| p.pose.scale);
+    let [hx, hz] = halves(romfs, &block.name, scale)?;
+    let half = if axis[0] != 0.0 { hx } else { hz };
     let face = stand(start, axis, half, way);
-    dev.warp(stand(start, axis, half + GAP, way))?;
-    let link = dev.link()?;
-    ensure!(
-        link[1] >= start[1] - FLOOR,
-        "no floor beside {hash} on that side: Link stands at {link:?}"
-    );
-    let mut drive = Drive::new(dev, input);
-    // One call often leaves him short of facing it (`dev face`).
-    if !drive.face(face)? {
-        drive.face(face)?;
-    }
-    drive.close_in(face, TOUCH)?;
-    let held = dev.link()?;
-    let mut steps: Vec<Stepped> = vec![];
-    let mut at = start;
-    let off = flat(held, face);
-    let mut done = before(start, held[1] - link[1], off, goal, axis);
-    while done.is_none() {
-        behind(drive.input)?;
-        trace::trace(
-            dev,
-            &mut *drive.input,
-            &way.steps(),
-            SETTLE.as_secs_f32(),
-            None,
-        )?;
-        let block = evidence::live(dev, hash)?.map(|a| a.pos);
-        let state = dev.state()?;
-        steps.push(Stepped {
-            block,
-            link: dev.link()?,
-            moved: block.map_or(0.0, |b| flat(at, b)),
-            left: state.loading || state.map != map,
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        dev.warp(stand(start, axis, half + GAP, way))?;
+        let link = dev.link()?;
+        ensure!(
+            link[1] >= start[1] - FLOOR,
+            "no floor beside {hash} on that side: Link stands at {link:?}"
+        );
+        let mut drive = Drive::new(dev, input);
+        // One call often leaves him short of facing it (`dev face`).
+        if !drive.face(face)? {
+            drive.face(face)?;
+        }
+        drive.close_in(face, TOUCH)?;
+        let held = dev.link()?;
+        let mut steps: Vec<Stepped> = vec![];
+        let mut at = start;
+        let off = flat(held, face);
+        let mut done = before(start, held[1] - link[1], off, goal, axis);
+        while done.is_none() {
+            behind(drive.input)?;
+            trace::trace(
+                dev,
+                &mut *drive.input,
+                &way.steps(),
+                SETTLE.as_secs_f32(),
+                None,
+            )?;
+            let block = evidence::live(dev, hash)?.map(|a| a.pos);
+            let state = dev.state()?;
+            steps.push(Stepped {
+                block,
+                link: dev.link()?,
+                moved: block.map_or(0.0, |b| flat(at, b)),
+                left: state.loading || state.map != map,
+            });
+            at = block.unwrap_or(at);
+            done = ended(&steps, link, goal, axis, max);
+        }
+        if again(done, tries) {
+            continue;
+        }
+        return Ok(Pushed {
+            hash,
+            name: block.name,
+            way,
+            axis: named(axis),
+            start,
+            goal,
+            half,
+            tries,
+            link: held,
+            off,
+            steps,
+            ended: done.unwrap_or(Ended::Max),
         });
-        at = block.unwrap_or(at);
-        done = ended(&steps, link, goal, axis, max);
     }
-    Ok(Pushed {
-        hash,
-        name: block.name,
-        way,
-        axis: named(axis),
-        start,
-        goal,
-        link: held,
-        off,
-        steps,
-        ended: done.unwrap_or(Ended::Max),
-    })
 }
 
 #[cfg(test)]
@@ -396,6 +447,34 @@ mod tests {
             moved,
             left: false,
         }
+    }
+
+    /// The 1.5 m block's parameters give no sides, so its body does; the
+    /// Fire Temple's block and the silver one give theirs.
+    #[test]
+    fn a_blocks_size_comes_from_its_pack_and_scale() {
+        use crate::known::actor;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let half = |a: &str, s: f32| halves(&romfs, a, [s; 3]).unwrap();
+        let near = |[x, z]: [f32; 2], want: f32| (x - want).abs() < 0.01 && (z - want).abs() < 0.01;
+        assert!(near(half(actor::OBJ_MOVABLE_BOX_A_04.get(), 1.0), 2.25));
+        assert!(near(half(actor::OBJ_MOVABLE_BOX_A_01.get(), 1.0), 0.745));
+        assert!(near(
+            half(actor::OBJ_FIRE_TEMPLE_MOVABLE_BOX_A_02.get(), 1.0),
+            1.25
+        ));
+        assert!(near(half(actor::OBJ_MOVABLE_BOX_A_05.get(), 2.0), 2.5));
+    }
+
+    #[test]
+    fn only_a_no_grab_is_tried_again_and_at_most_three_times() {
+        assert!(again(Some(Ended::NoGrab), 1));
+        assert!(again(Some(Ended::NoGrab), 2));
+        assert!(!again(Some(Ended::NoGrab), GRABS));
+        assert!(!again(Some(Ended::Stuck), 1));
+        assert!(!again(None, 1));
     }
 
     #[test]
@@ -439,12 +518,12 @@ mod tests {
     fn link_stands_behind_a_push_and_ahead_of_a_pull() {
         let block = [10.0, 5.0, 0.0];
         assert_eq!(
-            stand(block, X, HALF + GAP, Way::Push),
-            [10.0 - HALF - GAP, 5.0, 0.0]
+            stand(block, X, 0.75 + GAP, Way::Push),
+            [10.0 - 0.75 - GAP, 5.0, 0.0]
         );
         assert_eq!(
-            stand(block, X, HALF + GAP, Way::Pull),
-            [10.0 + HALF + GAP, 5.0, 0.0]
+            stand(block, X, 0.75 + GAP, Way::Pull),
+            [10.0 + 0.75 + GAP, 5.0, 0.0]
         );
     }
 

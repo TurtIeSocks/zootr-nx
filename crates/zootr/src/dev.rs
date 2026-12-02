@@ -21,6 +21,7 @@ use crate::live::{self, Game, Memory};
 use crate::patch;
 
 pub mod aim;
+pub mod body;
 pub mod collect;
 pub mod evidence;
 pub mod fight;
@@ -34,6 +35,7 @@ mod redirect;
 mod rescue;
 mod setup;
 mod slay;
+pub mod stand;
 
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};

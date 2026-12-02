@@ -224,7 +224,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             }
         }
         DevCommand::Warp { actor, side } => {
-            let warped = warp::beside(&game, romfs, &actor, side)?;
+            let warped = dev::stand::warp(&game, romfs, game_path, &actor, side)?;
             bounds::after(&game, romfs, game_path, warped, false, false)
         }
         DevCommand::Around { radius, all, json } => {
@@ -366,7 +366,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 (None, None) => anyhow::bail!("push needs --to or --dir"),
             };
             let way = if pull { Way::Pull } else { Way::Push };
-            let pushed = dev::push::push(&game, &mut input()?, hash, toward, way, max)?;
+            let pushed = dev::push::push(&game, &mut input()?, romfs, hash, toward, way, max)?;
             said(&pushed, json)?
         }
         DevCommand::Ocarina { song, json } => {
