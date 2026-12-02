@@ -82,6 +82,28 @@ pub fn copies_where(
     Ok(out)
 }
 
+/// One SFAT node: its name hash, its name and its data's range.
+pub struct Entry {
+    pub hash: u32,
+    pub name: Option<String>,
+    pub range: Range<usize>,
+}
+
+/// Every SFAT node of `sarc`, in SFAT order.
+pub fn table(sarc: &[u8]) -> Result<Vec<Entry>> {
+    let r = Reader(sarc);
+    let (base, nodes) = nodes(sarc)?;
+    (nodes.into_iter())
+        .map(|n| {
+            Ok(Entry {
+                hash: r.u32(n.at)?,
+                name: n.name.map(|b| String::from_utf8_lossy(b).into_owned()),
+                range: base + n.start..base + n.end,
+            })
+        })
+        .collect()
+}
+
 /// `sarc` with the file at `name` holding `data`. Files stored after it
 /// move by as much as keeps each on its old alignment. A name stored more
 /// than once has its last copy replaced.
