@@ -50,3 +50,12 @@ evidence = [
     "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
     "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
 ]
+
+[[pushable]]
+hash = 17644828231607508670
+moved = true
+why = "pushed below the ledge, it is the step Link climbs up by (the climb link to the boulder maze, which asks the Goron Bracelet)"
+evidence = [
+    "the Fire Temple walkthrough, line 109: two Torch Slugs crawl around the next room; push the block below the ledge into position so you can climb up",
+    "game data: Fire Temple Movable Box A 02 at 82.3, 132.7, 15.8 (room 4) links its answer anchors 12879014950921340821 at 87.3, 132.7, 10.8 and 3259666497044582598 at 91.1, 132.7, 10.8",
+]
