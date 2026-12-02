@@ -6,7 +6,6 @@ use std::path::Path;
 use anyhow::Result;
 
 use super::args::{Install, Shuffle};
-use crate::config::Config;
 use crate::history::Label;
 use crate::progress::{self, Run};
 use crate::settings::Settings;
@@ -147,14 +146,9 @@ fn install(
     };
     let run = Run::silent().with(progress::print);
     let placed = generate::place(game, seed, settings, extras, label, args.to(), run)?;
-    if placed.installed {
-        let release = placed.written.release;
-        let targets = Config::load()?.targets;
-        let took = (targets.into_iter()).filter(|t| t.skips(release).is_none());
-        super::target::warn_builds(&took.collect::<Vec<_>>());
-    }
+    super::target::warn_builds(&placed.took);
     println!("{placed}");
-    Ok(())
+    placed.unrecorded.map_or(Ok(()), Err)
 }
 
 #[cfg(test)]

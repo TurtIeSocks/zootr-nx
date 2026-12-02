@@ -7,6 +7,7 @@
 //! onto it, A, for one that waits to be picked up.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -102,7 +103,7 @@ impl fmt::Display for Collected {
 const PAGES: usize = 12;
 
 /// How long after each press before the next look.
-const PAGE: std::time::Duration = std::time::Duration::from_millis(600);
+const PAGE: Duration = Duration::from_millis(600);
 
 /// What dismissing text did.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -118,7 +119,11 @@ impl fmt::Display for Dismissed {
             true => "quiet",
             false => "still busy",
         };
-        write!(f, "{state} after {} presses of A", self.presses)
+        let presses = match self.presses {
+            1 => "press",
+            _ => "presses",
+        };
+        write!(f, "{state} after {} {presses} of A", self.presses)
     }
 }
 
@@ -128,11 +133,7 @@ pub fn dismiss<S: Sense, I: Input>(game: &S, input: &mut I) -> Result<Dismissed>
     dismissing(game, input, PAGE)
 }
 
-fn dismissing<S: Sense, I: Input>(
-    game: &S,
-    input: &mut I,
-    page: std::time::Duration,
-) -> Result<Dismissed> {
+fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Result<Dismissed> {
     for presses in 0..=PAGES {
         if !game.busy()? {
             return Ok(Dismissed {
@@ -238,7 +239,7 @@ mod tests {
 
     fn dismissed(after: Option<usize>) -> (Dismissed, Vec<String>) {
         let (eyes, mut hands) = text(after);
-        let done = dismissing(&eyes, &mut hands, std::time::Duration::ZERO).unwrap();
+        let done = dismissing(&eyes, &mut hands, Duration::ZERO).unwrap();
         (done, eyes.0.borrow().presses.clone())
     }
 
@@ -254,6 +255,12 @@ mod tests {
         );
         assert!(presses.is_empty());
         assert_eq!(done.to_string(), "quiet after 0 presses of A");
+    }
+
+    #[test]
+    fn one_press_is_one_press() {
+        let (done, _) = dismissed(Some(1));
+        assert_eq!(done.to_string(), "quiet after 1 press of A");
     }
 
     #[test]

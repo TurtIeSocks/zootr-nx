@@ -98,9 +98,7 @@ pub trait Sense {
     /// His hearts, in quarters.
     fn hearts(&self) -> Result<i32>;
     /// Loading or in an event, so not in play.
-    fn busy(&self) -> Result<bool> {
-        self.state().map(|s| s.loading || s.event)
-    }
+    fn busy(&self) -> Result<bool>;
 }
 
 impl<M: Memory> Sense for Dev<M> {

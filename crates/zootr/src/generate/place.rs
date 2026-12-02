@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use serde::Serialize;
 
-use super::{Extras, Written, generate, install_stamped, running, seed_key, throwaway};
+use super::{Extras, Report, Written, generate, install_stamped, running, seed_key, throwaway};
 use crate::config::{Config, Target};
 use crate::game::Release;
 use crate::history::{History, Label};
@@ -50,6 +50,16 @@ pub struct Placed {
     pub history: Option<u32>,
     /// The open game that kept it off the targets.
     pub running: Option<String>,
+    /// Why it isn't in the history it should be in: the record failed.
+    #[serde(serialize_with = "error_text")]
+    pub unrecorded: Option<anyhow::Error>,
+    /// The targets that took it: none unless installed.
+    #[serde(skip)]
+    pub took: Vec<Target>,
+}
+
+fn error_text<S: serde::Serializer>(e: &Option<anyhow::Error>, s: S) -> Result<S::Ok, S::Error> {
+    e.as_ref().map(|e| format!("{e:#}")).serialize(s)
 }
 
 impl Out {
@@ -70,7 +80,7 @@ impl Out {
         match self {
             Out::Nowhere => Vec::new(),
             Out::Targets => About::folders(targets),
-            Out::Folder { dir, .. } => vec![("--mod-dir".into(), dir.clone())],
+            Out::Folder { dir, .. } => vec![("folder".into(), dir.clone())],
         }
     }
 
@@ -171,26 +181,54 @@ pub fn place(
         out.write(&config.targets, release, &run, Some(&stamp), write)
     })();
     run.end(&built);
-    let Put {
-        made: report,
-        into,
-        installed,
-    } = built?;
-    let (written, chests, changed) = (report.written.clone(), report.spots.len(), report.changed());
-    let history = match out.recorded(installed) {
-        true => Some(History::record(settings, extras, label, report, installed)?.id),
-        false => None,
+    let put = built?;
+    let (installed, release) = (put.installed, put.made.written.release);
+    let record = |report| History::record(settings, extras, label, report, installed);
+    let record = out
+        .recorded(installed)
+        .then_some(|r| record(r).map(|s| s.id));
+    let took = match installed {
+        true => (config.targets.into_iter())
+            .filter(|t| t.skips(release).is_none())
+            .collect(),
+        false => Vec::new(),
     };
     Ok(Placed {
-        seed,
-        wrote: into,
-        installed,
-        written,
-        chests,
-        changed,
-        history,
-        running: held,
+        took,
+        ..Placed::new(seed, put, held, record)
     })
+}
+
+impl Placed {
+    /// What putting seed `seed` did, its report handed to `record` when it
+    /// goes in the history. A failed record is kept in it, not returned.
+    fn new(
+        seed: u64,
+        put: Put<Report>,
+        running: Option<String>,
+        record: Option<impl FnOnce(Report) -> Result<u32>>,
+    ) -> Placed {
+        let report = put.made;
+        let (written, chests, changed) =
+            (report.written.clone(), report.spots.len(), report.changed());
+        let (history, unrecorded) = match record.map(|record| record(report)) {
+            Some(Ok(id)) => (Some(id), None),
+            Some(Err(e)) => (None, Some(e)),
+            None => (None, None),
+        };
+        Placed {
+            seed,
+            wrote: put.into,
+            installed: put.installed,
+            written,
+            chests,
+            changed,
+            history,
+            running,
+            unrecorded,
+            took: Vec::new(),
+        }
+    }
 }
 
 impl fmt::Display for Placed {
@@ -363,7 +401,38 @@ mod tests {
             changed: 1,
             history: None,
             running: None,
+            unrecorded: None,
+            took: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_failed_record_still_says_what_was_placed() {
+        let report = Report {
+            seed: 7,
+            spots: vec![],
+            written: placed(false).written,
+            events: vec![],
+            way: vec![],
+            playthrough: vec![],
+            unprovable: vec![],
+            start: Default::default(),
+            entrances: vec![],
+            key_rings: vec![],
+            stones: vec![],
+            return_to: vec![],
+        };
+        let put = Put {
+            made: report,
+            into: Some("/fake/mods/zootr".into()),
+            installed: true,
+        };
+        let record = Some(|_: Report| -> Result<u32> { anyhow::bail!("FakeDisk is full") });
+        let placed = Placed::new(7, put, None, record);
+        assert!(placed.installed);
+        assert_eq!(placed.wrote, Some("/fake/mods/zootr".into()));
+        assert_eq!(placed.history, None);
+        assert_eq!(placed.unrecorded.unwrap().to_string(), "FakeDisk is full");
     }
 
     /// What `shuffle` prints for `placed`.

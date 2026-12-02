@@ -129,6 +129,11 @@ impl Sense for Eyes {
     fn hearts(&self) -> Result<i32> {
         Ok(self.0.borrow().hearts)
     }
+
+    /// Nothing loads in this world: only an event holds it.
+    fn busy(&self) -> Result<bool> {
+        Ok(self.0.borrow().event)
+    }
 }
 
 /// Run a hook with the world it changes.
