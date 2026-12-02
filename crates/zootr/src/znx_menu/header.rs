@@ -36,6 +36,8 @@ const TARGET_PROP: usize = 0xe;
 const CURVE_FRAMES: usize = 0;
 const CURVE_VALUES: usize = 8;
 const CURVE_END: usize = 4;
+/// A curve's values span: its last value less its first.
+const VALUES_SPAN: usize = 0;
 const KEYS: usize = 8;
 /// A material's texture maps, and a map's texture names.
 const TEX_MAPS: usize = 0;
@@ -56,6 +58,7 @@ const TAB_SHOWN: (u8, u16) = (2, 0);
 /// one's.
 const STATE_GROUP: u8 = 28;
 const STATE_LENGTH: [u32; 2] = [2, 3];
+const STATE_SPAN: [f32; 2] = [2.0, 3.0];
 const STATE_FRAMES: [[f32; 5]; 2] = [[0.0, 1.0, 1.0, 2.0, 2.0], [0.0, 1.0, 2.0, 3.0, 3.0]];
 const STATE_VALUES: [[f32; 10]; 2] = [
     [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0, 0.0],
@@ -203,12 +206,14 @@ fn category(layout: &[u8]) -> Result<Vec<u8>> {
     let curve = obj(curves[0])?;
     let frames = obj(tree.slot(curve, CURVE_FRAMES))?;
     let frame_keys = obj(tree.slot(frames, KEYS))?;
-    let value_keys = obj(tree.slot(obj(tree.slot(curve, CURVE_VALUES))?, KEYS))?;
+    let values = obj(tree.slot(curve, CURVE_VALUES))?;
+    let value_keys = obj(tree.slot(values, KEYS))?;
     let [old, new] = STATE_LENGTH;
     ensure!(
         u32_at(tree.buf(anim)?, ANIM_LENGTH)? == old
             && u32_at(tree.buf(data)?, DATA_LENGTH)? == old
             && f32s(tree.buf(frames)?, CURVE_END, 1)? == [old as f32]
+            && f32s(tree.buf(values)?, VALUES_SPAN, 1)? == [STATE_SPAN[0]]
             && f32s(tree.buf(frame_keys)?, 0, 5)? == STATE_FRAMES[0]
             && f32s(tree.buf(value_keys)?, 0, 10)? == STATE_VALUES[0],
         "the − state animation changed"
@@ -216,6 +221,7 @@ fn category(layout: &[u8]) -> Result<Vec<u8>> {
     put_u32(tree.buf_mut(anim)?, ANIM_LENGTH, new);
     put_u32(tree.buf_mut(data)?, DATA_LENGTH, new);
     put_f32s(tree.buf_mut(frames)?, CURVE_END, &[new as f32]);
+    put_f32s(tree.buf_mut(values)?, VALUES_SPAN, &[STATE_SPAN[1]]);
     put_f32s(tree.buf_mut(frame_keys)?, 0, &STATE_FRAMES[1]);
     put_f32s(tree.buf_mut(value_keys)?, 0, &STATE_VALUES[1]);
     Ok(tree.build())
@@ -372,6 +378,10 @@ mod tests {
             [3.0]
         );
         assert_eq!(keys(frames, 5), [0.0, 1.0, 2.0, 3.0, 3.0]);
+        assert_eq!(
+            f32s(tree.buf(values).unwrap(), VALUES_SPAN, 1).unwrap(),
+            [3.0]
+        );
         assert_eq!(
             keys(values, 10),
             [0.0, 0.0, 1.0, 0.0, 2.0, 0.0, 3.0, 0.0, 3.0, 0.0]
