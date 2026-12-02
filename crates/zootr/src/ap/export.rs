@@ -6,13 +6,15 @@ mod options;
 mod pool;
 mod shrink;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
-use super::rule::{self, Rules, all, any};
+use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{Dump, Everything, Seed, base, domains, open, paired, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -84,6 +86,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         used: BTreeSet::new(),
         form: None,
         levels: &levels,
+        spots: HashMap::new(),
     };
     let cx = Ctx {
         w,
@@ -99,7 +102,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         &mut rules,
         w.goal().iter().map(|(p, need)| (*p, need)).collect(),
     );
-    let goal = cx.spots(goal);
+    let goal = cx.spots(goal.iter().map(|(place, spot)| (*place, spot.rule.clone())));
     let checks = cx.json_rows(checks.into_values().collect())?;
     let mut events = cx.json_rows(events.into_values().collect())?;
     events.push(json!({ "name": VICTORY, "at": goal }));
@@ -280,25 +283,26 @@ impl Ctx<'_> {
     }
 
     /// Where something is: each place it's at, any of its needs there.
-    fn at(&self, rules: &mut Rules, spots: Vec<(usize, &Need)>) -> Vec<(usize, Value)> {
-        let mut by_place: BTreeMap<usize, Vec<Value>> = BTreeMap::new();
+    fn at<'n>(
+        &self,
+        rules: &mut Rules<'n>,
+        spots: Vec<(usize, &'n Need)>,
+    ) -> Vec<(usize, Arc<Spot>)> {
+        let mut by_place: BTreeMap<usize, Vec<&Need>> = BTreeMap::new();
         let reached = spots
             .into_iter()
             .filter(|(p, _)| self.reach.places.contains(p));
         for (place, need) in reached {
-            by_place
-                .entry(place)
-                .or_default()
-                .push(rules.rule(need, self.era(place)));
+            by_place.entry(place).or_default().push(need);
         }
         let spots = by_place
             .into_iter()
-            .map(|(place, needs)| (place, any(needs)));
+            .map(|(place, needs)| (place, rules.spot(needs, self.era(place))));
         spots.collect()
     }
 
     /// One spot per place, false ones left out.
-    fn spots(&self, at: Vec<(usize, Value)>) -> Vec<Value> {
+    fn spots(&self, at: impl IntoIterator<Item = (usize, Value)>) -> Vec<Value> {
         let mut by_place: BTreeMap<usize, Vec<Value>> = BTreeMap::new();
         for (place, rule) in at {
             by_place.entry(place).or_default().push(rule);
@@ -356,30 +360,28 @@ impl Ctx<'_> {
 
     /// The check rows and event rows, each as some seeds hold it, keyed so
     /// the seeds' copies meet.
-    fn rows(
+    fn rows<'n>(
         &self,
-        rules: &mut Rules,
-        seeds: &[&Seed],
+        rules: &mut Rules<'n>,
+        seeds: &[&'n Seed],
         pooled: &BTreeSet<String>,
         ids: &mut Ids,
     ) -> Result<(BTreeMap<u64, Row>, BTreeMap<String, Row>)> {
         let (reach, names) = (self.reach, self.names);
         let mut checks: BTreeMap<u64, Row> = BTreeMap::new();
         let mut events: BTreeMap<String, Row> = BTreeMap::new();
-        // What a check may not hold depends on the check alone, so once
-        // for every seed.
-        let mut forbids: BTreeMap<u64, BTreeSet<&str>> = BTreeMap::new();
         for (n, seed) in seeds.iter().enumerate() {
+            let held = (n, seeds.len());
             let mut by_hash: BTreeMap<u64, Vec<(usize, &Need)>> = BTreeMap::new();
             for l in &seed.world.locations {
                 by_hash.entry(l.hash).or_default().push((l.place, &l.need));
             }
-            for (&hash, found) in &by_hash {
+            for (hash, found) in by_hash {
                 if seed.dealt.kept.contains_key(&hash) {
                     if reach.checks.contains(&hash) {
-                        let at = self.at(rules, found.clone());
-                        let row = json!({ "name": vanilla(hash) });
-                        Row::add(&mut events, vanilla(hash), (n, seeds.len()), row, at)?;
+                        let (name, at) = (vanilla(hash), self.at(rules, found));
+                        let row = || Ok(json!({ "name": vanilla(hash) }));
+                        Row::add(&mut events, name, held, row, at)?;
                     }
                     continue;
                 }
@@ -388,29 +390,26 @@ impl Ctx<'_> {
                 }
                 let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
                     .with_context(|| format!("no check {hash}"))?;
-                let forbid = match forbids.get(&hash) {
-                    Some(forbid) => forbid.clone(),
-                    None => {
-                        // In either form, since a row holds for both.
-                        let mut forbid = BTreeSet::new();
-                        for form in [true, false] {
-                            for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
-                                forbid.insert(names.item_in(actor, Some(form))?);
-                                forbid.extend(names::ring_name(actor));
-                            }
+                let row = || -> Result<Value> {
+                    // What a check may not hold, in either form, since a row
+                    // holds for both.
+                    let mut forbid = BTreeSet::new();
+                    for form in [true, false] {
+                        for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
+                            forbid.insert(names.item_in(actor, Some(form))?);
+                            forbid.extend(names::ring_name(actor));
                         }
-                        forbids.entry(hash).or_insert(forbid).clone()
                     }
+                    Ok(json!({
+                        "id": ids.location(hash),
+                        "hash": hash.to_string(),
+                        "name": names.location(hash)?,
+                        "unprovable": !reach.checks.contains(&hash),
+                        "forbid": forbid,
+                    }))
                 };
-                let row = json!({
-                    "id": ids.location(hash),
-                    "hash": hash.to_string(),
-                    "name": names.location(hash)?,
-                    "unprovable": !reach.checks.contains(&hash),
-                    "forbid": forbid,
-                });
-                let at = self.at(rules, found.clone());
-                Row::add(&mut checks, hash, (n, seeds.len()), row, at)?;
+                let at = self.at(rules, found);
+                Row::add(&mut checks, hash, held, row, at)?;
             }
             // A flag each age's map sets is one event, set at either's spots.
             let mut by_name: BTreeMap<&str, Vec<(usize, &Need)>> = BTreeMap::new();
@@ -421,8 +420,8 @@ impl Ctx<'_> {
             }
             for (name, spots) in by_name {
                 let at = self.at(rules, spots);
-                let row = json!({ "name": name });
-                Row::add(&mut events, name.to_owned(), (n, seeds.len()), row, at)?;
+                let row = || Ok(json!({ "name": name }));
+                Row::add(&mut events, name.to_owned(), held, row, at)?;
             }
         }
         Ok((checks, events))
@@ -442,10 +441,9 @@ impl Ctx<'_> {
     }
 
     /// `rows` as the world writes them, each with the settings it and its
-    /// spots hold in.
+    /// spots hold in. Each row reads alone, so they're read at once.
     fn json_rows(&self, rows: Vec<Row>) -> Result<Vec<Value>> {
-        let mut out = Vec::new();
-        for row in rows {
+        let json = |row: &Row| -> Result<Value> {
             let mut value = row.value.clone();
             if let Some(w) = self.when(&row.seeds, &value)? {
                 value["when"] = w;
@@ -453,59 +451,59 @@ impl Ctx<'_> {
             // A spot only some seeds hold, as a check Met Zelda puts at the
             // start, holds in their settings.
             let mut at = Vec::new();
-            for ((place, _), (rule, seeds)) in row.at {
-                if seeds == row.seeds {
-                    at.push((place, rule));
-                    continue;
-                }
-                let rule = match self.when(&seeds, &rule)? {
-                    Some(w) => all(vec![w, rule]),
-                    None => rule,
+            for ((place, _), (rule, seeds)) in &row.at {
+                let when = match *seeds == row.seeds {
+                    true => None,
+                    false => self.when(seeds, rule)?,
                 };
-                at.push((place, rule));
+                let rule = match when {
+                    Some(w) => all(vec![w, rule.clone()]),
+                    None => rule.clone(),
+                };
+                at.push((*place, rule));
             }
             value["at"] = self.spots(at).into();
-            out.push(value);
-        }
-        Ok(out)
+            Ok(value)
+        };
+        par_map(&rows, json).into_iter().collect()
     }
 }
 
 /// A row of the export as the seeds hold it: how many of the seeds, in
 /// order (the base first), hold it, the first one's copy less where it
-/// is, and each spot (place and rule) with the seeds holding it.
+/// is, and each spot (place and rule, by the rule's text) with the seeds
+/// holding it.
 struct Row {
     seeds: Vec<u32>,
     value: Value,
-    at: BTreeMap<(usize, String), (Value, Vec<u32>)>,
+    at: BTreeMap<(usize, Arc<str>), (Value, Vec<u32>)>,
 }
 
 impl Row {
-    /// Notes that seed `n` of `seeds` holds `value` under `key`, at `at`.
-    /// Every seed holding a row must write it the same way.
+    /// Notes that seed `n` of `seeds` holds the row under `key`, at `at`.
+    /// The first seed to hold it writes it, with `value`: a row is read
+    /// from its key and what every seed shares, so each would write the
+    /// same.
     fn add<K: Ord>(
         rows: &mut BTreeMap<K, Row>,
         key: K,
         (n, seeds): (usize, usize),
-        value: Value,
-        at: Vec<(usize, Value)>,
+        value: impl FnOnce() -> Result<Value>,
+        at: Vec<(usize, Arc<Spot>)>,
     ) -> Result<()> {
-        let row = rows.entry(key).or_insert_with(|| Row {
-            seeds: vec![0; seeds],
-            value: value.clone(),
-            at: BTreeMap::new(),
-        });
-        ensure!(
-            row.value == value,
-            "seeds write a row two ways:\n{}\n{}",
-            row.value,
-            value
-        );
+        let row = match rows.entry(key) {
+            Entry::Occupied(row) => row.into_mut(),
+            Entry::Vacant(new) => new.insert(Row {
+                seeds: vec![0; seeds],
+                value: value()?,
+                at: BTreeMap::new(),
+            }),
+        };
         row.seeds[n] += 1;
-        for (place, rule) in at {
-            let spot =
-                (row.at.entry((place, rule.to_string()))).or_insert_with(|| (rule, vec![0; seeds]));
-            spot.1[n] += 1;
+        for (place, spot) in at {
+            let held = (row.at.entry((place, spot.text.clone())))
+                .or_insert_with(|| (spot.rule.clone(), vec![0; seeds]));
+            held.1[n] += 1;
         }
         Ok(())
     }
