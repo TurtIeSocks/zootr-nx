@@ -158,10 +158,10 @@
   },
   {
     "default": "vanilla",
-    "description": "What every merchant check asks: the merchant's own price, or one of these. Later sales keep his own price",
-    "id": "merchant-price",
+    "description": "What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price",
+    "id": "merchant-prices",
     "kind": "choice",
-    "label": "Merchant Price",
+    "label": "Merchant Prices",
     "options": [
       {
         "forces": [],
@@ -170,30 +170,40 @@
       },
       {
         "forces": [],
-        "id": "10",
-        "label": "10 rupees"
+        "id": "cheap-balanced",
+        "label": "Cheap Balanced"
       },
       {
         "forces": [],
-        "id": "20",
-        "label": "20 rupees"
+        "id": "balanced",
+        "label": "Balanced"
       },
       {
         "forces": [],
-        "id": "40",
-        "label": "40 rupees"
+        "id": "fixed",
+        "label": "Fixed"
       },
       {
         "forces": [],
-        "id": "60",
-        "label": "60 rupees"
+        "id": "range",
+        "label": "Range"
       },
       {
         "forces": [],
-        "id": "90",
-        "label": "90 rupees"
+        "id": "by-wallet",
+        "label": "Set By Wallet"
       }
     ]
+  },
+  {
+    "default": 40,
+    "description": "What every check asks",
+    "id": "merchant-price-fixed",
+    "kind": "number",
+    "label": "Fixed Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
   },
   {
     "default": false,
@@ -257,6 +267,55 @@
         "label": "8 (every slot)"
       }
     ]
+  },
+  {
+    "default": "balanced",
+    "description": "What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for",
+    "id": "shop-prices",
+    "kind": "choice",
+    "label": "Shop Prices",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "cheap-balanced",
+        "label": "Cheap Balanced"
+      },
+      {
+        "forces": [],
+        "id": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "forces": [],
+        "id": "fixed",
+        "label": "Fixed"
+      },
+      {
+        "forces": [],
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "forces": [],
+        "id": "by-wallet",
+        "label": "Set By Wallet"
+      }
+    ]
+  },
+  {
+    "default": 40,
+    "description": "What every check asks",
+    "id": "shop-price-fixed",
+    "kind": "number",
+    "label": "Fixed Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
   },
   {
     "default": false,
@@ -769,38 +828,53 @@
     "label": "Breakables Respawn"
   },
   {
-    "default": "40",
-    "description": "What every Business Scrub asks for its check, with Business scrubs on",
-    "id": "scrub-price",
+    "default": "fixed",
+    "description": "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
+    "id": "scrub-prices",
     "kind": "choice",
-    "label": "Scrub Price",
+    "label": "Scrub Prices",
     "options": [
       {
         "forces": [],
-        "id": "10",
-        "label": "10 rupees"
+        "id": "vanilla",
+        "label": "Vanilla"
       },
       {
         "forces": [],
-        "id": "20",
-        "label": "20 rupees"
+        "id": "cheap-balanced",
+        "label": "Cheap Balanced"
       },
       {
         "forces": [],
-        "id": "40",
-        "label": "40 rupees"
+        "id": "balanced",
+        "label": "Balanced"
       },
       {
         "forces": [],
-        "id": "60",
-        "label": "60 rupees"
+        "id": "fixed",
+        "label": "Fixed"
       },
       {
         "forces": [],
-        "id": "90",
-        "label": "90 rupees"
+        "id": "range",
+        "label": "Range"
+      },
+      {
+        "forces": [],
+        "id": "by-wallet",
+        "label": "Set By Wallet"
       }
     ]
+  },
+  {
+    "default": 40,
+    "description": "What every check asks",
+    "id": "scrub-price-fixed",
+    "kind": "number",
+    "label": "Fixed Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
   },
   {
     "default": false,

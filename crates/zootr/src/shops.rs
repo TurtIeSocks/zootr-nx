@@ -29,7 +29,7 @@ use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
-pub use price::{offering, price, wallet};
+pub use price::{CAPS, offering, wallet};
 pub use steps::Shelves;
 
 /// A shop check's `file`, since its slot spans several map files.
@@ -101,6 +101,8 @@ pub struct Slot {
     /// The flag every keeper selling the slot stands on, when they all
     /// stand on one: the slot sells only while it's set.
     pub gate: Option<Presence>,
+    /// What its vanilla goods sell for: what Vanilla prices ask.
+    pub vanilla: i32,
 }
 
 impl Slot {
@@ -268,6 +270,7 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
         slot.index = i;
         slot.brings = bundles.pool_item(&slot.goods)?.0;
         slot.gate = gate_of(slot, &sellers);
+        slot.vanilla = crate::standins::buying_price(romfs, &slot.goods)?;
     }
     Ok(out)
 }
@@ -305,6 +308,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 goods_index: f.goods_index,
                 keepers: Vec::new(),
                 gate: None,
+                vanilla: 0,
             }),
         }
     }
@@ -420,7 +424,12 @@ pub fn write(
             name,
             template: ActorPack::load(romfs, &slot.goods)?,
             item: item_pack(romfs, item, new_game)?,
-            price: Some(price(new_game.seed, slot.hash())),
+            price: Some(
+                new_game
+                    .prices
+                    .shops
+                    .of(new_game.seed, slot.hash(), slot.vanilla),
+            ),
             stand: Stand::Shelf {
                 turn: slot.rotate.unwrap_or_default(),
                 gap: gaps.get(&slot.hash()).copied(),
@@ -882,7 +891,11 @@ mod tests {
         let price_param = param(&component(&table, PRICE).unwrap());
         assert_eq!(
             price_param.get(BUYING.get()),
-            Some(&Byml::I32(price(7, goron.hash())))
+            Some(&Byml::I32(new_game.prices.shops.of(
+                new_game.seed,
+                goron.hash(),
+                goron.vanilla
+            )))
         );
         assert!(component(&table, PUT_IN_POUCH).is_some());
 

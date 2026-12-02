@@ -136,6 +136,7 @@ mod tests {
                     ..Default::default()
                 },
                 &on,
+                crate::prices::Asking::vanilla(),
             )
             .unwrap();
             for gift in &added {
@@ -152,6 +153,7 @@ mod tests {
             &HashMap::new(),
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let flag = added[0].added().unwrap();

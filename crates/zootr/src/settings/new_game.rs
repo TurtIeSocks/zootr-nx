@@ -28,15 +28,13 @@ pub struct NewGame {
     pub open_door: bool,
     /// Business scrubs are checks.
     pub scrubs: bool,
-    /// Rupees every scrub asks for its check.
-    pub scrub_price: i32,
     /// Whether the bean seller's first sale is a check.
     pub beans: Beans,
     /// Every soil is planted for Link: with the pack, or at the start when
     /// he starts with beans. Off while neither can be.
     pub plant_beans: bool,
-    /// Rupees every merchant check asks, or none for each one's own.
-    pub merchant_price: Option<i32>,
+    /// What each seller's checks ask: Shops & Merchants' price blocks.
+    pub prices: crate::prices::Pricing,
     /// Slots per shop that are checks, 0 for none.
     pub shop_slots: usize,
     /// Freestanding heart pieces are checks.
@@ -272,10 +270,9 @@ impl NewGame {
             progressive: on(PROGRESSIVE),
             open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
             scrubs: on(SCRUBS),
-            scrub_price: chosen::<ScrubPrice>(settings, SCRUB_PRICE).rupees(),
             beans,
             plant_beans,
-            merchant_price: chosen::<MerchantPrice>(settings, MERCHANT_PRICE).rupees(),
+            prices: crate::prices::Pricing::read(&schema, settings),
             freestanding: on(FREESTANDING),
             loose_items: on(LOOSE_ITEMS),
             skulltulas: on(SKULLTULAS),
@@ -494,7 +491,7 @@ pub fn fit_bottles(settings: &mut Settings) -> Result<Option<String>> {
 const BOTTLE_5: &str = "bottle-5";
 
 /// Whether setting `id` is on: its own value or default, or its parent's.
-fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
+pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
     schema.iter().find(|d| d.id == id).is_some_and(|d| {
         let own = match d.kind {
             Kind::Toggle { default } => {
@@ -586,10 +583,9 @@ mod tests {
                 progressive: false,
                 open_door: false,
                 scrubs: false,
-                scrub_price: ScrubPrice::default().rupees(),
                 beans: Beans::default(),
                 plant_beans: false,
-                merchant_price: None,
+                prices: crate::prices::Pricing::default(),
                 shop_slots: 0,
                 freestanding: false,
                 loose_items: false,

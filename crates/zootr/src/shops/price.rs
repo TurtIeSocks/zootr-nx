@@ -3,27 +3,22 @@
 
 use crate::gifts;
 use crate::known::{Name, item, scene};
-use crate::rng::Rng;
 use anyhow::Result;
 
 use crate::progressive::Lines;
 use crate::rules::Need;
 
-/// Each wallet, lowest first, with what it holds: the Kokiri Wallet 200,
-/// the Adult's 500 and the Giant's 1,000 (their captions, and 300 rupees
-/// given from 0 leave 200 in the Kokiri Wallet).
-const WALLETS: [(&Name, i32); 3] = [
-    (crate::starter_bags::WALLET, 200),
-    (item::WALLET_MEDIUM, 500),
-    (item::WALLET_LARGE, 1000),
-];
+/// What each wallet holds, lowest first: the Kokiri Wallet 200, the
+/// Adult's 500 and the Giant's 1,000 (their captions, and 300 rupees given
+/// from 0 leave 200 in the Kokiri Wallet).
+pub const CAPS: [i32; 3] = [200, 500, 1000];
 
-/// A slot's price: steps of 5 from 5 to 300, most of them cheap.
-pub fn price(seed: u64, hash: u64) -> i32 {
-    let x = Rng::new(seed ^ hash).next_u64();
-    let u = (x >> 11) as f64 / (1u64 << 53) as f64;
-    (5 * (1 + (60.0 * u * u * u) as i32)).min(300)
-}
+/// Each wallet, lowest first, with what it holds.
+const WALLETS: [(&Name, i32); 3] = [
+    (crate::starter_bags::WALLET, CAPS[0]),
+    (item::WALLET_MEDIUM, CAPS[1]),
+    (item::WALLET_LARGE, CAPS[2]),
+];
 
 /// The rupees each Great Fairy asks before her gift, by her scene's flow:
 /// its `EventQueryHasRuppe`.
@@ -61,20 +56,6 @@ pub fn wallet(price: i32, progressive: bool, kokiri: bool, lines: Lines) -> Resu
 mod tests {
     use super::*;
     use crate::known::field;
-
-    #[test]
-    fn prices_are_cheap_steps_of_five() {
-        let prices: Vec<i32> = (0..2000).map(|h| price(7, h)).collect();
-        assert!(prices.iter().all(|p| (5..=300).contains(p) && p % 5 == 0));
-        let cheap = prices.iter().filter(|p| **p <= 99).count();
-        assert!(cheap > prices.len() * 3 / 5, "{cheap}");
-        assert!(prices.iter().any(|p| *p > 200));
-        assert_eq!(price(7, 42), price(7, 42));
-        assert_ne!(
-            (0..20).map(|h| price(7, h)).collect::<Vec<_>>(),
-            (0..20).map(|h| price(8, h)).collect::<Vec<_>>()
-        );
-    }
 
     #[test]
     fn dear_prices_need_a_wallet() {

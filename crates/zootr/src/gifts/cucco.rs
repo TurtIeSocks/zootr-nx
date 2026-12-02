@@ -56,6 +56,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let bytes = rewrites.get(&flows::rel(FLOW))?;

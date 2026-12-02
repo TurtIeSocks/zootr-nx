@@ -7,7 +7,13 @@ use super::{
     BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, GERUDO_FORTRESS,
     GerudoFortress, MERCHANTS, MET_ZELDA, Settings, TRIALS, Trials, choice_id,
 };
+use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
+
+/// The one price every Business Scrub asked, and every merchant check
+/// (or `vanilla`, each his own), before each seller's price block.
+const SCRUB_PRICE: &str = "scrub-price";
+const MERCHANT_PRICE: &str = "merchant-price";
 
 /// The toggle that left every item in place, before it became
 /// [`SHUFFLE_ITEMS`] with the opposite sense.
@@ -276,6 +282,25 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         let value = serde_json::to_value(start).expect("a map");
         settings.insert(starting::SETTING.into(), value);
     }
+    // One price for all became the block's Fixed. A merchant's own price
+    // is the block's default, Vanilla, so `vanilla` leaves nothing.
+    for (old, seller) in [
+        (SCRUB_PRICE, Seller::Scrub),
+        (MERCHANT_PRICE, Seller::Merchant),
+    ] {
+        let price = settings.remove(old);
+        if let Some(n) = price
+            .as_ref()
+            .and_then(Value::as_str)
+            .and_then(|p| p.parse::<i32>().ok())
+        {
+            let mode = settings.entry(seller.id(Part::Mode).into());
+            mode.or_insert(choice_id(Mode::Fixed).into());
+            settings
+                .entry(seller.id(Part::Fixed).into())
+                .or_insert(n.into());
+        }
+    }
     // Merchants dealt the bean seller's check too.
     if from < SettingsVersion::BEANS && settings.get(MERCHANTS) == Some(&true.into()) {
         (settings.entry(BEANS.into())).or_insert(choice_id(Beans::Shuffled).into());
@@ -292,6 +317,34 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_price_for_all_becomes_the_block_s_fixed_price() {
+        let upgraded = |pairs: &[(&str, &str)]| {
+            let mut s: Settings = (pairs.iter())
+                .map(|&(id, v)| (id.to_owned(), v.into()))
+                .collect();
+            upgrade(&mut s, SettingsVersion::CURRENT);
+            s
+        };
+        let fixed = |seller: Seller, n: i32| {
+            Settings::from([
+                (seller.id(Part::Mode).into(), "fixed".into()),
+                (seller.id(Part::Fixed).into(), n.into()),
+            ])
+        };
+        assert_eq!(upgraded(&[(SCRUB_PRICE, "90")]), fixed(Seller::Scrub, 90));
+        assert_eq!(
+            upgraded(&[(MERCHANT_PRICE, "20")]),
+            fixed(Seller::Merchant, 20)
+        );
+        assert_eq!(upgraded(&[(MERCHANT_PRICE, "vanilla")]), Settings::new());
+        // A block already set wins.
+        let mut both = fixed(Seller::Scrub, 60);
+        both.insert(SCRUB_PRICE.into(), "10".into());
+        upgrade(&mut both, SettingsVersion::CURRENT);
+        assert_eq!(both, fixed(Seller::Scrub, 60));
+    }
 
     /// `old`'s toggles, upgraded.
     fn up(old: &[(&str, bool)]) -> Settings {

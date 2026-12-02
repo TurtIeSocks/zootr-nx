@@ -121,6 +121,7 @@ pub mod play;
 mod port;
 mod power_bracelet;
 pub mod presets;
+pub mod prices;
 mod probe;
 pub mod progress;
 pub mod progressive;

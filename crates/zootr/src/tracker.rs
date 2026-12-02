@@ -199,7 +199,7 @@ impl Tracker {
                 return g.found().map(named);
             }
             if let Some(s) = scrubs::at(spot.hash) {
-                return s.sold(&spot.item).map(named);
+                return s.sold().map(named);
             }
             let name = (cows::flag_at(spot.hash))
                 .or_else(|| crate::fish::flag_at(&spot.holder, spot.hash))
@@ -926,7 +926,7 @@ mod tests {
                     ..spot(s.hash())
                 };
                 let t = Tracker::new(&gd, &[spot]).unwrap();
-                let sold = s.sold(&item).unwrap();
+                let sold = s.sold().unwrap();
                 assert_eq!(
                     t.flag(s.hash()),
                     Some(Flag::Bool(murmur3(sold.as_bytes()))),

@@ -179,7 +179,7 @@ test("a setting greys out while the toggle it needs is off", () => {
   const shops = toggle("shops", "Shopsanity");
   const slots = {
     ...choice("slots", "Shop slots", ["One", "All"]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
   };
   show({ defs: [shops, slots] });
   const one = () => screen.getByRole("button", { name: "One" });
@@ -197,7 +197,7 @@ test("a setting greys out while the choice it needs sits at a pick", () => {
   const fort = choice("fort", "Fake Fort", ["Normal", "Fast", "Freed"]);
   const keys = {
     ...choice("keys", "Fake Keys", ["Vanilla", "Rings"]),
-    requires: [{ id: "fort", not: "freed", holds: null }],
+    requires: [{ id: "fort", not: "freed", is: null, holds: null }],
   };
   const rings = () => screen.getByRole("button", { name: "Rings" });
   show({ defs: [fort, keys], settings: { fort: "freed", keys: "rings" } });
@@ -217,7 +217,7 @@ test("a toggle whose requirement is unmet shows off, and keeps its value", () =>
   const shops = toggle("shops", "Shopsanity");
   const prices = {
     ...toggle("prices", "Cheap prices"),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
   };
   const settings = { prices: true };
   const cheap = () => screen.getByRole("switch", { name: "Cheap prices" });
@@ -236,7 +236,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
   const shops = toggle("shops", "Shopsanity");
   const size = {
     ...choice("size", "Size", ["Small", "Big"]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
   };
   const hints = {
     ...choice("hints", "Gossip stones", [
@@ -246,7 +246,7 @@ test("a choice whose requirement is unmet shows no pick, and keeps its value", (
       "Junk",
       "All",
     ]),
-    requires: [{ id: "shops", not: null, holds: null }],
+    requires: [{ id: "shops", not: null, is: null, holds: null }],
   };
   const settings = { size: "big", hints: "items" };
   show({ defs: [shops, size, hints], settings });
