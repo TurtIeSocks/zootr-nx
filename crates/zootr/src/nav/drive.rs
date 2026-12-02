@@ -572,6 +572,12 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             }
             legs += 1;
             let now = self.sense.link()?;
+            if super::shove::voided(here, now, secs * speed(via)) {
+                let state = self.sense.state()?;
+                if !state.loading && state.map == map {
+                    return Ok((Some(Reason::VoidedOut), legs));
+                }
+            }
             if down && here[1] - now[1] < OFF_CLIMB {
                 // No "A Climb Down" there: the Kokiri Forest vines run up
                 // beside their ledge, 3.2 m over the floor at their foot
@@ -926,6 +932,21 @@ mod tests {
         assert_eq!(
             (went.result, went.reason, went.legs),
             (Done::GaveUp, Some(Reason::LeftMap), 1)
+        );
+    }
+
+    /// The game put Link back far from where the push took him, in the
+    /// same map: the walk didn't arrive, it voided out.
+    #[test]
+    fn a_far_jump_in_one_map_is_voided_out() {
+        let (went, _) = walked(|w| w.after_push = Some(Box::new(|w| w.at = [-30.0, 0.0, 2.0])));
+        assert_eq!(
+            (went.result, went.reason, went.legs),
+            (Done::GaveUp, Some(Reason::VoidedOut), 1)
+        );
+        assert_eq!(
+            went.to_string().split(',').next(),
+            Some("gave up (voided out)")
         );
     }
 
