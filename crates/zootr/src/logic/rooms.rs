@@ -425,4 +425,39 @@ mod tests {
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert!(need.contains(slingshot), "{need}");
     }
+
+    /// Kakariko's beehives hang over the grotto under a bombable cover:
+    /// Link breaks in, then knocks one down.
+    #[test]
+    fn a_live_kakarikos_beehive_waits_on_its_grotto_and_a_knock_down() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("kakariko-village");
+        let new_game = crate::settings::NewGame {
+            hives: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let hive = (world.locations.iter()).find(|l| l.hash == 630435123241072803);
+        let hive = hive.unwrap();
+        let have = |items: &[&crate::known::Name]| {
+            let mut have = crate::rules::Have::default();
+            items.iter().for_each(|i| have.add(i.get()));
+            have
+        };
+        use crate::known::item::{BOMB_BAG_SMALL, BOOMERANG};
+        let met = |items: &[&crate::known::Name]| hive.need.met(&have(items), Era::Child);
+        assert!(met(&[BOOMERANG]));
+        assert!(!met(&[BOMB_BAG_SMALL]));
+        // It hangs in the grotto's part, which the village's floor falls
+        // into through the cover.
+        let village = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+        let place = world.places[hive.place].0.as_str();
+        assert!(place.starts_with(village) && place != village, "{place}");
+    }
 }

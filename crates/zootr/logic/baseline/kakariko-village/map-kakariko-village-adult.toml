@@ -205,48 +205,6 @@ via = "jump"
 why = "gap 0.8 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
 guess = true
 
-[[check]]
-hash = 313487388078450371
-name = "Kak Skulltula House Grotto Adult Beehive 3"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 1653162402693744760
-name = "Kak Skulltula House Grotto Adult Beehive 7"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 7122842226382586963
-name = "Kak Skulltula House Grotto Adult Beehive 4"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 10145298046756223872
-name = "Kak Skulltula House Grotto Adult Beehive 2"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 11490165347466345300
-name = "Kak Skulltula House Grotto Adult Beehive 5"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 15194145214241428457
-name = "Kak Skulltula House Grotto Adult Beehive 1"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 16799768758395032082
-name = "Kak Skulltula House Grotto Adult Beehive 6"
-needs = "always"
-why = "in reach from its room"
-
 [[link]]
 from = "b"
 to = "i"
@@ -459,6 +417,55 @@ name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "5.8 m from this part's floor: its token stays there, in each one's range"
 part = "j"
+
+[[check]]
+hash = 313487388078450371
+name = "Kak Skulltula House Grotto Adult Beehive 3"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 1653162402693744760
+name = "Kak Skulltula House Grotto Adult Beehive 7"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 7122842226382586963
+name = "Kak Skulltula House Grotto Adult Beehive 4"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 10145298046756223872
+name = "Kak Skulltula House Grotto Adult Beehive 2"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 11490165347466345300
+name = "Kak Skulltula House Grotto Adult Beehive 5"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 15194145214241428457
+name = "Kak Skulltula House Grotto Adult Beehive 1"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 16799768758395032082
+name = "Kak Skulltula House Grotto Adult Beehive 6"
+needs = "always"
+why = "in reach from its room"
+part = "k"
 
 [[check]]
 hash = 3310819903461047792

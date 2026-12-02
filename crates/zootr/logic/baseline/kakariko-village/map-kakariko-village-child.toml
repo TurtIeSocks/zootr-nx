@@ -191,48 +191,6 @@ via = "jump"
 why = "gap 0.8 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
 guess = true
 
-[[check]]
-hash = 630435123241072803
-name = "Kak Skulltula House Grotto Child Beehive 1"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 6909031777249284340
-name = "Kak Skulltula House Grotto Child Beehive 4"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 13688624943009703242
-name = "Kak Skulltula House Grotto Child Beehive 2"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 14822820938445509245
-name = "Kak Skulltula House Grotto Child Beehive 3"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 15036633555144416666
-name = "Kak Skulltula House Grotto Child Beehive 5"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 15621232994617920561
-name = "Kak Skulltula House Grotto Child Beehive 7"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 16372087067032602965
-name = "Kak Skulltula House Grotto Child Beehive 6"
-needs = "always"
-why = "in reach from its room"
-
 [[link]]
 from = "b"
 to = "h"
@@ -452,6 +410,55 @@ to = "c"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[check]]
+hash = 630435123241072803
+name = "Kak Skulltula House Grotto Child Beehive 1"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 6909031777249284340
+name = "Kak Skulltula House Grotto Child Beehive 4"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 13688624943009703242
+name = "Kak Skulltula House Grotto Child Beehive 2"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 14822820938445509245
+name = "Kak Skulltula House Grotto Child Beehive 3"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 15036633555144416666
+name = "Kak Skulltula House Grotto Child Beehive 5"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 15621232994617920561
+name = "Kak Skulltula House Grotto Child Beehive 7"
+needs = "always"
+why = "in reach from its room"
+part = "k"
+
+[[check]]
+hash = 16372087067032602965
+name = "Kak Skulltula House Grotto Child Beehive 6"
+needs = "always"
+why = "in reach from its room"
+part = "k"
 
 [[link]]
 from = "l"

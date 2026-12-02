@@ -743,10 +743,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 walled = Some(r);
                 r = near;
             }
-            // An area's gold skulltula over floor in no room (a roof) is
-            // hit from its map's nearest part. Dungeons keep their rules.
+            // An area's gold skulltula or beehive over floor in no room (a
+            // roof, an overhang) is hit from its map's nearest part.
+            // Dungeons keep their rules.
             let area = scope.is_area();
-            if area && skulltula && walled.is_none() && floor_at(holder).is_none() {
+            let hit = skulltula || crate::pickups::HIVES.holds(check);
+            if area && hit && walled.is_none() && floor_at(holder).is_none() {
                 let room_of = confirmed::split(r).0;
                 r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }

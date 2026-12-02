@@ -198,48 +198,6 @@ via = "jump"
 why = "gap 0.8 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
 guess = true
 
-[[check]]
-hash = 1202776697094645489
-name = "Kak Skulltula House Grotto Burned Beehive 4"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 4974669760799564503
-name = "Kak Skulltula House Grotto Burned Beehive 7"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 6233273780664277824
-name = "Kak Skulltula House Grotto Burned Beehive 3"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 11170096559973302143
-name = "Kak Skulltula House Grotto Burned Beehive 6"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 13581472975735926379
-name = "Kak Skulltula House Grotto Burned Beehive 1"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 17138417389390636986
-name = "Kak Skulltula House Grotto Burned Beehive 5"
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
-hash = 18024025553142632322
-name = "Kak Skulltula House Grotto Burned Beehive 2"
-needs = "always"
-why = "in reach from its room"
-
 [[link]]
 from = "b"
 to = "i"
@@ -380,7 +338,7 @@ why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' floa
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Alternative Gold Skulltula"
+name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "3.9 m from its room's floor: its token stays there, in each one's range"
 part = "c"
@@ -448,17 +406,66 @@ why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' floa
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Alternative Gold Skulltula"
+name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "5.8 m from this part's floor: its token stays there, in each one's range"
 part = "j"
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Alternative Gold Skulltula"
+name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "7.6 m from this part's floor: its token stays there, in each one's range"
 part = "k"
+
+[[check]]
+hash = 1202776697094645489
+name = "Kak Skulltula House Grotto Burned Beehive 4"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 4974669760799564503
+name = "Kak Skulltula House Grotto Burned Beehive 7"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 6233273780664277824
+name = "Kak Skulltula House Grotto Burned Beehive 3"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 11170096559973302143
+name = "Kak Skulltula House Grotto Burned Beehive 6"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 13581472975735926379
+name = "Kak Skulltula House Grotto Burned Beehive 1"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 17138417389390636986
+name = "Kak Skulltula House Grotto Burned Beehive 5"
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
+hash = 18024025553142632322
+name = "Kak Skulltula House Grotto Burned Beehive 2"
+needs = "always"
+why = "in reach from its room"
+part = "l"
 
 [[link]]
 from = "m"
@@ -628,7 +635,7 @@ why = "gap 0.7 m, falling up to 2.9 m: within a running jump off the edge (3.9 m
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Alternative Gold Skulltula"
+name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "6.5 m from this part's floor: its token stays there, in each one's range"
 part = "z"
