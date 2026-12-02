@@ -250,9 +250,16 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     .join("; "),
                 guess: reaches.iter().any(|r| r.guess),
             });
+            let defeats = (setters.iter())
+                .filter(|h| {
+                    (level.placement(**h)).is_ok_and(|p| crate::enemies::shuffle::shuffles(&p.name))
+                })
+                .copied()
+                .collect();
             let lock = Lock {
                 room: setter_room.or_else(|| room_in_name(name)),
                 name: name.to_owned(),
+                defeats,
                 setters,
                 named,
                 clears: played || foes,

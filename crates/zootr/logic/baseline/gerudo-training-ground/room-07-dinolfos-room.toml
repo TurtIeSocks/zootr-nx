@@ -47,6 +47,7 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 [[flag]]
 hash = 0x1c7725f8
 name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
-needs = "(explosives or mirror-shield) and (melee or explosives or hammer or slingshot or bow or fire)"
+needs = "defeat"
 why = "Enemy Beamos sets it (3): explosives or mirror-shield; Enemy Dinolfos sets it (3): melee or explosives or hammer or slingshot or bow or fire"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
 guess = true

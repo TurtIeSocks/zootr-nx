@@ -126,3 +126,25 @@ evidence = [
     "game data: six placements, all in the child Market's Treasure Chest Game, one on each of its six doors (x -69.8 to -124.4)",
     "game data: the game's flow (#207) hands over the minigame's own small key, counted in its own key tally, not a dungeon's small key; the room chests stay out of the pool (the maintainer's call)",
 ]
+
+[[kind]]
+hash = 0x68f501c5
+name = "Enemy Wolfos White"
+uses = "melee or hammer or slingshot or bow or explosives or dins-fire"
+sets = "defeat"
+why = "falls to anything but the Boomerang and the Hookshot"
+evidence = [
+    "playtest 2026-11-24, Ice Cavern Iron Boots Room, the maintainer: basically everything except the Boomerang, Hookshot and Longshot",
+]
+
+[[kind]]
+hash = 0x42fb4c0a
+name = "Enemy Middle Boss Flare Dancer"
+uses = "flare-dancer"
+sets = "defeat"
+why = "its fire has to come off before its core can be hit: a hammer blow, the Hookshot or a bomb strips it, then the core is hit; the hammer does both"
+evidence = [
+    "local guide (thewayfinder, Fire Temple 9.4, line 343): pound the floor near it with the Megaton Hammer to knock its flames off, then slash the core",
+    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
+    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
+]

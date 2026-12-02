@@ -47,6 +47,7 @@ why = "in reach from its room"
 [[flag]]
 hash = 0x42773288
 name = "Spirit Temple Room25 Unlocked"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
 why = "Enemy Iron Knuckle Silver sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [12916461246075154028]
 guess = true
