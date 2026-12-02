@@ -258,6 +258,10 @@ mod tests {
             any_attack(&["explosives", "hammer"]),
             "explosives or hammer"
         );
+        // The book names dungeons, which only the dump resolves.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::new(&Default::default());
         assert_eq!(
