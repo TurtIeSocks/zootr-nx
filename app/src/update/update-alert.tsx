@@ -110,13 +110,14 @@ function SourceNote() {
 /** Props for {@link ReleaseCard}. */
 interface ReleaseCardProps {
   release: Release;
-  onSkip: () => void;
+  /** Hides the release. Without it, there's no skip. */
+  onSkip?: () => void;
 }
 
 /** The popover's content: what's out with links to its changelog and
  * release page, its notes, then skip and the install when the updater has
  * it, or for a source build, how to update it. */
-function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
+export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
   const install = useInstall(release.version);
   return (
     <>
@@ -137,11 +138,15 @@ function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
       <Notes md={release.notes} className="max-h-80 overflow-auto px-4 py-5" />
       <div className="flex flex-col gap-1.5 border-line border-t px-4 py-2.5">
         <div className="flex justify-between gap-2">
-          <Tip tip="Hides this version until the next release">
-            <Button size="sm" variant="ghost" onClick={onSkip}>
-              Skip This Version
-            </Button>
-          </Tip>
+          {onSkip ? (
+            <Tip tip="Hides this version until the next release">
+              <Button size="sm" variant="ghost" onClick={onSkip}>
+                Skip This Version
+              </Button>
+            </Tip>
+          ) : (
+            <span />
+          )}
           <InstallButton {...install} />
         </div>
         <InstallStatus {...install} />

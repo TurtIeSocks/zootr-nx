@@ -67,6 +67,9 @@ pub struct View {
     pub(super) installed: Option<Summary>,
     /// Newest first.
     pub(super) entries: Vec<Summary>,
+    /// Seeds a newer build saved that this one can't read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) unread: Option<super::Unread>,
 }
 
 impl From<&Entry> for Summary {
@@ -154,6 +157,7 @@ impl History {
         View {
             installed: installed.map(Summary::from),
             entries: self.entries.iter().rev().map(Summary::from).collect(),
+            unread: self.unread(),
         }
     }
 }

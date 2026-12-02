@@ -1,10 +1,12 @@
 //! Every seed the app generated, kept in the `history` folder beside the
 //! config ([`store`]).
 
+mod compat;
 mod marks;
 mod store;
 mod view;
 
+pub use compat::Unread;
 pub use marks::{Mark, Visit};
 pub use view::{Summary, View, view};
 
@@ -43,7 +45,8 @@ pub struct History {
     /// is the machine's own game.
     #[serde(skip)]
     game: Option<String>,
-    /// Oldest first.
+    /// Oldest first. Read one at a time ([`compat::read`]).
+    #[serde(default)]
     pub entries: Vec<Entry>,
     /// Which defaults the entries' settings were saved under. Loading
     /// brings them up to date.
@@ -57,6 +60,14 @@ pub struct History {
     /// since loading. Saving writes them.
     #[serde(skip)]
     unsaved: BTreeMap<u32, Report>,
+    /// Entries this build can't read, as a newer build saved them. Saving
+    /// writes them back untouched ([`compat`]).
+    #[serde(skip)]
+    foreign: Vec<serde_json::Value>,
+    /// The build that last saved the index. Saving records this one, or
+    /// keeps the newer one while [`History::foreign`] holds its entries.
+    #[serde(default, skip_serializing)]
+    written_by: Option<String>,
 }
 
 /// What lists and trimming read of a seed's report, kept in the index so
@@ -186,7 +197,7 @@ impl History {
     /// kept in its extras ([`History::add`]). Reports catch up as they're
     /// read ([`store::read_report`]).
     fn parse(json: &[u8]) -> Result<Self> {
-        let mut history: Self = serde_json::from_slice(json)?;
+        let mut history = compat::read(json)?;
         let from = std::mem::take(&mut history.settings_version);
         for e in &mut history.entries {
             e.extras.release.get_or_insert(e.brief.release);
@@ -199,11 +210,11 @@ impl History {
     /// of seeds gone from it: an index never names a missing report.
     pub fn save(&self) -> Result<()> {
         let dir = (self.dir.as_deref()).context("a history only in memory can't be saved")?;
-        let ids: Vec<u32> = self.entries.iter().map(|e| e.id).collect();
+        let ids: Vec<u32> = self.ids().collect();
         for (id, report) in self.unsaved.iter().filter(|(id, _)| ids.contains(id)) {
             store::write_report(dir, *id, report)?;
         }
-        store::write_index(dir, &serde_json::to_vec(self)?)?;
+        store::write_index(dir, &compat::write(self)?)?;
         store::sweep(dir, &ids)
     }
 
@@ -221,7 +232,42 @@ impl History {
         self.entries
             .iter()
             .find(|e| e.id == id)
-            .with_context(|| format!("no history entry {id}"))
+            .with_context(|| self.missing(id))
+    }
+
+    /// Why entry `id` can't be had: there's none, or a newer build saved
+    /// it.
+    fn missing(&self, id: u32) -> String {
+        if !self.foreign.iter().any(|raw| compat::id(raw) == Some(id)) {
+            return format!("no history entry {id}");
+        }
+        let by = self.written_by.as_deref().unwrap_or("a newer build");
+        format!("seed {id} was saved by zootr-nx {by}: update to open it")
+    }
+
+    /// Every entry's id, the ones this build can't read too.
+    fn ids(&self) -> impl Iterator<Item = u32> + '_ {
+        let foreign = self.foreign.iter().filter_map(compat::id);
+        self.entries.iter().map(|e| e.id).chain(foreign)
+    }
+
+    /// The seeds a newer build saved that this one can't read, if any.
+    pub fn unread(&self) -> Option<Unread> {
+        (!self.foreign.is_empty()).then(|| Unread {
+            seeds: self.foreign.len() as u32,
+            by: self.written_by.clone(),
+        })
+    }
+
+    /// The folder the history lives in.
+    pub fn folder() -> Result<PathBuf> {
+        store::dir()
+    }
+
+    /// Moves the history folder aside so the next load starts a new one,
+    /// for a history no build at hand can read. Gives where it went.
+    pub fn set_aside() -> Result<PathBuf> {
+        compat::set_aside(&Self::folder()?, now())
     }
 
     /// Record a seed in the history, as the installed one if `installed`.
@@ -306,7 +352,7 @@ impl History {
         label: Label,
         report: Report,
     ) -> &Entry {
-        let id = self.entries.last().map_or(1, |e| e.id + 1);
+        let id = self.ids().max().map_or(1, |id| id + 1);
         let extras = Extras {
             release: Some(report.written.release),
             ..extras
@@ -339,10 +385,10 @@ impl History {
     }
 
     fn get_mut(&mut self, id: u32) -> Result<&mut Entry> {
-        self.entries
-            .iter_mut()
-            .find(|e| e.id == id)
-            .with_context(|| format!("no history entry {id}"))
+        match self.entries.iter().position(|e| e.id == id) {
+            Some(i) => Ok(&mut self.entries[i]),
+            None => Err(anyhow::anyhow!(self.missing(id))),
+        }
     }
 
     /// The colors seed `id` installs with from now on.

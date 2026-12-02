@@ -1,4 +1,5 @@
 import {
+  CircleArrowUp,
   CircleCheck,
   Clock,
   Download,
@@ -9,7 +10,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { memo, useCallback, useDeferredValue, useRef, useState } from "react";
-import type { Summary } from "@/bindings";
+import type { Summary, Unread } from "@/bindings";
+import { Callout } from "@/components/callout";
 import { CardHeader, CardNote } from "@/components/card";
 import { CopySeed, SeedIcons } from "@/components/seed-icons";
 import { divided } from "@/components/styles";
@@ -17,7 +19,7 @@ import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
-import { nameOf, when } from "@/lib/format";
+import { count, nameOf, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HISTORY_SHOWS, PAGE } from "@/play/history-filter";
 import { NONE, type Selection, toggled } from "@/play/history-select";
@@ -183,11 +185,24 @@ function counted(shown: Summary[]) {
   return `${n} seed${n === 1 ? "" : "s"}${starred ? ` · ${starred} starred` : ""}`;
 }
 
+/** Says some seeds were saved by a newer build, which this one can't
+ * show. They're kept for it. */
+function UnreadNote({ unread }: { unread: Unread }) {
+  const by = unread.by ? `zootr-nx ${unread.by}` : "a newer zootr-nx";
+  return (
+    <Callout tone="gold" icon={CircleArrowUp} className="mx-3 mb-2">
+      {count(unread.seeds, "seed")} saved by {by} can't be read by this build.
+      Update to see them: they're kept until then.
+    </Callout>
+  );
+}
+
 /** The History folder: every generated seed, newest first, with its
  * actions a hover away. Draws a page of rows at a time. Select mode picks
  * many seeds to star, unstar or delete at once. */
 export function HistoryList() {
   const [entries] = useSeeds.usePath("history.entries");
+  const [unread] = useSeeds.usePath("history.unread");
   const [filter, setFilter] = useUi.usePath("play.history");
   const [drawn = PAGE, setDrawn] = useShell.usePath("historyDrawn");
   const drawnNow = useDeferredValue(drawn, Math.min(FIRST, drawn));
@@ -237,6 +252,7 @@ export function HistoryList() {
           </div>
         }
       />
+      {unread && <UnreadNote unread={unread} />}
       {selecting && (
         <SelectBar
           picked={shown.filter((e) => sel.ids.has(e.id))}

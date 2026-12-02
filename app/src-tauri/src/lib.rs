@@ -634,6 +634,22 @@ fn reveal_log(path: PathBuf) -> Res<()> {
     platform::reveal(&path).map_err(|_| format!("Couldn't show {}", path.display()))
 }
 
+/// Show the seed history's folder in the system's file browser.
+#[tauri::command]
+#[specta::specta]
+fn reveal_history() -> Res<()> {
+    let dir = History::folder().map_err(text)?;
+    platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
+}
+
+/// Move a history this build can't read aside, so the app starts a new
+/// one. Gives where it went.
+#[tauri::command]
+#[specta::specta]
+async fn history_set_aside() -> Res<PathBuf> {
+    blocking(History::set_aside).await
+}
+
 fn commands() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::new()
         .commands(collect_commands![
@@ -685,6 +701,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             live_tab::live_mark,
             live_tab::live_mute,
             reveal_log,
+            reveal_history,
+            history_set_aside,
             app_log::app_log_state,
             app_log::app_log_write,
             checks::checks_state,

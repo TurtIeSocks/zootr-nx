@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -137,4 +138,17 @@ test("a row's Timeline button opens the Timeline page on that seed", () => {
   );
   expect(useShell.getState().timeline).toBe(1);
   expect(useUi.getState().tab).toBe("Timeline");
+});
+
+test("seeds a newer build saved are counted, with who saved them", () => {
+  show(seeds(2));
+  act(() => useSeeds.setPath("history.unread", { seeds: 3, by: "9.0.0" }));
+  expect(
+    screen.getByText(/3 seeds saved by zootr-nx 9\.0\.0 can't be read/),
+  ).toBeTruthy();
+});
+
+test("no note while every seed reads", () => {
+  show(seeds(2));
+  expect(screen.queryByText(/can't be read by this build/)).toBeNull();
 });
