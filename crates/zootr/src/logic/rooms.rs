@@ -571,4 +571,50 @@ mod tests {
         let place = world.places[hive.place].0.as_str();
         assert!(place.starts_with(village) && place != village, "{place}");
     }
+
+    /// The eras whose copy of the check at `hash` Link gets with every pool
+    /// item, `area`'s map files live and loose items and heart pieces dealt.
+    fn eras_getting(area: &str, hash: u64) -> BTreeSet<Era> {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return BTreeSet::new();
+        };
+        let book = crate::rules::Book::load().unwrap().with_live(area);
+        let new_game = crate::settings::NewGame {
+            loose_items: true,
+            freestanding: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let play = world.play_in(
+            &[world.start()],
+            &|_| true,
+            &|_| true,
+            &all,
+            &HashMap::new(),
+        );
+        let seen = world.seen(&play.have);
+        (world.locations.iter())
+            .filter(|l| l.hash == hash && seen[l.place])
+            .map(|l| (l, world.places[l.place].1))
+            .filter(|(l, era)| l.need.met(&play.have, *era))
+            .map(|(_, era)| era)
+            .collect()
+    }
+
+    /// Off Impa's roof, where the summit owl lands, the child drops into
+    /// the pen behind her house and takes its heart piece (playtest
+    /// 2026-12-02, a slot).
+    #[test]
+    fn the_child_drops_off_impas_roof_to_her_ledges_heart_piece() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let heart = 17926402522258180222;
+        let eras = eras_getting("kakariko-village", heart);
+        assert!(eras.contains(&Era::Child), "{eras:?}");
+    }
 }

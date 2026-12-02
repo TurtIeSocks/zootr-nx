@@ -490,6 +490,13 @@ via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
+[[link]]
+from = "r"
+to = "z"
+needs = "always"
+via = "drop"
+why = "confirmed: from Impa's roof Link walks off its north edge and drops into the pen behind her house, where her ledge's heart piece sits; the navmesh has no arc from the roof"
+
 [[arrival]]
 hash = 0xc0ac9c21
 name = "Kakariko Village Child From Mountain Trail"
