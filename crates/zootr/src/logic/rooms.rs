@@ -85,9 +85,11 @@ impl RoomPlaces {
                 .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
             // Else an exit's, from another area before a dungeon's front
             // exit, which lands on its doorstep: the Forest Temple's ledge,
-            // not the meadow Saria and Sheik stand in.
+            // not the meadow Saria and Sheik stand in. An `_Alternative`
+            // map is entered by its plain map's exits.
+            let plain = node.strip_suffix("_Alternative").unwrap_or(node);
             let mut ins: Vec<_> = (exits.iter())
-                .filter(|e| e.to == node && e.from != node)
+                .filter(|e| e.to == plain && e.from != plain)
                 .collect();
             ins.sort_by_key(|e| {
                 let role = crate::entrances::role(&e.from, [e.to.as_str()], &e.to_start);
@@ -95,7 +97,7 @@ impl RoomPlaces {
             });
             let entrance = (front.or(start))
                 .or_else(|| {
-                    (ins.into_iter()).find_map(|e| arrivals.get(&spot(&e.to, &e.to_start)).copied())
+                    (ins.into_iter()).find_map(|e| arrivals.get(&spot(node, &e.to_start)).copied())
                 })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
             let every = (rooms.iter())
@@ -283,6 +285,25 @@ mod tests {
         assert_eq!(places.region("FakeField", "fake-den"), None);
     }
 
+    /// The game loads an `_Alternative` map through its plain map's exits,
+    /// so the same spot lands in the copy.
+    #[test]
+    fn an_alternative_map_is_entered_by_its_plain_maps_exits() {
+        let alt = "FakeVale_Adult_Alternative";
+        let vale = format!(
+            "room = 1\nname = \"Vale\"\n[[arrival]]\nhash = {}\nname = \"in\"\n\
+             [[part]]\nkey = \"b\"\nat = \"1,2,3\"\nwhy = \"den\"\n\
+             [[arrival]]\nhash = {}\nname = \"back\"\npart = \"b\"\n",
+            spot(alt, "Front"),
+            spot(alt, "Back")
+        );
+        let rooms = [room(alt, &vale)];
+        let exits = BTreeSet::from([exit("FakeField", "FakeVale_Adult", "Front")]);
+        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        assert_eq!(places.arrive(alt, "Front").unwrap(), alt);
+        assert_eq!(places.arrive(alt, "Back").unwrap(), format!("{alt}#01b"));
+    }
+
     #[test]
     fn a_live_deku_tree_leaves_for_gohma_from_her_room() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -403,5 +424,40 @@ mod tests {
         let need = format!("{:?}", vine.unwrap().need);
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert!(need.contains(slingshot), "{need}");
+    }
+
+    /// Kakariko's beehives hang over the grotto under a bombable cover:
+    /// Link breaks in, then knocks one down.
+    #[test]
+    fn a_live_kakarikos_beehive_waits_on_its_grotto_and_a_knock_down() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live("kakariko-village");
+        let new_game = crate::settings::NewGame {
+            hives: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let hive = (world.locations.iter()).find(|l| l.hash == 630435123241072803);
+        let hive = hive.unwrap();
+        let have = |items: &[&crate::known::Name]| {
+            let mut have = crate::rules::Have::default();
+            items.iter().for_each(|i| have.add(i.get()));
+            have
+        };
+        use crate::known::item::{BOMB_BAG_SMALL, BOOMERANG};
+        let met = |items: &[&crate::known::Name]| hive.need.met(&have(items), Era::Child);
+        assert!(met(&[BOOMERANG]));
+        assert!(!met(&[BOMB_BAG_SMALL]));
+        // It hangs in the grotto's part, which the village's floor falls
+        // into through the cover.
+        let village = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+        let place = world.places[hive.place].0.as_str();
+        assert!(place.starts_with(village) && place != village, "{place}");
     }
 }

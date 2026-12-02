@@ -51,8 +51,8 @@ use hand::{Taken, TakenBy, in_front, is_chest};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts, skulltula_reach,
-    switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
+    skulltula_reach, switch_reach,
 };
 #[cfg(test)]
 pub(crate) use render::NAMES_FILE;
@@ -743,10 +743,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 walled = Some(r);
                 r = near;
             }
-            // An area's gold skulltula over floor in no room (a roof) is
-            // hit from its map's nearest part. Dungeons keep their rules.
+            // An area's gold skulltula or beehive over floor in no room (a
+            // roof, an overhang) is hit from its map's nearest part.
+            // Dungeons keep their rules.
             let area = scope.is_area();
-            if area && skulltula && walled.is_none() && floor_at(holder).is_none() {
+            let hit = skulltula || crate::pickups::HIVES.holds(check);
+            if area && hit && walled.is_none() && floor_at(holder).is_none() {
                 let room_of = confirmed::split(r).0;
                 r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
             }
@@ -855,8 +857,15 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
                 }
             }
-            let reach =
-                skulltula.then(|| skulltula_reach(&graph, |f| room[f] == Some(r) && stands(f), at));
+            let in_r = |f: usize| room[f] == Some(r) && stands(f);
+            // An area's on a ladder or a climbing wall leaves its token
+            // there, where Link climbs. Dungeons keep their rules.
+            let shows = match floor.pops_out.contains(&check.hash) {
+                true => Shows::PopsOut,
+                false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
+                false => Shows::Hangs,
+            };
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
