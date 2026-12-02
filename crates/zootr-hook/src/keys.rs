@@ -23,6 +23,8 @@ fn offset(entries: &[u8], key: u64) -> Option<usize> {
 }
 
 /// `key`'s value: 0 for a placement still whole, more once it broke.
+/// Inlined, so it lands in each caller's room.
+#[inline(always)]
 pub fn value(entries: &[u8], key: u64) -> Option<u8> {
     entries.get(offset(entries, key)?).copied()
 }

@@ -11,3 +11,33 @@ evidence = [
     "game data: Enemy Skulltula Gold 960362013021648957 at 58.2, 104.5, -19.9, 1 m over the ledge (wf 2601, y 103.1 to 104.0), which holds Scarecrow Marker B 6350453570889535478 and Pierre at 55.6, 103.5, -14.9; the ledge's only arcs are two drops to the floor",
     "both references: Dodongos Cavern GS Scarecrow is can_use(Scarecrow) or can_use(Longshot) (the scarecrow trick aside)",
 ]
+
+# The floor switch at the end of the hall holds the door open only under
+# a weight: one of the two statues, pushed onto it.
+[[flag]]
+hash = 0x4b640f7e
+name = "Dodongo Cavern Room02 Event Finish"
+needs = "push"
+why = "the floor switch that sets it holds only under a weight: one of the hall's two statues, pushed onto it"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 85: a blue floor switch holds the next door open only while something weighs it down; push one of the statues onto it",
+    "game data: both Obj AmosStatue A 01 (6248658542828347947 at 80.2, 99.0, -9.5 and 11189765302070051318 at 80.2, 99.0, -3.5, room 2) link the one answer anchor 9972576535744573805 at 78.4, 98.9, -6.5",
+]
+
+[[pushable]]
+hash = 6248658542828347947
+moved = true
+why = "either statue, pushed onto the floor switch, holds the door (the flag above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 85: push one of the statues onto the switch",
+    "game data: its answer anchor 9972576535744573805 at 78.4, 98.9, -6.5, shared with the other statue",
+]
+
+[[pushable]]
+hash = 11189765302070051318
+moved = true
+why = "either statue, pushed onto the floor switch, holds the door (the flag above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 85: push one of the statues onto the switch",
+    "game data: its answer anchor 9972576535744573805 at 78.4, 98.9, -6.5, shared with the other statue",
+]

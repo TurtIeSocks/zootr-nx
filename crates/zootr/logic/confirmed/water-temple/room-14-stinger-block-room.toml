@@ -17,3 +17,16 @@ evidence = [
     "playtests rounds 5 and 6 (a slot): from room 15's north ledge, with the step switch pressed and its jets up, Link reached the first pad but every jump to the next fell 9 m, about 1.3 m short (8 tries); with the Hover Boots he floated 7 to 11 m and fell 1 m short of the south platform; nothing else crosses to the boss key chest",
     "both references put the Longshot on the way into the north basement; ours asks it here, on the one way into rooms 15 and 24, until a Longshot crossing is seen",
 ]
+
+# The stone block, pushed and pulled around the walkway past its two
+# bombable sections, drops onto the underwater switch that raises the
+# water and opens the next door: the link to 15's blast and bracelet way.
+[[pushable]]
+hash = 14877545646446371436
+moved = true
+why = "pushed and pulled around the walkway onto the underwater switch; the link to 15 asks the Goron Bracelet with the blasts for it"
+evidence = [
+    "the Water Temple walkthrough, line 467: a floor switch sits underwater here, and it needs something heavy on it",
+    "the Water Temple walkthrough, line 473: bomb them both, then push and pull the stone block around the walkway until it drops onto the underwater switch; the water rises, and the next door opens",
+    "game data: Obj MovableBox A 05 at -14.5, 96.5, -114.2 (room 14) links its answer anchor 12001094594578387107 at -8.3, 93.8, -114.2, 2.7 m lower",
+]

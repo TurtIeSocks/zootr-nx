@@ -21,10 +21,15 @@ impl Build<'_> {
             .iter()
             .filter_map(|d| Some((d.boss?.get(), d.node.get())));
         let bosses: HashMap<&str, &str> = bosses.collect();
-        let in_map = |place: &str, map: &str| {
-            let of = maps.get(place).map_or(place, String::as_str);
-            bosses.get(of).copied().unwrap_or(of) == map
-        };
+        // Each place with its era and its map, read once for every start,
+        // in place order: the index is a hash map.
+        let mut mapped: Vec<(usize, Era, &str)> = (self.index.iter())
+            .map(|((place, era), &i)| {
+                let of = maps.get(place).map_or(place.as_str(), String::as_str);
+                (i, *era, bosses.get(of).copied().unwrap_or(of))
+            })
+            .collect();
+        mapped.sort_unstable_by_key(|&(i, ..)| i);
         let mut edges = Vec::new();
         for start in crate::return_start::starts() {
             let Some(to) = start.to else { continue };
@@ -42,13 +47,7 @@ impl Build<'_> {
                     });
                 }
                 From::Map(map) => {
-                    let mut from: Vec<_> = (self.index.iter())
-                        .filter(|((p, _), _)| in_map(p, map))
-                        .map(|((_, era), &i)| (i, *era))
-                        .collect();
-                    // In place order: the index is a hash map.
-                    from.sort_unstable_by_key(|&(i, _)| i);
-                    for (i, era) in from {
+                    for &(i, era, _) in mapped.iter().filter(|(.., of)| *of == map) {
                         // A dungeon's copy for an era its entrance lacks.
                         let Ok(lands) = self.lands(&to, era) else {
                             continue;

@@ -27,24 +27,6 @@ evidence = [
     "playtest 2026-11-24, the maintainer: ranged weapons beat them too, as they do room 1's scrub",
 ]
 
-[[check]]
-hash = 9056903661273588275
-name = "Recovery Heart"
-needs = "flag:#d2f46f66"
-why = "lies under Deku Scrub Brother One, out of reach until it's beaten"
-evidence = [
-    "placed 0.6 to 0.9 m under Deku Scrub Brother One, named ScrubDekuHeart",
-]
-
-[[check]]
-hash = 160199974268797383
-name = "Green Rupee"
-needs = "flag:#d2f46f66"
-why = "lies under Deku Scrub Brother One, out of reach until it's beaten"
-evidence = [
-    "placed 0.6 to 0.9 m under Deku Scrub Brother One, named ScrubDekuRupee",
-]
-
 # The three Recovery Hearts on the pool's floor, about 2.5 m under the
 # surface. Link's short dive reaches them with no scale.
 [[check]]

@@ -43,3 +43,14 @@ needs = "always"
 via = "drop"
 why = "down from the ledge to the octagon floor, 2 m below"
 evidence = ["logic explain: the ledge at y 106 over the floor at y 104"]
+
+# The huge silver block, pushed with the Silver Gauntlets into the side
+# room's way (the links to 10 ask them).
+[[pushable]]
+hash = 4134330786473270162
+moved = true
+why = "pushed with the Silver Gauntlets, it opens the side room of sand pits (the links to 10)"
+evidence = [
+    "the Gerudo Training Ground walkthrough, line 115: push the huge silver block with the Silver Gauntlets to open a side room filled with sand pits",
+    "game data: Obj MovableBox A 04 at -47.3, 104.0, -97.3 (room 3) links its answer anchor 3394242927599125044 at -47.3, 99.5, -103.4, 4.5 m lower",
+]

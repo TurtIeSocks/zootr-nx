@@ -1,0 +1,47 @@
+# Settled by the walkthrough and game data. Overrides baseline/ by key.
+room = 19
+name = "Block Room"
+
+# The large block on the ledge is pushed off into the room below, then
+# into the square hole, where it holds the switch that opens the door on
+# to the cracked floor. One switch shutter graph writes both flags.
+[[flag]]
+hash = 0x0fd4f9c9
+name = "Dodongo Cavern Step Switch 05"
+needs = "push"
+why = "the switch in the square hole holds only under the large block, pushed off the ledge and into the hole"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 301: push the large block off the ledge into the room below",
+    "the Dodongo's Cavern walkthrough, line 307: shove the block into the square hole in the floor; it holds down the switch inside and opens the door ahead",
+    "game data: Obj MovableBox A 01 18194917497071105588 at -8.7, 95.2, -77.9 (room 19) links its answer anchors 13310114671401107497 at -5.7, 92.2, -77.9 (off the ledge) and 17695758019734694350 at 0.3, 90.7, -77.9 (in the hole)",
+    "flagmap: Gimmick DodongoCavern SwitchShutter b14e's graph writes this flag and 0x6e5f3718",
+]
+
+[[flag]]
+hash = 0x6e5f3718
+name = "Dodongo Cavern Room19 Event Finish"
+needs = "push"
+why = "written by the same switch shutter graph as Step Switch 05, under the block in the hole"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 307: the block in the square hole holds down the switch inside and opens the door ahead",
+    "flagmap: Gimmick DodongoCavern SwitchShutter b14e's graph writes this flag and 0x0fd4f9c9",
+]
+
+[[pushable]]
+hash = 18194917497071105588
+moved = true
+why = "pushed off the ledge and into the square hole, it holds the switch (the flags above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, lines 301 and 307",
+    "game data: its answer anchors 13310114671401107497 at -5.7, 92.2, -77.9 and 17695758019734694350 at 0.3, 90.7, -77.9",
+]
+
+# The blocks Link climbs to the top of the wall stand where they are.
+[[pushable]]
+hash = 1110758046211682036
+moved = false
+why = "one of the blocks Link climbs to the top of the wall, in place; it links no answer anchor"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 301: climb the blocks to the top of the wall",
+    "game data: Obj MovableBox A 01 at -9.5, 96.5, -110.2 (room 19) links no answer anchor",
+]

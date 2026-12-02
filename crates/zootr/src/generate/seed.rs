@@ -209,7 +209,7 @@ pub fn shuffle(
             .collect();
     }
     run.step(Step::Writing)?;
-    let written = write_mod(romfs, mod_dir, &drops, new_game, &hints, run)?;
+    let written = write_mod(romfs, mod_dir, &drops, new_game, &hints, &spots, run)?;
     let stones = match hints.is_empty() {
         true => vec![],
         false => hints::on_stones(
@@ -219,10 +219,7 @@ pub fn shuffle(
             |i| names.dealt(i),
         ),
     };
-    for (of, stand_in) in &written.stand_ins {
-        let spot = spots.iter_mut().filter(|s| s.hash == *of);
-        spot.for_each(|s| s.taken.push(crate::pickups::taken::flag(stand_in)));
-    }
+    crate::pickups::taken::put(&mut spots, &written.stand_ins);
     Ok(Report {
         seed,
         spots,

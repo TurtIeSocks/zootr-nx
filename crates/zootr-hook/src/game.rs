@@ -890,7 +890,7 @@ unsafe extern "C" fn taken(pouched: usize) {
 }
 
 /// The GameData manager `gd`'s keys, laid end to end.
-unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
+pub(super) unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
     let count = unsafe { *((gd + keys::KEYS) as *const u32) } as usize;
     let at = unsafe { at(gd, keys::KEYS + 8) }?;
     // SAFETY: the manager's own sorted list, `count` entries long.

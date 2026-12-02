@@ -13,3 +13,16 @@ evidence = [
     "playtest 2026-12-01 (a slot): the switch, Switch Hit A 02 16839548476158996659 at -38.6, 94.0, -15.8, sits just under the dragon's head (-38.6, 95.4, -17.6) in a closed swirling ring; from the water past the gate a Hookshot to target 4891222395461172432 (-47.0, 101.8, -19.5) landed Link on the chest's island and the chest gave a small key (Link was warped into that water)",
     "both references: the Dragon Chest on the Iron Boots and the Hookshot (Ship's Dragon Room; Archipelago's Dragon Statue from the lowered water levels)",
 ]
+
+# One of the temple's two red blocks Link pushes until it drops into a
+# hole. No rule here asks for it yet.
+[[pushable]]
+hash = 7780761894943227482
+moved = true
+why = "a red block pushed as far as it goes, into the hole below, clearing the way; no rule in the room asks push for it yet"
+evidence = [
+    "the Water Temple walkthrough, line 161: push the red block as far as it will go; it drops into a flooded hole and clicks into place",
+    "the Water Temple walkthrough, line 437: inside, push the red block as far as it will go; it drops into a hole and clears the way",
+    "game data: Obj MovableBox A 05 at -21.6, 100.8, -4.5 (room 8) links its answer anchor 14258724474285143028 at -27.9, 90.0, -4.5, 10.8 m lower",
+    "not read here: which of the two walkthrough lines is this room's",
+]

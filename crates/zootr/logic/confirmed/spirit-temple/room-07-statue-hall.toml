@@ -86,3 +86,26 @@ evidence = [
     "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room",
     "Ship: the lobby Skulltula's drop needs the Boomerang or Hookshot unless it dies to a jumpslash (logic CanGetEnemyDrop); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang",
 ]
+
+# The statue on the ledge, pushed off onto the floor switch below, which
+# sets the flag on the door to room 8 (the room's graph reads the switch
+# and the block both).
+[[flag]]
+hash = 0xe9f2539b
+name = "Spirit Temple Room08 Unlocked 00"
+needs = "push"
+why = "the floor switch holds under the statue pushed off the ledge above it"
+evidence = [
+    "the Spirit Temple walkthrough, line 139: push the statue standing on the ledge off the edge so it lands on the switch below",
+    "game data: Obj AmosStatue A 01 3302377288302080526 at -21.4, 133.9, -49.8 (room 7) links its answer anchor 7343974350022237818 at -20.2, 129.1, -45.5, 4.8 m below",
+    "flagmap: the Room 08 prefab's graph writes this flag, reading a step switch and a movable box",
+]
+
+[[pushable]]
+hash = 3302377288302080526
+moved = true
+why = "pushed off the ledge onto the floor switch below (the flag above)"
+evidence = [
+    "the Spirit Temple walkthrough, line 139: push the statue standing on the ledge off the edge so it lands on the switch below",
+    "game data: its answer anchor 7343974350022237818 at -20.2, 129.1, -45.5",
+]

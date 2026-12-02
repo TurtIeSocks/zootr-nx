@@ -33,7 +33,7 @@ const OFFERINGS: [(&Name, i32); 6] = [
 
 /// The offering the gift with check `hash` asks, if it's a Great Fairy's.
 pub fn offering(hash: u64) -> Option<i32> {
-    let gift = gifts::GIFTS.iter().find(|g| g.hash() == hash)?;
+    let gift = gifts::by_hash(hash)?;
     let &(_, rupees) = OFFERINGS.iter().find(|(flow, _)| *flow == gift.flow)?;
     Some(rupees)
 }

@@ -101,6 +101,8 @@ pub struct RoomFile {
     pub wall: Vec<Wall>,
     /// The soils the child plants a bean in here.
     pub bean: Vec<Bean>,
+    /// What Link pushes or pulls here, recorded by hand.
+    pub pushable: Vec<Pushable>,
 }
 
 impl RoomFile {
@@ -241,6 +243,20 @@ impl Flag {
     pub fn word(&self) -> String {
         format!("#{:08x}", self.hash)
     }
+}
+
+/// A block, statue, grave or other thing Link grabs to push or pull, as
+/// a confirmed file records it (blocks and webs spec, revision 1):
+/// `moved` when a route moves it and a rule asks `push` for that, not
+/// when it only stands in the way.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pushable {
+    pub hash: u64,
+    pub moved: bool,
+    #[expect(dead_code, reason = "for people and the shuffle audit")]
+    pub why: String,
+    pub evidence: Vec<String>,
 }
 
 /// A soft soil the child plants a bean in, once he reaches it and meets

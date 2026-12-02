@@ -256,12 +256,15 @@ pub(crate) fn planned(romfs: &Romfs) -> Result<(Ledger, Vec<crate::sweep::plan::
     let breakable = breakables(romfs)?;
     let others = census(romfs, &breakable)?;
     let open = Let::of(&new_game);
+    // A Deku Tree scrub's heart and rupee are its drops (scrub drops spec).
+    let scrub_drops = crate::scrub_drops::placements(romfs)?;
     for c in others
         .iter()
         .filter(|c| crate::pickups::variants::canonical(c.hash) == c.hash && seen.insert(c.hash))
     {
         let why = narrowing::left_out(c, open).map_or(Why::Unknown, Why::of);
         let why = match why {
+            Why::Unknown if scrub_drops.contains(&c.hash) => Why::Maintainer,
             Why::Unknown => explain(c, &new_game, &breakable),
             why => why,
         };
@@ -845,11 +848,14 @@ mod tests {
             unknown.is_empty(),
             "left out for no reason (NOT_HOLDERS): {unknown:?}"
         );
-        // Every loose pickup is dealt, with logic.
-        let loose: Vec<_> = (ledger.rows.iter())
+        // Every loose pickup but the Deku Tree scrubs' drops is dealt,
+        // with logic.
+        let (dropped, loose): (Vec<_>, Vec<_>) = (ledger.rows.iter())
             .filter(|r| pickups::LOOSE.places(&r.holder))
-            .collect();
-        assert_eq!(loose.len(), 140);
+            .partition(|r| r.left_out.is_some());
+        assert_eq!(dropped.len(), 6);
+        assert!(dropped.iter().all(|r| r.left_out == Some(Why::Maintainer)));
+        assert_eq!(loose.len(), 134);
         assert!(
             loose
                 .iter()

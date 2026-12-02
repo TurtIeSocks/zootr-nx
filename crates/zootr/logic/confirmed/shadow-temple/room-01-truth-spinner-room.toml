@@ -26,3 +26,14 @@ evidence = [
     "measured on a slot, 2026-11-29: without the boots Link drops at x 51.0, the lip; with them he floats level from there to x 55.0 to 55.5 in three runs, past the sill's lip at x 55.2",
     "the boots' slide carried each automated run 20 to 25 degrees off line, beside the 2 m wide sill, so none landed on it: a hand-steered run would settle it",
 ]
+
+# The bird statue turns on its base until its beak points at the real
+# skull; the gate on the far side opens (the link to 5 asks push).
+[[pushable]]
+hash = 3185270326817824261
+moved = true
+why = "Link pushes its base round until the beak points at the real skull, which opens the gate (the link to 5)"
+evidence = [
+    "the Shadow Temple walkthrough, line 103: push the statue's base to rotate it until the bird's beak points at the real skull; a gate opens on the far side of the room",
+    "game data: Shadow Temple Statue A 01 at 39.2, 90.4, 1.4 (room 1) carries a grab-move parameter and links no answer anchor: it turns in place",
+]

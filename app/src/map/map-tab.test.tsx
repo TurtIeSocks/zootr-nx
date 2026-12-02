@@ -51,6 +51,8 @@ afterEach(() => {
   useUi.setPath("checks.filter", "all");
   useUi.setPath("mapReveal", "all");
   useUi.setPath("mapAuto", true);
+  useUi.setPath("map.follow", null);
+  useUi.setPath("map.query", "");
   game.child = true;
 });
 
@@ -85,7 +87,7 @@ test("pins take the Checks tab's status colours", async () => {
 const settings = () =>
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
 
-test("a pin draws its check's kind, and the settings say what each icon is", async () => {
+test("a pin draws its check's kind, and the legend says what each icon is", async () => {
   useChecks.setState({
     loaded: true,
     id: 7,
@@ -107,6 +109,9 @@ test("a pin draws its check's kind, and the settings say what each icon is", asy
   // A seed from before kinds were kept: a plain disc.
   expect(icon("Far, Available")).toBeNull();
   settings();
+  await screen.findByRole("switch", { name: "Found items" });
+  expect(screen.queryByText("Gold Skulltula")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Map legend" }));
   expect(await screen.findByText("Gold Skulltula")).toBeTruthy();
 });
 
@@ -176,6 +181,41 @@ test("the map has no drawer: a check's card is beside its pin", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
   await screen.findByRole("dialog", { name: "Check detail" });
   expect(screen.queryByRole("region", { name: "Check detail" })).toBeNull();
+});
+
+test("leaving the tab and coming back keeps the level, zoom and search", async () => {
+  await open();
+  const map = screen.getByRole("img", { name: "Map of Fake Field" });
+  const box = () => map.getAttribute("viewBox");
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  const zoomed = box();
+  fireEvent.change(screen.getByLabelText("Filter checks"), {
+    target: { value: "Far" },
+  });
+  cleanup();
+  render(<MapTab />);
+  const back = await screen.findByRole("img", { name: "Map of Fake Field" });
+  expect(back.getAttribute("viewBox")).toBe(zoomed);
+  expect(screen.getByLabelText("Filter checks")).toHaveProperty("value", "Far");
+});
+
+test("leaving the tab while following comes back to Link", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  cleanup();
+  render(<MapTab />);
+  await screen.findByRole("button", { name: "Following" });
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("a kept level the map no longer has opens the world", async () => {
+  useUi.setPath("map.follow", {
+    mode: "off",
+    level: { area: "FakeGone", age: 1, floor: null },
+  });
+  await open();
 });
 
 test("Follow starts off in the tab, and takes the map to Link once on", async () => {

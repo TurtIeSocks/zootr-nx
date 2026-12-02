@@ -48,6 +48,21 @@ impl Kind {
     pub fn hit(&self) -> bool {
         self.sets == Sets::Flag && self.uses == crate::derive::HIT
     }
+
+    /// A copy that uses `uses`, for `why`: one placement's own rule, like
+    /// a web a stick lit nearby burns.
+    pub fn using(&self, uses: String, why: String) -> Result<Self> {
+        Ok(Self {
+            hash: self.hash,
+            name: self.name.clone(),
+            expr: rule(&uses).with_context(|| self.key())?,
+            uses,
+            sets: self.sets,
+            why,
+            guess: self.guess,
+            evidence: self.evidence.clone(),
+        })
+    }
 }
 
 /// What a kind does once used.
