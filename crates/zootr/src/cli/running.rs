@@ -405,12 +405,19 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             target,
             within,
             list,
+            budget,
             json,
-        } => match (target, list) {
-            (_, true) => said(&game.foes(within)?, json)?,
-            (Some(t), false) => said(&game.slay(romfs, &dev::Target::parse(&t), within)?, json)?,
-            (None, false) => said(&game.slay_all(romfs, within)?, json)?,
-        },
+        } => {
+            let budget = Duration::from_secs(budget);
+            match (target, list) {
+                (_, true) => said(&game.foes(within)?, json)?,
+                (Some(t), false) => {
+                    let target = dev::Target::parse(&t);
+                    said(&game.slay(romfs, &target, within, budget)?, json)?
+                }
+                (None, false) => said(&game.slay_all(romfs, within, budget)?, json)?,
+            }
+        }
         DevCommand::Nearby {
             grep,
             limit,

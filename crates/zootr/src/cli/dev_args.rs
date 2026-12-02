@@ -275,7 +275,9 @@ pub(super) enum DevCommand {
     /// Beat an enemy for real: its Life goes to 0, so its own death, drop
     /// and defeat event run. A dormant one gets its Life back after 10 s.
     /// A boss gets the death event its pack names played instead, since
-    /// a 0 alone never ends one. With no target, every enemy in reach.
+    /// a 0 alone never ends one. With no target, every enemy in reach (in
+    /// a dungeon, in Link's room). What a death spawns (a Floormaster's
+    /// hands) is slain too.
     Slay {
         /// A placement hash (its live actor nearest its spot) or an actor
         /// name (every one in reach). Left out: every enemy in reach.
@@ -286,6 +288,10 @@ pub(super) enum DevCommand {
         /// List the enemies in reach with their Life instead.
         #[arg(long, conflicts_with = "target")]
         list: bool,
+        /// Seconds the whole call may take. What's still alive then is
+        /// reported and given its Life back.
+        #[arg(long, default_value_t = crate::dev::BUDGET.as_secs())]
+        budget: u64,
         /// One JSON array instead of lines.
         #[arg(long)]
         json: bool,
