@@ -5,8 +5,8 @@ use serde_json::Value;
 
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
-    DoorOfTime, DungeonKeys, GERUDO_FORTRESS, GerudoFortress, KEYS, MERCHANTS, MET_ZELDA, Settings,
-    TRIALS, Trials, choice_id,
+    DoorOfTime, DungeonKeys, EARLY_GRANNY, GERUDO_FORTRESS, GerudoFortress, KEYS, MERCHANTS,
+    MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -120,7 +120,7 @@ pub(crate) const OLD_TOGGLES: [&str; 5] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 9] = [
+const OLD: [&str; 10] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -130,6 +130,7 @@ const OLD: [&str; 9] = [
     CARPENTERS_FREED,
     CARPENTERS_FAST,
     CLAIM_CHECK,
+    SCRUBS,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -149,6 +150,11 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         (OPEN_DOOR, on) => chose(DOOR_OF_TIME, choice_id(door(on))),
         (CARPENTERS_FREED, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Freed)),
         (CARPENTERS_FAST, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Fast)),
+        // Business Scrubs picks which scrubs now: on was all of them.
+        (SCRUBS, on) => chose(
+            SCRUBS,
+            choice_id(if on { Scrubs::All } else { Scrubs::Off }),
+        ),
         _ => None,
     }
 }
@@ -218,7 +224,9 @@ impl SettingsVersion {
     pub const BEANS: Self = Self(4);
     /// The temples' boss keys left [`KEYS`] for [`BOSS_KEYS`].
     pub const BOSS_KEYS: Self = Self(5);
-    pub const CURRENT: Self = Self::BOSS_KEYS;
+    /// Granny's shop opens early only with [`EARLY_GRANNY`] on.
+    pub const EARLY_GRANNY: Self = Self(6);
+    pub const CURRENT: Self = Self::EARLY_GRANNY;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -313,6 +321,10 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::BOSS_KEYS && bosses != BossKeys::default() {
         (settings.entry(BOSS_KEYS.into())).or_insert(choice_id(bosses).into());
     }
+    // Merchants opened Granny's shop from the start.
+    if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
+        settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
+    }
     // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
         for (id, value) in super::favorites::randomizer() {
@@ -325,6 +337,15 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn business_scrubs_on_or_off_becomes_all_or_off() {
+        for (on, pick) in [(true, Scrubs::All), (false, Scrubs::Off)] {
+            let mut s = Settings::from([(SCRUBS.into(), on.into())]);
+            upgrade(&mut s, SettingsVersion::CURRENT);
+            assert_eq!(s, Settings::from([(SCRUBS.into(), choice_id(pick).into())]));
+        }
+    }
 
     #[test]
     fn one_price_for_all_becomes_the_block_s_fixed_price() {
@@ -404,6 +425,20 @@ mod tests {
         let mut off = Settings::from([(MERCHANTS.to_owned(), false.into())]);
         upgrade(&mut off, SettingsVersion::SHUFFLED);
         assert_eq!(off.get(BEANS), None);
+    }
+
+    /// Merchants on from before Early Granny's Shop keeps her shop open
+    /// from the start, and a newer Merchants on doesn't.
+    #[test]
+    fn old_merchants_open_grannys_shop_early() {
+        let saved = |from| {
+            let mut s = Settings::from([(MERCHANTS.to_owned(), true.into())]);
+            upgrade(&mut s, from);
+            s.get(EARLY_GRANNY).cloned()
+        };
+        assert_eq!(saved(SettingsVersion::BEANS), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::BOSS_KEYS), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::EARLY_GRANNY), None);
     }
 
     /// Keys from before Boss Keys put the boss keys where they put the

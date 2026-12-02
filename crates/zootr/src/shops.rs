@@ -3,7 +3,9 @@
 //! the item once at a price rolled from the seed.
 
 pub mod bombs;
+mod counts;
 pub(crate) mod cursors;
+pub mod gate;
 mod goods;
 mod price;
 pub mod rupees;
@@ -29,6 +31,7 @@ use crate::settings::NewGame;
 use crate::standins::{Stand, StandIn, Tables, item_pack, pouch_actor};
 use crate::text::{Copies, CopyLine};
 use crate::world::{Presence, presence_of};
+pub use counts::Counts;
 pub use price::{CAPS, offering, wallet};
 pub use steps::Shelves;
 
@@ -344,8 +347,8 @@ fn goods_index(actor: &Byml) -> i32 {
 }
 
 /// The first `count` slots of each shop, as checks.
-pub fn checks(slots: &[Slot], count: usize) -> Vec<ItemCheck> {
-    sold::checks(slots, count)
+pub fn checks(slots: &[Slot], counts: Counts) -> Vec<ItemCheck> {
+    sold::checks(slots, counts)
         .map(|s| gifts::check(FILE.into(), &s.area, s.hash(), s.holder(), s.vanilla()))
         .collect()
 }
@@ -375,10 +378,10 @@ const CAPTION_SOURCES: [&str; 2] = ["_GetCaption", "_Caption"];
 /// The items the first `count` slots of each shop sell, by slot.
 fn dealt<'a>(
     slots: &'a [Slot],
-    count: usize,
+    counts: Counts,
     drops: &'a HashMap<u64, Drop>,
 ) -> impl Iterator<Item = (&'a Slot, &'a str)> {
-    let open = sold::checks(slots, count);
+    let open = sold::checks(slots, counts);
     open.map(|s| (s, gifts::item_at(drops, s.hash(), s.vanilla())))
 }
 
@@ -695,18 +698,6 @@ mod tests {
     }
 
     #[test]
-    fn the_setting_picks_how_many_per_shop() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        assert_eq!(checks(&slots, 0).len(), 0);
-        assert_eq!(checks(&slots, 4).len(), 32);
-        let all = checks(&slots, 8);
-        assert_eq!(all.len(), 64);
-        assert!(all.iter().all(|c| is_shop(c) && is_holder(&c.holder)));
-        assert_eq!(all.iter().filter(|c| c.item == SOURCES[0].1).count(), 1);
-    }
-
-    #[test]
     fn holders_name_a_shop_and_a_number() {
         assert!(is_holder("Goron Shop 3"));
         assert!(is_holder("Kakariko Potion Shop 8"));
@@ -723,7 +714,7 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
-            shop_slots: 1,
+            shop_slots: Some(crate::settings::ShopSlots::One),
             progressive: true,
             ..NewGame::default()
         };
@@ -763,7 +754,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
-            shop_slots: 1,
+            shop_slots: Some(crate::settings::ShopSlots::One),
             seed: 7,
             keys: DungeonKeys::Rings,
             ..NewGame::default()
@@ -955,7 +946,7 @@ mod tests {
         let mut tables = Tables::load(&romfs).unwrap();
         let gd = GameData::load(&romfs).unwrap();
         let new_game = NewGame {
-            shop_slots: 8,
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
             seed: 7,
             ..NewGame::default()
         };

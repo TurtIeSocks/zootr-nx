@@ -47,7 +47,7 @@ class TestNutBagLine(ZnxTestBase):
     sells it."""
 
     run_default_tests = False
-    options = {"progressive_items": True, "scrubs": True}
+    options = {"progressive_items": True, "scrubs": "all"}
     level = 1
     dealt = 1
 
@@ -63,7 +63,7 @@ class TestNutBagLineShuffled(TestNutBagLine):
     """The shuffle puts the (20) first: the (30) is the second, and the
     pool deals the (20) as the line too."""
 
-    options = {"progressive_items": True, "scrubs": True, "shuffle_nut_bag": True}
+    options = {"progressive_items": True, "scrubs": "all", "shuffle_nut_bag": True}
     level = 2
     dealt = 2
 

@@ -22,8 +22,8 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ShopSlots, SilverRupees,
-    StartingAge, Trials,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots,
+    SilverRupees, StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -458,6 +458,7 @@ const HINTS: &str = "hints";
 pub(crate) const MAPS_COMPASSES: &str = "maps-compasses";
 pub(crate) const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";
+pub(crate) const GATE_SHOP_SHIELDS: &str = "gate-shop-shields";
 pub(crate) const FREESTANDING: &str = "freestanding";
 pub(crate) const LOOSE_ITEMS: &str = "loose-items";
 pub(crate) const SKULLTULAS: &str = "gold-skulltulas";
@@ -482,6 +483,7 @@ pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub(crate) const MERCHANTS: &str = "merchants";
+pub(crate) const EARLY_GRANNY: &str = "early-granny";
 pub(crate) const BEANS: &str = "beans";
 /// The rule word for [`BEANS`] Shuffled ([`value_word`]), which deals the
 /// bean seller's check.
@@ -489,6 +491,8 @@ pub(crate) const BEANS_SHUFFLED: &str = "beans=shuffled";
 /// Beans Vanilla's pick, which greys out what needs a shuffled bean.
 const BEANS_VANILLA_PICK: &str = "vanilla";
 pub(crate) const PLANT_BEANS: &str = "plant-beans";
+/// Business Scrubs' pick that deals no scrub, which greys out its prices.
+const SCRUBS_OFF_PICK: &str = "off";
 /// The starting inventory's word for Magic Beans.
 pub(crate) const MAGIC_BEANS: &str = "magic-beans";
 pub(crate) const TRADE_CHAIN: &str = "trade-chain";
@@ -725,17 +729,21 @@ mod tests {
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));
-        let economy: Vec<&str> = [&[SHOPS, SHOP_SLOTS][..], &block(Seller::Shop)]
-            .into_iter()
-            .chain([&[SCRUBS][..], &block(Seller::Scrub)])
-            .chain([
-                &[MERCHANTS, BEANS, PLANT_BEANS][..],
-                &block(Seller::Merchant),
-            ])
-            .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
-            .flatten()
-            .copied()
-            .collect();
+        let economy: Vec<&str> = [
+            &[SHOPS, SHOP_SLOTS][..],
+            &block(Seller::Shop),
+            &[GATE_SHOP_SHIELDS][..],
+        ]
+        .into_iter()
+        .chain([&[SCRUBS][..], &block(Seller::Scrub)])
+        .chain([
+            &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
+            &block(Seller::Merchant),
+        ])
+        .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
+        .flatten()
+        .copied()
+        .collect();
         assert_eq!(rows(place::ECONOMY), economy);
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
@@ -792,6 +800,7 @@ mod tests {
         let freed = choice_id(GerudoFortress::Freed);
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
+        assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
         let shuffled = [
             Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
             Requires::on(OVERWORLD_ENTRANCES),
@@ -805,6 +814,7 @@ mod tests {
                 (DECOUPLED_ENTRANCES, shuffled[1]),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
+                (EARLY_GRANNY, Requires::on(MERCHANTS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
                 (
@@ -854,7 +864,8 @@ mod tests {
         let schema = schema();
         let needs = |id: &str| schema.iter().find(|d| d.id == id).unwrap().requires.clone();
         let mode = |seller: Seller| seller.id(Part::Mode);
-        assert_eq!(needs(mode(Seller::Scrub)), [Requires::on(SCRUBS)]);
+        let scrubs = Requires::not(SCRUBS, SCRUBS_OFF_PICK);
+        assert_eq!(needs(mode(Seller::Scrub)), [scrubs]);
         assert_eq!(
             needs(mode(Seller::Merchant)),
             [

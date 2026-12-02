@@ -61,6 +61,7 @@ pub const OPTIONS: &[&str] = &[
     "boss-rush-chests",
     "trade-chain",
     "merchants",
+    "early-granny",
     "beans",
     "plant-beans",
     "merchant-prices",
@@ -68,6 +69,7 @@ pub const OPTIONS: &[&str] = &[
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
+    "gate-shop-shields",
     "shop-prices",
     "shop-price-fixed",
     "freestanding",
@@ -322,6 +324,12 @@ const HELD: &[(&str, &str, &str)] = &[
         "starting-age",
         "random",
         " Random rolls one from the seed, and opens the door and the forest whichever it rolls",
+    ),
+    // Each shop's roll changes which slots are locations.
+    (
+        "shop-slots",
+        "random",
+        ". Random rolls 1 to 8 for each shop from the seed",
     ),
     (
         "keys",

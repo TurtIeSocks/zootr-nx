@@ -519,7 +519,6 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let (spots, planned) = SEED.get_or_init(|| {
             let ids = [
-                settings::SCRUBS,
                 settings::NPC_GIFTS,
                 settings::DUNGEON_REWARDS,
                 settings::SONGS,
@@ -538,9 +537,11 @@ mod tests {
                 "open-forest",
                 "kakariko-gate",
             ];
-            let settings = crate::settings::favorites::randomizer_and(
-                ids.map(|id| (id.into(), true.into())).into(),
-            );
+            let mut settings: crate::settings::Settings =
+                ids.map(|id| (id.into(), true.into())).into();
+            let all = settings::choice_id(settings::Scrubs::All);
+            settings.insert(settings::SCRUBS.into(), all.into());
+            let settings = crate::settings::favorites::randomizer_and(settings);
             let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(
                 &romfs,

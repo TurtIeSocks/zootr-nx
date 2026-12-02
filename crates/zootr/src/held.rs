@@ -155,7 +155,7 @@ mod tests {
         let checks = (crate::checks::scan(&romfs).unwrap().into_iter())
             .chain(crate::gifts::checks())
             .chain(crate::scrubs::checks())
-            .chain(crate::shops::checks(&slots, usize::MAX))
+            .chain(crate::shops::checks(&slots, crate::shops::Counts::EVERY))
             .chain(crate::cows::dealt(&romfs, true).unwrap());
         let mut items: Vec<String> = checks.map(|c| c.item).collect();
         items.sort();

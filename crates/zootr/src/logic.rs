@@ -576,7 +576,7 @@ pub(super) mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let new_game = crate::settings::NewGame {
-            scrubs: true,
+            scrubs: crate::settings::Scrubs::All,
             ..Default::default()
         };
         let checks = checks::dealt(&romfs, &new_game).unwrap();

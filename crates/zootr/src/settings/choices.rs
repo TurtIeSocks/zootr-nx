@@ -237,15 +237,46 @@ pub enum ShopSlots {
     Seven,
     #[value(name = "8")]
     Eight,
+    /// Each shop rolls its own count, 1 to 8, from the seed.
+    Random,
 }
 
 impl ShopSlots {
     pub(super) fn label(self) -> &'static str {
-        ["1", "2", "3", "4", "5", "6", "7", "8 (every slot)"][self.count() - 1]
+        match self {
+            Self::Random => "Random (1-8 each shop)",
+            n => ["1", "2", "3", "4", "5", "6", "7", "8 (every slot)"][n as usize],
+        }
     }
 
-    pub fn count(self) -> usize {
-        self as usize + 1
+    /// How many check slots shop number `shop` has on seed `seed`.
+    pub fn count(self, shop: usize, seed: u64) -> usize {
+        match self {
+            Self::Random => {
+                let roll = crate::rng::Rng::new(seed.rotate_left(23) ^ shop as u64).below(8);
+                1 + roll as usize
+            }
+            n => n as usize + 1,
+        }
+    }
+}
+
+/// Which Business Scrubs sell a check, once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum Scrubs {
+    /// Every scrub sells what it always did.
+    #[default]
+    Off,
+    /// The scrubs that sell once in the vanilla game: the bag upgrades and
+    /// the heart pieces. The rest sell their ammo on repeat.
+    OneTime,
+    /// Every scrub outside the Dream World.
+    All,
+}
+
+impl Scrubs {
+    pub(super) fn label(self) -> &'static str {
+        ["Off", "One-Time Only", "All"][self as usize]
     }
 }
 

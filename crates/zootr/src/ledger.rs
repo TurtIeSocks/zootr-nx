@@ -226,6 +226,8 @@ pub fn every_shuffle() -> Settings {
     out.insert(settings::BOSS_KEYS.into(), "shuffled".into());
     out.insert(settings::FORTRESS_KEYS.into(), "singles".into());
     out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
+    let scrubs = settings::choice_id(settings::Scrubs::All);
+    out.insert(settings::SCRUBS.into(), scrubs.into());
     out
 }
 

@@ -26,8 +26,8 @@ use crate::narrowing::maps_move;
 use crate::prices::Pricing;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Bombchus, Bridge};
-use crate::settings::{NewGame, TRADE_CHAIN};
+use crate::settings::{Bombchus, Bridge, Scrubs};
+use crate::settings::{GATE_SHOP_SHIELDS, NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -223,7 +223,7 @@ fn deals(
     )?;
     reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
-    if new_game.shop_slots > 0 {
+    if new_game.shop_slots.is_some() {
         let slots = shops::slots(romfs)?;
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
@@ -239,9 +239,9 @@ fn deals(
         model: &model,
         lines: Lines::of(new_game),
     };
-    if new_game.scrubs {
+    if new_game.scrubs != Scrubs::Off {
         let scrubs = Pricing::on(new_game.prices.scrubs, new_game.seed);
-        scrubs::write(romfs, rewrites, drops, scrubs, level)?;
+        scrubs::write(romfs, rewrites, drops, new_game.scrubs, scrubs, level)?;
     }
     if new_game.cows {
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;
@@ -319,8 +319,8 @@ pub fn write_mod(
     }
     let gd = GameData::load(romfs)?;
     let slots = match new_game.shop_slots {
-        0 => Vec::new(),
-        _ => shops::slots(romfs)?,
+        None => Vec::new(),
+        Some(_) => shops::slots(romfs)?,
     };
     let mut tables = standins::Tables::load(romfs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
@@ -440,8 +440,8 @@ fn write_text(
     page: crate::text::NewFile,
 ) -> Result<()> {
     let mut lines = gifts::lines(drops, Lines::of(new_game));
-    lines.push(scrubs::lines(drops, Lines::of(new_game)));
-    lines.extend(scrubs::sold_out(drops));
+    lines.push(scrubs::lines(drops, new_game.scrubs, Lines::of(new_game)));
+    lines.extend(scrubs::sold_out(drops, new_game.scrubs));
     let fortress = new_game.fortress_keys.copies();
     let mut key_lines = key_tints::captions(&new_game.key_modes(), BOSS_COPIES, fortress);
     if maps_move(new_game) {
@@ -451,7 +451,7 @@ fn write_text(
     // caption from its own lines.
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
     let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
-    if new_game.shop_slots > 0 {
+    if new_game.shop_slots.is_some() {
         copies.push(shops::captions(romfs, shelves)?);
     }
     copies.extend([
@@ -543,10 +543,7 @@ impl<'a> Parts<'a> {
             .map(|c| c.hash)
             .collect();
         let twins = twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?;
-        let gone = match new_game.scrubs {
-            true => scrubs::gone(drops),
-            false => Vec::new(),
-        };
+        let gone = scrubs::gone(drops, new_game.scrubs);
         Ok(Self {
             romfs,
             drops,
@@ -572,8 +569,8 @@ impl<'a> Parts<'a> {
         let mut bools = cows::flags(&self.reads.cows);
         bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
-        if new_game.shop_slots > 0 {
-            bools.extend(shops::sold::flags(slots, new_game.shop_slots));
+        if new_game.shop_slots.is_some() {
+            bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
             bools.extend(shelves.bools.iter().cloned());
         }
         bools.extend(gifts::flags(&new_game.on));
@@ -587,9 +584,7 @@ impl<'a> Parts<'a> {
         if let Some(d) = &self.reads.doors {
             bools.extend(d.flags.iter().cloned());
         }
-        if new_game.scrubs {
-            bools.extend(scrubs::flags(self.drops));
-        }
+        bools.extend(scrubs::flags(self.drops, new_game.scrubs));
         bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
         bools
     }
@@ -607,6 +602,9 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
         exps.extend(crate::silver::escape::exps(gd)?);
+        if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
+            exps.extend(shops::gate::exps());
+        }
         Ok(exps)
     }
 
@@ -691,10 +689,8 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
         crate::return_start::event(&mut events)?;
-        if new_game.scrubs {
-            fields.extend(scrubs::fields(drops));
-            scrubs::events(drops, &mut events)?;
-        }
+        fields.extend(scrubs::fields(drops, new_game.scrubs));
+        scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
@@ -715,10 +711,13 @@ impl<'a> Parts<'a> {
         }
         events.write(builder)?;
         let mut cursors = Vec::new();
-        if new_game.shop_slots > 0 {
+        if new_game.shop_slots.is_some() {
             let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
             fields.extend(shelved);
             cursors = entries;
+        }
+        if new_game.on.contains(GATE_SHOP_SHIELDS) {
+            shops::gate::write(romfs, builder, &shelves.sold)?;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;

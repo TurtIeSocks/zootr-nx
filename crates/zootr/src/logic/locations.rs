@@ -283,7 +283,7 @@ mod tests {
             return;
         };
         let new_game = NewGame {
-            shop_slots: 8,
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..Default::default()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

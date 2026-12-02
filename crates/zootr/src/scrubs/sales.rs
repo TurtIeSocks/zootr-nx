@@ -23,6 +23,7 @@ use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
 use crate::known::{actor, field, flag};
 use crate::prices::Asking;
+use crate::settings::Scrubs;
 
 /// Sell each scrub's item in the shared flow, each at its own price. Sales
 /// are picked by item, so a sale asks the `PRICE_PARAM` its spot's talk
@@ -31,10 +32,11 @@ pub(crate) fn write(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
+    which: Scrubs,
     scrubs: Asking,
     level: Level,
 ) -> Result<()> {
-    let edits: Vec<_> = edits(drops).collect();
+    let edits: Vec<_> = edits(drops, which).collect();
     if edits.is_empty() {
         return Ok(());
     }
