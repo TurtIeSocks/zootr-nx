@@ -33,9 +33,11 @@ mod place;
 pub mod push;
 mod redirect;
 mod rescue;
+pub mod said;
 mod setup;
 mod slay;
 pub mod stand;
+pub mod tree;
 
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};

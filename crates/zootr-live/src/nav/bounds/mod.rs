@@ -8,7 +8,7 @@ use std::fmt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -17,6 +17,8 @@ use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use crate::dev::Dev;
+use crate::dev::said::said;
+use crate::dev::tree::tree;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, actor, flag};
 use crate::live::Memory;
@@ -515,38 +517,41 @@ fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
     }
 }
 
-/// `said`, a command's answer, with the verdict on where Link stands
+/// `report`, a command's answer, with the verdict on where Link stands
 /// after it when that isn't in bounds, or `always`: a line, or `where`
 /// in its JSON object. A failed read is said, not an error: the command
 /// already ran.
-pub fn after<M: Memory>(
+pub fn after<M: Memory, T: Serialize + fmt::Display>(
     dev: &Dev<M>,
     romfs: &Romfs,
     game: &Path,
-    said: String,
+    report: &T,
     json: bool,
     always: bool,
-) -> String {
+) -> Result<String> {
     let verdict = match read(dev, romfs, game) {
-        Ok(w) if w.verdict.is_in() && !always => return said,
+        Ok(w) if w.verdict.is_in() && !always => return said(report, json),
         Ok(w) => w.verdict,
         Err(e) => Verdict::Unknown(format!("where: {e:#}")),
     };
-    appended(said, &verdict, json)
+    appended(report, &verdict, json)
 }
 
-/// `verdict` appended to `said`, as [`after`] says it.
-fn appended(said: String, verdict: &Verdict, json: bool) -> String {
-    let object = (json.then(|| serde_json::from_str::<serde_json::Value>(&said).ok()))
-        .flatten()
-        .filter(serde_json::Value::is_object);
-    match (object, serde_json::to_value(verdict)) {
-        (Some(mut o), Ok(v)) => {
-            o["where"] = v;
-            o.to_string()
-        }
-        _ => format!("{said}\n{verdict}"),
+/// `verdict` appended to `report`, as [`after`] says it.
+fn appended<T: Serialize + fmt::Display>(
+    report: &T,
+    verdict: &Verdict,
+    json: bool,
+) -> Result<String> {
+    if !json {
+        return Ok(format!("{report}\n{verdict}"));
     }
+    let mut object = tree(report)?;
+    let map = object
+        .as_object_mut()
+        .context("a JSON answer is an object")?;
+    map.insert("where".into(), serde_json::to_value(verdict)?);
+    Ok(object.to_string())
 }
 
 #[cfg(test)]
@@ -562,13 +567,88 @@ mod tests {
             serde_json::to_string(&out).unwrap(),
             r#"{"verdict":"out_of_bounds","why":"in the abyss"}"#
         );
+    }
+
+    fn gone() -> super::super::went::Gone {
+        use super::super::went::{Done, Gone, Reason, Went};
+        Gone {
+            went: Went {
+                result: Done::GaveUp,
+                reason: Some(Reason::NoRoute),
+                secs: 3.1,
+                legs: 2,
+                left: Some(4.5),
+            },
+            used: None,
+        }
+    }
+
+    fn moved() -> super::super::shove::Moved {
+        use super::super::shove::{Contact, Moved};
+        Moved {
+            hour: 3,
+            secs: 1.5,
+            expected: 4.0,
+            moved: 0.1,
+            contact: Contact::Free,
+            link: [1.0, 2.0, 3.0],
+            on_mesh: true,
+            there: None,
+        }
+    }
+
+    /// The text and the JSON of `sample` with each verdict after it.
+    fn after_each<T: Serialize + fmt::Display>(sample: &T) -> Vec<[String; 2]> {
+        let verdicts = [
+            Verdict::InBounds,
+            Verdict::OutOfBounds("in the abyss".into()),
+            Verdict::Unknown("where: no game".into()),
+        ];
+        (verdicts.iter())
+            .map(|v| {
+                [
+                    appended(sample, v, false).unwrap(),
+                    appended(sample, v, true).unwrap(),
+                ]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_walk_and_a_push_take_the_verdict_after_them_in_text_and_json() {
         assert_eq!(
-            appended("moved".into(), &out, false),
-            "moved\nout of bounds (in the abyss)"
+            after_each(&gone()),
+            [
+                [
+                    "gave up (no route), 3.1 s, 2 legs, 4.5 m left\nin bounds".to_string(),
+                    r#"{"left":4.5,"legs":2,"reason":"no route","result":"gave up","secs":3.1,"where":{"verdict":"in_bounds"}}"#.to_string(),
+                ],
+                [
+                    "gave up (no route), 3.1 s, 2 legs, 4.5 m left\nout of bounds (in the abyss)".to_string(),
+                    r#"{"left":4.5,"legs":2,"reason":"no route","result":"gave up","secs":3.1,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#.to_string(),
+                ],
+                [
+                    "gave up (no route), 3.1 s, 2 legs, 4.5 m left\nunknown (where: no game)".to_string(),
+                    r#"{"left":4.5,"legs":2,"reason":"no route","result":"gave up","secs":3.1,"where":{"verdict":"unknown","why":"where: no game"}}"#.to_string(),
+                ],
+            ]
         );
         assert_eq!(
-            appended(r#"{"legs":2}"#.into(), &out, true),
-            r#"{"legs":2,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#
+            after_each(&moved()),
+            [
+                [
+                    "3:00 for 1.5 s: free, moved 0.1 of 4.0 m, now at 1.0,2.0,3.0, on the mesh\nin bounds".to_string(),
+                    r#"{"expected":4.0,"hour":3,"link":[1.0,2.0,3.0],"moved":0.1,"on_mesh":true,"secs":1.5,"there":null,"verdict":"free","where":{"verdict":"in_bounds"}}"#.to_string(),
+                ],
+                [
+                    "3:00 for 1.5 s: free, moved 0.1 of 4.0 m, now at 1.0,2.0,3.0, on the mesh\nout of bounds (in the abyss)".to_string(),
+                    r#"{"expected":4.0,"hour":3,"link":[1.0,2.0,3.0],"moved":0.1,"on_mesh":true,"secs":1.5,"there":null,"verdict":"free","where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#.to_string(),
+                ],
+                [
+                    "3:00 for 1.5 s: free, moved 0.1 of 4.0 m, now at 1.0,2.0,3.0, on the mesh\nunknown (where: no game)".to_string(),
+                    r#"{"expected":4.0,"hour":3,"link":[1.0,2.0,3.0],"moved":0.1,"on_mesh":true,"secs":1.5,"there":null,"verdict":"free","where":{"verdict":"unknown","why":"where: no game"}}"#.to_string(),
+                ],
+            ]
         );
     }
 

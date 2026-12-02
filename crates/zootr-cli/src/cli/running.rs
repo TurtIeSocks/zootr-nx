@@ -1,13 +1,11 @@
 //! The commands that talk to the running game: watching its GameData,
 //! setting a value, giving an item and the dev panel's requests.
 
-use std::fmt::Display;
 use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
-use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand, Switch};
 use crate::config::{Config, Target, TestSetup};
@@ -74,13 +72,7 @@ fn input() -> Result<Box<dyn Input>> {
     Ok(target_input()?.1)
 }
 
-/// A report as lines, or as one JSON object with `json`.
-pub(super) fn said<T: Display + Serialize>(report: &T, json: bool) -> Result<String> {
-    Ok(match json {
-        true => serde_json::to_string(report)?,
-        false => report.to_string(),
-    })
-}
+pub(super) use crate::dev::said::said;
 
 /// How often a long-running command renews its hold on the game.
 pub(super) const RENEW: Duration = Duration::from_secs(5 * 60);
@@ -225,7 +217,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         }
         DevCommand::Warp { actor, side } => {
             let warped = dev::stand::warp(&game, romfs, game_path, &actor, side)?;
-            bounds::after(&game, romfs, game_path, warped, false, false)
+            bounds::after(&game, romfs, game_path, &warped, false, false)?
         }
         DevCommand::Around { radius, all, json } => {
             said(&crate::around::read(&game, romfs, radius, all)?, json)?
@@ -260,11 +252,11 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             // No route from where he stands: say where that is, in bounds
             // or not.
             let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
-            bounds::after(&game, romfs, game_path, said(&gone, json)?, json, stuck)
+            bounds::after(&game, romfs, game_path, &gone, json, stuck)?
         }
         DevCommand::Move { hour, secs, json } => {
             let moved = shove::moved(&game, &mut input()?, romfs, game_path, hour, secs)?;
-            bounds::after(&game, romfs, game_path, said(&moved, json)?, json, false)
+            bounds::after(&game, romfs, game_path, &moved, json, false)?
         }
         DevCommand::Trace {
             steps,
