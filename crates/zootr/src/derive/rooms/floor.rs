@@ -26,11 +26,11 @@ const ROUND: f32 = 0.5;
 /// Whether the straight path from `a` to `b` passes through `solid`.
 /// Over an overworld's open floor (`area`), a path that starts and ends
 /// within it stands in it, as on the floor of a rock's own part, unless
-/// it falls from its top to under it, as down a grotto's covered hole.
+/// it leaves through its bottom, as down a grotto's covered hole from its
+/// top or from the floor under it.
 fn blocks(solid: &Solid, a: [f32; 3], b: [f32; 3], area: bool) -> bool {
     let within = |p: [f32; 3]| solid.holds([p[0], p[2]]);
-    let (lo, hi) = (a[1].min(b[1]), a[1].max(b[1]));
-    let through = hi >= solid.high - ON && lo < solid.low - ON;
+    let through = a[1].min(b[1]) < solid.low - ON;
     meets(solid, a, b) && !(area && within(a) && within(b) && !through)
 }
 
@@ -280,6 +280,27 @@ mod tests {
             [-0.6, 10.1, 0.2],
         ];
         assert!(!blocks_way(&cover, &across, true));
+    }
+
+    /// The Lost Woods' grotto by the shortcuts: the floor round the mouth
+    /// lies under the rock, far below its top. A fall from that floor
+    /// down the hole still leaves through the rock's bottom.
+    #[test]
+    fn a_fall_from_the_floor_under_a_rock_passes_through_it() {
+        let rock = Solid {
+            name: "Obj_FakeRock".into(),
+            hash: Some(6),
+            ring: vec![[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]],
+            low: 9.3,
+            high: 13.3,
+        };
+        let fall = [
+            [-1.1, 10.0, 0.0],
+            [-1.1, 10.0, -0.1],
+            [0.0, -7.0, 0.0],
+            [0.5, -7.0, -0.4],
+        ];
+        assert!(blocks_way(&rock, &fall, true));
     }
 
     /// The floor round a rock, outside its footprint and within reach of
