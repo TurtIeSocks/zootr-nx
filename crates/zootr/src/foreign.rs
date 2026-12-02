@@ -208,6 +208,18 @@ impl Foreign {
     }
 }
 
+/// The name label of the item `item` passes for, when it's a trap in
+/// disguise: what a shelf captions it as.
+pub fn disguise<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
+    let trap = foreign
+        .iter()
+        .find(|f| f.actor == item && f.actor != ice_traps::POOLED);
+    match &trap?.owner {
+        Owner::Trap { label, .. } => Some(label),
+        Owner::Player { .. } => None,
+    }
+}
+
 /// Every copy's get text, under its own name.
 pub fn captions(foreign: &[Foreign]) -> Copies<'static> {
     let new = foreign.iter().flat_map(|f| {

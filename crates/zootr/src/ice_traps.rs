@@ -46,7 +46,7 @@ const RECEIVED_SHOWS: &Name = item::HOOKSHOT;
 /// The most disguises a seed's traps take, one actor each.
 const MOST: usize = 999;
 /// Each disguise's actor, in the order the seed draws them.
-static DISGUISED: LazyLock<Vec<String>> =
+pub(crate) static DISGUISED: LazyLock<Vec<String>> =
     LazyLock::new(|| (1..=MOST).map(|n| format!("{POOLED}{n:03}")).collect());
 /// Keeps the traps' rolls apart from the fill's, which starts from the
 /// same seed.
