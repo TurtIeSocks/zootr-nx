@@ -26,13 +26,13 @@ DEATH_MOUNTAIN_TRAIL_CHILD	child	-25.4,123.5,-1.0	in	walked: dev go to the bomb 
 DEATH_MOUNTAIN_TRAIL_CHILD	child	-32.0,123.6,-13.3	in	walked: dev go to the bomb flower ledge
 DEATH_MOUNTAIN_TRAIL_CHILD	child	-34.97,123.9,-14.7	in	walked: dev go to the bomb flower ledge
 SPIRIT_TEMPLE	child	9.43,119.02,-64.06	in	walked: up the rise, child
-FIRE_TEMPLE	adult	-70.9,174.5,4.8	in	walked: off the rising floor's top
-FIRE_TEMPLE	adult	-66.0,174.5,-1.5	in	walked: off the rising floor's top
+FIRE_TEMPLE	adult	-70.9,174.5,4.8	in	walked: off the rising floor's top	derive
+FIRE_TEMPLE	adult	-66.0,174.5,-1.5	in	walked: off the rising floor's top	derive
 WATER_TEMPLE	adult	-47.0,102.3,-19.5	in	climbed: out of the water onto the island
 WATER_TEMPLE	adult	-44.6,102.3,-19.5	in	climbed: out of the water onto the island
 INSIDE_GANON_CASTLE	adult	18.9,103.9,-54.6	in	walked: hub to the Shadow Trial's entry floor
 INSIDE_GANON_CASTLE	adult	0,105.7,24.7	in	walked: hub to the Shadow Trial's entry floor
-KOKIRI_FOREST_ADULT	adult	-81.25,125.5,44.1	in	walked: to the edge above the Kokiri Sword chest
+KOKIRI_FOREST_ADULT	adult	-81.25,125.5,44.1	in	walked: to the edge above the Kokiri Sword chest	derive
 BOTTOM_OF_THE_WELL	adult	-0.0,92.9,-108.3	in	check front: Bottom of the Well Lower Lens of Truth Chest
 BOTTOM_OF_THE_WELL	adult	-11.0,100.5,-3.4	in	check front: Bottom of the Well Red Rupee (20) Chest
 DEATH_MOUNTAIN_TRAIL_ADULT	adult	-30.5,120.8,43.7	in	check front: DMT Chest
@@ -41,7 +41,7 @@ DODONGO_CAVERN	adult	-22.8,113.8,-36.5	in	check front: Dodongo's Cavern Upper De
 DODONGO_CAVERN	adult	-28.5,100.8,-38.0	in	check front: Dodongo's Cavern Map Chest
 FIRE_TEMPLE	adult	-15.1,147.5,-31.1	in	check front: Fire Temple Upper Small Key Chest
 FIRE_TEMPLE	adult	-3.1,101.4,-8.7	in	check front: Fire Temple Boss Key Chest
-FOREST_TEMPLE	adult	-11.9,118.0,64.4	in	check front: Forest Temple Upper Small Key Chest
+FOREST_TEMPLE	adult	-11.9,118.0,64.4	out	check front, wrong side: off the ledge of Forest Temple Upper Small Key Chest (navmesh ends 1.5 m back, floor 15 m down)
 FOREST_TEMPLE	adult	-15.1,115.3,-63.6	in	check front: Forest Temple Upper Small Key Chest
 GORON_CITY_ADULT	adult	-43.2,114.2,-6.4	in	check front: GC Maze Chest 4
 GORON_CITY_ADULT	adult	-49.4,114.2,-2.3	in	check front: GC Maze Chest 3
@@ -53,10 +53,10 @@ INSIDE_GANON_CASTLE	adult	-1.9,150.2,-24.7	in	check front: Ganon's Castle Upper 
 INSIDE_GANON_CASTLE	adult	-34.4,100.2,-24.1	in	check front: Ganons Castle Light Trial First Right Chest
 INSIDE_THE_DEKU_TREE	adult	-50.3,120.9,0.0	in	check front: Deku Tree Upper Compass Chest
 INSIDE_THE_DEKU_TREE	adult	7.9,108.9,5.8	in	check front: Deku Tree Map Chest
-KOKIRI_FOREST_ADULT	adult	-83.9,122.8,34.5	in	check front: Kokiri Sword chest
+KOKIRI_FOREST_ADULT	adult	-83.9,122.8,34.5	in	check front: Kokiri Sword chest	derive
 KOKIRI_FOREST_CHILD	child	-83.9,122.8,34.5	in	check front: Kokiri Sword chest
-LOST_WOOD_ADULT	adult	-51.3,105.0,71.2	in	check front: LW Ledge Near Bridge Chest
-LOST_WOOD_CHILD	child	-51.3,105.0,71.2	in	check front: LW Ledge Near Bridge Chest
+LOST_WOOD_ADULT	adult	-51.3,105.0,71.2	out	check front, wrong side: inside the cliff behind LW Ledge Near Bridge Chest (walls round within 0.2 m, floor 10 m down)
+LOST_WOOD_CHILD	child	-51.3,105.0,71.2	out	check front, wrong side: inside the cliff behind LW Ledge Near Bridge Chest (walls round within 0.2 m, floor 10 m down)
 SACRED_FOREST_MEADOW_ADULT	adult	13.2,96.5,-75.4	in	check front: Sacred Forest Meadow North Chest
 SACRED_FOREST_MEADOW_CHILD	child	13.2,96.5,-75.4	in	check front: Sacred Forest Meadow North Chest
 SHADOW_TEMPLE	adult	-173.2,41.9,-67.1	in	check front: Shadow Temple Lower Boss Key Chest
@@ -64,8 +64,8 @@ SPIRIT_TEMPLE	adult	28.2,119.7,-43.3	in	check front: Spirit Temple 2F First Mirr
 WATER_TEMPLE	adult	14.0,93.2,-4.5	in	check front: Water Temple B1 Central Pillar Chest
 # Out of bounds: what playtests met, the abyss under pits, just under a
 # walked floor, past the bomb flower ledge's air wall, inside rocks.
-SACRED_FOREST_MEADOW_ADULT	adult	2.7,97.1,-80.0	out	met: warp onto the hump by the North Chest hole
-DEATH_MOUNTAIN_TRAIL_CHILD	child	-40.0,122.2,-26.0	out	met: heart piece pocket, walls round, no way found
+SACRED_FOREST_MEADOW_ADULT	adult	2.7,97.1,-80.0	out	met: warp onto the hump by the North Chest hole	derive
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-40.0,122.2,-26.0	out	met: heart piece pocket, walls round, no way found	derive
 GORON_CITY_ADULT	adult	-50.6,114.5,2.6	out	met: warp landed on a wall top
 GORON_CITY_ADULT	adult	-50.8,114.8,2.5	out	met: warp landed on a wall top
 GORON_CITY_ADULT	adult	17.2,108.4,0.0	out	met: wedged inside the rock, every move blocked

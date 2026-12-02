@@ -14,13 +14,14 @@ use serde::Serialize;
 use super::Level;
 use super::floors::Round;
 use super::graph::Graph;
-use super::shape::{Part as ShapePart, Solid, solid};
+use super::shape::{Part as ShapePart, Solid, solid, solids_by, tight};
 use crate::dev::Dev;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, actor, flag};
 use crate::live::Memory;
 use crate::rules::rooms::{MAIN, Room, part_of, room_part, spot};
 use crate::rules::{Book, Ctx, Have};
+use crate::warp::Placement;
 use crate::world::Era;
 
 pub(crate) mod parts;
@@ -32,9 +33,27 @@ const BELOW: f32 = 3.0;
 /// How far above his feet a floor still counts as his, in m: a read lags
 /// a step up, and a warp sinks him a little.
 const ABOVE: f32 = 0.5;
-/// How far flat from the navmesh's edge Link still stands on its floor,
-/// in m.
-const EDGE: f32 = 1.0;
+/// How far over his floor Link's feet may read once he's settled, in m:
+/// higher, he stands on something the map's floors don't hold (a wall's
+/// rim) or is still in the air.
+const STAND: f32 = 0.6;
+/// How far from the navmesh's edge Link still stands on its floor, in m:
+/// a chest's half width and the navmesh's 0.4 m margin round it.
+const EDGE: f32 = 1.5;
+/// An obstacle thinner than this, in m, is a gate Link passes when it
+/// opens (a shutter), not a block he could stand inside.
+const GATE: f32 = 1.0;
+/// What a cracked wall or floor is named for. Once broken it stays open,
+/// so Link inside its footprint stands where it was.
+const CRACK: &str = "Crack";
+
+/// An obstacle's part as tight as its shape says ([`shape::tight`]),
+/// unless it's a gate or a crack.
+fn obstacle(part: &ShapePart, placed: &Placement) -> Option<Solid> {
+    let wide = |i: usize| (part.max[i] - part.min[i]) * placed.pose.scale[i];
+    let stays = !placed.name.contains(CRACK);
+    (stays && wide(0).min(wide(2)) >= GATE).then(|| tight(part, placed))
+}
 /// The abyss box: a void filler under a pit.
 const ABYSS: &Name = actor::OBJ_ABYSS_A_01;
 /// An abyss box in its own space: a 100 m square, all of it under its
@@ -44,6 +63,7 @@ const ABYSS_BOX: ShapePart = ShapePart {
     kind: String::new(),
     min: [-50.0, -100.0, -50.0],
     max: [50.0, 0.0, 50.0],
+    points: Vec::new(),
 };
 
 /// What is under Link.
@@ -207,6 +227,8 @@ pub struct Sight<'l> {
     parts: Vec<Option<Part>>,
     logic: Option<Logic>,
     abysses: Vec<Solid>,
+    /// The obstacles the navmesh runs under, as tight as their shapes go.
+    obstacles: Vec<Solid>,
 }
 
 /// `map`'s level as derive reads it, its collision floors added, for
@@ -249,8 +271,10 @@ impl<'l> Sight<'l> {
             .filter(|p| p.name == ABYSS.get())
             .map(|p| solid(&ABYSS_BOX, p))
             .collect();
+        let obstacles = solids_by(romfs, &level.placed, obstacle)?;
         Ok(Self {
             level,
+            obstacles,
             round: Round::of(&level.walls),
             graph,
             parts,
@@ -278,12 +302,23 @@ impl<'l> Sight<'l> {
         mesh || walls
     }
 
-    /// The face whose edge is nearest `p`, within [`EDGE`] flat of it and
-    /// [`ABOVE`] of its height: the navmesh keeps 0.4 m off a wall or an
-    /// obstacle, and Link stands in that margin beside a chest.
+    /// The face whose edge is nearest `p`, within [`EDGE`] of it and at a
+    /// floor's height for him (from [`BELOW`] under his feet to [`ABOVE`]
+    /// over them), where a collision floor under him lies at the face's
+    /// height: the navmesh keeps off walls and obstacles, and Link stands
+    /// in that margin beside a chest, on the floor the navmesh covers.
     fn edge(&self, p: [f32; 3]) -> Option<(usize, f32)> {
         let snap = self.graph.nearest_floor(p, EDGE, |_| true)?;
-        ((snap.at[1] - p[1]).abs() <= ABOVE).then_some((snap.face, snap.at[1]))
+        let h = snap.at[1];
+        let height = h <= p[1] + ABOVE && p[1] - h <= BELOW;
+        let floor = (self.level.walls.solid.iter())
+            .filter(|w| w.ridable)
+            .any(|w| {
+                w.floors_at(p[0], p[2])
+                    .iter()
+                    .any(|f| (f - h).abs() <= ABOVE)
+            });
+        (height && floor).then_some((snap.face, h))
     }
 
     /// Where `p` stands: what is under it, its face, and its floor's height.
@@ -293,17 +328,15 @@ impl<'l> Sight<'l> {
             true => Under::Navmesh,
             false => Under::Collision,
         };
+        // A collision floor over the graph's, which the graph left out, is
+        // what he stands on: a wall's top, a prop's.
         let raw = self.collision_under(p);
-        if let Some(snap) = self
+        let below = |h: f32| raw.is_none_or(|r| r <= h + ABOVE);
+        let snap = self
             .graph
-            .floor_under([x, y + ABOVE, z], BELOW + ABOVE, |_| true)
-        {
-            // A collision floor over the graph's, which the graph left
-            // out, is what he stands on: a wall's top, a prop's.
-            return match raw.filter(|&h| h > snap.at[1] + ABOVE) {
-                Some(h) => (Under::Collision, None, Some(h)),
-                None => (under(snap.face), Some(snap.face), Some(snap.at[1])),
-            };
+            .floor_under([x, y + ABOVE, z], BELOW + ABOVE, |_| true);
+        if let Some(snap) = snap.filter(|s| below(s.at[1])) {
+            return (under(snap.face), Some(snap.face), Some(snap.at[1]));
         }
         if let Some((face, h)) = self.edge(p) {
             return (under(face), Some(face), Some(h));
@@ -336,18 +369,21 @@ impl<'l> Sight<'l> {
             .find(|a| a.holds(flat) && p[1] < a.high - ABOVE && p[1] >= a.low)
             .and_then(|a| a.hash);
         // The obstacles the navmesh runs under: a rock Link stands in.
-        let within = (self.level.solids.iter())
+        let within = (self.obstacles.iter())
             .find(|s| s.holds(flat) && p[1] >= s.low - ABOVE && p[1] < s.high - ABOVE);
         // Off the navmesh, a floor most rays round meet a wall's back on.
         let inside = face.is_none() && floor.is_some_and(|h| self.round.inside([p[0], h, p[2]]));
         let named = part.map(|(r, k)| room_part(r, k));
         let out = |why: String| Verdict::OutOfBounds(why);
+        let over = floor.map(|h| p[1] - h).filter(|&d| d > STAND);
         let verdict = if abyss.is_some() {
             out("in the abyss".into())
         } else if under == Under::Nothing && self.floor_over(p) {
             out("below the floor".into())
         } else if under == Under::Nothing {
             out("nothing under him".into())
+        } else if let Some(d) = over {
+            out(format!("{d:.1} m over the floor, on nothing the map holds"))
         } else if inside {
             out("inside a wall".into())
         } else if part.is_none() && self.logic.is_some() {
@@ -358,9 +394,9 @@ impl<'l> Sight<'l> {
                 named.as_deref().unwrap_or_default()
             ))
         } else if let Some(s) = within {
-            // The navmesh runs under it, as it can go: lifted, broken, open.
-            let name = crate::derive::words(&s.name);
-            Verdict::Unknown(format!("inside {name}, in bounds once it's gone"))
+            // The navmesh runs under it, as it can go (lifted, broken),
+            // but while it stands he's inside it.
+            out(format!("inside {}", crate::derive::words(&s.name)))
         } else if self.logic.is_none() {
             Verdict::Unknown(format!("no room files for {}", self.level.map))
         } else if reach == Some(Reach::More) {
@@ -466,6 +502,48 @@ mod tests {
             appended(r#"{"legs":2}"#.into(), &out, true),
             r#"{"legs":2,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#
         );
+    }
+
+    /// A polytope stands by its corners' footprint, not its bounds': a
+    /// spot in its bounds' corner is outside it. A thin gate is no
+    /// obstacle.
+    #[test]
+    fn an_obstacle_stands_by_its_corners() {
+        let placed = |at: [f32; 3]| Placement {
+            name: "FakeRock".into(),
+            hash: None,
+            label: None,
+            pose: crate::warp::Pose {
+                at,
+                rotate: [0.0; 3],
+                scale: [1.0; 3],
+            },
+            presence: None,
+        };
+        // A diamond 4 m across, in a 4 m square of bounds.
+        let rock = ShapePart {
+            kind: "Polytope".into(),
+            min: [-2.0, 0.0, -2.0],
+            max: [2.0, 2.0, 2.0],
+            points: vec![
+                [2.0, 0.0, 0.0],
+                [0.0, 0.0, 2.0],
+                [-2.0, 2.0, 0.0],
+                [0.0, 2.0, -2.0],
+            ],
+        };
+        let s = obstacle(&rock, &placed([10.0, 0.0, 0.0])).unwrap();
+        assert!(s.holds([10.5, 0.5]));
+        assert!(
+            !s.holds([11.8, 1.8]) && solid(&rock, &placed([10.0, 0.0, 0.0])).holds([11.8, 1.8])
+        );
+        let gate = ShapePart {
+            min: [-1.5, 0.0, -0.25],
+            max: [1.5, 4.0, 0.25],
+            points: vec![],
+            ..rock
+        };
+        assert!(obstacle(&gate, &placed([0.0; 3])).is_none());
     }
 }
 

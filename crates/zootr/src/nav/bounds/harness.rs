@@ -8,9 +8,13 @@ use std::path::Path;
 use super::*;
 use crate::known::{Name, map};
 
-/// The labelled spots: map, age, `x,y,z`, `in` or `out`, and where the
-/// label comes from.
+/// The labelled spots: map, age, `x,y,z`, `in` or `out`, where the label
+/// comes from, and `derive` when the room files disagree with the label
+/// (they reach a pocket, or never a ledge Link walked).
 const SPOTS: &str = include_str!("spots.tsv");
+
+/// The source of a spot in front of a check: a warp's landing beside it.
+const FRONT: &str = "check front";
 
 /// The maps the set names, by their const's name.
 const MAPS: &[(&str, &Name)] = &[
@@ -55,6 +59,9 @@ struct Spot<'s> {
     at: [f32; 3],
     out: bool,
     from: &'s str,
+    /// The room files disagree with the label: a matter for derive, which
+    /// the judge follows.
+    derive: bool,
 }
 
 fn spots() -> Vec<Spot<'static>> {
@@ -74,6 +81,7 @@ fn spots() -> Vec<Spot<'static>> {
                 at,
                 out: f[3] == "out",
                 from: f[4],
+                derive: f.get(5) == Some(&"derive"),
             }
         })
         .collect()
@@ -91,7 +99,9 @@ fn the_set_is_big_enough_and_mixed() {
 /// Prints precision and recall per class, and every miss; with
 /// `ZOOTR_WHERE_ALL` set, every spot. Fails only on a spot the judge
 /// can't read: the numbers are for people (dev where spec, reliability).
-/// An `unknown` verdict counts as neither class.
+/// An `unknown` verdict counts as neither class. The spots where derive
+/// disagrees with the label are their own row: how many the judge reads
+/// as derive does (the label's opposite).
 #[test]
 fn the_judge_on_the_labelled_spots() {
     let Some(romfs) = crate::game::dev_dump() else {
@@ -107,18 +117,37 @@ fn the_judge_on_the_labelled_spots() {
     // (label out, predicted): predicted is Some(out) or None for unknown.
     let mut results: Vec<(bool, Option<bool>)> = vec![];
     let mut misses = vec![];
+    let (mut derived, mut followed) = (0, 0);
     for ((map, child), spots) in by_map {
         let level = level(&romfs, game, map, child).unwrap();
         let rooms = rooms_on(&book, map);
         let every = parts::every_item(&book, &Ctx::for_checks(), &rooms).unwrap();
         let sight = Sight::of(&romfs, &level, &book, &every).unwrap();
         for s in spots {
-            let w = sight.at(s.at);
+            // A check's front is its warp's target, above the floor: Link
+            // lands and settles onto the floor under it.
+            let at = match s.from.starts_with(FRONT) {
+                true => sight
+                    .footing(s.at)
+                    .2
+                    .map_or(s.at, |h| [s.at[0], h, s.at[2]]),
+                false => s.at,
+            };
+            let w = sight.at(at);
             let predicted = match &w.verdict {
                 Verdict::InBounds => Some(false),
                 Verdict::OutOfBounds(_) => Some(true),
                 Verdict::Unknown(_) => None,
             };
+            if s.derive {
+                derived += 1;
+                followed += usize::from(predicted == Some(!s.out));
+                println!(
+                    "derive: {} {} {}: {} [{}]",
+                    s.map, w.at, s.child, w.verdict, s.from
+                );
+                continue;
+            }
             results.push((s.out, predicted));
             if std::env::var_os("ZOOTR_WHERE_ALL").is_some() {
                 println!(
@@ -153,6 +182,7 @@ fn the_judge_on_the_labelled_spots() {
             right as f32 / labelled.max(1) as f32,
         );
     }
+    println!("derive: {derived} spots the room files disagree on, {followed} read as derive does");
     for m in &misses {
         println!("miss: {m}");
     }

@@ -37,6 +37,7 @@ pub(super) const ENTRY_NAME: &str = "Name";
 const MAIN: &str = "Main";
 const MIN: &str = "Min";
 const MAX: &str = "Max";
+const VERTICES: &str = "Vertices";
 
 /// One primitive of a shape: its kind, like `Box`, and the lowest and
 /// highest corner of its bounds in the actor's space.
@@ -45,6 +46,8 @@ pub struct Part {
     pub kind: String,
     pub min: [f32; 3],
     pub max: [f32; 3],
+    /// A polytope's corners, in its own space; none for a box or a mesh.
+    pub points: Vec<[f32; 3]>,
 }
 
 /// An actor's solid shape.
@@ -87,7 +90,10 @@ pub(super) fn cached<'m, 'k, V>(
 }
 
 fn point(map: &BymlMap, key: &str) -> Option<[f32; 3]> {
-    let p = map.get(key)?.as_map().ok()?;
+    xyz(map.get(key)?.as_map().ok()?)
+}
+
+fn xyz(p: &BymlMap) -> Option<[f32; 3]> {
     let f = |k: &str| match p.get(k)? {
         Byml::Float(f) => Some(*f),
         Byml::Double(f) => Some(*f as f32),
@@ -121,6 +127,7 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
                     kind: kind.to_string(),
                     min,
                     max,
+                    points: maps(prim, VERTICES).filter_map(xyz).collect(),
                 });
             }
         }
@@ -132,6 +139,7 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
             kind: kind.to_string(),
             min,
             max,
+            points: vec![],
         });
     }
     out
@@ -348,6 +356,27 @@ pub fn solid(part: &Part, placed: &Placement) -> Solid {
     }
 }
 
+/// `part` placed in the world as tight as its shape file says: a
+/// polytope's corners' footprint, else its bounds' ([`solid`]).
+pub fn tight(part: &Part, placed: &Placement) -> Solid {
+    if part.points.is_empty() {
+        return solid(part, placed);
+    }
+    let corners: Vec<[f32; 3]> = part
+        .points
+        .iter()
+        .map(|&p| place(p, &placed.pose))
+        .collect();
+    let heights = corners.iter().map(|c| c[1]);
+    Solid {
+        name: placed.name.clone(),
+        hash: placed.hash,
+        ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
+        low: heights.clone().fold(f32::MAX, f32::min),
+        high: heights.fold(f32::MIN, f32::max),
+    }
+}
+
 /// The placements of `placed` Link pushes through: an actor whose physics
 /// is an elastic body, like Jabu-Jabu's flesh gates. The navmesh is cut
 /// under them, so the graph links them as doors.
@@ -372,6 +401,15 @@ pub fn soft(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Placement>> {
 /// passed through by its link in the graph, so it's no solid here. Each
 /// actor's shape is read once.
 pub fn solids(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Solid>> {
+    solids_by(romfs, placed, |part, p| Some(solid(part, p)))
+}
+
+/// [`solids`], each part placed by `make`, which may leave it out.
+pub fn solids_by(
+    romfs: &Romfs,
+    placed: &[Placement],
+    make: impl Fn(&Part, &Placement) -> Option<Solid>,
+) -> Result<Vec<Solid>> {
     let mut shapes: HashMap<&str, Option<Shape>> = HashMap::new();
     let mut out = vec![];
     for p in placed.iter().filter(|p| !kinds::is_door(&p.name)) {
@@ -379,7 +417,7 @@ pub fn solids(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Solid>> {
             continue;
         };
         if shape.cuts_mesh && shape.collides {
-            out.extend(shape.parts.iter().map(|part| solid(part, p)));
+            out.extend(shape.parts.iter().filter_map(|part| make(part, p)));
         }
     }
     Ok(out)
@@ -448,6 +486,7 @@ mod tests {
             kind: "Box".into(),
             min: [-1.0, 0.0, -0.5],
             max: [1.0, 1.0, 0.5],
+            points: vec![],
         };
         let s = solid(
             &part,
