@@ -10,6 +10,9 @@ pub enum Kind {
     Code,
     /// Where the branch at the named row goes, read from its matched word.
     Target(&'static str),
+    /// Code the game has more than once: of its window's matches, the one
+    /// as far from the named code row's match as it sits from that row.
+    Beside(&'static str),
     /// The end of the last function before it, with its padding: where the next
     /// one starts.
     End,
@@ -87,7 +90,7 @@ macro_rules! rows {
     };
 }
 
-use Kind::{Code, End, Global, Header, Import, Target, Vtable};
+use Kind::{Beside, Code, End, Global, Header, Import, Target, Vtable};
 
 rows! {
     entries: Entries {
@@ -262,6 +265,18 @@ rows! {
         far5_end: Code,
         far6: Code,
         far6_end: Code,
+        far7: Beside("regions.far7_end"),
+        far7_end: Code,
+        far8: Code,
+        far8_end: Code,
+        far9: Code,
+        far9_end: Code,
+        far10: Code,
+        far10_end: Beside("regions.far10"),
+        far11: Code,
+        far11_end: Code,
+        far12: Code,
+        far12_end: Code,
         table: Header(Rule::RodataEnd),
         table_end: Header(Rule::DataStart),
         bss_end: Header(Rule::BssEnd),
@@ -329,6 +344,10 @@ mod tests {
         for row in ROWS {
             if let Kind::Target(of) = row.kind {
                 assert!(position(of).is_some(), "{of}");
+            }
+            if let Kind::Beside(of) = row.kind {
+                let anchor = position(of).map(|i| ROWS[i].kind);
+                assert_eq!(anchor, Some(Kind::Code), "{of}, beside {}", row.name());
             }
         }
     }

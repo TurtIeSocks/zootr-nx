@@ -799,10 +799,22 @@ mod tests {
             0x51c5_fac7,
             0xd2d7_2205,
             0x912c_5ecc,
+            0x2d7b_c8b0,
+            0xcb70_6ff3,
+            0x5ad8_4dac,
+            0x8bb8_6bdc,
+            0xcaab_1b77,
+            0xbedd_c87a,
         ];
-        for (each, want) in r.rooms().into_iter().zip(want) {
-            assert_eq!(fnv(room(each.at, each.end)), want, "{}", each.name);
-        }
+        let got = r
+            .rooms()
+            .map(|each| (each.name, fnv(room(each.at, each.end))));
+        let want: Vec<_> = (r.rooms().iter().map(|each| each.name)).zip(want).collect();
+        assert_eq!(
+            got.to_vec(),
+            want,
+            "each room's words, as the dump has them"
+        );
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
