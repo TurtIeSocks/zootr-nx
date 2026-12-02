@@ -182,7 +182,8 @@ jobs:
 
       - name: Test the world
         working-directory: archipelago
-        run: pytest -n auto worlds/znx test/general
+        # The runner's four threads: `auto` counts its two cores.
+        run: pytest -n "$(nproc)" worlds/znx test/general
 
   # The oldest Python AP's CI runs at the pin. A PR runs the newest only;
   # main and the release PR's dispatch run both.
