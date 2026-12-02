@@ -62,6 +62,15 @@ fn swum(c: Rgb) -> Rgb {
     [c[0] / 2 + 40, c[1] / 2 + 60, c[2] / 2 + 120]
 }
 
+/// How far face `f` of `mesh` leans from flat, in degrees.
+fn slope(mesh: &ounce_formats::NavMesh, f: usize) -> f32 {
+    use ounce_formats::vec3::{cross, sub};
+    let v: Vec<[f32; 3]> = (mesh.ring(f).iter()).map(|e| mesh.vertices[e.a]).collect();
+    let n = cross(sub(v[1], v[0]), sub(v[2], v[0]));
+    let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+    (n[1].abs() / len).acos().to_degrees()
+}
+
 /// What `ask` asks of `scope`'s maps, as text, writing its picture.
 pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) -> Result<String> {
     let book = Book::load()?;
@@ -88,9 +97,15 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
                     (_, true) => ", swum",
                     _ => "",
                 };
+                let collision = match floor.level.floors {
+                    Some(first) if f >= first => {
+                        format!(", collision floor at {:.0}°", slope(graph.mesh, f))
+                    }
+                    _ => String::new(),
+                };
                 writeln!(
                     out,
-                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}, walk floor {}{water}",
+                    "face {f} at {:.1}, {:.2}, {:.1}: room {}, part {}, walk floor {}{water}{collision}",
                     c[0],
                     c[1],
                     c[2],
