@@ -195,6 +195,9 @@ pub struct Dump<'a> {
 
 impl<'a> Dump<'a> {
     pub fn new(romfs: &'a Romfs) -> Result<Self> {
+        // These walk every map a dozen times between them: held, the maps
+        // are parsed once for them all, and let go once they're read.
+        let _held = crate::per_seed::hold(romfs);
         Ok(Self {
             romfs,
             all: checks::all(romfs)?,
