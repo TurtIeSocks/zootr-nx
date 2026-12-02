@@ -48,7 +48,7 @@ pub fn lines(
         let (got, name) = match gift {
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
                 // Dealt: whatever the seed put at the boss's check.
-                Some(spot) => (ticks(&tracker, spot.hash), names.item(&spot.item)),
+                Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
                 None => (
                     vec![bool(&format!("IsGet.{}", g.item))],
                     names.item(g.item.get()),

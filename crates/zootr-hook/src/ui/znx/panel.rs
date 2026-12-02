@@ -21,8 +21,8 @@ pub const MAP: (&str, &str) = ("WordMap", "Map");
 pub const COMPASS: (&str, &str) = ("WordCompass", "Compass");
 pub const REWARD: (&str, &str) = ("WordReward", "Reward");
 pub const HINT: (&str, &str) = ("WordHint", "Hint");
-pub const HAS: (&str, &str) = ("Has", "✓");
-pub const LACKS: (&str, &str) = ("Lacks", "✗");
+pub const HAS: (&str, &str) = ("Has", "Yes");
+pub const LACKS: (&str, &str) = ("Lacks", "No");
 pub const UNKNOWN: (&str, &str) = ("Unknown", "?");
 pub const WORDS: [(&str, &str); 9] = [
     SMALL_KEYS, BOSS_KEY, MAP, COMPASS, REWARD, HINT, HAS, LACKS, UNKNOWN,
