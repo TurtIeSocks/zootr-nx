@@ -3462,7 +3462,7 @@
     {
       "at": [
         {
-          "place": "sacred-forest-meadow-room-01e-adult",
+          "place": "sacred-forest-meadow-room-01j-adult",
           "rule": true
         },
         {
@@ -14606,7 +14606,7 @@
     {
       "at": [
         {
-          "place": "goron-city-room-01ar-adult",
+          "place": "goron-city-room-01aq-adult",
           "rule": {
             "ref": 90
           }
@@ -25159,7 +25159,7 @@
           }
         },
         {
-          "place": "goron-city-room-02al-child",
+          "place": "goron-city-room-02ak-child",
           "rule": {
             "ref": 485
           }
@@ -33218,7 +33218,7 @@
     {
       "at": [
         {
-          "place": "goron-city-room-01ar-adult",
+          "place": "goron-city-room-01aq-adult",
           "rule": {
             "ref": 90
           }
@@ -38915,7 +38915,9 @@
     },
     {
       "from": "death-mountain-trail-room-01aa-adult",
-      "rule": true,
+      "rule": {
+        "ref": 289
+      },
       "to": "death-mountain-trail-room-01n-adult"
     },
     {
@@ -38925,7 +38927,9 @@
     },
     {
       "from": "death-mountain-trail-room-01ab-adult",
-      "rule": true,
+      "rule": {
+        "ref": 289
+      },
       "to": "death-mountain-trail-room-01c-adult"
     },
     {
@@ -39688,7 +39692,9 @@
     },
     {
       "from": "death-mountain-trail-room-02ak-child",
-      "rule": true,
+      "rule": {
+        "ref": 259
+      },
       "to": "death-mountain-trail-room-02m-child"
     },
     {
@@ -40081,7 +40087,9 @@
     },
     {
       "from": "death-mountain-trail-room-02v-child",
-      "rule": true,
+      "rule": {
+        "ref": 259
+      },
       "to": "death-mountain-trail-room-02c-child"
     },
     {
@@ -42879,7 +42887,7 @@
     {
       "from": "forest-temple-adult",
       "rule": true,
-      "to": "sacred-forest-meadow-room-01f-adult"
+      "to": "sacred-forest-meadow-room-01e-adult"
     },
     {
       "from": "forest-temple-room-01-adult",
@@ -44550,7 +44558,13 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 289
+        "count": 1,
+        "items": [
+          "Golden Gauntlets",
+          "Goron Bracelet",
+          "Goron's Bracelet",
+          "Silver Gauntlets"
+        ]
       },
       "to": "goron-city-room-01an-adult"
     },
@@ -44583,15 +44597,9 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "count": 1,
-        "items": [
-          "Golden Gauntlets",
-          "Goron Bracelet",
-          "Goron's Bracelet",
-          "Silver Gauntlets"
-        ]
+        "ref": 289
       },
-      "to": "goron-city-room-01aq-adult"
+      "to": "goron-city-room-01as-adult"
     },
     {
       "from": "goron-city-room-01-adult",
@@ -45011,37 +45019,15 @@
     {
       "from": "goron-city-room-01an-adult",
       "rule": {
-        "ref": 289
+        "count": 1,
+        "items": [
+          "Golden Gauntlets",
+          "Goron Bracelet",
+          "Goron's Bracelet",
+          "Silver Gauntlets"
+        ]
       },
       "to": "goron-city-room-01-adult"
-    },
-    {
-      "from": "goron-city-room-01an-adult",
-      "rule": {
-        "ref": 289
-      },
-      "to": "goron-city-room-01as-adult"
-    },
-    {
-      "from": "goron-city-room-01an-adult",
-      "rule": {
-        "ref": 289
-      },
-      "to": "goron-city-room-01bb-adult"
-    },
-    {
-      "from": "goron-city-room-01an-adult",
-      "rule": {
-        "ref": 289
-      },
-      "to": "goron-city-room-01bc-adult"
-    },
-    {
-      "from": "goron-city-room-01an-adult",
-      "rule": {
-        "ref": 398
-      },
-      "to": "goron-city-room-01e-adult"
     },
     {
       "from": "goron-city-room-01ao-adult",
@@ -45086,30 +45072,24 @@
     },
     {
       "from": "goron-city-room-01aq-adult",
-      "rule": {
-        "count": 1,
-        "items": [
-          "Golden Gauntlets",
-          "Goron Bracelet",
-          "Goron's Bracelet",
-          "Silver Gauntlets"
-        ]
-      },
-      "to": "goron-city-room-01-adult"
-    },
-    {
-      "from": "goron-city-room-01ar-adult",
-      "rule": true,
-      "to": "anywhere-adult"
-    },
-    {
-      "from": "goron-city-room-01ar-adult",
       "rule": {
         "ref": 325
       },
       "to": "goron-city-room-01bn-adult"
     },
     {
+      "from": "goron-city-room-01ar-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "goron-city-room-01ar-adult",
+      "rule": {
+        "ref": 289
+      },
+      "to": "goron-city-room-01as-adult"
+    },
+    {
       "from": "goron-city-room-01as-adult",
       "rule": true,
       "to": "anywhere-adult"
@@ -45119,7 +45099,35 @@
       "rule": {
         "ref": 289
       },
-      "to": "goron-city-room-01an-adult"
+      "to": "goron-city-room-01-adult"
+    },
+    {
+      "from": "goron-city-room-01as-adult",
+      "rule": {
+        "ref": 289
+      },
+      "to": "goron-city-room-01ar-adult"
+    },
+    {
+      "from": "goron-city-room-01as-adult",
+      "rule": {
+        "ref": 289
+      },
+      "to": "goron-city-room-01bb-adult"
+    },
+    {
+      "from": "goron-city-room-01as-adult",
+      "rule": {
+        "ref": 289
+      },
+      "to": "goron-city-room-01bc-adult"
+    },
+    {
+      "from": "goron-city-room-01as-adult",
+      "rule": {
+        "ref": 398
+      },
+      "to": "goron-city-room-01e-adult"
     },
     {
       "from": "goron-city-room-01at-adult",
@@ -45266,7 +45274,7 @@
       "rule": {
         "ref": 289
       },
-      "to": "goron-city-room-01an-adult"
+      "to": "goron-city-room-01as-adult"
     },
     {
       "from": "goron-city-room-01bc-adult",
@@ -45278,7 +45286,7 @@
       "rule": {
         "ref": 289
       },
-      "to": "goron-city-room-01an-adult"
+      "to": "goron-city-room-01as-adult"
     },
     {
       "from": "goron-city-room-01bc-adult",
@@ -45527,7 +45535,7 @@
       "rule": {
         "ref": 325
       },
-      "to": "goron-city-room-01ar-adult"
+      "to": "goron-city-room-01aq-adult"
     },
     {
       "from": "goron-city-room-01bn-adult",
@@ -45843,7 +45851,7 @@
       "rule": {
         "ref": 398
       },
-      "to": "goron-city-room-01an-adult"
+      "to": "goron-city-room-01as-adult"
     },
     {
       "from": "goron-city-room-01e-adult",
@@ -46450,7 +46458,7 @@
       "rule": {
         "ref": 259
       },
-      "to": "goron-city-room-02ak-child"
+      "to": "goron-city-room-02am-child"
     },
     {
       "from": "goron-city-room-02-child",
@@ -46554,7 +46562,7 @@
       "rule": {
         "ref": 259
       },
-      "to": "goron-city-room-02al-child"
+      "to": "goron-city-room-02ak-child"
     },
     {
       "from": "goron-city-room-02ab-child",
@@ -46836,61 +46844,61 @@
       "rule": {
         "ref": 259
       },
-      "to": "goron-city-room-02-child"
+      "to": "goron-city-room-02ab-child"
     },
     {
-      "from": "goron-city-room-02ak-child",
+      "from": "goron-city-room-02al-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "goron-city-room-02al-child",
       "rule": {
         "ref": 259
       },
       "to": "goron-city-room-02am-child"
     },
     {
-      "from": "goron-city-room-02ak-child",
+      "from": "goron-city-room-02am-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "goron-city-room-02am-child",
+      "rule": {
+        "ref": 259
+      },
+      "to": "goron-city-room-02-child"
+    },
+    {
+      "from": "goron-city-room-02am-child",
+      "rule": {
+        "ref": 259
+      },
+      "to": "goron-city-room-02al-child"
+    },
+    {
+      "from": "goron-city-room-02am-child",
       "rule": {
         "ref": 259
       },
       "to": "goron-city-room-02ao-child"
     },
     {
-      "from": "goron-city-room-02ak-child",
+      "from": "goron-city-room-02am-child",
       "rule": {
         "ref": 259
       },
       "to": "goron-city-room-02at-child"
     },
     {
-      "from": "goron-city-room-02ak-child",
+      "from": "goron-city-room-02am-child",
       "rule": {
         "ref": 375
       },
       "to": "goron-city-room-02d-child"
     },
     {
-      "from": "goron-city-room-02al-child",
-      "rule": true,
-      "to": "anywhere-child"
-    },
-    {
-      "from": "goron-city-room-02al-child",
-      "rule": {
-        "ref": 259
-      },
-      "to": "goron-city-room-02ab-child"
-    },
-    {
-      "from": "goron-city-room-02am-child",
-      "rule": true,
-      "to": "anywhere-child"
-    },
-    {
-      "from": "goron-city-room-02am-child",
-      "rule": {
-        "ref": 259
-      },
-      "to": "goron-city-room-02ak-child"
-    },
-    {
       "from": "goron-city-room-02an-child",
       "rule": true,
       "to": "anywhere-child"
@@ -46912,7 +46920,7 @@
       "rule": {
         "ref": 259
       },
-      "to": "goron-city-room-02ak-child"
+      "to": "goron-city-room-02am-child"
     },
     {
       "from": "goron-city-room-02ao-child",
@@ -46998,7 +47006,7 @@
       "rule": {
         "ref": 259
       },
-      "to": "goron-city-room-02ak-child"
+      "to": "goron-city-room-02am-child"
     },
     {
       "from": "goron-city-room-02au-child",
@@ -47070,7 +47078,7 @@
       "rule": {
         "ref": 375
       },
-      "to": "goron-city-room-02ak-child"
+      "to": "goron-city-room-02am-child"
     },
     {
       "from": "goron-city-room-02d-child",
@@ -50229,7 +50237,9 @@
     },
     {
       "from": "lost-woods-adult",
-      "rule": true,
+      "rule": {
+        "ref": 289
+      },
       "to": "lost-woods-room-01e-adult"
     },
     {
@@ -50383,7 +50393,9 @@
     },
     {
       "from": "lost-woods-room-01l-adult",
-      "rule": true,
+      "rule": {
+        "ref": 289
+      },
       "to": "lost-woods-room-01g-adult"
     },
     {
@@ -50458,7 +50470,9 @@
     },
     {
       "from": "lost-woods-room-02n-child",
-      "rule": true,
+      "rule": {
+        "ref": 259
+      },
       "to": "lost-woods-room-02h-child"
     },
     {
@@ -50475,7 +50489,9 @@
     },
     {
       "from": "lost-woods-room-02o-child",
-      "rule": true,
+      "rule": {
+        "ref": 259
+      },
       "to": "lost-woods-room-02i-child"
     },
     {
@@ -50667,6 +50683,11 @@
       "rule": {
         "ref": 12
       },
+      "to": "sacred-forest-meadow-room-01e-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-adult",
+      "rule": true,
       "to": "sacred-forest-meadow-room-01f-adult"
     },
     {
@@ -50676,20 +50697,15 @@
     },
     {
       "from": "sacred-forest-meadow-adult",
-      "rule": true,
+      "rule": {
+        "ref": 129
+      },
       "to": "sacred-forest-meadow-room-01h-adult"
     },
     {
       "from": "sacred-forest-meadow-adult",
-      "rule": {
-        "ref": 129
-      },
-      "to": "sacred-forest-meadow-room-01i-adult"
-    },
-    {
-      "from": "sacred-forest-meadow-adult",
       "rule": true,
-      "to": "sacred-forest-meadow-room-01j-adult"
+      "to": "sacred-forest-meadow-room-01i-adult"
     },
     {
       "from": "sacred-forest-meadow-adult",
@@ -50779,7 +50795,7 @@
       "rule": {
         "ref": 129
       },
-      "to": "sacred-forest-meadow-room-01i-adult"
+      "to": "sacred-forest-meadow-room-01h-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01b-adult",
@@ -50804,9 +50820,16 @@
     {
       "from": "sacred-forest-meadow-room-01c-adult",
       "rule": {
+        "ref": 29
+      },
+      "to": "sacred-forest-meadow-room-01y-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01c-adult",
+      "rule": {
         "ref": 147
       },
-      "to": "sacred-forest-meadow-room-01e-adult"
+      "to": "sacred-forest-meadow-room-01z-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01d-adult",
@@ -50821,18 +50844,6 @@
     {
       "from": "sacred-forest-meadow-room-01e-adult",
       "rule": {
-        "ref": 147
-      },
-      "to": "sacred-forest-meadow-room-01c-adult"
-    },
-    {
-      "from": "sacred-forest-meadow-room-01f-adult",
-      "rule": true,
-      "to": "anywhere-adult"
-    },
-    {
-      "from": "sacred-forest-meadow-room-01f-adult",
-      "rule": {
         "count": 1,
         "items": [
           "Hookshot",
@@ -50842,9 +50853,14 @@
       "to": "forest-temple-adult"
     },
     {
-      "from": "sacred-forest-meadow-room-01f-adult",
+      "from": "sacred-forest-meadow-room-01e-adult",
       "rule": true,
       "to": "sacred-forest-meadow-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01f-adult",
+      "rule": true,
+      "to": "anywhere-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01g-adult",
@@ -50857,29 +50873,43 @@
       "to": "anywhere-adult"
     },
     {
-      "from": "sacred-forest-meadow-room-01i-adult",
-      "rule": true,
-      "to": "anywhere-adult"
-    },
-    {
-      "from": "sacred-forest-meadow-room-01i-adult",
+      "from": "sacred-forest-meadow-room-01h-adult",
       "rule": true,
       "to": "sacred-forest-meadow-adult"
     },
     {
-      "from": "sacred-forest-meadow-room-01i-adult",
+      "from": "sacred-forest-meadow-room-01h-adult",
       "rule": true,
       "to": "sacred-forest-meadow-room-01m-adult"
     },
     {
-      "from": "sacred-forest-meadow-room-01i-adult",
+      "from": "sacred-forest-meadow-room-01h-adult",
       "rule": true,
       "to": "sacred-forest-meadow-room-01w-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01i-adult",
+      "rule": true,
+      "to": "anywhere-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01j-adult",
       "rule": true,
       "to": "anywhere-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01j-adult",
+      "rule": {
+        "ref": 147
+      },
+      "to": "sacred-forest-meadow-room-01y-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01j-adult",
+      "rule": {
+        "ref": 147
+      },
+      "to": "sacred-forest-meadow-room-01z-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01k-adult",
@@ -50923,7 +50953,7 @@
     {
       "from": "sacred-forest-meadow-room-01m-adult",
       "rule": true,
-      "to": "sacred-forest-meadow-room-01i-adult"
+      "to": "sacred-forest-meadow-room-01h-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01n-adult",
@@ -50998,6 +51028,58 @@
       "from": "sacred-forest-meadow-room-01x-adult",
       "rule": true,
       "to": "anywhere-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01y-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01y-adult",
+      "rule": {
+        "ref": 29
+      },
+      "to": "sacred-forest-meadow-room-01c-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01y-adult",
+      "rule": {
+        "ref": 147
+      },
+      "to": "sacred-forest-meadow-room-01j-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01y-adult",
+      "rule": {
+        "ref": 29
+      },
+      "to": "sacred-forest-meadow-room-01z-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01z-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01z-adult",
+      "rule": {
+        "ref": 147
+      },
+      "to": "sacred-forest-meadow-room-01c-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01z-adult",
+      "rule": {
+        "ref": 147
+      },
+      "to": "sacred-forest-meadow-room-01j-adult"
+    },
+    {
+      "from": "sacred-forest-meadow-room-01z-adult",
+      "rule": {
+        "ref": 29
+      },
+      "to": "sacred-forest-meadow-room-01y-adult"
     },
     {
       "from": "sacred-forest-meadow-room-02d-child",
@@ -55252,6 +55334,8 @@
     "sacred-forest-meadow-room-01v-adult",
     "sacred-forest-meadow-room-01w-adult",
     "sacred-forest-meadow-room-01x-adult",
+    "sacred-forest-meadow-room-01y-adult",
+    "sacred-forest-meadow-room-01z-adult",
     "sacred-forest-meadow-room-02d-child",
     "sacred-forest-meadow-room-02p-child",
     "sacred-forest-meadow-room-02t-child",

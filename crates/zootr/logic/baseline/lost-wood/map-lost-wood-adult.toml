@@ -139,9 +139,9 @@ guess = true
 [[link]]
 from = "b"
 to = "e"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
 
 [[link]]
 from = "b"
@@ -371,9 +371,9 @@ why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hamme
 [[link]]
 from = "l"
 to = "g"
-needs = "always"
+needs = "explosives or hammer"
 via = "fall"
-why = "fall"
+why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
 
 [[check]]
 hash = 4335656213162247230
