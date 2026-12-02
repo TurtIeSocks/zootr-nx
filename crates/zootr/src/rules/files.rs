@@ -136,6 +136,8 @@ struct RuleFile {
     keeper: Vec<KeeperRule>,
     #[serde(default)]
     region: Vec<RegionRule>,
+    #[serde(default)]
+    ride: Vec<RideRule>,
 }
 
 /// What a shopkeeper there only by a flag needs: logic can't read the
@@ -184,6 +186,23 @@ pub struct ExitRule {
     /// by the time Link reaches it (`zootr logic quest-gates`).
     #[serde(rename = "quest-gate-ok")]
     pub quest_gate_ok: Option<String>,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+}
+
+/// A way between two maps that no exit in the game's data takes, like an
+/// owl's flight: from a map, or a region of it, to one of another map's
+/// arrival points.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RideRule {
+    pub from: String,
+    /// The region of `from`'s map it leaves from, past the map's own.
+    pub region: Option<String>,
+    pub to: String,
+    /// The start position it lands on, spelled as a region's arrivals are.
+    pub lands: String,
+    pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
 }
@@ -293,6 +312,7 @@ impl Book {
             insides: Vec::new(),
             sources: Vec::new(),
             regions: Vec::new(),
+            rides: Vec::new(),
             keepers: BTreeMap::new(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
@@ -414,6 +434,13 @@ impl Book {
             vocab::words(&mut exit.expr)?;
             self.exits.push(exit);
         }
+        for mut ride in file.ride {
+            ride.from = vocab::node(&ride.from)?;
+            ride.to = vocab::node(&ride.to)?;
+            ride.expr = parse(&ride.needs)?;
+            vocab::words(&mut ride.expr)?;
+            self.rides.push(ride);
+        }
         for (rules, list, kind) in [
             (file.alternative, &mut self.alternatives, "alternative"),
             (file.inside, &mut self.insides, "inside"),
@@ -483,6 +510,10 @@ impl Book {
         for exit in &self.exits {
             self.need(&exit.expr, &ctx)
                 .with_context(|| format!("exit {} to {}", exit.from, exit.to))?;
+        }
+        for ride in &self.rides {
+            self.need(&ride.expr, &ctx)
+                .with_context(|| format!("ride {} to {}", ride.from, ride.to))?;
         }
         for alt in &self.alternatives {
             self.need(&alt.expr, &ctx)
