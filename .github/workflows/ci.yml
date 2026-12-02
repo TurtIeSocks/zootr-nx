@@ -54,9 +54,11 @@ jobs:
         uses: ./.github/actions/tauri-linux
 
       # Reads rust-toolchain.toml: the pinned channel, rustfmt, clippy and
-      # the hook's aarch64-unknown-none target.
+      # the hook's aarch64-unknown-none target. It leaves no other
+      # toolchain on the runner: the cache below keys on each one's version.
       - name: Install the pinned toolchain
-        run: rustup toolchain install
+        shell: bash
+        run: .github/scripts/pinned-toolchain.sh
 
       # Only main saves. A branch reads main's cache but not another
       # branch's, so its own copy (about 650 MB an OS) only crowded main's
@@ -132,12 +134,16 @@ jobs:
         with:
           fetch-depth: 2
 
+      # The PR's copy of the script, kept from the checkout below: both
+      # jobs must leave the same toolchains to read the same cache.
+      - run: cp .github/scripts/pinned-toolchain.sh "$RUNNER_TEMP"
+
       # The merge commit's first parent: main as the PR merges into it.
       - run: git checkout --detach HEAD^1
 
       - uses: ./.github/actions/tauri-linux
 
-      - run: rustup toolchain install
+      - run: '"$RUNNER_TEMP/pinned-toolchain.sh"'
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:

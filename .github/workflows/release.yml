@@ -153,7 +153,8 @@ jobs:
           extra: patchelf
 
       - name: Install the pinned toolchain
-        run: rustup toolchain install
+        shell: bash
+        run: .github/scripts/pinned-toolchain.sh
 
       # tauri build runs cargo with MACOSX_DEPLOYMENT_TARGET set to the
       # app's minimum macOS (11.0, the first with Apple silicon). Every
