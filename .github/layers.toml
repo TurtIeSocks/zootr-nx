@@ -34,7 +34,6 @@ modules = [
 "config/rebuild.rs" = ["live"]
 "known.rs" = ["derive", "nav"]
 "ledger.rs" = ["sweep"]
-"map/art.rs" = ["nav"]
 "map/regions.rs" = ["nav"]
 "map/rooms.rs" = ["nav"]
 "progress/log.rs" = ["recorder"]
