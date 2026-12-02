@@ -46,17 +46,18 @@ pub fn page_text(
     hints: &[crate::hints::Hint],
 ) -> Result<crate::text::NewFile> {
     let mut lines = data::lines(gd, spots)?;
-    lines.extend(panel::lines(romfs, gd, spots, hints)?);
+    let panel = panel::lines(romfs, gd, spots, hints)?;
+    lines.extend(panel.into_iter().map(crate::text::Line::from));
     let (folders, areas) = data::folders(spots);
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
-    lines.push((data::label(zootr_hook::ui::znx::MAPS), maps));
-    lines.push((data::label(zootr_hook::ui::znx::HOPS), hops));
+    lines.push((data::label(zootr_hook::ui::znx::MAPS), maps).into());
+    lines.push((data::label(zootr_hook::ui::znx::HOPS), hops).into());
     let guide = [
         crate::known::pane::PA_GUIDE_00,
         crate::known::pane::T_GUIDE_00,
     ];
     let guide = guide.map(|n| n.get()).join("/");
-    lines.push((data::label(zootr_hook::ui::znx::GUIDE_PANE), guide));
+    lines.push((data::label(zootr_hook::ui::znx::GUIDE_PANE), guide).into());
     Ok(page::text(lines))
 }
 

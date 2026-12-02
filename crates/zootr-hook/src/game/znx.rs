@@ -342,6 +342,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
                         Label::word(znx::MARK.0.as_bytes())
                     }
                     (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                    (Some(a), Cell::Name) if total > 0 && found == total => Label::area_done(a),
                     (Some(a), Cell::Name) => Label::area(a),
                     (Some(_), Cell::Found) => Label::number(u32::from(found)),
                     (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),

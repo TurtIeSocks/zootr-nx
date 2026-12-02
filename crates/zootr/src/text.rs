@@ -30,6 +30,44 @@ pub struct Lines<'a> {
     pub new: Vec<(String, &'a str)>,
 }
 
+/// The game's text color tag (group 0, kind 3), its param the color.
+const COLOR_TAG: (u16, u16) = (0, 3);
+
+/// A color the game's text shows, by its index in the color tag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Color {
+    Orange = 0,
+    Green = 3,
+}
+
+/// One line of a [`NewFile`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Line {
+    pub label: String,
+    pub text: String,
+    /// The text's color, the game's default without one.
+    pub color: Option<Color>,
+}
+
+impl Line {
+    pub fn colored(self, color: Color) -> Self {
+        Self {
+            color: Some(color),
+            ..self
+        }
+    }
+}
+
+impl From<(String, String)> for Line {
+    fn from((label, text): (String, String)) -> Self {
+        Self {
+            label,
+            text,
+            color: None,
+        }
+    }
+}
+
 /// A message file of our own, started in every language as a copy of
 /// one of the game's, with our lines set in it (the same in every
 /// language).
@@ -38,8 +76,7 @@ pub struct NewFile {
     pub file: String,
     /// The file it starts as.
     pub from: String,
-    /// Each line's label and text.
-    pub lines: Vec<(String, String)>,
+    pub lines: Vec<Line>,
 }
 
 /// New lines for one message file, each a copy of the first of its
@@ -256,8 +293,15 @@ pub(crate) fn added(data: &[u8], rel: &str, file: &NewFile) -> Result<Vec<u8>> {
         .get_data(&from)
         .with_context(|| format!("{rel} has no {from}"))?;
     let mut msbt = Msbt::parse(base)?;
-    for (label, text) in &file.lines {
-        msbt.set(label, &[Part::Text(text.clone())])?;
+    for line in &file.lines {
+        let color = line.color.map(|c| {
+            let (group, kind) = COLOR_TAG;
+            msbt.tag_with(group, kind, &(c as u16).to_le_bytes())
+        });
+        let parts: Vec<_> = (color.into_iter())
+            .chain([Part::Text(line.text.clone())])
+            .collect();
+        msbt.set(&line.label, &parts)?;
     }
     add_file(data, &format!("{}.msbt", file.file), &msbt.to_binary(), 1)
 }
