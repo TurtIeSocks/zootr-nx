@@ -15,14 +15,14 @@ evidence = [
 ]
 
 # One of the temple's two red blocks Link pushes until it drops into a
-# hole. No rule here asks for it yet.
+# hole: room 0's link into this room asks the Goron Bracelet for it.
 [[pushable]]
 hash = 7780761894943227482
 moved = true
-why = "a red block pushed as far as it goes, into the hole below, clearing the way; no rule in the room asks push for it yet"
+why = "a red block pushed as far as it goes, into the hole below, opening the flooded passage to the Dragon Chest's water; room 0's link into this room asks goron-bracelet for it"
 evidence = [
     "the Water Temple walkthrough, line 161: push the red block as far as it will go; it drops into a flooded hole and clicks into place",
     "the Water Temple walkthrough, line 437: inside, push the red block as far as it will go; it drops into a hole and clears the way",
     "game data: Obj MovableBox A 05 at -21.6, 100.8, -4.5 (room 8) links its answer anchor 14258724474285143028 at -27.9, 90.0, -4.5, 10.8 m lower",
-    "not read here: which of the two walkthrough lines is this room's",
+    "room 0's link from the lowered hall into this room's water (confirmed room 0) asks zeldas-lullaby and goron-bracelet and iron-boots and hookshot, its block named by hash; lines 161 to 191 run from this block to the dragon, so line 161 is this room's",
 ]
