@@ -149,19 +149,15 @@ pub fn collect<M: Memory, I: Input>(
         }
     }
     let changes = watch.changes()?;
-    let flags: Vec<_> = evidence::flags(&changes).into_iter().cloned().collect();
-    let others: Vec<_> = (changes.iter())
-        .filter(|c| c.turned_on().is_none())
-        .cloned()
-        .collect();
+    let (flags, changed) = evidence::split(&changes);
     Ok(Collected {
         hash,
         name: pickup.name,
         at,
         tries,
         gone,
-        flags: evidence::lines(&flags),
-        changed: evidence::lines(&others),
+        flags,
+        changed,
     })
 }
 
