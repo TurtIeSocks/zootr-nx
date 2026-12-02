@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
 /// The prefixes the game's identifiers start with.
@@ -41,7 +41,22 @@ impl Lists {
         let file = root.join(LISTS);
         let text = std::fs::read_to_string(&file)
             .with_context(|| format!("reading {}", file.display()))?;
-        toml::from_str(&text).with_context(|| format!("parsing {}", file.display()))
+        let lists: Self =
+            toml::from_str(&text).with_context(|| format!("parsing {}", file.display()))?;
+        // The lists are the scanned branch's own, so none may lead the scan
+        // out of its checkout, by `..`, a full path or a link. A folder
+        // that isn't there has nothing to scan.
+        let real = root.canonicalize()?;
+        for Scanned { folder, .. } in &lists.scanned {
+            if let Ok(dir) = root.join(folder).canonicalize() {
+                ensure!(
+                    dir.starts_with(&real),
+                    "{} scans `{folder}`, outside the checkout",
+                    file.display()
+                );
+            }
+        }
+        Ok(lists)
     }
 }
 
@@ -102,6 +117,9 @@ fn names_in(line: &str) -> Vec<String> {
     found
 }
 
+/// The files with `extension` under `dir`. A link is never followed: the
+/// checkout may be someone's branch, and a link could lead out of it or
+/// back into itself.
 fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
@@ -109,14 +127,18 @@ fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     for entry in read.flatten() {
         let path = entry.path();
         let name = entry.file_name();
-        if path.is_dir() {
+        // The entry's own type, not what a link points at.
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
             if name != "target"
                 && name != "node_modules"
                 && !name.to_string_lossy().starts_with('.')
             {
                 files(&path, extension, out);
             }
-        } else if path.extension().is_some_and(|e| e == extension) {
+        } else if kind.is_file() && path.extension().is_some_and(|e| e == extension) {
             out.push(path);
         }
     }
@@ -305,9 +327,34 @@ mod tests {
             a_key_of_a_later_build = true
         "#;
         std::fs::write(&lists, text).unwrap();
+        let kept = [format!("src/kept.rs:1: {name}")];
         let found = scan(&dir, |word| word == name).unwrap();
-        assert_eq!(found.in_dump, [format!("src/kept.rs:1: {name}")]);
+        assert_eq!(found.in_dump, kept);
         assert!(found.shaped.is_empty());
+
+        // Nor do its lists or its links lead the scan out of it.
+        #[cfg(unix)]
+        {
+            let outside = scratch::dir("guard-outside");
+            std::fs::create_dir_all(&*outside).unwrap();
+            std::fs::write(outside.join("far.rs"), &name).unwrap();
+            std::os::unix::fs::symlink(&*outside, dir.join("src/far")).unwrap();
+            std::os::unix::fs::symlink(&dir, dir.join("src/around")).unwrap();
+            let found = scan(&dir, |word| word == name).unwrap();
+            assert_eq!(found.in_dump, kept, "a link is not followed");
+            std::os::unix::fs::symlink(&*outside, dir.join("out")).unwrap();
+            std::fs::write(&lists, text.replace("\"src\"", "\"out\"")).unwrap();
+            assert!(
+                scan(&dir, |_| false).is_err(),
+                "a folder that is a link out"
+            );
+            let _ = std::fs::remove_dir_all(&*outside);
+        }
+        std::fs::write(&lists, text.replace("\"src\"", "\"..\"")).unwrap();
+        assert!(
+            scan(&dir, |_| false).is_err(),
+            "a folder above the checkout"
+        );
         let _ = std::fs::remove_dir_all(&dir);
         assert!(scan(&dir, |_| false).is_err(), "a tree with no lists");
     }
