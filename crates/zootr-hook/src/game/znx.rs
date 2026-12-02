@@ -298,6 +298,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         }
         let refill = page.step(held, &order, &mut sort);
         shared.znx_takes.store(page.takes().0, Relaxed);
+        put_marks(main, o, (root, file), page);
         if page.checks.is_some() != page.footer && page.overlay != 0 {
             guides(main, o, page.overlay);
         }
@@ -438,6 +439,32 @@ pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
     }
 }
 
+/// The cursor's marks after a move within the rows showing: its old row
+/// blanked, its new one marked, this frame rather than with a refill.
+///
+/// # Safety
+/// `root` and `file` are our page's, as for [`page`].
+#[inline(never)]
+#[unsafe(link_section = ".far5")]
+unsafe fn put_marks(
+    main: usize,
+    o: &crate::Offsets,
+    (root, file): (usize, *const u8),
+    page: &mut Page,
+) {
+    let Some([from, to]) = page.marks.take() else {
+        return;
+    };
+    unsafe {
+        let blank = Label::word(znx::BLANK.0.as_bytes());
+        let pane = Cell::Mark.pane(from.into());
+        put_text(main, o, root, file, pane.bytes().as_ptr(), blank.bytes());
+        let mark = Label::word(znx::MARK.0.as_bytes());
+        let pane = Cell::Mark.pane(to.into());
+        put_text(main, o, root, file, pane.bytes().as_ptr(), mark.bytes());
+    }
+}
+
 /// The check view of `page`, on `root` with message file `file`: the
 /// cursor moved over the area's checks, then one row or panel line
 /// filled, a check's name on the row and, once done, its item on the
@@ -469,6 +496,7 @@ unsafe fn check_view(
             let pane = (main + o.page_pane as usize) as *const u8;
             put_text(main, o, root, file, pane, Label::area(area).bytes());
         }
+        put_marks(main, o, (root, file), page);
         if hide != before {
             set_bool(main, o, gd, HIDE_DONE.1, hide);
             return;
