@@ -113,3 +113,15 @@ evidence = [
     "the maintainer, 2026-12-02: every Deku Tree web but the lobby's burns to a stick lit at a candle, since Link has no fire this early",
     "Ship's Deku Tree: the passage web needs fire from a torch or the bow; the remake moved the torch past it (dungeons-live-patches.tsv)",
 ]
+
+# The ledge's block, pushed off into the water below: the step a child
+# carries a lit stick back up to the floor web (the links to 9 above).
+[[pushable]]
+hash = 9484888122590010371
+moved = true
+why = "pushed off the upper ledge into the water, it becomes the step back up to the ledge's floor web"
+evidence = [
+    "the Deku Tree walkthrough, line 277: push the block off the ledge into the water; it becomes a step between the two levels",
+    "the Deku Tree walkthrough, line 283: light a Deku Stick on the torch below, then climb back up using the block",
+    "game data: Obj MovableBox A 01 (9484888122590010371, room 4) at -25.4, 80.1, -6.3, its answer anchor 2.9 m lower at -20.1, 77.2, -6.2",
+]

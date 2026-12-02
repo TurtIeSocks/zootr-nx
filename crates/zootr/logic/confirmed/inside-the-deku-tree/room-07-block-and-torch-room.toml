@@ -45,3 +45,14 @@ evidence = [
     "game data: Plant Grass A 01 at -46.7, 79.6, 37.8 (room index 7), on room 7's floor at y 79.6 (part 883)",
     "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut",
 ]
+
+# The low floor's block, pushed against the ledge: the step up to the
+# torches and the door to above Gohma (the flag and the link to 8 above).
+[[pushable]]
+hash = 8166616304252972378
+moved = true
+why = "pushed against the ledge, it is the step from the low floor up to the torches and the door"
+evidence = [
+    "the Deku Tree walkthrough, line 241: push the block there against the ledge, climb onto it, and pull yourself up to the door",
+    "game data: Obj MovableBox A 01 (8166616304252972378, room 7) at -51.1, 79.3, 47.1, its answer anchor at -51.1, 79.3, 42.6; the torches and the door stand at y 82.3",
+]
