@@ -8,6 +8,7 @@ use crate::checks::{Drop, ItemCheck};
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, flag, flow, item};
+use crate::settings::Scrubs;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Branch {
@@ -91,6 +92,16 @@ const fn pouch(
 }
 
 impl Scrub {
+    /// Whether `scrubs` makes this one a check: One-Time Only leaves the
+    /// repeat sellers theirs.
+    pub fn dealt(&self, scrubs: Scrubs) -> bool {
+        match scrubs {
+            Scrubs::Off => false,
+            Scrubs::OneTime => self.branch != Branch::Shop,
+            Scrubs::All => true,
+        }
+    }
+
     /// This scrub, asking `rupees` in the vanilla game.
     const fn asking(self, rupees: i32) -> Self {
         Self {
@@ -238,9 +249,13 @@ pub fn plain(item: &str) -> bool {
     PLAIN.iter().any(|family| item.starts_with(family))
 }
 
-/// Every scrub, each with the item it sells. Each is edited, its own item
-/// too, so its talk passes its own price, and a repeat spot never sells
-/// its ammo.
-pub(super) fn edits(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (&'static Scrub, &str)> {
-    (SCRUBS.iter()).map(|s| (s, gifts::item_at(drops, s.hash(), s.item)))
+/// Every scrub `scrubs` deals, each with the item it sells. Each is
+/// edited, its own item too, so its talk passes its own price, and a dealt
+/// repeat spot never sells its ammo.
+pub(super) fn edits(
+    drops: &HashMap<u64, Drop>,
+    scrubs: Scrubs,
+) -> impl Iterator<Item = (&'static Scrub, &str)> {
+    (SCRUBS.iter().filter(move |s| s.dealt(scrubs)))
+        .map(|s| (s, gifts::item_at(drops, s.hash(), s.item)))
 }

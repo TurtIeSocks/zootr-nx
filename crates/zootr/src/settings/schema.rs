@@ -261,11 +261,12 @@ fn economy_defs() -> Vec<SettingDef> {
                 ShopSlots::label,
             ),
         ),
-        toggle(
+        choice(
             SCRUBS,
             place::ECONOMY,
             "Business Scrubs",
-            "Every Business Scrub outside the Dream World sells a check once. Scrubs that sold ammo on repeat sell their one item and leave",
+            "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
+            Scrubs::label,
         ),
         toggle(
             MERCHANTS,
@@ -330,7 +331,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
             "Scrub Prices",
             "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
             Mode::Fixed,
-            &[Requires::on(SCRUBS)],
+            &[Requires::not(SCRUBS, SCRUBS_OFF_PICK)],
         ),
         Seller::Merchant => (
             "Merchant Prices",

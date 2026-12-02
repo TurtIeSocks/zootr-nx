@@ -89,14 +89,14 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::DUNGEON_REWARDS,
         ],
     ),
-    ("scrubs and shops", &[settings::SCRUBS, settings::SHOPS]),
+    ("scrubs and shops", &[SCRUBS_ALL, settings::SHOPS]),
     (
         "everything",
         &[
             settings::SONGS,
             settings::NPC_GIFTS,
             settings::DUNGEON_REWARDS,
-            settings::SCRUBS,
+            SCRUBS_ALL,
             settings::SHOPS,
             settings::MAPS_COMPASSES,
             settings::FREESTANDING,
@@ -119,6 +119,9 @@ pub const MIXES: [(&str, &[&str]); 5] = [
     // for one shows before chest size matching contents grows it.
     ("big chests", &["chest-size=big"]),
 ];
+
+/// Every Business Scrub dealt, as a mix entry.
+const SCRUBS_ALL: &str = "scrubs=all";
 
 /// The settings of mix `i`. An entry is a toggle's id, or `ID=VALUE` for a
 /// choice, as `--setting` takes it.
@@ -794,7 +797,7 @@ mod tests {
             assert!(BASE.iter().all(|id| s.contains_key(*id)), "mix {i}");
         }
         assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
-        assert!(mix(3).1.contains_key(settings::SCRUBS));
+        assert_eq!(mix(3).1[settings::SCRUBS], "all");
         assert_eq!(pinned("everything").unwrap(), 3);
         assert!(pinned("nothing").is_err());
     }

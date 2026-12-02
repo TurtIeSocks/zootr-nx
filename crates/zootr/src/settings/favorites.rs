@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     BOMBCHUS, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME, DoorOfTime, PROGRESSIVE, QUIET_NAVI,
-    SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Settings, choice_id,
+    SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -63,7 +63,6 @@ pub fn randomizer() -> Settings {
     let start = starting::Start::of(&["master-sword"]);
     let mut settings = on(&[
         CHESTS,
-        SCRUBS,
         PROGRESSIVE,
         QUIET_NAVI,
         SKIP_INTRO,
@@ -76,6 +75,7 @@ pub fn randomizer() -> Settings {
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
         (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
+        (SCRUBS.into(), choice_id(Scrubs::All).into()),
         (
             starting::SETTING.into(),
             serde_json::to_value(start).expect("a map"),

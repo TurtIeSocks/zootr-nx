@@ -22,8 +22,8 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Beans, Bombchus, Bridge, ChestSize, DoorOfTime, DungeonEntrances, DungeonKeys,
-    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ShopSlots, SilverRupees, StartingAge,
-    Trials,
+    FortressKeys, GerudoFortress, IceTraps, Keys, Logic, Scrubs, ShopSlots, SilverRupees,
+    StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -484,6 +484,8 @@ pub(crate) const BEANS_SHUFFLED: &str = "beans=shuffled";
 /// Beans Vanilla's pick, which greys out what needs a shuffled bean.
 const BEANS_VANILLA_PICK: &str = "vanilla";
 pub(crate) const PLANT_BEANS: &str = "plant-beans";
+/// Business Scrubs' pick that deals no scrub, which greys out its prices.
+const SCRUBS_OFF_PICK: &str = "off";
 /// The starting inventory's word for Magic Beans.
 pub(crate) const MAGIC_BEANS: &str = "magic-beans";
 pub(crate) const TRADE_CHAIN: &str = "trade-chain";
@@ -784,6 +786,7 @@ mod tests {
         let freed = choice_id(GerudoFortress::Freed);
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
+        assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
         let shuffled = [
             Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
             Requires::on(OVERWORLD_ENTRANCES),
@@ -846,7 +849,8 @@ mod tests {
         let schema = schema();
         let needs = |id: &str| schema.iter().find(|d| d.id == id).unwrap().requires.clone();
         let mode = |seller: Seller| seller.id(Part::Mode);
-        assert_eq!(needs(mode(Seller::Scrub)), [Requires::on(SCRUBS)]);
+        let scrubs = Requires::not(SCRUBS, SCRUBS_OFF_PICK);
+        assert_eq!(needs(mode(Seller::Scrub)), [scrubs]);
         assert_eq!(
             needs(mode(Seller::Merchant)),
             [

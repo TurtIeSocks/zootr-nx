@@ -224,7 +224,7 @@ A section of the Shuffles page.
 | Setting | What it does |
 |---|---|
 | Shopsanity | 1 to 8 slots in each of the eight shops sell a check once, at the price Shop prices sets. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
-| Business scrubs | Every Business Scrub outside the Dream World sells a check once, at the price Scrub prices sets |
+| Business scrubs | Which Business Scrubs outside the Dream World sell a check once, at the price Scrub prices sets. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
 | Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion are checks, and Granny's shop opens from the start. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
 | Beans | Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool |
 | Shop, Scrub and Merchant prices | What each seller's checks ask, each check its own price. Vanilla: the price it asks in the vanilla game. Cheap Balanced: 0 to 95, mostly cheap. Balanced: 5 to 300, mostly cheap. Fixed: one price you pick, up to 1000. Range: anything between two prices you pick. Set By Wallet: a wallet picked by the weight you give each (free, Kokiri, Adult, Giant's), then any price that wallet holds. Affordable drops a rolled price to the lowest of its wallet: 0, 5, 205 or 505. Logic counts the wallet each price needs |

@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::{
     BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, GERUDO_FORTRESS,
-    GerudoFortress, MERCHANTS, MET_ZELDA, Settings, TRIALS, Trials, choice_id,
+    GerudoFortress, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -119,7 +119,7 @@ pub(crate) const OLD_TOGGLES: [&str; 5] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 9] = [
+const OLD: [&str; 10] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -129,6 +129,7 @@ const OLD: [&str; 9] = [
     CARPENTERS_FREED,
     CARPENTERS_FAST,
     CLAIM_CHECK,
+    SCRUBS,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -148,6 +149,11 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         (OPEN_DOOR, on) => chose(DOOR_OF_TIME, choice_id(door(on))),
         (CARPENTERS_FREED, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Freed)),
         (CARPENTERS_FAST, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Fast)),
+        // Business Scrubs picks which scrubs now: on was all of them.
+        (SCRUBS, on) => chose(
+            SCRUBS,
+            choice_id(if on { Scrubs::All } else { Scrubs::Off }),
+        ),
         _ => None,
     }
 }
@@ -317,6 +323,15 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn business_scrubs_on_or_off_becomes_all_or_off() {
+        for (on, pick) in [(true, Scrubs::All), (false, Scrubs::Off)] {
+            let mut s = Settings::from([(SCRUBS.into(), on.into())]);
+            upgrade(&mut s, SettingsVersion::CURRENT);
+            assert_eq!(s, Settings::from([(SCRUBS.into(), choice_id(pick).into())]));
+        }
+    }
 
     #[test]
     fn one_price_for_all_becomes_the_block_s_fixed_price() {

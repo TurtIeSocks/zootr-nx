@@ -26,8 +26,8 @@ pub struct NewGame {
     pub progressive: bool,
     /// The Door of Time starts open.
     pub open_door: bool,
-    /// Business scrubs are checks.
-    pub scrubs: bool,
+    /// Which Business Scrubs are checks.
+    pub scrubs: super::Scrubs,
     /// Whether the bean seller's first sale is a check.
     pub beans: Beans,
     /// Every soil is planted for Link: with the pack, or at the start when
@@ -269,7 +269,7 @@ impl NewGame {
             start,
             progressive: on(PROGRESSIVE),
             open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
-            scrubs: on(SCRUBS),
+            scrubs: chosen(settings, SCRUBS),
             beans,
             plant_beans,
             prices: crate::prices::Pricing::read(&schema, settings),
@@ -582,7 +582,7 @@ mod tests {
                 start: starting::Start::of(&starting::DEFAULT),
                 progressive: false,
                 open_door: false,
-                scrubs: false,
+                scrubs: Scrubs::Off,
                 beans: Beans::default(),
                 plant_beans: false,
                 prices: crate::prices::Pricing::default(),

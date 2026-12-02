@@ -166,7 +166,7 @@ fn scrubs_are_checks_only_with_the_option_on() {
         r.spots.iter().filter(of).count()
     };
     let on = NewGame {
-        scrubs: true,
+        scrubs: crate::settings::Scrubs::All,
         ..Default::default()
     };
     let report = shuffle(

@@ -18,8 +18,8 @@ use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
-    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM,
-    SettingDef, Settings, schema, value_word,
+    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, Scrubs,
+    SettingDef, Settings, choice_id, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -296,7 +296,7 @@ impl Seed {
 pub(super) fn pinned() -> Settings {
     Settings::from([
         (CHESTS.into(), Value::Bool(true)),
-        (SCRUBS.into(), Value::Bool(true)),
+        (SCRUBS.into(), choice_id(Scrubs::All).into()),
         (RUNNING_RACE.into(), Value::Bool(true)),
         (starting::SETTING.into(), Value::Object(Default::default())),
     ])
@@ -665,14 +665,13 @@ mod tests {
     #[test]
     fn an_older_file_keeps_chests_scrubs_and_the_race() {
         let base = base();
-        for id in [CHESTS, SCRUBS, RUNNING_RACE] {
+        for id in [CHESTS, RUNNING_RACE] {
             assert_eq!(base.get(id), Some(&Value::Bool(true)), "{id}");
         }
+        let all = Value::from(choice_id(Scrubs::All));
+        assert_eq!(base.get(SCRUBS), Some(&all));
         let scrubs = domains().unwrap().into_iter().find(|d| d.id == SCRUBS);
-        assert_eq!(
-            scrubs.unwrap().values,
-            [Value::Bool(true), Value::Bool(false)]
-        );
+        assert_eq!(scrubs.unwrap().values[0], all);
     }
 
     #[test]

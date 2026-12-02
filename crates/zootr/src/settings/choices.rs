@@ -209,6 +209,25 @@ impl ShopSlots {
     }
 }
 
+/// Which Business Scrubs sell a check, once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum Scrubs {
+    /// Every scrub sells what it always did.
+    #[default]
+    Off,
+    /// The scrubs that sell once in the vanilla game: the bag upgrades and
+    /// the heart pieces. The rest sell their ammo on repeat.
+    OneTime,
+    /// Every scrub outside the Dream World.
+    All,
+}
+
+impl Scrubs {
+    pub(super) fn label(self) -> &'static str {
+        ["Off", "One-Time Only", "All"][self as usize]
+    }
+}
+
 /// Whether the bean seller's first sale is a check.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Beans {

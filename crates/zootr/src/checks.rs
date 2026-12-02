@@ -330,7 +330,7 @@ pub fn dealt_of(
     let boss_rush = new_game.on.contains(crate::settings::BOSS_RUSH_CHESTS);
     out.retain(|c| {
         (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
-            && (new_game.scrubs || crate::scrubs::of(c).is_none())
+            && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
             && crate::gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
     });
     if new_game.shop_slots > 0 {
