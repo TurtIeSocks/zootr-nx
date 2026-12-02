@@ -233,6 +233,9 @@ impl NewGame {
             }
         }
         crate::gifts::egg::start_hatched(&mut start, on(super::NPC_GIFTS))?;
+        if on(super::FULL_WALLETS) {
+            crate::full_wallets::fill(&mut start, on(SHUFFLE_KOKIRI_WALLET));
+        }
         crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
         // With nothing to plant from, Plant Beans does nothing.
         let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));

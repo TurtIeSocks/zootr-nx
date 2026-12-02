@@ -26,6 +26,10 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             new_game.on.contains(crate::settings::ONE_TAP_SONGS),
             zootr_hook::ONE_TAP_SONGS,
         ),
+        (
+            new_game.on.contains(crate::settings::FULL_WALLETS),
+            zootr_hook::FULL_WALLETS,
+        ),
     ]
     .into_iter()
     .filter_map(|(on, bit)| on.then_some(bit))
@@ -88,5 +92,8 @@ mod tests {
         let songs = crate::settings::ONE_TAP_SONGS;
         assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
         assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);
+        let wallets = crate::settings::FULL_WALLETS;
+        assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);
+        assert_eq!(with(wallets), plain | zootr_hook::FULL_WALLETS);
     }
 }

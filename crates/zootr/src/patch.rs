@@ -674,18 +674,18 @@ mod tests {
     fn the_1_1_1_patch_is_pinned() {
         let (got, pinned) = pins(v111());
         let want = [
-            ("hook", 0x18a4_b14d_90fe_8fc3),
-            ("far", 0xdd99_b5db_891d_d460),
-            ("far2", 0x1306_3994_39a8_e78b),
-            ("far3", 0x268b_31c9_0598_6a10),
-            ("far4", 0xe12c_18d1_7f99_8757),
-            ("far5", 0xce12_486c_279e_953b),
+            ("hook", 0xdbdb_c94d_11b9_6161),
+            ("far", 0x208a_6595_7e95_da7d),
+            ("far2", 0x5542_ae6d_d597_acb2),
+            ("far3", 0x0d64_d712_a4d2_6463),
+            ("far4", 0x47ce_7f0f_ce7b_bdb4),
+            ("far5", 0x8d06_2122_7430_1ed6),
             ("sites", 0x2390_7e6e_ebee_bae6),
-            ("code", 0x367a_b48c_0d07_1627),
-            ("patches", 0x9bb6_2efb_4765_9649),
-            ("pchtxt", 0x5510_2674_b189_a9ac),
-            ("ips", 0x19d7_52df_5626_d5de),
-            ("cheat", 0xe196_501b_4f54_2a59),
+            ("code", 0x0228_9788_dc94_e104),
+            ("patches", 0x455b_238e_9d81_8e2a),
+            ("pchtxt", 0x479f_81b9_7102_1866),
+            ("ips", 0x0311_3185_ba4f_408c),
+            ("cheat", 0xe73e_1199_0d1a_30a1),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
@@ -696,18 +696,18 @@ mod tests {
     fn the_1_0_0_patch_is_pinned() {
         let (got, pinned) = pins(Hook::of(Release::V100));
         let want = [
-            ("hook", 0xc349_6403_08bf_1b1a),
-            ("far", 0x18f4_c396_5477_d09c),
-            ("far2", 0x6c56_c5f5_43be_4acb),
-            ("far3", 0x53f2_162f_13ad_26a6),
-            ("far4", 0xb260_219c_b3ae_912e),
-            ("far5", 0x6344_c1fd_6663_4f83),
+            ("hook", 0x54cd_8096_5993_20ee),
+            ("far", 0x9198_085e_1541_b0c7),
+            ("far2", 0xda90_df02_58be_7738),
+            ("far3", 0x1bdf_0af9_9fb7_3d1d),
+            ("far4", 0xb57e_79b7_86cf_96c2),
+            ("far5", 0xfc63_b409_05aa_e3e1),
             ("sites", 0x7105_c448_6231_71aa),
-            ("code", 0x2020_8cfe_beb6_a82a),
-            ("patches", 0x0d95_ccf7_02e4_78fc),
-            ("pchtxt", 0x42ff_dc3b_8485_4572),
-            ("ips", 0xd097_ca5f_9022_5b77),
-            ("cheat", 0xfc7f_5e18_2eb2_a579),
+            ("code", 0xdb92_bb1c_0e49_f42f),
+            ("patches", 0x4209_6c8a_aaff_f739),
+            ("pchtxt", 0xbbc2_237f_2548_9bb6),
+            ("ips", 0xb534_829e_0314_d4bf),
+            ("cheat", 0x450e_603c_a1e7_a0a9),
         ];
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }

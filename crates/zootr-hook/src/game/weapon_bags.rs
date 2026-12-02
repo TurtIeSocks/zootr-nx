@@ -1,6 +1,6 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
-use super::{at, dev, hooked, name, refill, shared};
+use super::{at, dev, full_wallets, hooked, name, refill, shared};
 use crate::switches::{BULLET_BAG_SLOT, QUIVER_SLOT, STRING64};
 use crate::table::fnv;
 use crate::{List, Table};
@@ -57,14 +57,16 @@ unsafe extern "C" {
 /// Called by the grant stub with the game's original result, live pouch
 /// and the same actor name argument as the original function.
 #[unsafe(no_mangle)]
+#[unsafe(link_section = ".far4")]
 unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: usize, added: *const *const u8) {
     if result & 1 == 0 {
         return;
     }
     hooked(|main, table| unsafe {
         shared(main).with(List::inventory_changed);
-        let added = added.as_ref().and_then(|&p| name(p)).map(fnv);
-        ensure(main, table, pouch, added);
+        let added = added.as_ref().and_then(|&p| name(p));
+        full_wallets::fill(main, table, added);
+        ensure(main, table, pouch, added.map(fnv));
     });
 }
 

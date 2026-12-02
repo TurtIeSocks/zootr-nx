@@ -417,6 +417,7 @@ pub(crate) const BOMBCHUS: &str = "bombchus";
 pub(crate) const SHUFFLE_NUT_BAG: &str = "shuffle-nut-bag";
 pub(crate) const SHUFFLE_STICK_BAG: &str = "shuffle-stick-bag";
 pub(crate) const SHUFFLE_KOKIRI_WALLET: &str = "shuffle-kokiri-wallet";
+pub(crate) const FULL_WALLETS: &str = "full-wallets";
 pub(crate) const SHUFFLE_LIFT: &str = "shuffle-lift";
 pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
 pub(crate) const SHUFFLE_JUMP: &str = "shuffle-jump";
@@ -740,7 +741,7 @@ mod tests {
             &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
             &block(Seller::Merchant),
         ])
-        .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
+        .chain([&[SHUFFLE_KOKIRI_WALLET, FULL_WALLETS][..]])
         .flatten()
         .copied()
         .collect();

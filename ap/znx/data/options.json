@@ -730,6 +730,13 @@
   },
   {
     "default": false,
+    "description": "A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full",
+    "id": "full-wallets",
+    "kind": "toggle",
+    "label": "Full Wallets"
+  },
+  {
+    "default": false,
     "description": "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
     "id": "shuffle-lift",
     "joint": 1,

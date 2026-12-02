@@ -47,6 +47,9 @@ pub const SHUFFLED_SWIM: u32 = 2048;
 /// The seed shuffles jumping: the game's jump check says no until Link
 /// owns Roc's Feather.
 pub const SHUFFLED_JUMP: u32 = 4096;
+/// The header's flag for a seed with Full Wallets: each wallet arrives
+/// full.
+pub const FULL_WALLETS: u32 = 8192;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

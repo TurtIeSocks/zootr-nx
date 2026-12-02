@@ -60,6 +60,7 @@ mod flows;
 mod foliage;
 mod foreign;
 mod fountain;
+mod full_wallets;
 pub mod game;
 pub mod gamedata;
 pub mod gates;
