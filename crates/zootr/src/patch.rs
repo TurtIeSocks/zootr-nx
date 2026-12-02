@@ -763,6 +763,18 @@ mod tests {
         assert_eq!(got[..pinned], want[..pinned], "{got:#x?}");
     }
 
+    /// Prints every build's pins, a `pin RELEASE NAME HASH` line each, and
+    /// checks nothing: CI compares the lines across the OSes and against
+    /// main's.
+    #[test]
+    fn each_patch_prints_its_pins() {
+        for h in Hook::all() {
+            for (name, hash) in pins(h).0 {
+                println!("pin {} {name} {hash:016x}", h.release.name());
+            }
+        }
+    }
+
     #[test]
     fn every_word_the_patch_writes_over_holds_what_we_expect() {
         for h in Hook::all() {
