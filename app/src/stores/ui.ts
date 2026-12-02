@@ -18,6 +18,7 @@ import {
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
+import type { Follow } from "@/map/follow";
 import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import type { SaveTab } from "@/save/tabs";
@@ -96,8 +97,10 @@ export interface Ui {
   /** The Checks tab's search, filter, and whether its detail shows what
    * each check holds. */
   checks: { query: string; filter: Filter; spoilers: boolean };
-  /** The map pop out's own filter: the Map tab shares the Checks tab's. */
-  map: { filter: Filter };
+  /** The map pop out's own filter (the Map tab shares the Checks tab's),
+   * and Follow and the level shown as last left, or null for the
+   * window's own start. */
+  map: { filter: Filter; follow: Follow | null };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
   /** How much of the map shows, as the game's pause map would. */
@@ -208,7 +211,7 @@ const INITIAL: Ui = {
   },
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", spoilers: false },
-  map: { filter: "all" },
+  map: { filter: "all", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",
   mapAuto: true,

@@ -6,6 +6,7 @@ import {
   inside,
   isDungeon,
   type Level,
+  sameLevel,
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
@@ -96,7 +97,10 @@ export function follow(state: Follow, action: FollowAction): Follow {
         ? { ...state, mode: "off" }
         : { mode: "following", level: action.level ?? state.level };
     case "seen":
-      return state.mode === "following" && action.level
+      // The same level again changes nothing, so nothing saves.
+      return state.mode === "following" &&
+        action.level &&
+        !sameLevel(state.level, action.level)
         ? { ...state, level: action.level }
         : state;
   }

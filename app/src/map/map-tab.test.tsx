@@ -51,6 +51,7 @@ afterEach(() => {
   useUi.setPath("checks.filter", "all");
   useUi.setPath("mapReveal", "all");
   useUi.setPath("mapAuto", true);
+  useUi.setPath("map.follow", null);
   game.child = true;
 });
 
@@ -176,6 +177,25 @@ test("the map has no drawer: a check's card is beside its pin", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
   await screen.findByRole("dialog", { name: "Check detail" });
   expect(screen.queryByRole("region", { name: "Check detail" })).toBeNull();
+});
+
+test("leaving the tab while following comes back to Link", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  cleanup();
+  render(<MapTab />);
+  await screen.findByRole("button", { name: "Following" });
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("a kept level the map no longer has opens the world", async () => {
+  useUi.setPath("map.follow", {
+    mode: "off",
+    level: { area: "FakeGone", age: 1, floor: null },
+  });
+  await open();
 });
 
 test("Follow starts off in the tab, and takes the map to Link once on", async () => {
