@@ -9,6 +9,12 @@ use zootr_hook::{Build, Shared, V65536, V131072, entry, list};
 pub(super) const fn gate(b: &Build) -> (u32, u32) {
     (b.branches.gate, b.branches.gate_to)
 }
+/// FreeType's registration of the six drivers for font formats the game
+/// doesn't ship, and where it skips to. Made a `b`, their code holds the
+/// rooms `far13` to `far19`.
+pub(super) const fn fonts(b: &Build) -> (u32, u32) {
+    (b.branches.fonts, b.branches.fonts_to)
+}
 /// Link's "can he catch the Boomerang" check's `tbz` into its child test
 /// (the age override, then `PlayerGameParam.IsChild`), and where it skips
 /// to: whether the Boomerang is back. Made a `b`, the adult catches it as
@@ -17,8 +23,8 @@ pub(super) const fn catch(b: &Build) -> (u32, u32) {
     (b.branches.catch, b.branches.catch_to)
 }
 /// The `b`s written over the game's own code, each `(at, to)`.
-pub(super) const fn skips(b: &Build) -> [(u32, u32); 3] {
-    [gate(b), catch(b), super::gear::boots(b)]
+pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
+    [gate(b), catch(b), super::gear::boots(b), fonts(b)]
 }
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
@@ -131,6 +137,16 @@ mod tests {
             assert_eq!(gate.at, h.build.branches.gate);
             // b gate_to, two words on
             assert_eq!(gate.bytes, 0x1400_0002u32.to_le_bytes());
+        }
+    }
+
+    #[test]
+    fn the_fonts_skip_six_drivers() {
+        for h in Hook::all() {
+            let fonts = &h.plain(0, &[]).unwrap()[3];
+            assert_eq!(fonts.at, h.build.branches.fonts);
+            // b fonts_to, six registrations of four words on
+            assert_eq!(fonts.bytes, 0x1400_0018u32.to_le_bytes());
         }
     }
 
