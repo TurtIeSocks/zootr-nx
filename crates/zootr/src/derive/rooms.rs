@@ -11,7 +11,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::{field, flag, map as maps};
+use crate::known::{actor, field, flag, map as maps};
 use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
@@ -233,14 +233,23 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 None => exitless.push(name),
             }
         }
-        // A boss exit the rule files add leaves from the boss's own room.
+        // A boss exit the rule files add leaves from the boss's own room,
+        // and the Door of Time's (the Market's other age) from the Master
+        // Sword's pedestal.
         let boss = (level.placed.iter())
             .find(|p| p.name.starts_with("Enemy") && p.name.contains("DungeonBoss"))
+            .and_then(room_near);
+        let sword = (level.placed.iter())
+            .find(|p| p.name == actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01.get())
             .and_then(room_near);
         let added = (book.exits.iter()).filter(|r| r.added && r.from == map);
         for rule in added {
             let name = name_of(&rule.to, NO_START_POS);
-            match boss.filter(|_| scope.boss.as_ref().is_some_and(|b| *b == rule.to)) {
+            let left = match scope.boss.as_ref().is_some_and(|b| *b == rule.to) {
+                true => boss,
+                false => sword.filter(|_| rooms::areas::area(&rule.to) == rooms::areas::area(map)),
+            };
+            match left {
                 Some(r) => drop(
                     traced
                         .spots

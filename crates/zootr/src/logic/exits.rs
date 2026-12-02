@@ -598,4 +598,26 @@ pub(super) mod tests {
         assert!(lands.contains(alt), "{lands:?}");
         assert!(lands.iter().any(|to| *to != alt), "{lands:?}");
     }
+
+    /// The Door of Time's exits, which the rule files add, leave from the
+    /// Master Sword's pedestal once the Market is live: child Link reaches
+    /// the adult Market from the child one.
+    #[test]
+    fn the_master_sword_takes_link_between_the_markets() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap().with_live("market");
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let (child, adult) = (map::MARKET_CHILD.get(), map::MARKET_ADULT.get());
+        let name = |i: usize| world.places[i].0.as_str();
+        let crosses = |from: &str, to: &str| {
+            (world.edges.iter())
+                .any(|e| e.from.is_some_and(|f| name(f).starts_with(from)) && name(e.to) == to)
+        };
+        assert!(crosses(child, adult));
+        assert!(crosses(adult, child));
+    }
 }
