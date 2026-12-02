@@ -124,11 +124,18 @@
   },
   {
     "default": false,
-    "description": "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+    "description": "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
     "id": "merchants",
     "joint": 0,
     "kind": "toggle",
     "label": "Merchants"
+  },
+  {
+    "default": false,
+    "description": "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
+    "id": "early-granny",
+    "kind": "toggle",
+    "label": "Early Granny's Shop"
   },
   {
     "default": "vanilla",
@@ -267,6 +274,13 @@
         "label": "8 (every slot)"
       }
     ]
+  },
+  {
+    "default": false,
+    "description": "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
+    "id": "gate-shop-shields",
+    "kind": "toggle",
+    "label": "Gate Shop Shields & Tunics"
   },
   {
     "default": "balanced",
