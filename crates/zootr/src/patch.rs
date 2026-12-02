@@ -309,38 +309,16 @@ impl Hook {
         let code = fit(r.cave, self.hook_code(), r.cave_end, self.release, "hook")?;
         // Each far room ends at the first word past it the Mac's game
         // rewrites, which a cheat can't write over.
-        let far = fit(
-            r.far,
-            self.far.to_vec(),
-            r.far_end,
-            self.release,
-            "far code",
-        )?;
-        let far2 = fit(
-            r.far2,
-            self.far2.to_vec(),
-            r.far2_end,
-            self.release,
-            "second far room",
-        )?;
-        let far3 = fit(
-            r.far3,
-            self.far3_room(),
-            r.far3_end,
-            self.release,
-            "third far room",
-        )?;
-        let far4 = fit(
-            r.far4,
-            self.far4.to_vec(),
-            r.far4_end,
-            self.release,
-            "fourth far room",
-        )?;
-        Ok(skips
-            .into_iter()
-            .chain([code, far, far2, far3, far4])
-            .collect())
+        let far = [
+            (r.far, self.far.to_vec(), r.far_end, "far code"),
+            (r.far2, self.far2.to_vec(), r.far2_end, "second far room"),
+            (r.far3, self.far3_room(), r.far3_end, "third far room"),
+            (r.far4, self.far4.to_vec(), r.far4_end, "fourth far room"),
+        ];
+        let far = (far.into_iter())
+            .map(|(at, bytes, end, what)| fit(at, bytes, end, self.release, what))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(skips.into_iter().chain([code]).chain(far).collect())
     }
 
     /// The third far room's bytes: its code, then at `__starts` (the next
