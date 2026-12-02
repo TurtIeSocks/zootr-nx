@@ -1,6 +1,6 @@
 //! Our page's own files: the `ZnxMenu_00` layout (Key Items' layout under
-//! our name, every copy the archive keeps), its row in the layout
-//! archives' list, and its message file.
+//! our name with no animations, every copy the archive keeps), its row in
+//! the layout archives' list, and its message file.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Obj, Slot, Tree};
@@ -16,6 +16,8 @@ pub(super) const CATEGORIES: &str = "UI/LayoutArchiveCategory.Product.100.byml.z
 const COMMON: &str = "Common";
 /// How many copies of each layout the Common archive keeps.
 const COPIES: usize = 4;
+/// A layout root's animations.
+const ANIMS: usize = 0x140;
 /// The hook's line on the page (znx menu step 2a): its label, as the
 /// hook looks it up, and its text.
 pub const TITLE: (&str, &str) = (
@@ -34,7 +36,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
         "{source} has {} copies",
         copies.len()
     );
-    let layout = renamed(&archive[copies[0].clone()])?;
+    let layout = ours(&archive[copies[0].clone()])?;
     let archive = add_file(&archive, &format!("{SCREEN}.buil"), &layout, COPIES)?;
     builder.write(COMMON_UI, &archive)?;
 
@@ -52,9 +54,12 @@ pub fn text() -> NewFile {
     }
 }
 
-/// Key Items' layout named as ours: its root's name, the one string
-/// that holds it.
-fn renamed(layout: &[u8]) -> Result<Vec<u8>> {
+/// Key Items' layout as ours: its root's name, the one string that holds
+/// it, and no animations. Key Items' own screen class plays its state
+/// animations (open, guide, detail), which hide every pane until it
+/// does. Our screen has no class, so without them the panes rest as the
+/// layout places them, shown.
+fn ours(layout: &[u8]) -> Result<Vec<u8>> {
     let mut tree = Tree::parse(layout)?;
     let Obj::Node { ptr, .. } = &tree.objs[tree.root] else {
         anyhow::bail!("the layout's root isn't a record");
@@ -70,6 +75,7 @@ fn renamed(layout: &[u8]) -> Result<Vec<u8>> {
     };
     let ours = tree.intern(SCREEN);
     tree.set_slot(tree.root, at, Slot::Pool(ours))?;
+    tree.dict_mut(ANIMS)?.clear();
     Ok(tree.build())
 }
 
@@ -102,15 +108,16 @@ mod tests {
     use crate::game::dev_dump;
 
     #[test]
-    fn our_layout_is_key_items_under_our_name() {
+    fn our_layout_is_key_items_under_our_name_with_no_animations() {
         let Some(romfs) = dev_dump() else {
             return;
         };
         let archive = romfs.read(COMMON_UI).unwrap();
         let source = format!("{}.buil", menu::KEY_ITEMS_LAYOUT.get());
         let copies = ounce_formats::copies(&archive, &source).unwrap();
-        let ours = renamed(&archive[copies[0].clone()]).unwrap();
+        let ours = ours(&archive[copies[0].clone()]).unwrap();
         let tree = Tree::parse(&ours).unwrap();
+        assert!(tree.dict(ANIMS).unwrap().is_empty());
         let texts: Vec<&str> = (0..tree.pool.len()).map(|i| tree.text(i)).collect();
         assert!(texts.contains(&SCREEN));
         assert!(!texts.contains(&menu::KEY_ITEMS_LAYOUT.get()));
