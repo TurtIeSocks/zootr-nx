@@ -254,6 +254,9 @@
 # The fishing pond.
 12611601700011014094 = "LH Child Fishing"
 11485802066891699092 = "LH Adult Fishing"
+# The pond owner's thanks for his hat, which an adult snags with the rod
+# and hands back. Not in OoTR.
+7260098176190407628 = "LH Fisherman's Hat"
 
 # Pond fish (fishsanity), each its own check. Bass numbered west to east
 # by spot, ties north to south. Child and adult share numbers by spot.
