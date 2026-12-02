@@ -15,6 +15,7 @@ import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
+import { MapLegend } from "@/map/map-legend";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
@@ -51,7 +52,6 @@ export function MapPanel({
 }: MapPanelProps) {
   const [all] = useChecks.usePath("rows");
   const [doors] = useChecks.usePath("doors");
-  const [picked] = useChecks.usePath("picked");
   const [stones] = useChecks.usePath("stones");
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
@@ -59,6 +59,7 @@ export function MapPanel({
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
+  const picked = card.picked.hash;
   const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   const pickStone = (s: Stone) => useChecks.setPath("picked", stoneKey(s.name));
@@ -91,6 +92,7 @@ export function MapPanel({
           following={follow.following}
           onMove={follow.moved}
           hidden={reveal.hidden}
+          keep="map"
           follow={follow.button}
           corner={
             <>
@@ -118,6 +120,7 @@ export function MapPanel({
                 onFilter={onFilter}
                 lost={reveal.lost}
               />
+              <MapLegend />
             </>
           }
         />

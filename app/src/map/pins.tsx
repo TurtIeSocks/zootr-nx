@@ -262,13 +262,13 @@ interface LinkMarkProps {
   r: number;
   /** Which way Link faces, in radians: toward `(sin, cos)` in `(x, z)`. */
   yaw: number;
-  color: string;
 }
 
-/** Where Link stands and which way he faces: an arrow in `color` with a
- * cream rim, as the pause map draws him, over the game's own shadow when
- * its art is on. */
-export function LinkMark({ x, z, r, yaw, color }: LinkMarkProps) {
+/** Where Link stands and which way he faces: an arrow in the colour the
+ * settings pick with a cream rim, as the pause map draws him, over the
+ * game's own shadow when its art is on. */
+export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
+  const [color] = useUi.usePath("linkArrow");
   const [shadow, setShadow] = useState(true);
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).
