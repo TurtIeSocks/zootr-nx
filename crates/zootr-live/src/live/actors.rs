@@ -5,7 +5,7 @@
 use anyhow::{Context, Result};
 use serde::Serialize;
 
-use super::{Memory, quad, sized};
+use super::{Memory, out_of_time, quad, sized};
 use crate::patch::OFFSETS;
 
 /// Where the table's header pointer and its slot count are.
@@ -104,7 +104,7 @@ pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
     let ptrs: Vec<u64> = (slots.chunks(SLOT).map(|s| quad(s, 0)))
         .filter(|&p| p != 0)
         .collect();
-    let bodies = each(mem, ptrs.iter().map(|&p| (p, BODY)).collect());
+    let bodies = each(mem, ptrs.iter().map(|&p| (p, BODY)).collect())?;
     let bodies: Vec<_> = (ptrs.into_iter().zip(bodies))
         .filter_map(|(at, b)| Some((at, b?)))
         .filter(|(_, b)| quad(b, 0) == main + ACTOR_VTABLE)
@@ -118,7 +118,7 @@ pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
             behind(quad(b, BLOCK), MODEL, 8),
         ]
     });
-    let got = each_some(mem, reads.collect());
+    let got = each_some(mem, reads.collect())?;
     let mut got = got.chunks(3);
     let bodies: Vec<_> = (bodies.into_iter())
         .filter_map(|(at, b)| {
@@ -143,7 +143,7 @@ pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
         (bodies.iter())
             .map(|(.., model)| model.map(|m| (m + MASK, 1)))
             .collect(),
-    );
+    )?;
     let actors = bodies
         .into_iter()
         .zip(masks)
@@ -193,7 +193,7 @@ impl Actor {
     /// that follows the actor's own and leads to a Life of the actor's.
     pub fn life(&self, mem: &impl Memory, main: u64) -> Result<Option<Life>> {
         let block = mem.u64(self.at + BLOCK as u64)?;
-        let Ok(raw) = mem.read(block, BLOCK_LEN) else {
+        let Some(raw) = or_none(mem.read(block, BLOCK_LEN))? else {
             return Ok(None);
         };
         let words: Vec<u64> = raw
@@ -206,7 +206,7 @@ impl Actor {
             .filter(|w| w[0] == self.at && w[1] != 0)
             .map(|w| w[1])
             .collect();
-        let heads = each(mem, picks.iter().map(|&p| (p, MOST as usize + 4)).collect());
+        let heads = each(mem, picks.iter().map(|&p| (p, MOST as usize + 4)).collect())?;
         // Some kinds (ReDeads, Gibdos) have a Life of their own kind, with
         // its own vtable: any component of the actor's whose Life and
         // MaxLife entries share a vtable is one, a plain Life first.
@@ -230,29 +230,39 @@ impl Actor {
     }
 }
 
+/// What `read` got, or `None` when it failed for any reason but time.
+fn or_none<T>(read: Result<T>) -> Result<Option<T>> {
+    match read {
+        Ok(got) => Ok(Some(got)),
+        Err(e) if out_of_time(&e) => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
 /// Each range's bytes, or `None` for one that can't be read: in one
 /// request when all can.
-fn each(mem: &impl Memory, ranges: Vec<(u64, usize)>) -> Vec<Option<Vec<u8>>> {
-    match mem.read_many(&ranges) {
-        Ok(all) => all.into_iter().map(Some).collect(),
-        Err(_) => (ranges.iter())
-            .map(|&(at, len)| mem.read(at, len).ok())
+fn each(mem: &impl Memory, ranges: Vec<(u64, usize)>) -> Result<Vec<Option<Vec<u8>>>> {
+    match or_none(mem.read_many(&ranges))? {
+        Some(all) => Ok(all.into_iter().map(Some).collect()),
+        None => (ranges.iter())
+            .map(|&(at, len)| or_none(mem.read(at, len)))
             .collect(),
     }
 }
 
 /// [`each`] over the ranges there are, `None` where there's none.
-fn each_some(mem: &impl Memory, ranges: Vec<Option<(u64, usize)>>) -> Vec<Option<Vec<u8>>> {
-    let mut got = each(mem, ranges.iter().flatten().copied().collect()).into_iter();
-    (ranges.iter())
+fn each_some(mem: &impl Memory, ranges: Vec<Option<(u64, usize)>>) -> Result<Vec<Option<Vec<u8>>>> {
+    let mut got = each(mem, ranges.iter().flatten().copied().collect())?.into_iter();
+    Ok((ranges.iter())
         .map(|r| r.and_then(|_| got.next().flatten()))
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::live::tests::Fake;
+    use crate::live::{OutOfTime, out_of_time};
 
     fn put(b: &mut [u8], at: u64, v: &[u8]) {
         b[at as usize..at as usize + v.len()].copy_from_slice(v);
@@ -394,5 +404,42 @@ mod tests {
         mem.write(model + MASK, &[0]).unwrap();
         hide(&mem, &thief, false).unwrap();
         assert_eq!(byte(&mem, model + DIRTY), 0);
+    }
+
+    /// Memory out of time for every `read_many` and for a read at one of
+    /// its addresses, the rest read from the fake.
+    struct Late(Fake, Vec<u64>);
+
+    impl Memory for Late {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            if self.1.contains(&at) {
+                return Err(OutOfTime.into());
+            }
+            self.0.read(at, len)
+        }
+
+        fn read_many(&self, _: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
+            Err(OutOfTime.into())
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.0.write(at, data)
+        }
+    }
+
+    #[test]
+    fn out_of_time_is_no_reason_to_read_one_by_one() {
+        let (mem, _, _) = fake();
+        let err = actors(&Late(mem, vec![]), MAIN).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
+    }
+
+    #[test]
+    fn out_of_time_is_not_an_actor_without_a_life() {
+        let (mem, _, _) = fake();
+        let thief = actors(&mem, MAIN).unwrap().remove(0);
+        let block = mem.u64(thief.at + BLOCK as u64).unwrap();
+        let err = thief.life(&Late(mem, vec![block]), MAIN).unwrap_err();
+        assert!(out_of_time(&err), "{err:#}");
     }
 }
