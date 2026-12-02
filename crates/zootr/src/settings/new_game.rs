@@ -61,9 +61,12 @@ pub struct NewGame {
     pub cows: bool,
     /// Each pond fish gives a check the first time Link lands it.
     pub fishsanity: bool,
-    /// Where every dungeon's keys are. Unless vanilla, their chests are
-    /// checks.
+    /// Where every dungeon's small keys are, and Ganon's Castle's boss
+    /// key. Unless vanilla, their chests are checks.
     pub keys: DungeonKeys,
+    /// Where the temples' boss keys are. Unless vanilla, their chests are
+    /// checks.
+    pub boss_keys: BossKeys,
     /// Where the thieves' keys are. Unless vanilla, the keys they carry
     /// are checks.
     pub fortress_keys: FortressKeys,
@@ -169,11 +172,13 @@ impl NewGame {
         self.logic == Logic::Glitchless && !self.vanilla
     }
 
-    /// A test's new game: the defaults, with key rings.
+    /// A test's new game: the defaults, with key rings and the boss keys
+    /// shuffled.
     #[cfg(test)]
     pub(crate) fn rings() -> Self {
         Self {
             keys: DungeonKeys::Rings,
+            boss_keys: BossKeys::Shuffled,
             ..Self::default()
         }
     }
@@ -183,11 +188,9 @@ impl NewGame {
     /// the same keys and a door reroll can't shift them.
     pub fn key_modes(&self) -> crate::keys::KeyModes {
         let jailed = crate::carpenters::jailed_count(self.gerudo_fortress);
-        crate::keys::KeyModes::roll(self.keys, self.seed).with_fortress(
-            self.fortress_keys,
-            jailed,
-            self.seed,
-        )
+        crate::keys::KeyModes::roll(self.keys, self.seed)
+            .with_bosses(self.boss_keys)
+            .with_fortress(self.fortress_keys, jailed, self.seed)
     }
 
     /// Fit the start to `pouch`, the seed's own table (`Pouch::seeded`),
@@ -215,6 +218,7 @@ impl NewGame {
             .map(|p| p.name.to_owned())
             .collect();
         let keys = chosen::<DungeonKeys>(settings, KEYS);
+        let boss_keys = chosen::<BossKeys>(settings, BOSS_KEYS);
         let gerudo_fortress = chosen::<GerudoFortress>(settings, GERUDO_FORTRESS);
         // Gerudo Fortress Freed jails no cell, so no thief carries a key.
         let fortress_keys = match gerudo_fortress {
@@ -237,6 +241,7 @@ impl NewGame {
         let defaults = [
             choice_edits(
                 keys,
+                boss_keys,
                 fortress_keys,
                 &start,
                 bridge,
@@ -288,6 +293,7 @@ impl NewGame {
             cows: on(COWS),
             fishsanity: on(FISHSANITY),
             keys,
+            boss_keys,
             fortress_keys,
             silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
             gerudo_fortress,
@@ -352,6 +358,7 @@ impl NewGame {
 /// fortress and Met Zelda make, before any edits of the player's own.
 fn choice_edits(
     keys: DungeonKeys,
+    boss_keys: BossKeys,
     fortress_keys: FortressKeys,
     start: &starting::Start,
     bridge: Bridge,
@@ -362,7 +369,8 @@ fn choice_edits(
     [
         presets::softlocks(),
         keys::defaults(
-            keys == DungeonKeys::Start,
+            keys,
+            boss_keys,
             match fortress_keys {
                 FortressKeys::Start => crate::carpenters::jailed_count(gerudo_fortress),
                 _ => 0,
@@ -580,6 +588,7 @@ mod tests {
                 chest_looks: false,
                 vanilla: false,
                 keep_chests: true,
+                boss_keys: BossKeys::Vanilla,
                 keep_gifts: true,
                 start: starting::Start::of(&starting::DEFAULT),
                 progressive: false,
@@ -770,14 +779,30 @@ mod tests {
         assert_eq!(game.keys, DungeonKeys::Start);
         assert_eq!(
             game.defaults,
-            with_defaults_of(&keys::defaults(true, 0), &["A=1"])
+            with_defaults_of(
+                &keys::defaults(DungeonKeys::Start, BossKeys::Vanilla, 0),
+                &["A=1"]
+            )
+        );
+        let settings = Settings::from([(BOSS_KEYS.into(), "start".into())]);
+        let game = NewGame::from_settings(&settings, &[]).unwrap();
+        assert_eq!(game.boss_keys, BossKeys::Start);
+        assert_eq!(
+            game.defaults,
+            with_defaults_of(
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Start, 0),
+                &[]
+            )
         );
         let settings = Settings::from([(FORTRESS_KEYS.into(), "start".into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert!(game.keys == DungeonKeys::Vanilla && game.fortress_keys == FortressKeys::Start);
         assert_eq!(
             game.defaults,
-            with_defaults_of(&keys::defaults(false, 4), &[])
+            with_defaults_of(
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4),
+                &[]
+            )
         );
         let game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Vanilla);
@@ -918,7 +943,10 @@ mod tests {
         assert!(game.fortress_keys.moved() && game.fortress_keys.copies());
         assert_eq!(
             game.defaults,
-            with_defaults_of(&keys::defaults(false, 0), &[])
+            with_defaults_of(
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0),
+                &[]
+            )
         );
     }
 
