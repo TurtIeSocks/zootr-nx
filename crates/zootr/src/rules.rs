@@ -523,17 +523,17 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &["bombchus=bomb-bag", "shuffle-masks=off"]);
-        let (bag, bow) = (item::BOMBCHU_BUNDLE_SMALL, item::RANGE_BOW);
+        let bow = item::RANGE_BOW;
         let (sling, gerudo) = (item::RANGE_SLING_SHOT, item::TOKEN_GERUDO);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
         let ocarina = item::OCARINA_FAIRY;
         let epona = item::MELODY_EPONA_SONG;
+        // The alley opens with the Goron's Ruby and lends its own Bombchus.
+        let ruby = beat("king-dodongo");
         let cases: Vec<(&str, Era, Vec<&str>)> = vec![
-            (
-                "Bombchu bowling: second prize",
-                Era::Child,
-                vec![bag, item::BOMB_BAG_SMALL],
-            ),
+            ("Bombchu bowling: first prize", Era::Child, vec![&ruby]),
+            ("Bombchu bowling: second prize", Era::Child, vec![&ruby]),
+            ("Bombchu bowling: third prize", Era::Child, vec![&ruby]),
             (
                 "Horseback archery: quiver",
                 Era::Adult,
