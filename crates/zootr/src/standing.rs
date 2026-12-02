@@ -759,6 +759,58 @@ mod tests {
         );
     }
 
+    /// The Deku Tree basement's chest, behind the web its switch candle
+    /// burns.
+    const DEKU_STICKS_CHEST: u64 = 12889104996486369065;
+
+    #[test]
+    fn the_deku_tree_basement_asks_a_swim_and_its_sticks_chest_nothing_more() {
+        let swim = Settings::from([(crate::settings::SHUFFLE_SWIM.into(), true.into())]);
+        let Some(mut s) = standing(&swim, &[]) else {
+            return;
+        };
+        let new_game = crate::settings::NewGame {
+            on: [format!("{}=on", crate::settings::SHUFFLE_SWIM)].into(),
+            shuffle_swim: true,
+            ..Default::default()
+        };
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let scales = s.words.book().resolve("swim", &ctx).unwrap();
+        let mut held = BTreeSet::new();
+        scales.items(&mut held);
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
+        assert!(
+            lacks.len() == 1 && held.contains(lacks[0].as_str()),
+            "a scale, and no bomb or fire for the web: {lacks:?}"
+        );
+        holding_all_but(&mut s, "");
+        assert_eq!(s.status(DEKU_STICKS_CHEST, false), CheckStatus::InLogic);
+        let room = |n: u32| {
+            (s.words.book().rooms.iter())
+                .find(|r| {
+                    r.node == crate::known::map::INSIDE_THE_DEKU_TREE.get() && r.file.room == n
+                })
+                .map(|r| &r.file)
+                .unwrap()
+        };
+        let chest = (room(4).check.iter())
+            .find(|c| c.hash == DEKU_STICKS_CHEST)
+            .unwrap();
+        assert_eq!(chest.needs, "always", "the switch candle burns its web");
+        let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
+            (room.link.iter())
+                .filter(|l| l.to == to && l.via.word() == via)
+                .all(|l| l.needs.contains("swim"))
+        };
+        assert!(swims(room(0), 4, "climb"), "the ivy down to the basement");
+        assert!(swims(room(4), 9, "drop"), "the drop into B2's pit of water");
+        assert!(
+            swims(room(6), 7, "walk") && swims(room(6), 7, "jump"),
+            "past the pool and the turning spike"
+        );
+    }
+
     #[test]
     fn an_unreached_check_gives_its_ways_in() {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
