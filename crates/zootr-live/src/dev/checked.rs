@@ -1,0 +1,74 @@
+//! `zootr dev checked`: whether the running game has a placement's check
+//! marked.
+
+use std::fmt;
+
+use anyhow::Result;
+use ounce_formats::Romfs;
+use serde::Serialize;
+
+use super::Dev;
+use crate::gamedata::GameData;
+use crate::history::History;
+use crate::tracker::Flag;
+use crate::{ledger, live};
+
+/// What the game says of a placement's check.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub enum Checked {
+    /// The placement has no flag.
+    NoFlag,
+    /// A pickup's Bool, which exists only in a seed that shuffles it.
+    NotInSeed,
+    /// Whether its flag is set.
+    Is(bool),
+}
+
+impl fmt::Display for Checked {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Checked::NoFlag => write!(f, "no flag"),
+            Checked::NotInSeed => write!(f, "no flag in this seed"),
+            Checked::Is(set) => write!(f, "{set}"),
+        }
+    }
+}
+
+impl Dev {
+    /// Whether the check of placement `hash` is marked in the running
+    /// game, by the installed seed's GameData and its own spots.
+    pub fn checked(&self, romfs: &Romfs, hash: u64) -> Result<Checked> {
+        let gd = GameData::installed(romfs)?;
+        let history = History::load()?;
+        let spots = match history.installed().id.map(|id| history.report(id)) {
+            Some(report) => report?.spots,
+            None => Vec::new(),
+        };
+        let game = self.game();
+        Ok(match ledger::seed_flag(romfs, &gd, &spots, hash)? {
+            None => Checked::NoFlag,
+            Some(Flag::Bool(h)) if gd.entry(h).is_none() => Checked::NotInSeed,
+            Some(Flag::Bool(h)) => Checked::Is(game.get(&gd, h)? == "true"),
+            Some(Flag::Key(k)) => Checked::Is(live::keys(game, game.global())?.contains(&k)),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_check_says_one_of_four_things() {
+        let said: Vec<_> = [
+            Checked::NoFlag,
+            Checked::NotInSeed,
+            Checked::Is(true),
+            Checked::Is(false),
+        ]
+        .iter()
+        .map(Checked::to_string)
+        .collect();
+        assert_eq!(said, ["no flag", "no flag in this seed", "true", "false"]);
+    }
+}

@@ -12,8 +12,7 @@ use crate::config::{Config, Target, TestSetup};
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
-use crate::tracker::Flag;
-use crate::{gamedata, live, recorder, steps, warp};
+use crate::{gamedata, live, recorder, steps};
 
 /// Whether `hash`'s name contains `grep`, or there's no `grep`.
 pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
@@ -120,57 +119,14 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     Ok(())
 }
 
-/// The installed seed's gamedata, or the game's own when there's no target
-/// or the target has no seed installed.
-pub(super) fn installed_gamedata(romfs: &Romfs) -> Result<gamedata::GameData> {
-    let installed = Config::load()
-        .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(gamedata::PATH)))
-        .and_then(|file| Ok(std::fs::read(file)?));
-    match installed {
-        Ok(raw) => gamedata::GameData::parse(&romfs.dicts().decompress(gamedata::PATH, &raw)?),
-        Err(_) => gamedata::GameData::load(romfs),
-    }
-}
-
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
-    use live::Memory;
-    let gd = installed_gamedata(romfs)?;
-    let info = gd.info(name)?;
-    if value == "?" {
-        if !info.choices.is_empty() {
-            println!("{name} takes one of: {}", info.choices.join(", "));
-        }
-        if let Some(default) = &info.default {
-            println!("default: {default}");
-        }
-    } else {
-        info.check(name, value)?;
-    }
-    let hash = live::hash(name)?;
-    let game = attach(value != "?")?;
-    let located = live::locate(&game, game.global(), hash);
-    // An array or a binary isn't held inline: read it whole instead.
-    if let (Err(_), "?") = (&located, value) {
-        println!("{name}: {}", live::read(&game, &gd, game.global(), hash)?);
-        return Ok(());
-    }
-    let (kind, at, len) = located?;
-    let show = |label: &str| -> Result<()> {
-        let both = game.read(at, len * 2)?;
-        println!("{label}: {:02x?} saved {:02x?}", &both[..len], &both[len..]);
-        Ok(())
-    };
-    println!("{name} is a {kind} at {at:#x}");
-    show("was")?;
-    if value != "?" {
-        game.set(hash, value)?;
-        show("now")?;
-    }
+    let set = live::set_named(romfs, name, value, attach)?;
+    println!("{}", said(&set, false)?);
     Ok(())
 }
 
 pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()> {
-    use crate::dev::{self, Dev, Place, Request};
+    use crate::dev::{self, Dev, Request};
     let reads = matches!(
         cmd,
         DevCommand::State
@@ -193,20 +149,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             side,
             age,
         } => {
-            let place = Place::parse(&place)?;
-            dev::known(&place, &dev::places(romfs)?)?;
-            let at = (near.as_deref())
-                .map(|actor| warp::spot(romfs, &place.map, actor, side))
-                .transpose()?;
-            let went = game.go_as(&place, age.map(|a| a == crate::world::Era::Child))?;
-            match near.zip(at) {
-                Some((actor, at)) => {
-                    game.land(&place.map)?;
-                    let warped = game.warp(at)?;
-                    format!("{went}, then {warped} beside {actor}")
-                }
-                None => went.into(),
-            }
+            let teleported = game.teleport(romfs, &place, near.as_deref(), side, age)?;
+            said(&teleported, false)?
         }
         DevCommand::Warp { actor, side } => {
             let warped = dev::stand::warp(&game, romfs, game_path, &actor, side)?;
@@ -499,24 +443,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 .collect::<Vec<_>>()
                 .join("\n")
         }
-        DevCommand::Checked { hash } => {
-            let gd = installed_gamedata(romfs)?;
-            let history = crate::history::History::load()?;
-            let spots = match history.installed().id.map(|id| history.report(id)) {
-                Some(report) => report?.spots,
-                None => Vec::new(),
-            };
-            match crate::ledger::seed_flag(romfs, &gd, &spots, hash)? {
-                None => "no flag".into(),
-                // A pickup's Bool exists only in a seed that shuffles it.
-                Some(Flag::Bool(h)) if gd.entry(h).is_none() => "no flag in this seed".into(),
-                Some(Flag::Bool(h)) => (game.game().get(&gd, h)? == "true").to_string(),
-                Some(Flag::Key(k)) => {
-                    let g = game.game();
-                    live::keys(g, g.global())?.contains(&k).to_string()
-                }
-            }
-        }
+        DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
             let goals = game.goals(&recorder::gamedata(romfs)?, &setup);
@@ -768,30 +695,6 @@ fn bytes(text: &str) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game;
-    use crate::known::flag;
-
-    #[test]
-    fn set_refuses_a_bad_enum_or_bool_before_looking_for_the_game() {
-        let Some(romfs) = game::dev_dump() else {
-            return;
-        };
-        for (name, value, valid) in [
-            (
-                crate::steps::saved(crate::known::flow::GOTO_HYRULE_CASTLE).as_str(),
-                "Step1",
-                format!("{}, Ready, Step01", flag::NOT_READY).as_str(),
-            ),
-            (flag::HYRULE_FIELD_ARRIVE_ENTRANCE, "yes", "true, false"),
-        ] {
-            let said = set(&romfs, name, value).unwrap_err().to_string();
-            assert!(
-                said.contains(format!("{value} isn't a value of {name}").as_str()),
-                "{said}"
-            );
-            assert!(said.contains(valid), "{said}");
-        }
-    }
 
     #[test]
     fn a_needle_is_hex_or_text() {

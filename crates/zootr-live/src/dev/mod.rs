@@ -23,6 +23,7 @@ use crate::patch;
 pub mod aged;
 pub mod aim;
 pub mod body;
+pub mod checked;
 pub mod clock;
 pub mod collect;
 pub mod evidence;
@@ -40,6 +41,7 @@ mod setup;
 mod slay;
 pub mod stand;
 pub mod status;
+pub mod teleport;
 pub mod tree;
 
 pub use aged::Aged;

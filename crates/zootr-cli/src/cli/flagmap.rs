@@ -4,8 +4,9 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_formats::Romfs;
 
-use super::running::{attach, installed_gamedata, said};
+use super::running::{attach, said};
 use crate::flagmap::{self, Dir, Graph, Kind};
+use crate::gamedata::GameData;
 
 /// Each query takes a node as its id (`state:NAME`, `event:FLOW/ENTRY`),
 /// its name, a `#hash`, or text only one node's name holds.
@@ -62,7 +63,7 @@ pub enum FlagmapQuery {
 
 pub(super) fn flagmap(romfs: &Romfs, query: FlagmapQuery, json: bool) -> Result<()> {
     if let FlagmapQuery::Live { nodes } = query {
-        let gd = installed_gamedata(romfs)?;
+        let gd = GameData::installed(romfs)?;
         let game = attach(false)?;
         let values = flagmap::live(&nodes, |hash| game.get(&gd, hash));
         println!("{}", said(&values, json)?.trim_end());
