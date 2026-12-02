@@ -323,7 +323,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
     /// nowhere. A walk counts as arrived 0.4 m from its spot, and the
     /// Well's key chest shows "Open" only within 0.9 m: Link stopped 1.0 m
     /// off and A did nothing (other machine and Mac, 2026-11-16).
-    pub(super) fn close_in(&mut self, at: [f32; 3], stand: f32) -> Result<()> {
+    pub(crate) fn close_in(&mut self, at: [f32; 3], stand: f32) -> Result<()> {
         for _ in 0..CLOSE_IN {
             let here = self.sense.link()?;
             let off = flat(here, at);

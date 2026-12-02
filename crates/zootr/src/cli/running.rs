@@ -320,8 +320,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&reach, json)?
         }
         DevCommand::Equip { item } => {
-            crate::gear::equip(&game, &recorder::gamedata(romfs)?, &mut input()?, &item)?;
-            format!("equipped {item}")
+            let gd = recorder::gamedata(romfs)?;
+            match dev::aim::weapon(&item) {
+                Some(w) => dev::aim::equip(&game, &gd, &mut input()?, w)?,
+                None => crate::gear::equip(&game, &gd, &mut input()?, &item)?,
+            }
+            crate::gear::equipped(&game, &gd, &item)?
         }
         DevCommand::Face { target } => {
             let (faced, off) = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
@@ -344,9 +348,22 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let gd = recorder::gamedata(romfs)?;
             said(&dev::ocarina::play(&game, &gd, &mut input()?, song)?, json)?
         }
-        DevCommand::Act { r#move, json } => {
-            said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?
-        }
+        DevCommand::Act {
+            r#move,
+            target,
+            json,
+        } => match (r#move, target) {
+            (dev::moves::Move::Slash, Some(hash)) => {
+                let gd = recorder::gamedata(romfs)?;
+                let input = &mut input()?;
+                said(
+                    &dev::fight::slash(&game, &gd, input, (romfs, game_path), hash)?,
+                    json,
+                )?
+            }
+            (_, Some(_)) => anyhow::bail!("only slash takes a target"),
+            (_, None) => said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?,
+        },
         DevCommand::Fish { hash, budget, json } => {
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a

@@ -193,8 +193,9 @@ pub(super) enum DevCommand {
         json: bool,
     },
     /// Put an item on ZR, or gear (boots, a tunic) on or off, through the
-    /// menu: the item is given once more, so the menu opens on it, then A.
-    /// Names as `give` takes them.
+    /// menu: the item is given once more, so its page's cursor is on it,
+    /// then A. Names as `give` or `--start` takes them. Says what ZR holds
+    /// after.
     Equip { item: String },
     /// Turn Link to face a placed actor of the current map, by its
     /// placement hash, or a spot given as `x,y,z`, then ZL, for aiming: a
@@ -221,10 +222,14 @@ pub(super) enum DevCommand {
     },
     /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
     /// a jump attack; or a running roll), played while Link's position is
-    /// read: says how far it took him and which way by clock hour.
+    /// read: says how far it took him and which way by clock hour. `slash`
+    /// with a target's placement hash turns Link to it, closes to sword
+    /// range, locks on and swings, then says whether its Life dropped.
     Act {
         #[arg(value_enum)]
         r#move: crate::dev::moves::Move,
+        /// For `slash`: the target's placement hash.
+        target: Option<u64>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
