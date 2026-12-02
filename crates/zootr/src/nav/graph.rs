@@ -17,6 +17,8 @@ use super::limits::limits;
 use super::mesh::WallSet;
 use super::shape::Solid;
 use super::water::{Shore, Water};
+// The distance between two positions, which lives with their reader.
+pub use crate::checks::dist;
 use crate::warp::{self, Placement, Side};
 
 mod hops;
@@ -209,10 +211,6 @@ pub struct Graph<'a> {
     cells: Grid,
     /// Each face's [`NavMesh::span`].
     spans: Vec<[[f32; 2]; 2]>,
-}
-
-pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2]).hypot(a[1] - b[1])
 }
 
 impl<'a> Graph<'a> {
