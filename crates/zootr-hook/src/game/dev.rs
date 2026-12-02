@@ -342,6 +342,7 @@ pub(super) fn map_change() -> [Arg; 4] {
 
 /// A teleport: the map change an entrance asks for, held back for
 /// [`GUARD`] seconds after the last.
+#[unsafe(link_section = ".far4")]
 unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
     let (now, rate) = clock();
     let last = mail.last.load(Ordering::Relaxed);
