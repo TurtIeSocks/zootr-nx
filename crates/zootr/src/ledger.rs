@@ -223,6 +223,7 @@ pub fn every_shuffle() -> Settings {
         .map(|d| (d.id, true.into()))
         .collect();
     out.insert(settings::KEYS.into(), "singles".into());
+    out.insert(settings::BOSS_KEYS.into(), "shuffled".into());
     out.insert(settings::FORTRESS_KEYS.into(), "singles".into());
     out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
     out
@@ -507,6 +508,7 @@ pub(crate) fn kept_out(c: &ItemCheck) -> bool {
     let open = Let {
         maps: true,
         keys: true,
+        bosses: true,
     };
     let holder = || NOT_HOLDERS.iter().find(|(h, _)| **h == *c.holder);
     crate::pickups::variants::excluded(c.hash)

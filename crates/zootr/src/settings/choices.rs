@@ -102,9 +102,49 @@ impl DungeonKeys {
     }
 
     /// Whether small keys come as copies the hook credits to their own
-    /// dungeon, dealt with the boss keys to any chest.
+    /// dungeon, dealt to any chest.
     pub fn copies(self) -> bool {
         matches!(self, Self::Rings | Self::Singles | Self::Mixed)
+    }
+}
+
+/// Where the temples' boss keys are: [`Keys`], or each copy at any check.
+/// Ganon's Castle's follows [`DungeonKeys`] until it has a setting of its
+/// own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum BossKeys {
+    /// Found in their chests, as in the game
+    #[default]
+    Vanilla,
+    /// Held from the start, so the chests that held them are checks
+    Start,
+    /// Each one at any check, and the chests that held them are checks
+    Shuffled,
+}
+
+impl BossKeys {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Vanilla => Keys::Vanilla.label(),
+            Self::Start => Keys::Start.label(),
+            Self::Shuffled => "Shuffled",
+        }
+    }
+
+    /// Where the boss keys were when `keys` dealt them too: held with
+    /// Start, shuffled with any copies. Settings saved before this one
+    /// read so, as does Ganon's Castle's boss key.
+    pub fn following(keys: DungeonKeys) -> Self {
+        match keys {
+            DungeonKeys::Vanilla => Self::Vanilla,
+            DungeonKeys::Start => Self::Start,
+            DungeonKeys::Rings | DungeonKeys::Singles | DungeonKeys::Mixed => Self::Shuffled,
+        }
+    }
+
+    /// Whether the chests that held them are checks.
+    pub fn moved(self) -> bool {
+        self != Self::Vanilla
     }
 }
 

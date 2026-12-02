@@ -21,14 +21,16 @@ use crate::shuffle::{Deal, Placement};
 pub const TRIES: u64 = 20;
 
 /// What a new game starts with: its starting items, every dungeon key
-/// copy with keys from the start, what presets hand over, and what their
-/// edits own or set.
+/// copy its keys settings hold from the start, what presets hand over,
+/// and what their edits own or set.
 pub fn start(new_game: &NewGame) -> Have {
     let mut have = Have::default();
     new_game.start.owned().into_iter().for_each(|i| have.add(i));
-    if new_game.keys == crate::settings::DungeonKeys::Start {
-        crate::keys::SINGLES.iter().for_each(|k| have.add(k));
-    }
+    new_game
+        .key_modes()
+        .started()
+        .iter()
+        .for_each(|k| have.add(k));
     new_game.give.iter().for_each(|i| have.add(i));
     for edit in &new_game.defaults {
         let Some((name, "true")) = edit.split_once('=') else {
