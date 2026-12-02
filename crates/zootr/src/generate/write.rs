@@ -355,6 +355,7 @@ pub fn write_mod(
         crate::fishing::write_fast(&mut builder)?;
     }
     crate::menu_slots::write(&mut builder)?;
+    crate::znx_menu::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
@@ -453,6 +454,7 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions());
+    copies.push(crate::znx_menu::captions());
     text::write(romfs, builder, &lines, &copies, hints)
 }
 
