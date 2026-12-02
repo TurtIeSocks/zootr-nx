@@ -13,9 +13,12 @@ permissions:
 
 concurrency:
   # By event too, so a push to main and a run dispatched there never
-  # cancel each other.
+  # take each other's place.
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  # Never on main: with merges minutes apart, the next merge cancelled most
+  # of its runs and they reported nothing. There GitHub lets the running one
+  # finish and keeps the newest one waiting.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
