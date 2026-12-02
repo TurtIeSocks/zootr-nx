@@ -1020,7 +1020,12 @@ export type Kind = { type: "toggle"; default: boolean } |
  *  What a new game starts holding, the save editor's grid: a
  *  [`starting::Start`].
  */
-{ type: "inventory"; default: StartInventory };
+{ type: "inventory"; default: StartInventory } | 
+/**
+ *  A whole number from `min` to `max` in steps of `step`, saved as a
+ *  JSON number. One off its step snaps to the nearest ([`snap`]).
+ */
+{ type: "number"; default: number; min: number; max: number; step: number };
 
 /**  What a seed is for, in the player's words. Both may be blank. */
 export type Label = {

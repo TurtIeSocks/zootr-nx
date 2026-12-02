@@ -169,6 +169,59 @@ pub enum Kind {
     Inventory {
         default: starting::Start,
     },
+    /// A whole number from `min` to `max` in steps of `step`, saved as a
+    /// JSON number. One off its step snaps to the nearest ([`snap`]).
+    Number {
+        default: i32,
+        min: i32,
+        max: i32,
+        step: i32,
+    },
+}
+
+impl Kind {
+    /// The value a setting of this kind holds when unset.
+    pub fn default_value(&self) -> Value {
+        match self {
+            Kind::Toggle { default } => (*default).into(),
+            Kind::Choice { default, .. } => default.as_str().into(),
+            Kind::Inventory { default } => {
+                serde_json::to_value(default).expect("a start is plain words and counts")
+            }
+            Kind::Number { default, .. } => (*default).into(),
+        }
+    }
+}
+
+/// `value` on its number setting's steps: the nearest one from `min`, or
+/// `None` outside `min..=max`.
+pub(crate) fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
+    let (min, max, step) = (i64::from(min), i64::from(max), i64::from(step));
+    if !(min..=max).contains(&value) {
+        return None;
+    }
+    let steps = (value - min + step / 2) / step;
+    i32::try_from((min + steps * step).min(max)).ok()
+}
+
+/// Number setting `id`'s value in `settings`, on its steps, or its default
+/// when unset or out of range. Zero for an id that isn't a number setting.
+// The price blocks are its first users.
+#[allow(dead_code)]
+pub(crate) fn number_of(settings: &Settings, id: &str) -> i32 {
+    let schema = schema();
+    let Some(Kind::Number {
+        default,
+        min,
+        max,
+        step,
+    }) = schema.iter().find(|d| d.id == id).map(|d| &d.kind)
+    else {
+        return 0;
+    };
+    (settings.get(id).and_then(Value::as_i64))
+        .and_then(|v| snap(v, *min, *max, *step))
+        .unwrap_or(*default)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -217,6 +270,29 @@ fn choice<T: ValueEnum + Copy + Default>(
             default: choice_id(T::default()),
             options,
             hidden: hidden.into_iter().map(choice_id).collect(),
+        },
+        ..toggle(id, place, label, description)
+    }
+}
+
+/// A number setting from `min` to `max` in steps of `step`.
+// The price blocks are its first users.
+#[allow(dead_code)]
+fn number(
+    id: impl Into<String>,
+    place: Place,
+    label: &'static str,
+    description: &'static str,
+    (min, max, step): (i32, i32, i32),
+    default: i32,
+) -> SettingDef {
+    debug_assert!(snap(default.into(), min, max, step) == Some(default));
+    SettingDef {
+        kind: Kind::Number {
+            default,
+            min,
+            max,
+            step,
         },
         ..toggle(id, place, label, description)
     }
@@ -496,7 +572,7 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
     let values: Vec<String> = match &def.kind {
         Kind::Toggle { .. } => vec![new_game::ON.into()],
         Kind::Choice { options, .. } => options.iter().map(|o| o.id.clone()).collect(),
-        Kind::Inventory { .. } => vec![],
+        Kind::Inventory { .. } | Kind::Number { .. } => vec![],
     };
     let word = |value: &str| match def.kind {
         Kind::Toggle { .. } => def.id.clone(),
@@ -538,6 +614,20 @@ mod tests {
         let mut groups: Vec<&str> = schema().iter().map(|d| d.group).collect();
         groups.dedup();
         assert_eq!(groups, GROUPS);
+    }
+
+    #[test]
+    fn a_number_snaps_to_its_nearest_step_inside_its_range() {
+        let snap = |v| snap(v, 0, 1000, 5);
+        assert_eq!(snap(0), Some(0));
+        assert_eq!(snap(42), Some(40));
+        assert_eq!(snap(43), Some(45));
+        assert_eq!(snap(1000), Some(1000));
+        assert_eq!(snap(-1), None);
+        assert_eq!(snap(1001), None);
+        // Steps count from the minimum, and the top stays the maximum.
+        assert_eq!(super::snap(7, 1, 10, 3), Some(7));
+        assert_eq!(super::snap(10, 1, 10, 3), Some(10));
     }
 
     #[test]

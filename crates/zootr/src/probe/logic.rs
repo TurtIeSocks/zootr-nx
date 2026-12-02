@@ -510,9 +510,8 @@ pub(super) fn settings() {
         println!("## {group}");
         for d in defs.iter().filter(|d| d.group == group) {
             let default = match &d.kind {
-                Kind::Toggle { default } => default.to_string(),
                 Kind::Choice { default, .. } => default.clone(),
-                Kind::Inventory { .. } => "{}".into(),
+                kind => kind.default_value().to_string(),
             };
             let nest = [
                 d.parent.map(|p| format!("under {p}")),

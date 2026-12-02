@@ -30,6 +30,13 @@ afterEach(() => {
   useUi.setPath("settings", { closed: [], reset: "defaults" });
 });
 
+// jsdom has none, and a number's slider measures its thumb with one.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 const toggle = (id: string, label: string, patch: Partial<SettingDef> = {}) =>
   toggleDef(id, { group: "General", label, ...patch });
 
@@ -127,6 +134,35 @@ test("a two-option choice is a segmented control", () => {
   ).toBe("true");
   fireEvent.click(small);
   expect(saved(onChange)).toEqual({ "chest-size": "all small" });
+});
+
+test("a number is a slider and a box that saves on its steps", () => {
+  const price: SettingDef = {
+    ...toggle("scrub-price-fixed", "Scrub fixed price"),
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+  };
+  const onChange = show({ defs: [...schema, price] });
+  expect(screen.getByRole("slider").getAttribute("aria-valuenow")).toBe("40");
+  const box = screen.getByRole("spinbutton");
+  expect((box as HTMLInputElement).value).toBe("40");
+  // Typing saves nothing until the box is left, then lands on a step.
+  fireEvent.change(box, { target: { value: "43" } });
+  expect(saved(onChange)).toBeUndefined();
+  fireEvent.blur(box);
+  expect(saved(onChange)).toEqual({ "scrub-price-fixed": 45 });
+});
+
+test("a number box puts back its value when left empty", () => {
+  const price: SettingDef = {
+    ...toggle("scrub-price-fixed", "Scrub fixed price"),
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+  };
+  const onChange = show({ defs: [...schema, price] });
+  const box = screen.getByRole("spinbutton");
+  fireEvent.change(box, { target: { value: "" } });
+  fireEvent.blur(box);
+  expect((box as HTMLInputElement).value).toBe("40");
+  expect(saved(onChange)).toBeUndefined();
 });
 
 test("a choice of three or more is a select", () => {

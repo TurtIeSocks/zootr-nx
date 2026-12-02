@@ -238,11 +238,7 @@ mod tests {
         for (id, value) in randomizer() {
             let def = schema.iter().find(|d| d.id == id);
             let def = def.unwrap_or_else(|| panic!("no setting {id}"));
-            let default = match &def.kind {
-                Kind::Toggle { default } => (*default).into(),
-                Kind::Choice { default, .. } => default.as_str().into(),
-                Kind::Inventory { default } => serde_json::to_value(default).unwrap(),
-            };
+            let default = def.kind.default_value();
             assert_ne!(value, default, "{id}");
         }
         for def in &schema {

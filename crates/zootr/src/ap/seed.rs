@@ -370,6 +370,15 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
                 v.extend(others.map(|o| Value::String(o.id.clone())));
                 v
             }
+            Kind::Number {
+                default, min, max, ..
+            } => {
+                let first = base.get(id).cloned().unwrap_or((*default).into());
+                let ends = [*min, *max].map(Value::from).into_iter();
+                let mut v = vec![first.clone()];
+                v.extend(ends.filter(|e| *e != first));
+                v
+            }
             Kind::Inventory { .. } => continue,
         };
         out.push(Domain {
@@ -506,7 +515,7 @@ pub(super) fn open() -> BTreeSet<String> {
                     (options.iter()).filter(|o| offers(id, &o.id) && rolls(id, &o.id).is_none());
                 out.extend(offered.map(|o| value_word(id, &o.id)));
             }
-            Kind::Inventory { .. } => {}
+            Kind::Inventory { .. } | Kind::Number { .. } => {}
         }
     }
     out
