@@ -61,6 +61,7 @@ pub const OPTIONS: &[&str] = &[
     "boss-rush-chests",
     "trade-chain",
     "merchants",
+    "early-granny",
     "beans",
     "plant-beans",
     "merchant-prices",

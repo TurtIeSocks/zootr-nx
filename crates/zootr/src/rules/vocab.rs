@@ -132,6 +132,12 @@ pub const BEATS: &[(&str, &Name)] = &[
 /// event, and the item is `EVENT` and that name.
 pub const EVENTS: &[(&str, &Name)] = &[
     ("carpenters-freed", flow::MEET_FOUR_CARPENTER_CLEAR_EVENT),
+    // Fado takes the Odd Powder: the trade quest past Step05_01, which
+    // opens Granny's shop in the game.
+    (
+        "fado-odd-powder",
+        flow::SUB_EVENT_GET_SWORD_BIG_GORON_STEP05,
+    ),
     ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
     ("moat-scene", scene::MELODY_GET_TIME),
 ];

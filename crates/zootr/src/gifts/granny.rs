@@ -1,6 +1,7 @@
-//! Granny's potion shop with Merchants on: her talk goes straight to the
-//! shop, and her first sale is her check, at Merchant Price, needing no
-//! bottle. Later sales are her Blue Potions, as in the game.
+//! Granny's potion shop with Merchants on: her first sale is her check, at
+//! Merchant Price, needing no bottle. Later sales are her Blue Potions, as
+//! in the game. With Early Granny's Shop on, her talk goes straight to the
+//! shop; off, it opens as in the game, once Fado takes the Odd Powder.
 //!
 //! Her talk never moves the trade chain (Fado moves the step that opens
 //! her shop, and her trades run in their own show-item entries), so the
@@ -40,17 +41,14 @@ const PRICE_INT: &Name = flag::SIMPLE_SHOP_PRICE;
 /// Whether her first talk thanked Link for the mushroom already.
 const THANKED: &Name = flag::KAKARIKO_VILLAGE_IS_AFTER_FIRST_TALK_MAKE_BLUE_POTION;
 
-/// Open her shop, and put her check in front of it: until [`SOLD`] is set,
-/// she offers `item` for `price` and sells it without a bottle. Returns
-/// the grant.
+/// Put her check in front of her shop: until [`SOLD`] is set, she offers
+/// `item` for `price` and sells it without a bottle. Returns the grant.
 pub(super) fn open(
     flow: &mut Flowchart,
     flows: &Flows,
     item: &str,
     price: i32,
 ) -> Result<Vec<u16>> {
-    straight_to_the_shop(flow)?;
-    unthanked(flow)?;
     let shown = flows::only(flow, SHOWN)?;
     let offer = next_of(flow, shown)?;
     let choice = next_of(flow, offer)?;
@@ -95,6 +93,12 @@ pub(super) fn open(
     let ask = flow.push(ask);
     flow.link(Link::Next(shown), Some(ask))?;
     Ok(vec![grant])
+}
+
+/// Open her shop from the start: Early Granny's Shop.
+pub(super) fn early(flow: &mut Flowchart) -> Result<()> {
+    straight_to_the_shop(flow)?;
+    unthanked(flow)
 }
 
 /// The param a talk names its line by.
@@ -213,7 +217,8 @@ mod tests {
         };
         let flows = Flows::load(&romfs).unwrap();
         let (before, after) = edited(&romfs, GRANNY, |f| {
-            open(f, &flows, "Item_A", 20).map(|_| ())
+            open(f, &flows, "Item_A", 20)?;
+            early(f)
         });
         let new: Vec<&str> = after.lines().skip(before.lines().count()).collect();
         let joined = new.join("\n");
@@ -233,5 +238,19 @@ mod tests {
         assert_eq!(changed.len(), 4, "{changed:#?}");
         assert!(changed[1].1.ends_with("-> #21"), "{changed:#?}");
         assert!(changed[2].1.ends_with("1:#115"), "{changed:#?}");
+    }
+
+    /// Off, her talk keeps its vanilla gate: only the shop asks her Bool.
+    #[test]
+    fn without_early_granny_her_talk_keeps_its_gate() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let flows = Flows::load(&romfs).unwrap();
+        let (before, after) = edited(&romfs, GRANNY, |f| {
+            open(f, &flows, "Item_A", 20).map(|_| ())
+        });
+        let changed = changed(&before, &after);
+        assert_eq!(changed.len(), 1, "{changed:#?}");
     }
 }

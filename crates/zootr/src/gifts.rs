@@ -52,8 +52,8 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
-    RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, HUNDRED_TOKENS, MASTER_SWORD,
+    MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -462,6 +462,10 @@ pub fn give_all(
             _ => Vec::new(),
         };
         mine.extend(&took);
+        // Her shop opens early only while her sale is a check.
+        if matches!(gift.how, How::Shop) && given && on.contains(EARLY_GRANNY) {
+            flows::edit(romfs, rewrites, gift.flow, granny::early)?;
+        }
         marks.mark(romfs, rewrites, gift, &took, on)?;
         // A sale that isn't a check this seed sells the game's own goods,
         // and its pouch question holds ammo without a bag like a full

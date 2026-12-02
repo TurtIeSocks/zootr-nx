@@ -6,8 +6,8 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BOMBCHUS, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME, DoorOfTime, PROGRESSIVE, QUIET_NAVI,
-    SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, choice_id,
+    BOMBCHUS, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, PROGRESSIVE,
+    QUIET_NAVI, SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -67,6 +67,7 @@ pub fn randomizer() -> Settings {
         QUIET_NAVI,
         SKIP_INTRO,
         SKIP_ARRIVALS,
+        EARLY_GRANNY,
         "menus",
         "clock",
         "no-tutorials",

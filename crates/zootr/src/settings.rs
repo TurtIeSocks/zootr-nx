@@ -477,6 +477,7 @@ pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub(crate) const MERCHANTS: &str = "merchants";
+pub(crate) const EARLY_GRANNY: &str = "early-granny";
 pub(crate) const BEANS: &str = "beans";
 /// The rule word for [`BEANS`] Shuffled ([`value_word`]), which deals the
 /// bean seller's check.
@@ -723,7 +724,7 @@ mod tests {
             .into_iter()
             .chain([&[SCRUBS][..], &block(Seller::Scrub)])
             .chain([
-                &[MERCHANTS, BEANS, PLANT_BEANS][..],
+                &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
                 &block(Seller::Merchant),
             ])
             .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
@@ -801,6 +802,7 @@ mod tests {
                 (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
+                (EARLY_GRANNY, Requires::on(MERCHANTS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
                 (

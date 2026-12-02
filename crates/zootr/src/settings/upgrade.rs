@@ -4,8 +4,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{
-    BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, GERUDO_FORTRESS,
-    GerudoFortress, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS, Trials, choice_id,
+    BEANS, BOMBCHUS, BRIDGE, Beans, Bombchus, Bridge, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
+    GERUDO_FORTRESS, GerudoFortress, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS,
+    Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -221,7 +222,9 @@ impl SettingsVersion {
     pub const SHUFFLED: Self = Self(3);
     /// The bean seller left [`MERCHANTS`] for [`BEANS`].
     pub const BEANS: Self = Self(4);
-    pub const CURRENT: Self = Self::BEANS;
+    /// Granny's shop opens early only with [`EARLY_GRANNY`] on.
+    pub const EARLY_GRANNY: Self = Self(5);
+    pub const CURRENT: Self = Self::EARLY_GRANNY;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -310,6 +313,10 @@ pub(crate) fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     // Merchants dealt the bean seller's check too.
     if from < SettingsVersion::BEANS && settings.get(MERCHANTS) == Some(&true.into()) {
         (settings.entry(BEANS.into())).or_insert(choice_id(Beans::Shuffled).into());
+    }
+    // Merchants opened Granny's shop from the start.
+    if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
+        settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
     }
     // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
@@ -411,6 +418,19 @@ mod tests {
         let mut off = Settings::from([(MERCHANTS.to_owned(), false.into())]);
         upgrade(&mut off, SettingsVersion::SHUFFLED);
         assert_eq!(off.get(BEANS), None);
+    }
+
+    /// Merchants on from before Early Granny's Shop keeps her shop open
+    /// from the start, and a newer Merchants on doesn't.
+    #[test]
+    fn old_merchants_open_grannys_shop_early() {
+        let saved = |from| {
+            let mut s = Settings::from([(MERCHANTS.to_owned(), true.into())]);
+            upgrade(&mut s, from);
+            s.get(EARLY_GRANNY).cloned()
+        };
+        assert_eq!(saved(SettingsVersion::BEANS), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::EARLY_GRANNY), None);
     }
 
     /// Every word an old starting toggle became is one `--start` takes.

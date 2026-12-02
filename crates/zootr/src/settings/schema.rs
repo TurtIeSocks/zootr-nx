@@ -272,7 +272,16 @@ fn economy_defs() -> Vec<SettingDef> {
             MERCHANTS,
             place::ECONOMY,
             "Merchants",
-            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's shop opens from the start, and her check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+        ),
+        requires(
+            MERCHANTS,
+            toggle(
+                EARLY_GRANNY,
+                place::ECONOMY,
+                "Early Granny's Shop",
+                "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
+            ),
         ),
         choice(
             BEANS,
