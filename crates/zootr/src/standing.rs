@@ -759,6 +759,91 @@ mod tests {
         );
     }
 
+    /// Every check's text the Checks tab can print with Link holding
+    /// nothing: its rule, what it lacks and the ways in. Each one that
+    /// reads wrong is named by check, place and why.
+    fn needs_text_offenders(adult_deku: bool) -> Option<Vec<String>> {
+        let mut on = crate::impossible::every_kind();
+        on.insert(crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into());
+        let mut s = standing(&on, &[])?;
+        s.update(&[], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        assert!(hashes.len() > 1000, "{} checks", hashes.len());
+        let items_of = |terms: &[Term]| -> BTreeSet<String> {
+            (terms.iter())
+                .flat_map(|t| t.items.iter().cloned())
+                .collect()
+        };
+        let mut out = Vec::new();
+        for hash in hashes {
+            let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
+            let place = (s.world.locations.iter())
+                .find(|l| l.hash == hash)
+                .map_or("", |l| s.world.places[l.place].0.as_str());
+            let who = format!("{name} [{hash}] in {place}");
+            let details = s.details(hash);
+            let texts = (details.needs.iter().chain(&details.missing))
+                .flat_map(|t| [Some(&t.text), t.more.as_ref()])
+                .flatten()
+                .chain(details.ways_in.iter().map(|w| &w.needs));
+            for text in texts {
+                if text.contains("flag:") || has_hash(text) {
+                    out.push(format!("{who}: raw flag in \"{text}\""));
+                }
+            }
+            // The eras Link could ever get the check at: its text reads
+            // each one's rule, not just the first copy's.
+            let mut eras: Vec<Era> = (s.world.locations.iter())
+                .filter(|l| l.hash == hash && s.ever[l.place])
+                .map(|l| s.world.places[l.place].1)
+                .collect();
+            eras.sort();
+            eras.dedup();
+            let shown = items_of(&details.needs);
+            for era in &eras {
+                let own = s.words.needs(hash, &s.have, &[*era]).unwrap_or_default();
+                let own = items_of(&own);
+                let lacks: Vec<&String> = own.difference(&shown).collect();
+                if eras.len() > 1 && !lacks.is_empty() {
+                    out.push(format!(
+                        "{who}: reachable at {eras:?}, its text leaves out {era:?}'s {lacks:?}"
+                    ));
+                }
+            }
+        }
+        Some(out)
+    }
+
+    /// Whether `text` holds a `#` and hex digits the way a raw flag hash
+    /// prints.
+    fn has_hash(text: &str) -> bool {
+        text.split('#')
+            .skip(1)
+            .any(|rest| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4)
+    }
+
+    #[test]
+    fn no_needs_text_has_a_raw_hash_or_leaves_out_an_age() {
+        assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
+        let mut offenders = Vec::new();
+        for adult_deku in [false, true] {
+            let Some(found) = needs_text_offenders(adult_deku) else {
+                return;
+            };
+            offenders.extend(
+                found
+                    .into_iter()
+                    .map(|o| format!("adult Deku Tree {adult_deku}: {o}")),
+            );
+        }
+        assert!(
+            offenders.is_empty(),
+            "{} offending checks:\n{}",
+            offenders.len(),
+            offenders.join("\n")
+        );
+    }
+
     /// The item actors ability `word` comes down to under `settings`.
     fn word_items(s: &Standing, settings: &Settings, word: &str) -> BTreeSet<String> {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
