@@ -427,19 +427,15 @@ pub fn aim<M: Memory, I: Input>(
     // room) says nothing by being absent after.
     let seen = |h: u64, all: &[actors::Actor]| all.iter().any(|a| a.hash == Some(h));
     let there = (hash.filter(|&h| seen(h, &scene))).map(|h| seen(h, &after));
-    let flags: Vec<_> = evidence::flags(&changes).into_iter().cloned().collect();
-    let others: Vec<_> = (changes.iter())
-        .filter(|c| c.turned_on().is_none())
-        .cloned()
-        .collect();
+    let (flags, changed) = evidence::split(&changes);
     Ok(Aimed {
         item,
         target: at,
         off,
         turns,
         pitch: look.pitch.to_degrees(),
-        flags: evidence::lines(&flags),
-        changed: evidence::lines(&others),
+        flags,
+        changed,
         pulled: flat(before, at) - nearest,
         there,
         moved,

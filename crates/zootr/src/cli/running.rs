@@ -340,6 +340,10 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 json,
             )?
         }
+        DevCommand::Ocarina { song, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            said(&dev::ocarina::play(&game, &gd, &mut input()?, song)?, json)?
+        }
         DevCommand::Act { r#move, json } => {
             said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?
         }

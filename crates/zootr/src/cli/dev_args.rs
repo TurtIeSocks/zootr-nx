@@ -229,6 +229,18 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Take the ocarina out (d-pad Left), play a song's notes, and say from
+    /// evidence whether the game heard it: `registered` once the prompt
+    /// closes by itself, else `not registered` (and `not in songbook` when
+    /// Link lacks it), the ocarina put away. With the flags and values
+    /// that changed, and the map when the song took Link elsewhere.
+    Ocarina {
+        #[arg(value_enum)]
+        song: crate::dev::ocarina::Song,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Take a pickup by its placement hash, as a player does: run through
     /// it, then jump through it, then A on it. Says whether its live actor
     /// went and the flags and counts that changed.
@@ -493,6 +505,12 @@ mod tests {
     fn a_reach_steps_forward() {
         assert!(parses("zootr dev reach 1 --step 0.2"));
         assert!(!parses("zootr dev reach 1 --step 0"));
+    }
+
+    #[test]
+    fn ocarina_takes_a_song_by_its_start_word() {
+        assert!(parses("zootr dev ocarina song-of-time --json"));
+        assert!(!parses("zootr dev ocarina scarecrow"));
     }
 
     #[test]
