@@ -87,6 +87,8 @@ pub struct Standing {
     needs: HashMap<u64, Vec<String>>,
     /// The checks generation left out as impossible (`Spot::impossible`).
     left: HashSet<u64>,
+    /// The places Link reaches holding every item the rules name.
+    ever: Vec<bool>,
     statuses: HashMap<u64, CheckStatus>,
 }
 
@@ -110,6 +112,11 @@ impl Standing {
         let keys = (world.items().into_iter())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
+        let mut all = Have::default();
+        for actor in world.items() {
+            all.items.insert(actor.to_owned(), 9);
+        }
+        let ever = world.seen(&world.play(&all, &HashMap::new()).have);
         let ways = (ways_by_node(words.book()).into_iter())
             .map(|(node, ways)| (node.to_owned(), ways))
             .collect();
@@ -125,6 +132,7 @@ impl Standing {
             first: HashMap::new(),
             needs: HashMap::new(),
             left: HashSet::new(),
+            ever,
             statuses: HashMap::new(),
         })
     }
@@ -248,15 +256,28 @@ impl Standing {
     /// What the check `hash` lacks as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
         let seen = self.world.seen(&self.have);
-        let copies: Vec<(Era, bool)> = (self.world.locations.iter())
+        let copies: Vec<(Era, usize)> = (self.world.locations.iter())
             .filter(|l| l.hash == hash)
-            .map(|l| (self.world.places[l.place].1, seen[l.place]))
+            .map(|l| (self.world.places[l.place].1, l.place))
             .collect();
-        let era = (copies.iter().find(|(_, s)| *s).or(copies.first())).map(|(e, _)| *e);
-        let Some(era) = era else {
-            return Details::default();
+        // The rule reads at each age Link could ever get it at, the lack at
+        // each he reaches it at; failing those, its first copy's.
+        let eras = |keep: &dyn Fn(usize) -> bool| {
+            let mut eras: Vec<Era> = (copies.iter().filter(|(_, p)| keep(*p)))
+                .map(|(e, _)| *e)
+                .collect();
+            eras.sort();
+            eras.dedup();
+            if eras.is_empty() {
+                eras.extend(copies.first().map(|(e, _)| *e));
+            }
+            eras
         };
-        let needs = (self.words.needs(hash, &self.have, era)).unwrap_or_default();
+        let (ever, seen_eras) = (eras(&|p| self.ever[p]), eras(&|p| seen[p]));
+        if ever.is_empty() {
+            return Details::default();
+        }
+        let needs = (self.words.needs(hash, &self.have, &ever)).unwrap_or_default();
         let unmet: Vec<(Need, Era)> = (self.world.locations.iter())
             .filter(|l| l.hash == hash && seen[l.place])
             .map(|l| {
@@ -284,7 +305,7 @@ impl Standing {
                 ..Details::default()
             };
         }
-        let missing = (self.words.missing(hash, &self.have, era))
+        let missing = (self.words.missing(hash, &self.have, &seen_eras))
             .filter(|m| !m.is_empty())
             .unwrap_or_else(|| {
                 let unmet: Vec<(&Need, Era)> = unmet.iter().map(|(n, e)| (n, *e)).collect();
@@ -709,6 +730,33 @@ mod tests {
                 "{flag}: {text}"
             );
         }
+    }
+
+    #[test]
+    fn a_check_both_ages_reach_reads_both_ages_ways() {
+        let read = |adult_deku: bool| {
+            let on = Settings::from([
+                (crate::settings::SKULLTULAS.into(), true.into()),
+                (crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into()),
+            ]);
+            let mut s = standing(&on, &[])?;
+            s.update(&[sword()], &[], &BTreeSet::new());
+            let needs = s.details(DEKU_BASEMENT_GS).needs;
+            Some(needs.into_iter().map(|t| t.text).collect::<Vec<_>>())
+        };
+        let Some(both) = read(true) else {
+            return;
+        };
+        assert!(
+            both.iter()
+                .any(|t| t.contains("Slingshot") && t.contains("Bow")),
+            "the child's slingshot and the adult's bow: {both:?}"
+        );
+        let child = read(false).unwrap();
+        assert!(
+            child.iter().all(|t| !t.contains("Bow")),
+            "no adult gets in without the setting: {child:?}"
+        );
     }
 
     #[test]
