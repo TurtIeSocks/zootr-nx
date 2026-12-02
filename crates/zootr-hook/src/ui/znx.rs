@@ -1,0 +1,478 @@
+//! The Randomizer tab's page (znx menu spec, step 2b): its rows' panes,
+//! the labels the hook puts in them, the seed's data labels, and the
+//! cursor. The hook reads the data labels in place, from the message
+//! file's text, so it keeps nothing of them between frames.
+
+use super::{Buttons, Input};
+
+/// Rows on the page, top down.
+pub const ROWS: usize = 12;
+/// The most areas the page lists; a seed's areas past them are left off.
+pub const MAX_AREAS: usize = 128;
+/// UI frames between refills while nothing is pressed.
+const REFILL_EVERY: u32 = 30;
+/// UI frames a move key is held before it repeats, then between repeats.
+const REPEAT_AFTER: u16 = 15;
+const REPEAT_EVERY: u16 = 4;
+const UP: Buttons = Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0);
+const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
+/// The buttons the page takes from the game while it's showing.
+pub const TAKEN: Buttons = Buttons(UP.0 | DOWN.0);
+/// How far the stick leans before it counts as up or down: half its
+/// range, as the controller's own direction bits (which a slot doesn't
+/// always send).
+const LEAN: i32 = 0x4000;
+
+/// The left stick's direction bits for its height `y` (up positive).
+#[inline(always)]
+pub fn stick(y: i32) -> Buttons {
+    match y {
+        y if y >= LEAN => Buttons::STICK_UP,
+        y if y <= -LEAN => Buttons::STICK_DOWN,
+        _ => Buttons::NONE,
+    }
+}
+
+/// The data labels: each area's check count, and each check's flags.
+pub const AREAS: &[u8] = b"Areas\0";
+pub const FLAGS: &[u8] = b"Flags\0";
+/// The page's fixed words, as (label, text): an empty row's (a space: an
+/// empty line leaves the old text up), the cursor's, a count's slash, and
+/// the first row's when the seed has no areas.
+pub const BLANK: (&str, &str) = ("Blank", " ");
+pub const MARK: (&str, &str) = ("Mark", ">");
+pub const SLASH: (&str, &str) = ("Slash", "/");
+pub const NO_DATA: (&str, &str) = ("NoData", "No tracker data for this seed");
+
+/// A row's panes. Each is named its kind's name, then its row's number
+/// in two digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cell {
+    Mark,
+    Name,
+    Found,
+    Slash,
+    Total,
+}
+
+impl Cell {
+    pub const ALL: [Self; 5] = [
+        Self::Mark,
+        Self::Name,
+        Self::Found,
+        Self::Slash,
+        Self::Total,
+    ];
+
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    const fn kind(self) -> &'static [u8] {
+        match self {
+            Self::Mark => b"ZnxMark",
+            Self::Name => b"ZnxName",
+            Self::Found => b"ZnxFound",
+            Self::Slash => b"ZnxSlash",
+            Self::Total => b"ZnxTotal",
+        }
+    }
+
+    /// Its pane in row `row`.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn pane(self, row: usize) -> Label {
+        Label::new(self.kind(), row as u32, 2)
+    }
+}
+
+/// A name the hook hands the game: ASCII, nul-terminated.
+#[derive(Clone, Copy)]
+pub struct Label {
+    buf: [u8; LONGEST + 1],
+    len: usize,
+}
+
+/// The longest label, past which bytes are left off.
+const LONGEST: usize = 15;
+
+impl Label {
+    /// `word` alone.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn word(word: &[u8]) -> Self {
+        let mut label = Self {
+            buf: [0; LONGEST + 1],
+            len: 0,
+        };
+        label.push(word);
+        label
+    }
+
+    /// `prefix`, then `n` in decimal in at least `width` digits.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn new(prefix: &[u8], n: u32, width: usize) -> Self {
+        // Lowest digit first, then pushed highest first. No slicing: its
+        // helpers would land outside the far room.
+        let mut digits = [0u8; 10];
+        let (mut n, mut count) = (n, 0);
+        while count < digits.len() && (n > 0 || count < width.max(1)) {
+            digits[count] = b'0' + (n % 10) as u8;
+            n /= 10;
+            count += 1;
+        }
+        let mut label = Self::word(prefix);
+        for &d in digits.iter().take(count).rev() {
+            label.push_byte(d);
+        }
+        label
+    }
+
+    /// Adds `bytes`, as many as fit before the nul.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    fn push(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.push_byte(b);
+        }
+    }
+
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    fn push_byte(&mut self, b: u8) {
+        if self.len < LONGEST
+            && let Some(slot) = self.buf.get_mut(self.len)
+        {
+            *slot = b;
+            self.len += 1;
+        }
+    }
+
+    /// The label of the number `n`.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn number(n: u32) -> Self {
+        Self::new(b"", n, 1)
+    }
+
+    /// The label of area `i`'s name.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn area(i: usize) -> Self {
+        Self::new(b"A", i as u32, 1)
+    }
+
+    /// The label, with its nul.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn bytes(&self) -> &[u8] {
+        // SAFETY: `len` stays under the buffer's length (`push_byte`).
+        unsafe { core::slice::from_raw_parts(self.buf.as_ptr(), self.len + 1) }
+    }
+
+    #[cfg(not(target_os = "none"))]
+    pub fn text(&self) -> &str {
+        core::str::from_utf8(&self.buf[..self.len]).unwrap_or_default()
+    }
+}
+
+/// A digit of the data labels: six bits, from `'0'` up, so every digit
+/// is printable and none is a message tag.
+const ZERO: u8 = b'0';
+const BASE: u8 = 64;
+/// Digits in an area's check count, a flag's kind, a Bool's hash and a
+/// placement's key.
+const COUNT: usize = 2;
+const KIND: usize = 1;
+const BOOL: usize = 6;
+const KEY: usize = 11;
+
+/// What's set once a check is done.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flag {
+    /// A GameData Bool, by its hash.
+    Bool(u32),
+    /// A placement's own flag, by its key: set once nonzero.
+    Key(u64),
+}
+
+/// A data label's text, read a digit at a time. It ends at its first
+/// character that's no digit (the nul past it, say).
+pub struct Digits<'a> {
+    text: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Digits<'a> {
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn new(text: &'a [u8]) -> Self {
+        let end = (text.iter())
+            .position(|c| !(ZERO..ZERO + BASE).contains(c))
+            .unwrap_or(text.len());
+        Self {
+            text: &text[..end],
+            at: 0,
+        }
+    }
+
+    /// The next `n` digits as one number, the first the highest.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    fn take(&mut self, n: usize) -> Option<u64> {
+        let digits = self.text.get(self.at..self.at + n)?;
+        self.at += n;
+        Some(digits.iter().fold(0, |v, &c| v << 6 | u64::from(c - ZERO)))
+    }
+
+    /// How many areas an `Areas` label lists.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn areas(&self) -> usize {
+        self.text.len() / COUNT
+    }
+
+    /// The next area's check count, from an `Areas` label.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn count(&mut self) -> Option<u16> {
+        self.take(COUNT).map(|n| n as u16)
+    }
+
+    /// How many flags the next check of a `Flags` label has.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn flags(&mut self) -> Option<u64> {
+        self.take(KIND)
+    }
+
+    /// The check's next flag.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn flag(&mut self) -> Option<Flag> {
+        Some(match self.take(KIND)? {
+            0 => Flag::Bool(self.take(BOOL)? as u32),
+            _ => Flag::Key(self.take(KEY)?),
+        })
+    }
+
+    /// Whether the next check is done: whether `set` says any of its
+    /// flags is. None past the label's end.
+    #[cfg(not(target_os = "none"))]
+    pub fn done(&mut self, mut set: impl FnMut(Flag) -> bool) -> Option<bool> {
+        let mut done = false;
+        for _ in 0..self.flags()? {
+            done |= set(self.flag()?);
+        }
+        Some(done)
+    }
+}
+
+/// `v` in `n` digits, the highest first.
+#[cfg(not(target_os = "none"))]
+fn put(out: &mut String, v: u64, n: usize) {
+    for i in (0..n).rev() {
+        let d = (v >> (6 * i)) as u8 % BASE;
+        out.push(char::from(ZERO + d));
+    }
+}
+
+/// The `Areas` label: each area's check count.
+#[cfg(not(target_os = "none"))]
+pub fn encode_areas(counts: &[u16]) -> String {
+    let mut out = String::new();
+    counts.iter().for_each(|&c| put(&mut out, c.into(), COUNT));
+    out
+}
+
+/// One check of the `Flags` label: its flags, any of which does it.
+#[cfg(not(target_os = "none"))]
+pub fn encode_check(out: &mut String, flags: &[Flag]) {
+    put(out, flags.len() as u64, KIND);
+    for flag in flags {
+        match *flag {
+            Flag::Bool(h) => {
+                put(out, 0, KIND);
+                put(out, h.into(), BOOL);
+            }
+            Flag::Key(k) => {
+                put(out, 1, KIND);
+                put(out, k, KEY);
+            }
+        }
+    }
+}
+
+/// The page's cursor and scroll, kept while the menu is open.
+#[derive(Clone, Copy, Default)]
+pub struct Page {
+    /// The area the cursor is on, and the area in the top row.
+    pub cursor: u16,
+    pub top: u16,
+    input: Input,
+    /// UI frames a move key has been held.
+    held_for: u16,
+    frame: u32,
+    open: bool,
+    /// The next row to fill, `ROWS` once all are.
+    next: u16,
+}
+
+impl Page {
+    /// A UI frame with the page showing and `held` down, over `areas`
+    /// areas: moves the cursor and scrolls. Whether to refill the rows:
+    /// on opening, on a press, and every so often for what Link does.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn step(&mut self, held: Buttons, areas: usize) -> bool {
+        let opened = !self.open;
+        self.open = true;
+        self.input.step(held);
+        self.frame = self.frame.wrapping_add(1);
+        let dir = match (held.any(UP), held.any(DOWN)) {
+            (true, false) => -1,
+            (false, true) => 1,
+            _ => 0,
+        };
+        self.held_for = if dir == 0 {
+            0
+        } else {
+            self.held_for.saturating_add(1)
+        };
+        let repeat = self.held_for > REPEAT_AFTER
+            && (self.held_for - REPEAT_AFTER).is_multiple_of(REPEAT_EVERY);
+        let moved = dir != 0 && (self.input.pressed().any(TAKEN) || repeat);
+        let last = areas.saturating_sub(1) as i32;
+        let before = self.cursor;
+        if moved {
+            self.cursor = (i32::from(self.cursor) + dir).clamp(0, last) as u16;
+        }
+        self.cursor = self.cursor.min(last as u16);
+        let rows = ROWS as u16;
+        if self.cursor < self.top {
+            self.top = self.cursor;
+        } else if self.cursor >= self.top + rows {
+            self.top = self.cursor + 1 - rows;
+        }
+        self.top = self.top.min(areas.saturating_sub(ROWS) as u16);
+        let refill = opened || self.cursor != before || self.frame.is_multiple_of(REFILL_EVERY);
+        if refill {
+            self.next = 0;
+        }
+        refill
+    }
+
+    /// The row to fill this frame, one a frame from the top after each
+    /// refill.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn next_row(&mut self) -> Option<usize> {
+        let row = usize::from(self.next);
+        (row < ROWS).then(|| {
+            self.next += 1;
+            row
+        })
+    }
+
+    /// The menu closed or left the page.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn close(&mut self) {
+        self.open = false;
+        self.held_for = 0;
+    }
+
+    /// The area row `row` shows, if any.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn area(&self, row: usize, areas: usize) -> Option<usize> {
+        let a = self.top as usize + row;
+        (a < areas).then_some(a)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A line as the game holds it: UTF-8, then its nul.
+    fn held(s: &str) -> Vec<u8> {
+        s.bytes().chain([0, b'7']).collect()
+    }
+
+    #[test]
+    fn labels_name_rows_numbers_and_areas() {
+        assert_eq!(Cell::Name.pane(3).text(), "ZnxName03");
+        assert_eq!(Cell::Total.pane(11).bytes(), b"ZnxTotal11\0");
+        assert_eq!(Label::number(0).text(), "0");
+        assert_eq!(Label::number(907).text(), "907");
+        assert_eq!(Label::area(42).text(), "A42");
+        assert_eq!(Label::word(MARK.0.as_bytes()).bytes(), b"Mark\0");
+        assert_eq!(Label::new(b"ZnxFoundTooLong", 7, 2).bytes().len(), 16);
+    }
+
+    #[test]
+    fn data_labels_read_back_what_was_written() {
+        let areas = encode_areas(&[3, 0, 4095]);
+        let text = held(&areas);
+        let mut d = Digits::new(&text);
+        assert_eq!(d.areas(), 3);
+        assert_eq!(
+            [d.count(), d.count(), d.count(), d.count()],
+            [Some(3), Some(0), Some(4095), None]
+        );
+
+        let mut flags = String::new();
+        let key = 0xfedc_ba98_7654_3210;
+        encode_check(&mut flags, &[Flag::Bool(0xdead_beef)]);
+        encode_check(&mut flags, &[]);
+        encode_check(&mut flags, &[Flag::Key(key), Flag::Bool(7)]);
+        assert!(!flags.contains(['{', '<', '\u{e}', '\u{f}']));
+        let mut seen = vec![];
+        let text = held(&flags);
+        let mut d = Digits::new(&text);
+        let mut done = |set| {
+            d.done(|f| {
+                seen.push(f);
+                f == set
+            })
+        };
+        assert_eq!(done(Flag::Bool(0xdead_beef)), Some(true));
+        assert_eq!(done(Flag::Bool(1)), Some(false));
+        assert_eq!(done(Flag::Bool(7)), Some(true));
+        assert_eq!(done(Flag::Bool(7)), None);
+        assert_eq!(
+            seen,
+            [Flag::Bool(0xdead_beef), Flag::Key(key), Flag::Bool(7)]
+        );
+    }
+
+    #[test]
+    fn the_cursor_moves_on_a_press_repeats_on_a_hold_and_scrolls() {
+        let mut p = Page::default();
+        assert!(p.step(Buttons::NONE, 20), "opening refills");
+        assert!(!p.step(Buttons::NONE, 20));
+        assert!(p.step(Buttons::D_DOWN, 20));
+        assert_eq!(p.cursor, 1);
+        // Held: no move until the repeat starts.
+        for _ in 0..REPEAT_AFTER - 1 {
+            p.step(Buttons::D_DOWN, 20);
+        }
+        assert_eq!(p.cursor, 1);
+        for _ in 0..REPEAT_EVERY * 20 + 1 {
+            p.step(Buttons::STICK_DOWN, 20);
+        }
+        assert_eq!(p.cursor, 19, "stops at the last area");
+        assert_eq!(p.top as usize, 20 - ROWS);
+        assert_eq!(p.area(ROWS - 1, 20), Some(19));
+        p.step(Buttons::NONE, 20);
+        p.step(Buttons::D_UP, 20);
+        assert_eq!(p.cursor, 18);
+        // Fewer areas than rows: no scroll, and rows past them are empty.
+        let mut p = Page::default();
+        p.step(Buttons::NONE, 3);
+        assert_eq!((p.top, p.area(2, 3), p.area(3, 3)), (0, Some(2), None));
+        // No areas: the cursor stays put.
+        let mut p = Page::default();
+        p.step(Buttons::D_DOWN, 0);
+        assert_eq!(p.cursor, 0);
+    }
+
+    #[test]
+    fn the_stick_counts_from_half_its_range() {
+        assert_eq!(stick(0x7fff), Buttons::STICK_UP);
+        assert_eq!(stick(-0x7fff), Buttons::STICK_DOWN);
+        assert_eq!(stick(0x3fff), Buttons::NONE);
+        assert_eq!(stick(-0x3fff), Buttons::NONE);
+    }
+
+    #[test]
+    fn a_refill_fills_one_row_a_frame_from_the_top() {
+        let mut p = Page::default();
+        p.step(Buttons::NONE, 20);
+        let rows: Vec<_> = core::iter::from_fn(|| p.next_row()).collect();
+        assert_eq!(rows, (0..ROWS).collect::<Vec<_>>());
+        p.step(Buttons::D_DOWN, 20);
+        assert_eq!(p.next_row(), Some(0), "a move starts over");
+    }
+}

@@ -8,9 +8,11 @@ use ounce_formats::{Byml, BymlDoc, ModBuilder};
 use crate::known::menu;
 use crate::text::{Copies, CopyLine, Says};
 
+mod data;
 mod graph;
 mod header;
 mod page;
+mod rows;
 
 /// Our page's module and screen. Our own names, in no dump.
 const MODULE: &str = "ZnxMenu.module";
@@ -31,9 +33,13 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     screen(builder)
 }
 
-/// Our page's message file, in every language.
-pub fn page_text() -> crate::text::NewFile {
-    page::text()
+/// Our page's message file, in every language, with the tab's data for
+/// the seed's `spots` (their stand-ins' taken flags on them).
+pub fn page_text(
+    gd: &crate::gamedata::GameData,
+    spots: &[crate::generate::Spot],
+) -> Result<crate::text::NewFile> {
+    Ok(page::text(data::lines(gd, spots)?))
 }
 
 /// The tab's label, beside Key Items' in the header's message file.

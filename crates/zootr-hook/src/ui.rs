@@ -11,6 +11,7 @@ pub mod slots;
 pub mod songs;
 pub mod start;
 pub mod store;
+pub mod znx;
 
 pub use cycle::{Cycle, Frame, Out, Sound};
 pub use input::{Buttons, Input};
