@@ -145,7 +145,12 @@ pub(super) fn edges(
             };
             // Once its rule holds the game loads the _Alternative map instead.
             if alternatives.contains_key(to_node) {
-                let alternative = regions.arrive(&format!("{to_node}_Alternative"), to_start);
+                let alternative = format!("{to_node}_Alternative");
+                let alternative = match to_node == e.to {
+                    true => rooms.arrive(&alternative, &e.to_start)?,
+                    false => alternative,
+                };
+                let alternative = regions.arrive(&alternative, to_start);
                 edges.push(Edge {
                     from: Some(from),
                     to: at(&alternative, e.era)?,
