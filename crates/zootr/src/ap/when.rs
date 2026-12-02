@@ -5,8 +5,6 @@
 //! variant those settings match, what that variant changed against the
 //! seed it was varied from. Tests check that sum against real seeds.
 
-use std::collections::BTreeMap;
-
 use serde_json::{Value, json};
 
 use super::rule::{all, any};
@@ -32,10 +30,26 @@ pub struct Variant {
     pub from: Option<usize>,
 }
 
+/// A variant's key over a row's options: each of its options' place among
+/// them, with the value indexes that match it.
+type Key = Vec<(usize, Vec<usize>)>;
+
 impl Variant {
-    /// Whether `settings` match this variant.
-    fn holds(&self, settings: &BTreeMap<&str, &Value>) -> bool {
-        (self.key.iter()).all(|(k, v)| settings.get(k.as_str()) == Some(&v))
+    /// This variant's key over `domains`. `None` when it names an option
+    /// they lack, so no assignment of theirs matches it.
+    fn key_in(&self, domains: &[&Domain]) -> Option<Key> {
+        let at = |(id, value): (&String, &Value)| {
+            let d = domains.iter().position(|d| d.id == *id)?;
+            let values = domains[d].values.iter().enumerate();
+            Some((
+                d,
+                values
+                    .filter(|(_, v)| *v == value)
+                    .map(|(i, _)| i)
+                    .collect(),
+            ))
+        };
+        self.key.iter().map(at).collect()
     }
 }
 
@@ -82,18 +96,17 @@ fn table<'d>(
             (variants.iter().zip(&deltas)).any(|(v, d2)| *d2 != 0 && v.key.contains_key(&d.id))
         })
         .collect();
+    // Each variant that changes the row, its key read once: a row most
+    // options touch has thousands of assignments, each asked of every one.
+    // A variant on an option outside `touched` changes nothing here.
+    let changes: Vec<(i64, Key)> = (variants.iter().zip(&deltas))
+        .filter(|(_, d)| **d != 0)
+        .filter_map(|(v, d)| Some((*d, v.key_in(&touched)?)))
+        .collect();
     let count = |at: &[usize]| -> i64 {
-        let settings: BTreeMap<&str, &Value> = (touched.iter().zip(at))
-            .map(|(d, i)| (d.id.as_str(), &d.values[*i]))
-            .collect();
-        let mut n = i64::from(counts.base);
-        for (v, d) in variants.iter().zip(&deltas) {
-            // A variant on an option outside `touched` changes nothing here.
-            if *d != 0 && v.holds(&settings) {
-                n += d;
-            }
-        }
-        n
+        let holds = |key: &Key| key.iter().all(|(d, on)| on.contains(&at[*d]));
+        let held = changes.iter().filter(|(_, key)| holds(key));
+        i64::from(counts.base) + held.map(|(d, _)| d).sum::<i64>()
     };
     let table = (assignments(&touched).into_iter())
         .map(|a| {
