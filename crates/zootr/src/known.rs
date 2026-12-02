@@ -11,6 +11,13 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use ounce_formats::{Romfs, files_with_suffix};
 
+/// The pack holding the rooms' environment files, which say the rooms a
+/// dungeon heats.
+pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
+/// The pack holding the collision filter's config, by the stem of its
+/// file (named for its platform).
+pub const BOOTUP: &str = "Pack/Bootup.";
+
 /// The dump folders and files that hold the names we use, in two tiers.
 /// The first holds almost all of them, the save flags among them, and
 /// reads in a few seconds on a debug build. The second (actor packs,
@@ -34,9 +41,9 @@ const SOURCES: [&[&str]; 2] = [
         // The leaf types the foliage system draws, a marked shrub's among them.
         "Pack/Foliage.pack.zs",
         // The rooms' environments: which a dungeon's data heats.
-        crate::derive::rooms::heat::ENV_PACK,
+        ENV_PACK,
         // The collision filter's layers, masks and material presets.
-        crate::nav::filter::BOOTUP,
+        BOOTUP,
     ],
 ];
 
