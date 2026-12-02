@@ -33,6 +33,8 @@ const SOURCES: [&[&str]; 2] = [
         "Tex",
         // The leaf types the foliage system draws, a marked shrub's among them.
         "Pack/Foliage.pack.zs",
+        // The rooms' environments: which a dungeon's data heats.
+        crate::derive::rooms::heat::ENV_PACK,
         // The collision filter's layers, masks and material presets.
         crate::nav::filter::BOOTUP,
     ],

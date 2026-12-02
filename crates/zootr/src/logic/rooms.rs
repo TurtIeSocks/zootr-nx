@@ -491,6 +491,52 @@ mod tests {
         assert!(!seen(false));
     }
 
+    /// The Training Ground's Statue Room and Lava Room are scorching in the
+    /// game's data: their checks wait on the Goron Tunic, or the trick
+    /// that goes without it (GTG heat spec).
+    #[test]
+    fn the_training_grounds_hot_rooms_wait_on_the_goron_tunic() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        use crate::known::actor::{ARMOR_ADULT_GORON, OBJ_ARMOR_GORON};
+        let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
+        // The Statue Room's eye statue chest, and the Underwater Room's
+        // chest past the Lava Room's silver rupees.
+        let chests = [11563468890171962383, 3717705376223508790];
+        let got = |trick: bool, tunic: bool| {
+            let new_game = crate::settings::NewGame {
+                on: (trick.then(|| crate::settings::TRICK_NO_GORON_TUNIC.into()))
+                    .into_iter()
+                    .collect(),
+                ..Default::default()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let ctx = crate::rules::Ctx::new(&new_game);
+            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            if !tunic {
+                for t in tunics {
+                    all.items.remove(t);
+                }
+            }
+            let sources = |s: &super::super::Source| tunic || !tunics.contains(&s.item.as_str());
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            chests.map(|hash| {
+                (world.locations.iter())
+                    .filter(|l| l.hash == hash && seen[l.place])
+                    .any(|l| l.need.met(&play.have, Era::Adult))
+            })
+        };
+        assert_eq!(got(false, false), [false, false]);
+        assert_eq!(got(false, true), [true, true]);
+        assert_eq!(got(true, false), [true, true]);
+    }
+
     /// Kakariko's beehives hang over the grotto under a bombable cover:
     /// Link breaks in, then knocks one down.
     #[test]

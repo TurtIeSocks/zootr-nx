@@ -33,6 +33,7 @@ mod files;
 mod floor;
 mod grotto;
 mod hand;
+pub(crate) mod heat;
 mod inputs;
 mod label;
 mod locks;
@@ -943,7 +944,19 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let maps: BTreeMap<u32, &str> = (scope.maps.iter())
         .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
         .collect();
-    let (files, jumps) = room_files(&folder(&scope.node), &numbered, &maps, traced, &placed);
+    // The crater's heat waits on hearts (hazards spec 1): dungeons only.
+    let hot = match scope.is_area() {
+        true => BTreeSet::new(),
+        false => heat::hot_rooms(romfs, &scope.node)?,
+    };
+    let (files, jumps) = room_files(
+        &folder(&scope.node),
+        &numbered,
+        &maps,
+        &hot,
+        traced,
+        &placed,
+    );
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         files,
