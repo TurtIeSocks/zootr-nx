@@ -23,6 +23,7 @@ use crate::game::Release;
 use crate::gamedata::{GameData, Op};
 use crate::hints::Hint;
 use crate::narrowing::maps_move;
+use crate::prices::Pricing;
 use crate::progress::Run;
 use crate::progressive::Lines;
 use crate::settings::{Bombchus, Bridge};
@@ -218,6 +219,7 @@ fn deals(
         drops,
         Lines::of(new_game),
         &new_game.on,
+        Pricing::on(new_game.prices.merchants, new_game.seed),
     )?;
     reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
@@ -238,7 +240,8 @@ fn deals(
         lines: Lines::of(new_game),
     };
     if new_game.scrubs {
-        scrubs::write(romfs, rewrites, drops, new_game.scrub_price, level)?;
+        let scrubs = Pricing::on(new_game.prices.scrubs, new_game.seed);
+        scrubs::write(romfs, rewrites, drops, scrubs, level)?;
     }
     if new_game.cows {
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;

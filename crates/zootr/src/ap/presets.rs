@@ -33,6 +33,7 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
         .map(|(id, v)| {
             let value = match v {
                 toml::Value::Boolean(b) => b.to_string(),
+                toml::Value::Integer(n) => n.to_string(),
                 // AP spells a choice's options as Python names, like its ids.
                 toml::Value::String(s) => s.replace('-', "_"),
                 // A set's keys are its settings' labels.
@@ -48,7 +49,7 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
                     let labels: Vec<String> = ids.iter().map(label).collect::<Result<_>>()?;
                     format!("[{}]", labels.join(", "))
                 }
-                _ => bail!("{name}.{id}: a toggle, a choice or a set"),
+                _ => bail!("{name}.{id}: a toggle, a choice, a number or a set"),
             };
             Ok(format!("{}: {value}", id.replace('-', "_")))
         })
@@ -76,8 +77,9 @@ pub(super) fn player_yaml(slot: &str, options: &[String]) -> String {
 mod tests {
     use super::*;
 
-    /// The exported options: id, kind, and a choice's values.
-    fn exported() -> Vec<(String, Option<Vec<String>>)> {
+    /// The exported options: id, and a choice's values, or a number's
+    /// lowest and highest.
+    fn exported() -> Vec<(String, Taken)> {
         let text = include_str!("../../../../ap/znx/data/options.json");
         let json: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
         json.iter()
@@ -87,9 +89,21 @@ mod tests {
                         .map(|v| v["id"].as_str().unwrap().to_owned())
                         .collect()
                 });
-                (e["id"].as_str().unwrap().to_owned(), values)
+                let taken = match (values, e["min"].as_i64()) {
+                    (Some(values), _) => Taken::Values(values),
+                    (None, Some(min)) => Taken::Range(min, e["max"].as_i64().unwrap()),
+                    (None, None) => Taken::Toggle,
+                };
+                (e["id"].as_str().unwrap().to_owned(), taken)
             })
             .collect()
+    }
+
+    /// What an exported option takes.
+    enum Taken {
+        Toggle,
+        Values(Vec<String>),
+        Range(i64, i64),
     }
 
     #[test]
@@ -100,11 +114,17 @@ mod tests {
                 let (_, values) = (exported.iter().find(|(e, _)| *e == id))
                     .unwrap_or_else(|| panic!("{name}.{id} isn't an AP option"));
                 match (values, value) {
-                    (None, toml::Value::Boolean(_)) => {}
-                    (Some(vs), toml::Value::String(v)) => {
+                    (Taken::Toggle, toml::Value::Boolean(_)) => {}
+                    (Taken::Range(min, max), toml::Value::Integer(n)) => {
+                        assert!(
+                            (*min..=*max).contains(&n),
+                            "{name}.{id} = {n}: past {min}..={max}"
+                        )
+                    }
+                    (Taken::Values(vs), toml::Value::String(v)) => {
                         assert!(vs.contains(&v), "{name}.{id} = {v}: not one of {vs:?}")
                     }
-                    (Some(vs), toml::Value::Array(items)) => {
+                    (Taken::Values(vs), toml::Value::Array(items)) => {
                         for v in items.iter().map(|v| v.as_str().unwrap().to_owned()) {
                             assert!(vs.contains(&v), "{name}.{id} lists {v}: not one of {vs:?}")
                         }

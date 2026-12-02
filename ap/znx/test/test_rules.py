@@ -3,7 +3,7 @@
 import unittest
 
 from .. import kept
-from ..rules import lined
+from ..rules import held, lined
 from . import ZnxTestBase
 
 FAKE = {"Progressive Fake": [["Fake One", "Fake Gift"], ["Fake Two"]]}
@@ -32,6 +32,13 @@ class TestLined(unittest.TestCase):
     def test_longshot_is_the_second_hookshot(self) -> None:
         every = kept(lambda level: True)
         self.assertEqual(lined(rule(["Longshot"], 1), every), rule(["Progressive Hookshot"], 2))
+
+
+class TestHeld(unittest.TestCase):
+    def test_a_number_holds_its_own_value(self) -> None:
+        settings = {"fake-price": 40}
+        self.assertTrue(held("fake-price=40", settings))
+        self.assertFalse(held("fake-price=400", settings))
 
 
 class TestNutBagLine(ZnxTestBase):

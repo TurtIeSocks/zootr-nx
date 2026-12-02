@@ -50,9 +50,10 @@ use crate::flows::{
 };
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
+use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS,
-    MerchantPrice, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, DOOR_OPEN, DUNGEON_REWARDS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
+    RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -349,10 +350,25 @@ impl Gift {
             .collect()
     }
 
+    /// What its sale asks in the vanilla game, if it's a sale: what
+    /// Vanilla merchant prices ask.
+    pub fn vanilla_price(&self) -> Option<i32> {
+        match self.how {
+            How::Sale { price, .. } => Some(price),
+            How::Shop => Some(granny::PRICE),
+            _ => None,
+        }
+    }
+
     /// Whether it's a sale, which keeps selling what it sold.
     pub fn is_sale(&self) -> bool {
-        matches!(self.how, How::Sale { .. } | How::Shop)
+        self.vanilla_price().is_some()
     }
+}
+
+/// What the merchant check `hash` asks in the vanilla game, if it's one.
+pub fn sale_price(hash: u64) -> Option<i32> {
+    GIFTS.iter().find(|g| g.hash() == hash)?.vanilla_price()
 }
 
 /// Windows in another flow that show a gift's item before it's given, as
@@ -396,9 +412,9 @@ pub fn give_all(
     drops: &HashMap<u64, Drop>,
     lines: crate::progressive::Lines,
     on: &BTreeSet<String>,
+    merchants: Asking,
 ) -> Result<()> {
     let mut marks = found::Marks::default();
-    let price = MerchantPrice::of(on).rupees();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
     let mut by_level = BTreeSet::new();
@@ -435,8 +451,10 @@ pub fn give_all(
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
-            (true, _) => give(romfs, flows, rewrites, gift, item, mine, placement, price)
-                .with_context(|| format!("{} giving {item}", gift.giver))?,
+            (true, _) => give(
+                romfs, flows, rewrites, gift, item, mine, placement, merchants,
+            )
+            .with_context(|| format!("{} giving {item}", gift.giver))?,
             (false, How::Calls { call, .. }) => {
                 let flow = flows::current(romfs, rewrites, gift.flow)?;
                 naming(&flow, call, item, mine)
@@ -527,7 +545,7 @@ fn give(
     item: &str,
     taken: &BTreeSet<u16>,
     placement: Placement,
-    merchant: Option<i32>,
+    merchants: Asking,
 ) -> Result<Vec<u16>> {
     let kept = gift.found();
     let mut back = None;
@@ -555,12 +573,11 @@ fn give(
             } => {
                 sell(flow, call, sold, price, item)?;
                 gate.map_or(Ok(()), |g| g(flow))?;
-                let to = merchant.unwrap_or(price);
+                let to = merchants.of(gift.hash(), price);
                 sales::reprice(flow, item, price, to, kept.as_deref())
             }
-            How::Shop => {
-                granny::open(flow, flows, item, merchant.unwrap_or(granny::PRICE)).map(|t| took = t)
-            }
+            How::Shop => granny::open(flow, flows, item, merchants.of(gift.hash(), granny::PRICE))
+                .map(|t| took = t),
         })?;
         if let How::Sale { shop, .. } = gift.how {
             flows::edit(romfs, rewrites, SIMPLE_SHOP, shop)?;
@@ -868,6 +885,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         (rewrites, flags)
@@ -899,6 +917,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::default(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         flows::render(&written(&rewrites, deal[0].0.flow))

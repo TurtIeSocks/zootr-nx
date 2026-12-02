@@ -12,15 +12,15 @@ Rule = Callable[[CollectionState], bool]
 
 
 def held(word: str, settings: dict) -> bool:
-    """A setting word: a toggle's id, or `id=value` for a choice's option
-    or a toggle's `on` or `off`."""
+    """A setting word: a toggle's id, or `id=value` for a choice's option,
+    a number's value or a toggle's `on` or `off`."""
     setting, _, value = word.partition("=")
     current = settings[setting]
     if not value:
         return bool(current)
     if isinstance(current, bool):
         return current == (value == "on")
-    return current == value
+    return str(current) == value
 
 
 def fold(tree, settings: dict):

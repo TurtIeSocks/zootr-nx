@@ -329,23 +329,31 @@ impl Variant {
 }
 
 /// Each exposed option at each value besides the base's, alone over the
-/// base: the toggle a setting `requires` comes along on. The settings a
-/// start flag or item is read from.
+/// base: what a setting `requires` comes along, and what that requires in
+/// turn. The settings a start flag or item is read from.
 pub(super) fn values() -> Result<Vec<Settings>> {
-    let defs = schema();
+    let domains = domains()?;
     let mut out = Vec::new();
-    for d in domains()? {
-        let def = defs.iter().find(|x| x.id == d.id);
-        let parent = def.and_then(SettingDef::needed_toggle);
-        for value in d.values.into_iter().skip(1) {
-            let mut overlay = Settings::from([(d.id.clone(), value)]);
-            if let Some(p) = parent {
-                overlay.insert(p.into(), Value::Bool(true));
+    for d in &domains {
+        for value in d.values.iter().skip(1) {
+            let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
+            let mut at = d.id.clone();
+            while let Some((p, v)) = parent(&at, &domains) {
+                overlay.insert(p.into(), v);
+                at = p.into();
             }
             out.push(overlay);
         }
     }
     Ok(out)
+}
+
+/// The value setting `id` needs of another, when the base doesn't hold it
+/// already (Scrubs, pinned on; a price mode at its default).
+fn parent(id: &str, domains: &[Domain]) -> Option<(&'static str, Value)> {
+    let (p, v) = schema().iter().find(|x| x.id == id)?.needed()?;
+    let first = domains.iter().find(|d| d.id == p).map(|d| &d.values[0]);
+    (first.or(base().get(p)) != Some(&v)).then_some((p, v))
 }
 
 /// Every exposed option and the values the world offers, the base's first.
@@ -413,17 +421,23 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
     }
     let joint = |id: &str| JOINT.iter().any(|g| g.contains(&id));
     for d in domains.iter().filter(|d| !joint(&d.id)) {
-        let parent = (defs.iter().find(|x| x.id == d.id)).and_then(SettingDef::needed_toggle);
+        let needed = (defs.iter().find(|x| x.id == d.id)).and_then(SettingDef::needed);
         for value in d.values.iter().skip(1) {
             let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
             let mut key = overlay.clone();
-            let from = match parent {
-                // The base holds it on already (Scrubs, pinned).
-                Some(p) if base().get(p) == Some(&Value::Bool(true)) => None,
-                None => None,
-                Some(p) => {
-                    key.insert(p.into(), Value::Bool(true));
-                    let mut with_parent = Settings::from([(p.to_owned(), Value::Bool(true))]);
+            let from = match (needed.clone(), parent(&d.id, &domains)) {
+                (None, _) => None,
+                // The base holds it already. A pick of an option that varies
+                // still picks this one out: a fixed price only under Fixed.
+                (Some((p, v)), None) => {
+                    if domain(p).is_some() {
+                        key.insert(p.into(), v);
+                    }
+                    None
+                }
+                (_, Some((p, v))) if joint(p) => {
+                    key.insert(p.into(), v.clone());
+                    let mut with_parent = Settings::from([(p.to_owned(), v)]);
                     // A parent in a group comes with its group's base values.
                     if let Some(g) = JOINT.iter().find(|g| g.contains(&p)) {
                         for id in g.iter().filter(|id| **id != p) {
@@ -434,6 +448,16 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
                     overlay.extend(with_parent.clone());
                     let at = out.iter().position(|v| v.overlay == with_parent);
                     Some(at.with_context(|| format!("no seed with {p} on for {}", d.id))?)
+                }
+                // Varied from the seed with its parent's value, and only
+                // where that seed holds. The parent's own seed is the first
+                // to hold it: options come in order, a parent first.
+                (_, Some((p, v))) => {
+                    let at = (out.iter().position(|o| o.key.get(p) == Some(&v)))
+                        .with_context(|| format!("no seed with {p} at {v} for {}", d.id))?;
+                    overlay.extend(out[at].overlay.clone());
+                    key.extend(out[at].key.clone());
+                    Some(at)
                 }
             };
             out.push(Variant { overlay, key, from });
@@ -528,8 +552,8 @@ pub(super) fn open() -> BTreeSet<String> {
 mod tests {
     use super::*;
     use crate::ap::OPTIONS;
+    use crate::prices::{Mode, Part, Seller};
     use crate::rules::settings_read;
-    use crate::settings::SCRUB_PRICE;
 
     /// Every value of each joint member meets every value of each other
     /// member in a paired case or the base, from far fewer cases than
@@ -575,14 +599,40 @@ mod tests {
         }
     }
 
-    /// Scrub Price needs Scrubs, which the base pins on: its variants
+    /// Scrub Prices needs Scrubs, which the base pins on: its variants
     /// come from the base, not a Scrubs-on seed there's no need for.
     #[test]
     fn a_setting_whose_parent_the_base_holds_varies_from_the_base() {
         let variants = variants().unwrap();
-        let price = (variants.iter()).filter(|v| v.overlay.contains_key(SCRUB_PRICE));
+        let mode = Seller::Scrub.id(Part::Mode);
+        let price = (variants.iter()).filter(|v| v.overlay.contains_key(mode));
         assert!(price.clone().count() > 0);
         assert!(price.into_iter().all(|v| v.from.is_none()));
+    }
+
+    /// A fixed price counts only under Fixed, so its variants key on that
+    /// pick: from the base for scrubs, Fixed by default, and from the Fixed
+    /// seed for shops, which itself has Shopsanity on.
+    #[test]
+    fn a_fixed_price_varies_only_under_its_mode_s_pick() {
+        let variants = variants().unwrap();
+        let fixed = |seller: Seller| {
+            let id = seller.id(Part::Fixed);
+            (variants.iter()).filter(move |v| v.overlay.contains_key(id))
+        };
+        let pick = |seller: Seller| (seller.id(Part::Mode), Value::from(Mode::Fixed.pick()));
+        let (mode, at) = pick(Seller::Scrub);
+        assert!(fixed(Seller::Scrub).count() > 0);
+        for v in fixed(Seller::Scrub) {
+            assert_eq!((v.key.get(mode), v.from), (Some(&at), None));
+        }
+        let (mode, at) = pick(Seller::Shop);
+        assert!(fixed(Seller::Shop).count() > 0);
+        for v in fixed(Seller::Shop) {
+            let from = &variants[v.from.unwrap()];
+            assert_eq!(from.overlay.get(mode), Some(&at));
+            assert_eq!(v.key.get(crate::settings::SHOPS), Some(&true.into()));
+        }
     }
 
     /// With progressive items on, a received line gives the seed's own

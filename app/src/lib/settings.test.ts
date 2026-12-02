@@ -145,7 +145,7 @@ test("a setting is left out while the toggle it needs is off", () => {
   const reward = def("s1", {
     label: "S1",
     kind: { type: "toggle", default: true },
-    requires: [{ id: gifts.id, not: null, holds: null }],
+    requires: [{ id: gifts.id, not: null, is: null, holds: null }],
   });
   const schema = [gifts, reward];
   expect(unmet(reward, {}, schema)?.[0]?.id).toBe(gifts.id);
@@ -165,7 +165,7 @@ test("a setting is left out while the choice it needs sits at its pick", () => {
   const keys = def("keys", {
     label: "Keys",
     kind: { type: "toggle", default: true },
-    requires: [{ id: mode.id, not: "freed", holds: null }],
+    requires: [{ id: mode.id, not: "freed", is: null, holds: null }],
   });
   const schema = [mode, keys];
   expect(unmet(keys, {}, schema)).toBeUndefined();
@@ -189,9 +189,9 @@ test("a setting with several needs waits only while none is met", () => {
     label: "Plant",
     kind: { type: "toggle", default: true },
     requires: [
-      { id: sold.id, not: null, holds: null },
-      { id: beans.id, not: "vanilla", holds: null },
-      { id: start.id, not: null, holds: "magic-beans" },
+      { id: sold.id, not: null, is: null, holds: null },
+      { id: beans.id, not: "vanilla", is: null, holds: null },
+      { id: start.id, not: null, is: null, holds: "magic-beans" },
     ],
   });
   const schema = [sold, beans, start, plant];
@@ -200,6 +200,28 @@ test("a setting with several needs waits only while none is met", () => {
   expect(unmet(plant, { beans: "shuffled" }, schema)).toBeUndefined();
   expect(unmet(plant, { start: { "magic-beans": 3 } }, schema)).toBeUndefined();
   expect(unmet(plant, { start: { "magic-beans": 0 } }, schema)).toHaveLength(3);
+});
+
+test("a number waits for its mode's pick, and for what the mode waits on", () => {
+  const sells = def("sells", { label: "Sells" });
+  const mode = choice(
+    "mode",
+    [opt("balanced", "Balanced"), opt("fixed", "Fixed")],
+    {
+      label: "Mode",
+      requires: [{ id: sells.id, not: null, is: null, holds: null }],
+    },
+  );
+  const fixed = def("fixed", {
+    label: "Fixed",
+    kind: { type: "number", default: 40, min: 0, max: 1000, step: 5 },
+    requires: [{ id: mode.id, not: null, is: "fixed", holds: null }],
+  });
+  const schema = [sells, mode, fixed];
+  expect(unmet(fixed, { sells: true }, schema)).toHaveLength(1);
+  expect(unmet(fixed, { sells: true, mode: "fixed" }, schema)).toBeUndefined();
+  // Its mode at Fixed does nothing while nothing sells.
+  expect(unmet(fixed, { mode: "fixed" }, schema)).toHaveLength(1);
 });
 
 test("a choice is summed up only off its default", () => {

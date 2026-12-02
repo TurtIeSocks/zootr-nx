@@ -1348,12 +1348,13 @@ export type Release = "1.0.0" | "1.1.1";
 
 /**
  *  What a setting needs of another to do anything: toggle `id` on; with
- *  `not`, choice `id` at any pick but that one; with `holds`, the starting
- *  inventory `id` holding that word.
+ *  `not`, choice `id` at any pick but that one; with `is`, at that one;
+ *  with `holds`, the starting inventory `id` holding that word.
  */
 export type Requires = {
 	id: string,
 	not: string | null,
+	is: string | null,
 	holds: string | null,
 };
 

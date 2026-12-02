@@ -7,7 +7,6 @@ use anyhow::{Result, bail, ensure};
 use super::{Build, Location, Place, STUN_SCRUB, eras_of, places_of, start_of, switches};
 use crate::checks::ItemCheck;
 use crate::rules::{CheckEntry, Need};
-use crate::settings::ScrubPrice;
 use crate::tools::Tools;
 use crate::world::node_of;
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
@@ -48,13 +47,19 @@ impl Build<'_> {
                 Some(gate) => Need::All(vec![presence, self.book.keeper(&gate.flag, ctx)?]),
                 None => presence,
             };
-            // What Link pays there: a shop's price, a Great Fairy's offering
-            // or a scrub's. Every scrub price fits the Kokiri Wallet, so the
-            // dearest stands for the seed's.
-            let rupees = match shops::is_shop(check) {
-                true => Some(shops::price(ctx.seed, check.hash)),
-                false => (shops::offering(check.hash))
-                    .or_else(|| scrubs::of(check).map(|_| ScrubPrice::Ninety.rupees())),
+            // What Link pays there: a Great Fairy's offering, or what a
+            // shop slot, a scrub or a merchant asks on this seed.
+            ensure!(
+                slot.is_some() || !shops::is_shop(check),
+                "shop check {} has no slot",
+                check.hash
+            );
+            let asks = |prices, vanilla| Some(ctx.prices_on(prices).of(check.hash, vanilla));
+            let rupees = match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
+                (Some(slot), ..) => asks(ctx.prices.shops, slot.vanilla),
+                (_, Some(scrub), _) => asks(ctx.prices.scrubs, scrub.vanilla),
+                (.., Some(vanilla)) => asks(ctx.prices.merchants, vanilla),
+                _ => shops::offering(check.hash),
             };
             let cost = match rupees {
                 Some(r) => ctx.wallet(r)?,

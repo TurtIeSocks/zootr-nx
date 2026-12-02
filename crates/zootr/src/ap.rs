@@ -63,10 +63,13 @@ pub const OPTIONS: &[&str] = &[
     "merchants",
     "beans",
     "plant-beans",
-    "merchant-price",
+    "merchant-prices",
+    "merchant-price-fixed",
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
+    "shop-prices",
+    "shop-price-fixed",
     "freestanding",
     "cows",
     "fishsanity",
@@ -111,7 +114,8 @@ pub const OPTIONS: &[&str] = &[
     "adult-jabu-jabu",
     "day-skulltulas",
     "breakables-respawn",
-    "scrub-price",
+    "scrub-prices",
+    "scrub-price-fixed",
     "quiet-enemies",
     "menus",
     "clock",
@@ -197,6 +201,27 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("shuffle-jump", Later(ROCS_FEATHER)),
+    ("shop-price-low", Later(PRICES)),
+    ("shop-price-high", Later(PRICES)),
+    ("shop-price-weight-free", Later(PRICES)),
+    ("shop-price-weight-kokiri", Later(PRICES)),
+    ("shop-price-weight-adult", Later(PRICES)),
+    ("shop-price-weight-giant", Later(PRICES)),
+    ("shop-prices-affordable", Later(PRICES)),
+    ("scrub-price-low", Later(PRICES)),
+    ("scrub-price-high", Later(PRICES)),
+    ("scrub-price-weight-free", Later(PRICES)),
+    ("scrub-price-weight-kokiri", Later(PRICES)),
+    ("scrub-price-weight-adult", Later(PRICES)),
+    ("scrub-price-weight-giant", Later(PRICES)),
+    ("scrub-prices-affordable", Later(PRICES)),
+    ("merchant-price-low", Later(PRICES)),
+    ("merchant-price-high", Later(PRICES)),
+    ("merchant-price-weight-free", Later(PRICES)),
+    ("merchant-price-weight-kokiri", Later(PRICES)),
+    ("merchant-price-weight-adult", Later(PRICES)),
+    ("merchant-price-weight-giant", Later(PRICES)),
+    ("merchant-prices-affordable", Later(PRICES)),
     ("trick-no-lens", Later(TRICKS)),
     ("trick-no-goron-tunic", Later(TRICKS)),
     ("trick-no-zora-tunic", Later(TRICKS)),
@@ -213,6 +238,9 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
+/// A price block's range, weights and Affordable: each value would cost
+/// the export its own seeds.
+const PRICES: &str = "price ranges";
 /// Pro's tricks, each a logic word the world's rules would read.
 const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for

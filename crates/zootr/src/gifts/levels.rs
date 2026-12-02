@@ -274,6 +274,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::climbing(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let at = |g: &Gift| match g.how {
@@ -435,6 +436,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::climbing(),
             &Default::default(),
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let after = written(&rewrites, quiver.flow);

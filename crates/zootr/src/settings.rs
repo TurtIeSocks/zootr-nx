@@ -22,12 +22,12 @@ mod schema;
 mod upgrade;
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, MerchantPrice, ScrubPrice,
-    ShopSlots, SilverRupees, StartingAge, Trials,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTraps, Keys, Logic, ShopSlots, SilverRupees,
+    StartingAge, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
-pub(crate) use new_game::value_word;
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
+pub(crate) use new_game::{is_on, value_word};
 pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
@@ -37,13 +37,14 @@ pub(crate) use upgrade::{OLD_PRESETS, OLD_TOGGLES, dropped, renamed, renamed_as,
 pub type Settings = BTreeMap<String, Value>;
 
 /// What a setting needs of another to do anything: toggle `id` on; with
-/// `not`, choice `id` at any pick but that one; with `holds`, the starting
-/// inventory `id` holding that word.
+/// `not`, choice `id` at any pick but that one; with `is`, at that one;
+/// with `holds`, the starting inventory `id` holding that word.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Requires {
     pub id: &'static str,
     pub not: Option<&'static str>,
+    pub is: Option<&'static str>,
     pub holds: Option<&'static str>,
 }
 
@@ -53,6 +54,7 @@ impl Requires {
         Self {
             id,
             not: None,
+            is: None,
             holds: None,
         }
     }
@@ -65,6 +67,14 @@ impl Requires {
         }
     }
 
+    /// Choice `id` at `pick`.
+    pub const fn is(id: &'static str, pick: &'static str) -> Self {
+        Self {
+            is: Some(pick),
+            ..Self::on(id)
+        }
+    }
+
     /// The starting inventory holding `word`.
     pub const fn holds(word: &'static str) -> Self {
         Self {
@@ -73,9 +83,14 @@ impl Requires {
         }
     }
 
-    /// The toggle that must be on, when it's a toggle's.
-    pub fn toggle(self) -> Option<&'static str> {
-        (self.not.is_none() && self.holds.is_none()).then_some(self.id)
+    /// The value `id` must hold, when it's one: a toggle on, or a choice
+    /// at the pick `is` names.
+    pub fn value(self) -> Option<(&'static str, Value)> {
+        match (self.not, self.is, self.holds) {
+            (None, None, None) => Some((self.id, true.into())),
+            (None, Some(pick), None) => Some((self.id, pick.into())),
+            _ => None,
+        }
     }
 }
 
@@ -111,9 +126,9 @@ pub struct SettingDef {
 }
 
 impl SettingDef {
-    /// A toggle whose being on meets what this one requires, if one does.
-    pub fn needed_toggle(&self) -> Option<&'static str> {
-        self.requires.iter().find_map(|r| r.toggle())
+    /// A setting's value that meets what this one requires, if one does.
+    pub fn needed(&self) -> Option<(&'static str, Value)> {
+        self.requires.iter().find_map(|r| r.value())
     }
 }
 
@@ -206,10 +221,7 @@ pub(crate) fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
 
 /// Number setting `id`'s value in `settings`, on its steps, or its default
 /// when unset or out of range. Zero for an id that isn't a number setting.
-// The price blocks are its first users.
-#[allow(dead_code)]
-pub(crate) fn number_of(settings: &Settings, id: &str) -> i32 {
-    let schema = schema();
+pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: &str) -> i32 {
     let Some(Kind::Number {
         default,
         min,
@@ -222,6 +234,23 @@ pub(crate) fn number_of(settings: &Settings, id: &str) -> i32 {
     (settings.get(id).and_then(Value::as_i64))
         .and_then(|v| snap(v, *min, *max, *step))
         .unwrap_or(*default)
+}
+
+/// Choice `id`'s pick in `settings`, else its default in `schema`: for a
+/// choice whose default isn't its type's, like each seller's price mode.
+pub(crate) fn pick_of<T: ValueEnum + Default>(
+    schema: &[SettingDef],
+    settings: &Settings,
+    id: &str,
+) -> T {
+    let default = schema
+        .iter()
+        .find(|d| d.id == id)
+        .map(|d| d.kind.default_value());
+    (settings.get(id).or(default.as_ref()))
+        .and_then(Value::as_str)
+        .and_then(|v| T::from_str(v, false).ok())
+        .unwrap_or_default()
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -276,8 +305,6 @@ fn choice<T: ValueEnum + Copy + Default>(
 }
 
 /// A number setting from `min` to `max` in steps of `step`.
-// The price blocks are its first users.
-#[allow(dead_code)]
 fn number(
     id: impl Into<String>,
     place: Place,
@@ -421,7 +448,6 @@ pub(crate) const FORTRESS_FREED: &str = "gerudo-fortress=freed";
 /// Gerudo Fortress Freed's pick, which greys Fortress Keys out.
 pub(crate) const FORTRESS_FREED_PICK: &str = "freed";
 pub(crate) const SCRUBS: &str = "scrubs";
-pub(crate) const SCRUB_PRICE: &str = "scrub-price";
 pub(crate) const NPC_GIFTS: &str = "npc-gifts";
 pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
 pub(crate) const DUNGEON_REWARDS: &str = "dungeon-rewards";
@@ -465,7 +491,6 @@ const BEANS_VANILLA_PICK: &str = "vanilla";
 pub(crate) const PLANT_BEANS: &str = "plant-beans";
 /// The starting inventory's word for Magic Beans.
 pub(crate) const MAGIC_BEANS: &str = "magic-beans";
-pub(crate) const MERCHANT_PRICE: &str = "merchant-price";
 pub(crate) const TRADE_CHAIN: &str = "trade-chain";
 pub(crate) const RUNNING_RACE: &str = "running-race";
 pub(crate) const MASTER_SWORD: &str = "master-sword-shuffle";
@@ -614,6 +639,7 @@ const ORDER: [&str; 15] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::prices::{Mode, Part, Pricing, Seller};
 
     #[test]
     fn the_schema_lists_each_panel_once_in_panel_order() {
@@ -696,21 +722,21 @@ mod tests {
             [LOGIC, STARTING_AGE, GERUDO_FORTRESS, MET_ZELDA]
         );
         assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
-        // Shops & Merchants: shops, scrubs, merchants, then the wallet.
-        assert_eq!(
-            rows(place::ECONOMY),
-            [
-                SHOPS,
-                SHOP_SLOTS,
-                SCRUBS,
-                SCRUB_PRICE,
-                MERCHANTS,
-                BEANS,
-                PLANT_BEANS,
-                MERCHANT_PRICE,
-                SHUFFLE_KOKIRI_WALLET,
-            ]
-        );
+        // Shops & Merchants: shops, scrubs, merchants, each with its prices,
+        // then the wallet.
+        let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));
+        let economy: Vec<&str> = [&[SHOPS, SHOP_SLOTS][..], &block(Seller::Shop)]
+            .into_iter()
+            .chain([&[SCRUBS][..], &block(Seller::Scrub)])
+            .chain([
+                &[MERCHANTS, BEANS, PLANT_BEANS][..],
+                &block(Seller::Merchant),
+            ])
+            .chain([&[SHUFFLE_KOKIRI_WALLET][..]])
+            .flatten()
+            .copied()
+            .collect();
+        assert_eq!(rows(place::ECONOMY), economy);
         assert_eq!(rows(place::AREA_ACCESS), ORDER[..8]);
         assert_eq!(rows(place::DUNGEONS), ORDER[8..]);
         assert_eq!(
@@ -755,6 +781,14 @@ mod tests {
         let needs: Vec<_> = (schema.iter())
             .flat_map(|d| d.requires.iter().map(|r| (d.id.as_str(), *r)))
             .collect();
+        // The price blocks have their own test.
+        let priced = |id: &str| {
+            Seller::ALL
+                .iter()
+                .any(|s| Part::ALL.iter().any(|p| s.id(*p) == id))
+        };
+        let (blocks, needs): (Vec<_>, Vec<_>) = needs.into_iter().partition(|(id, _)| priced(id));
+        assert!(!blocks.is_empty());
         let freed = choice_id(GerudoFortress::Freed);
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
@@ -771,11 +805,8 @@ mod tests {
                 (DECOUPLED_ENTRANCES, shuffled[1]),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),
-                (SCRUB_PRICE, Requires::on(SCRUBS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
-                (MERCHANT_PRICE, Requires::on(MERCHANTS)),
-                (MERCHANT_PRICE, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
@@ -791,8 +822,8 @@ mod tests {
                 DUNGEON_ENTRANCES_OFF_PICK
             )
         );
-        for (_, r) in needs {
-            match (r.not, r.holds, &def(r.id).kind) {
+        for (_, r) in needs.into_iter().chain(blocks) {
+            match (r.not.or(r.is), r.holds, &def(r.id).kind) {
                 (None, None, Kind::Toggle { .. }) => {}
                 (Some(pick), None, Kind::Choice { options, .. }) => {
                     assert!(
@@ -816,17 +847,52 @@ mod tests {
         assert!(!on.contains(HUNDRED_TOKENS));
     }
 
+    /// A price block's mode needs its seller, each number its mode, and
+    /// Affordable a mode that rolls.
     #[test]
-    fn the_gifts_read_merchant_price_from_a_new_games_words() {
-        let price = |v: &str| {
-            let mut settings = Settings::new();
-            settings.insert(MERCHANT_PRICE.into(), v.into());
-            settings.insert(MERCHANTS.into(), true.into());
-            MerchantPrice::of(&toggles_on(&settings)).rupees()
-        };
-        assert_eq!(price("vanilla"), None);
-        assert_eq!(price("40"), Some(40));
-        assert_eq!(price("90"), Some(90));
+    fn a_price_block_shows_each_row_for_its_mode() {
+        let schema = schema();
+        let needs = |id: &str| schema.iter().find(|d| d.id == id).unwrap().requires.clone();
+        let mode = |seller: Seller| seller.id(Part::Mode);
+        assert_eq!(needs(mode(Seller::Scrub)), [Requires::on(SCRUBS)]);
+        assert_eq!(
+            needs(mode(Seller::Merchant)),
+            [
+                Requires::on(MERCHANTS),
+                Requires::not(BEANS, BEANS_VANILLA_PICK)
+            ]
+        );
+        let fixed = Seller::Shop.id(Part::Fixed);
+        assert_eq!(needs(fixed), [Requires::is(mode(Seller::Shop), "fixed")]);
+        let low = Seller::Scrub.id(Part::Low);
+        assert_eq!(needs(low), [Requires::is(mode(Seller::Scrub), "range")]);
+        let giant = Seller::Merchant.id(Part::WeightGiant);
+        assert_eq!(
+            needs(giant),
+            [Requires::is(mode(Seller::Merchant), "by-wallet")]
+        );
+        let affordable: Vec<_> = (needs(Seller::Shop.id(Part::Affordable)).iter())
+            .map(|r| r.is.unwrap())
+            .collect();
+        assert_eq!(
+            affordable,
+            ["cheap-balanced", "balanced", "range", "by-wallet"]
+        );
+    }
+
+    #[test]
+    fn a_new_game_reads_each_seller_s_prices() {
+        let mut settings = Settings::new();
+        settings.insert(Seller::Scrub.id(Part::Mode).into(), "range".into());
+        settings.insert(Seller::Scrub.id(Part::Low).into(), 300.into());
+        settings.insert(Seller::Scrub.id(Part::High).into(), 300.into());
+        settings.insert(Seller::Merchant.id(Part::Mode).into(), "fixed".into());
+        settings.insert(Seller::Merchant.id(Part::Fixed).into(), 905.into());
+        let prices = NewGame::from_settings(&settings, &[]).unwrap().prices;
+        assert_eq!(prices.scrubs.mode, Mode::Range);
+        assert_eq!(prices.scrubs.of(1, 2, 0), 300);
+        assert_eq!(prices.merchants.of(1, 2, 10), 905);
+        assert_eq!(prices.shops, Pricing::default().shops);
     }
 
     #[test]

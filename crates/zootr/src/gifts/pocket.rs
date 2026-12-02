@@ -160,6 +160,7 @@ mod tests {
                 &drops,
                 crate::progressive::Lines::default(),
                 &on(ids),
+                crate::prices::Asking::vanilla(),
             )
             .unwrap();
             let rel = flows::rel(starting::OPENING);
@@ -208,7 +209,16 @@ mod tests {
         let mut rewrites = Rewrites::default();
         let on = on(&[MET_ZELDA, NPC_GIFTS, SONGS]);
         let lines = crate::progressive::Lines::default();
-        give_all(&romfs, &all, &mut rewrites, &drops, lines, &on).unwrap();
+        give_all(
+            &romfs,
+            &all,
+            &mut rewrites,
+            &drops,
+            lines,
+            &on,
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
         let opening = flows::render(&written(&rewrites, starting::OPENING));
         for got in [item::HOOKSHOT, item::RANGE_BOW, item::ZELDA_LETTER] {
             assert!(opening.contains(got.get()), "{got}");
@@ -218,7 +228,16 @@ mod tests {
         let mut rewrites = Rewrites::default();
         let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER.to_string()))].into();
         let met = [MET_ZELDA.to_owned()].into();
-        give_all(&romfs, &all, &mut rewrites, &drops, lines, &met).unwrap();
+        give_all(
+            &romfs,
+            &all,
+            &mut rewrites,
+            &drops,
+            lines,
+            &met,
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
         let opening = flows::render(&written(&rewrites, starting::OPENING));
         assert!(opening.contains(item::MELODY_ZELDA_LULLABY.get()));
     }
@@ -243,6 +262,7 @@ mod tests {
             &drops,
             crate::progressive::Lines::climbing(),
             &on,
+            crate::prices::Asking::vanilla(),
         )
         .unwrap();
         let render = flows::render(&written(&rewrites, starting::OPENING));

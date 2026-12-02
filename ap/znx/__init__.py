@@ -8,7 +8,7 @@ import os
 from collections import Counter
 from typing import Any
 
-from BaseClasses import Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
+from BaseClasses import CollectionState, Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
@@ -349,6 +349,28 @@ class ZnxWorld(World):
 
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY, self.player)
+        self.exclude_unprovable()
+
+    def exclude_unprovable(self) -> None:
+        """A check our logic doesn't reach with the whole pool in hand gets
+        filler, as our fill gives it. Which checks that is depends on the
+        options together, like a shop slot priced past every wallet the
+        pool holds, so it's read here rather than from the export."""
+        state = CollectionState(self.multiworld)
+        for item in self.multiworld.itempool:
+            if item.player == self.player:
+                state.collect(item, True)
+        ours = list(self.multiworld.get_locations(self.player))
+        state.sweep_for_advancements(locations=ours)
+        origin = self.multiworld.get_region(self.origin_region_name, self.player)
+        for location in ours:
+            if location.address is None or location.can_reach(state):
+                continue
+            location.parent_region.locations.remove(location)
+            location.parent_region = origin
+            origin.locations.append(location)
+            location.access_rule = Location.access_rule
+            location.progress_type = LocationProgressType.EXCLUDED
 
     def fill_slot_data(self) -> dict[str, Any]:
         return {"world_version": self.world_version.as_simple_string(), "settings": self.setting_values}
