@@ -16,8 +16,14 @@ pub(super) const CATEGORIES: &str = "UI/LayoutArchiveCategory.Product.100.byml.z
 const COMMON: &str = "Common";
 /// How many copies of each layout the Common archive keeps.
 const COPIES: usize = 4;
-/// The hook's line on the page (znx menu step 2a).
-pub const TITLE: (&str, &str) = ("Title", "Randomizer");
+/// The hook's line on the page (znx menu step 2a): its label, as the
+/// hook looks it up, and its text.
+pub const TITLE: (&str, &str) = (
+    zootr_hook::ZNX_TITLE
+        .split_at(zootr_hook::ZNX_TITLE.len() - 1)
+        .0,
+    "Randomizer",
+);
 
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     let archive = builder.read(COMMON_UI)?;
@@ -112,6 +118,13 @@ mod tests {
         let found = ounce_formats::copies(&added, &format!("{SCREEN}.buil")).unwrap();
         assert_eq!(found.len(), COPIES);
         assert!(found.iter().all(|r| added[r.clone()] == ours[..]));
+    }
+
+    #[test]
+    fn the_hook_finds_our_screen_and_message_file_by_these_names() {
+        let hash = ounce_formats::murmur3(SCREEN.as_bytes());
+        assert_eq!(hash, zootr_hook::ZNX_SCREEN_HASH);
+        assert_eq!(format!("{}\0", text().file), zootr_hook::ZNX_PAGE_FILE);
     }
 
     #[test]

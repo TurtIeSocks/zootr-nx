@@ -2,7 +2,7 @@
 
 use super::dev::single;
 use super::{at, func, table};
-use crate::ZNX_CATEGORY;
+use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH, ZNX_TITLE};
 use core::arch::global_asm;
 
 // The tab's entries, which the entries table in `game.rs` branches to.
@@ -84,6 +84,15 @@ const MESSAGES_AT: [usize; 2] = [0x38, 0xc8];
 
 /// The tab's label in the header's message file, which the seed adds.
 const LABEL: &[u8] = b"Randomizer\0";
+/// The screen manager's names, whose lookup (`(names, hash)`, the vtable
+/// slot) gives a screen's row or -1, and its screens and their count.
+const SCREEN_NAMES: usize = 0x48;
+const SCREEN_FIND: usize = 0x50;
+const SCREENS: usize = 0x10;
+const SCREEN_COUNT: usize = 0x8;
+/// A screen's layout root, and a byte that's nonzero while it's open.
+const SCREEN_ROOT: usize = 0x28;
+const SCREEN_OPEN: usize = 0x1a6;
 
 type TabSet = unsafe extern "C" fn(usize, u32, bool);
 type TabLight = unsafe extern "C" fn(usize, bool, bool);
@@ -97,6 +106,7 @@ type MapOpen = unsafe extern "C" fn() -> bool;
 type Message = unsafe extern "C" fn(usize, *mut Text, *const *const u8, *const *const u8) -> u32;
 type PaneFind = unsafe extern "C" fn(*const u8, usize, *mut usize) -> usize;
 type PaneText = unsafe extern "C" fn(usize, usize, *const Text, u32, usize) -> u32;
+type ScreenFind = unsafe extern "C" fn(usize, u32) -> i32;
 
 /// A message the lookup fills: its text, its length, and a word the
 /// game starts at -1.
@@ -181,6 +191,83 @@ unsafe fn key_items_held(main: usize, o: &crate::Offsets) -> bool {
 /// `tab` is a header tab.
 unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
     unsafe {
+        let file = (main + o.tab_file as usize) as *const u8;
+        let pane = (main + o.tab_pane as usize) as *const u8;
+        put_text(
+            main,
+            o,
+            *((tab + TAB_ROOT) as *const usize),
+            file,
+            pane,
+            LABEL,
+        );
+    }
+}
+
+/// Our page's line: the seed's title on it while it's open. Each UI
+/// update calls this.
+///
+/// # Safety
+/// `o` is this build's.
+#[unsafe(link_section = ".far4")]
+pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
+    unsafe {
+        let Some(screen) = screen(main, o, ZNX_SCREEN_HASH) else {
+            return;
+        };
+        if *((screen + SCREEN_OPEN) as *const u8) == 0 {
+            return;
+        }
+        let Some(root) = at(screen, SCREEN_ROOT) else {
+            return;
+        };
+        let pane = (main + o.page_pane as usize) as *const u8;
+        put_text(
+            main,
+            o,
+            root,
+            ZNX_PAGE_FILE.as_ptr(),
+            pane,
+            ZNX_TITLE.as_bytes(),
+        );
+    }
+}
+
+/// The screen whose name hashes to `hash`, once the game has made it.
+///
+/// # Safety
+/// `o` is this build's.
+#[unsafe(link_section = ".far4")]
+unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
+    unsafe {
+        let manager = at(main, o.screens as usize)?;
+        let names = at(manager, SCREEN_NAMES)?;
+        let find: ScreenFind = core::mem::transmute(at(at(names, 0)?, SCREEN_FIND)?);
+        // An unknown name is -1, which the game's own lookups take as row 0.
+        let row = find(names, hash);
+        let count = *((manager + SCREEN_COUNT) as *const u32);
+        if row < 0 || row as u32 >= count {
+            return None;
+        }
+        at(at(manager, SCREENS)?, 8 * row as usize)
+    }
+}
+
+/// Puts the line `label` of the message file `file` in the text pane at
+/// `pane` under the layout `root`, if the file has it.
+///
+/// # Safety
+/// `root` is a layout root; the three names are nul-terminated.
+#[unsafe(link_section = ".far4")]
+unsafe fn put_text(
+    main: usize,
+    o: &crate::Offsets,
+    root: usize,
+    file: *const u8,
+    pane: *const u8,
+    label: &[u8],
+) {
+    unsafe {
         let [system, lookup] = MESSAGES_AT;
         let Some(messages) = at(main, o.messages as usize)
             .and_then(|h| at(h, system))
@@ -194,16 +281,14 @@ unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
             len: 0,
             end: -1,
         };
-        let file = (main + o.tab_file as usize) as *const u8;
-        let label = LABEL.as_ptr();
+        let label = label.as_ptr();
         if message(messages, &mut text, &file, &label) != 0 {
             return;
         }
         let find: PaneFind = func(main, o.pane_find);
         let set: PaneText = func(main, o.pane_text);
         let mut layout = 0;
-        let pane = (main + o.tab_pane as usize) as *const u8;
-        let key = find(pane, *((tab + TAB_ROOT) as *const usize), &mut layout);
+        let key = find(pane, root, &mut layout);
         if key != 0 && layout != 0 {
             set(layout, key, &text, 0, 0);
         }

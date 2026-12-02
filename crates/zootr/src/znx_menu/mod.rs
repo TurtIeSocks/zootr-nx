@@ -14,7 +14,7 @@ mod page;
 
 /// Our page's module and screen. Our own names, in no dump.
 const MODULE: &str = "ZnxMenu.module";
-const SCREEN: &str = "ZnxMenu_00";
+const SCREEN: &str = zootr_hook::ZNX_SCREEN;
 /// The tab's label in the header's message file, as the hook looks it up.
 const LABEL: &str = "Randomizer";
 /// The header's message file.
