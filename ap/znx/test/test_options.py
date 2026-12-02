@@ -9,8 +9,8 @@ from itertools import product
 
 from BaseClasses import LocationProgressType
 from Options import OptionError
-from .. import dealt, rolled, traded, trapped
-from ..exported import JUNK, OPTIONS, POOL, SHARES, TRAP, WORLD, golden
+from .. import counted, dealt, rolled, traded, trapped
+from ..exported import JUNK, OPTIONS, SHARES, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
 
@@ -144,7 +144,7 @@ class TestAddedItemsTakeTheCheapestRupees(ZnxTestBase):
 
     def test_each_takes_a_rupee(self) -> None:
         world = self.multiworld.worlds[self.player]
-        held = [row for row in POOL if world.holds(row)]
+        held = world.rows()
         before = traded(row for row in held if not row.get("added"))
         added = Counter()
         for row in held:
@@ -167,6 +167,23 @@ class TestAddedItemsTakeTheCheapestRupees(ZnxTestBase):
         for i, rupee in enumerate(JUNK):
             if lost[i]:
                 self.assertTrue(all(lost[k] == takeable[c] for k, c in enumerate(JUNK[:i])), rupee)
+
+
+class TestRowsCountTheirSums(unittest.TestCase):
+    """A pool row's count is its base plus each add that holds, never
+    below 0, and a row that comes to 0 is left out."""
+
+    def test_sums(self) -> None:
+        on = {"a", "b"}
+        held = lambda add: add["when"] in on
+        rows = [
+            {"item": "Fake Rupee", "count": 2, "adds": [{"count": 3, "when": "a"}, {"count": -1, "when": "b"}, {"count": 5, "when": "c"}]},
+            {"item": "Fake Bag", "count": 0, "adds": [{"count": 1, "when": "c"}]},
+            {"item": "Fake Key", "count": 1, "adds": [{"count": -3, "when": "a"}]},
+            {"item": "Fake Bow", "count": 1},
+        ]
+        got = {row["item"]: row["count"] for row in counted(rows, held)}
+        self.assertEqual(got, {"Fake Rupee": 4, "Fake Bow": 1})
 
 
 class TestTradeOrder(unittest.TestCase):
@@ -262,7 +279,7 @@ class TestIceTrapsTakeTheirShare(ZnxTestBase):
 
     def test_every_trappable_item(self) -> None:
         world = self.multiworld.worlds[self.player]
-        counts, trappable = dealt(row for row in POOL if world.holds(row))
+        counts, trappable = dealt(world.rows())
         pool = world.pool()
         self.assertGreater(trappable.total(), 0)
         self.assertEqual(pool[TRAP], trappable.total())
