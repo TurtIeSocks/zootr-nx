@@ -32,6 +32,7 @@
 
 mod build;
 mod cursors;
+pub mod dream;
 pub mod entry;
 #[cfg(target_os = "none")]
 mod game;

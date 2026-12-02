@@ -3,7 +3,7 @@
 
 use core::ffi::CStr;
 
-use super::{Hash, MAX, at, dev, func, name, shared};
+use super::{Hash, MAX, at, dev, dream, func, name, shared};
 use crate::traps::COMPONENTS;
 use crate::{CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
 
@@ -178,15 +178,17 @@ pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
         .map(|v| v as *mut u8)
 }
 
-/// Write the level Link should get over the fixed string at `value`,
-/// when it has room.
+/// Write what the holder placed as `placement` should give over the fixed
+/// string at `value`, when it has room: its vanilla drop once a Dream World
+/// check gave its item, else the level Link should get.
 ///
 /// # Safety
-/// `value` is a placement param's string buffer.
-pub(super) unsafe fn rewrite(main: usize, table: &Table, value: *mut u8) {
-    let Some(give) =
+/// `placement` is a placement record, `value` its param's string buffer.
+pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value: *mut u8) {
+    let give = unsafe { dream::given(main, table, placement) }.or_else(|| {
         (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
-    else {
+    });
+    let Some(give) = give else {
         return;
     };
     let header = value as usize - 0x10;
@@ -219,8 +221,11 @@ pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) ->
 pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
     let count = unsafe { owned(main, o) }?;
     let gd = unsafe { dev::single(main, o.gamedata) };
-    Some(move |pouch: &[u8]| {
-        count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) })
+    // In the Hall of Fallen Foes, Link's own pouch is in its stash.
+    let stash = unsafe { dream::stash(main, o) };
+    Some(move |pouch: &[u8]| match stash {
+        Some(stash) => unsafe { dream::stashed(stash, pouch) },
+        None => count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) }),
     })
 }
 

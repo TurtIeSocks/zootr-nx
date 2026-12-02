@@ -392,9 +392,9 @@ pub struct Vtables {
 /// a function only the recorder's dispatcher calls, dead with it, more far
 /// code (`.far2`) over a dead stretch past it, more (`.far3`) over a
 /// function only the far function calls, more (`.far4`) over trace
-/// collector helpers only the recorder and the far function call, and more
-/// (`.far5`) over the recorder's shape payload writer and its helpers, the
-/// table
+/// collector helpers only the recorder and the far function call, more
+/// (`.far5`) over the recorder's shape payload writer and its helpers, and
+/// more (`.far6`) over the recorder's shape callback, the table
 /// in the zero padding after rodata, and the chest list in the zeroed page
 /// tail after bss. The padding after text stays free: every other code mod
 /// uses it.
@@ -430,6 +430,12 @@ pub struct Regions {
     /// has many copies of, which the port can't find once.
     pub far5: u32,
     pub far5_end: u32,
+    /// The sixth far room (link section `.far6`), over the trace
+    /// recorder's shape callback (`onShapeMutated`) from one word past its
+    /// rewritten word, and where it ends. Only the recorder's dead set-up
+    /// registers it.
+    pub far6: u32,
+    pub far6_end: u32,
     /// The seed's table, and where its room ends: the start of data.
     pub table: u32,
     pub table_end: u32,
@@ -725,6 +731,8 @@ pub const V131072: Build = Build {
         far4_end: 0x18c_e238,
         far5: 0x18a_fa8c,
         far5_end: 0x18b_18bc,
+        far6: 0x17e_e158,
+        far6_end: 0x17e_ed18,
         table: 0x484_c080,
         table_end: 0x484_d000,
         bss_end: 0x4e9_a4d0,

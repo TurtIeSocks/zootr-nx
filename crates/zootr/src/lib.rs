@@ -48,6 +48,7 @@ mod derive;
 pub mod dev;
 mod dig;
 mod door;
+mod dream;
 mod enemies;
 mod entrances;
 mod events;

@@ -10,9 +10,6 @@ use crate::OFFSETS;
 
 /// A component's actor.
 const OWNER: usize = 0x18;
-/// An actor's placement record, and where the record keeps its hash.
-const PLACEMENT: usize = 0x3d8;
-const HASH: usize = 0x88;
 
 /// The size read: a pointer to the fish's component, its size in cm.
 type Size = unsafe extern "C" fn(*const usize) -> i32;
@@ -67,8 +64,5 @@ unsafe fn land(component: usize) {
 /// `component` is null or a live component.
 #[unsafe(link_section = ".far2")]
 unsafe fn placement(component: usize) -> Option<u64> {
-    unsafe {
-        let record = at(at(component, OWNER)?, PLACEMENT)?;
-        Some(*((record + HASH) as *const u64))
-    }
+    unsafe { super::dream::placed(at(component, OWNER)?) }
 }

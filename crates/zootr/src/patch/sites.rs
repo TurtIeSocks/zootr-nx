@@ -122,14 +122,11 @@ const _: () = assert!(lists_fit(&V65536) && lists_fit(&V131072));
 #[cfg(test)]
 mod tests {
     use super::super::Hook;
-    use crate::progressive;
 
     #[test]
     fn the_gate_skips_the_recorder() {
         for h in Hook::all() {
-            let gate = &h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap()[0];
+            let gate = &h.plain(0, &[]).unwrap()[0];
             assert_eq!(gate.at, h.build.branches.gate);
             // b gate_to, two words on
             assert_eq!(gate.bytes, 0x1400_0002u32.to_le_bytes());
@@ -139,9 +136,7 @@ mod tests {
     #[test]
     fn the_catch_skips_the_child_test() {
         for h in Hook::all() {
-            let catch = &h
-                .patches(&progressive::LINES, &[], 0, &[], &[], None, &[])
-                .unwrap()[1];
+            let catch = &h.plain(0, &[]).unwrap()[1];
             assert_eq!(catch.at, h.build.branches.catch);
             // b catch_to, over tbz w9, #8, catch_orig
             assert_eq!(catch.bytes, 0x1400_0002u32.to_le_bytes());
