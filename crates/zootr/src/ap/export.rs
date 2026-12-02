@@ -20,7 +20,7 @@ use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
 use crate::fill;
-use crate::logic::World;
+use crate::logic::{Edge, World};
 use crate::narrowing::allowed;
 use crate::rules::Need;
 use crate::settings::{NewGame, PROGRESSIVE, Settings};
@@ -66,12 +66,10 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let mut ids: Ids = serde_json::from_str(ids)?;
     let names = Namer::new(romfs, &seeds)?;
     let w = &base_seed.world;
-    for (seed, v) in built.iter().zip(&variants) {
-        ensure!(
-            seed.world.places == w.places && edges(&seed.world) == edges(w),
-            "{:?} changes the world's places or edges",
-            v.overlay
-        );
+    let same = |seed: &Seed| seed.world.places == w.places && same_edges(&seed.world, w);
+    if let Some(changed) = par_map(&built, same).iter().position(|same| !same) {
+        let overlay = &variants[changed].overlay;
+        bail!("{overlay:?} changes the world's places or edges");
     }
     let (flag_settings, item_settings) = option_starts(&base, &base_seed)?;
     let (givers, pooled) = givers(&seeds);
@@ -509,12 +507,14 @@ impl Row {
     }
 }
 
-/// Each edge's ends and need.
-fn edges(w: &crate::logic::World) -> Vec<(Option<usize>, usize, String)> {
-    w.edges
-        .iter()
-        .map(|e| (e.from, e.to, e.need.to_string()))
-        .collect()
+/// Whether two worlds' edges have the same ends and read the same.
+fn same_edges(a: &World, b: &World) -> bool {
+    let same = |(a, b): (&Edge, &Edge)| {
+        // Equal needs read the same, which saves writing most of them out.
+        (a.from, a.to) == (b.from, b.to)
+            && (a.need == b.need || a.need.to_string() == b.need.to_string())
+    };
+    a.edges.len() == b.edges.len() && a.edges.iter().zip(&b.edges).all(same)
 }
 
 /// The event a check the deal leaves vanilla stands for.
