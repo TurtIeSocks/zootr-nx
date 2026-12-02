@@ -18,11 +18,11 @@ use serde::Deserialize;
 use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
+use crate::names::slug;
 use crate::rules::{Ctx, Need};
 use crate::settings::{SILVER_RUPEES, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
-use crate::sweep::spot::slug;
 
 pub(crate) mod escape;
 mod graph;

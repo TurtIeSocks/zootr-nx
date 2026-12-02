@@ -21,6 +21,7 @@ use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::{Name, flag};
 use crate::live;
+use crate::names::slug;
 use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
 use crate::nav::graph::dist;
@@ -730,23 +731,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 }
 
-/// `name` fit for a file name.
-pub fn slug(name: &str) -> String {
-    let s: String = (name.chars())
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    s.split('-')
-        .filter(|w| !w.is_empty())
-        .collect::<Vec<_>>()
-        .join("-")
-}
-
 /// The song to play when the judge sees a prompt for one: the trigger's own,
 /// else the one the spot's vanilla item teaches.
 fn song(p: &Planned) -> &str {
@@ -794,16 +778,6 @@ mod tests {
         assert!(!voided(&used(Touch::Nothing, 3, Some(87.7))), "it walked");
         assert!(!voided(&used(Touch::Event, 0, Some(87.7))), "it started");
         assert!(!voided(&used(Touch::Nothing, 0, None)), "left the map");
-    }
-
-    #[test]
-    fn slugs_are_file_names() {
-        assert_eq!(slug("Mido's House: Back Left"), "mido-s-house-back-left");
-        // The other age's try names its frames apart from the first's.
-        assert_ne!(
-            slug("Ice Cavern Red Rupee"),
-            slug("Ice Cavern Red Rupee (as child)")
-        );
     }
 
     #[test]

@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::sync::LazyLock;
 
+use crate::names::slug;
 use crate::rules::kinds::Kind;
 use crate::rules::quote;
 use crate::rules::rooms::{self, Flag};
-use crate::sweep::spot::slug;
 
 use super::Jump;
 use super::confirmed::split;

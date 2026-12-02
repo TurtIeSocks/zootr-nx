@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::names::pretty;
-use crate::sweep::spot::slug;
+use crate::names::slug;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
