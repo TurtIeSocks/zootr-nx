@@ -1,0 +1,102 @@
+# map	age	x,y,z	in|out	where the label comes from
+# In bounds: spots Link walked to in playtests (2026-12-01 reports), and the
+# spot in front of chests (a warp's landing beside them, labelled in unseen).
+GORON_CITY_ADULT	adult	-50.1,113.4,5.2	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	-50.1,113.7,3.7	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	-50.2,113.7,-6.1	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	-47.0,113.7,-8.6	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	-44.5,113.7,-1.9	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	-46.2,113.7,-2.9	in	walked: Goron City maze by hand
+GORON_CITY_ADULT	adult	22.2,115.8,16.9	in	walked: Goron City maze by hand
+GORON_CITY_CHILD	child	-49.8,113.7,-8.4	in	walked: Goron City child
+GORON_CITY_CHILD	child	-47.0,113.7,-7.7	in	walked: Goron City child
+GORON_CITY_CHILD	child	-45.0,113.7,-4.1	in	walked: Goron City child
+GORON_CITY_CHILD	child	-44.4,113.7,-2.3	in	walked: Goron City child
+GORON_CITY_CHILD	child	-47.9,113.7,-2.0	in	walked: Goron City child
+GORON_CITY_CHILD	child	23.2,115.8,19.7	in	walked: Goron City child
+GORON_CITY_CHILD	child	-21.19,111.98,16.58	in	walked: Goron City child
+GORON_CITY_CHILD	child	-17.45,114.50,20.25	in	walked: Goron City child
+GORON_CITY_CHILD	child	-20.96,112.29,17.76	in	walked: Goron City child
+GORON_CITY_CHILD	child	-17.20,114.95,19.69	in	walked: Goron City child
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-38,111.8,-0.9	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-42.9,114.5,8.9	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-43.6,118.4,20.6	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-34.1,120,23	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-25.4,123.5,-1.0	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-32.0,123.6,-13.3	in	walked: dev go to the bomb flower ledge
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-34.97,123.9,-14.7	in	walked: dev go to the bomb flower ledge
+SPIRIT_TEMPLE	child	9.43,119.02,-64.06	in	walked: up the rise, child
+FIRE_TEMPLE	adult	-70.9,174.5,4.8	in	walked: off the rising floor's top
+FIRE_TEMPLE	adult	-66.0,174.5,-1.5	in	walked: off the rising floor's top
+WATER_TEMPLE	adult	-47.0,102.3,-19.5	in	climbed: out of the water onto the island
+WATER_TEMPLE	adult	-44.6,102.3,-19.5	in	climbed: out of the water onto the island
+INSIDE_GANON_CASTLE	adult	18.9,103.9,-54.6	in	walked: hub to the Shadow Trial's entry floor
+INSIDE_GANON_CASTLE	adult	0,105.7,24.7	in	walked: hub to the Shadow Trial's entry floor
+KOKIRI_FOREST_ADULT	adult	-81.25,125.5,44.1	in	walked: to the edge above the Kokiri Sword chest
+BOTTOM_OF_THE_WELL	adult	-0.0,92.9,-108.3	in	check front: Bottom of the Well Lower Lens of Truth Chest
+BOTTOM_OF_THE_WELL	adult	-11.0,100.5,-3.4	in	check front: Bottom of the Well Red Rupee (20) Chest
+DEATH_MOUNTAIN_TRAIL_ADULT	adult	-30.5,120.8,43.7	in	check front: DMT Chest
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-30.5,120.8,43.7	in	check front: DMT Chest
+DODONGO_CAVERN	adult	-22.8,113.8,-36.5	in	check front: Dodongo's Cavern Upper Deku Shield Chest
+DODONGO_CAVERN	adult	-28.5,100.8,-38.0	in	check front: Dodongo's Cavern Map Chest
+FIRE_TEMPLE	adult	-15.1,147.5,-31.1	in	check front: Fire Temple Upper Small Key Chest
+FIRE_TEMPLE	adult	-3.1,101.4,-8.7	in	check front: Fire Temple Boss Key Chest
+FOREST_TEMPLE	adult	-11.9,118.0,64.4	in	check front: Forest Temple Upper Small Key Chest
+FOREST_TEMPLE	adult	-15.1,115.3,-63.6	in	check front: Forest Temple Upper Small Key Chest
+GORON_CITY_ADULT	adult	-43.2,114.2,-6.4	in	check front: GC Maze Chest 4
+GORON_CITY_ADULT	adult	-49.4,114.2,-2.3	in	check front: GC Maze Chest 3
+GORON_CITY_CHILD	child	-43.2,114.2,-6.4	in	check front: GC Maze Chest 4
+GORON_CITY_CHILD	child	-49.4,114.2,-2.3	in	check front: GC Maze Chest 3
+ICE_CAVERN	adult	-46.2,110.2,40.5	in	check front: Ice Cavern Iron Boots Chest
+ICE_CAVERN	adult	-55.1,107.7,-34.2	in	check front: Ice Cavern Red Rupee (20) Chest
+INSIDE_GANON_CASTLE	adult	-1.9,150.2,-24.7	in	check front: Ganon's Castle Upper Boss Key Chest
+INSIDE_GANON_CASTLE	adult	-34.4,100.2,-24.1	in	check front: Ganons Castle Light Trial First Right Chest
+INSIDE_THE_DEKU_TREE	adult	-50.3,120.9,0.0	in	check front: Deku Tree Upper Compass Chest
+INSIDE_THE_DEKU_TREE	adult	7.9,108.9,5.8	in	check front: Deku Tree Map Chest
+KOKIRI_FOREST_ADULT	adult	-83.9,122.8,34.5	in	check front: Kokiri Sword chest
+KOKIRI_FOREST_CHILD	child	-83.9,122.8,34.5	in	check front: Kokiri Sword chest
+LOST_WOOD_ADULT	adult	-51.3,105.0,71.2	in	check front: LW Ledge Near Bridge Chest
+LOST_WOOD_CHILD	child	-51.3,105.0,71.2	in	check front: LW Ledge Near Bridge Chest
+SACRED_FOREST_MEADOW_ADULT	adult	13.2,96.5,-75.4	in	check front: Sacred Forest Meadow North Chest
+SACRED_FOREST_MEADOW_CHILD	child	13.2,96.5,-75.4	in	check front: Sacred Forest Meadow North Chest
+SHADOW_TEMPLE	adult	-173.2,41.9,-67.1	in	check front: Shadow Temple Lower Boss Key Chest
+SPIRIT_TEMPLE	adult	28.2,119.7,-43.3	in	check front: Spirit Temple 2F First Mirror Right Chest
+WATER_TEMPLE	adult	14.0,93.2,-4.5	in	check front: Water Temple B1 Central Pillar Chest
+# Out of bounds: what playtests met, the abyss under pits, just under a
+# walked floor, past the bomb flower ledge's air wall, inside rocks.
+SACRED_FOREST_MEADOW_ADULT	adult	2.7,97.1,-80.0	out	met: warp onto the hump by the North Chest hole
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-40.0,122.2,-26.0	out	met: heart piece pocket, walls round, no way found
+GORON_CITY_ADULT	adult	-50.6,114.5,2.6	out	met: warp landed on a wall top
+GORON_CITY_ADULT	adult	-50.8,114.8,2.5	out	met: warp landed on a wall top
+GORON_CITY_ADULT	adult	17.2,108.4,0.0	out	met: wedged inside the rock, every move blocked
+GORON_CITY_CHILD	child	-20.75,97.9,24.0	out	met: warp landed below the map
+FIRE_TEMPLE	adult	-68.8,163.3,-1.8	out	met: hanging in the dark shaft
+WATER_TEMPLE	adult	-38.6,95.4,-17.6	out	met: standing on the dragon head switch
+SHADOW_TEMPLE	adult	18.0,75.4,1.3	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	55.5,75.4,1.3	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	38.8,75.4,2.0	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	82.3,37.8,75.2	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	97.6,33.2,4.4	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	10.9,22.0,-60.0	out	abyss: 5 m under its box's top
+SHADOW_TEMPLE	adult	-138.5,25.9,5.5	out	abyss: 5 m under its box's top
+SPIRIT_TEMPLE	adult	-15.4,86.2,-52.7	out	abyss: 5 m under its box's top
+SPIRIT_TEMPLE	adult	-52.0,86.2,-52.5	out	abyss: 5 m under its box's top
+WATER_TEMPLE	adult	-80.1,100.8,-45.1	out	abyss: 5 m under its box's top
+ICE_CAVERN	adult	-43.5,85.2,-11.2	out	abyss: 5 m under its box's top
+ICE_CAVERN	adult	-20.3,85.2,-17.2	out	abyss: 5 m under its box's top
+INSIDE_GANON_CASTLE	adult	38.8,87.2,-88.1	out	abyss: 5 m under its box's top
+INSIDE_GANON_CASTLE	adult	37.3,75.5,44.6	out	abyss: 5 m under its box's top
+DODONGO_CAVERN	adult	24.0,67.7,-63.0	out	abyss: 5 m under its box's top
+GORON_CITY_ADULT	adult	-50.1,111.9,5.2	out	under: 1.5 m under a walked floor
+GORON_CITY_ADULT	adult	-47.0,112.2,-8.6	out	under: 1.5 m under a walked floor
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-38,110.3,-0.9	out	under: 1.5 m under a walked floor
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-34.1,118.5,23	out	under: 1.5 m under a walked floor
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-25.4,122.0,-1.0	out	under: 1.5 m under a walked floor
+KOKIRI_FOREST_ADULT	adult	-81.25,124.0,44.1	out	under: 1.5 m under a walked floor
+SPIRIT_TEMPLE	child	9.43,117.5,-64.06	out	under: 1.5 m under a walked floor
+FIRE_TEMPLE	adult	-70.9,173.0,4.8	out	under: 1.5 m under a walked floor
+DEATH_MOUNTAIN_TRAIL_CHILD	child	-38.5,123.9,-14.0	out	past: the air wall at the bomb flower ledge, over a 14 m drop
+GORON_CITY_ADULT	adult	-41.3,114.0,-4.6	out	inside: a maze rock's middle
+GORON_CITY_ADULT	adult	-46.3,114.0,-0.2	out	inside: a maze rock's middle
+GORON_CITY_ADULT	adult	-37.4,114.0,-0.6	out	inside: a maze rock's middle
+GORON_CITY_CHILD	child	-45.5,114.0,-8.0	out	inside: a maze rock's middle
