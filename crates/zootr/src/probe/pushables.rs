@@ -10,7 +10,7 @@ use ounce_formats::{Byml, Romfs};
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, room_of, str_field, vec3, xyz};
 use crate::derive::rooms::Scope;
 use crate::entrances::{DUNGEONS, Dungeon};
-use crate::known::actor;
+use crate::known::{Name, actor, field};
 use crate::rules::Book;
 use crate::rules::rooms::{LIVE, folder};
 use crate::warp::map_of;
@@ -19,9 +19,10 @@ use crate::warp::map_of;
 const GRAB_MOVE: &str = "GrabMoveActorParam";
 /// A body to hold: a manager that shares the grab parameters has none.
 const MODEL: &str = "Component/ModelInfo/";
-/// What an enemy takes hits through: a live Armos grabs like its statue,
-/// but fights.
-const ENEMY: &str = "EnemyAttackReceipt";
+/// The parameter table every enemy shares: a live Armos grabs like its
+/// statue, but fights. (A hit sensor is no mark: the Fire Temple's
+/// fire-lifted block takes hits too.)
+const ENEMY: &Name = field::ENEMY_COMMON;
 
 /// Pushables by the room their placement names, `None` for none.
 type ByRoom = BTreeMap<Option<u32>, Vec<Pushable>>;
@@ -38,8 +39,10 @@ struct Pushable {
 
 /// Tab-separated rows for each LIVE dungeon (or the one `only` names, by
 /// id), room by room: `push` rows (actor, hash, spot, anchors as
-/// `hash@x,y,z`), then that room's `link` (to, via, needs) and `check`
-/// (hash, name, needs) rows. A pushable naming no room goes under `-`.
+/// `hash@x,y,z`, and what its room's confirmed file records: `moved`,
+/// `in-the-way` or `-`), then that room's `link` (to, via, needs), `check`
+/// (hash, name, needs) and `flag` (hash, name, needs) rows. A pushable naming no room goes under
+/// `-`.
 pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     let book = Book::load()?;
     let files = banc_files(romfs)?;
@@ -51,6 +54,9 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
         }
         for (room, pushed) in &in_dungeon(romfs, &files, dungeon, &mut grabbed)? {
             let r = room.map_or("-".into(), |r| r.to_string());
+            let file = (book.rooms.iter())
+                .find(|f| f.folder == dir && Some(f.file.room) == *room)
+                .map(|f| &f.file);
             for p in pushed {
                 let anchors: Vec<String> = (p.anchors.iter())
                     .map(|(h, at)| format!("{h}@{}", xyz(*at)))
@@ -60,22 +66,31 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
                 } else {
                     anchors.join(" ")
                 };
+                let entry = (file.iter().flat_map(|f| &f.pushable)).find(|e| e.hash == p.hash);
+                let recorded = match entry.map(|e| e.moved) {
+                    Some(true) => "moved",
+                    Some(false) => "in-the-way",
+                    None => "-",
+                };
                 println!(
-                    "push\t{dir}\t{r}\t{}\t{}\t{}\t{anchors}",
+                    "push\t{dir}\t{r}\t{}\t{}\t{}\t{anchors}\t{recorded}",
                     p.actor,
                     p.hash,
                     xyz(p.at)
                 );
             }
-            let file = (book.rooms.iter())
-                .find(|f| f.folder == dir && Some(f.file.room) == *room)
-                .map(|f| &f.file);
             for l in file.map(|f| f.link.as_slice()).unwrap_or_default() {
                 let via = l.via.word();
                 println!("link\t{dir}\t{r}\t{}\t{via}\t{}", l.to, l.needs);
             }
             for c in file.map(|f| f.check.as_slice()).unwrap_or_default() {
                 println!("check\t{dir}\t{r}\t{}\t{}\t{}", c.hash, c.name, c.needs);
+            }
+            for f in file.map(|f| f.flag.as_slice()).unwrap_or_default() {
+                println!(
+                    "flag\t{dir}\t{r}\t{:#010x}\t{}\t{}",
+                    f.hash, f.name, f.needs
+                );
             }
         }
     }
@@ -153,14 +168,15 @@ fn in_map(
 }
 
 /// Whether Link grabs `gyaml` to push or pull it: its pack carries
-/// [`GRAB_MOVE`] and a [`MODEL`], and no [`ENEMY`] sensor.
+/// [`GRAB_MOVE`] and a [`MODEL`], and not the [`ENEMY`] table.
 fn grabs(romfs: &Romfs, gyaml: &str) -> Result<bool> {
     if !romfs.root().join(ounce_formats::pack_file(gyaml)).exists() {
         return Ok(false);
     }
     let pack = ounce_formats::ActorPack::load(romfs, gyaml)?;
     let has = |part: &str| pack.files().iter().any(|f| f.contains(part));
-    Ok(has(GRAB_MOVE) && has(MODEL) && !has(ENEMY))
+    let enemy = format!("GameParameterTable/{}.", ENEMY.get());
+    Ok(has(GRAB_MOVE) && has(MODEL) && !has(&enemy))
 }
 
 #[cfg(test)]
@@ -206,6 +222,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        let fire = pushed(&romfs, "fire-temple");
+        let lifted = fire
+            .values()
+            .flatten()
+            .any(|p| p.hash == 18125602028486116866);
+        assert!(lifted, "the block the fire jet lifts: {fire:?}");
         for id in ["dodongos-cavern", "forest-temple", "spirit-temple"] {
             let rooms = pushed(&romfs, id);
             let actors: Vec<&str> = (rooms.values().flatten())
