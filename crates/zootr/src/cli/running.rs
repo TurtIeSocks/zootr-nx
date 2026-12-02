@@ -224,7 +224,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             }
         }
         DevCommand::Warp { actor, side } => {
-            let warped = warp::beside(&game, romfs, &actor, side)?;
+            let warped = dev::stand::warp(&game, romfs, game_path, &actor, side)?;
             bounds::after(&game, romfs, game_path, warped, false, false)
         }
         DevCommand::Around { radius, all, json } => {

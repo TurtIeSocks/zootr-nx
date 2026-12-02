@@ -14,13 +14,14 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, BymlMap, Romfs};
+use ounce_formats::{ActorPack, Romfs};
 use serde::Serialize;
 
 use super::Dev;
+use super::body;
 use super::evidence;
 use crate::checks::flat;
-use crate::known::{self, Name, field};
+use crate::known::field;
 use crate::live::Memory;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
@@ -302,43 +303,28 @@ pub fn ended(
 /// `scale`.
 pub fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
     let pack = ActorPack::load(romfs, actor)?;
-    // Short keys (`Max`, `X`) are in no name table: match them by hash.
-    let get = |m: &BymlMap, k: &Name| {
-        m.iter()
-            .find(|(key, _)| known::hash(key) == k.0)
-            .map(|e| e.1.clone())
-    };
-    let float = |m: &BymlMap, k: &Name| get(m, k).and_then(|v| v.as_float().ok());
-    let map = |m: &BymlMap, k: &Name| get(m, k).and_then(|v| v.as_map().ok().cloned());
-    let (mut sides, mut body) = (None::<[f32; 2]>, None::<[f32; 2]>);
-    let wider = |a: Option<[f32; 2]>, b: [f32; 2]| match a {
-        Some(a) if a[0].max(a[1]) >= b[0].max(b[1]) => a,
-        _ => b,
-    };
+    let mut sides = None::<[f32; 2]>;
     for path in pack.files().iter().filter(|f| f.ends_with(".bgyml")) {
         let Ok(Some(param)) = pack.resolve(path) else {
             continue;
         };
-        let side = |k| float(&param, k).map(|l| l / 2.0);
-        if let (Some(x), Some(z)) = (side(field::X_SIDE_LENGTH), side(field::Z_SIDE_LENGTH)) {
-            sides = Some(wider(sides, [x, z]));
-        }
-        let max = (path.contains(BODY))
-            .then(|| map(&param, field::AUTO_CALC))
-            .flatten()
-            .and_then(|c| map(&c, field::MAX));
-        if let Some(max) = max
-            && let (Some(x), Some(z)) = (float(&max, field::X), float(&max, field::Z))
+        let side = |k| Some(body::key(&param, k)?.as_float().ok()? / 2.0);
+        if let (Some(x), Some(z)) = (side(field::X_SIDE_LENGTH), side(field::Z_SIDE_LENGTH))
+            && sides.is_none_or(|s| s[0].max(s[1]) < x.max(z))
         {
-            body = Some(wider(body, [x, z]));
+            sides = Some([x, z]);
         }
     }
-    let [x, z] = (sides.or(body)).with_context(|| format!("{actor}'s pack gives no size"))?;
+    let [x, z] = match sides {
+        Some(sides) => sides,
+        None => {
+            let b = body::body(romfs, actor, [1.0; 3])?
+                .with_context(|| format!("{actor}'s pack gives no size"))?;
+            [b.max[0], b.max[2]]
+        }
+    };
     Ok([x * scale[0], z * scale[2]])
 }
-
-/// The body shape a block stands on, among the sensors' larger ones.
-const BODY: &str = "__Physical.phive__ShapeParam";
 
 /// Whether a push that ended `ended` on try `tries` is tried again.
 pub fn again(ended: Option<Ended>, tries: usize) -> bool {

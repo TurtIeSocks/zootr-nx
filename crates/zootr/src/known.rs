@@ -480,13 +480,15 @@ mod tests {
         // Names the tables can't hold. Animation names, read by `probe
         // heights` from model archives that stay in the .nup: the extracted
         // romfs never holds them. And keys under the loader's 4-byte floor,
-        // like a boss parameter file's `Die` and a shape's `Max`, `X`, `Z`.
+        // like a boss parameter file's `Die` and a shape's `Max`, `Min`, `X`, `Y`, `Z`.
         let unseen = [
             "field::POSE_COMMON",
             "field::POSE_SHOP",
             "field::DIE",
             "field::MAX",
+            "field::MIN",
             "field::X",
+            "field::Y",
             "field::Z",
         ];
         let mut lost = Vec::new();
