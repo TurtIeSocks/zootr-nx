@@ -11,7 +11,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::{field, flag};
+use crate::known::{field, flag, map as maps};
 use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
@@ -193,12 +193,22 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
         // Castle's 17 m). It takes the room of the spot an entry by that
         // door lands on: the one named as it is, else the closest flat.
-        let starts: Vec<&Placement> = (level.placed.iter())
+        // The Adult Jabu-Jabu setting copies his door, and Link's arrival
+        // from his belly, into the adult fountain: placed where they stand.
+        let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
+            true => (
+                crate::adult_jabu::placed(romfs)?,
+                Some(crate::adult_jabu::door()),
+            ),
+            false => (vec![], None),
+        };
+        let placed: Vec<&Placement> = level.placed.iter().chain(&jabu.0).collect();
+        let starts: Vec<&Placement> = (placed.iter().copied())
             .filter(|p| p.name == flag::START_POS.get())
             .collect();
         let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
         let exit_placed = |label: &str| {
-            let trigger = (level.placed.iter())
+            let trigger = (placed.iter().copied())
                 .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
                 .find(|p| p.label.as_deref() == Some(label))?;
             let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
@@ -210,7 +220,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 .map(|(_, s)| s);
             (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
         };
-        for e in whole.exits.iter().filter(|e| e.from == map) {
+        for e in (whole.exits.iter().chain(&jabu.1)).filter(|e| e.from == map) {
             let name = name_of(&e.to, &e.to_start);
             match e.name.as_deref().and_then(exit_placed) {
                 Some(r) => drop(
@@ -241,8 +251,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 None => exitless.push(name),
             }
         }
-        let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
-        for p in starts {
+        for p in starts.iter().copied() {
             if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
                 let at = traced.spots.entry((r, "arrival")).or_default();
                 at.insert(rooms::spot(map, label), name_of(map, label));
