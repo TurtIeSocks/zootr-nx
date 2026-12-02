@@ -51,8 +51,8 @@ pub(crate) fn favorite(name: &str) -> Result<Settings> {
     find(name, &[]).or_else(|_| find(name, &crate::config::Config::load()?.favorites))
 }
 
-/// `ID=VALUE`, where `true` and `false` are toggles and anything else a
-/// choice. The id must be one of the app's settings and the value one it
+/// `ID=VALUE`, where `true` and `false` (or `on` and `off`) are toggles
+/// and anything else a choice. The id must be one of the app's settings and the value one it
 /// takes: an unknown choice would quietly read as the default.
 pub(crate) fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
     let (id, value) = savefile::split(arg)?;
@@ -69,10 +69,15 @@ pub(crate) fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
     let def = schema.iter().find(|def| def.id == id);
     let def = def.with_context(|| format!("no setting is called {id}"))?;
     match &def.kind {
-        settings::Kind::Toggle { .. } => anyhow::ensure!(
-            value.parse::<bool>().is_ok(),
-            "{id} is true or false, not {value}"
-        ),
+        settings::Kind::Toggle { .. } => {
+            let on = match value {
+                "on" => Ok(true),
+                "off" => Ok(false),
+                _ => value.parse::<bool>(),
+            };
+            let on = on.map_err(|_| anyhow::anyhow!("{id} is true or false, not {value}"))?;
+            return Ok((id.to_owned(), on.into()));
+        }
         settings::Kind::Choice {
             options, hidden, ..
         } => {
@@ -236,5 +241,14 @@ mod tests {
         assert!(error.contains("true or false"), "{error}");
         assert!(setting("keys=singles").is_ok());
         assert!(setting("chests=false").is_ok());
+    }
+
+    /// A toggle also takes `on` and `off`, as rules name its values.
+    #[test]
+    fn a_toggle_takes_on_and_off() {
+        let on = (settings::TRICK_NO_LENS.to_owned(), true.into());
+        assert_eq!(setting("trick-no-lens=on").unwrap(), on);
+        assert_eq!(setting("chests=off").unwrap().1, false);
+        assert!(setting("keys=on").is_err());
     }
 }

@@ -16,6 +16,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(enhancement_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
+    all.extend(trick_defs());
     for d in &mut all {
         d.gives = gives(d);
         d.archipelago = crate::ap::archipelago(d).unwrap_or(Archipelago::Offered);
@@ -529,6 +530,17 @@ fn enhancement_defs() -> Vec<SettingDef> {
     ];
     defs.extend(both);
     defs
+}
+
+/// Pro: tricks logic leaves out until one is on. Each only changes what a
+/// logic word expects.
+fn trick_defs() -> Vec<SettingDef> {
+    vec![toggle(
+        TRICK_NO_LENS,
+        place::TRICKS,
+        "No Lens of Truth",
+        "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
+    )]
 }
 
 /// The starting inventory.
