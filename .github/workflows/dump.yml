@@ -1,7 +1,8 @@
 name: Dump tests
 # After every merge to main, one chain on the self-hosted dump runner,
 # which holds the game dump: a fresh export of the AP world, then the
-# whole zootr suite. A PR runs only the name guards there (ci.yml).
+# whole zootr suite, then once a day the tests too slow for every merge.
+# A PR runs only the name guards there (ci.yml).
 #
 # A run is never cancelled. With cancel-in-progress off, GitHub lets the
 # running one finish and keeps only the newest one waiting, so a burst of
@@ -35,8 +36,16 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 30
+    outputs:
+      daily: ${{ steps.daily.outputs.due }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Read here, on the box, where the file that says so is: an `if` on
+      # the `daily` job can only read another job's output.
+      - name: Is the slow tier due?
+        id: daily
+        run: echo "due=$(.github/scripts/dump-suite.sh due)" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/dump-toolchain
 
@@ -136,3 +145,24 @@ jobs:
 
       - name: cargo test, with the dump
         run: .github/scripts/dump-suite.sh
+
+  # The tests too slow for every merge, once a day: each pair of options
+  # against the seeds table, about half an hour on the box. A cron can't
+  # start a job there (the runner refuses `schedule`), and a second run
+  # beside a merge's would put two heavy jobs on the box, so the chain
+  # carries it: after the suite, when the last green one is over 20 hours
+  # old. A day with no merge runs nothing: main's tree didn't change.
+  daily:
+    name: Slow tier
+    needs: [export, suite]
+    # Whatever the suite did: its tests aren't these.
+    if: ${{ !cancelled() && needs.export.outputs.daily == 'true' }}
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/dump-toolchain
+
+      - name: The slow tests, with the dump
+        run: .github/scripts/dump-suite.sh daily

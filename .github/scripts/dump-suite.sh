@@ -4,13 +4,45 @@
 # log folder at /logs. The public log shows only each pass's result line,
 # its failing tests' names and its peak memory: the full output quotes
 # game text, so it stays in /logs on the runner's host.
+#
+#   dump-suite.sh        the whole suite, after every merge
+#   dump-suite.sh daily  the slow tier: the tests too slow for every merge
+#   dump-suite.sh due    prints true when the slow tier is due, else false
 set -uo pipefail
+
+mode=${1:-}
+# The slow tier's tests, by the last part of their names. Each returns at
+# once without ZOOTR_NIGHTLY.
+slow=(each_pair_of_options_keeps_its_seeds_rows)
+# When the slow tier last passed: this file's time, which a green one
+# sets. On the cache mount, so it outlives the job.
+stamp=/cache/daily.ok
+
+case $mode in
+  "" | daily) ;;
+  due)
+    # Once a day: due when the last green one is over 20 hours old, so the
+    # hour of a day's first merge can drift. A lost file makes it run once
+    # more, and a red one leaves the file alone, so the next run tries
+    # again.
+    if [ -n "$(find "$stamp" -mmin -1200 2> /dev/null)" ]; then
+      echo false
+    else
+      echo true
+    fi
+    exit 0
+    ;;
+  *)
+    echo "usage: dump-suite.sh [daily|due]" >&2
+    exit 2
+    ;;
+esac
 
 # A build folder of its own and the fixed copy of the checkout to build
 # from (dump-slot.sh): CARGO_TARGET_DIR set, in the copy.
 . "$(dirname "$0")/dump-slot.sh"
 
-log=/logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.log
+log=/logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT${mode:+-$mode}.log
 export CARGO_TERM_COLOR=never
 # The checks that only need to catch up after a merge: the committed
 # derives against fresh ones.
@@ -98,7 +130,9 @@ others=(--bins)
 compgen -G 'crates/zootr/tests/*.rs' > /dev/null && others+=(--test '*')
 
 # Everything builds once. Cargo names the lib's test binary as it goes.
-if ! cargo test -p zootr --lib "${others[@]}" --no-run > "$log" 2>&1; then
+targets=(--lib "${others[@]}")
+[ "$mode" = daily ] && targets=(--lib)
+if ! cargo test -p zootr "${targets[@]}" --no-run > "$log" 2>&1; then
   echo "build failed"
   red=1
   finish
@@ -113,6 +147,13 @@ bin=$(realpath "$bin")
 
 cd crates/zootr || exit 1
 tests=$("$bin" --list --format terse | sed -n 's/: test$//p')
+if [ "$mode" = daily ]; then
+  export ZOOTR_NIGHTLY=1
+  mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
+  pass "the slow tier" "${picked[@]}"
+  [ "$red" -eq 0 ] && touch "$stamp"
+  finish
+fi
 for module in "${own[@]}"; do
   mapfile -t picked < <(grep "^$module::" <<< "$tests")
   pass "$module" "${picked[@]}"
