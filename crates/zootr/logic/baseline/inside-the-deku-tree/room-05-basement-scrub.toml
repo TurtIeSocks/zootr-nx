@@ -43,3 +43,9 @@ hash = 0xc90d4ed1
 name = "Inside The Deku Tree Room F Cleared"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
+
+[[flag]]
+hash = 0xcc586206
+name = "Enemy Scrub Deku Item Drop 02"
+needs = "slingshot or bow or boomerang or hookshot or hammer or fire or bombs or ((deku-shield or hylian-shield) and melee)"
+why = "confirmed: set as the room's scrub is beaten: out of the ground to a ranged hit, the hammer, Din's Fire, a bomb or its nut sent back, then any weapon"

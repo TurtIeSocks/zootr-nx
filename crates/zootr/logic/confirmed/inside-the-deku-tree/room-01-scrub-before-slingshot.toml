@@ -19,6 +19,19 @@ evidence = [
     "playtest 2026-11-22, the maintainer: once it runs, any weapon stops it, and the talk after unlocks the door",
 ]
 
+# The scrub sets its item drop flag once beaten, and its Recovery Heart
+# and Green Rupee show only while that flag is set.
+[[flag]]
+hash = 0x843db45c
+name = "Enemy Scrub Deku Item Drop 01"
+needs = "flag:#64edd2f3"
+at = "-24.9,109.37,11.6"
+why = "set as the room's scrub is beaten, as the room's door flag is"
+evidence = [
+    "game data: Enemy Scrub Deku 12281072600114391121 at -22.7, 109.3, 9.7 names this flag as its item drop flag; no flow sets it (flagmap writers), so its own code does",
+    "game data: the Recovery Heart and Green Rupee placed under it take this flag as their presence",
+]
+
 [[check]]
 hash = 8632533875205065781
 name = "Recovery Heart"

@@ -27,6 +27,19 @@ evidence = [
     "playtest 2026-11-24, the maintainer: ranged weapons beat them too, as they do room 1's scrub",
 ]
 
+# The last brother beaten sets his item drop flag, and the Recovery Heart
+# and Green Rupee under him show only while that flag is set.
+[[flag]]
+hash = 0x59acb92d
+name = "Enemy Scrub Deku Item Drop 03"
+needs = "flag:#d2f46f66"
+at = "-23.6,53.12,37.5"
+why = "set as Deku Scrub Brother One, the last in order, is beaten, as the room's door flag is; the spot is the floor before his flower"
+evidence = [
+    "game data: Enemy Scrub Deku Brothers 11170244453833932746 (One, defeated third) at -23.7, 53.0, 40.0 names this flag as its item drop flag; no flow sets it (flagmap writers), so its own code does",
+    "game data: the Recovery Heart and Green Rupee placed under him take this flag as their presence",
+]
+
 [[check]]
 hash = 9056903661273588275
 name = "Recovery Heart"

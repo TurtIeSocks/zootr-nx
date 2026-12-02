@@ -2,6 +2,21 @@
 room = 5
 name = "Basement Scrub"
 
+# The scrub sets its item drop flag once beaten, and its Recovery Heart
+# and Green Rupee show only while that flag is set. Beaten as room 1's
+# scrub is: its door waits on an eye switch, not on it.
+[[flag]]
+hash = 0xcc586206
+name = "Enemy Scrub Deku Item Drop 02"
+needs = "slingshot or bow or boomerang or hookshot or hammer or fire or bombs or ((deku-shield or hylian-shield) and melee)"
+at = "-11.8,78.39,27.3"
+why = "set as the room's scrub is beaten: out of the ground to a ranged hit, the hammer, Din's Fire, a bomb or its nut sent back, then any weapon"
+evidence = [
+    "game data: Enemy Scrub Deku 3943643131248682445 at -8.9, 78.4, 27.6 names this flag as its item drop flag; no flow sets it (flagmap writers), so its own code does",
+    "game data: the Recovery Heart and Green Rupee placed under it take this flag as their presence",
+    "room 1's scrub, the same actor, beaten so (playtests 2026-11-22)",
+]
+
 [[check]]
 hash = 5920725837809443985
 name = "Recovery Heart"

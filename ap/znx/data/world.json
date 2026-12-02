@@ -272,7 +272,7 @@
       "hash": "160199974268797383",
       "id": 1435,
       "name": "Deku Tree B2 Scrub Brothers Green Rupee",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -11258,7 +11258,7 @@
       "hash": "5920725837809443985",
       "id": 1484,
       "name": "Deku Tree B1 Basement Scrub Recovery Heart",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -15729,7 +15729,7 @@
       "hash": "8632533875205065781",
       "id": 1498,
       "name": "Deku Tree 2F Scrub Near Slingshot Room Recovery Heart",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -16726,7 +16726,7 @@
       "hash": "9056903661273588275",
       "id": 1504,
       "name": "Deku Tree B2 Scrub Brothers Recovery Heart",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -17515,7 +17515,7 @@
       "hash": "9391308054738304433",
       "id": 1509,
       "name": "Deku Tree 2F Scrub Near Slingshot Room Green Rupee",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -19827,7 +19827,7 @@
       "hash": "10420058391592786882",
       "id": 1522,
       "name": "Deku Tree B1 Basement Scrub Green Rupee",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "loose-items"
       }
@@ -34480,6 +34480,69 @@
         }
       ],
       "name": "Dodongo Cavern Step Switch 05"
+    },
+    {
+      "at": [
+        {
+          "place": "deku-tree-room-01-child",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Inside The Deku Tree Room B Cleared"
+            ]
+          }
+        },
+        {
+          "place": "deku-tree-room-01-adult",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Inside The Deku Tree Room B Cleared"
+            ]
+          }
+        }
+      ],
+      "name": "Enemy Scrub Deku Item Drop 01"
+    },
+    {
+      "at": [
+        {
+          "place": "deku-tree-room-05-child",
+          "rule": {
+            "ref": 370
+          }
+        },
+        {
+          "place": "deku-tree-room-05-adult",
+          "rule": {
+            "ref": 429
+          }
+        }
+      ],
+      "name": "Enemy Scrub Deku Item Drop 02"
+    },
+    {
+      "at": [
+        {
+          "place": "deku-tree-room-09-child",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Inside The Deku Tree Room K Cleared"
+            ]
+          }
+        },
+        {
+          "place": "deku-tree-room-09-adult",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Inside The Deku Tree Room K Cleared"
+            ]
+          }
+        }
+      ],
+      "name": "Enemy Scrub Deku Item Drop 03"
     },
     {
       "at": [

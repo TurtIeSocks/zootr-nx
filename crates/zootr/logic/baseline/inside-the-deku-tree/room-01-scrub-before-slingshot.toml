@@ -39,3 +39,9 @@ name = "Inside The Deku Tree Room B Cleared"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 why = "Enemy Scrub Deku sets it (1): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true
+
+[[flag]]
+hash = 0x843db45c
+name = "Enemy Scrub Deku Item Drop 01"
+needs = "flag:#64edd2f3"
+why = "confirmed: set as the room's scrub is beaten, as the room's door flag is"

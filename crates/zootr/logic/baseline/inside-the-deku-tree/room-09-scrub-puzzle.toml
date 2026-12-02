@@ -73,3 +73,9 @@ name = "Inside The Deku Tree Room K Cleared"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 why = "Enemy Scrub Deku Brothers sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
 guess = true
+
+[[flag]]
+hash = 0x59acb92d
+name = "Enemy Scrub Deku Item Drop 03"
+needs = "flag:#d2f46f66"
+why = "confirmed: set as Deku Scrub Brother One, the last in order, is beaten, as the room's door flag is; the spot is the floor before his flower"
