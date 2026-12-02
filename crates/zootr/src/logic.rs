@@ -8,12 +8,12 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
-use crate::checks::{self, ItemCheck, actors, bancs, hash_of, str_field};
+use crate::checks::ItemCheck;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, actor, flag, item, map};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::tools::Tools;
-use crate::world::{self, Era, node_of};
+use crate::world::{self, Era};
 use crate::{cows, gates, gifts, shops};
 
 mod exits;
@@ -24,6 +24,8 @@ mod locations;
 mod play;
 pub(crate) mod regions;
 mod rooms;
+mod scan;
+use scan::{Scan, eras_of, places_of};
 mod start;
 
 pub type Place = (String, Era);
@@ -116,51 +118,6 @@ pub struct Play {
     pub first: Vec<Option<usize>>,
 }
 
-/// Reads the Banc files once: places, obstacles, warp pads, and which nodes
-/// each placement hash sits in.
-#[derive(Clone)]
-struct Scan {
-    places: BTreeSet<Place>,
-    obstacles: BTreeMap<String, BTreeMap<String, usize>>,
-    /// Each warp pad: its node, its song and its era.
-    warps: BTreeSet<(String, String, Era)>,
-    nodes_of: HashMap<u64, BTreeSet<String>>,
-}
-
-fn scan(romfs: &Romfs, tools: &mut Tools) -> Result<Scan> {
-    let mut s = Scan {
-        places: BTreeSet::new(),
-        obstacles: BTreeMap::new(),
-        warps: BTreeSet::new(),
-        nodes_of: HashMap::new(),
-    };
-    for (file, doc) in bancs(romfs)? {
-        let doc = doc?;
-        let (node, eras) = node_of(&file);
-        s.places.extend(eras.iter().map(|&e| (node.clone(), e)));
-        for actor in actors(&doc.root)? {
-            if let Some(hash) = hash_of(actor) {
-                s.nodes_of.entry(hash).or_default().insert(node.clone());
-            }
-            if let Some(tool) = tools.of(actor)? {
-                *s.obstacles
-                    .entry(node.clone())
-                    .or_default()
-                    .entry(tool)
-                    .or_default() += 1;
-            }
-            let gyaml = str_field(actor, checks::GYAML).unwrap_or_default();
-            let name = str_field(actor, "Name").unwrap_or_default();
-            if gyaml == flag::START_POS && WARP_SONGS.iter().any(|s| *s == name) {
-                // Each pad is placed twice in some maps; one edge is enough.
-                s.warps
-                    .extend(eras.iter().map(|&e| (node.clone(), name.to_owned(), e)));
-            }
-        }
-    }
-    Ok(s)
-}
-
 /// What the world reads from the game: the same for every seed with the
 /// same checks, so a seed that rolls new doors reads it once.
 #[derive(Clone)]
@@ -214,7 +171,7 @@ impl<'a> Data<'a> {
 
     fn read_kinds(romfs: &'a Romfs, shops: bool, cows: bool) -> Result<Self> {
         let mut tools = Tools::new(romfs);
-        let scan = scan(romfs, &mut tools)?;
+        let scan = Scan::read(romfs, &mut tools)?;
         let spirit = map::SPIRIT_TEMPLE;
         let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
@@ -278,19 +235,6 @@ fn kinds(checks: &[ItemCheck]) -> (bool, bool) {
         checks.iter().any(shops::is_shop),
         checks.iter().any(cows::is_cow),
     )
-}
-
-/// The eras a node's places come in, each looked up: a world asks often.
-fn eras_of(places: &BTreeSet<Place>, node: &str) -> Vec<Era> {
-    let has = |era: &Era| places.contains(&(node.to_owned(), *era));
-    Era::BOTH.into_iter().filter(has).collect()
-}
-
-/// Every era of `node`'s places, under `name`.
-fn places_of(places: &BTreeSet<Place>, node: &str, name: &str) -> Vec<Place> {
-    (eras_of(places, node).into_iter())
-        .map(|e| (name.to_owned(), e))
-        .collect()
 }
 
 impl World {
@@ -586,6 +530,7 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 pub(super) mod tests {
     use super::exits::tests::shuffled;
     use super::*;
+    use crate::checks;
     use crate::entrances::Entrances;
     use crate::known::{actor, map};
     use crate::scrubs;
