@@ -11,6 +11,9 @@ use super::{Book, CheckEntry, Ctx, Expr, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
+/// The rule and room files' folder in this checkout.
+pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/logic");
+
 pub(super) const ABILITIES: &str = "abilities.toml";
 
 /// Every rule file, by name. A test keeps this in step with `logic/`.
@@ -382,7 +385,7 @@ impl Book {
     /// The book with the dungeon or area in `folder` live, as if it were
     /// in [`rooms::LIVE`] or [`rooms::areas::LIVE`]: what `logic sample`
     /// reads.
-    pub(crate) fn with_live(mut self, folder: &str) -> Self {
+    pub fn with_live(mut self, folder: &str) -> Self {
         for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;
         }
@@ -656,7 +659,7 @@ mod tests {
 
     #[test]
     fn every_file_in_logic_is_built_in() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/logic");
+        let dir = LOGIC_DIR;
         let on_disk: BTreeSet<String> = std::fs::read_dir(dir)
             .unwrap()
             .map(|e| e.unwrap())

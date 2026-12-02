@@ -85,7 +85,7 @@ impl Puzzle {
 /// The maps with silver rupee puzzles, each with the name the table
 /// calls it by (its pretty name as a slug), spelled out so the table
 /// loads without the game's names.
-pub(crate) const MAPS: [(&Name, &str); 6] = [
+pub const MAPS: [(&Name, &str); 6] = [
     (map::BOTTOM_OF_THE_WELL, "bottom-of-the-well"),
     (map::ICE_CAVERN, "ice-cavern"),
     (map::SHADOW_TEMPLE, "shadow-temple"),
@@ -312,7 +312,7 @@ pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
 }
 
 /// The Banc file of `map`'s placements that hold its counters.
-pub(crate) fn static_banc(map: &str) -> String {
+pub fn static_banc(map: &str) -> String {
     format!("Banc/{map}/{map}_Static.bcett.byml.zs")
 }
 

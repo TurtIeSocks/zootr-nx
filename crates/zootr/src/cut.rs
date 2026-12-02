@@ -109,7 +109,7 @@ pub(crate) const KEPT: &[(&Name, &str)] = &[
 
 /// One lasting effect of a scene, as it runs in a caller.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Copy {
+pub enum Copy {
     Action {
         actor: Actor,
         action: String,
@@ -124,11 +124,11 @@ pub(crate) enum Copy {
 
 /// What cutting a scene takes: its effects, in order.
 #[derive(Debug, PartialEq)]
-pub(crate) struct Plan {
+pub struct Plan {
     pub copies: Vec<Copy>,
 }
 
-pub(crate) enum Verdict {
+pub enum Verdict {
     Cut(Plan),
     Kept(String),
     /// Played still, with a pass of its own taking out what only shows it.
@@ -361,7 +361,7 @@ fn owned(name: &str) -> bool {
 
 /// What the rule does with `c`, needing `all` to read its flow and its
 /// callers. The area's setting isn't asked.
-pub(crate) fn judge(all: &Flows, c: &Cutscene) -> Verdict {
+pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     let kept = |why: &str| Verdict::Kept(why.to_owned());
     if let Some((_, why)) = KEPT.iter().find(|k| c.name == *k.0) {
         return kept(why);

@@ -4,10 +4,8 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
+use crate::rules::LOGIC_DIR;
 use crate::world::Era;
-
-/// The rule and room files' folder in this checkout.
-const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/logic");
 
 /// `zootr logic`: what it does with the rule and room files.
 #[derive(Subcommand)]

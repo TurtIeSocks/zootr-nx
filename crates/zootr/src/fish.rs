@@ -19,7 +19,7 @@ use crate::per_dump::PerDump;
 mod display;
 mod files;
 mod flow;
-pub(crate) mod look;
+pub mod look;
 #[cfg(test)]
 mod tests;
 

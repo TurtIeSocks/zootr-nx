@@ -31,7 +31,8 @@ pub(crate) use new_game::{is_on, value_word};
 pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
-pub(crate) use upgrade::{OLD_PRESETS, OLD_TOGGLES, dropped, renamed, renamed_as, upgrade};
+pub(crate) use upgrade::{OLD_PRESETS, dropped};
+pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 
 /// Setting values by id. A missing id takes its default.
 pub type Settings = BTreeMap<String, Value>;
@@ -210,7 +211,7 @@ impl Kind {
 
 /// `value` on its number setting's steps: the nearest one from `min`, or
 /// `None` outside `min..=max`.
-pub(crate) fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
+pub fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
     let (min, max, step) = (i64::from(min), i64::from(max), i64::from(step));
     if !(min..=max).contains(&value) {
         return None;
@@ -268,7 +269,7 @@ pub struct Choice {
 }
 
 /// The id a choice is saved as, its clap name.
-pub(crate) fn choice_id(value: impl ValueEnum) -> String {
+pub fn choice_id(value: impl ValueEnum) -> String {
     value
         .to_possible_value()
         .map(|v| v.get_name().to_owned())
@@ -401,16 +402,16 @@ fn chosen<T: ValueEnum + Default>(settings: &Settings, id: &str) -> T {
         .unwrap_or_default()
 }
 
-pub(crate) const SKIP_ALL: &str = "skip-cutscenes";
-pub(crate) const SKIP_INTRO: &str = "skip-intro";
+pub const SKIP_ALL: &str = "skip-cutscenes";
+pub const SKIP_INTRO: &str = "skip-intro";
 const SKIP_SARIA: &str = "skip-saria";
 const SKIP_OWL: &str = "skip-owl";
 const SKIP_GREAT_DEKU: &str = "skip-great-deku";
 const SKIP_ARRIVALS: &str = "skip-arrivals";
-pub(crate) const CHEST_SIZE: &str = "chest-size";
+pub const CHEST_SIZE: &str = "chest-size";
 pub(crate) const CHEST_LOOKS: &str = "chest-looks";
 pub(crate) const LOGIC: &str = "logic";
-pub(crate) const CHESTS: &str = "chests";
+pub const CHESTS: &str = "chests";
 pub(crate) const BOSS_RUSH_CHESTS: &str = "boss-rush-chests";
 pub(crate) const PROGRESSIVE: &str = "progressive-items";
 pub(crate) const BOMBCHUS: &str = "bombchus";
@@ -429,7 +430,7 @@ const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 /// Pro's No Lens of Truth, which the `lens` logic word reads.
-pub(crate) const TRICK_NO_LENS: &str = "trick-no-lens";
+pub const TRICK_NO_LENS: &str = "trick-no-lens";
 /// Pro's No Goron Tunic, which the `goron-tunic` logic word reads.
 pub(crate) const TRICK_NO_GORON_TUNIC: &str = "trick-no-goron-tunic";
 /// Pro's No Zora Tunic, which the `zora-tunic` logic word reads.
@@ -438,13 +439,13 @@ const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const QUIET_ENEMIES: &str = "quiet-enemies";
 pub(crate) const FAST_FISHING: &str = "fast-fishing";
-pub(crate) const DOOR_OF_TIME: &str = "door-of-time";
+pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
 pub(crate) const DOOR_OPEN: &str = "door-of-time=open";
 pub(crate) const STARTING_AGE: &str = "starting-age";
-pub(crate) const GERUDO_FORTRESS: &str = "gerudo-fortress";
-pub(crate) const MET_ZELDA: &str = "met-zelda";
+pub const GERUDO_FORTRESS: &str = "gerudo-fortress";
+pub const MET_ZELDA: &str = "met-zelda";
 /// The rule words for [`GERUDO_FORTRESS`] Fast and Freed ([`value_word`]).
 pub(crate) const FORTRESS_FAST: &str = "gerudo-fortress=fast";
 pub(crate) const FORTRESS_FREED: &str = "gerudo-fortress=freed";
@@ -455,8 +456,8 @@ pub(crate) const NPC_GIFTS: &str = "npc-gifts";
 pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
 pub(crate) const DUNGEON_REWARDS: &str = "dungeon-rewards";
 pub(crate) const SONGS: &str = "songs";
-pub(crate) const BRIDGE: &str = "rainbow-bridge";
-pub(crate) const TRIALS: &str = "ganons-trials";
+pub const BRIDGE: &str = "rainbow-bridge";
+pub const TRIALS: &str = "ganons-trials";
 const HINTS: &str = "hints";
 pub(crate) const MAPS_COMPASSES: &str = "maps-compasses";
 pub(crate) const SHOPS: &str = "shopsanity";
@@ -481,8 +482,8 @@ pub(crate) const ICE_TRAPS: &str = "ice-traps";
 pub(crate) const ICE_TRAP_NAMES: &str = "ice-trap-names";
 /// Ice Traps' pick that makes none.
 const ICE_TRAPS_OFF_PICK: &str = "off";
-pub(crate) const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
-pub(crate) const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
+pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
+pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
 pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
 pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 /// Dungeon Entrances' pick that shuffles nothing.
@@ -506,7 +507,7 @@ pub(crate) const RUNNING_RACE: &str = "running-race";
 pub(crate) const MASTER_SWORD: &str = "master-sword-shuffle";
 
 /// The setting `--skip <name>` turns on: `all`, a named one or an area.
-pub(crate) fn skip_id(name: &str) -> String {
+pub fn skip_id(name: &str) -> String {
     match name {
         "all" => SKIP_ALL.into(),
         _ => format!("skip-{name}"),

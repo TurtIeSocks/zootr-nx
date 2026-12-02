@@ -32,7 +32,7 @@ use crate::starting;
 
 mod known;
 
-pub(crate) use known::holder_kind;
+pub use known::holder_kind;
 use known::order;
 pub(super) use known::{Known, at_known, learn};
 
@@ -62,7 +62,7 @@ pub(super) const RESULTS: &str = "results.jsonl";
 
 /// What every round's seed has: the test seed rules, and no enemies in
 /// the harness's way.
-const BASE: [&str; 4] = [
+pub const BASE: [&str; 4] = [
     settings::SKIP_ALL,
     settings::QUIET_ENEMIES,
     "open-forest",
@@ -674,14 +674,14 @@ fn map(p: &Planned) -> String {
 }
 
 /// How the sweep triggers a spot, or why it skips it.
-pub(crate) fn how(t: &Trigger) -> String {
+pub fn how(t: &Trigger) -> String {
     match t {
         Trigger::Skip(why) => format!("skip: {why}"),
         t => kind(t).into(),
     }
 }
 
-pub(crate) fn kind(t: &Trigger) -> &'static str {
+pub fn kind(t: &Trigger) -> &'static str {
     match t {
         Trigger::Open { .. } => "open",
         Trigger::Talk { .. } => "talk",
@@ -691,7 +691,7 @@ pub(crate) fn kind(t: &Trigger) -> &'static str {
 }
 
 /// The spot as the spoiler names it.
-pub(crate) fn name(p: &Planned) -> String {
+pub fn name(p: &Planned) -> String {
     let s = &p.spot;
     let what = [&s.place, &s.chest_name, &s.holder]
         .into_iter()
@@ -759,20 +759,6 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn every_mix_entry_is_a_setting_the_cli_takes() {
-        let entries = MIXES
-            .iter()
-            .flat_map(|(_, extra)| BASE.iter().chain(*extra));
-        for entry in entries {
-            let arg = match entry.contains('=') {
-                true => entry.to_string(),
-                false => format!("{entry}=true"),
-            };
-            crate::cli::args::setting(&arg).unwrap();
-        }
     }
 
     #[test]

@@ -18,7 +18,7 @@ pub(crate) use paint::Color;
 
 /// The medallion every song's is copied from. Its name and a song's,
 /// a song medal's, are as long, so no offset in a copy moves.
-pub(crate) const HOST: &Name = item::MEDAL_FOREST;
+pub const HOST: &Name = item::MEDAL_FOREST;
 /// The host's own textures, each its own file.
 const KINDS: [Kind; 6] = [
     Kind::Alb,
@@ -116,7 +116,7 @@ impl Kind {
 }
 
 /// The medallion `item` shows, if it's a song: named by its songbook icon.
-pub(crate) fn medallion(item: &str) -> Option<String> {
+pub fn medallion(item: &str) -> Option<String> {
     sprites::songs()
         .find(|(_, song)| *song == item)
         .map(|(icon, _)| format!("{}Song{icon}", HOST.stem()))

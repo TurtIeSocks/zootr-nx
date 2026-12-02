@@ -1,0 +1,31 @@
+[package]
+name = "zootr-cli"
+version.workspace = true
+description = "The zootr command line"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Named for the tool, not the package: `target/debug/zootr`, as before the
+# command line had a crate of its own. No docs: the library's are `zootr`.
+[[bin]]
+name = "zootr"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+jiff.workspace = true
+memchr.workspace = true
+nup-format.workspace = true
+ounce-formats.workspace = true
+roead.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zootr.workspace = true
+zootr-hook.workspace = true
+
+[dev-dependencies]
+scratch.workspace = true
+zootr = { workspace = true, features = ["fixture"] }

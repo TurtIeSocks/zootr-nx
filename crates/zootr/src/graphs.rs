@@ -9,7 +9,7 @@ use crate::known::Name;
 
 /// Node `i` on one line: index, kind, class, values, where each linked
 /// input comes from, and its outputs.
-pub(crate) fn node_line(i: usize, node: &Node) -> String {
+pub fn node_line(i: usize, node: &Node) -> String {
     let show = |v: &Value| match v {
         Value::String(s) => format!("{s:?}"),
         Value::Pointer => "ptr".into(),

@@ -154,8 +154,8 @@ impl Graph {
     /// The dev dump's graph, built once for every test: a build holds
     /// close to a gigabyte, so each test building its own ran the test
     /// runner out of memory.
-    #[cfg(test)]
-    pub(crate) fn dev() -> Option<&'static Self> {
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn dev() -> Option<&'static Self> {
         static GRAPH: OnceLock<Option<Graph>> = OnceLock::new();
         GRAPH
             .get_or_init(|| crate::game::dev_dump().map(|romfs| Self::build(&romfs).unwrap()))

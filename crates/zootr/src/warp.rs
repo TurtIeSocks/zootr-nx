@@ -109,7 +109,7 @@ pub struct Placement {
 
 /// Every placement of the banc files `keep` picks, by map. A placement in
 /// both of a map's files keeps the first.
-pub(crate) fn placed_by_map(
+pub fn placed_by_map(
     romfs: &Romfs,
     keep: impl Fn(&str) -> bool,
 ) -> Result<BTreeMap<String, Vec<Placement>>> {
@@ -270,7 +270,7 @@ pub fn era(map: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn map_of(rel: &str) -> &str {
+pub fn map_of(rel: &str) -> &str {
     let stem = rel.rsplit('/').next().unwrap_or(rel);
     let stem = stem.split('.').next().unwrap_or(stem);
     stem.rsplit_once('_').map_or(stem, |(map, _)| map)
@@ -388,7 +388,7 @@ pub fn beside<M: Memory>(game: &Dev<M>, romfs: &Romfs, actor: &str, side: Side) 
 }
 
 /// `x,y,z` as a spot.
-pub(crate) fn point(text: &str) -> Option<[f32; 3]> {
+pub fn point(text: &str) -> Option<[f32; 3]> {
     let parts: Vec<f32> = text
         .split(',')
         .map(|p| p.trim().parse().ok())

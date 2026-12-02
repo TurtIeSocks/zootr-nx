@@ -61,16 +61,16 @@ impl Lists {
 }
 
 /// What both scans found under a root, each a `file:line: name`.
-pub(crate) struct Found {
+pub struct Found {
     /// Identifiers shaped like the game's, by its prefixes.
-    pub(crate) shaped: Vec<String>,
+    pub shaped: Vec<String>,
     /// Words that are, exactly, names in the dump.
-    pub(crate) in_dump: Vec<String>,
+    pub in_dump: Vec<String>,
 }
 
 /// Both scans over the checkout at `root`, by its own lists. `in_dump` says
 /// whether a word is a name in the dump.
-pub(crate) fn scan(root: &Path, in_dump: impl Fn(&str) -> bool) -> Result<Found> {
+pub fn scan(root: &Path, in_dump: impl Fn(&str) -> bool) -> Result<Found> {
     let lists = Lists::read(root)?;
     Ok(Found {
         shaped: offenders(root, &lists),

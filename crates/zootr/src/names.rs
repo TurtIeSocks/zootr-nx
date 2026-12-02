@@ -18,7 +18,7 @@ fn rings() -> KeyModes {
     KeyModes::roll(DungeonKeys::Rings, 0)
 }
 
-pub(crate) const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
+pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub(crate) const AREAS: &str = "LocationMsg/Location.msbt";
 pub(crate) const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// Actor prefixes that mean nothing to a player.

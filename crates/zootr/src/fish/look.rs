@@ -26,20 +26,20 @@ use crate::standins::{self, MODEL, path_of, resolved};
 
 /// A fish's model: the actor's, its one body shape and that shape's
 /// material.
-pub(crate) struct Host {
+pub struct Host {
     pub(crate) actor: &'static Name,
     /// The body's mesh: its shape is named for it and its material.
     mesh: &'static str,
     material: &'static Name,
 }
 
-pub(crate) const BASS: Host = Host {
+pub const BASS: Host = Host {
     actor: actor::ANIMAL_FISH_BASS,
     mesh: "Body",
     material: field::MT_BODY,
 };
 
-pub(crate) const LOACH: Host = Host {
+pub const LOACH: Host = Host {
     actor: actor::ANIMAL_FISH_LOACH,
     mesh: "Body",
     material: field::MT_BODY,
@@ -77,7 +77,7 @@ pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
 
 impl Host {
     /// The host's model and texture files.
-    pub(crate) fn files(&self) -> Vec<String> {
+    pub fn files(&self) -> Vec<String> {
         let name = self.actor.get();
         let mut files = vec![model_file(name, name)];
         files.extend(KINDS.iter().map(|(k, _)| self.texture(name, k)));
@@ -217,7 +217,7 @@ impl Host {
 /// What an actor shows: its model, and the variations its model info
 /// plays.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Shown {
+pub struct Shown {
     pub(crate) project: String,
     pub(crate) fmdb: String,
     pub(crate) variations: Vec<Variation>,
@@ -265,7 +265,7 @@ impl Shown {
     /// What a holder dealt `item` shows, as a stand-in does: a song's
     /// medallion, a worn item's own actor, a copy the seed makes (a key, a
     /// trap passing for something), else the item's pack.
-    pub(crate) fn of_item(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Self> {
+    pub fn of_item(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Self> {
         if let Some(medal) = medallions::medallion(item) {
             return Ok(Self {
                 project: medal.to_owned(),
@@ -280,7 +280,7 @@ impl Shown {
         Self::of(&pack).with_context(|| format!("what {item} shows"))
     }
 
-    pub(crate) fn model(&self) -> String {
+    pub fn model(&self) -> String {
         model_file(&self.project, &self.fmdb)
     }
 
@@ -288,13 +288,13 @@ impl Shown {
     /// Bracelet, a silver pouch), as only our own names say `_Rando_`. A
     /// seed reads it from the mod, made from files its maker lists for the
     /// extract, so the dump has none of it and the look list needs none.
-    pub(crate) fn made(&self) -> bool {
+    pub fn made(&self) -> bool {
         self.project.contains("_Rando_")
     }
 
     /// Every file a look of it reads beside the model: each archive its
     /// variations play from, and each map its materials sample.
-    pub(crate) fn files(&self, read: Read) -> Result<BTreeSet<String>> {
+    pub fn files(&self, read: Read) -> Result<BTreeSet<String>> {
         let mut out: BTreeSet<String> = self.variations.iter().map(Variation::archive).collect();
         out.insert(self.model());
         for m in materials(&read(&self.model())?)? {
@@ -338,7 +338,7 @@ impl Shown {
 /// slot and the cows too, not just [`crate::checks::all`]), the rupees a
 /// pool fills with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
-pub(crate) fn items(romfs: &Romfs) -> Result<Vec<String>> {
+pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
     let mut items: Vec<String> = (crate::checks::all(romfs)?.into_iter())
         .chain(crate::pickups::every(romfs)?)

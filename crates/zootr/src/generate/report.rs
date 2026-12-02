@@ -86,7 +86,7 @@ fn is_false(b: &bool) -> bool {
 }
 
 impl Spot {
-    pub(crate) fn new(p: &Placement, names: &Names) -> Self {
+    pub fn new(p: &Placement, names: &Names) -> Self {
         let area = p.check.area.as_str();
         Self {
             hash: p.check.hash,

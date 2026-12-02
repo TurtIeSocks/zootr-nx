@@ -248,7 +248,7 @@ fn cached<T>(
 #[specta::specta]
 fn shuffle_command() -> Res<String> {
     let config = Config::load().map_err(text)?;
-    let line = zootr::cli::shuffle_command(&config.settings, &config.extras());
+    let line = zootr_cli::cli::shuffle_command(&config.settings, &config.extras());
     let colors = zootr::colors::args(&config.colors).into_iter();
     let line = colors.fold(line, |line, c| format!("{line} --color {c}"));
     let audio = zootr::audio::args(&config.audio).into_iter();

@@ -561,13 +561,13 @@ fn walk(
 }
 
 /// Where tests find the dev dump.
-#[cfg(test)]
-pub(crate) const DEV_DUMP: &str = "../../dump/oot.nup";
+#[cfg(any(test, feature = "fixture"))]
+pub const DEV_DUMP: &str = "../../dump/oot.nup";
 
 /// The dev dump, or `None` without one so tests that need it pass vacuously.
 /// Opened once a process: each test gets a clone, which shares it.
-#[cfg(test)]
-pub(crate) fn dev_dump() -> Option<Romfs> {
+#[cfg(any(test, feature = "fixture"))]
+pub fn dev_dump() -> Option<Romfs> {
     static DUMP: std::sync::OnceLock<Option<Romfs>> = std::sync::OnceLock::new();
     DUMP.get_or_init(|| {
         let path = Path::new(DEV_DUMP);
@@ -596,8 +596,8 @@ pub(crate) fn read_built(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<u8> {
 /// Whether tests run without the dev dump, and so without the game's
 /// names. A test that reads a name returns early then, as the dump-backed
 /// tests do: the names never live in the repo.
-#[cfg(test)]
-pub(crate) fn no_names() -> bool {
+#[cfg(any(test, feature = "fixture"))]
+pub fn no_names() -> bool {
     !Path::new(DEV_DUMP).exists()
 }
 

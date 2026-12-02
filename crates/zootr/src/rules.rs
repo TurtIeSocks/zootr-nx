@@ -28,7 +28,7 @@ pub(crate) use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;
-pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
+pub use files::{ExitRule, LOGIC_DIR, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
 pub use words::{Term, Words};
 

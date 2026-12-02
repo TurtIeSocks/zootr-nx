@@ -15,7 +15,7 @@ use crate::medallions;
 /// spins, how far it rises, the turn its placement takes, and its middle
 /// from its origin once placed ([`Hull::middle`]).
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Fit {
+pub struct Fit {
     pub pose: String,
     pub spin: bool,
     pub rise: f32,
@@ -32,7 +32,7 @@ pub(crate) struct Fit {
 /// slot facing the customer till it fits ([`diagonal`]): a spin about a
 /// tipped placement tumbles (the maintainer, 2026-11-28). Its lowest
 /// point then sits on the slot's seat.
-pub(crate) fn fit(
+pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
     item: &ActorPack,
@@ -116,7 +116,7 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 /// there, else the token's. It lies as that pose leaves it,
 /// spinning about up: a tipped spin would tumble (the maintainer,
 /// 2026-11-28).
-pub(crate) fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
+pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
     if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
     }
@@ -147,7 +147,7 @@ const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRRO
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
 /// on a `shelf` one of [`SHELF_LEANERS`].
-pub(crate) fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<String>> {
+pub fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<String>> {
     let shelved = SHELF_LEANERS.iter().filter(|_| shelf);
     let leans =
         model(actor, item)?.is_some_and(|m| LEANERS.iter().chain(shelved).any(|l| m == l.get()));
@@ -194,13 +194,13 @@ pub(crate) fn placed_rise(
 
 /// The Deku Shield's shelf pose, which stands a flat model up: what a
 /// model lying flat in the token's pose plays instead.
-pub(crate) fn stand_pose() -> String {
+pub fn stand_pose() -> String {
     own_pose(actor::WEAPON_SHIELD_DEKU)
 }
 
 /// The pose `item` plays before any flat model stands up: its own if a
 /// vanilla shop sells it in one, else the token's.
-pub(crate) fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
+pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
     let Some(model) = model(actor, item)? else {
         return Ok(TOKEN_POSE.to_string());
     };

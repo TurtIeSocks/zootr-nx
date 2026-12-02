@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn every_names_file_is_built_in() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/logic/names");
+        let dir = format!("{}/names", crate::rules::LOGIC_DIR);
         let on_disk: BTreeSet<String> = std::fs::read_dir(dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())

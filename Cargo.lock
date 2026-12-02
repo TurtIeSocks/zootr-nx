@@ -6422,6 +6422,25 @@ dependencies = [
  "tauri-plugin-updater",
  "tauri-specta",
  "zootr",
+ "zootr-cli",
+]
+
+[[package]]
+name = "zootr-cli"
+version = "0.23.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "jiff",
+ "memchr",
+ "nup-format",
+ "ounce-formats",
+ "roead",
+ "scratch",
+ "serde",
+ "serde_json",
+ "zootr",
+ "zootr-hook",
 ]
 
 [[package]]

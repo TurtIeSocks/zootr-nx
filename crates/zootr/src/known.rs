@@ -134,7 +134,7 @@ fn lookup(hash: u64) -> Option<&'static str> {
     if let Some(ours) = OURS_HASHES.iter().position(|h| *h == hash) {
         return Some(OURS[ours]);
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "fixture"))]
     if ROOT.get().is_none() {
         // Tests read names whichever runs first: open the dev dump if there is one.
         let _ = crate::game::dev_dump();
@@ -151,13 +151,13 @@ fn lookup(hash: u64) -> Option<&'static str> {
 }
 
 /// Whether `text` is, exactly, a name in the dump. `false` without a dump.
-pub(crate) fn is_dump_name(text: &str) -> bool {
+pub fn is_dump_name(text: &str) -> bool {
     !OURS.contains(&text) && lookup(hash(text)) == Some(text)
 }
 
 /// Whether the open dump's names can be read. [`is_dump_name`] says `false`
 /// to every word when they can't, which a guard must not take for clean.
-pub(crate) fn names_loaded() -> bool {
+pub fn names_loaded() -> bool {
     lookup(item::BOMB.0).is_some()
 }
 
@@ -299,7 +299,7 @@ impl Name {
         if let Some(name) = lookup(self.0) {
             return name;
         }
-        if !cfg!(test) {
+        if !cfg!(any(test, feature = "fixture")) {
             let at = ROOT.get().map_or(" (none open yet)".into(), |r| {
                 format!(" at {}", r.display())
             });
@@ -382,7 +382,7 @@ impl PartialEq<&Name> for str {
     }
 }
 
-pub(crate) mod guard;
+pub mod guard;
 
 #[cfg(test)]
 mod tests {

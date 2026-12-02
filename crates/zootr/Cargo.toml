@@ -40,6 +40,8 @@ yaxpeax-arm.workspace = true
 scratch.workspace = true
 
 [features]
+# The test helpers the crates above use in their own tests
+fixture = []
 # `specta::Type` on the API types, for the app's generated TypeScript
 specta = ["dep:specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn

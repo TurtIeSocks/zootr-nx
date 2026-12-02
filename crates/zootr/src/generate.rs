@@ -10,7 +10,7 @@ pub mod kind;
 pub mod plando;
 mod report;
 mod seed;
-pub(crate) use seed::DOOR_TRIES;
+pub use seed::DOOR_TRIES;
 mod write;
 
 #[cfg(test)]

@@ -298,7 +298,7 @@ impl Hook {
 /// all its rooms together, and the table a seed with every flag and the
 /// progressive lines writes (a seed's credits and ammo lines come on top,
 /// which `the_fullest_table_fits` counts).
-pub(crate) fn needs() -> crate::port::Needs {
+pub fn needs() -> crate::port::Needs {
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, ICE_TRAPS};
     let h = Hook::of(Release::V111);
     let flags = BUNNY_HOOD | MENU_CYCLE | ICE_TRAPS | FREE_BOMBCHUS;

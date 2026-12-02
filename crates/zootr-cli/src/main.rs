@@ -1,3 +1,3 @@
 fn main() -> anyhow::Result<()> {
-    zootr::cli::run()
+    zootr_cli::cli::run()
 }

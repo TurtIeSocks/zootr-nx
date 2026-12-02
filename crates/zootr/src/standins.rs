@@ -15,11 +15,17 @@ use crate::settings::NewGame;
 mod fit;
 mod tables;
 
-pub(crate) use fit::{fit, lean_pose, placed_rise, rest_pose, seat, stand_pose, vanilla_pose};
+pub use fit::fit;
+pub use fit::lean_pose;
+pub use fit::rest_pose;
+pub use fit::stand_pose;
+pub use fit::vanilla_pose;
+pub(crate) use fit::{placed_rise, seat};
 pub(crate) use tables::PLAIN_DEAL;
 pub use tables::Tables;
 use tables::number;
-pub(crate) use tables::{insert, row, row_id};
+pub use tables::row;
+pub(crate) use tables::{insert, row_id};
 
 pub(crate) const COMPONENTS: &str = "Components";
 pub(crate) const MODEL: &Name = field::MODEL_INFO_REF;
@@ -38,7 +44,7 @@ const ARCHIVE: &Name = field::MODEL_PROJECT_NAME;
 /// own, which keeps it (2026-11-16): the token's laid the Deku Shield
 /// flat. A third archive crashed the game as the shop loaded.
 pub(crate) const SPIN: &Name = item::COMMON_ANIMATION;
-pub(crate) const TOKEN_POSE: &Name = actor::OBJ_TOKEN_GOLD_ANIMATION;
+pub const TOKEN_POSE: &Name = actor::OBJ_TOKEN_GOLD_ANIMATION;
 /// An item's own pose archive is its model's name and this.
 const OWN_POSE: &str = "_Animation";
 /// Shop goods' `ActorInfo` rows start with this.
@@ -189,7 +195,7 @@ pub(crate) fn model(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
 
 /// The model file an actor pack shows: its model info's project and
 /// model names, as in `Model/PROJECT.MODEL.bfres.zs`.
-pub(crate) fn model_file(pack: &ActorPack) -> Result<Option<(String, String)>> {
+pub fn model_file(pack: &ActorPack) -> Result<Option<(String, String)>> {
     let info = resolved(pack, &path_of(pack, MODEL)?)?;
     let name = |key: &Name| {
         info.get(key.get())
@@ -859,7 +865,7 @@ pub(crate) fn renamed(path: &str, name: &str) -> String {
     format!("{dir}/{name}.{kind}")
 }
 
-pub(crate) fn float(b: &Byml) -> Option<f32> {
+pub fn float(b: &Byml) -> Option<f32> {
     match b {
         Byml::Float(f) => Some(*f),
         Byml::Double(f) => Some(*f as f32),
