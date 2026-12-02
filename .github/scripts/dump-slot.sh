@@ -1,9 +1,9 @@
 # Sourced by the jobs on the self-hosted dump runner (dump-tests.sh,
-# ap-export.sh). The runner mounts the dump at /dump and a cache at
-# /cache. This claims a build folder (`slot`, CARGO_TARGET_DIR), copies
-# the checkout into that folder's fixed source copy and moves there, with
-# the dump linked where the crate looks for it. The caller keeps fd 9:
-# the folder's lock.
+# dump-suite.sh, ap-export.sh). The runner mounts the dump at /dump and a
+# cache at /cache. This claims a build folder (`slot`, CARGO_TARGET_DIR),
+# copies the checkout into that folder's fixed source copy and moves
+# there, with the dump linked where the crate looks for it. The caller
+# keeps fd 9: the folder's lock.
 
 if [ ! -f /dump/oot.nup ]; then
   echo "no dump at /dump/oot.nup: refusing to run the tests without it"

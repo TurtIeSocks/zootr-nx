@@ -1,86 +1,38 @@
-name: AP export
-# On every push to main that may change it, export the AP world afresh
-# (ap/znx/data) on the dump runner, then keep one PR, from the ap-export
-# branch, that brings main's committed export up to it and merges itself
-# once its checks pass. Logic PRs don't export: this does (CLAUDE.md).
+name: Dump tests
+# After every merge to main, one chain on the self-hosted dump runner,
+# which holds the game dump: a fresh export of the AP world, then the
+# whole zootr suite. A PR runs only the name guards there (ci.yml).
 #
-# An export of the newest main covers every merge before it, so a new push
-# cancels the run in progress: a burst of merges costs the dump runner one
-# export. The PR's own CI skips the dump job (ci.yml). Its merge is a push
-# by GITHUB_TOKEN, which starts no workflow, so it starts no run here or
-# in ci.yml either.
+# A run is never cancelled. With cancel-in-progress off, GitHub lets the
+# running one finish and keeps only the newest one waiting, so a burst of
+# merges costs two runs and every run that starts reports. While the suite
+# ran in ci.yml, the next merge cancelled it: three runs in four.
 #
-# The paths are what the export reads: zootr, the dump's parsers, and the
-# committed derive output in logic/. Game-driving tools, and derive and
-# nav (whose output is committed in logic/), never reach it, nor do tests.
+# The chain's jobs run one after another, so it never puts two heavy jobs
+# on the box at once. Two at once is what got them killed for memory.
+#
+# Never a fork's code: only a push to main and a dispatch by hand start it.
 on:
   push:
     branches: [main]
-    paths:
-      - crates/zootr/**
-      - crates/ounce-formats/**
-      - crates/nup-format/**
-      - crates/zbic/**
-      - "!crates/zootr/src/**/tests/**"
-      - "!crates/zootr/src/**/tests.rs"
-      - "!crates/zootr/src/cli/**"
-      - "!crates/zootr/src/cli.rs"
-      - "!crates/zootr/src/derive/**"
-      - "!crates/zootr/src/derive.rs"
-      - "!crates/zootr/src/dev/**"
-      - "!crates/zootr/src/dev.rs"
-      - "!crates/zootr/src/live/**"
-      - "!crates/zootr/src/live.rs"
-      - "!crates/zootr/src/nav/**"
-      - "!crates/zootr/src/play/**"
-      - "!crates/zootr/src/probe/**"
-      - "!crates/zootr/src/probe.rs"
-      - "!crates/zootr/src/recorder/**"
-      - "!crates/zootr/src/recorder.rs"
-      - "!crates/zootr/src/sweep/**"
-      - "!crates/zootr/src/sweep.rs"
-      - "!crates/zootr/src/turn/**"
-      - "!crates/zootr/src/turn.rs"
-      - "!crates/zootr/src/vision.rs"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ap-export
-  cancel-in-progress: true
+  group: dump
+  cancel-in-progress: false
 
 jobs:
-  # A push whose merge exported already (it changed ap/znx/data) skips the
-  # dump runner. If a merge without one lands just before it, that one's
-  # export was cancelled by this push and main stays stale until the next
-  # export: the nightly's freshness test says so.
-  exported:
-    name: Did the push export?
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    outputs:
-      already: ${{ steps.diff.outputs.already }}
-    steps:
-      - id: diff
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          already=false
-          if [ "$GITHUB_EVENT_NAME" = push ] &&
-            gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' |
-            grep -q '^ap/znx/data/'; then
-            already=true
-          fi
-          echo "already=$already" >> "$GITHUB_OUTPUT"
-          echo "exported already: $already"
-
+  # A fresh export of the AP world (ap/znx/data), on every merge: it takes
+  # seconds after a build the suite needs anyway. The next job keeps one PR
+  # that brings main's committed export up to it. Logic PRs don't export:
+  # this does (CLAUDE.md).
   export:
     name: Export the AP world
-    needs: exported
-    if: needs.exported.outputs.already != 'true'
+    # A dispatch from another branch does nothing: the chain is main's.
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 30
     steps:
@@ -96,7 +48,11 @@ jobs:
           name: ap-data
           path: ap/znx/data
 
-  # On a hosted runner, which has gh: the dump runner only exports.
+  # Keeps one PR, from the ap-export branch, that merges itself once its
+  # checks pass. On a hosted runner, which has gh: the dump runner only
+  # exports. The PR's own CI skips the dump job (ci.yml). Its merge is a
+  # push by GITHUB_TOKEN, which starts no workflow, so it starts no run
+  # here or in ci.yml either.
   pr:
     name: Open, update or close the AP export PR
     needs: export
@@ -138,9 +94,9 @@ jobs:
           git switch -C ap-export
           git add ap/znx/data
           git commit -m "chore(ap): export the world for $short" \
-            -m "A fresh zootr ap export of main at $short, by ap-export.yml."
+            -m "A fresh zootr ap export of main at $short, by dump.yml."
           git push --force origin ap-export
-          body="A fresh \`zootr ap export\` of main at $short. It merges itself once its checks pass (ap-export.yml)."
+          body="A fresh \`zootr ap export\` of main at $short. It merges itself once its checks pass (dump.yml)."
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --title "chore(ap): export the world for $short" --body "$body"
           else
@@ -164,3 +120,19 @@ jobs:
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" ||
               echo "::warning::couldn't approve run $id: approve it on the PR"
           done
+
+  # The whole suite, after the export so the two never share the box, and
+  # whatever the export did: a red export says nothing about the tests.
+  suite:
+    name: Suite
+    needs: export
+    if: ${{ !cancelled() && needs.export.result != 'skipped' }}
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/dump-toolchain
+
+      - name: cargo test, with the dump
+        run: .github/scripts/dump-suite.sh
