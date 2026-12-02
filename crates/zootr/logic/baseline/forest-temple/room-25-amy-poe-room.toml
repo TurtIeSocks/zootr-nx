@@ -41,6 +41,6 @@ why = "Forest Temple Ghost Picture A 03 sets it (1): always"
 [[flag]]
 hash = 0x93ac8a38
 name = "Forest Temple Defeat Amy"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
-why = "Enemy Poe Amy sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Forest Temple Ghost Picture A 03 sets it (3): always"
+needs = "damage"
+why = "Enemy Poe Amy sets it (3): damage; Forest Temple Ghost Picture A 03 sets it (3): always"
 guess = true

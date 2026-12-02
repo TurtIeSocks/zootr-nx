@@ -76,7 +76,7 @@ pub(super) fn skulltula_reach(
         let mut close: Vec<&str> = CLOSE.to_vec();
         close.extend(words.iter().copied().filter(|w| !CLOSE.contains(w)));
         return Reach {
-            needs: close.join(" or "),
+            needs: crate::derive::any_attack(&close),
             why: format!("{d:.1} m from its room's floor, within a blade's reach ({BLADE} m)"),
             guess: false,
         };

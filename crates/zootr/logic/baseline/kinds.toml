@@ -1204,7 +1204,7 @@ guess = true
 [[kind]]
 hash = 0xfbbb7b77
 name = "Enemy Anubis"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1228,7 +1228,7 @@ guess = true
 [[kind]]
 hash = 0xe05aaad1
 name = "Enemy Baby Dodongo"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1276,7 +1276,7 @@ guess = true
 [[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1300,7 +1300,7 @@ guess = true
 [[kind]]
 hash = 0x613fde19
 name = "Enemy Beamos For High Place"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1500,7 +1500,7 @@ guess = true
 [[kind]]
 hash = 0x0e89415e
 name = "Enemy Crazy Floor Tile"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1564,7 +1564,7 @@ guess = true
 [[kind]]
 hash = 0x501a66a3
 name = "Enemy Dekubaba"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1628,7 +1628,7 @@ guess = true
 [[kind]]
 hash = 0xcbe99447
 name = "Enemy Dodongo"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1652,7 +1652,7 @@ guess = true
 [[kind]]
 hash = 0xffb3beb9
 name = "Enemy Dungeon Boss Barinade"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1692,7 +1692,7 @@ guess = true
 [[kind]]
 hash = 0xd9d9fe27
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1708,7 +1708,7 @@ guess = true
 [[kind]]
 hash = 0x779e51de
 name = "Enemy Dungeon Boss Bongo Bongo Right Hand"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1740,7 +1740,7 @@ guess = true
 [[kind]]
 hash = 0x2b9afb24
 name = "Enemy Dungeon Boss Ganon"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1756,7 +1756,7 @@ guess = true
 [[kind]]
 hash = 0x069efa3b
 name = "Enemy Dungeon Boss Ganon Second Half Battle"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1852,7 +1852,7 @@ guess = true
 [[kind]]
 hash = 0xa78dceab
 name = "Enemy Dungeon Boss Phantom Ganon"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2220,7 +2220,7 @@ guess = true
 [[kind]]
 hash = 0xe75c3490
 name = "Enemy Keese"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2244,7 +2244,7 @@ guess = true
 [[kind]]
 hash = 0xfbbbe216
 name = "Enemy Keese Fire"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2268,7 +2268,7 @@ guess = true
 [[kind]]
 hash = 0x85a68fcb
 name = "Enemy Keese Ice"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2292,7 +2292,7 @@ guess = true
 [[kind]]
 hash = 0xbca51b7b
 name = "Enemy Keese Truth"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2396,7 +2396,7 @@ guess = true
 [[kind]]
 hash = 0x692bf267
 name = "Enemy Middle Boss Dark Link"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2572,7 +2572,7 @@ guess = true
 [[kind]]
 hash = 0xb443b717
 name = "Enemy Octorok"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2644,7 +2644,7 @@ guess = true
 [[kind]]
 hash = 0x72056ac4
 name = "Enemy Peahat Larva Independent"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2660,7 +2660,7 @@ guess = true
 [[kind]]
 hash = 0x7edb9c2d
 name = "Enemy Poe"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2668,7 +2668,7 @@ guess = true
 [[kind]]
 hash = 0xd6a1c83a
 name = "Enemy Poe Amy"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2692,7 +2692,7 @@ guess = true
 [[kind]]
 hash = 0x2fa24fbe
 name = "Enemy Poe Beth"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2716,7 +2716,7 @@ guess = true
 [[kind]]
 hash = 0xf21777c6
 name = "Enemy Poe Big"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2756,7 +2756,7 @@ guess = true
 [[kind]]
 hash = 0xab776a4b
 name = "Enemy Poe Flat"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2780,7 +2780,7 @@ guess = true
 [[kind]]
 hash = 0xfa4feb17
 name = "Enemy Poe Hyrule"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2804,7 +2804,7 @@ guess = true
 [[kind]]
 hash = 0xc3bfbe72
 name = "Enemy Poe Joelle"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2828,7 +2828,7 @@ guess = true
 [[kind]]
 hash = 0x516590b8
 name = "Enemy Poe Sharp"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2892,7 +2892,7 @@ guess = true
 [[kind]]
 hash = 0x32e9f2e1
 name = "Enemy Scrub Business"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2932,7 +2932,7 @@ guess = true
 [[kind]]
 hash = 0x7a26b7b0
 name = "Enemy Scrub Deku"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2940,7 +2940,7 @@ guess = true
 [[kind]]
 hash = 0xc3aabdc7
 name = "Enemy Scrub Deku Brothers"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3012,7 +3012,7 @@ guess = true
 [[kind]]
 hash = 0xe21b048c
 name = "Enemy Scrub Mad"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3084,7 +3084,7 @@ guess = true
 [[kind]]
 hash = 0x2a5a4611
 name = "Enemy Shell Blade"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3108,7 +3108,7 @@ guess = true
 [[kind]]
 hash = 0xc352f264
 name = "Enemy Skull Kid"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3156,7 +3156,7 @@ guess = true
 [[kind]]
 hash = 0x07b99dec
 name = "Enemy Skulltula Gold"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3188,7 +3188,7 @@ guess = true
 [[kind]]
 hash = 0x8a372325
 name = "Enemy Skullwalltula"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -3212,7 +3212,7 @@ guess = true
 [[kind]]
 hash = 0x336c8a74
 name = "Enemy Spike"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -4659,7 +4659,7 @@ guess = true
 [[kind]]
 hash = 0x4d22e3bd
 name = "Gerudo Stone Statue B 01"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "opens"
 why = "no obstacle; a hit switch: any attack"
 
@@ -5879,7 +5879,7 @@ guess = true
 [[kind]]
 hash = 0x599d0868
 name = "Inside Jabu Jabu Switch Hit A 01"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -5887,7 +5887,7 @@ guess = true
 [[kind]]
 hash = 0x9bec711a
 name = "Inside Jabu Jabu Switch Hit A 02"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -5895,7 +5895,7 @@ guess = true
 [[kind]]
 hash = 0x0cd097e6
 name = "Inside Jabu Jabu Switch Hit A 03"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -6492,7 +6492,7 @@ why = "no obstacle"
 [[kind]]
 hash = 0xd6b6c578
 name = "Lake Hrl Switch Hit A 01"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -7936,7 +7936,7 @@ guess = true
 [[kind]]
 hash = 0x6e1a577d
 name = "Switch Hit A 02"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -7944,7 +7944,7 @@ guess = true
 [[kind]]
 hash = 0x70181b71
 name = "Switch Hit A 03"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -7952,7 +7952,7 @@ guess = true
 [[kind]]
 hash = 0x6ec7cdff
 name = "Switch Hit A 04"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -7960,7 +7960,7 @@ guess = true
 [[kind]]
 hash = 0x98c467b8
 name = "Switch Hit A 05"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -7968,7 +7968,7 @@ guess = true
 [[kind]]
 hash = 0xe0b502c3
 name = "Switch Hit A 06"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+uses = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true

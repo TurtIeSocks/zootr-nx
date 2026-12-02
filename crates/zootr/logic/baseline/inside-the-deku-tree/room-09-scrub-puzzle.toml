@@ -70,6 +70,6 @@ guess = true
 [[flag]]
 hash = 0xd2f46f66
 name = "Inside The Deku Tree Room K Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
-why = "Enemy Scrub Deku Brothers sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+needs = "damage"
+why = "Enemy Scrub Deku Brothers sets it (3): damage"
 guess = true
