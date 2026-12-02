@@ -110,114 +110,6 @@ area = "GerudoValley"
 why = "Only the child gets it, from the bean patch in Gerudo Valley, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
-hash = 38670353231231228
-name = "Goron City Child Silver Rock 1"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 545076192133350996
-name = "Goron City Child Silver Rock 2"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 1916559377689826651
-name = "Goron City Child Silver Rock 3"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 2422338022893952129
-name = "Goron City Child Silver Rock 4"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 6498511388530733920
-name = "Goron City Child Silver Rock 5"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 6785494683290852906
-name = "Goron City Child Silver Rock 6"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 7556337954071136043
-name = "Goron City Child Silver Rock 7"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 10821248355098448742
-name = "Goron City Child Silver Rock 8"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 11305720140610233108
-name = "Goron City Child Silver Rock 9"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 11484764291747851444
-name = "Goron City Child Silver Rock 10"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 11492358040392662459
-name = "Goron City Child Silver Rock 11"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 11637168303145778371
-name = "Goron City Child Silver Rock 12"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 12491554049947605427
-name = "Goron City Child Silver Rock 13"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 12963031563960909618
-name = "Goron City Child Silver Rock 14"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 14579027738236428127
-name = "Goron City Child Silver Rock 15"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 15781396066988928273
-name = "Goron City Child Silver Rock 16"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 16175312741172529423
-name = "Goron City Child Silver Rock 17"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
-hash = 17416500912328700779
-name = "Goron City Child Silver Rock 18"
-area = "GoronCity"
-why = "It's in the child's Goron City only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
-
-[[check]]
 hash = 16798263777516949500
 name = "Graveyard Child Gold Skulltula"
 area = "Graveyard"
@@ -318,12 +210,6 @@ hash = 9623998892552467148
 name = "Kokiri Forest Child Gold Skulltula 1"
 area = "KokiriForest"
 why = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."
-
-[[check]]
-hash = 4349272251343787229
-name = "West ledge chest"
-area = "KokiriForest"
-why = "Logic holding every item never reaches either age's place for it in Kokiri Forest."
 
 [[check]]
 hash = 17479747339356189279
