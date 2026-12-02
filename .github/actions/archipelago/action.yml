@@ -1,5 +1,5 @@
 name: Archipelago with the znx world
-description: Checks out the pinned Archipelago into `archipelago/`, installs its packages and copies `ap/znx` into its worlds.
+description: Checks out the pinned Archipelago into `archipelago/`, drops the other games' worlds, installs its packages and copies `ap/znx` into its worlds.
 
 inputs:
   python:
@@ -24,6 +24,13 @@ runs:
       shell: bash
       working-directory: archipelago
       run: |
+        # Our world alone, beside what AP itself needs: `generic`, `apquest`
+        # (AP's own test world, which a general test asks for) and its `_`
+        # helper packages. The general tests check every world they find,
+        # and every world's requirements get installed: time a PR spent on
+        # games that aren't ours.
+        find worlds -mindepth 1 -maxdepth 1 -type d \
+          ! -name generic ! -name apquest ! -name '_*' -exec rm -rf {} +
         python -m pip install --upgrade pip
         pip install -r ci-requirements.txt
         python ModuleUpdate.py --yes --force

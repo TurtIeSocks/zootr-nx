@@ -8,10 +8,10 @@ name: Release
 # GITHUB_TOKEN starts no workflow of its own. A tag pushed by hand still
 # comes in through `push`.
 #
-# The weekly and manual runs on main build the same way but release nothing.
-# They keep a release build cache on main: a tag can only read caches from
-# its own ref and the default branch, so without one every tag built cold.
-# Unused caches go after 7 days, hence weekly.
+# A manual run on main builds the same way but releases nothing. Like the
+# nightly's, it saves a release build cache on main: a tag can only read
+# caches from its own ref and the default branch, so without one every tag
+# builds cold. The nightly keeps it warm: unused caches go after 7 days.
 #
 # nightly.yml calls this with `version` too: a nightly's version, built in
 # place of Cargo.toml's into the draft prerelease nightly.yml made. That
@@ -20,8 +20,6 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  schedule:
-    - cron: "0 6 * * 1"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -172,8 +170,7 @@ jobs:
         with:
           prefix-key: release
           # Only main's cache is any use to the next tag. A release called
-          # from main runs on main's ref too, so it saves as well: that keeps
-          # the cache warm for the next tag even if the weekly run's was evicted.
+          # from main runs on main's ref too, so it saves as well.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # After the cache, so its key stays main's. Never committed: a nightly
