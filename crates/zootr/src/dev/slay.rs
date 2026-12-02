@@ -237,6 +237,22 @@ impl<M: Memory> Dev<M> {
         Ok(Lines(slain.collect::<Result<_>>()?))
     }
 
+    /// Beat every enemy within `within` of Link, one name at a time.
+    pub fn slay_all(&self, romfs: &Romfs, within: f32) -> Result<Lines<Slain>> {
+        let mut names: Vec<String> = self.foes(within)?.0.into_iter().map(|f| f.name).collect();
+        names.sort();
+        names.dedup();
+        ensure!(
+            !names.is_empty(),
+            "no enemy with a Life within {within} m of Link"
+        );
+        let mut slain = Vec::new();
+        for name in names {
+            slain.extend(self.slay(romfs, &Target::Name(name), within)?.0);
+        }
+        Ok(Lines(slain))
+    }
+
     /// Write 0 to `a`'s Life until it dies, again on each reset, or for a
     /// boss with a `death` event, play it. One that never dies gets its
     /// Life back, so it isn't left alive at 0, and so does one whose fight
