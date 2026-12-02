@@ -150,6 +150,13 @@ export const commands = {
 	liveMute: (hash: number) => typedError<null, string>(__TAURI_INVOKE("live_mute", { hash })),
 	/**  Show a session log in the system's file browser. */
 	revealLog: (path: string) => typedError<null, string>(__TAURI_INVOKE("reveal_log", { path })),
+	/**  Show the seed history's folder in the system's file browser. */
+	revealHistory: () => typedError<null, string>(__TAURI_INVOKE("reveal_history")),
+	/**
+	 *  Move a history this build can't read aside, so the app starts a new
+	 *  one. Gives where it went.
+	 */
+	historySetAside: () => typedError<string, string>(__TAURI_INVOKE("history_set_aside")),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -1974,6 +1981,14 @@ export type UiParts = {
 /**  The shared part changed, so the pop outs follow the main window. */
 export type UiShared = Value;
 
+/**  Seeds this build can't read, kept for the build that can. */
+export type Unread = {
+	/**  How many. */
+	seeds: number,
+	/**  The build that saved them, when the index says. */
+	by: string | null,
+};
+
 /**  What the pause map would leave out in the running game. */
 export type Unseen = {
 	/**  Dungeons whose map Link hasn't found, by map name. */
@@ -1988,6 +2003,8 @@ export type View = {
 	installed: Summary | null,
 	/**  Newest first. */
 	entries: Summary[],
+	/**  Seeds a newer build saved that this one can't read. */
+	unread?: Unread | null,
 };
 
 /**  Link arrived in a map the installed seed's timeline hadn't just had. */

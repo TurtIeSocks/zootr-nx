@@ -13,6 +13,7 @@ import { SpoilerView } from "@/play/spoiler/spoiler-view";
 import { SaveView } from "@/save/save-view";
 import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
+import { HistoryRescue } from "@/shell/history-rescue";
 import { crumbs, FILL_PANES, type Section, type Tab } from "@/shell/nav";
 import { Topbar } from "@/shell/page-header";
 import { Sidebar } from "@/shell/sidebar";
@@ -73,6 +74,10 @@ export function App() {
   const [error] = useConfig.usePath("error");
   const [failed] = useSeeds.usePath("error");
   useEffect(start, []);
+  // The config loaded but the history didn't: offer the ways out.
+  if (config && !seeds && !error && failed) {
+    return <HistoryRescue error={failed} />;
+  }
   return (
     <LoadGate loaded={config && seeds} error={error ?? failed}>
       <First />
