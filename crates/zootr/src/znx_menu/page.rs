@@ -3,12 +3,12 @@
 //! keeps), its row in the layout archives' list, and its message file.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::layout::{Obj, Slot, Tree};
+use ounce_formats::layout::{Obj, Slot, Tree, move_pane};
 use ounce_formats::{Byml, BymlDoc, ModBuilder, add_file};
 
 use super::{SCREEN, rows};
 use crate::colors::files::COMMON_UI;
-use crate::known::menu;
+use crate::known::{menu, pane};
 use crate::text::NewFile;
 use zootr_hook::ui::znx;
 
@@ -19,6 +19,8 @@ const COMMON: &str = "Common";
 const COPIES: usize = 4;
 /// A layout root's animations.
 const ANIMS: usize = 0x140;
+/// Below the screen (2160 high, its middle 0).
+const OFF_SCREEN: [f32; 2] = [0.0, -4000.0];
 /// The hook's line on the page (znx menu step 2a): its label, as the
 /// hook looks it up, and its text.
 pub const TITLE: (&str, &str) = (
@@ -84,6 +86,8 @@ fn ours(layout: &[u8]) -> Result<Vec<u8>> {
     let ours = tree.intern(SCREEN);
     tree.set_slot(tree.root, at, Slot::Pool(ours))?;
     tree.dict_mut(ANIMS)?.clear();
+    // Key Items' detail button, which Link stood over: our panel is there.
+    move_pane(&mut tree, pane::PA_PARTS_00.get(), OFF_SCREEN)?;
     rows::add(&mut tree)?;
     Ok(tree.build())
 }
