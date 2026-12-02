@@ -35,6 +35,9 @@ const REFILL_EVERY: u32 = 30;
 /// Lines filled a frame after a refill. A frame that sets every row's text
 /// leaves most of them blank.
 pub const FILL_A_FRAME: usize = 4;
+/// The prefixes of an area's name's labels: as is, and in the done color.
+pub const AREA: &[u8] = b"A";
+pub const AREA_DONE: &[u8] = b"D";
 /// UI frames a move key is held before it repeats, then between repeats.
 const REPEAT_AFTER: u16 = 10;
 const REPEAT_EVERY: u16 = 2;
@@ -176,7 +179,13 @@ impl Label {
     /// The label of area `i`'s name.
     #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn area(i: usize) -> Self {
-        Self::new(b"A", i as u32, 1)
+        Self::new(AREA, i as u32, 1)
+    }
+
+    /// The label of area `i`'s name once all its checks are done.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn area_done(i: usize) -> Self {
+        Self::new(AREA_DONE, i as u32, 1)
     }
 
     /// The label, with its nul.

@@ -9,7 +9,7 @@ use ounce_formats::{Byml, BymlDoc, ModBuilder, add_file};
 use super::{SCREEN, rows};
 use crate::colors::files::COMMON_UI;
 use crate::known::{menu, pane};
-use crate::text::NewFile;
+use crate::text::{Color, Line, NewFile};
 use zootr_hook::ui::znx;
 
 /// Which layout archive loads each layout, by archive.
@@ -50,24 +50,25 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 
 /// Our message file: Key Items' with our lines, the seed's `data` among
 /// them.
-pub fn text(data: Vec<(String, String)>) -> NewFile {
+pub fn text(data: Vec<Line>) -> NewFile {
     let words = [
         TITLE,
         znx::BLANK,
-        znx::MARK,
         znx::SLASH,
         znx::NO_DATA,
         znx::GUIDE_CHECKS,
         znx::GUIDE_AREAS,
         znx::GUIDE_HIDE,
     ];
-    let words = words.map(|(label, text)| (label.into(), text.into()));
+    let line = |(label, text): (&str, &str)| Line::from((label.into(), text.into()));
+    let mark = line(znx::MARK).colored(Color::Orange);
     NewFile {
         file: format!("LayoutMsg/{SCREEN}"),
         from: format!("LayoutMsg/{}", menu::KEY_ITEMS_LAYOUT.get()),
-        lines: (words.into_iter())
-            .chain(znx::Sort::titles(TITLE.1))
-            .chain(znx::WORDS.map(|(label, text)| (label.into(), text.into())))
+        lines: (words.map(line).into_iter())
+            .chain([mark])
+            .chain(znx::Sort::titles(TITLE.1).into_iter().map(Line::from))
+            .chain(znx::WORDS.map(line))
             .chain(data)
             .collect(),
     }
