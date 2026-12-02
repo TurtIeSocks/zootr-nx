@@ -257,8 +257,9 @@ pub enum Probe {
         record: Option<String>,
     },
     /// A UI layout's panes (`name` as in the Common archive, no `.buil`):
-    /// which are text boxes, pictures or parts, each text box's strings
-    /// (its `@key` reference among them) and each part's layout.
+    /// where each sits in its parent and its size, which are text boxes,
+    /// pictures or parts, each text box's strings (its `@key` reference
+    /// among them) and each part's layout.
     Panes { name: String },
     /// A SARC archive's table (`path` a romfs path): each node's name
     /// hash, name, data offset and size, in table order. `--out` also

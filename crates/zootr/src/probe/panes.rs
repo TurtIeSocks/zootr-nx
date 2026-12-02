@@ -1,6 +1,6 @@
-//! `zootr probe panes` and `probe sarc`: a UI layout's panes (which are
-//! text boxes, pictures or parts, each text box's strings and each part's
-//! layout), and a SARC archive's table.
+//! `zootr probe panes` and `probe sarc`: a UI layout's panes (where each
+//! sits and its size, which are text boxes, pictures or parts, each text
+//! box's strings and each part's layout), and a SARC archive's table.
 
 use std::path::Path;
 
@@ -16,6 +16,9 @@ const KINDS: [(usize, &str); 3] = [(0x60, "picture"), (0x80, "text"), (0xc0, "pa
 /// A text record's and a part record's string fields.
 const TEXT_FIELDS: [usize; 4] = [0, 0x10, 0x18, 0xa0];
 const PART_LAYOUT: usize = 0;
+/// A pane record's place in its parent (x, y; y up) and its size.
+const PLACE: usize = 0x1c;
+const SIZE: usize = 0x2c;
 
 pub(super) fn panes(romfs: &Romfs, name: &str) -> Result<()> {
     let archive = romfs.read(COMMON_UI)?;
@@ -37,8 +40,16 @@ pub(super) fn panes(romfs: &Romfs, name: &str) -> Result<()> {
         })
         .collect::<Result<_>>()?;
     for (i, pane) in tree.dict(PANES)?.iter().enumerate() {
+        let buf = tree.buf(pane.obj)?;
+        let f = |at: usize| f32::from_le_bytes(buf[at..at + 4].try_into().unwrap());
         let pane = tree.text(pane.name);
-        let mut line = format!("{i:4} {pane}");
+        let mut line = format!(
+            "{i:4} {pane}  at ({}, {}) {}x{}",
+            f(PLACE),
+            f(PLACE + 4),
+            f(SIZE),
+            f(SIZE + 4)
+        );
         for (kind, named) in &kinds {
             let Some(&(_, obj)) = named.iter().find(|(n, _)| n == pane) else {
                 continue;
