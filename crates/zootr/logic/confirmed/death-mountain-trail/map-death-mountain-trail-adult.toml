@@ -70,6 +70,21 @@ evidence = [
     "guide (gold-skulltulas.md:289-293): the climbable wall at the summit's foot",
 ]
 
+# Over the low fence by the bomb flower, down onto the heart piece's
+# ledge above Dodongo's Cavern.
+[[link]]
+from = "-34.8,123.89,-14.6"
+to = "-40.6,122.29,-26.3"
+needs = "always"
+via = "drop"
+why = "Link backflips over the low fence by the bomb flower and drops onto the ledge above Dodongo's Cavern where the heart piece sits; the navmesh has no arc into that pocket"
+guess = true
+evidence = [
+    "guide (death-mountain.md:115): a Piece of Heart sits on the ledge directly above the cavern entrance; backflip over the low fence near that Bomb Flower to drop onto it",
+    "both references: Archipelago's Death Mountain Freestanding PoH and Ship's trail heart piece ask nothing past the lower trail",
+    "play: a child walked to the bomb flower's ledge (-32.0, 123.6, -13.3) on foot; the harness backflip stopped at the fence's air wall, and a warp onto the pocket showed the heart piece's take prompt",
+]
+
 # The Skulltula behind the cracked wall on the lower trail: Link climbs
 # the wall to its token.
 [[check]]

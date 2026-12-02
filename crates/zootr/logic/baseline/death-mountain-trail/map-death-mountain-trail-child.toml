@@ -323,6 +323,14 @@ why = "walk, 20 edges; Wall Crack 12869454506934697528: explosives or hammer"
 
 [[link]]
 from = "c"
+to = "w"
+needs = "always"
+via = "drop"
+why = "confirmed: Link backflips over the low fence by the bomb flower and drops onto the ledge above Dodongo's Cavern where the heart piece sits; the navmesh has no arc into that pocket"
+guess = true
+
+[[link]]
+from = "c"
 to = "y"
 needs = "lift"
 via = "walk"
