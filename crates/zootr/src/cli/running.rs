@@ -142,7 +142,8 @@ pub(super) fn installed_gamedata(romfs: &Romfs) -> Result<gamedata::GameData> {
 
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
     use live::Memory;
-    let info = installed_gamedata(romfs)?.info(name)?;
+    let gd = installed_gamedata(romfs)?;
+    let info = gd.info(name)?;
     if value == "?" {
         if !info.choices.is_empty() {
             println!("{name} takes one of: {}", info.choices.join(", "));
@@ -155,7 +156,13 @@ pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
     }
     let hash = live::hash(name)?;
     let game = attach(value != "?")?;
-    let (kind, at, len) = live::locate(&game, game.global(), hash)?;
+    let located = live::locate(&game, game.global(), hash);
+    // An array or a binary isn't held inline: read it whole instead.
+    if let (Err(_), "?") = (&located, value) {
+        println!("{name}: {}", live::read(&game, &gd, game.global(), hash)?);
+        return Ok(());
+    }
+    let (kind, at, len) = located?;
     let show = |label: &str| -> Result<()> {
         let both = game.read(at, len * 2)?;
         println!("{label}: {:02x?} saved {:02x?}", &both[..len], &both[len..]);

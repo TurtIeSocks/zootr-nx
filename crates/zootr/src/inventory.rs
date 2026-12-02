@@ -246,7 +246,7 @@ pub fn tiers_of(actor: &Name) -> &'static [&'static Name] {
 /// The dungeons the Dungeons section has a row for, in game order: the
 /// `DungeonInfo` member, which is also the dungeon's Banc folder, its name,
 /// and the short name randomizer players use.
-const DUNGEONS: [(&Name, &str, &str); 12] = [
+pub(crate) const DUNGEONS: [(&Name, &str, &str); 12] = [
     (flag::INSIDE_THE_DEKU_TREE, "Deku Tree", "DT"),
     (flag::DODONGO_CAVERN, "Dodongo's Cavern", "DC"),
     (flag::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly", "JB"),

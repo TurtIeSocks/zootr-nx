@@ -23,9 +23,9 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "zeldas-lullaby"
+needs = "zeldas-lullaby and push"
 via = "ride"
-why = "confirmed: the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock"
+why = "confirmed: the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock; Link reaches the dock up the ladder, off the block he pushes to its foot"
 
 [[check]]
 hash = 712957976181550607

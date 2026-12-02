@@ -204,7 +204,7 @@ pub fn base_source(b: &Build) -> String {
     rows::source(b, "V65536", about, COMMAND)
 }
 
-/// What goes in each room, in bytes: today's hook, far code (all four
+/// What goes in each room, in bytes: today's hook, far code (all five
 /// rooms) and fullest table.
 #[derive(Clone, Copy, Debug)]
 pub struct Needs {
@@ -213,6 +213,7 @@ pub struct Needs {
     pub far2: u32,
     pub far3: u32,
     pub far4: u32,
+    pub far5: u32,
     pub table: u32,
 }
 
@@ -435,6 +436,7 @@ fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
         ("far2", "far2_end", needs.far2, true),
         ("far3", "far3_end", needs.far3, true),
         ("far4", "far4_end", needs.far4, true),
+        ("far5", "far5_end", needs.far5, true),
         ("table", "table_end", needs.table, false),
     ];
     (rooms.into_iter())

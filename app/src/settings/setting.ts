@@ -1,6 +1,6 @@
 import type { Archipelago, Choice, SettingDef } from "@/bindings";
 import type { Settings } from "@/lib/config";
-import { forcer, unmet } from "@/lib/settings";
+import { forcer, tucked, unmet } from "@/lib/settings";
 import { useConfig } from "@/stores/config";
 
 /** How a description of a setting nobody has tested yet starts. */
@@ -72,6 +72,10 @@ export const useLockedBy = (def: SettingDef) =>
 /** What `def` needs, while none of it is so, kept up to date. */
 export const useUnmet = (def: SettingDef) =>
   useConfig((s) => unmet(def, s.config.settings, s.schema));
+
+/** Whether `def`'s row hides, kept up to date: see {@link tucked}. */
+export const useTucked = (def: SettingDef) =>
+  useConfig((s) => tucked(def, s.config.settings, s.schema));
 
 /** The id of a setting's control. */
 export const controlId = (def: SettingDef) => `setting-${def.id}`;

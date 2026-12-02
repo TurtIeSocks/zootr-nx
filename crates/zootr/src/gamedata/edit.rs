@@ -6,6 +6,9 @@ use ounce_formats::{Byml, BymlMap, murmur3};
 
 use super::*;
 
+mod exp;
+pub use exp::*;
+
 /// Append a Bool named each of `names` to the GameData document's `Bool`
 /// table, defaulting to false. Each is a copy of the table's first entry
 /// with its own hash. The table isn't sorted, so the end will do, and a
@@ -195,6 +198,25 @@ fn is_kept(e: &BymlMap) -> bool {
         .is_some_and(|v| int(v).ok() == Some(KEPT))
 }
 
+/// Append a saved `UInt64Array` of `len` zeros named each of `names`.
+pub fn add_u64_arrays(root: &mut Byml, names: &[String], len: usize) -> Result<()> {
+    let text = ARRAY_COUNT + (len * U64_WIDTH) as i64;
+    add_sized(root, U64_ARRAY.get(), names, is_kept, text)?;
+    for name in names {
+        let entry = added(root, U64_ARRAY.get(), name)?;
+        for key in [field::TOTAL_SIZE, field::ORIGINAL_SIZE] {
+            let size = like(entry.get(&**key).context(key)?, len as i64)?;
+            entry.insert(key.to_string().into(), size);
+        }
+    }
+    Ok(())
+}
+
+/// A saved array's count, before its values.
+const ARRAY_COUNT: i64 = 4;
+const U64_WIDTH: usize = 8;
+const U64_ARRAY: &Name = field::U_INT64_ARRAY;
+
 /// Append an entry to table `kind` named each of `names`, copying the first
 /// entry `like` takes, with its value at false or 0.
 fn add(
@@ -202,6 +224,22 @@ fn add(
     kind: &str,
     names: &[String],
     like: impl Fn(&BymlMap) -> bool,
+) -> Result<()> {
+    let text = match kind == STRING64 {
+        true => STRING64_TEXT,
+        false => 0,
+    };
+    add_sized(root, kind, names, like, text)
+}
+
+/// [`add`], each entry taking `text` bytes of value after the save's
+/// table.
+fn add_sized(
+    root: &mut Byml,
+    kind: &str,
+    names: &[String],
+    like: impl Fn(&BymlMap) -> bool,
+    text: i64,
 ) -> Result<()> {
     let entries = table(root, kind)?;
     let template = entries
@@ -224,10 +262,6 @@ fn add(
         entry.insert(field::DEFAULT_VALUE.to_string().into(), value);
         entries.push(Byml::Map(entry));
     }
-    let text = match kind == STRING64 {
-        true => STRING64_TEXT,
-        false => 0,
-    };
     grow_saves(root, file, names.len(), text)
 }
 
@@ -268,71 +302,6 @@ fn grow_saves(root: &mut Byml, file: i64, n: usize, text: i64) -> Result<()> {
 /// Add `by` to integer `v`, keeping its kind.
 fn bump(v: &mut Byml, by: i64) -> Result<()> {
     *v = like(v, int(v)? + by)?;
-    Ok(())
-}
-
-/// One instruction of a BoolExp program.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Op {
-    /// Push a Bool, by hash.
-    Bool(u32),
-    /// Push another BoolExp, by hash.
-    Exp(u32),
-    Not,
-    And,
-    Or,
-}
-
-impl Op {
-    /// Push `name`'s entry, a Bool or a BoolExp in `gd`.
-    pub fn read(gd: &GameData, name: &str) -> Result<Self> {
-        let hash = murmur3(name.as_bytes());
-        match gd.kind(hash) {
-            Some("Bool") => Ok(Self::Bool(hash)),
-            Some(k) if k == BOOL_EXP.get() => Ok(Self::Exp(hash)),
-            other => bail!("{name} is {other:?}, not a Bool or a {}", flag::BOOL_EXP),
-        }
-    }
-}
-
-/// Append a BoolExp named each of `exps`, running its program. A Presence
-/// names one flag, so this is how one reads a Bool whose name isn't known
-/// (a chest's opened flag), or two Bools at once.
-pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
-    let table = table(root, BOOL_EXP.get())?;
-    let first = table
-        .first()
-        .with_context(|| format!("the {} table is empty", flag::BOOL_EXP))?
-        .as_map()?
-        .clone();
-    // An instruction pushing an entry, for its integer types.
-    let template = (table.iter())
-        .filter_map(|e| e.as_map().ok()?.get("Values")?.as_array().ok())
-        .flatten()
-        .filter_map(|i| i.as_array().ok())
-        .find(|i| i.len() == 2)
-        .context("no BoolExp reads an entry")?
-        .to_vec();
-    let reads = |code: i64, of: u32| -> Result<Byml> {
-        let arg = typed(template.get(1), of)?;
-        Ok(Byml::Array(vec![like(&template[0], code)?, arg]))
-    };
-    for (name, program) in exps {
-        let hash = murmur3(name.as_bytes());
-        let taken = table.iter().any(|e| has_hash(e, hash));
-        ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
-        let values = program.iter().map(|op| match *op {
-            Op::Bool(of) => reads(op::BOOL, of),
-            Op::Exp(of) => reads(op::BOOL_EXP, of),
-            Op::Not => instruction(&template, op::NOT, None),
-            Op::And => instruction(&template, op::AND, None),
-            Op::Or => instruction(&template, op::OR, None),
-        });
-        let mut entry = first.clone();
-        entry.insert("Hash".into(), typed(first.get("Hash"), hash)?);
-        entry.insert("Values".into(), Byml::Array(values.collect::<Result<_>>()?));
-        table.push(Byml::Map(entry));
-    }
     Ok(())
 }
 
@@ -514,58 +483,6 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// BoolExp opcodes, as [`GameData::render`] reads them.
-pub(crate) mod op {
-    pub const BOOL: i64 = 0;
-    pub const BOOL_EXP: i64 = 10;
-    pub const INT_EQUAL: i64 = 15;
-    pub const INT_GREATER: i64 = 19;
-    pub const INT_CONSTANT: i64 = 16;
-    pub const AND: i64 = 3;
-    pub const OR: i64 = 4;
-    pub const NOT: i64 = 5;
-}
-
-/// BoolExp `name`'s program, a postfix list of instructions, to edit.
-pub(crate) fn program<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Byml>> {
-    let hash = murmur3(name.as_bytes());
-    Ok(table(root, BOOL_EXP.get())?
-        .iter_mut()
-        .find(|e| has_hash(e, hash))
-        .with_context(|| format!("no {} {name}", flag::BOOL_EXP))?
-        .as_mut_map()?
-        .get_mut("Values")
-        .with_context(|| format!("{name} has no Values"))?
-        .as_mut_array()?)
-}
-
-/// Instruction `code`, with `operand` if any, in the integer types of
-/// `template`, an instruction of the same program that has an operand.
-pub(crate) fn instruction(template: &[Byml], code: i64, operand: Option<i64>) -> Result<Byml> {
-    let [op, arg] = template else {
-        bail!("a template instruction takes an operand")
-    };
-    let mut out = vec![like(op, code)?];
-    out.extend(operand.map(|n| like(arg, n)).transpose()?);
-    Ok(Byml::Array(out))
-}
-
-/// Make BoolExp `name` always false, as `e && !e` of its own program, so
-/// it still reads only what it read before.
-pub fn never(root: &mut Byml, name: &str) -> Result<()> {
-    let values = program(root, name)?;
-    let template = (values.iter())
-        .filter_map(|v| v.as_array().ok())
-        .find(|i| i.len() == 2)
-        .with_context(|| format!("{name} reads nothing"))?
-        .to_vec();
-    let e = values.clone();
-    values.extend(e);
-    values.push(instruction(&template, op::NOT, None)?);
-    values.push(instruction(&template, op::AND, None)?);
-    Ok(())
-}
-
 /// `n` as the same BYML integer kind as `template`.
 fn like(template: &Byml, n: i64) -> Result<Byml> {
     Ok(match template {
@@ -722,64 +639,6 @@ mod tests {
             Byml::String("FakeVale_Child".into())
         );
         assert_eq!(int(&e[&**field::SAVE_FILE_INDEX]).unwrap(), -1);
-    }
-
-    #[test]
-    fn an_exp_reads_its_bools() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
-        let read = |name: &str| (name.to_string(), murmur3(name.as_bytes()));
-        let (opened, shut) = (read("ZootrFakeOpened"), read("ZootrFakeShut"));
-        let alias = ("ZootrOpened.1".to_string(), opened.1);
-        let both = ("ZootrBoth.1".to_string(), shut.1);
-        let exps = [
-            (alias.0.clone(), vec![Op::Bool(alias.1)]),
-            (
-                both.0.clone(),
-                vec![Op::Bool(alias.1), Op::Bool(both.1), Op::Not, Op::And],
-            ),
-        ];
-        add_exps(&mut doc.root, &exps).unwrap();
-        let gd = GameData::parse(&doc.to_binary()).unwrap();
-        assert_eq!(gd.expr(&alias.0).unwrap(), Some(gd.name(alias.1)));
-        assert!(gd.implied_by(&alias.0, &opened.0).unwrap());
-        let (a, b) = (gd.name(alias.1), gd.name(both.1));
-        assert_eq!(gd.expr(&both.0).unwrap(), Some(format!("{a} && !{b}")));
-        // Only an `||` chain is implied by one of its terms, never an `&&`.
-        assert!(!gd.implied_by(&both.0, &opened.0).unwrap());
-        assert!(!gd.implied_by(&both.0, &shut.0).unwrap());
-        assert!(add_exps(&mut doc.root, &exps[..1]).is_err(), "added twice");
-    }
-
-    #[test]
-    fn an_exp_reads_other_exps_and_ors() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gd = GameData::load(&romfs).unwrap();
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
-        let (bool_name, exp_name) = (
-            flag::IS_GET_ITEM_DIN_FIRE.get(),
-            flag::SAGE_OF_FOREST_IS_COMPLETED_EXP.get(),
-        );
-        let program = vec![
-            Op::read(&gd, bool_name).unwrap(),
-            Op::read(&gd, exp_name).unwrap(),
-            Op::Not,
-            Op::Or,
-        ];
-        assert_eq!(program[1], Op::Exp(murmur3(exp_name.as_bytes())));
-        let name = "ZootrFake.Exp".to_string();
-        add_exps(&mut doc.root, &[(name.clone(), program)]).unwrap();
-        let mut ours = GameData::parse(&doc.to_binary()).unwrap();
-        ours.learn(bool_name);
-        ours.learn(exp_name);
-        assert_eq!(
-            ours.expr(&name).unwrap(),
-            Some(format!("{bool_name} || !{exp_name}"))
-        );
     }
 
     #[test]

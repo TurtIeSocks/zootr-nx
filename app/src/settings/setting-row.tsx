@@ -24,6 +24,7 @@ import {
   numberOf,
   type Patch,
 } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 import { ApBadge, Row } from "@/settings/row";
 import {
   controlId,
@@ -31,6 +32,7 @@ import {
   labelId,
   segmented,
   useLockedBy,
+  useTucked,
   useUnmet,
 } from "@/settings/setting";
 import { revealSetting } from "@/shell/find/reveal";
@@ -51,10 +53,24 @@ export interface SettingRowProps {
  * the reason while a parent locks it. Its changes save one at a time, and
  * one that fails says why under it. */
 export function SettingRow({ def }: SettingRowProps) {
+  const hidden = useTucked(def);
+  // Folds away rather than vanishing, and stays mounted so its value and
+  // any pending request survive. Its rule goes with it.
   return (
-    <RequestProvider>
-      <SettingRowFrame def={def} />
-    </RequestProvider>
+    <div
+      inert={hidden}
+      aria-hidden={hidden}
+      className={cn(
+        "relative grid transition-[grid-template-rows,opacity] duration-(--duration-slow) ease-out",
+        hidden ? "grid-rows-[0fr] opacity-0 before:hidden" : "grid-rows-[1fr]",
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <RequestProvider>
+          <SettingRowFrame def={def} />
+        </RequestProvider>
+      </div>
+    </div>
   );
 }
 
