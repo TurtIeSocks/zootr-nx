@@ -23,7 +23,6 @@ pub const CLOSE_UNLOAD_SCREEN: &Name = &n!(0x014549c6321bd621);
 pub const SCREEN_STATE: &Name = &n!(0xafd0a938dc982140);
 pub const STOP_ANIM: &Name = &n!(0x5c453d70ba7b3fad);
 pub const PLAY_ANIM: &Name = &n!(0xc9cc03bbb55c66f3);
-pub const WAIT_ANIM: &Name = &n!(0x22c8e32558ffab14);
 pub const ENV_SET: &Name = &n!(0xc5d9da24ee82b9c4);
 pub const DISPLAY_TYPE: &Name = &n!(0x2df9eaf2e604fcae);
 pub const CONTROLLER_MASK: &Name = &n!(0xcb44b4a1d029a67c);
@@ -33,7 +32,6 @@ pub const CLOSABLE: &Name = &n!(0x2612fadc433eed6d);
 // Inputs, outputs and properties.
 pub const SCREEN_NAME: &Name = &n!(0x0f8585c1e50d416a);
 pub const ANIMATION_NAME: &Name = &n!(0x619ada2b9bb9541e);
-pub const ANIM_NAME: &Name = &n!(0x3ec90a4be0ca02d3);
 pub const SLINK_KEY: &Name = &n!(0x5e4f970d2b07bd71);
 pub const PRESET: &Name = &n!(0x57ce5bc9b2b4287e);
 pub const ENV_SET_NAME: &Name = &n!(0x896ab7801e064257);

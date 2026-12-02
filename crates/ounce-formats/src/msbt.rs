@@ -150,11 +150,18 @@ impl Msbt {
 
     /// A tag without params, as this file writes it.
     pub fn tag(&self, group: u16, kind: u16) -> Part {
+        self.tag_with(group, kind, &[])
+    }
+
+    /// A tag with `params`, as this file writes it.
+    pub fn tag_with(&self, group: u16, kind: u16, params: &[u8]) -> Part {
         let mut raw = match self.wide {
             true => TAG.to_le_bytes().to_vec(),
             false => vec![TAG as u8],
         };
-        raw.extend([group, kind, 0].map(u16::to_le_bytes).concat());
+        let size = params.len() as u16;
+        raw.extend([group, kind, size].map(u16::to_le_bytes).concat());
+        raw.extend(params);
         Part::Tag(raw)
     }
 
@@ -471,11 +478,18 @@ mod tests {
     fn a_made_tag_is_the_one_the_file_would_hold() {
         for wide in [false, true] {
             let msbt = Msbt::parse(&build(wide, false, &[&[Text("x")]])).unwrap();
-            let held = encode(wide, &[Tag(0, 4, &[])]);
-            let Part::Tag(raw) = msbt.tag(0, 4) else {
-                panic!("not a tag")
-            };
-            assert_eq!(raw, held[..held.len() - if wide { 2 } else { 1 }]);
+            let nul = if wide { 2 } else { 1 };
+            for (part, params) in [
+                (msbt.tag(0, 4), &[][..]),
+                (msbt.tag_with(0, 3, &[3, 0]), &[3, 0]),
+            ] {
+                let Part::Tag(raw) = part else {
+                    panic!("not a tag")
+                };
+                let kind = if params.is_empty() { 4 } else { 3 };
+                let held = encode(wide, &[Tag(0, kind, params)]);
+                assert_eq!(raw, held[..held.len() - nul]);
+            }
         }
     }
 

@@ -32,9 +32,15 @@ pub const FILLS: usize = ROWS + LINES;
 pub const MAX_AREAS: usize = 128;
 /// UI frames between refills while nothing is pressed.
 const REFILL_EVERY: u32 = 30;
+/// Lines filled a frame after a refill. A frame that sets every row's text
+/// leaves most of them blank.
+pub const FILL_A_FRAME: usize = 4;
+/// The prefixes of an area's name's labels: as is, and in the done color.
+pub const AREA: &[u8] = b"A";
+pub const AREA_DONE: &[u8] = b"D";
 /// UI frames a move key is held before it repeats, then between repeats.
-const REPEAT_AFTER: u16 = 15;
-const REPEAT_EVERY: u16 = 4;
+const REPEAT_AFTER: u16 = 10;
+const REPEAT_EVERY: u16 = 2;
 const UP: Buttons = Buttons(Buttons::D_UP.0 | Buttons::STICK_UP.0);
 const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
 /// The buttons the page takes from the game while it's showing: moves,
@@ -128,7 +134,7 @@ impl Label {
     }
 
     /// `prefix`, then `n` in decimal in at least `width` digits.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     pub fn new(prefix: &[u8], n: u32, width: usize) -> Self {
         // Lowest digit first, then pushed highest first. No slicing: its
         // helpers would land outside the far room.
@@ -173,7 +179,13 @@ impl Label {
     /// The label of area `i`'s name.
     #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
     pub fn area(i: usize) -> Self {
-        Self::new(b"A", i as u32, 1)
+        Self::new(AREA, i as u32, 1)
+    }
+
+    /// The label of area `i`'s name once all its checks are done.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far4"))]
+    pub fn area_done(i: usize) -> Self {
+        Self::new(AREA_DONE, i as u32, 1)
     }
 
     /// The label, with its nul.
@@ -347,6 +359,9 @@ pub struct Page {
     /// they're the check view's.
     pub overlay: usize,
     pub footer: bool,
+    /// The cursor moved within the rows showing: its old row and its new,
+    /// whose marks to redraw now rather than with the next refill.
+    pub marks: Option<[u8; 2]>,
 }
 
 impl Page {
@@ -371,12 +386,13 @@ impl Page {
         let moved = dir != 0;
         let n = order.len();
         let last = n.saturating_sub(1);
-        let cursor = self.cursor;
+        let (cursor, top) = (self.cursor, self.top);
         // Opening starts at the top: the nearest area, on Nearest.
         let mut rank = match !opened && usize::from(cursor) < n {
             true => order.rank(cursor.into()),
             false => 0,
         };
+        let was = rank;
         if moved {
             rank = (rank as i32 + dir).max(0).min(last as i32) as usize;
         }
@@ -390,7 +406,20 @@ impl Page {
             self.again = true;
             return true;
         }
+        if !opened && self.cursor != cursor && self.top == top && *sort == before {
+            // A move within the rows: their marks now, then the panel.
+            self.mark(was as u16, rank as u16);
+            self.next = self.next.min(ROWS as u16);
+            return self.refill(false);
+        }
         self.refill(opened || self.cursor != cursor || *sort != before)
+    }
+
+    /// Redraw the marks of ranks `from` and `to`, both in view.
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    fn mark(&mut self, from: u16, to: u16) {
+        let top = self.checks.map_or(self.top, |v| v.top);
+        self.marks = Some([from.saturating_sub(top) as u8, to.saturating_sub(top) as u8]);
     }
 
     /// A UI frame in the check view, over `shown` checks: moves its
@@ -415,12 +444,18 @@ impl Page {
         }
         let dir = self.moves(held, pressed);
         let last = i32::from(shown.saturating_sub(1));
-        let cursor = (i32::from(view.cursor) + dir).max(0).min(last) as u16;
-        let moved = cursor != view.cursor;
+        let (was, top) = (view.cursor, view.top);
+        let cursor = (i32::from(was) + dir).max(0).min(last) as u16;
         view.cursor = cursor;
-        view.top = scroll(cursor, view.top, shown.into());
+        view.top = scroll(cursor, top, shown.into());
         self.checks = Some(view);
-        self.refill(moved || *hide != before)
+        let scrolled = view.top != top;
+        if cursor != was && !scrolled && *hide == before {
+            // A move within the rows: their marks alone.
+            self.mark(was, cursor);
+            return self.refill(false);
+        }
+        self.refill(cursor != was || *hide != before)
     }
 
     /// The buttons the page takes from the game: B too in the check view,
@@ -444,7 +479,7 @@ impl Page {
 
     /// Which way the cursor moves this frame: on a press, then repeating
     /// while held.
-    #[cfg_attr(target_os = "none", unsafe(link_section = ".far5"))]
+    #[cfg_attr(target_os = "none", unsafe(link_section = ".far6"))]
     fn moves(&mut self, held: Buttons, pressed: Buttons) -> i32 {
         let dir = match (held.any(UP), held.any(DOWN)) {
             (true, false) => -1,
@@ -596,7 +631,7 @@ mod tests {
         let mut p = Page::default();
         assert!(step(&mut p, Buttons::NONE, 20), "opening refills");
         assert!(!step(&mut p, Buttons::NONE, 20));
-        assert!(step(&mut p, Buttons::D_DOWN, 20));
+        assert!(!step(&mut p, Buttons::D_DOWN, 20), "a mark move");
         assert_eq!(p.cursor, 1);
         // Held: no move until the repeat starts.
         for _ in 0..REPEAT_AFTER - 1 {
@@ -641,7 +676,7 @@ mod tests {
             "the rows, then the panel"
         );
         step(&mut p, Buttons::D_DOWN, 20);
-        assert_eq!(p.next_row(), Some(0), "a move starts over");
+        assert_eq!(p.next_row(), Some(ROWS), "a move refills the panel alone");
     }
 
     #[test]
@@ -708,6 +743,29 @@ mod tests {
         step(&mut p, Buttons::NONE, 20);
         assert!(!p.takes().any(Buttons::B));
         assert_eq!(p.cursor, 1, "back on its area");
+    }
+
+    #[test]
+    fn a_move_within_the_rows_redraws_only_its_marks() {
+        let mut p = Page::default();
+        step(&mut p, Buttons::NONE, 20);
+        while p.next_row().is_some() {}
+        step(&mut p, Buttons::D_DOWN, 20);
+        assert_eq!(p.marks.take(), Some([0, 1]));
+        // Past the last row the rows scroll: a whole refill.
+        for _ in 0..ROWS {
+            step(&mut p, Buttons::NONE, 20);
+            step(&mut p, Buttons::D_DOWN, 20);
+        }
+        assert_eq!(p.next_row(), Some(0));
+        let mut hide = false;
+        step(&mut p, Buttons::A, 20);
+        p.step_checks(Buttons::NONE, 15, &mut hide);
+        while p.next_row().is_some() {}
+        p.marks = None;
+        p.step_checks(Buttons::D_DOWN, 15, &mut hide);
+        assert_eq!(p.marks, Some([0, 1]));
+        assert_eq!(p.next_row(), None, "a check view's panel keeps its lines");
     }
 
     #[test]

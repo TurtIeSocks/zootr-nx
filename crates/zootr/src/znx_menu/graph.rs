@@ -11,7 +11,8 @@
 //!     R or ZR                          -> our out-animation, Next
 //! Key Items
 //!   L or ZL      -> close its content, load our screen, Prev
-//!   each frame   if our screen is open: wait out its animation, unload it
+//!   each frame   if our screen is open, unload it (our layout has no
+//!                out-animation to wait for: a wait on one never ends)
 //! closing the menu
 //!   with the header: unload our screen if it's open
 //! ```
@@ -174,16 +175,12 @@ impl Nodes<'_> {
     }
 
     /// Closes and unloads our screen while it's open, else idles.
-    fn unload_if_open(&mut self, closing: Option<usize>) -> Result<usize> {
+    fn unload_if_open(&mut self) -> Result<usize> {
         let after = &self.t.after;
         let unload = self.class(after, menu::CLOSE_UNLOAD_SCREEN)?;
         self.set_str(unload, menu::SCREEN_NAME, SCREEN)?;
         self.f
             .set_input(unload, menu::IS_DIRECT.get(), &Value::Bool(true))?;
-        let open = match closing {
-            Some(wait) => self.in_order(&[wait, unload])?,
-            None => unload,
-        };
         let idle = self.key(menu::DUMMY)?;
         let state = self.key(menu::SCREEN_STATE)?;
         self.set_str(state, menu::SCREEN_NAME, SCREEN)?;
@@ -191,7 +188,7 @@ impl Nodes<'_> {
             let to = if name == menu::CLOSED.get() {
                 idle
             } else {
-                open
+                unload
             };
             self.f.set_child(state, &name, to)?;
         }
@@ -275,7 +272,7 @@ fn selector(g: &Graph, trig: usize, output: &Name) -> Result<usize> {
 }
 
 /// Key Items with L and ZL leaving for our page, and its main loop
-/// unloading our screen once our out-animation is done.
+/// unloading our screen while it is open.
 fn key_items_leaves(t: &Templates, data: &[u8]) -> Result<File> {
     let g = Graph::parse(data)?;
     let mut n = Nodes {
@@ -321,10 +318,7 @@ fn key_items_leaves(t: &Templates, data: &[u8]) -> Result<File> {
     };
     let main = (0..g.nodes.len()).find(holds_b);
     let main = main.context("Key Items has no main loop")?;
-    let wait = n.key(menu::WAIT_ANIM)?;
-    n.set_str(wait, menu::SCREEN_NAME, SCREEN)?;
-    n.set_str(wait, menu::ANIM_NAME, menu::IN_CHALLENGE.get())?;
-    let unload = n.unload_if_open(Some(wait))?;
+    let unload = n.unload_if_open()?;
     n.f.add_child(main, "", unload)?;
     Ok(n.f)
 }
@@ -384,7 +378,7 @@ fn close_with_menu(t: &Templates, data: &[u8]) -> Result<File> {
         anyhow::bail!("{} steps hide the 3D view", steps.len());
     };
     let mut n = Nodes { f, t };
-    let unload = n.unload_if_open(None)?;
+    let unload = n.unload_if_open()?;
     n.f.add_child(step, "", unload)?;
     Ok(n.f)
 }

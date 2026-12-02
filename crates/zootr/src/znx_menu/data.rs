@@ -11,19 +11,23 @@ use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
 
 use crate::gamedata::GameData;
 use crate::generate::Spot;
+use crate::text::{Color, Line};
 use crate::tracker::{self, Tracker};
 
 /// The highest number a count shows.
 const MOST: u32 = 999;
 
 /// Our message file's data lines for a seed's `spots`, their stand-ins'
-/// taken flags already on them.
-pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
+/// taken flags already on them. Done things show green: an area whose
+/// checks are all done, and a done check's item.
+pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<Line>> {
     let tracker = Tracker::new(gd, spots)?;
-    let mut lines = vec![];
+    let mut lines: Vec<Line> = vec![];
     let (mut counts, mut flags) = (vec![], String::new());
     let checks = (areas(spots).into_iter().enumerate()).flat_map(|(i, (name, checks))| {
-        lines.push((Label::area(i).text().into(), name.into()));
+        lines.push((Label::area(i).text().into(), name.into()).into());
+        let done = (Label::area_done(i).text().into(), name.into());
+        lines.push(Line::from(done).colored(Color::Green));
         counts.push(checks.len() as u16);
         checks
     });
@@ -34,13 +38,15 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<(String, String)>> {
         let ticks: Vec<Flag> = tracker.ticks(check.hash).map(hook_flag).collect();
         znx::encode_check(&mut flags, &ticks);
         let label = |prefix| Label::new(prefix, i as u32, 1).text().to_owned();
-        named.push((label(znx::CHECK_NAME), check.name().to_owned()));
-        named.push((label(znx::CHECK_ITEM), check.item_name.clone()));
+        named.push((label(znx::CHECK_NAME), check.name().to_owned()).into());
+        let item = (label(znx::CHECK_ITEM), check.item_name.clone());
+        named.push(Line::from(item).colored(Color::Green));
     }
     lines.extend(named);
-    lines.push((label(znx::AREAS), znx::encode_areas(&counts)));
-    lines.push((label(znx::FLAGS), flags));
-    lines.extend((0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string())));
+    lines.push((label(znx::AREAS), znx::encode_areas(&counts)).into());
+    lines.push((label(znx::FLAGS), flags).into());
+    let numbers = (0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string()));
+    lines.extend(numbers.map(Line::from));
     Ok(lines)
 }
 
@@ -141,8 +147,14 @@ mod tests {
             taken,
             named(3, "Fake Bush", "Fake Bombs"),
         ];
-        let lines: BTreeMap<String, String> = lines(&gd, &spots).unwrap().into_iter().collect();
+        let lines = lines(&gd, &spots).unwrap();
+        let color = |label: &str| lines.iter().find(|l| l.label == label).unwrap().color;
+        assert_eq!((color("A1"), color("D1")), (None, Some(Color::Green)));
+        assert_eq!((color("C1"), color("I1")), (None, Some(Color::Green)));
+        let lines: BTreeMap<String, String> =
+            (lines.into_iter()).map(|l| (l.label, l.text)).collect();
         assert_eq!(lines["A0"], "Fake Hill");
+        assert_eq!(lines["D1"], "Fake Woods");
         assert_eq!(lines["A1"], "Fake Woods");
         assert!(!lines.contains_key("A2"));
         // Checks numbered over every area's, each area's A to Z.
