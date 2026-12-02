@@ -759,6 +759,47 @@ mod tests {
         );
     }
 
+    /// The item actors ability `word` comes down to under `settings`.
+    fn word_items(s: &Standing, settings: &Settings, word: &str) -> BTreeSet<String> {
+        let settings = crate::settings::favorites::randomizer_and(settings.clone());
+        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let need = (s.words.book())
+            .resolve(word, &crate::rules::Ctx::new(&new_game))
+            .unwrap();
+        let mut items = BTreeSet::new();
+        need.items(&mut items);
+        items.into_iter().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn both_deku_tree_basement_blocks_ask_a_push() {
+        let on = Settings::from([
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::settings::SHUFFLE_LIFT.into(), true.into()),
+        ]);
+        let Some(mut s) = standing(&on, &[]) else {
+            return;
+        };
+        let push = word_items(&s, &on, "push");
+        assert!(!push.is_empty());
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let lacks = needs(&s, DEKU_GOHMA_GS).expect("Needs");
+        assert!(
+            lacks.iter().any(|a| push.contains(a)),
+            "above Gohma, past the torch room's block: {lacks:?}"
+        );
+        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
+        let ledge = (s.words.book().rooms.iter())
+            .find(|r| r.node == deku && r.file.room == 4)
+            .unwrap();
+        assert!(
+            (ledge.file.link.iter())
+                .filter(|l| l.to == 9)
+                .all(|l| l.needs.contains("sticks and push")),
+            "a stick climbs back to the floor web up the ledge's block"
+        );
+    }
+
     /// The Deku Tree basement's chest, behind the web its switch candle
     /// burns.
     const DEKU_STICKS_CHEST: u64 = 12889104996486369065;
@@ -769,19 +810,11 @@ mod tests {
         let Some(mut s) = standing(&swim, &[]) else {
             return;
         };
-        let new_game = crate::settings::NewGame {
-            on: [format!("{}=on", crate::settings::SHUFFLE_SWIM)].into(),
-            shuffle_swim: true,
-            ..Default::default()
-        };
-        let ctx = crate::rules::Ctx::new(&new_game);
-        let scales = s.words.book().resolve("swim", &ctx).unwrap();
-        let mut held = BTreeSet::new();
-        scales.items(&mut held);
+        let held = word_items(&s, &swim, "swim");
         s.update(&[sword()], &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
         assert!(
-            lacks.len() == 1 && held.contains(lacks[0].as_str()),
+            lacks.len() == 1 && held.contains(&lacks[0]),
             "a scale, and no bomb or fire for the web: {lacks:?}"
         );
         holding_all_but(&mut s, "");
