@@ -240,17 +240,31 @@ impl<M: Memory> Dev<M> {
         Ok(Lines(slain))
     }
 
-    /// Beat every enemy within `within` of Link, all at once.
+    /// Beat every enemy within `within` of Link, all at once. In a dungeon,
+    /// only those in Link's room: 30 m reaches through walls into the next.
     pub fn slay_all(&self, romfs: &Romfs, within: f32, budget: Duration) -> Result<Lines<Slain>> {
         let until = Instant::now() + budget;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
-        let picked =
-            (all.iter()).filter(|a| a.name.starts_with(ENEMY) && distance(link, a.pos) <= within);
+        let map = self.state()?.map;
+        let room = match self.room(&map)? {
+            Some(room) => Some((room, Rooms::read(romfs, &map)?)),
+            None => None,
+        };
+        let picked = (all.iter()).filter(|a| {
+            a.name.starts_with(ENEMY)
+                && distance(link, a.pos) <= within
+                && room.as_ref().is_none_or(|(r, rooms)| rooms.holds(*r, a))
+        });
         let slain = self.beat_all(romfs, link, picked.collect(), until)?;
+        let place = if room.is_some() {
+            " in Link's room"
+        } else {
+            ""
+        };
         ensure!(
             !slain.is_empty(),
-            "no enemy with a Life within {within} m of Link"
+            "no enemy with a Life within {within} m of Link{place}"
         );
         Ok(Lines(slain))
     }
@@ -437,6 +451,32 @@ fn due(since: Instant, moved: bool, until: Instant, now: Instant) -> Option<Fate
     }
 }
 
+/// Which dungeon room each live actor is in, from the map's placements:
+/// its own placement's, or for one no placement made (a Floormaster's
+/// hand) the nearest placement's.
+struct Rooms(Vec<(u64, [f32; 3], u32)>);
+
+impl Rooms {
+    fn read(romfs: &Romfs, map: &str) -> Result<Self> {
+        let rooms = warp::rooms_in(romfs, map)?;
+        let placed = warp::placements_in(romfs, map)?.into_iter();
+        let roomed = placed.filter_map(|p| Some((p.hash?, p.pose.at, *rooms.get(&p.hash?)?)));
+        Ok(Self(roomed.collect()))
+    }
+
+    fn of(&self, a: &Actor) -> Option<u32> {
+        let own = (self.0.iter()).find(|(hash, ..)| Some(*hash) == a.hash);
+        let nearest =
+            || (self.0.iter()).min_by(|x, y| distance(x.1, a.pos).total_cmp(&distance(y.1, a.pos)));
+        own.or_else(nearest).map(|&(.., room)| room)
+    }
+
+    /// Whether `a` is in `room`. One whose room no placement tells is.
+    fn holds(&self, room: i32, a: &Actor) -> bool {
+        self.of(a).is_none_or(|r| i64::from(r) == i64::from(room))
+    }
+}
+
 /// A fight's fate, with the Life put back unless the enemy died: on giving
 /// up, and on an error once `there` shows the enemy is still in the table,
 /// since its address may be freed otherwise. The error stays the one
@@ -592,6 +632,36 @@ mod tests {
     fn an_enemy_that_moved_gets_long_enough_for_a_redeads_corpse() {
         assert_eq!(patience(false), PATIENCE);
         assert!(patience(true) > Duration::from_secs(27));
+    }
+
+    fn actor(at: u64, name: &str, pos: [f32; 3], hash: Option<u64>) -> Actor {
+        Actor {
+            at,
+            name: name.into(),
+            pos,
+            hash,
+            model: None,
+            hidden: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_bare_slay_keeps_to_links_room() {
+        // Two rooms 22 m apart, as the Shadow Temple's 21 and 18 are.
+        let rooms = Rooms(vec![(1, [0.0; 3], 21), (2, [0.0, 0.0, 22.0], 18)]);
+        let big = actor(0x10, "Enemy_FakeMaster", [0.0, 0.0, 1.0], Some(1));
+        let next_door = actor(0x20, "Enemy_FakeMaster", [0.0, 0.0, 21.0], Some(2));
+        // A hand no placement made is in the room of the placement nearest it.
+        let hand = actor(0x30, "Enemy_FakeMaster_Little", [1.0, 0.0, 3.0], None);
+        let far_hand = actor(0x40, "Enemy_FakeMaster_Little", [0.0, 0.0, 19.0], None);
+        assert!(rooms.holds(21, &big));
+        assert!(!rooms.holds(21, &next_door), "30 m reached the next room");
+        assert!(rooms.holds(21, &hand));
+        assert!(!rooms.holds(21, &far_hand));
+        // Its own placement wins over a nearer one.
+        let wandered = actor(0x50, "Enemy_FakeMaster", [0.0, 0.0, 20.0], Some(1));
+        assert!(rooms.holds(21, &wandered));
+        assert!(Rooms(vec![]).holds(21, &big), "no placement tells: kept");
     }
 
     #[test]
