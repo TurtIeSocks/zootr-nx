@@ -9,7 +9,7 @@
 //! Plain loops, not iterator closures: those would land in the cave, which
 //! has no room.
 
-use super::{at, dev, name, shared};
+use super::{ACTOR, at, dev, name, shared};
 use crate::dream::{find, swapping};
 use crate::shared::DreamGet;
 use crate::table::fnv;
@@ -36,7 +36,7 @@ const HASH: usize = 0x88;
 /// The placement hash of `actor`.
 ///
 /// # Safety
-/// `actor` is null or a live actor.
+/// `actor` is null or a live game actor (`[ai + ACTOR]`).
 #[inline(never)]
 #[unsafe(link_section = ".far2")]
 pub(super) unsafe fn placed(actor: usize) -> Option<u64> {
@@ -137,22 +137,23 @@ unsafe fn check<'a>(main: usize, table: &Table<'a>, placed: u64) -> Option<(u32,
     Some((flag, vanilla, given))
 }
 
-/// The chest `actor` is opening on `give`. When it's a Dream World check
+/// The chest whose AI's actor object is `ai` is opening on `give`. When it's a Dream World check
 /// that gave its item, it gives its vanilla drop instead, the answer;
 /// before that, the get's grants go to Link's own pouch too, up to
 /// `give`'s.
 ///
 /// # Safety
-/// The table's offsets are this build's, `actor` a live actor.
+/// The table's offsets are this build's, `ai` a live AI's actor object.
 #[inline(never)]
 #[unsafe(link_section = ".far6")]
 pub(super) unsafe fn opening<'a>(
     main: usize,
     table: &Table<'a>,
-    actor: usize,
+    ai: usize,
     give: Option<&[u8]>,
 ) -> Option<&'a [u8]> {
-    let (flag, vanilla, given) = unsafe { check(main, table, placed(actor)?) }?;
+    let placed = unsafe { placed(at(ai, ACTOR)?) }?;
+    let (flag, vanilla, given) = unsafe { check(main, table, placed) }?;
     if given {
         return Some(vanilla);
     }
@@ -164,15 +165,15 @@ pub(super) unsafe fn opening<'a>(
     None
 }
 
-/// The drop the holder placed as `record` gives in place of its own: its
-/// vanilla one, once it's a Dream World check that gave its item.
+/// The drop the holder `actor` gives in place of its own: its vanilla
+/// one, once it's a Dream World check that gave its item.
 ///
 /// # Safety
-/// The table's offsets are this build's, `record` a placement record.
+/// The table's offsets are this build's, `actor` a live game actor.
 #[inline(never)]
 #[unsafe(link_section = ".far6")]
-pub(super) unsafe fn given<'a>(main: usize, table: &Table<'a>, record: usize) -> Option<&'a [u8]> {
-    let placed = unsafe { *((record + HASH) as *const u64) };
+pub(super) unsafe fn given<'a>(main: usize, table: &Table<'a>, actor: usize) -> Option<&'a [u8]> {
+    let placed = unsafe { placed(actor) }?;
     match unsafe { check(main, table, placed) }? {
         (_, vanilla, true) => Some(vanilla),
         _ => None,

@@ -3,7 +3,7 @@
 
 use core::ffi::CStr;
 
-use super::{Hash, MAX, at, dev, dream, func, name, shared};
+use super::{ACTOR, Hash, MAX, at, dev, dream, func, name, shared};
 use crate::traps::COMPONENTS;
 use crate::{CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
 
@@ -36,7 +36,7 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
     let (line, _, level) = table.find(file)?;
     let index = unsafe { *(input(0x30)? as *const u32) };
     let actor = unsafe { at(at(node, 8)?, 8)? };
-    let holder = unsafe { at(at(at(actor, 0x1f0)?, COMPONENTS)?, 0x110)? };
+    let holder = unsafe { at(at(at(actor, ACTOR)?, COMPONENTS)?, 0x110)? };
     let chest = Chest {
         actor,
         holder,
@@ -159,12 +159,15 @@ unsafe fn slot(main: usize, o: &Offsets, chest: &Chest) -> Option<usize> {
     (vtable == main + o.slot_vtable as usize).then_some(slot)
 }
 
+/// The game actor of the drop reader's placement argument.
+const PLACED: usize = 0x40;
+
 /// The placement's `Drop__DropActor` string.
 ///
 /// # Safety
 /// `placement` is the reader's placement argument.
 pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
-    let list = unsafe { at(at(at(at(placement, 0x40)?, COMPONENTS)?, 0)?, 0x10)? };
+    let list = unsafe { at(at(at(at(placement, PLACED)?, COMPONENTS)?, 0)?, 0x10)? };
     let count = unsafe { *(list as *const i32) };
     if !(0..=PARAMS).contains(&count) {
         return None;
@@ -183,11 +186,15 @@ pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
 /// check gave its item, else the level Link should get.
 ///
 /// # Safety
-/// `placement` is a placement record, `value` its param's string buffer.
+/// `placement` is the reader's placement argument, `value` its param's
+/// string buffer.
 pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value: *mut u8) {
-    let give = unsafe { dream::given(main, table, placement) }.or_else(|| {
-        (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
-    });
+    let actor = unsafe { at(placement, PLACED) };
+    let give = actor
+        .and_then(|a| unsafe { dream::given(main, table, a) })
+        .or_else(|| {
+            (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
+        });
     let Some(give) = give else {
         return;
     };

@@ -48,6 +48,9 @@ type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
 const KEY: &[u8] = b"ContentName";
 /// Longer than any actor name, so a runaway string stops here.
 const MAX: usize = 128;
+/// The game actor of an AI's actor object (`[[node + 8] + 8]`): the one
+/// with the components and the placement record.
+const ACTOR: usize = 0x1f0;
 
 // The call sites `bl` to content_name, drop_actor, run_speed, the
 // controller reads and seed_guide, and the hooked functions `b` to their
