@@ -672,7 +672,7 @@ fn enhancement_defs() -> Vec<SettingDef> {
             ONE_TAP_SONGS,
             place::COMFORT,
             "One-Tap Songs",
-            "With the ocarina out and the songbook open (hold ZL), A on a song plays it, as if Link had entered its notes, instead of a preview",
+            "With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview",
         ),
         toggle(
             FAST_FISHING,
