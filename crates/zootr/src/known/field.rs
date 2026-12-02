@@ -123,6 +123,7 @@ pub const CONDITION_REF: &Name = &n!(0x741cdd63ef614e8f);
 pub const CONTROLLER_SET_PATH: &Name = &n!(0xe70f57243f31deb0);
 pub const CYLINDER: &Name = &n!(0x508151e60612c66f);
 pub const C_COL_SENSOR_NAME_PATH_ARY: &Name = &n!(0x1f513381fcc69694);
+pub const DAMAGE_EVENT_NAME: &Name = &n!(0x2cf0fbe23b55e08b);
 pub const DAMAGE_PARAMETERS: &Name = &n!(0x3fff63207157a5f4);
 pub const DAMAGE_RATES: &Name = &n!(0x9ebbe74ea7f31603);
 pub const DATA_FILE_IMPORTANT_ICON_00: &Name = &n!(0x9ea5dd536ddfb0f7);
