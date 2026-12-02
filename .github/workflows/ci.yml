@@ -234,6 +234,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: .github/scripts/file-size.sh
 
+  # The library is splitting into crates. Until a layer's modules move to
+  # their own crate, only this stops a file below the line from naming one
+  # above it (.github/layers.toml has the layers and the uses left to cut).
+  layers:
+    name: Layers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The script's own examples
+        run: python3 -m doctest .github/scripts/layers.py
+      - run: .github/scripts/layers.py
+
   app:
     name: App
     runs-on: ubuntu-24.04
@@ -327,7 +339,7 @@ jobs:
   # its own (dump.yml).
   report:
     name: Red main issue
-    needs: [rust, patch, file-size, app, archipelago, archipelago-oldest]
+    needs: [rust, patch, file-size, layers, app, archipelago, archipelago-oldest]
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     permissions:
@@ -346,4 +358,4 @@ jobs:
             || contains(needs.*.result, 'cancelled') && 'cancelled'
             || 'success' }}
         # The jobs it needs, by name: the ones a green run is judged by.
-        run: .github/scripts/main-red.sh CI "$RESULT" '^(Rust |Patch$|File size$|App$|Archipelago world )'
+        run: .github/scripts/main-red.sh CI "$RESULT" '^(Rust |Patch$|File size$|Layers$|App$|Archipelago world )'

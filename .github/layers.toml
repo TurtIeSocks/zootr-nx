@@ -1,0 +1,51 @@
+# The library's layers, for the crate split. `.github/scripts/layers.py`
+# reads this and runs in CI's Layers job.
+
+# The source folder the layers' modules are top-level modules of.
+src = "crates/zootr/src"
+
+# The layers, the lowest first. `modules = "*"` takes every module no other
+# layer lists. A file may name the modules of its own layer and of the
+# layers below it, never one above.
+
+[[layer]]
+name = "zootr"
+modules = "*"
+
+# The tools that read or drive the running game, and what is built on
+# them. They move to a crate of their own once `[up]` has no line left.
+[[layer]]
+name = "zootr-live"
+modules = [
+  "live", "play", "dev", "nav", "derive", "sweep",
+  "around", "look", "timeline", "gear", "recorder",
+]
+
+# The uses that cross a line today: a file, and the modules above its own
+# layer that its code outside tests names. This list only shrinks. The
+# check fails on a use that isn't here, and on a pair here that is gone:
+# a cut takes its line out in the same PR.
+[up]
+"ap/bench.rs" = ["recorder"]
+"ap/bench_live.rs" = ["dev", "live", "play", "recorder"]
+"ap/client.rs" = ["dev"]
+"ap/game.rs" = ["dev", "live"]
+"beans/rides.rs" = ["nav"]
+"config/rebuild.rs" = ["live"]
+"flagmap.rs" = ["live"]
+"flagmap/quest_gates.rs" = ["live"]
+"gamedata.rs" = ["live"]
+"key_rooms.rs" = ["sweep"]
+"known.rs" = ["derive", "nav"]
+"ledger.rs" = ["sweep"]
+"map/art.rs" = ["nav"]
+"map/regions.rs" = ["nav"]
+"map/rooms.rs" = ["nav"]
+"progress/log.rs" = ["recorder"]
+"rules/kinds.rs" = ["derive"]
+"rules/rooms/heat.rs" = ["derive"]
+"shops.rs" = ["nav"]
+"silver.rs" = ["sweep"]
+"tools.rs" = ["derive"]
+"tracker.rs" = ["live"]
+"warp.rs" = ["dev", "live"]
