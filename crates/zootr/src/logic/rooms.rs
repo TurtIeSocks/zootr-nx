@@ -518,7 +518,9 @@ mod tests {
             let pool = checks.iter().map(crate::keys::held);
             let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
             if !tunic {
-                tunics.iter().for_each(|t| drop(all.items.remove(*t)));
+                for t in tunics {
+                    all.items.remove(t);
+                }
             }
             let sources = |s: &super::super::Source| tunic || !tunics.contains(&s.item.as_str());
             let at = [world.start()];
