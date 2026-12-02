@@ -356,14 +356,20 @@ mod tests {
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         // The eras that get the chest with every pool item, plus the Song
         // of Time when `song`: Song of Time blocks wall its hole's floor off
-        // from it.
+        // from it. Songs aren't shuffled here, so without `song` play also
+        // skips the song's own giver, which sticks (the Deku Tree, then the
+        // Kokiri Emerald) reach.
+        let time = crate::known::item::MELODY_TIME_SONG.get();
         let eras = |song: bool| {
             let pool = checks.iter().map(crate::keys::held);
             let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
             if song {
-                all.add(crate::known::item::MELODY_TIME_SONG.get());
+                all.add(time);
             }
-            let have = world.play(&all, &HashMap::new()).have;
+            let sources = |s: &super::super::Source| song || s.item != time;
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let have = play.have;
             let seen = world.seen(&have);
             (world.locations.iter())
                 .filter(|l| l.hash == 1764383515296652106 && seen[l.place])
