@@ -72,9 +72,6 @@ fn add_unsaved(
     Ok(())
 }
 
-/// [`add_bools`] for the `String64` table, defaulting to empty. Each copies
-/// the first String64 the save keeps, as it keeps a bag's size (the Deku
-
 #[cfg(test)]
 mod tests {
     use super::*;

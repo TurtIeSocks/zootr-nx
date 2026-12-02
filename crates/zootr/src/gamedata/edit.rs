@@ -114,6 +114,8 @@ fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlM
     Ok(entry.as_mut_map()?)
 }
 
+/// [`add_bools`] for the `String64` table, defaulting to empty. Each copies
+/// the first String64 the save keeps, as it keeps a bag's size (the Deku
 /// Nut slot's current expansion actor).
 pub fn add_string64s(root: &mut Byml, names: &[String]) -> Result<()> {
     add(root, STRING64, names, is_kept)
