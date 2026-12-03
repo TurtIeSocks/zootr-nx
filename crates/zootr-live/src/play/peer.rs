@@ -34,7 +34,7 @@ pub(super) fn end(pid: u32) -> Result<()> {
 mod linux {
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::MetadataExt;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
     use anyhow::{Context, Result, bail, ensure};
@@ -49,6 +49,8 @@ mod linux {
     const LOOK: Duration = Duration::from_millis(50);
     /// The flag `/proc/net/unix` gives a listening socket (`__SO_ACCEPTCON`).
     const ACCEPTS: u32 = 0x10000;
+    /// The type `/proc/net/unix` gives a stream socket (`SOCK_STREAM`).
+    const STREAM: &str = "0001";
 
     /// The process that called listen on `socket`, read from the peer
     /// credentials of a connection to it. Refused unless it runs as this
@@ -111,9 +113,8 @@ mod linux {
     /// Refuses unless process `pid` holds the socket listening on `socket`:
     /// that socket's inode, from `/proc/net/unix`, is among its open files.
     pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<()> {
-        let inodes = listening(socket)?;
-        let fds = format!("/proc/{pid}/fd");
-        let held = held(pid, &inodes).with_context(|| format!("reading {fds}"))?;
+        let links = listening(socket)?;
+        let held = held(pid, &links).with_context(|| format!("reading /proc/{pid}/fd"))?;
         ensure!(
             held,
             "process {pid} doesn't hold the socket listening on {}",
@@ -124,21 +125,34 @@ mod linux {
 
     /// The one process of this user holding the socket listening on
     /// `socket`. Only its owner and open descriptors are read: no name,
-    /// command line or pid file.
+    /// command line or pid file. A search cut short finds nothing.
     fn holder(socket: &Path) -> Result<u32> {
-        let inodes = listening(socket)?;
-        let procs = std::fs::read_dir("/proc").context("reading /proc")?;
-        let mine =
-            |pid: &u32| std::fs::metadata(format!("/proc/{pid}")).is_ok_and(|m| owned(m.uid()));
-        let pids: Vec<u32> = (procs.flatten())
-            .filter_map(|p| p.file_name().to_str()?.parse().ok())
-            .filter(mine)
-            .filter(|&pid| held(pid, &inodes).unwrap_or(false))
-            .collect();
+        let own = std::fs::read_link("/proc/self").context("reading /proc/self")?;
+        ensure!(
+            own == Path::new(&std::process::id().to_string()),
+            "/proc shows another pid namespace, so its processes aren't searched"
+        );
+        let links = listening(socket)?;
+        let (mut pids, mut unread) = (Vec::new(), 0);
+        for entry in std::fs::read_dir("/proc").context("reading /proc")? {
+            let entry = entry.context("reading /proc")?;
+            let Some(pid) = entry.file_name().to_str().and_then(|n| n.parse().ok()) else {
+                continue;
+            };
+            let mine = std::fs::metadata(entry.path()).map(|m| owned(m.uid()));
+            match mine.and_then(|mine| Ok(mine && held(pid, &links)?)) {
+                Ok(true) => pids.push(pid),
+                Ok(false) => {}
+                Err(e) if skipped(&e) => unread += 1,
+                Err(e) => return Err(e).with_context(|| format!("reading process {pid}")),
+            }
+        }
+        pids.sort_unstable();
         match pids[..] {
             [pid] => Ok(pid),
             [] => bail!(
-                "no process of this user holds the socket listening on {}",
+                "none of this user's processes whose descriptors could be read holds \
+                the socket listening on {}, and {unread} couldn't be read",
                 socket.display()
             ),
             _ => bail!(
@@ -148,8 +162,16 @@ mod linux {
         }
     }
 
-    /// The inodes of the sockets listening on `socket`, at least one.
-    fn listening(socket: &Path) -> Result<Vec<u64>> {
+    /// Whether a read of a process failed because it is gone or not this
+    /// process's to read.
+    fn skipped(e: &std::io::Error) -> bool {
+        use std::io::ErrorKind::{NotFound, PermissionDenied};
+        matches!(e.kind(), NotFound | PermissionDenied)
+    }
+
+    /// The open-file links (`socket:[INODE]`) of the sockets listening on
+    /// `socket`, at least one.
+    fn listening(socket: &Path) -> Result<Vec<PathBuf>> {
         let table = std::fs::read_to_string("/proc/net/unix")
             .context("reading the listening sockets in /proc/net/unix")?;
         let inodes = listeners(&table, socket);
@@ -158,19 +180,27 @@ mod linux {
             "no socket listens on {} in /proc/net/unix",
             socket.display()
         );
-        Ok(inodes)
+        Ok((inodes.iter())
+            .map(|i| format!("socket:[{i}]").into())
+            .collect())
     }
 
-    /// Whether process `pid` has one of `inodes` among its open files.
-    fn held(pid: u32, inodes: &[u64]) -> std::io::Result<bool> {
-        let open = std::fs::read_dir(format!("/proc/{pid}/fd"))?;
-        Ok((open.flatten())
-            .filter_map(|fd| std::fs::read_link(fd.path()).ok())
-            .any(|link| (inodes.iter()).any(|i| link == Path::new(&format!("socket:[{i}]")))))
+    /// Whether process `pid` has one of `links` among its open files.
+    fn held(pid: u32, links: &[PathBuf]) -> std::io::Result<bool> {
+        for fd in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
+            match fd.and_then(|fd| std::fs::read_link(fd.path())) {
+                Ok(link) if links.contains(&link) => return Ok(true),
+                Ok(_) => {}
+                // A descriptor closed while the folder was read.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(false)
     }
 
-    /// The inodes of the sockets in `table` (`/proc/net/unix`) listening on
-    /// `socket`.
+    /// The inodes of the stream sockets in `table` (`/proc/net/unix`)
+    /// listening on `socket`.
     fn listeners(table: &str, socket: &Path) -> Vec<u64> {
         let real = std::fs::canonicalize(socket).ok();
         let named = |path: &str| {
@@ -178,12 +208,23 @@ mod linux {
         };
         (table.lines().skip(1))
             .filter_map(|line| {
-                let fields: Vec<&str> = line.split_whitespace().collect();
-                let flags = u32::from_str_radix(fields.get(3)?, 16).ok()?;
-                let listening = flags & ACCEPTS != 0 && named(&fields.get(7..)?.join(" "));
-                listening.then(|| fields[6].parse().ok()).flatten()
+                let ([.., flags, kind, _, inode], path) = columns(line)?;
+                let flags = u32::from_str_radix(flags, 16).ok()?;
+                let listening = flags & ACCEPTS != 0 && kind == STREAM && named(path);
+                listening.then(|| inode.parse().ok()).flatten()
             })
             .collect()
+    }
+
+    /// The seven columns of a `/proc/net/unix` line, and its path as
+    /// written. A line with no path has none.
+    fn columns(line: &str) -> Option<([&str; 7], &str)> {
+        let mut rest = line;
+        let mut out = [""; 7];
+        for column in &mut out {
+            (*column, rest) = rest.trim_start().split_once(' ')?;
+        }
+        Some((out, rest))
     }
 
     /// End process `pid`: the polite signal, a wait, then the hard one.
@@ -268,7 +309,10 @@ mod linux {
                 0000000000000000: 00000002 00000000 00010000 0001 01 105 /tmp/fake game\n\
                 0000000000000000: 00000002 00000000 00010000 0001 01 106 @/tmp/fake-abstract\n\
                 0000000000000000: 00000002 00000000 00010000 0001 01 107 /tmp/fake-game-two\n\
-                0000000000000000: 00000002 00000000 00010000 0001 01 108 fake-relative\n";
+                0000000000000000: 00000002 00000000 00010000 0001 01 108 fake-relative\n\
+                0000000000000000: 00000002 00000000 00010000 0002 01 109 /tmp/fake-dgram\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01   110 /tmp/fake-padded\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 111 /tmp/fake  two\n";
             let of = |socket: &str| listeners(table, Path::new(socket));
             assert_eq!(of("/tmp/fake-game"), [101]);
             assert!(of("/tmp/fake-none").is_empty());
@@ -278,6 +322,10 @@ mod linux {
             assert!(of("/tmp/fake-abstract").is_empty(), "abstract isn't a file");
             assert!(of("/tmp/fake-relative").is_empty());
             assert!(of("fake-game").is_empty());
+            assert!(of("/tmp/fake-dgram").is_empty(), "only a stream socket");
+            assert_eq!(of("/tmp/fake-padded"), [110]);
+            assert_eq!(of("/tmp/fake  two"), [111]);
+            assert!(of("/tmp/fake two").is_empty(), "the path as written");
         }
 
         #[test]
