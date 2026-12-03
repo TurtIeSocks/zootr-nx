@@ -6,136 +6,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
-/// Every names file, by name. A test keeps this in step with `logic/names/`.
-const FILES: &[(&str, &str)] = &[
-    (
-        "bottom-of-the-well.toml",
-        include_str!("../logic/names/bottom-of-the-well.toml"),
-    ),
-    (
-        "death-mountain-crater.toml",
-        include_str!("../logic/names/death-mountain-crater.toml"),
-    ),
-    (
-        "death-mountain-trail.toml",
-        include_str!("../logic/names/death-mountain-trail.toml"),
-    ),
-    (
-        "deku-tree.toml",
-        include_str!("../logic/names/deku-tree.toml"),
-    ),
-    (
-        "desert-colossus.toml",
-        include_str!("../logic/names/desert-colossus.toml"),
-    ),
-    (
-        "dodongos-cavern.toml",
-        include_str!("../logic/names/dodongos-cavern.toml"),
-    ),
-    (
-        "dream-world.toml",
-        include_str!("../logic/names/dream-world.toml"),
-    ),
-    (
-        "fire-temple.toml",
-        include_str!("../logic/names/fire-temple.toml"),
-    ),
-    (
-        "forest-temple.toml",
-        include_str!("../logic/names/forest-temple.toml"),
-    ),
-    (
-        "ganons-castle.toml",
-        include_str!("../logic/names/ganons-castle.toml"),
-    ),
-    (
-        "gerudo-training-ground.toml",
-        include_str!("../logic/names/gerudo-training-ground.toml"),
-    ),
-    (
-        "gerudo-valley.toml",
-        include_str!("../logic/names/gerudo-valley.toml"),
-    ),
-    (
-        "gerudos-fortress.toml",
-        include_str!("../logic/names/gerudos-fortress.toml"),
-    ),
-    (
-        "goron-city.toml",
-        include_str!("../logic/names/goron-city.toml"),
-    ),
-    (
-        "graveyard.toml",
-        include_str!("../logic/names/graveyard.toml"),
-    ),
-    (
-        "haunted-wasteland.toml",
-        include_str!("../logic/names/haunted-wasteland.toml"),
-    ),
-    (
-        "hyrule-castle.toml",
-        include_str!("../logic/names/hyrule-castle.toml"),
-    ),
-    (
-        "hyrule-field.toml",
-        include_str!("../logic/names/hyrule-field.toml"),
-    ),
-    (
-        "ice-cavern.toml",
-        include_str!("../logic/names/ice-cavern.toml"),
-    ),
-    (
-        "jabu-jabus-belly.toml",
-        include_str!("../logic/names/jabu-jabus-belly.toml"),
-    ),
-    (
-        "kakariko-village.toml",
-        include_str!("../logic/names/kakariko-village.toml"),
-    ),
-    (
-        "kokiri-forest.toml",
-        include_str!("../logic/names/kokiri-forest.toml"),
-    ),
-    (
-        "lost-woods.toml",
-        include_str!("../logic/names/lost-woods.toml"),
-    ),
-    ("market.toml", include_str!("../logic/names/market.toml")),
-    (
-        "outside-ganons-castle.toml",
-        include_str!("../logic/names/outside-ganons-castle.toml"),
-    ),
-    (
-        "sacred-forest-meadow.toml",
-        include_str!("../logic/names/sacred-forest-meadow.toml"),
-    ),
-    (
-        "shadow-temple.toml",
-        include_str!("../logic/names/shadow-temple.toml"),
-    ),
-    (
-        "spirit-temple.toml",
-        include_str!("../logic/names/spirit-temple.toml"),
-    ),
-    (
-        "water-temple.toml",
-        include_str!("../logic/names/water-temple.toml"),
-    ),
-    (
-        "zoras-domain.toml",
-        include_str!("../logic/names/zoras-domain.toml"),
-    ),
-    (
-        "zoras-fountain.toml",
-        include_str!("../logic/names/zoras-fountain.toml"),
-    ),
-    (
-        "zoras-river.toml",
-        include_str!("../logic/names/zoras-river.toml"),
-    ),
-];
+use crate::rules::data::{Lines, Origin};
+
+/// The names files' folder under the data root.
+const DIR: &str = "names/";
+
+/// Whether the data file at `path` is a names file.
+pub(crate) fn claims(path: &str) -> bool {
+    path.starts_with(DIR)
+}
+
+/// Every names file built in, by its path in the data tree.
+fn files() -> Vec<(&'static str, &'static str)> {
+    (crate::rules::data::BUILT_IN.iter().copied())
+        .filter(|(p, _)| claims(p))
+        .collect()
+}
 
 /// Each area's prefixes, in OoTR's style: dungeons spelled out, overworld
 /// areas by OoTR's abbreviations, apostrophes dropped. Keyed by the area's
@@ -186,9 +74,24 @@ pub fn of(hash: u64) -> Option<&'static str> {
 
 /// Every check's name, by hash.
 pub(crate) fn all() -> &'static BTreeMap<u64, String> {
-    static NAMES: OnceLock<BTreeMap<u64, String>> = OnceLock::new();
+    &names().names
+}
+
+/// Where `hash`'s name is written.
+pub fn origin(hash: u64) -> Option<&'static Origin> {
+    names().origins.get(&hash)
+}
+
+/// Every check's name and where it's written, by hash.
+struct Names {
+    names: BTreeMap<u64, String>,
+    origins: BTreeMap<u64, Origin>,
+}
+
+fn names() -> &'static Names {
+    static NAMES: OnceLock<Names> = OnceLock::new();
     // The tests parse every file, so this never fails in a build.
-    NAMES.get_or_init(|| parse(FILES).expect("logic/names"))
+    NAMES.get_or_init(|| parse(&files()).expect("logic/names"))
 }
 
 /// The prefixes a name in `area` (its Archipelago name) may start with.
@@ -198,24 +101,31 @@ pub fn prefixes(area: &str) -> Option<&'static [&'static str]> {
 
 /// Each file's `hash = "name"` lines, checked: no check named twice, no
 /// name used twice.
-fn parse(files: &[(&str, &str)]) -> Result<BTreeMap<u64, String>> {
+fn parse(files: &[(&str, &str)]) -> Result<Names> {
     let mut out = BTreeMap::new();
-    for (file, text) in files {
-        let table: BTreeMap<String, String> =
-            toml::from_str(text).with_context(|| format!("names/{file}"))?;
+    let mut origins: BTreeMap<u64, Origin> = BTreeMap::new();
+    for (path, text) in files {
+        let lines = Lines::new(path, text);
+        let table: BTreeMap<String, toml::Spanned<String>> =
+            toml::from_str(text).with_context(|| format!("logic/{path}"))?;
         for (key, name) in table {
-            let hash: u64 = (key.parse()).with_context(|| format!("names/{file}: {key}"))?;
-            ensure!(
-                out.insert(hash, name).is_none(),
-                "names/{file}: check {hash} is named twice"
-            );
+            let (name, origin) = lines.take(name);
+            let hash: u64 = (key.parse()).with_context(|| format!("{origin}: {key}"))?;
+            if let Some(other) = origins.get(&hash) {
+                bail!("check {hash} is named twice, at {other} and {origin}");
+            }
+            out.insert(hash, name);
+            origins.insert(hash, origin);
         }
     }
     let mut seen = BTreeSet::new();
     for name in out.values() {
         ensure!(seen.insert(name), "two checks are named {name}");
     }
-    Ok(out)
+    Ok(Names {
+        names: out,
+        origins,
+    })
 }
 
 #[cfg(test)]
@@ -224,7 +134,9 @@ mod tests {
 
     #[test]
     fn the_names_files_parse() {
-        parse(FILES).unwrap();
+        let names = parse(&files()).unwrap();
+        let (hash, origin) = names.origins.first_key_value().unwrap();
+        assert!(origin.path.starts_with(DIR) && origin.line > 0, "{hash}");
     }
 
     #[test]
@@ -242,18 +154,6 @@ mod tests {
         assert!(parse(&files).is_err());
     }
 
-    #[test]
-    fn every_names_file_is_built_in() {
-        let dir = format!("{}/names", crate::rules::LOGIC_DIR);
-        let on_disk: BTreeSet<String> = std::fs::read_dir(dir)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().into_string().unwrap())
-            .filter(|f| !f.starts_with('.'))
-            .collect();
-        let built: BTreeSet<String> = FILES.iter().map(|f| f.0.to_owned()).collect();
-        assert_eq!(on_disk, built);
-    }
-
     /// Every check the export deals has a name, and every name is a dealt
     /// check (or a silver rupee spot) starting with its area's prefix.
     #[test]
@@ -261,7 +161,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let names = parse(FILES).unwrap();
+        let names = parse(&files()).unwrap().names;
         let checks = crate::ap::export::checks(&romfs).unwrap();
         let mut areas: BTreeMap<u64, &str> = (checks.iter())
             .map(|c| (c.hash, crate::ap::names::area(&c.area).unwrap()))

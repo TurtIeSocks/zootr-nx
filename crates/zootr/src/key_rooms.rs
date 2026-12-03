@@ -47,13 +47,12 @@ struct Check {
     keys: u32,
 }
 
-/// The table's file in `logic/`, built in here rather than with the rules.
-#[cfg(test)]
+/// The table's file in the data tree.
 pub(crate) const FILE: &str = "keys.toml";
 
 /// Each tabled dungeon, by its number in [`keys::DUNGEONS`].
 static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
-    LazyLock::new(|| load(include_str!("../logic/keys.toml")).expect("logic/keys.toml"));
+    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
 
 /// The table as loaded, for the logic snapshot.
 #[cfg(test)]

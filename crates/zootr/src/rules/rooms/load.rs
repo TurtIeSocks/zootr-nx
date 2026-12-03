@@ -60,9 +60,11 @@ fn path(path: &str) -> Result<At> {
 }
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
-    let mut seen = BTreeSet::new();
+    let mut seen = BTreeMap::new();
     for e in list {
-        ensure!(seen.insert(e.key()), "two entries for {}", e.key());
+        if let Some(other) = seen.insert(e.key(), e.origin()) {
+            bail!("two entries for {}, at {other} and {}", e.key(), e.origin());
+        }
     }
     Ok(())
 }
@@ -89,7 +91,7 @@ pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> 
                 .collect(),
         };
         let Some((&last, rest)) = slots.split_last() else {
-            bail!("confirmed {key} has no baseline entry");
+            bail!("{}: confirmed {key} has no baseline entry", c.origin());
         };
         for &i in rest {
             let mut copy = c
@@ -159,12 +161,14 @@ fn add(base: &mut Vec<Knowledge>, confirmed: Vec<Knowledge>) -> Result<()> {
     for k in confirmed {
         ensure!(
             !k.evidence.is_empty(),
-            "confirmed {} has no evidence",
+            "{}: confirmed {} has no evidence",
+            k.origin,
             k.key()
         );
         ensure!(
             base.iter().all(|b| b.key() != k.key()),
-            "two entries for {}",
+            "{}: two entries for {}",
+            k.origin,
             k.key()
         );
         base.push(k);
@@ -197,28 +201,36 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     // A check may stand in several parts, once in each.
     let mut seen = BTreeSet::new();
     for c in &file.check {
-        ensure!(seen.insert((c.hash, c.part)), "two entries for {}", c.key());
+        ensure!(
+            seen.insert((c.hash, c.part)),
+            "{}: two entries for {}",
+            c.origin,
+            c.key()
+        );
     }
     unique(&file.flag)?;
     unique(&file.knowledge)?;
     unique(&file.bean)?;
+    fn at<T: Entry>(e: &T) -> String {
+        format!("{}: {}", e.origin(), e.key())
+    }
     for k in &file.knowledge {
-        k.shaped().with_context(|| k.key())?;
+        k.shaped().with_context(|| at(k))?;
     }
     for l in &mut file.link {
-        l.expr = rule(&l.needs).with_context(|| l.key())?;
+        l.expr = rule(&l.needs).with_context(|| at(l))?;
     }
     for l in &mut file.spot_link {
-        l.expr = rule(&l.needs).with_context(|| l.key())?;
+        l.expr = rule(&l.needs).with_context(|| at(l))?;
     }
     for c in &mut file.check {
-        c.expr = rule(&c.needs).with_context(|| c.key())?;
+        c.expr = rule(&c.needs).with_context(|| at(c))?;
     }
     for f in &mut file.flag {
-        f.expr = rule(&f.needs).with_context(|| f.key())?;
+        f.expr = rule(&f.needs).with_context(|| at(f))?;
     }
     for b in &mut file.bean {
-        b.expr = rule(&b.needs).with_context(|| b.key())?;
+        b.expr = rule(&b.needs).with_context(|| at(b))?;
     }
     Ok(())
 }
@@ -288,7 +300,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             node,
             number,
         } = path(name).with_context(at)?;
-        let mut file: RoomFile = toml::from_str(text).with_context(at)?;
+        let mut file = RoomFile::read(name, text).with_context(at)?;
         let number = number.unwrap_or(file.room);
         ensure!(file.room == number, "{}: says room {}", at(), file.room);
         parse_rules(&mut file).with_context(at)?;
@@ -366,7 +378,8 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             for p in &file.part {
                 ensure!(
                     !p.evidence.is_empty(),
-                    "confirmed part {} has no evidence",
+                    "{}: confirmed part {} has no evidence",
+                    p.origin,
                     p.key
                 );
             }
@@ -374,7 +387,8 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             for w in &file.wall {
                 ensure!(
                     !w.evidence.is_empty(),
-                    "confirmed wall from {} has no evidence",
+                    "{}: confirmed wall from {} has no evidence",
+                    w.origin,
                     w.from
                 );
             }
@@ -382,11 +396,17 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             for p in std::mem::take(&mut file.pushable) {
                 ensure!(
                     !p.evidence.is_empty(),
-                    "pushable {} has no evidence",
+                    "{}: pushable {} has no evidence",
+                    p.origin,
                     p.hash
                 );
                 let twice = (base.pushable.iter()).any(|q| q.hash == p.hash);
-                ensure!(!twice, "pushable {} is recorded twice", p.hash);
+                ensure!(
+                    !twice,
+                    "{}: pushable {} is recorded twice",
+                    p.origin,
+                    p.hash
+                );
                 base.pushable.push(p);
             }
             overlay(&mut base.link, file.link)?;
@@ -418,13 +438,19 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
         .collect();
     // A check both of an area's age maps place is in each map's room, and
     // in each part of one it's taken from.
-    let mut checks: BTreeMap<u64, &Room> = BTreeMap::new();
+    let mut checks: BTreeMap<u64, (&Room, &super::Check)> = BTreeMap::new();
     for r in &rooms {
         for c in &r.file.check {
-            if let Some(other) = checks.insert(c.hash, r) {
+            if let Some((other, o)) = checks.insert(c.hash, (r, c)) {
                 let maps =
                     other.folder == r.folder && (other.node != r.node || std::ptr::eq(other, r));
-                ensure!(maps, "check {} is in two rooms", c.hash);
+                ensure!(
+                    maps,
+                    "check {} is in two rooms, at {} and {}",
+                    c.hash,
+                    o.origin,
+                    c.origin
+                );
             }
         }
     }
@@ -451,7 +477,13 @@ mod tests {
 
     use super::*;
     use crate::known::map;
+    use crate::rules::Book;
     use crate::rules::rooms::{Point, Via, folder};
+
+    /// The hand rule files built in.
+    fn hand() -> Vec<(&'static str, &'static str)> {
+        crate::rules::files::hand(crate::rules::data::BUILT_IN).unwrap()
+    }
 
     fn deku() -> String {
         folder(map::INSIDE_THE_DEKU_TREE.get())
@@ -828,13 +860,11 @@ mod tests {
         let child = map::DEATH_MOUNTAIN_CRATER_CHILD.get();
         let area = areas::area(child);
         let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
-        let book =
-            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&at("baseline"), BASE)])
-                .unwrap();
+        let book = Book::from_parts(&hand(), &[(&at("baseline"), BASE)]).unwrap();
         let room = &book.rooms[0];
         assert_eq!((room.node.as_str(), room.file.room), (child, 4));
         assert!(!room.live, "Death Mountain Crater isn't live yet");
-        let hand = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
+        let hand = Book::from_files(&hand()).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
             hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
@@ -871,9 +901,7 @@ mod tests {
             .iter()
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
-        let book = crate::rules::Book::from_parts(crate::rules::files::FILES, &files)
-            .unwrap()
-            .with_live(&area);
+        let book = Book::from_parts(&hand(), &files).unwrap().with_live(&area);
         let needs = book.check(1).unwrap().needs.to_string();
         assert!(
             needs.contains("adult") && needs.contains("child") && needs.contains("bow"),
@@ -903,10 +931,9 @@ mod tests {
         let rooms = load(&[(&at("baseline"), &two)]).unwrap();
         let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();
         assert_eq!(parts, [Some(k("b")), None]);
-        let book =
-            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&at("baseline"), &two)])
-                .unwrap()
-                .with_live(&area);
+        let book = Book::from_parts(&hand(), &[(&at("baseline"), &two)])
+            .unwrap()
+            .with_live(&area);
         assert_eq!(book.check(1).unwrap().needs.to_string(), "always");
         let confirmed = r#"
             room = 4
@@ -939,7 +966,7 @@ mod tests {
         let bean = &rooms[0].file.bean[0];
         assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
         needs_names!();
-        let book = crate::rules::Book::from_files(crate::rules::files::FILES).unwrap();
+        let book = Book::from_files(&hand()).unwrap();
         let ctx = crate::rules::Ctx::for_checks();
         assert_eq!(
             book.resolve("bean:77", &ctx).unwrap(),
@@ -956,9 +983,7 @@ mod tests {
             "needs = \"fake-word\"\n        why = \"superset\"",
         );
         // Words resolve in the book, which checks every room rule at load.
-        let book = |text: &str| {
-            crate::rules::Book::from_parts(crate::rules::files::FILES, &[(&at("baseline"), text)])
-        };
+        let book = |text: &str| Book::from_parts(&hand(), &[(&at("baseline"), text)]);
         assert!(book(BASE).is_ok());
         assert!(book(&bad).is_err());
     }

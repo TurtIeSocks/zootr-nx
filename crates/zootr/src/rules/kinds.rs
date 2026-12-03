@@ -6,6 +6,7 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use super::Expr;
+use super::data::{Lines, Origin, debug_but_origin, placed};
 use super::files::always;
 use super::rooms::{Entry, overlay, rule, unique};
 
@@ -16,10 +17,10 @@ pub const FILE: &str = "kinds.toml";
 #[serde(deny_unknown_fields)]
 struct KindFile {
     #[serde(default)]
-    kind: Vec<Kind>,
+    kind: Vec<toml::Spanned<Kind>>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kind {
     /// The actor name's hash.
@@ -37,7 +38,22 @@ pub struct Kind {
     pub evidence: Vec<String>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Kind {
+    hash,
+    name,
+    uses,
+    sets,
+    why,
+    guess,
+    evidence,
+    expr
+});
+
+placed!(Kind);
 
 impl Kind {
     /// Whether it's a hit switch: a flag any attack sets, so where it
@@ -58,6 +74,7 @@ impl Kind {
             why,
             guess: self.guess,
             evidence: self.evidence.clone(),
+            origin: self.origin.clone(),
         })
     }
 }
@@ -105,30 +122,37 @@ impl Entry for Kind {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
 }
 
-fn parse(text: &str) -> Result<Vec<Kind>> {
-    let mut kinds = toml::from_str::<KindFile>(text)?.kind;
+fn parse(path: &str, text: &str) -> Result<Vec<Kind>> {
+    let lines = Lines::new(path, text);
+    let mut kinds = lines.place(toml::from_str::<KindFile>(text)?.kind);
     unique(&kinds)?;
     for k in &mut kinds {
-        k.expr = rule(&k.uses).with_context(|| k.key())?;
+        k.expr = rule(&k.uses).with_context(|| format!("{}: {}", k.origin, k.key()))?;
     }
     Ok(kinds)
 }
 
 /// The kinds, confirmed over baseline, from the room files' list.
 pub(super) fn load(files: &[(&str, &str)]) -> Result<Vec<Kind>> {
-    let text = |tier: &str| {
-        let path = format!("{tier}/{FILE}");
-        files.iter().find(|(n, _)| *n == path).map(|(_, t)| *t)
+    let file = |tier: &str| {
+        let path = format!("{tier}{FILE}");
+        let text = files.iter().find(|(n, _)| *n == path).map(|(_, t)| *t);
+        text.map(|t| (path, t))
     };
-    let mut kinds = match text("baseline") {
-        Some(t) => parse(t).context("logic/baseline/kinds.toml")?,
+    let [baseline, confirmed] = super::rooms::TIERS;
+    let mut kinds = match file(baseline) {
+        Some((path, t)) => parse(&path, t).with_context(|| format!("logic/{path}"))?,
         None => Vec::new(),
     };
-    if let Some(t) = text("confirmed") {
-        let confirmed = parse(t).context("logic/confirmed/kinds.toml")?;
-        overlay(&mut kinds, confirmed).context("logic/confirmed/kinds.toml")?;
+    if let Some((path, t)) = file(confirmed) {
+        let at = || format!("logic/{path}");
+        let confirmed = parse(&path, t).with_context(at)?;
+        overlay(&mut kinds, confirmed).with_context(at)?;
     }
     Ok(kinds)
 }
@@ -171,6 +195,8 @@ mod tests {
         .unwrap();
         let eye = kinds.iter().find(|k| k.hash == 1).unwrap();
         assert_eq!((eye.uses.as_str(), eye.guess), ("slingshot or bow", false));
+        assert_eq!(eye.origin.to_string(), "confirmed/kinds.toml:2");
+        assert_eq!(kinds[0].origin.to_string(), "baseline/kinds.toml:2");
         assert_eq!(kinds[0].sets, Sets::Opens);
     }
 
@@ -190,6 +216,10 @@ mod tests {
             ("confirmed/kinds.toml", orphan),
         ])
         .unwrap_err();
-        assert!(format!("{err:#}").contains("no baseline entry"), "{err:#}");
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("confirmed/kinds.toml:2: confirmed kind #00000002 has no baseline entry"),
+            "{err}"
+        );
     }
 }

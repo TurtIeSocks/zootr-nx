@@ -30,17 +30,15 @@ struct Entry {
     reason: String,
 }
 
-/// The list's file in `logic/`, built in here rather than with the rules.
-#[cfg(test)]
+/// The list's file in the data tree.
 pub(crate) const FILE: &str = "impossible.toml";
 
-/// The known gaps' file in `logic/`, read only by the test.
+/// The known gaps' file in the data tree, read only by the test.
 #[cfg(test)]
 pub(crate) const GAPS_FILE: &str = "gaps.toml";
 
-static LISTED: LazyLock<Vec<Entry>> = LazyLock::new(|| {
-    load(include_str!("../logic/impossible.toml")).expect("logic/impossible.toml")
-});
+static LISTED: LazyLock<Vec<Entry>> =
+    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
 
 fn load(text: &str) -> Result<Vec<Entry>> {
     let table: Table = toml::from_str(text)?;
@@ -122,7 +120,7 @@ fn load_gaps(text: &str) -> Result<Vec<Gap>> {
 /// The list and the known gaps as loaded, for the logic snapshot.
 #[cfg(test)]
 pub(crate) fn snapshot() -> (String, String) {
-    let gaps = load_gaps(include_str!("../logic/gaps.toml")).expect("logic/gaps.toml");
+    let gaps = load_gaps(crate::rules::data::built_in(GAPS_FILE)).expect(GAPS_FILE);
     (format!("{:?}", *LISTED), format!("{gaps:?}"))
 }
 
@@ -156,7 +154,7 @@ mod tests {
     }
 
     fn gaps() -> Vec<Gap> {
-        load_gaps(include_str!("../logic/gaps.toml")).expect("logic/gaps.toml")
+        load_gaps(crate::rules::data::built_in(GAPS_FILE)).expect(GAPS_FILE)
     }
 
     #[test]

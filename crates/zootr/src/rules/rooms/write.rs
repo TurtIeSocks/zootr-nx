@@ -10,9 +10,8 @@ use anyhow::{Context, Result};
 
 use super::{RoomFile, folder};
 use crate::entrances::Dungeon;
-use crate::rules::Book;
-use crate::rules::files::pairs;
-use crate::rules::set::{block, quote, rule_files};
+use crate::rules::set::{block, quote};
+use crate::rules::{Book, data};
 
 /// A spot entry `room-add` writes. Spots are `x,y,z`.
 pub enum Add {
@@ -36,39 +35,11 @@ pub enum Add {
     },
 }
 
-/// Every room file under `dir`'s `baseline/` and `confirmed/`, by its path
-/// there, sorted as the build lists them.
+/// Every room and kinds file under `dir`, by its path there, sorted as
+/// the build lists them.
 pub fn room_files(dir: &Path) -> Result<Vec<(String, String)>> {
-    let mut paths = Vec::new();
-    for tier in ["baseline", "confirmed"] {
-        collect(&dir.join(tier), &mut paths)?;
-    }
-    paths.sort();
-    (paths.into_iter())
-        .map(|p| {
-            let rel = p.strip_prefix(dir)?.to_string_lossy().replace('\\', "/");
-            let text = fs::read_to_string(&p).with_context(|| p.display().to_string())?;
-            Ok((rel, text))
-        })
-        .collect()
-}
-
-fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
-    let entries = match fs::read_dir(dir) {
-        Ok(entries) => entries,
-        // A tier with no folder, like a dungeon not yet confirmed.
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e).with_context(|| dir.display().to_string()),
-    };
-    for entry in entries {
-        let path = entry?.path();
-        if path.is_dir() {
-            collect(&path, out)?;
-        } else if path.extension().is_some_and(|e| e == "toml") {
-            out.push(path);
-        }
-    }
-    Ok(())
+    let tree = data::read(dir)?;
+    Ok(tree.into_iter().filter(|(p, _)| super::claims(p)).collect())
 }
 
 /// A dungeon's rooms under `dir`, by number, with their names.
@@ -197,7 +168,7 @@ fn write(
     room: u32,
     edit: impl FnOnce(&RoomFile, Option<&RoomFile>, &str) -> Result<String>,
 ) -> Result<PathBuf> {
-    let mut files = room_files(dir)?;
+    let mut files = data::read(dir)?;
     let base_folder = format!("baseline/{}/", folder(dungeon.node.get()));
     let (base_path, base_text) = (files.iter())
         .find(|(p, _)| p.starts_with(&base_folder) && number(p) == Some(room))
@@ -221,7 +192,7 @@ fn write(
         Some(i) => files[i].1 = new.clone(),
         None => files.push((path.clone(), new.clone())),
     }
-    Book::from_parts(&pairs(&rule_files(dir)?), &pairs(&files))
+    Book::from_tree(&data::pairs(&files))
         .context("the edited room files don't load, nothing written")?;
     let out = dir.join(&path);
     fs::create_dir_all(out.parent().context("a room file's folder")?)?;
@@ -278,12 +249,7 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
     let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
     let _ = fs::remove_dir_all(&dir);
-    for (name, text) in rule_files(&src).unwrap() {
-        let p = dir.join(name);
-        fs::create_dir_all(p.parent().unwrap()).unwrap();
-        fs::write(p, text).unwrap();
-    }
-    for (name, text) in room_files(&src).unwrap() {
+    for (name, text) in data::read(&src).unwrap() {
         let p = dir.join(name);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, text).unwrap();
@@ -313,17 +279,6 @@ mod tests {
         assert!(got.contains("# A note.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"bombs\"\nwhy = \"blast it\"\n\n[[flag]]"));
         assert!(!got.contains("evidence"));
         let _: RoomFile = toml::from_str(&got).unwrap();
-    }
-
-    #[test]
-    fn room_files_skip_a_missing_tier_but_not_an_unreadable_one() {
-        let dir = scratch::dir("zootr-tiers");
-        fs::create_dir_all(&dir).unwrap();
-        assert!(room_files(&dir).unwrap().is_empty());
-        fs::write(dir.join("baseline"), "not a folder").unwrap();
-        let err = room_files(&dir).unwrap_err();
-        fs::remove_dir_all(&dir).unwrap();
-        assert!(format!("{err:#}").contains("baseline"), "{err:#}");
     }
 
     #[test]
