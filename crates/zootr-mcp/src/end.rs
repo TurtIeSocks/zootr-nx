@@ -332,6 +332,7 @@ mod tests {
     #[tokio::test]
     async fn the_hard_stop_finishes_the_run_once_and_later_calls_say_why() {
         let times = Times {
+            minute: Duration::from_millis(10),
             past: Duration::from_millis(300),
             ..QUICK
         };
@@ -350,6 +351,7 @@ mod tests {
     #[tokio::test]
     async fn a_hard_stop_and_a_close_together_end_the_run_once() {
         let times = Times {
+            minute: Duration::ZERO,
             past: Duration::ZERO,
             ..QUICK
         };

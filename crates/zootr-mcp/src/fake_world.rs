@@ -8,7 +8,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use zootr::play::{Closed, Input};
 
 use crate::check::Checked;
@@ -45,6 +45,7 @@ pub struct FakeWorld {
 /// gives a call on the line 300 ms.
 pub const QUICK: Times = Times {
     note: Duration::from_millis(100),
+    minute: Duration::from_secs(60),
     past: Duration::from_secs(600),
     line: Duration::from_millis(300),
     quit: Duration::from_secs(30),
@@ -149,7 +150,9 @@ impl World for FakeWorld {
         let text = r#"
 note = "a fake run"
 save = "fake-save"
-box = 0
+box = 1
+[seed]
+seed = 7
 [[question]]
 ask = "Does the fake door open?"
 minutes = 5
@@ -159,17 +162,21 @@ guide = "fake guide, lines 1-2"
             name: name.into(),
             ..Start::parse(text)?
         };
-        // The checked start, as 4B's check makes it, short of the dump.
-        let (settings, extras) = start.seed(&Default::default());
+        // Check's reading of the start, short of the dump it finds names in.
+        let options = start
+            .options()
+            .map_err(|bad| anyhow::anyhow!(bad.join("\n")))?;
+        let (settings, extras) = start.seed_of(&options);
         Ok(Checked {
             name: start.name.clone(),
             note: start.note.clone(),
+            seed: options.seed,
             settings,
             extras,
             save: start.save.clone(),
             live: start.live(),
             age: start.setup.age,
-            switches: Default::default(),
+            switches: zootr::dev::Switches::named(&start.setup.switches())?,
             questions: start.questions.clone(),
             minutes: start.minutes,
         })
@@ -218,9 +225,11 @@ guide = "fake guide, lines 1-2"
         Ok(Box::new(self.clone()))
     }
 
-    fn seed(&self, _: &Checked) -> Result<u64> {
+    fn seed(&self, checked: &Checked) -> Result<u64> {
         self.step("seed");
-        Ok(7)
+        checked
+            .seed
+            .context("the fake seed is built from the start's number")
     }
 
     fn bake(&self) -> Result<()> {

@@ -106,7 +106,7 @@ impl World for Slot {
         };
         let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
         let dump = Config::load()?.dump();
-        let seed = generate::time_seed();
+        let seed = checked.seed.unwrap_or_else(generate::time_seed);
         let placed = generate::place(
             &dump,
             seed,

@@ -271,7 +271,7 @@ impl Runner {
         record.clock = Some((now, now));
         drop(record);
         let runner = self.clone();
-        let stop = Duration::from_secs(u64::from(self.checked().minutes) * 60) + self.times.past;
+        let stop = self.times.minute * self.checked().minutes + self.times.past;
         std::thread::spawn(move || {
             std::thread::sleep(stop);
             let _ = runner.end(crate::end::End::HardStop, false);
@@ -341,7 +341,8 @@ impl Runner {
 
     /// `said` with the clock, once it runs.
     pub fn clocked(&self, said: Said) -> Said {
-        let minutes = |since: Instant| (since.elapsed().as_secs() / 60) as u32;
+        let minute = self.times.minute.as_secs_f64();
+        let minutes = |since: Instant| (since.elapsed().as_secs_f64() / minute) as u32;
         let clock = (self.record().clock).map(|(run, question)| Clock {
             run: minutes(run),
             question: minutes(question),
@@ -418,7 +419,7 @@ mod tests {
         assert_eq!(said["link"], link);
         let evidence = &said["evidence"];
         assert_eq!(evidence["slot"], SLOT);
-        assert_eq!(evidence["box"], 0);
+        assert_eq!(evidence["box"], 1);
         assert_eq!(evidence["questions"][0]["minutes"], 5);
         assert_eq!(evidence["questions"][0]["guide"], "fake guide, lines 1-2");
         assert_eq!(said["clock"], json!({ "run": 0, "question": 0 }));

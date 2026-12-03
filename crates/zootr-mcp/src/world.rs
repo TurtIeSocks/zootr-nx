@@ -57,6 +57,8 @@ pub trait World: Send + Sync + 'static {
 pub struct Times {
     /// Between progress notes while `start` waits.
     pub note: Duration,
+    /// A minute of the run's clock and its box.
+    pub minute: Duration,
     /// Past the box, with no `finish`, before the server finishes the run.
     pub past: Duration,
     /// What an end gives a call still on the line, short of a bake.
@@ -72,6 +74,7 @@ impl Default for Times {
     fn default() -> Self {
         Self {
             note: Duration::from_secs(15),
+            minute: Duration::from_secs(60),
             past: Duration::from_secs(10 * 60),
             line: Duration::from_secs(5),
             quit: zootr::play::QUIT,
