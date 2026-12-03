@@ -84,6 +84,7 @@ mod tests {
                     live: true,
                     auto: None,
                 }),
+                yaw: None,
             }),
         };
         assert_eq!(

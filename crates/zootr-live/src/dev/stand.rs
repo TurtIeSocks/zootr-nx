@@ -174,6 +174,21 @@ pub fn below(at: [f32; 3], body: Body, floor: Option<f32>) -> Result<[f32; 3]> {
     Ok([at[0], floor + LIFT, at[2]])
 }
 
+/// The yaw Link faces, landed at `at` by `name` standing at `pose`, 0
+/// facing `+z`: toward it, or on its top or the floor under it, where that
+/// has no direction, the way it faces ([`warp::facing`]). `None` for one
+/// facing straight up or down.
+pub fn yaw(name: &str, pose: &Pose, at: [f32; 3]) -> Option<f32> {
+    let toward = |from: [f32; 3], to: [f32; 3]| {
+        let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
+        (dx.hypot(dz) > 1e-3).then(|| dx.atan2(dz))
+    };
+    toward(at, pose.at).or_else(|| {
+        let ahead = warp::landing_at(&warp::facing(name, pose), Side::Front, 1.0);
+        toward(pose.at, ahead)
+    })
+}
+
 /// Where Link lands at `spot` of `name` standing at `pose`, unchecked: a
 /// side as it faces ([`warp::facing`]), so a big chest's front is the side
 /// it opens from. `floor` finds the floor under a spot, for `below`.
@@ -361,13 +376,17 @@ pub struct Placed {
     pub auto: Option<Chosen>,
 }
 
-/// What a warp did: the hook's word for it, and where Link landed.
+/// What a warp did: the hook's word for it, where Link landed, and the
+/// yaw it turned him to.
 #[derive(Serialize)]
 pub struct Warped {
     pub done: &'static str,
     pub target: String,
     /// `None` for a warp onto a spot `x,y,z`.
     pub placed: Option<Placed>,
+    /// `None` where he keeps his facing ([`yaw`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub yaw: Option<f32>,
 }
 
 impl fmt::Display for Warped {
@@ -379,6 +398,9 @@ impl fmt::Display for Warped {
                 let from = if *live { "live" } else { "placed" };
                 let words = spot.words();
                 write!(f, "{done} {words} {target} (where it stands {from})")?;
+                if self.yaw.is_some() {
+                    write!(f, ", facing it")?;
+                }
                 if let Some(Chosen { tried, passed, .. }) = auto {
                     write!(f, ", auto's first to pass: {tried}")?;
                     for failed in passed {
@@ -461,14 +483,16 @@ impl Aim {
                 (at, None)
             }
         };
+        let yaw = yaw(&placed.name, &pose, at);
         Ok(Warped {
-            done: dev.warp(at)?,
+            done: dev.warp_facing(at, yaw)?,
             target,
             placed: Some(Placed {
                 spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
                 live: live.is_some(),
                 auto,
             }),
+            yaw,
         })
     }
 }
@@ -488,6 +512,7 @@ pub fn warp<M: Memory>(
             done,
             target: target.into(),
             placed: None,
+            yaw: None,
         });
     }
     aim(romfs, &dev.state()?.map, target, spot)?.land(dev, romfs, game)
@@ -495,6 +520,8 @@ pub fn warp<M: Memory>(
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::{FRAC_PI_2, PI};
+
     use super::*;
     use crate::known::actor;
     use crate::nav::fixture::{mesh, placed, quad, turned};
@@ -544,6 +571,7 @@ mod tests {
             done: "warped",
             target: "1,2,3".into(),
             placed: None,
+            yaw: None,
         };
         assert_eq!(by_spot.to_string(), "warped beside 1,2,3");
         let by_actor = |spot, live| {
@@ -557,6 +585,7 @@ mod tests {
                 done: "warped",
                 target,
                 placed,
+                yaw: None,
             }
         };
         assert_eq!(
@@ -589,11 +618,80 @@ mod tests {
                 live: true,
                 auto: Some(auto),
             }),
+            yaw: None,
         };
         assert_eq!(
             warped.to_string(),
             "warped left of FakeChest (where it stands live), auto's first to pass: use left\n  \
              use front   1.0,2.0,3.0          inside FakePot 9"
+        );
+    }
+
+    /// Whether Link at `from`, facing `yaw`, looks at `to`.
+    fn looks_at(from: [f32; 3], yaw: f32, to: [f32; 3]) -> bool {
+        let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
+        let far = dx.hypot(dz);
+        (from[0] + yaw.sin() * far - to[0]).abs() < 1e-4
+            && (from[2] + yaw.cos() * far - to[2]).abs() < 1e-4
+    }
+
+    #[test]
+    fn a_warp_beside_a_thing_faces_it_from_each_side() {
+        let pose = Pose {
+            at: [1.0, 2.0, 3.0],
+            rotate: [0.0, 0.7, 0.0],
+            scale: [1.0; 3],
+        };
+        for side in Side::value_variants() {
+            let at = warp::landing_at(&pose, *side, AHEAD);
+            let yaw = yaw("FakePot", &pose, at).unwrap();
+            assert!(looks_at(at, yaw, pose.at), "{side:?}: {yaw}");
+        }
+        // In front of a thing facing +z, Link faces -z.
+        let ahead = Pose {
+            rotate: [0.0; 3],
+            ..pose
+        };
+        let front = warp::landing_at(&ahead, Side::Front, AHEAD);
+        let yaw = yaw("FakePot", &ahead, front).unwrap();
+        assert!((yaw.abs() - PI).abs() < 1e-5, "{yaw}");
+    }
+
+    #[test]
+    fn on_top_link_faces_the_way_the_thing_does() {
+        // A quarter turn about +Y faces a chest -X.
+        let chest = Pose {
+            at: [1.0, 2.0, 3.0],
+            rotate: [0.0, FRAC_PI_2, 0.0],
+            scale: [1.0; 3],
+        };
+        let yaw = yaw("FakeChest", &chest, top(chest.at, CHEST)).unwrap();
+        assert!((yaw + FRAC_PI_2).abs() < 1e-5, "{yaw}");
+        let under = below(chest.at, CHEST, Some(-5.0)).unwrap();
+        assert_eq!(super::yaw("FakeChest", &chest, under), Some(yaw));
+        // One facing straight up has no way to face: Link keeps his.
+        let up = Pose {
+            rotate: [-FRAC_PI_2, 0.0, 0.0],
+            ..chest
+        };
+        assert_eq!(super::yaw("FakeChest", &up, top(up.at, CHEST)), None);
+    }
+
+    #[test]
+    fn a_warp_says_it_faces_the_thing() {
+        let warped = Warped {
+            done: "warped",
+            target: "FakeChest".into(),
+            placed: Some(Placed {
+                spot: Spot::Side(Side::Front),
+                live: false,
+                auto: None,
+            }),
+            yaw: Some(1.0),
+        };
+        assert_eq!(
+            warped.to_string(),
+            "warped front of FakeChest (where it stands placed), facing it"
         );
     }
 

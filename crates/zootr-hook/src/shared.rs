@@ -233,9 +233,11 @@ pub struct Shared {
     pub dev: Mailbox,
     /// The dev switches the app turns on, see [`crate::switches`].
     pub switches: AtomicU32,
-    pub ui: Locked<Store>,
     /// Ice traps Link has got and not yet felt, see [`crate::traps`].
+    /// Beside the switches, so neither pads to 8 bytes: 1.1.1's list page
+    /// has no byte to spare.
     pub traps: AtomicU32,
+    pub ui: Locked<Store>,
     /// The system counter when the last trap sprang, 0 before any.
     pub sprung: AtomicU64,
     /// 1 while a trap's sensor is out, until the hook takes it away.

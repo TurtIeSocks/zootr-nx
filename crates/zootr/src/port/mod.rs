@@ -741,6 +741,7 @@ mod tests {
         ("funcs.release_link", 0x27_c630),
         ("funcs.set_time", 0x33f_1580),
         ("funcs.move_to", 0x6d_7730),
+        ("funcs.turn_to", 0x65_ee00),
         ("got.events", 0x4c1_83e8),
         ("got.gamedata", 0x4c1_84d8),
         ("got.world", 0x4c1_8bf0),

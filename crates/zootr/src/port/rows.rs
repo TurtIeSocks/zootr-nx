@@ -138,6 +138,7 @@ rows! {
         get_u64: Code,
         set_time: Code,
         move_to: Code,
+        turn_to: Code,
         run_setter: Code,
         cell_set: Code,
         unfocus: Code,

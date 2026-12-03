@@ -59,8 +59,18 @@ pub struct Mailbox {
     pub arrive: UnsafeCell<[u8; NAME]>,
     /// Where a warp puts Link.
     pub at: [f32; 3],
+    /// The way a warp turns Link to face, `x` then `z` of a unit vector:
+    /// see [`rotation`]. NaN keeps his facing.
+    pub facing: [f32; 2],
     /// Where Link stands, as a where request found him.
     pub link: UnsafeCell<[f32; 3]>,
+}
+
+/// A warp's `facing` as the character controller's rotation: a 3×3
+/// matrix, row by row, laid out as Link's own at his actor's `+0x328`,
+/// whose first row is the cos and sin of his yaw. `None` keeps his facing.
+pub fn rotation([x, z]: [f32; 2]) -> Option<[f32; 9]> {
+    (x.is_finite() && z.is_finite()).then_some([z, 0.0, x, 0.0, 1.0, 0.0, -x, 0.0, z])
 }
 
 /// A `repr(u32)` enum and its reading from a mailbox word.
@@ -101,7 +111,7 @@ word_enum! {
         Give = 5,
         /// Start the event `map` names, with no arguments.
         Play = 6,
-        /// Move Link to `at`.
+        /// Move Link to `at`, facing `facing` unless it's NaN.
         Warp = 7,
         /// Write where Link stands to `link`.
         Where = 8,
@@ -172,6 +182,17 @@ pub const GUARD: u64 = 8;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_facing_is_a_turn_about_y_and_nan_keeps_his() {
+        // Facing +x is a quarter turn: cos 0, sin 1 in the first row.
+        assert_eq!(
+            rotation([1.0, 0.0]),
+            Some([0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0])
+        );
+        assert_eq!(rotation([0.0, 1.0]).unwrap()[..3], [1.0, 0.0, 0.0]);
+        assert_eq!(rotation([f32::NAN; 2]), None);
+    }
 
     #[test]
     fn mailbox_words_read_back_and_strangers_are_none() {

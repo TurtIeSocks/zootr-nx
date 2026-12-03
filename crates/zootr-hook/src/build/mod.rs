@@ -138,6 +138,10 @@ pub struct Funcs {
     pub set_time: u32,
     /// Moves a character controller to a point.
     pub move_to: u32,
+    /// Turns a character controller to a rotation, the slot after
+    /// `move_to`'s in its vtable (`+0x110`, `+0xe8`): the game's one-shot
+    /// rotation change.
+    pub turn_to: u32,
     /// Sets the speed and direction Player asks the controller for.
     pub run_setter: u32,
     /// Sets an Items page cell's actor, and a cell button's unfocus and
@@ -393,7 +397,8 @@ pub struct Vtables {
     /// The player actor's vtable, and its movement component's.
     pub player: u32,
     pub movement: u32,
-    /// The vtable of Link's character controller, which holds `move_to`.
+    /// The vtable of Link's character controller, which holds `move_to` and
+    /// `turn_to`.
     pub controller: u32,
     /// A Life component's, which the host reads.
     pub life: u32,
@@ -604,6 +609,7 @@ offsets! {
     player_vtable = vtables.player,
     move_vtable = vtables.movement,
     move_to = funcs.move_to,
+    turn_to = funcs.turn_to,
     controller_vtable = vtables.controller,
     run_setter = funcs.run_setter,
     items_built = entries.items_built,
@@ -700,6 +706,7 @@ pub const V131072: Build = Build {
         get_u64: 0x57_a380,
         set_time: 0x345_22d0,
         move_to: 0x6b_2530,
+        turn_to: 0x6b_8910,
         run_setter: 0x93_52f0,
         cell_set: 0xa7_3060,
         unfocus: 0xab_5080,

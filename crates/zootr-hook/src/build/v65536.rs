@@ -49,6 +49,7 @@ pub const V65536: Build = Build {
         get_u64: 0x5a_54e0,
         set_time: 0x33f_1580,
         move_to: 0x6d_7730,
+        turn_to: 0x65_ee00,
         run_setter: 0x92_2890,
         cell_set: 0xa0_e010,
         unfocus: 0xaa_9080,
