@@ -19,7 +19,7 @@ mod script;
 mod watch;
 
 pub use boot::Start;
-pub use input::{Boot, Closed, Input, PRESS, check_buttons, stick};
+pub use input::{Boot, Closed, Input, PRESS, QUIT, check_buttons, stick};
 pub use mac::{Mac, line};
 pub use native::Native;
 pub use report::Report;
