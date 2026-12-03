@@ -306,6 +306,33 @@ yes = ["{goal}=0"]
     }
 
     #[test]
+    fn each_part_of_the_setup_is_checked() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let quest = flow::SAGE_OF_SPIRIT.to_string();
+        let good = start(
+            &adult_start(),
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        );
+        for (line, says) in [
+            (format!("progress = [\"{quest}=FakeStep\"]"), "isn't a step"),
+            ("near = \"FakeActor\"".to_owned(), "FakeActor"),
+            (
+                "switches = [\"fake\"]".to_owned(),
+                "no switch is called fake",
+            ),
+            ("hour = 24".to_owned(), "0 to 23"),
+        ] {
+            let text = good.replace("[setup]\n", &format!("[setup]\n{line}\n"));
+            let said = refused(&text);
+            assert_eq!(said.len(), 1, "{line}: {said:#?}");
+            assert!(said[0].contains(says), "{line}: {said:#?}");
+        }
+    }
+
+    #[test]
     fn a_misspelled_quest_is_offered_the_nearest() {
         if zootr::game::dev_dump().is_none() {
             return;
