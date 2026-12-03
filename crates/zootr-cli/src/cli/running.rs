@@ -424,7 +424,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             0 => "sent".into(),
             n => format!("sent, after {n} still waiting"),
         },
-        DevCommand::Age => said(&game.switch_age(romfs, &dev::places(romfs)?)?, false)?,
+        DevCommand::Age => said(&game.switch_age_in(romfs)?, false)?,
         DevCommand::Time { hour } => said(&game.set_time(hour)?, false)?,
         DevCommand::Redirect {
             map,
@@ -445,9 +445,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             ),
         },
         DevCommand::Apply { name } => {
-            let setup = saved_test(&name)?;
-            let near = crate::dev::near(romfs, &setup, || Ok(game.state()?.map))?;
-            let applied = game.apply(&recorder::gamedata(romfs)?, &setup, near)?;
+            let applied = game.apply_in(romfs, &saved_test(&name)?)?;
             let held = applied
                 .held
                 .iter()

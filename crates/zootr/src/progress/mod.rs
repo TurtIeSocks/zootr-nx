@@ -2,7 +2,7 @@
 //! stop asked for between them.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -193,6 +193,8 @@ pub struct Run {
     started: Instant,
     now: Mutex<Now>,
     log: Option<PathBuf>,
+    /// The folder its log goes in, when not the config's logs folder.
+    logs: Option<PathBuf>,
 }
 
 impl Run {
@@ -204,7 +206,14 @@ impl Run {
             started: Instant::now(),
             now: Mutex::default(),
             log: None,
+            logs: None,
         }
+    }
+
+    /// This run, its log kept in `dir` instead of the config's logs folder.
+    pub fn logging_in(mut self, dir: &Path) -> Run {
+        self.logs = Some(dir.to_owned());
+        self
     }
 
     /// This run, also reporting to `sink`.

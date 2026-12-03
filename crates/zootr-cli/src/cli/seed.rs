@@ -147,8 +147,9 @@ fn install(
         note: args.note.clone(),
     };
     let run = Run::silent().with(progress::print);
-    let placed = generate::place(game, seed, settings, extras, label, args.to(), run)?;
-    super::target::warn_builds(&placed.took);
+    let (placed, behind) =
+        generate::place_warned(game, seed, settings, extras, label, args.to(), run)?;
+    behind.iter().for_each(|line| eprintln!("{line}"));
     println!("{placed}");
     placed.unrecorded.map_or(Ok(()), Err)
 }

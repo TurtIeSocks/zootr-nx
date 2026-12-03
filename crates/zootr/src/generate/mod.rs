@@ -24,7 +24,7 @@ pub use extras::{Drafts, Extras};
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, seed_key, throwaway, uninstall};
-pub use place::{Out, Placed, Put, place};
+pub use place::{Out, Placed, Put, place, place_warned};
 pub use report::u64_text;
 pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,

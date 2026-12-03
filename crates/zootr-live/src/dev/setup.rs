@@ -12,6 +12,12 @@ use crate::live::{self, Game, Memory};
 use crate::{gamedata, inventory, keys, nearest, starting, steps, warp};
 
 impl<M: Memory> Dev<M> {
+    /// [`Dev::apply`] `setup` near its `near` actor, as `dev apply` does.
+    pub fn apply_in(&self, romfs: &Romfs, setup: &TestSetup) -> Result<Applied> {
+        let near = near(romfs, setup, || Ok(self.state()?.map))?;
+        self.apply(&crate::recorder::gamedata(romfs)?, setup, near)
+    }
+
     /// Apply a saved test setup: its values, its items, its quest steps
     /// and its hour, then one teleport, so the new map reads the rest.
     /// After landing, it warps to `near`, the spot beside the setup's

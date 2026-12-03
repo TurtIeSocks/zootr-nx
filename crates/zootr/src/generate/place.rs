@@ -199,6 +199,24 @@ pub fn place(
     })
 }
 
+/// [`place`] as the command line and the server put a seed, with a line
+/// for each target that took it whose game's build is behind its hook.
+pub fn place_warned(
+    game: &Path,
+    seed: u64,
+    settings: Settings,
+    extras: Extras,
+    label: Label,
+    out: Out,
+    run: Run,
+) -> Result<(Placed, Vec<String>)> {
+    let placed = place(game, seed, settings, extras, label, out, run)?;
+    let behind = (placed.took.iter())
+        .filter_map(|t| crate::build::status(t).and_then(|s| s.text(&t.name)))
+        .collect();
+    Ok((placed, behind))
+}
+
 impl Placed {
     /// What putting seed `seed` did, its report handed to `record` when it
     /// goes in the history. A failed record is kept in it, not returned.

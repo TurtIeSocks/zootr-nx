@@ -58,9 +58,10 @@ impl About<'_> {
 
 impl Run {
     /// This run, also logged to a new `generate-<time>.log` beside the live
-    /// logs. A log that can't be opened is left out.
+    /// logs, or where [`Run::logging_in`] says. A log that can't be opened
+    /// is left out.
     pub fn logged(self, about: &About) -> Run {
-        match logging::logs() {
+        match self.logs.clone().map_or_else(logging::logs, Ok) {
             Ok(dir) => self.logged_in(&dir, about, config::home().as_deref()),
             Err(_) => self,
         }
@@ -110,6 +111,22 @@ impl Run {
 mod tests {
     use super::*;
     use crate::progress::Step;
+
+    #[test]
+    fn a_run_told_where_to_log_logs_there() {
+        let dir = scratch::dir("zootr-genlog-told");
+        let _ = std::fs::remove_dir_all(&dir);
+        let about = About {
+            seed: 7,
+            settings: &Settings::new(),
+            extras: &Extras::default(),
+            game: Path::new("fake.nup"),
+            folders: vec![],
+        };
+        let run = Run::silent().logging_in(&dir).logged(&about);
+        assert_eq!(run.log().and_then(Path::parent), Some(&*dir));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_log_hides_the_home_folder_and_keeps_the_newest_of_its_kind() {

@@ -38,6 +38,11 @@ impl fmt::Display for Aged {
 }
 
 impl<M: Memory> Dev<M> {
+    /// [`Dev::switch_age`] among `romfs`'s places, as `dev age` does.
+    pub fn switch_age_in(&self, romfs: &Romfs) -> Result<Aged> {
+        self.switch_age(romfs, &super::places(romfs)?)
+    }
+
     /// Switch age. On a map with an other-age twin, land where
     /// [`other_age`] says: the arrival point nearest Link. A spot no exit
     /// arrives at is refused: the game would sit on a black screen. On one
