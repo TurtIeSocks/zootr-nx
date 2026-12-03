@@ -95,8 +95,9 @@ pub(super) enum LogicCommand {
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
-    /// The room files' playtest queue: hand rules that disagree with a room
-    /// rule, guesses with their reasons, and routes that take knowledge.
+    /// The room files' playtest queue: hand rules that disagree with the
+    /// room rule of a place not yet derived, guesses with their reasons,
+    /// and routes that take knowledge.
     Audit {
         /// One dungeon, by its id (`deku-tree`).
         dungeon: Option<String>,

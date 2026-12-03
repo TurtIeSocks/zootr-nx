@@ -88,7 +88,7 @@ pub const SKULLTULAS: Kind = Kind {
 };
 
 /// The 8 boss heart containers, placed in each dungeon's boss room.
-/// `logic/bosses.toml` puts each past its boss door.
+/// Each boss room's rule under `areas/` puts it past its boss door.
 pub const BOSS_HEARTS: Kind = Kind {
     actors: &[actor::OBJ_HEART_CONTAINER],
     item: Some(actor::OBJ_HEART_CONTAINER),

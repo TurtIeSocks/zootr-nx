@@ -1,5 +1,6 @@
-//! The room files' playtest queue: where a hand rule and a room rule
-//! disagree, what is still a guess, and the routes that take knowledge.
+//! The room files' playtest queue: where a hand rule and the room rule of
+//! a place not yet derived disagree, what is still a guess, and the routes
+//! that take knowledge.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -17,9 +18,9 @@ pub struct Audit {
     pub knowledge: Vec<Line>,
 }
 
-/// A hand rule beside the room rule that would replace it. A room rule
-/// is only part of the need: reaching the room is the rest, so its ways
-/// in come along.
+/// A hand rule beside the room rule that would replace it once its place
+/// is derived. A room rule is only part of the need: reaching the room is
+/// the rest, so its ways in come along.
 pub struct Disagree {
     pub room: u32,
     pub hash: u64,
@@ -83,13 +84,10 @@ fn add(audit: &mut Audit, book: &Book, room: &Room, siblings: &[&Room]) {
             .map(|(from, l)| format!("{from} {}: {}", l.via.word(), l.needs))
             .collect()
     };
-    for c in &room.file.check {
-        // A room that isn't live leaves the hand rule in the book.
-        let hand = match room.live {
-            true => book.hand.get(&c.hash),
-            false => book.check(c.hash),
-        };
-        if let Some(hand) = hand.filter(|h| h.needs != c.expr) {
+    // A live room's rule is the book's, so only a room that isn't live has
+    // a hand rule beside it.
+    for c in room.file.check.iter().filter(|_| !room.live) {
+        if let Some(hand) = book.check(c.hash).filter(|h| h.needs != c.expr) {
             audit.disagree.push(Disagree {
                 room: n,
                 hash: c.hash,
@@ -173,18 +171,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_deku_tree_audit_lists_its_hand_rules_and_guesses() {
+    fn the_deku_tree_audit_lists_its_guesses() {
         needs_names!();
         let book = Book::load().unwrap();
         let audits = audit(&book, Some("inside-the-deku-tree"));
         let [deku] = &audits[..] else {
             panic!("one audit for the Deku Tree, got {}", audits.len());
         };
-        // The room rule and the hand rule agree on the basement's sticks
-        // chest, whose web the switch candle burns.
-        assert!(!(deku.disagree.iter()).any(|d| d.name == "Lower Three Deku Sticks"));
-        // The maintainer's playtest settled every other disagreement and
-        // guess.
+        // A derived place's rooms rule its checks, so none disagree. The
+        // maintainer's playtest settled every guess.
         assert!(deku.disagree.is_empty(), "{deku}");
         assert!(deku.guess.is_empty(), "{deku}");
         assert!(deku.to_string().contains("disagree ("));

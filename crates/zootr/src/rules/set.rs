@@ -22,12 +22,12 @@ pub struct Edit {
 
 /// Sets a check's fields in the rule files under `dir`, then loads every
 /// file as the game would and writes only if that works. The entry edited
-/// is the check's hand rule, or the one a live room took the place of. A
-/// check with no hand rule gets one on the entry that names it, else in
-/// its place's root `checks.toml`; `new` names its area and generated
-/// name, read only then. A name is set where the check's name is written,
-/// since it's written once. A check a live room rules is refused: its
-/// rule is the room's. Returns the files written.
+/// is the check's hand rule. A check with no hand rule gets one on the
+/// entry that names it, else in its place's root `checks.toml`; `new`
+/// names its area and generated name, read only then. A name is set
+/// where the check's name is written, since it's written once. A check a
+/// live room rules is refused: its rule is the room's. Returns the files
+/// written.
 pub fn set(
     dir: &Path,
     hash: u64,
@@ -37,10 +37,7 @@ pub fn set(
     let mut tree = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&tree)).context("the rules don't load as they are")?;
     let named = crate::check_names::origin_in(&data::pairs(&tree), hash)?;
-    let hand = match book.check(hash) {
-        Some(e) if e.room => book.hand.get(&hash),
-        found => found,
-    };
+    let hand = book.check(hash).filter(|e| !e.room);
     // The name goes where it's written, when it's written elsewhere.
     let (name, rest) = split_name(edit);
     let mut written = vec![];
@@ -426,9 +423,8 @@ mod tests {
             written.lines().nth(line),
             Some(format!("hash = {hash}").as_str())
         );
-        // A check a live room rules with no hand rule behind it is the room's.
-        if let Some((room, _)) = (book.checks()).find(|(h, e)| e.room && !book.hand.contains_key(h))
-        {
+        // A check a live room rules is the room's.
+        if let Some((room, _)) = (book.checks()).find(|(_, e)| e.room) {
             let err = set(&dir, room, &good, none).unwrap_err().to_string();
             assert!(err.contains("room-set"), "{err}");
         }
@@ -444,7 +440,7 @@ mod tests {
         let book = Book::from_tree(&data::pairs(&tree)).unwrap();
         // A check named alone, with no rule of its own anywhere.
         let (hash, origin) = (crate::check_names::all().keys())
-            .filter(|h| book.check(**h).is_none() && !book.hand.contains_key(h))
+            .filter(|h| book.check(**h).is_none())
             .find_map(|&h| {
                 let o = crate::check_names::origin_in(&data::pairs(&tree), h).unwrap()?;
                 Some((h, o))

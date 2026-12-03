@@ -17,33 +17,9 @@ use crate::world::Era;
 
 pub(super) const ABILITIES: &str = "player/abilities.toml";
 
-/// The files that hold hand rules, in the order they load. Past the
-/// ability words, each sits at the data root and holds only rules a
-/// derived room took the place of (`book.hand`), kept for the audit until
-/// the logic layout moves them out of the tree. Every other hand rule is in a place's
-/// files under `areas/` ([`halves`]).
-pub(super) const HAND: &[&str] = &[
-    ABILITIES,
-    "gifts.toml",
-    "bottom-of-the-well.toml",
-    "deku-tree.toml",
-    "kokiri-forest.toml",
-    "lost-woods.toml",
-    "bosses.toml",
-    "beans.toml",
-    "goron-city.toml",
-    "water-temple.toml",
-    "spirit-temple.toml",
-    "ganons-castle.toml",
-    "grottos.toml",
-    "forest-temple.toml",
-    "shadow-temple.toml",
-    "fire-temple.toml",
-    "ice-cavern.toml",
-    "gerudo-training-ground.toml",
-    "jabu-jabu.toml",
-    "dodongos-cavern.toml",
-];
+/// The hand rule files at the data root: the ability words alone. Every
+/// other hand rule is in a place's files under `areas/` ([`halves`]).
+pub(super) const HAND: &[&str] = &[ABILITIES];
 
 /// Any rule file but `abilities.toml`.
 #[derive(Deserialize)]
@@ -82,8 +58,7 @@ struct KeeperRule {
 #[serde(deny_unknown_fields)]
 struct CheckRule {
     hash: u64,
-    /// Its name for players, written once (`check_names`). A shadowed
-    /// rule at the data root keeps the one it had.
+    /// Its name for players, written once (`check_names`).
     #[serde(default)]
     name: String,
     /// None in an entry that only names the check, or says why it's
@@ -345,7 +320,7 @@ impl Book {
     }
 
     /// The book from rule files and room files. A live room file's check
-    /// takes the place of a hand rule for it, which is kept for the audit.
+    /// takes the place of a hand rule for it.
     pub(super) fn from_parts(files: &[(&str, &str)], room_files: &[(&str, &str)]) -> Result<Self> {
         let mut book = Book {
             abilities: BTreeMap::new(),
@@ -362,7 +337,6 @@ impl Book {
             rooms: Vec::new(),
             places: Vec::new(),
             kinds: Vec::new(),
-            hand: BTreeMap::new(),
         };
         // The places first: an exit may leave every map below a folder.
         (book.rooms, book.places) = rooms::load(room_files)?;
@@ -376,9 +350,9 @@ impl Book {
         Ok(book)
     }
 
-    /// Each live room's check in place of the hand rule for it, which is
-    /// kept for the audit. A check both of an area's age maps place takes
-    /// each map's rule in that map's era.
+    /// Each live room's check in place of the hand rule for it. A check
+    /// both of an area's age maps place takes each map's rule in that
+    /// map's era.
     fn take_room_checks(&mut self) {
         let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
         for room in self.rooms.iter().filter(|r| r.live) {
@@ -419,11 +393,7 @@ impl Book {
             };
             entries.push((hash, entry));
         }
-        for (hash, entry) in entries {
-            if let Some(hand) = self.checks.insert(hash, entry) {
-                self.hand.entry(hash).or_insert(hand);
-            }
-        }
+        self.checks.extend(entries);
     }
 
     /// The book with the dungeon or area in `folder` (its derive scope's,
