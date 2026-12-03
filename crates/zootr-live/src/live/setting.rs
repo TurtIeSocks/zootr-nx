@@ -72,59 +72,68 @@ impl fmt::Display for Set {
     }
 }
 
-/// A set that failed, with what it had learned by then: the lines the
-/// command line prints before the error.
+/// A set that failed: what it had learned by then, which the command line
+/// prints before the error, and the error itself.
 #[derive(Debug)]
 pub struct Failed {
-    pub set: Set,
-    why: String,
+    /// Boxed: a `Result`'s error stays small.
+    pub set: Box<Set>,
+    pub source: anyhow::Error,
 }
-
-impl fmt::Display for Failed {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(&self.why)
-    }
-}
-
-impl std::error::Error for Failed {}
 
 /// Set `name` to `value` in the running game, or with `?` look it up:
 /// what it takes, its default and what the game holds. `attach` gives the
 /// game (its argument says whether it will be written), and is called
-/// only once `value` has passed GameData's check. A failure after that
-/// is a [`Failed`], carrying what was learned before it.
+/// only once `value` has passed GameData's check. A failure is a
+/// [`Failed`], carrying what was learned before it.
 pub fn set_named(
     romfs: &Romfs,
     name: &str,
     value: &str,
     attach: impl FnOnce(bool) -> Result<Game>,
-) -> Result<Set> {
+) -> Result<Set, Failed> {
+    let mut set = Set {
+        name: name.into(),
+        choices: Vec::new(),
+        default: None,
+        held: None,
+    };
+    let done = look(romfs, name, value, attach, &mut set);
+    finish(done, set)
+}
+
+/// `set`, or a [`Failed`] with it and `done`'s error untouched.
+fn finish(done: Result<()>, set: Set) -> Result<Set, Failed> {
+    match done {
+        Ok(()) => Ok(set),
+        Err(source) => Err(Failed {
+            set: Box::new(set),
+            source,
+        }),
+    }
+}
+
+/// [`set_named`]'s work, noting in `set` what it learns as it goes.
+fn look(
+    romfs: &Romfs,
+    name: &str,
+    value: &str,
+    attach: impl FnOnce(bool) -> Result<Game>,
+    set: &mut Set,
+) -> Result<()> {
     let gd = GameData::installed(romfs)?;
     let info = gd.info(name)?;
     let asking = value == "?";
-    let (choices, default) = match asking {
-        true => (info.choices.clone(), info.default.clone()),
-        false => {
-            info.check(name, value)?;
-            (Vec::new(), None)
+    match asking {
+        true => {
+            set.choices = info.choices.clone();
+            set.default = info.default.clone();
         }
-    };
-    let hash = hash(name)?;
-    let mut set = Set {
-        name: name.into(),
-        choices,
-        default,
-        held: None,
-    };
-    let done =
-        attach(!asking).and_then(|game| apply(&game, game.global(), &gd, hash, value, &mut set));
-    match done {
-        Ok(()) => Ok(set),
-        Err(e) => Err(anyhow::Error::new(Failed {
-            set,
-            why: format!("{e:#}"),
-        })),
+        false => info.check(name, value)?,
     }
+    let hash = hash(name)?;
+    let game = attach(!asking)?;
+    apply(&game, game.global(), &gd, hash, value, set)
 }
 
 /// [`set_named`]'s work on the game's memory, noting in `set` what it
@@ -185,6 +194,7 @@ mod tests {
             let said = set_named(&romfs, name, value, |_| unreachable!("no game yet"))
                 .err()
                 .unwrap()
+                .source
                 .to_string();
             assert!(
                 said.contains(format!("{value} isn't a value of {name}").as_str()),
@@ -315,22 +325,39 @@ mod tests {
         assert!(!lines.contains("now:"), "{lines}");
     }
 
+    #[derive(Debug)]
+    struct FakeRefusal;
+
+    impl fmt::Display for FakeRefusal {
+        fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("refused")
+        }
+    }
+
+    impl std::error::Error for FakeRefusal {}
+
+    /// Memory that refuses every read with an error of its own type.
+    struct Refusing;
+
+    impl Memory for Refusing {
+        fn read(&self, _: u64, _: usize) -> Result<Vec<u8>> {
+            Err(anyhow::Error::new(FakeRefusal).context("reading"))
+        }
+
+        fn write(&self, _: u64, _: &[u8]) -> Result<()> {
+            Err(anyhow::Error::new(FakeRefusal))
+        }
+    }
+
     #[test]
-    fn a_whole_set_failure_is_an_error_that_carries_the_set() {
-        let set = Set {
-            name: "FakeCount".into(),
-            choices: Vec::new(),
-            default: Some("0".into()),
-            held: None,
-        };
-        let err = anyhow::Error::new(Failed {
-            set,
-            why: "no game".into(),
-        });
-        assert_eq!(err.to_string(), "no game");
+    fn a_failure_hands_back_its_cause_as_it_went_in() {
+        let (done, set) = lookup("?", &Refusing);
+        let failed = finish(done, set).unwrap_err();
+        assert!(failed.source.chain().any(|c| c.is::<FakeRefusal>()));
+        assert!(failed.source.root_cause().is::<FakeRefusal>());
         assert_eq!(
-            err.downcast_ref::<Failed>().unwrap().set.to_string(),
-            "default: 0"
+            failed.set.to_string(),
+            "FakeCount takes one of: a\ndefault: 0"
         );
     }
 }

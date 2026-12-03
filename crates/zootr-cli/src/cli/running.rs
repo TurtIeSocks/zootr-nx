@@ -130,15 +130,13 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
     match live::set_named(romfs, name, value, attach) {
         Ok(set) => println!("{}", said(&set, false)?),
-        Err(e) => {
+        Err(failed) => {
             // What was learned before the failure still prints.
-            if let Some(failed) = e.downcast_ref::<live::Failed>() {
-                let lines = said(&failed.set, false)?;
-                if !lines.is_empty() {
-                    println!("{lines}");
-                }
+            let lines = said(&failed.set, false)?;
+            if !lines.is_empty() {
+                println!("{lines}");
             }
-            return Err(e);
+            return Err(failed.source);
         }
     }
     Ok(())
