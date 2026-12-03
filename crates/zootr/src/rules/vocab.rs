@@ -300,7 +300,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::rules::files::FILES;
 
     type Table = &'static [(&'static str, &'static Name)];
 
@@ -345,8 +344,8 @@ mod tests {
     /// The words rule files use, comments left out.
     fn used() -> BTreeSet<String> {
         let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-:*".contains(c);
-        FILES
-            .iter()
+        (crate::rules::files::hand(crate::rules::data::BUILT_IN).unwrap())
+            .into_iter()
             .flat_map(|(_, text)| text.lines())
             .map(|line| line.split('#').next().unwrap_or_default())
             .flat_map(|line| line.split(|c: char| !word(c)))

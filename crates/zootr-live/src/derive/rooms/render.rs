@@ -14,11 +14,13 @@ use super::confirmed::split;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
 
+/// The room names' file in the data tree.
+const NAMES_FILE: &str = "room-names.toml";
+
 /// Each dungeon's room names, by its folder and room number.
 static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
-    let text = include_str!("../../../../zootr/logic/room-names.toml");
-    let raw: BTreeMap<String, BTreeMap<String, String>> =
-        toml::from_str(text).expect("logic/room-names.toml");
+    let text = crate::rules::data::built_in(NAMES_FILE);
+    let raw: BTreeMap<String, BTreeMap<String, String>> = toml::from_str(text).expect(NAMES_FILE);
     (raw.into_iter())
         .map(|(d, rooms)| {
             let rooms = rooms

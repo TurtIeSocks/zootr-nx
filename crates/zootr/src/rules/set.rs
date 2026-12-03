@@ -8,8 +8,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::Book;
-use super::files::FILES;
+use super::{Book, data, files};
 use crate::world::Era;
 
 /// What `logic set` changes. `None` leaves a field as it is.
@@ -46,7 +45,7 @@ pub fn set(
             let (area, name) = new()?;
             let own = area_file(&area);
             let at = (files.iter().position(|(n, _)| *n == own))
-                .or_else(|| files.iter().position(|(n, _)| *n == FALLBACK))
+                .or_else(|| files.iter().position(|(n, _)| n == FALLBACK))
                 .context("no rule file to add the check to")?;
             files[at].1 = append(&files[at].1, hash, &name, edit);
             at
@@ -57,23 +56,21 @@ pub fn set(
 
 /// Writes file `at` of the edited `files` under `dir`, only if every file
 /// still loads. Returns its path.
-fn write_checked(dir: &Path, files: &[(&str, String)], at: usize) -> Result<PathBuf> {
-    Book::from_files(&super::files::pairs(files))
+fn write_checked(dir: &Path, files: &[(String, String)], at: usize) -> Result<PathBuf> {
+    Book::from_files(&data::pairs(files))
         .context("the edited rules don't load, nothing written")?;
-    let path = dir.join(files[at].0);
+    let path = dir.join(&files[at].0);
     fs::write(&path, &files[at].1)?;
     Ok(path)
 }
 
-/// The rule files under `dir`, as they are on disk.
-pub(super) fn rule_files(dir: &Path) -> Result<Vec<(&'static str, String)>> {
-    (FILES.iter())
-        .map(|(name, _)| {
-            let path = dir.join(name);
-            let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
-            Ok((*name, text))
-        })
-        .collect()
+/// The hand rule files under `dir`, as they are on disk.
+pub(super) fn rule_files(dir: &Path) -> Result<Vec<(String, String)>> {
+    let tree = data::read(dir)?;
+    let hand = files::hand(&data::pairs(&tree))?;
+    Ok((hand.into_iter())
+        .map(|(name, text)| (name.to_owned(), text.to_owned()))
+        .collect())
 }
 
 /// The lines of `hash`'s `[[check]]` entry.
@@ -284,10 +281,11 @@ mod tests {
         needs_names!();
         let dir = scratch::dir("zootr-logic-set");
         fs::create_dir_all(&dir).unwrap();
-        for (name, text) in FILES {
+        let hand = files::hand(data::BUILT_IN).unwrap();
+        for (name, text) in &hand {
             fs::write(dir.join(name), text).unwrap();
         }
-        let (name, text) = (FILES.iter())
+        let (name, text) = (hand.iter())
             .find(|(_, t)| t.contains("[[check]]\nhash = "))
             .unwrap();
         let hash: u64 = text

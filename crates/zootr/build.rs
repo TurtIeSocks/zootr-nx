@@ -67,7 +67,7 @@ fn out_dir() -> PathBuf {
 }
 
 fn main() {
-    room_files();
+    logic_files();
     let hook = manifest_dir().join("../zootr-hook");
     let src = hook.join("src/lib.rs");
     // A directory is watched through everything under it, and the hook has
@@ -303,16 +303,13 @@ fn report(name: &str, rooms: &[Room], packed: &[Packed]) {
     }
 }
 
-/// Lists every room file under `logic/baseline` and `logic/confirmed` with
-/// its text, for `rules::rooms`. Derive writes them, so no hand-kept list.
-fn room_files() {
+/// Lists every data file under `logic/` with its text, for
+/// `rules::data`: every loader takes its files from this one list.
+fn logic_files() {
     let logic = manifest_dir().join("logic");
+    println!("cargo:rerun-if-changed={}", logic.display());
     let mut files = Vec::new();
-    for tier in ["baseline", "confirmed"] {
-        let dir = logic.join(tier);
-        println!("cargo:rerun-if-changed={}", dir.display());
-        collect(&dir, &mut files);
-    }
+    collect(&logic, &mut files);
     files.sort();
     let mut out = String::from("&[\n");
     for f in &files {
@@ -325,7 +322,7 @@ fn room_files() {
         out += &format!("    ({rel:?}, include_str!({:?})),\n", f.to_str().unwrap());
     }
     out += "]\n";
-    let dest = out_dir().join("room_files.rs");
+    let dest = out_dir().join("logic_files.rs");
     std::fs::write(dest, out).unwrap();
 }
 

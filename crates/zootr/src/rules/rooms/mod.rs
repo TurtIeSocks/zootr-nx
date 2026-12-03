@@ -17,6 +17,7 @@ use anyhow::{Result, bail, ensure};
 use serde::Deserialize;
 
 use super::Expr;
+use super::data::{Origin, debug_but_origin};
 use super::files::always;
 
 pub mod areas;
@@ -69,8 +70,13 @@ impl<'de> Deserialize<'de> for Key {
     }
 }
 
-/// Every room file under `logic/`, by its path there. `build.rs` lists them.
-pub const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/room_files.rs"));
+/// The folders under the data root room files and kinds sit in.
+pub const TIERS: [&str; 2] = ["baseline/", "confirmed/"];
+
+/// Whether the data file at `path` is a room file or a kinds file.
+pub fn claims(path: &str) -> bool {
+    TIERS.iter().any(|t| path.starts_with(t))
+}
 
 /// A room file. It reads through `spots::RawFile`, which holds the
 /// defaults and refuses unknown fields.
@@ -177,7 +183,7 @@ impl Via {
 }
 
 /// One part of this room to a part of another, or of this one.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Link {
     /// The part of this room it leaves from.
     pub from: Key,
@@ -190,9 +196,22 @@ pub struct Link {
     pub guess: bool,
     pub evidence: Vec<String>,
     pub expr: Expr,
+    pub origin: Origin,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+debug_but_origin!(Link {
+    from,
+    to,
+    to_part,
+    needs,
+    via,
+    why,
+    guess,
+    evidence,
+    expr
+});
+
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub hash: u64,
@@ -215,10 +234,25 @@ pub struct Check {
     pub confirmed: bool,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
 
+debug_but_origin!(Check {
+    hash,
+    name,
+    needs,
+    why,
+    guess,
+    evidence,
+    quest_gate_ok,
+    part,
+    confirmed,
+    expr
+});
+
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Flag {
     pub hash: u32,
@@ -236,7 +270,21 @@ pub struct Flag {
     pub part: Option<Key>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Flag {
+    hash,
+    name,
+    needs,
+    why,
+    guess,
+    evidence,
+    at,
+    part,
+    expr
+});
 
 impl Flag {
     /// How rules name it: `flag:#1a2b3c4d`.
@@ -249,7 +297,7 @@ impl Flag {
 /// a confirmed file records it (blocks and webs spec, revision 1):
 /// `moved` when a route moves it and a rule asks `push` for that, not
 /// when it only stands in the way.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pushable {
     pub hash: u64,
@@ -257,12 +305,21 @@ pub struct Pushable {
     /// For people and the shuffle audit: nothing reads it back.
     pub why: String,
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Pushable {
+    hash,
+    moved,
+    why,
+    evidence
+});
 
 /// A soft soil the child plants a bean in, once he reaches it and meets
 /// `needs`: what `bean:<soil>` names, the adult's ride from that soil
 /// (overworld reach spec, decision 5).
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bean {
     /// The soil's placement, the same in both age maps.
@@ -278,7 +335,19 @@ pub struct Bean {
     pub part: Option<Key>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Bean {
+    soil,
+    needs,
+    why,
+    guess,
+    evidence,
+    part,
+    expr
+});
 
 impl Bean {
     /// How rules name its ride: `bean:<soil>`.
@@ -293,7 +362,7 @@ pub const BEAN: &str = "bean:";
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
 /// ignores it.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
     pub to: Option<u32>,
@@ -302,7 +371,17 @@ pub struct Knowledge {
     pub why: String,
     #[serde(default)]
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Knowledge {
+    to,
+    via,
+    check,
+    why,
+    evidence
+});
 
 impl Knowledge {
     /// What it leads to, as the audit says it.
@@ -323,7 +402,7 @@ impl Knowledge {
 }
 
 /// An exit or a spot Link lands on, keyed by [`spot`].
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spot {
     pub hash: u32,
@@ -333,7 +412,16 @@ pub struct Spot {
     pub part: Option<Key>,
     #[serde(default)]
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Spot {
+    hash,
+    name,
+    part,
+    evidence
+});
 
 /// The key of a spot in a map, an exit's by where it leads: the same for
 /// an exit and the spot it lands on.
@@ -358,6 +446,8 @@ pub fn room_part(room: u32, part: Key) -> String {
 pub(super) trait Entry {
     fn key(&self) -> String;
     fn evidence(&self) -> &[String];
+    /// Where it's written.
+    fn origin(&self) -> &Origin;
     /// The key it also answers to when a confirmed entry names no part:
     /// a confirmed file names parts by spot, never by letter.
     fn loose(&self) -> Option<String> {
@@ -376,7 +466,11 @@ pub(super) trait Entry {
     }
     /// A confirmed entry with no evidence: a guess where it can be one.
     fn unproven(&mut self) -> Result<()> {
-        bail!("confirmed {} has no evidence", self.key())
+        bail!(
+            "{}: confirmed {} has no evidence",
+            self.origin(),
+            self.key()
+        )
     }
     /// A confirmed entry as it counts: unproven when it has no evidence.
     fn settle(&mut self) -> Result<()> {
@@ -402,6 +496,9 @@ impl Entry for Link {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
     fn loose(&self) -> Option<String> {
         Some(format!("link to {} by {:?}", self.to, self.via))
     }
@@ -423,6 +520,9 @@ impl Entry for Check {
     }
     fn evidence(&self) -> &[String] {
         &self.evidence
+    }
+    fn origin(&self) -> &Origin {
+        &self.origin
     }
     /// A check stands in each part of its map it's taken from: a
     /// confirmed entry stands for each.
@@ -448,6 +548,9 @@ impl Entry for Flag {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
     }
@@ -464,6 +567,9 @@ impl Entry for Bean {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
     }
@@ -476,6 +582,9 @@ impl Entry for Spot {
     fn evidence(&self) -> &[String] {
         &self.evidence
     }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
     }
@@ -487,6 +596,9 @@ impl Entry for Knowledge {
     }
     fn evidence(&self) -> &[String] {
         &self.evidence
+    }
+    fn origin(&self) -> &Origin {
+        &self.origin
     }
 }
 
