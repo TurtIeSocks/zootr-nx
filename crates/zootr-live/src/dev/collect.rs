@@ -7,6 +7,7 @@
 //! onto it, A, for one that waits to be picked up.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -16,7 +17,7 @@ use super::evidence::{self, Watch};
 use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::live::actors::Hidden;
-use crate::nav::drive::Drive;
+use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 
@@ -101,16 +102,55 @@ impl fmt::Display for Collected {
 /// How many times A is pressed to close a get's text before giving up.
 const PAGES: usize = 12;
 
-/// Press A while an event (a get's fanfare and text) plays, until it ends.
-fn through_text<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<()> {
-    for _ in 0..PAGES {
-        if !dev.busy()? {
-            return Ok(());
+/// How long after each press before the next look.
+const PAGE: Duration = Duration::from_millis(600);
+
+/// What dismissing text did.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Dismissed {
+    pub presses: usize,
+    /// Whether the game was in play again by the last look.
+    pub quiet: bool,
+}
+
+impl fmt::Display for Dismissed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let state = match self.quiet {
+            true => "quiet",
+            false => "still busy",
+        };
+        let presses = match self.presses {
+            1 => "press",
+            _ => "presses",
+        };
+        write!(f, "{state} after {} {presses} of A", self.presses)
+    }
+}
+
+/// Press A while an event (a get's fanfare and text) plays, until it ends
+/// or [`PAGES`] presses go by.
+pub fn dismiss<S: Sense, I: Input>(game: &S, input: &mut I) -> Result<Dismissed> {
+    dismissing(game, input, PAGE)
+}
+
+fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Result<Dismissed> {
+    for presses in 0..=PAGES {
+        if !game.busy()? {
+            return Ok(Dismissed {
+                presses,
+                quiet: true,
+            });
+        }
+        if presses == PAGES {
+            break;
         }
         input.press("A")?;
-        std::thread::sleep(std::time::Duration::from_millis(600));
+        std::thread::sleep(page);
     }
-    Ok(())
+    Ok(Dismissed {
+        presses: PAGES,
+        quiet: false,
+    })
 }
 
 /// Collect the pickup whose placement hash is `hash`, trying each way in
@@ -142,7 +182,7 @@ pub fn collect<M: Memory, I: Input>(
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
-        through_text(dev, input)?;
+        dismiss(dev, input)?;
         if evidence::live(dev, hash)?.is_none() {
             gone = true;
             break;
@@ -164,6 +204,7 @@ pub fn collect<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::sim;
 
     #[test]
     fn a_try_starts_a_few_m_off_on_links_side_at_the_pickups_height() {
@@ -182,5 +223,70 @@ mod tests {
                 .any(|s| s.to_string().contains("+X"))
         );
         assert_eq!(Try::ALL[2].steps(), [Step::Hold("A".into(), 0.2)]);
+    }
+
+    /// A game in an event that ends after `after` presses of A, or never.
+    fn text(after: Option<usize>) -> (sim::Eyes, sim::Hands) {
+        let (eyes, hands) = sim::start([0.0; 3], 0.0);
+        let mut world = eyes.0.borrow_mut();
+        world.event = after != Some(0);
+        world.after_press = Some(Box::new(move |w: &mut sim::World| {
+            w.event = Some(w.presses.len()) != after;
+        }));
+        drop(world);
+        (eyes, hands)
+    }
+
+    fn dismissed(after: Option<usize>) -> (Dismissed, Vec<String>) {
+        let (eyes, mut hands) = text(after);
+        let done = dismissing(&eyes, &mut hands, Duration::ZERO).unwrap();
+        (done, eyes.0.borrow().presses.clone())
+    }
+
+    #[test]
+    fn a_quiet_game_needs_no_presses() {
+        let (done, presses) = dismissed(Some(0));
+        assert_eq!(
+            done,
+            Dismissed {
+                presses: 0,
+                quiet: true
+            }
+        );
+        assert!(presses.is_empty());
+        assert_eq!(done.to_string(), "quiet after 0 presses of A");
+    }
+
+    #[test]
+    fn one_press_is_one_press() {
+        let (done, _) = dismissed(Some(1));
+        assert_eq!(done.to_string(), "quiet after 1 press of A");
+    }
+
+    #[test]
+    fn text_closed_by_the_third_press_is_quiet_after_three() {
+        let (done, presses) = dismissed(Some(3));
+        assert_eq!(
+            done,
+            Dismissed {
+                presses: 3,
+                quiet: true
+            }
+        );
+        assert_eq!(presses, ["A"; 3]);
+    }
+
+    #[test]
+    fn text_that_never_closes_stops_after_twelve_presses() {
+        let (done, presses) = dismissed(None);
+        assert_eq!(
+            done,
+            Dismissed {
+                presses: PAGES,
+                quiet: false
+            }
+        );
+        assert_eq!(presses.len(), 12);
+        assert_eq!(done.to_string(), "still busy after 12 presses of A");
     }
 }

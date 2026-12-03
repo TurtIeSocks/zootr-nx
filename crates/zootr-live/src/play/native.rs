@@ -3,19 +3,22 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
-use super::input::{check_buttons, gone, stick};
-use super::{Boot, Input};
+use super::input::{QUIT, check_buttons, gone, stick};
+use super::{Boot, Closed, Input, peer};
 use crate::config::with_save;
-use crate::live::{Bridge, Deadline, PATIENCE};
+use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE};
 
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
 const FPS: f64 = 60.0;
+
+/// How long the game gets to be down once its process was ended.
+const DOWN: Duration = Duration::from_secs(2);
 
 /// The target's game started from `app` with `args` and `env`, driven
 /// through the socket at `socket`.
@@ -57,10 +60,15 @@ impl Native {
         Ok(self.bridge.as_ref().unwrap())
     }
 
-    /// `cmd`, given `held` longer than [`PATIENCE`] to answer. A broken
-    /// connection is dropped, so the next request connects again.
+    /// `cmd`, given `held` longer than [`PATIENCE`] to answer.
     fn send(&mut self, cmd: &str, args: Value, held: Duration) -> Result<Value> {
-        let reply = self.bridge()?.ask(cmd, args, PATIENCE + held);
+        self.ask(cmd, args, PATIENCE + held)
+    }
+
+    /// `cmd`, answered within `within`. A broken connection is dropped, so
+    /// the next request connects again.
+    fn ask(&mut self, cmd: &str, args: Value, within: Duration) -> Result<Value> {
+        let reply = self.bridge()?.ask(cmd, args, within);
         if reply.is_err() {
             self.bridge = None;
         }
@@ -80,6 +88,58 @@ impl Native {
             self.fps = Some(fps.map_or(FPS, f64::round));
         }
         Ok(frames(ms, self.fps.unwrap_or(FPS)))
+    }
+
+    /// Ask the game to quit and wait for it to go, `within` for both. One
+    /// still up after, whether it answered, refused or never answered the
+    /// ask, has the process listening on its socket ended. Out of time
+    /// from the deadline ends nothing.
+    fn quitting(&mut self, within: Duration) -> Result<Closed> {
+        let start = Instant::now();
+        // Read first: once a frozen game's queue is full no connect gets through.
+        let pid = peer::peer(&self.socket);
+        if pid.is_err() && !self.running() {
+            return Ok(Closed::Already);
+        }
+        if let Err(e) = self.ask("quit", Value::Null, within.saturating_sub(start.elapsed())) {
+            if e.is::<OutOfTime>() {
+                return Err(e);
+            }
+            // A game already gone answers nothing.
+            if !self.running() {
+                return Ok(Closed::Already);
+            }
+        }
+        match gone(self, &self.deadline, within.saturating_sub(start.elapsed())) {
+            Ok(()) => Ok(Closed::Asked),
+            Err(e) if e.is::<OutOfTime>() => Err(e),
+            Err(e) => {
+                let ended = match pid {
+                    // A game that went just as the time ran out took its socket.
+                    _ if !self.running() => return Ok(Closed::Asked),
+                    Ok(pid) => self.end(pid),
+                    Err(why) => Err(why.context("nothing was ended")),
+                };
+                ended.context(e.to_string())
+            }
+        }
+    }
+
+    /// End process `pid`, once it is shown to hold the game's socket, and
+    /// say so once the game is down.
+    fn end(&self, pid: u32) -> Result<Closed> {
+        peer::holds(pid, &self.socket)?;
+        peer::end(pid)?;
+        let start = Instant::now();
+        while self.running() {
+            ensure!(
+                start.elapsed() < DOWN,
+                "ended process {pid}, and a game still answers on {}",
+                self.socket.display()
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Ok(Closed::Ended)
     }
 }
 
@@ -142,15 +202,8 @@ impl Input for Native {
         self.send("press", args, Duration::ZERO).map(drop)
     }
 
-    fn quit(&mut self) -> Result<()> {
-        // A game already gone answers nothing, which is as good. One still
-        // up that didn't take the request won't go, so it says why now.
-        if let Err(e) = self.send("quit", Value::Null, Duration::ZERO)
-            && self.running()
-        {
-            return Err(e).context("asking the game to quit");
-        }
-        gone(self)
+    fn quit(&mut self) -> Result<Closed> {
+        self.quitting(QUIT)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -262,44 +315,112 @@ mod tests {
         let listener = UnixListener::bind(&path).unwrap();
         let socket = path.to_path_buf();
         std::thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut out = stream.try_clone().unwrap();
-            let mut line = String::new();
-            BufReader::new(stream).read_line(&mut line).unwrap();
-            let req: Value = serde_json::from_str(&line).unwrap();
-            writeln!(out, "{}", json!({"id": req["id"], "ok": true})).unwrap();
+            // The quit may connect first only to read who listens.
+            for stream in listener.incoming() {
+                let stream = stream.unwrap();
+                let mut out = stream.try_clone().unwrap();
+                let mut line = String::new();
+                if BufReader::new(stream).read_line(&mut line).unwrap() == 0 {
+                    continue;
+                }
+                let req: Value = serde_json::from_str(&line).unwrap();
+                writeln!(out, "{}", json!({"id": req["id"], "ok": true})).unwrap();
+                break;
+            }
             std::thread::sleep(Duration::from_millis(300));
             std::fs::remove_file(&socket).unwrap();
         });
         let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
-        game.quit().unwrap();
+        assert_eq!(game.quit().unwrap(), Closed::Asked);
         assert!(!path.exists());
         assert!(!game.running());
     }
 
     #[test]
-    fn a_quit_the_game_refuses_fails_at_once() {
-        let path = scratch::short("zootr-native-stay");
+    fn a_quit_with_no_game_up_says_so() {
+        let path = scratch::short("zootr-native-none");
         let _ = std::fs::remove_file(&path);
-        let listener = UnixListener::bind(&path).unwrap();
-        std::thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut out = stream.try_clone().unwrap();
-            let mut line = String::new();
-            BufReader::new(stream).read_line(&mut line).unwrap();
-            let req: Value = serde_json::from_str(&line).unwrap();
-            let reply =
-                json!({"id": req["id"], "ok": false, "error": "refused", "message": "FakeNo"});
-            writeln!(out, "{reply}").unwrap();
-            // Still up: the listener lives on with this thread.
-            std::thread::sleep(Duration::from_secs(5));
-        });
         let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
+        assert_eq!(game.quit().unwrap(), Closed::Already);
+    }
+
+    /// A refused ask doesn't end the quit: once the time is up the game
+    /// still up is ended.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_quit_the_game_refuses_goes_on_to_end_it() {
+        let (stays, socket) = super::peer::kids::refusing("zootr-native-stay");
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(stays.gone(), "ended");
+    }
+
+    /// Its queue is full after one connect, so the quit reads its process
+    /// before it asks.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_game_that_never_answers_the_quit_is_ended() {
+        let (frozen, socket) = super::peer::kids::frozen("zootr-native-frozen", 0);
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(frozen.gone(), "ended");
+        assert!(!game.running());
+    }
+
+    /// Its queue is full before the quit starts, so the quit finds it by
+    /// the socket it holds.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_frozen_game_with_its_queue_full_is_ended() {
+        let (frozen, socket) = super::peer::kids::frozen("zootr-native-full", 0);
+        let _queued = super::peer::kids::fill(&socket);
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(frozen.gone(), "ended");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_socket_two_processes_hold_ends_neither() {
+        let (both, socket) = super::peer::kids::forked("zootr-native-two");
+        let _queued = super::peer::kids::fill(&socket);
+        let (one, two) = (both.id(), both.forked.unwrap());
+        let mut game = Native::new("/none".into(), vec![], vec![], socket.clone());
+        let err = format!(
+            "{:#}",
+            game.quitting(Duration::from_millis(300)).unwrap_err()
+        );
+        let mut pids = [one, two];
+        pids.sort_unstable();
+        assert!(
+            err.contains(&format!("processes {pids:?} all hold")),
+            "{err}"
+        );
+        assert!(!both.gone(), "still up");
+        super::peer::holds(two, &socket).unwrap();
+        // Dropping `both` ends its process group, the forked one included.
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_quit_past_its_deadline_is_out_of_time_and_ends_nothing() {
+        let (frozen, socket) = super::peer::kids::frozen("zootr-native-late-quit", 64);
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let deadline = Deadline::default();
+        game.obey(deadline.clone());
+        deadline.within(Duration::from_millis(200));
         let start = std::time::Instant::now();
-        let err = format!("{:#}", game.quit().unwrap_err());
-        assert!(err.contains("asking the game to quit"), "{err}");
-        assert!(start.elapsed() < Duration::from_secs(3));
-        std::fs::remove_file(&path).unwrap();
+        let err = game.quit().unwrap_err();
+        assert!(err.is::<OutOfTime>(), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
+        assert!(!frozen.gone(), "still up");
     }
 
     #[test]

@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::Input;
-use super::input::{check_buttons, gone, stick};
+use super::input::{QUIT, check_buttons, gone, stick};
+use super::{Closed, Input};
 use crate::config::with_save;
 use crate::live::{self, Deadline, OutOfTime};
 use crate::platform;
@@ -158,7 +158,7 @@ impl Input for Mac {
 
     /// Every process of the app, the game and its host alike: a host left
     /// behind makes the next install say the game still runs.
-    fn quit(&mut self) -> Result<()> {
+    fn quit(&mut self) -> Result<Closed> {
         let pids = live::pids(&self.app)?;
         if !pids.is_empty() {
             Command::new("kill")
@@ -166,7 +166,11 @@ impl Input for Mac {
                 .args(pids.iter().map(i32::to_string))
                 .status()?;
         }
-        gone(self)
+        gone(self, &self.deadline, QUIT)?;
+        Ok(match pids.is_empty() {
+            true => Closed::Already,
+            false => Closed::Asked,
+        })
     }
 
     fn keys(&self) -> Result<()> {

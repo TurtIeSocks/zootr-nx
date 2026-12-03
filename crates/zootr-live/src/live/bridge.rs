@@ -15,12 +15,15 @@ use super::{Deadline, Memory};
 pub const PATIENCE: Duration = Duration::from_secs(30);
 
 /// What a bridge error says when the game is gone, not a request
-/// refused: no game to connect to, the game closing the bridge, or a reply
-/// that never came. `sweep::spot::gone` tells a crash by these.
+/// refused: no game to connect to, a game taking no connections, the game
+/// closing the bridge, or a reply that never came. `sweep::spot::gone`
+/// tells a crash by these.
 pub const NOT_LISTENING: &str = "no game is listening";
+/// A game whose queue stayed full: it is there and takes no connection.
+pub const FULL: &str = "the game isn't taking connections";
 pub const CLOSED: &str = "the game closed the bridge";
 pub const HUNG: &str = "didn't answer";
-pub const GONE: [&str; 3] = [NOT_LISTENING, CLOSED, HUNG];
+pub const GONE: [&str; 4] = [NOT_LISTENING, FULL, CLOSED, HUNG];
 
 /// The longest a reply is waited on before the deadline is read again, so
 /// a cancel from another thread ends the wait.
@@ -88,8 +91,10 @@ struct Conn {
 
 impl Bridge {
     pub fn connect(path: &Path) -> Result<Self> {
-        let out = Stream::connect(path)
-            .with_context(|| format!("{NOT_LISTENING} on {}", path.display()))?;
+        let out = open(path, CONNECT).map_err(|e| {
+            let what = if full(&e) { FULL } else { NOT_LISTENING };
+            anyhow::Error::new(e).context(format!("{what} on {}", path.display()))
+        })?;
         let lines = BufReader::new(out.try_clone()?);
         let conn = Conn {
             lines,
@@ -113,7 +118,7 @@ impl Bridge {
         &self.deadline
     }
 
-    /// Whether a game answers on `path`.
+    /// Whether a game answers on `path`, or is there with its queue full.
     pub fn listening(path: &Path) -> bool {
         crate::platform::listening(path)
     }
@@ -360,8 +365,26 @@ fn is_timeout(e: &std::io::Error) -> bool {
 #[cfg(unix)]
 type Stream = std::os::unix::net::UnixStream;
 
+#[cfg(unix)]
+use crate::platform::reach::{CONNECT, connect as open, full};
+
 #[cfg(windows)]
 type Stream = super::pipe::Pipe;
+
+/// How long a connect waits for room: a pipe never waits.
+#[cfg(windows)]
+const CONNECT: Duration = Duration::ZERO;
+
+#[cfg(windows)]
+fn open(path: &Path, _wait: Duration) -> std::io::Result<Stream> {
+    Stream::connect(path)
+}
+
+/// A pipe never waits for room.
+#[cfg(windows)]
+fn full(_: &std::io::Error) -> bool {
+    false
+}
 
 #[cfg(test)]
 mod tests {
@@ -783,5 +806,33 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         let reply = game.request("status", Value::Null).unwrap();
         assert_eq!(reply["name"], "Fake\u{e9}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_full_queue_refuses_in_time_and_still_counts_as_a_game() {
+        use std::io;
+
+        use crate::platform::reach::{CONNECT, connect};
+        use crate::play::peer::kids;
+
+        let (_frozen, socket) = kids::frozen("zootr-reach-full", 0);
+        let _queued = kids::fill(&socket);
+        let start = Instant::now();
+        let e = connect(&socket, CONNECT).unwrap_err();
+        assert!(full(&e), "{e}");
+        assert!(start.elapsed() < CONNECT * 2, "{:?}", start.elapsed());
+        let start = Instant::now();
+        let err = format!("{:#}", Bridge::connect(&socket).err().unwrap());
+        assert!(start.elapsed() < CONNECT * 2, "{:?}", start.elapsed());
+        assert!(err.contains("isn't taking connections"), "{err}");
+        assert!(!err.contains("no game is listening"), "{err}");
+        let start = Instant::now();
+        assert!(Bridge::listening(&socket));
+        assert!(start.elapsed() < CONNECT, "{:?}", start.elapsed());
+        let gone = socket.with_extension("gone");
+        assert!(!Bridge::listening(&gone));
+        let zero = connect(Path::new("/tmp/fake\0game"), CONNECT).unwrap_err();
+        assert_eq!(zero.kind(), io::ErrorKind::InvalidInput);
     }
 }

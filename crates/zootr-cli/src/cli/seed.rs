@@ -6,16 +6,10 @@ use std::path::Path;
 use anyhow::Result;
 
 use super::args::{Install, Shuffle};
-use crate::config::Config;
-use crate::history::{History, Label};
-use crate::progress::{self, About, Run};
+use crate::history::Label;
+use crate::progress::{self, Run};
 use crate::settings::Settings;
 use crate::{generate, presets, settings, starting};
-
-pub(super) fn print_written(w: &generate::Written) {
-    w.defaults.iter().for_each(|l| println!("default {l}"));
-    println!("{} placement(s), {} file(s)", w.actors, w.files);
-}
 
 /// `arg` as the shell reads it back.
 fn quote(arg: &str) -> String {
@@ -146,75 +140,15 @@ fn install(
     extras: generate::Extras,
     args: Install,
 ) -> Result<()> {
-    let held = match args.no_install {
-        true => None,
-        false => args.out.held()?,
+    let label = Label {
+        name: args.name.clone(),
+        note: args.note.clone(),
     };
-    // The history keeps what it needs to build the seed again, so the mod
-    // itself can go.
-    let unplaced = args.no_install || held.is_some();
-    let about = About {
-        seed,
-        settings: &settings,
-        extras: &extras,
-        game,
-        folders: match unplaced {
-            true => Vec::new(),
-            false => args.out.folders()?,
-        },
-    };
-    let config = Config::load()?;
-    let run = Run::silent().with(progress::print).logged(&about);
-    let built = (|| {
-        let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
-        let generate = |d: &Path| generate::generate(&romfs, d, seed, &settings, &extras, &run);
-        let stamp = generate::seed_key(&romfs, seed, &settings, &extras);
-        match unplaced {
-            true => Ok((generate::throwaway(generate)?, false)),
-            false => args.out.write(release, &run, Some(&stamp), generate),
-        }
-    })();
-    run.end(&built);
-    let (report, installed) = built?;
-    if installed {
-        let release = report.written.release;
-        let took = (config.targets.into_iter()).filter(|t| t.skips(release).is_none());
-        super::target::warn_builds(&took.collect::<Vec<_>>());
-    }
-    print_written(&report.written);
-    println!(
-        "seed {seed}: {} chests, {} changed{}",
-        report.spots.len(),
-        report.changed(),
-        if unplaced {
-            ""
-        } else {
-            ", spoiler.txt beside each mod"
-        },
-    );
-    if let Some(notice) = report.written.release.notice() {
-        println!("{notice}");
-    }
-    for note in &report.written.custom_files {
-        println!("mods: {}", note.line);
-    }
-    if installed || unplaced || args.history {
-        let label = Label {
-            name: args.name,
-            note: args.note,
-        };
-        let id = History::record(settings, extras, label, report, installed)?.id;
-        let how = if installed {
-            "installed, and"
-        } else {
-            "not installed,"
-        };
-        println!("{how} shown in the app's history as #{id}");
-        if let Some(game) = held {
-            println!("{game} is running: install #{id} from the app's history once it's closed");
-        }
-    }
-    Ok(())
+    let run = Run::silent().with(progress::print);
+    let placed = generate::place(game, seed, settings, extras, label, args.to(), run)?;
+    super::target::warn_builds(&placed.took);
+    println!("{placed}");
+    placed.unrecorded.map_or(Ok(()), Err)
 }
 
 #[cfg(test)]

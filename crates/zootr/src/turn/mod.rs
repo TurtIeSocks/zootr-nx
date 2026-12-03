@@ -13,6 +13,7 @@ use crate::config::Config;
 
 pub mod baked;
 pub mod build;
+mod identity;
 pub mod queue;
 pub mod remote;
 pub mod serve;
@@ -28,11 +29,16 @@ pub const SESSION: &str = "ZOOTR_SESSION";
 /// (`other`, `other-2`): `export ZOOTR_GAME=$(zootr turn wait)`.
 pub const GAME: &str = "ZOOTR_GAME";
 
-/// The game this shell plays: [`GAME`], else this machine's (`here`).
+/// The game this shell plays: the one named in code, else [`GAME`], else
+/// this machine's (`here`).
 pub fn playing(turn: &TurnConfig) -> String {
-    (std::env::var(GAME).ok())
-        .filter(|g| !g.is_empty())
-        .unwrap_or_else(|| turn.here.clone())
+    (identity::IDENTITY.game()).unwrap_or_else(|| turn.here.clone())
+}
+
+/// Names the game this process plays, in place of [`GAME`]. Once: naming
+/// another game later is an error.
+pub fn name_game(game: &str) -> Result<()> {
+    identity::IDENTITY.name_game(game)
 }
 
 /// The slot this shell plays: [`playing`], `None` when that's this
@@ -63,12 +69,18 @@ pub struct Turn {
 
 /// Whether zootr runs from Claude's shell, where turns are enforced.
 pub fn from_claude() -> bool {
-    std::env::var_os("CLAUDECODE").is_some()
+    identity::IDENTITY.claude()
 }
 
-/// This Claude session's name, from [`SESSION`].
+/// This Claude session's name: the one named in code, else [`SESSION`].
 pub fn session() -> String {
-    std::env::var(SESSION).unwrap_or_default()
+    identity::IDENTITY.session()
+}
+
+/// Names this process's session, in place of [`SESSION`], and has every
+/// hold checked from any shell. Once: naming another later is an error.
+pub fn name_session(session: &str) -> Result<()> {
+    identity::IDENTITY.name_session(session)
 }
 
 /// Refuses a command playing the game from Claude's shell unless session
@@ -86,10 +98,7 @@ pub fn sees(session: &str) -> Result<()> {
 }
 
 fn holds(session: &str, look: bool) -> Result<()> {
-    if !from_claude() {
-        return Ok(());
-    }
-    checked(session, look)
+    identity::IDENTITY.holds(session, look)
 }
 
 /// Whether `session` holds this machine's game, renewing the hold unless

@@ -1,7 +1,8 @@
 //! The commands that drive the target's game: `zootr boot` starts it,
-//! `play` runs a script on it, `look` asks a vision model about its
-//! frame, `photo` shoots each check, `sweep` runs a night of rounds and
-//! `drill` the harness ladder, and the sweep and drill reports.
+//! `quit` quits it, `play` runs a script on it, `look` asks a vision
+//! model about its frame, `photo` shoots each check, `sweep` runs a night
+//! of rounds and `drill` the harness ladder, and the sweep and drill
+//! reports.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -49,6 +50,19 @@ pub(super) fn boot_command(start: StartArgs, limit: u64) -> Result<()> {
     println!("in play on {map} after {} s", begun.elapsed().as_secs());
     println!("save folder: {}", save.display());
     Ok(())
+}
+
+/// `zootr quit`: the game on this session's slot quit, on its turn.
+pub(super) fn quit_command(session: &str) -> Result<()> {
+    turn::hold(session)?;
+    let (_, mut input) = target_input()?;
+    println!("{}", quit(&mut input)?);
+    Ok(())
+}
+
+/// The line saying how quitting `input`'s game went.
+fn quit(input: &mut impl play::Input) -> Result<String> {
+    Ok(input.quit()?.to_string())
 }
 
 /// Start the game on `launch` from a run folder of its own, on this
@@ -448,4 +462,66 @@ pub(super) fn gauntlet_run(
     }
     println!("{}", dir.join(gauntlet::REPORT).display());
     std::process::exit(code)
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::*;
+    use crate::cli::args::{Cli, Command};
+    use crate::play::Closed;
+
+    /// A game whose quit goes as it says.
+    struct Quits(Closed);
+
+    impl play::Input for Quits {
+        fn running(&self) -> bool {
+            self.0 != Closed::Already
+        }
+
+        fn launch(&mut self, _: Option<&Path>) -> Result<()> {
+            Ok(())
+        }
+
+        fn keys(&self) -> Result<()> {
+            Ok(())
+        }
+
+        fn hold(&mut self, _: &str, _: u64) -> Result<()> {
+            Ok(())
+        }
+
+        fn stick(&mut self, _: &str, _: u64) -> Result<()> {
+            Ok(())
+        }
+
+        fn shot(&mut self, _: &Path) -> Result<()> {
+            Ok(())
+        }
+
+        fn quit(&mut self) -> Result<Closed> {
+            Ok(self.0)
+        }
+    }
+
+    #[test]
+    fn quit_takes_the_session() {
+        let line = ["zootr", "quit", "--session", "fake-mine"];
+        let Command::Quit { session } = Cli::try_parse_from(line).unwrap().command else {
+            panic!("not a quit");
+        };
+        assert_eq!(session, "fake-mine");
+    }
+
+    #[test]
+    fn each_way_a_quit_goes_has_its_line() {
+        let said = |closed| quit(&mut Quits(closed)).unwrap();
+        assert_eq!(said(Closed::Already), "no game was running");
+        assert_eq!(said(Closed::Asked), "the game quit when asked");
+        assert_eq!(
+            said(Closed::Ended),
+            "the game didn't quit when asked, so its process was ended"
+        );
+    }
 }

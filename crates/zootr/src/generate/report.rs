@@ -178,6 +178,15 @@ pub struct Written {
     pub custom_files: Vec<crate::overlay::ModNote>,
 }
 
+impl std::fmt::Display for Written {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        for line in &self.defaults {
+            writeln!(f, "default {line}")?;
+        }
+        write!(f, "{} placement(s), {} file(s)", self.actors, self.files)
+    }
+}
+
 /// An item Link gets outside the shuffle, in the round that collects it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

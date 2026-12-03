@@ -1,7 +1,7 @@
 //! The command tree: the arguments each command takes and what they mean,
 //! with the value parsers and the settings they resolve to.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
@@ -9,8 +9,6 @@ use clap::{Args, Parser, Subcommand};
 use super::dev_args::{DevCommand, MemCommand};
 use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
-use crate::config::Config;
-use crate::progress::{About, Run};
 use crate::settings::Settings;
 use crate::sweep::drills::Skill;
 use crate::vision::{Api, Effort};
@@ -168,6 +166,16 @@ pub(super) enum Command {
         /// Seconds to give up after: the first start prepares shaders.
         #[arg(long, default_value_t = 600)]
         limit: u64,
+    },
+    /// Quit the game on this session's slot: asked first, and its process
+    /// ended when it stays up. On Claude's turn only, when run from
+    /// Claude's shell.
+    #[command(hide = true)]
+    Quit {
+        /// This Claude session's name, as it took the turn. Needed from
+        /// Claude's shell.
+        #[arg(long, default_value = "", env = crate::turn::SESSION)]
+        session: String,
     },
     /// Extract the game files zootr reads from the dump into the cache,
     /// and print where they are.
@@ -771,67 +779,25 @@ pub(super) struct ModDir {
 }
 
 impl ModDir {
-    /// The open game that stops an install, when there's no `--mod-dir`.
-    pub(super) fn held(&self) -> Result<Option<String>> {
-        if self.mod_dir.is_some() {
-            return Ok(None);
-        }
-        let targets = Config::load()?.targets;
-        Ok(generate::running(&targets).map(|t| t.name.clone()))
-    }
-
-    /// The folders written: `--mod-dir`, or every target's.
-    pub(super) fn folders(&self) -> Result<Vec<(String, PathBuf)>> {
-        Ok(match &self.mod_dir {
-            Some(d) => vec![("--mod-dir".into(), d.clone())],
-            None => About::folders(&Config::load()?.targets),
-        })
-    }
-
-    /// `write` into `--mod-dir`, or install a seed for `release` to every
-    /// target that takes it, like the app, stamped with `stamp`
-    /// ([`generate::install_stamped`]). Also returns whether it went to the
-    /// targets.
-    pub(super) fn write<T>(
-        self,
-        release: crate::game::Release,
-        run: &Run,
-        stamp: Option<&str>,
-        mut write: impl FnMut(&Path) -> Result<T>,
-    ) -> Result<(T, bool)> {
-        let mut each = |d: &Path| {
-            let out = write(d)?;
-            println!("wrote {}", d.display());
-            Ok(out)
-        };
-        let targets = Config::load()?.targets;
-        // A target's own folder gets a real install, so a game that builds
-        // the patch in keeps one patch for every seed.
-        let owners: Vec<_> = match &self.mod_dir {
-            Some(d) => (targets.iter())
-                .filter(|t| is_mod_dir(d, [t.mod_dir.as_path()]))
-                .cloned()
-                .collect(),
-            None => targets,
-        };
-        if !owners.is_empty() {
-            crate::turn::hold(&crate::turn::session())?;
-        }
+    /// Where the mod goes: `--mod-dir`, in the history too when `history`,
+    /// else every target.
+    pub(super) fn to(self, history: bool) -> generate::Out {
         match self.mod_dir {
-            Some(d) if owners.is_empty() => Ok((each(&d)?, false)),
-            _ => Ok((
-                generate::install_stamped(&owners, release, run, stamp, each)?,
-                true,
-            )),
+            Some(dir) => generate::Out::Folder { dir, history },
+            None => generate::Out::Targets,
         }
     }
 }
 
-/// Whether `dir` is one of the targets' `mods`: writing there installs on
-/// that game as surely as installing does, so it needs the turn too.
-fn is_mod_dir<'a>(dir: &Path, mods: impl IntoIterator<Item = &'a Path>) -> bool {
-    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    mods.into_iter().any(|m| real(m) == real(dir))
+impl Install {
+    /// Where the seed goes: nowhere with `--no-install`, else as
+    /// [`ModDir::to`].
+    pub(super) fn to(&self) -> generate::Out {
+        match self.no_install {
+            true => generate::Out::Nowhere,
+            false => self.out.clone().to(self.history),
+        }
+    }
 }
 
 impl Shuffle {
@@ -893,20 +859,6 @@ mod tests {
     use crate::known::{field, flow, item};
     use crate::settings;
     use crate::starting;
-
-    #[test]
-    fn a_mod_dir_that_is_a_targets_own_counts_as_an_install() {
-        let dir = scratch::dir("zootr-moddir");
-        let (ours, scratch) = (dir.join("mods/zootr"), dir.join("scratch"));
-        std::fs::create_dir_all(&ours).unwrap();
-        std::fs::create_dir_all(&scratch).unwrap();
-        let mods = [ours.as_path()];
-        assert!(is_mod_dir(&ours, mods));
-        assert!(is_mod_dir(&dir.join("mods/../mods/zootr"), mods));
-        assert!(!is_mod_dir(&scratch, mods));
-        assert!(!is_mod_dir(&dir.join("never-made"), mods));
-        std::fs::remove_dir_all(&dir).ok();
-    }
 
     #[test]
     fn start_none_starts_with_nothing_and_no_start_leaves_the_default() {
