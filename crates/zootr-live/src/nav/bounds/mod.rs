@@ -474,11 +474,14 @@ impl<'l> Sight<'l> {
 
 /// What Link holds in the running game, as logic counts items: each actor
 /// of the inventory grid whose held value is set, and the tiers below it.
+/// What Link holds, every item read in one request.
 fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Have> {
     let key = crate::inventory::held_key(gd)?;
+    let items = crate::inventory::held();
+    let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
+    let held = crate::live::nonzero(dev.game(), dev.global(), &keys)?;
     let mut have = Have::default();
-    for h in crate::inventory::held() {
-        let on = dev.holds(gd, key(h.actor.get())).unwrap_or(false);
+    for (h, on) in items.into_iter().zip(held) {
         if on && !h.ammo {
             have.add(h.actor.get());
             crate::inventory::below(h.actor)
@@ -519,11 +522,18 @@ impl Reader {
     pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
         let at = settled(dev)?;
         let state = dev.state()?;
-        let have = held(dev, &self.gd)?;
+        let have = self.have(dev)?;
         self.judged(&state.map, state.child, &have, at)
     }
 
-    fn judged(&self, map: &str, child: bool, have: &Have, at: [f32; 3]) -> Result<Where> {
+    /// What Link holds.
+    pub fn have<M: Memory>(&self, dev: &Dev<M>) -> Result<Have> {
+        held(dev, &self.gd)
+    }
+
+    /// The verdict on Link at `at`, on `map` as a child or not, holding
+    /// `have`.
+    pub fn judged(&self, map: &str, child: bool, have: &Have, at: [f32; 3]) -> Result<Where> {
         let mut kept = self.level.lock().unwrap_or_else(|e| e.into_inner());
         if !kept
             .as_ref()
@@ -541,7 +551,7 @@ impl Reader {
 /// floor or the water and he falls or floats from there, so the spot
 /// asked for isn't where he ends. Two reads [`TICK`] apart within
 /// [`STILL`] of each other, or the last read after [`SETTLE`].
-fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
+pub fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
     let start = Instant::now();
     let mut at = dev.link()?;
     loop {
