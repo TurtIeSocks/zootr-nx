@@ -15,12 +15,12 @@ use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
-pub(super) const ABILITIES: &str = "abilities.toml";
+pub(super) const ABILITIES: &str = "player/abilities.toml";
 
-/// The files at the data root that hold hand rules, in the order they
-/// load. Past `abilities.toml`, each holds only rules a derived room took
-/// the place of (`book.hand`), kept for the audit until the logic layout
-/// moves them out of the tree. Every other hand rule is in a place's
+/// The files that hold hand rules, in the order they load. Past the
+/// ability words, each sits at the data root and holds only rules a
+/// derived room took the place of (`book.hand`), kept for the audit until
+/// the logic layout moves them out of the tree. Every other hand rule is in a place's
 /// files under `areas/` ([`halves`]).
 pub(super) const HAND: &[&str] = &[
     ABILITIES,
@@ -782,7 +782,11 @@ mod tests {
         let bad_place = "[[exit]]\nfrom = \"nowhere\"\nto = \"deku-tree\"\nneeds = \"child\"\n";
         let bad_source = "[[source]]\nname = \"x\"\nplace = \"deku-tree\"\nera = \"child\"\nitem = \"beat:no-such\"\nneeds = \"always\"\n";
         let cases = [
-            (vec![bad_item], "item:no-such", "logic/abilities.toml"),
+            (
+                vec![bad_item],
+                "item:no-such",
+                "logic/player/abilities.toml",
+            ),
             (vec![ok, ("a.toml", bad_place)], "nowhere", "logic/a.toml"),
             (
                 vec![ok, ("b.toml", bad_source)],

@@ -20,7 +20,7 @@ use crate::rules::kinds::{Kind, Sets};
 use crate::warp::Placement;
 
 /// The game's frames a second, as its frame counts are read: the Hover
-/// Boots' 84 floating frames are 1.4 s measured (`logic/limits.toml`).
+/// Boots' 84 floating frames are 1.4 s measured (`player/limits.toml`).
 const FPS: f32 = 60.0;
 /// How fast a child runs, in m/s: measured (the room science notes). Only
 /// a child holds a Deku Stick.

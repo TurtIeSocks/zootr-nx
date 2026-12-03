@@ -195,7 +195,7 @@ mod tests {
     use super::*;
 
     fn book(regions: &str) -> Book {
-        Book::from_files(&[("abilities.toml", ""), ("a.toml", regions)]).unwrap()
+        Book::from_files(&[("player/abilities.toml", ""), ("a.toml", regions)]).unwrap()
     }
 
     const VALE: &str = r#"
@@ -336,13 +336,13 @@ needs = "child"
         let lonely = VALE.replace("\"fake-vale\"", "\"fake-nowhere\"");
         assert!(RegionPlaces::new(&book(&lonely), &places(), STARTS).is_err());
         let astray = VALE.replace("to = \"fake-vale\"", "to = \"fake-field\"");
-        let files = [("abilities.toml", ""), ("a.toml", astray.as_str())];
+        let files = [("player/abilities.toml", ""), ("a.toml", astray.as_str())];
         assert!(Book::from_files(&files).is_err());
         let claims = VALE.replace(
             "name = \"fake-vale\"\nmap = \"fake-vale\"",
             "name = \"fake-vale\"\nmap = \"fake-vale\"\narrivals = [\"fake-vale-from-fake-field\"]",
         );
-        let files = [("abilities.toml", ""), ("a.toml", claims.as_str())];
+        let files = [("player/abilities.toml", ""), ("a.toml", claims.as_str())];
         assert!(
             Book::from_files(&files).is_err(),
             "the map's own region claims no arrival"
@@ -350,7 +350,7 @@ needs = "child"
         let typo = VALE.replace("from-fake-hill", "from-fake-hil");
         assert!(RegionPlaces::new(&book(&typo), &places(), STARTS).is_err());
         let twice = format!("{VALE}{VALE}");
-        let files = [("abilities.toml", ""), ("a.toml", twice.as_str())];
+        let files = [("player/abilities.toml", ""), ("a.toml", twice.as_str())];
         assert!(Book::from_files(&files).is_err());
     }
 }

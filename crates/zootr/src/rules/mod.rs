@@ -39,7 +39,7 @@ pub use words::{Term, Words};
 
 /// The need that costs nothing, as the language parses and prints it.
 pub const ALWAYS: &str = "always";
-/// The ability word for any attack Link has (`logic/abilities.toml`).
+/// The ability word for any attack Link has (`player/abilities.toml`).
 pub const HIT: &str = "damage";
 
 /// What a check needs beyond reaching its place.
@@ -88,7 +88,7 @@ pub struct Book {
     pub rooms: Vec<rooms::Room>,
     /// The places the rooms sit in, each from its `place.toml`.
     pub places: Vec<rooms::Place>,
-    /// The object kinds, confirmed over baseline.
+    /// The object kinds, yours over derived, from `actors/`.
     pub kinds: Vec<kinds::Kind>,
     /// The hand rules room files took the place of, for the audit.
     pub hand: BTreeMap<u64, CheckEntry>,

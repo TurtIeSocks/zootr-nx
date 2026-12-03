@@ -156,7 +156,8 @@ adult-sword = "master-sword or (adult and item:biggorons-sword)"
 # stick, not any damage.
 melee = "adult-sword or kokiri-sword or sticks"
 # What hurts an ordinary enemy: the attacks the damage tables of the
-# Wolfos, Dinolfos, Like Like and Skulltula take (`baseline/kinds.toml`).
+# Wolfos, Dinolfos, Like Like and Skulltula take
+# (`actors/enemies.derived.toml`).
 # Their tables zero the Boomerang and the Hookshot, so it stays narrower
 # than `damage`.
 hurt = "melee or explosives or hammer or slingshot or bow or fire"

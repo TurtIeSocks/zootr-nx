@@ -129,7 +129,7 @@ pub(super) enum LogicCommand {
     /// Write the derived files from the game's data: never edited by hand,
     /// each overridden by the file of yours of its kind.
     Derive {
-        /// The object kinds: what each needs and does, `baseline/kinds.toml`.
+        /// The object kinds: what each needs and does, by group in `actors/`.
         #[arg(long)]
         kinds: bool,
         /// The dungeons, by id (`deku-tree`), and overworld areas, by
