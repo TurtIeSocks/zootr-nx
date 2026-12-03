@@ -668,7 +668,7 @@ pub fn go<M: Memory, I: Input>(
     };
     if how.warp && went.reason == Some(Reason::NoRoute) {
         let start = Instant::now();
-        crate::dev::stand::beside(dev, romfs, &hash.to_string(), Side::Front)?;
+        crate::dev::stand::warp(dev, romfs, game, &hash.to_string(), Default::default())?;
         went = warped(went, start, flat(dev.link()?, goal));
     }
     // A block can leave Link already in reach, which `use` judges itself.

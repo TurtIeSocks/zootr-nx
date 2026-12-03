@@ -166,7 +166,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             side,
             age,
         } => {
-            let teleported = game.teleport(romfs, &place, near.as_deref(), side, age)?;
+            let teleported = game.teleport(romfs, game_path, &place, near.as_deref(), side, age)?;
             said(&teleported, false)?
         }
         DevCommand::Warp { actor, side } => {

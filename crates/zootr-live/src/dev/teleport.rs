@@ -2,14 +2,15 @@
 //! actor of its map.
 
 use std::fmt;
+use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
+use super::stand::{self, Spot, Warped};
 use super::{Dev, Place, known, places};
 use crate::live::Memory;
-use crate::warp::{self, Side};
 use crate::world::Era;
 
 /// A teleport, and the warp beside an actor after it.
@@ -17,22 +18,14 @@ use crate::world::Era;
 pub struct Teleported {
     /// The hook's word for the teleport.
     pub went: &'static str,
-    pub beside: Option<Beside>,
-}
-
-/// The warp to an actor's side once the teleport landed.
-#[derive(Serialize)]
-pub struct Beside {
-    /// The hook's word for the warp.
-    pub warped: &'static str,
-    pub actor: String,
+    pub beside: Option<Warped>,
 }
 
 impl fmt::Display for Teleported {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went)?;
         match &self.beside {
-            Some(Beside { warped, actor }) => write!(f, ", then {warped} beside {actor}"),
+            Some(warped) => write!(f, ", then {warped}"),
             None => Ok(()),
         }
     }
@@ -40,31 +33,29 @@ impl fmt::Display for Teleported {
 
 impl<M: Memory> Dev<M> {
     /// Teleport to `place` (`MAP/SPOT`) as `age` when given, and when
-    /// `near` names an actor of its map, warp to its `side` once Link has
-    /// landed. Refuses a place no exit arrives at, and an actor the map
-    /// doesn't place, before anything is sent.
+    /// `near` names an actor of its map, warp to its `spot` once Link has
+    /// landed, as `dev warp` does. Refuses a place no exit arrives at, an
+    /// actor the map doesn't place, and `top` or `below` of one with no
+    /// body, before anything is sent.
     pub fn teleport(
         &self,
         romfs: &Romfs,
+        game: &Path,
         place: &str,
         near: Option<&str>,
-        side: Side,
+        spot: Spot,
         age: Option<Era>,
     ) -> Result<Teleported> {
         let place = Place::parse(place)?;
         known(&place, &places(romfs)?)?;
-        let at = near
-            .map(|actor| warp::spot(romfs, &place.map, actor, side))
+        let aim = near
+            .map(|actor| stand::aim(romfs, &place.map, actor, spot))
             .transpose()?;
         let went = self.go_as(&place, age.map(|a| a == Era::Child))?;
-        let beside = match near.zip(at) {
-            Some((actor, at)) => {
+        let beside = match aim {
+            Some(aim) => {
                 self.land(&place.map)?;
-                let warped = self.warp(at)?;
-                Some(Beside {
-                    warped,
-                    actor: actor.into(),
-                })
+                Some(aim.land(self, romfs, game)?)
             }
             None => None,
         };
@@ -85,11 +76,18 @@ mod tests {
         assert_eq!(alone.to_string(), "sent");
         let beside = Teleported {
             went: "sent",
-            beside: Some(Beside {
-                warped: "warped",
-                actor: "FakeStatue".into(),
+            beside: Some(Warped {
+                done: "warped",
+                target: "FakeStatue".into(),
+                placed: Some(stand::Placed {
+                    spot: Spot::Top,
+                    live: true,
+                }),
             }),
         };
-        assert_eq!(beside.to_string(), "sent, then warped beside FakeStatue");
+        assert_eq!(
+            beside.to_string(),
+            "sent, then warped on top of FakeStatue (where it stands live)"
+        );
     }
 }

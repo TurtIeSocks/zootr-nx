@@ -8,17 +8,20 @@
 use std::fmt;
 use std::path::Path;
 
+use std::sync::LazyLock;
+
 use anyhow::{Context, Result, bail};
 use clap::ValueEnum;
+use clap::builder::PossibleValue;
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 
 use super::Dev;
 use super::body::{self, Body};
 use super::evidence;
 use crate::live::Memory;
 use crate::nav::Level;
-use crate::warp::{self, AHEAD, Pose, Side};
+use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 /// How far past its body a side warp lands, in m.
 const CLEAR: f32 = 0.6;
@@ -30,30 +33,70 @@ const HEADROOM: f32 = 1.0;
 /// How far down the floor under a thing is looked for, in m.
 const DOWN: f32 = 200.0;
 
-/// Which side of a thing Link lands on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum, Serialize)]
+/// Where Link lands by a thing: one of [`Side`]'s four round it, its top
+/// face, or the floor under it. The four sides are `Side`'s alone: only
+/// `top` and `below` need the thing's body, which a placement can't give.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spot {
-    #[default]
-    Front,
-    Back,
-    Left,
-    Right,
+    Side(Side),
     /// On its top face.
     Top,
     /// On the floor under it.
     Below,
 }
 
-impl Spot {
-    /// The side it is, for the four round it.
-    fn side(self) -> Option<Side> {
+impl Default for Spot {
+    fn default() -> Self {
+        Spot::Side(Side::default())
+    }
+}
+
+/// Every spot, `Side`'s first.
+static SPOTS: LazyLock<Vec<Spot>> = LazyLock::new(|| {
+    let sides = Side::value_variants().iter().map(|&s| Spot::Side(s));
+    sides.chain([Spot::Top, Spot::Below]).collect()
+});
+
+impl ValueEnum for Spot {
+    fn value_variants<'a>() -> &'a [Self] {
+        &SPOTS
+    }
+
+    fn to_possible_value(&self) -> Option<PossibleValue> {
         match self {
-            Spot::Front => Some(Side::Front),
-            Spot::Back => Some(Side::Back),
-            Spot::Left => Some(Side::Left),
-            Spot::Right => Some(Side::Right),
-            Spot::Top | Spot::Below => None,
+            Spot::Side(side) => side.to_possible_value(),
+            Spot::Top => Some(PossibleValue::new("top").help("On its top face")),
+            Spot::Below => Some(PossibleValue::new("below").help("On the floor under it")),
         }
+    }
+}
+
+impl Spot {
+    /// Its word: `front`, `top`.
+    pub fn name(self) -> String {
+        let named = self.to_possible_value().expect("every spot has a name");
+        named.get_name().to_owned()
+    }
+
+    /// How a warp says it: `front of`, `on top of`, `below`.
+    fn words(self) -> String {
+        match self {
+            Spot::Side(_) => format!("{} of", self.name()),
+            Spot::Top => "on top of".into(),
+            Spot::Below => "below".into(),
+        }
+    }
+}
+
+impl fmt::Display for Spot {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.name())
+    }
+}
+
+impl Serialize for Spot {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.name())
     }
 }
 
@@ -106,10 +149,85 @@ impl fmt::Display for Warped {
             None => write!(f, "{done} beside {target}"),
             Some(Placed { spot, live }) => {
                 let from = if *live { "live" } else { "placed" };
-                let said = format!("{done} {spot:?} of {target} (where it stands {from})");
-                f.write_str(&said.to_lowercase())
+                let spot = spot.words();
+                write!(f, "{done} {spot} {target} (where it stands {from})")
             }
         }
+    }
+}
+
+/// A warp to a placed actor, checked against the map's files before
+/// anything is sent: the actor is placed there, and `top` and `below`
+/// have its body to land by.
+pub struct Aim {
+    target: String,
+    spot: Spot,
+    hash: Option<u64>,
+    placed: Placement,
+    body: Option<Body>,
+}
+
+/// Aim at `spot` of `target`, a placement hash or actor name `map`
+/// places. Refuses an actor the map doesn't place, and `top` or `below`
+/// of one with no collision shape.
+pub fn aim(romfs: &Romfs, map: &str, target: &str, spot: Spot) -> Result<Aim> {
+    let hash = target.parse::<u64>().ok();
+    let placed = (warp::placements_in(romfs, map)?.into_iter())
+        .find(|p| hash.is_some() && p.hash == hash || p.name == target)
+        .with_context(|| {
+            format!("{target} isn't placed in {map}. `zootr probe actors` lists placed actors")
+        })?;
+    let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
+    if body.is_none() && !matches!(spot, Spot::Side(_)) {
+        bail!("{} has no collision shape to land {spot} of", placed.name);
+    }
+    Ok(Aim {
+        target: target.into(),
+        spot,
+        hash,
+        placed,
+        body,
+    })
+}
+
+impl Aim {
+    /// Warp Link there, by where the actor stands live when it's aimed at
+    /// by hash and loaded, else by its placement.
+    pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Warped> {
+        let Self {
+            target,
+            spot,
+            hash,
+            placed,
+            body,
+        } = self;
+        let live = match hash {
+            Some(h) => evidence::live(dev, h)?.map(|a| a.pos),
+            None => None,
+        };
+        let pose = Pose {
+            at: live.unwrap_or(placed.pose.at),
+            ..placed.pose
+        };
+        let at = match (spot, body) {
+            (Spot::Side(side), body) => warp::landing_at(&pose, side, ahead(body)),
+            (Spot::Top, Some(body)) => top(pose.at, body),
+            (Spot::Below, Some(body)) => {
+                let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
+                let level = Level::read(dev, romfs, game)?;
+                let floor = (level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
+                below(pose.at, body, floor).with_context(|| format!("below {target}"))?
+            }
+            (_, None) => unreachable!("aim refuses top and below without a body"),
+        };
+        Ok(Warped {
+            done: dev.warp(at)?,
+            target,
+            placed: Some(Placed {
+                spot,
+                live: live.is_some(),
+            }),
+        })
     }
 }
 
@@ -130,53 +248,7 @@ pub fn warp<M: Memory>(
             placed: None,
         });
     }
-    let map = dev.state()?.map;
-    let hash = target.parse::<u64>().ok();
-    let placed = warp::placements_in(romfs, &map)?;
-    let p = (placed.iter())
-        .find(|p| hash.is_some() && p.hash == hash || p.name == target)
-        .with_context(|| {
-            format!("{target} isn't placed in {map}. `zootr probe actors` lists placed actors")
-        })?;
-    let live = match hash {
-        Some(h) => evidence::live(dev, h)?.map(|a| a.pos),
-        None => None,
-    };
-    let pose = Pose {
-        at: live.unwrap_or(p.pose.at),
-        ..p.pose
-    };
-    let body = body::body(romfs, &p.name, pose.scale).unwrap_or(None);
-    let needs = || body.with_context(|| format!("{} has no collision shape", p.name));
-    let at = match spot.side() {
-        Some(side) => warp::landing_at(&pose, side, ahead(body)),
-        None if spot == Spot::Top => top(pose.at, needs()?),
-        None => {
-            let body = needs()?;
-            let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
-            let level = Level::read(dev, romfs, game)?;
-            let floor = (level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
-            below(pose.at, body, floor).with_context(|| format!("below {target}"))?
-        }
-    };
-    Ok(Warped {
-        done: dev.warp(at)?,
-        target: target.into(),
-        placed: Some(Placed {
-            spot,
-            live: live.is_some(),
-        }),
-    })
-}
-
-/// Warp Link to `side` of `actor` in the map he's in, or to `actor` read
-/// as a spot `x,y,z`, saying what it did.
-pub fn beside<M: Memory>(game: &Dev<M>, romfs: &Romfs, actor: &str, side: Side) -> Result<String> {
-    let at = match warp::point(actor) {
-        Some(at) => at,
-        None => warp::spot(romfs, &game.state()?.map, actor, side)?,
-    };
-    Ok(format!("{} beside {actor}", game.warp(at)?))
+    aim(romfs, &dev.state()?.map, target, spot)?.land(dev, romfs, game)
 }
 
 #[cfg(test)]
@@ -239,12 +311,26 @@ mod tests {
             }
         };
         assert_eq!(
-            by_actor(Spot::Front, true).to_string(),
-            "warped front of fakeblock (where it stands live)"
+            by_actor(Spot::default(), true).to_string(),
+            "warped front of FakeBlock (where it stands live)"
+        );
+        assert_eq!(
+            by_actor(Spot::Top, true).to_string(),
+            "warped on top of FakeBlock (where it stands live)"
         );
         assert_eq!(
             by_actor(Spot::Below, false).to_string(),
-            "warped below of fakeblock (where it stands placed)"
+            "warped below FakeBlock (where it stands placed)"
         );
+    }
+
+    #[test]
+    fn spots_are_sides_four_then_top_and_below_by_their_words() {
+        let names: Vec<String> = Spot::value_variants().iter().map(|s| s.name()).collect();
+        assert_eq!(names, ["front", "back", "left", "right", "top", "below"]);
+        assert_eq!(Spot::from_str("top", false), Ok(Spot::Top));
+        assert_eq!(Spot::from_str("left", false), Ok(Spot::Side(Side::Left)));
+        let json = serde_json::to_string(&Spot::Side(Side::Back)).unwrap();
+        assert_eq!(json, "\"back\"");
     }
 }
