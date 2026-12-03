@@ -11,6 +11,7 @@ import {
   commands,
   type DevCard,
   type DevLogic,
+  type DevSets,
   type RuleLine,
 } from "@/bindings";
 import { DevContext, type DevView } from "@/map/dev-view";
@@ -104,12 +105,26 @@ const card = (disk: boolean): DevCard => ({
     },
   ],
   added_error: null,
+  seed: null,
 });
+
+const SETS: DevSets = {
+  sets: [[{ name: "Fake Bombs", count: 1 }]],
+  more: 0,
+  capped: false,
+  seed: null,
+  dealt: true,
+  in_logic: null,
+};
+
+const sets = () =>
+  vi.spyOn(commands, "devCheckSets").mockImplementation(() => ok(SETS));
 
 const logic: DevLogic = { disk: true, error: null, rules: {}, version: 1 };
 
 function draw(disk: boolean, reload = vi.fn()) {
   vi.spyOn(commands, "devCheckCard").mockImplementation(() => ok(card(disk)));
+  sets();
   const view: DevView = {
     on: true,
     undealt: new Set(),
@@ -128,8 +143,17 @@ function draw(disk: boolean, reload = vi.fn()) {
 test("the card reads its logic top down, each line where it's written", async () => {
   draw(true);
   await screen.findByText("1. Area");
-  for (const step of ["2. Room or map", "3. Check", "4. Added by code"])
+  for (const step of [
+    "2. Room or map",
+    "3. Check",
+    "4. Added by code",
+    "5. Summed up",
+  ])
     expect(screen.getByText(step)).toBeTruthy();
+  expect(await screen.findByText("Fake Bombs")).toBeTruthy();
+  expect(
+    screen.getByText("As a seed with every shuffle on asks it."),
+  ).toBeTruthy();
   expect(screen.getByText("areas/fake-hill/links.toml:4")).toBeTruthy();
   expect(screen.getByText(`${ROOM}/checks.toml:3`)).toBeTruthy();
   const struck = screen
@@ -190,6 +214,7 @@ test("a derived check offers an override into its leaf", async () => {
     copy.replaced = null;
     return ok(c);
   });
+  sets();
   const write = vi
     .spyOn(commands, "devOverrideCheck")
     .mockImplementation(() => ok(null));
@@ -214,4 +239,19 @@ test("the built-in copy opens and overrides nothing", async () => {
   expect(screen.getByText(/the built-in copy/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Open / })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Override / })).toBeNull();
+});
+
+test("an installed seed's settings are what the code's pieces are read for", async () => {
+  vi.spyOn(commands, "devCheckCard").mockImplementation(() =>
+    ok({ ...card(true), seed: { id: 12, name: "Fake Run" } }),
+  );
+  sets();
+  render(
+    <DevContext
+      value={{ on: true, undealt: new Set(), pinned: new Set(), logic }}
+    >
+      <Waterfall hash="42" />
+    </DevContext>,
+  );
+  expect(await screen.findByText("As seed 12, Fake Run asks it.")).toBeTruthy();
 });

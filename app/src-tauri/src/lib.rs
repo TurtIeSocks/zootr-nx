@@ -728,6 +728,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::dev_warp_check,
             map_dev::dev_logic,
             map_dev::dev_check_card,
+            map_dev::dev_check_sets,
             map_dev::dev_open,
             map_dev::dev_override_check,
             map_dev::dev_override_link,

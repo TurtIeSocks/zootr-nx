@@ -1,0 +1,92 @@
+import { commands, type DevSets, type SetItem } from "@/bindings";
+import { InlineError } from "@/components/callout";
+import { call } from "@/lib/api";
+import { useLoad } from "@/lib/use-load";
+import { seedName } from "@/map/seed-name";
+
+/** Reads a check's sets, by `hash@version`: new logic reads them again. */
+const loadSets = async (key: string): Promise<DevSets> =>
+  call(commands.devCheckSets(key.slice(0, key.indexOf("@"))));
+
+/** A set's items, each once with its copies. */
+const itemsOf = (set: SetItem[]) =>
+  set.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name));
+
+/** Whether the installed seed has the check in logic. */
+function Status({ sets }: { sets: DevSets }) {
+  if (!sets.seed || sets.in_logic == null) return null;
+  const said = !sets.dealt
+    ? "Not dealt"
+    : sets.in_logic
+      ? "In logic"
+      : "Out of logic";
+  return (
+    <p className="mt-1 text-xs">
+      <span className="text-ink-faint">Status: </span>
+      <span className="font-medium text-ink">{said}</span>
+      <span className="text-ink-faint"> on {seedName(sets.seed)}</span>
+    </p>
+  );
+}
+
+/** Step 5: the item sets that get the check, area, room and check
+ * together, cheapest first, and whether the installed seed has it in
+ * logic. Searched when the card opens. */
+export function SummedUp({ hash, version }: { hash: string; version: number }) {
+  const loaded = useLoad(loadSets, `${hash}@${version}`);
+  if (loaded.status === "loading")
+    return <p className="text-ink-faint text-xs">Summing up…</p>;
+  if (loaded.status === "error")
+    return <InlineError error={loaded.error} className="mt-1" />;
+  const sets = loaded.data;
+  const free = sets.sets.length === 1 && sets.sets[0]?.length === 0;
+  return (
+    <div>
+      <Status sets={sets} />
+      {!sets.dealt && !sets.seed && (
+        <p className="text-ink-faint text-xs">
+          Not dealt, even with every shuffle on.
+        </p>
+      )}
+      {sets.dealt && sets.sets.length === 0 && (
+        <p className="text-ink-faint text-xs">No items get it.</p>
+      )}
+      {free && (
+        <p className="text-ink-muted text-xs">
+          Nothing: what Link starts with gets it.
+        </p>
+      )}
+      {!free && sets.sets.length > 0 && (
+        <ol className="mt-1 list-decimal pl-5 text-xs">
+          {sets.sets.map((set) => {
+            const items = itemsOf(set);
+            return (
+              <li key={items.join(" ")} className="mt-0.5">
+                {items.map((item) => (
+                  <span
+                    key={item}
+                    className="font-medium text-ink after:px-1.5 after:font-normal after:text-ink-faint after:content-['·'] last:after:content-none"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {sets.more > 0 && (
+        <p className="mt-0.5 text-ink-muted text-xs">
+          {sets.capped
+            ? `and at least ${sets.more} more`
+            : `and ${sets.more} more`}
+        </p>
+      )}
+      <p className="mt-1 text-[11px] text-ink-faint">
+        {sets.seed
+          ? `For ${seedName(sets.seed)}'s settings.`
+          : "For a seed with every shuffle on."}
+      </p>
+    </div>
+  );
+}

@@ -2,8 +2,9 @@
 //! checkout's data folder on disk, [`LOGIC_DIR`], or the copy built in
 //! where there's none, again each time the map asks. A file that doesn't
 //! load keeps the last good logic and says where it broke. Each check's
-//! card is its waterfall, plus what the solver's code adds, and its open
-//! and override buttons write and open the files on disk.
+//! card is its waterfall, plus what the solver's code adds and the item
+//! sets that get it, for the installed seed's settings, and its open and
+//! override buttons write and open the files on disk.
 
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
@@ -25,6 +26,9 @@ use zootr::settings::NewGame;
 use zootr::shops;
 
 use crate::{Res, blocking, editor, romfs};
+
+mod summed;
+use summed::{DevSets, Seed, SeedLabel, Summed};
 
 /// Why the logic on disk doesn't load, and where.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
@@ -71,12 +75,23 @@ struct Game {
     slots: Vec<shops::Slot>,
 }
 
+/// What a card's game and sets were read for: the dump and the installed
+/// seed's id.
+type SeedKey = (PathBuf, Option<u32>);
+
+/// What a card's sets were searched for: a version of the logic, and a
+/// seed.
+type SumKey = (u32, SeedKey);
+
 #[derive(Default)]
 pub(crate) struct DevLogics {
     /// The dump is open, so the rules' game names are known.
     named: AtomicBool,
     held: Mutex<Held>,
     game: Mutex<Option<(PathBuf, Arc<Game>)>>,
+    seed: Mutex<Option<(SeedKey, Arc<Seed>)>>,
+    /// The sets, for a version of the logic and a seed.
+    summed: Mutex<Option<(SumKey, Arc<Summed>)>>,
 }
 
 /// The checkout's data folder, when this build was made in one that's
@@ -207,12 +222,51 @@ impl DevLogics {
         Ok((good, logic))
     }
 
-    /// The logic last read, reading it if it never was.
-    fn logic(&self) -> anyhow::Result<Arc<Loaded>> {
-        if let Some(good) = self.held.lock().unwrap().good.clone() {
-            return Ok(good);
+    /// The logic last read, reading it if it never was, and its version.
+    fn logic(&self) -> anyhow::Result<(Arc<Loaded>, u32)> {
+        {
+            let held = self.held.lock().unwrap();
+            if let Some(good) = held.good.clone() {
+                return Ok((good, held.version));
+            }
         }
-        Ok(self.refresh()?.0)
+        let (good, logic) = self.refresh()?;
+        Ok((good, logic.version))
+    }
+
+    /// The installed seed's game, or every shuffle on with none, and
+    /// what it was read for.
+    fn seed(&self) -> anyhow::Result<(SeedKey, Arc<Seed>)> {
+        let config = Config::load()?;
+        let dump = config.game.clone().context("Set the game dump first")?;
+        let key = (dump, zootr::history::History::load()?.installed().id);
+        let mut slot = self.seed.lock().unwrap();
+        if let Some((had, seed)) = slot.as_ref()
+            && *had == key
+        {
+            return Ok((key, seed.clone()));
+        }
+        let seed = Arc::new(summed::seed(&romfs(&config)?)?);
+        *slot = Some((key.clone(), seed.clone()));
+        Ok((key, seed))
+    }
+
+    /// The sets for the logic now and the installed seed, searched the
+    /// first time either is asked.
+    fn summed(&self) -> anyhow::Result<Arc<Summed>> {
+        let (logic, version) = self.logic()?;
+        let (seed_key, seed) = self.seed()?;
+        let key = (version, seed_key);
+        let mut slot = self.summed.lock().unwrap();
+        if let Some((had, summed)) = slot.as_ref()
+            && *had == key
+        {
+            return Ok(summed.clone());
+        }
+        let romfs = romfs(&Config::load()?)?;
+        let summed = Arc::new(summed::summed(&romfs, &logic.book, &seed)?);
+        *slot = Some((key, summed.clone()));
+        Ok(summed)
     }
 
     fn game(&self) -> anyhow::Result<Arc<Game>> {
@@ -256,8 +310,10 @@ pub(crate) struct AddedLine {
 #[derive(Serialize, Type)]
 pub(crate) struct DevCard {
     fall: Waterfall,
-    /// What the solver's code adds, for a seed with every shuffle on.
+    /// What the solver's code adds, for the installed seed's settings.
     added: Vec<AddedLine>,
+    /// The installed seed `added` is for. None for every shuffle on.
+    seed: Option<SeedLabel>,
     /// Why `added` couldn't be read, like no game dump.
     added_error: Option<String>,
     /// Files open and take overrides: the logic is the checkout's.
@@ -265,13 +321,13 @@ pub(crate) struct DevCard {
 }
 
 fn card(logics: &DevLogics, hash: u64) -> anyhow::Result<DevCard> {
-    let logic = logics.logic()?;
+    let (logic, _) = logics.logic()?;
     let fall = waterfall::waterfall(&logic.book, &logic.marks, hash);
+    let mut seed = None;
     let added = logics.game().and_then(|game| {
-        let ctx = Ctx::new(&NewGame::from_settings(
-            &zootr::ledger::every_shuffle(),
-            &[],
-        )?);
+        let (_, game_of) = logics.seed()?;
+        seed = game_of.label.clone();
+        let ctx = Ctx::new(&game_of.new_game);
         let check = (game.checks.iter())
             .find(|c| c.hash == hash)
             .with_context(|| format!("{hash} isn't a check of the dump's"))?;
@@ -297,6 +353,7 @@ fn card(logics: &DevLogics, hash: u64) -> anyhow::Result<DevCard> {
     Ok(DevCard {
         fall,
         added,
+        seed,
         added_error,
         disk: on_disk().is_some(),
     })
@@ -336,6 +393,21 @@ pub(crate) async fn dev_check_card(app: tauri::AppHandle, hash: String) -> Res<D
             .parse()
             .with_context(|| format!("{hash} isn't a check"))?;
         card(&app.state::<DevLogics>(), hash)
+    })
+    .await
+}
+
+/// Check `hash`'s item sets, and whether the installed seed has it in
+/// logic. The first card for new logic or a new seed searches the world.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_check_sets(app: tauri::AppHandle, hash: String) -> Res<DevSets> {
+    use tauri::Manager;
+    blocking(move || {
+        let hash: u64 = hash
+            .parse()
+            .with_context(|| format!("{hash} isn't a check"))?;
+        Ok(app.state::<DevLogics>().summed()?.of(hash))
     })
     .await
 }
