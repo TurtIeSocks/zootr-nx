@@ -19,7 +19,7 @@ serde_json.workspace = true
 toml.workspace = true
 zootr.workspace = true
 rmcp = { version = "3.12.1", features = ["server", "transport-io"] }
-tokio = { version = "1", features = ["fs", "io-std", "macros", "rt", "signal", "sync"] }
+tokio = { version = "1", features = ["fs", "io-std", "macros", "rt", "signal", "sync", "time"] }
 
 # Points standard output at standard error, so only the protocol reaches it.
 [target.'cfg(unix)'.dependencies]

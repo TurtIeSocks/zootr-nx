@@ -12,7 +12,9 @@ use zootr::dev::status::Stated;
 use zootr::dev::{State, Switches};
 use zootr::live::Deadline;
 
-use crate::frame::{Play, Run};
+use zootr::nav::bounds::{Under, Verdict, Where};
+
+use crate::frame::{Play, Reach, Run};
 
 /// What the fake game does on a call. Past its script, it answers.
 #[derive(Clone, Copy)]
@@ -51,15 +53,19 @@ impl Fakes {
             enters,
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
         };
-        let reach = fakes.clone();
-        let run = Run::new(Box::new(move |deadline: &Deadline| {
+        (Run::new(fakes.reach()), fakes)
+    }
+
+    /// How a run reaches these games.
+    pub fn reach(&self) -> Reach {
+        let reach = self.clone();
+        Box::new(move |deadline: &Deadline| {
             reach.reached.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(Fake {
                 fakes: reach.clone(),
                 deadline: deadline.clone(),
             }) as Box<dyn Play>)
-        }));
-        (run, fakes)
+        })
     }
 
     /// Wait for the next call to enter the game, and say which it was
@@ -103,6 +109,19 @@ impl Fake {
 }
 
 impl Play for Fake {
+    fn placed(&mut self) -> Result<Where> {
+        Ok(Where {
+            map: "FakeHill_Child".into(),
+            at: "1.0,2.0,3.0".into(),
+            child: self.fakes.called.load(Ordering::SeqCst) <= 1,
+            under: Under::Navmesh,
+            part: None,
+            reach: None,
+            abyss: None,
+            verdict: Verdict::InBounds,
+        })
+    }
+
     fn stated(&mut self) -> Result<Stated> {
         let fakes = &self.fakes;
         let busy = fakes.busy.swap(true, Ordering::SeqCst);

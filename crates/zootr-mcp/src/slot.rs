@@ -1,0 +1,205 @@
+//! The real world: the turn queue, the slot it grants, and the game on
+//! it, through the library the command line uses.
+
+use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
+
+use anyhow::{Context, Result, ensure};
+use zootr::config::Config;
+use zootr::dev::Dev;
+use zootr::dev::status::Stated;
+use zootr::generate::{self, Out};
+use zootr::history::Label;
+use zootr::live::{self, Bridge, Deadline, Game};
+use zootr::nav::bounds::{self, Where};
+use zootr::play::{self, Input, boot};
+use zootr::progress::Run;
+use zootr::turn::{self, Ask};
+use zootr::world::Era;
+use zootr::{game, gifts, kept, recorder, warp};
+
+use crate::check::Checked;
+use crate::frame::{Play, Reach};
+use crate::start::Start;
+use crate::world::World;
+
+/// Which slots `start` waits for: any of the queue's.
+const SLOTS: &str = "other";
+
+/// How often the hold on a granted slot is renewed: well inside the
+/// queue's 15 min lease.
+const RENEW: Duration = Duration::from_secs(5 * 60);
+
+/// The real world for session `session`, its starts in `starts`.
+pub struct Slot {
+    starts: PathBuf,
+    session: String,
+}
+
+impl Slot {
+    pub fn new(starts: PathBuf, session: String) -> Self {
+        Self { starts, session }
+    }
+}
+
+/// The queue, refused without one.
+fn queue() -> Result<turn::TurnConfig> {
+    let turn = Config::load()?.turn;
+    ensure!(
+        turn.remote(),
+        "a run takes its slot from the turn queue: set turn.url in the config"
+    );
+    Ok(turn)
+}
+
+impl World for Slot {
+    fn read(&self, name: &str) -> Result<Checked> {
+        let dump = Config::load()?.dump();
+        Checked::new(&dump, &Start::read(&self.starts, name)?)
+    }
+
+    fn join(&self, note: &str) -> Result<usize> {
+        let joined = queue()?.ask(Ask::Join {
+            session: self.session.clone(),
+            note: note.into(),
+            urgent: false,
+            both: false,
+            on: Some(SLOTS.into()),
+            patch: None,
+        })?;
+        Ok(joined.place.unwrap_or_default())
+    }
+
+    fn wait(&self) -> Result<String> {
+        let session = self.session.clone();
+        let granted = queue()?.ask(Ask::Wait { session })?;
+        granted.game.context("the queue granted no game")
+    }
+
+    fn place(&self) -> Result<Option<usize>> {
+        let status = queue()?.ask(Ask::Status)?;
+        let waiting = status.queue.unwrap_or_default().waiting;
+        Ok((waiting.iter())
+            .position(|w| w.session == self.session)
+            .map(|at| at + 1))
+    }
+
+    fn free(&self) -> Result<()> {
+        turn::free(&self.session)
+    }
+
+    fn keep(&self, game: &str) -> Result<Receiver<()>> {
+        turn::name_game(game)?;
+        Ok(turn::kept(self.session.clone(), RENEW))
+    }
+
+    fn input(&self) -> Result<Box<dyn Input>> {
+        let config = Config::load()?;
+        play::input(&config.target()?, config.game.as_deref())
+    }
+
+    fn seed(&self, checked: &Checked) -> Result<u64> {
+        let label = Label {
+            name: checked.name.clone(),
+            note: checked.note.clone(),
+        };
+        let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
+        let dump = Config::load()?.dump();
+        let seed = generate::time_seed();
+        let placed = generate::place(
+            &dump,
+            seed,
+            settings,
+            extras,
+            label,
+            Out::Targets,
+            Run::silent(),
+        )?;
+        ensure!(
+            placed.installed,
+            "seed {seed} was built but not installed{}",
+            (placed.running).map_or(String::new(), |t| format!(": {t} has a game up"))
+        );
+        Ok(placed.seed)
+    }
+
+    fn bake(&self) -> Result<()> {
+        boot::built(&Config::load()?.target()?)
+    }
+
+    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>) -> Result<()> {
+        turn::hold(&self.session)?;
+        let target = Config::load()?.target()?;
+        let (from, name) = match save {
+            Some(name) => (boot::Start::Save(kept::path(name)?), name),
+            None => (boot::Start::New, "new"),
+        };
+        let folder = boot::prepare(&from, name)?;
+        boot::boot(input, &target, Some(&folder), boot::LIMIT)?;
+        let game = Game::attach(&target)?;
+        for flag in gifts::BOTTLE_TUTORIAL_DONE {
+            game.set(live::hash(flag)?, "true")?;
+        }
+        Ok(())
+    }
+
+    fn setup(&self, checked: &Checked) -> Result<Vec<String>> {
+        let config = Config::load()?;
+        let romfs = game::prepare(&config.dump(), None, &Run::silent())?;
+        let dev = Dev::new(Game::attach(&config.target()?)?)?;
+        let switches = dev.switched(Some(checked.switches))?;
+        let mut done = vec![format!("switches: {switches}")];
+        if let Some(age) = checked.age
+            && Era::from(dev.state()?.child) != age
+        {
+            done.push(
+                dev.switch_age(&romfs, &zootr::dev::places(&romfs)?)?
+                    .to_string(),
+            );
+        }
+        if !checked.live.is_empty() {
+            let near = warp::near(&romfs, &checked.live, || Ok(dev.state()?.map))?;
+            let applied = dev.apply(&recorder::gamedata(&romfs)?, &checked.live, near)?;
+            done.extend(applied.done);
+        }
+        Ok(done)
+    }
+
+    fn reach(&self) -> Result<Reach> {
+        let config = Config::load()?;
+        let socket =
+            (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
+        let dump = config.dump();
+        let romfs = game::prepare(&dump, None, &Run::silent())?;
+        let placed = move |dev: &Dev| bounds::read(dev, &romfs, &dump);
+        let placed: Placer = std::sync::Arc::new(placed);
+        Ok(Box::new(move |deadline: &Deadline| {
+            let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
+            let dev = Dev::new(Game::over(bridge)?)?;
+            Ok(Box::new(Live {
+                dev,
+                placed: placed.clone(),
+            }) as Box<dyn Play>)
+        }))
+    }
+}
+
+/// Reads where Link stands, with the game files that takes.
+type Placer = std::sync::Arc<dyn Fn(&Dev) -> Result<Where> + Send + Sync>;
+
+/// The slot's game as the tools reach it.
+struct Live {
+    dev: Dev,
+    placed: Placer,
+}
+
+impl Play for Live {
+    fn stated(&mut self) -> Result<Stated> {
+        self.dev.stated()
+    }
+
+    fn placed(&mut self) -> Result<Where> {
+        (self.placed)(&self.dev)
+    }
+}

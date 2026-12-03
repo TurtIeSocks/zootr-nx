@@ -20,6 +20,8 @@ pub enum Ended {
     Closed,
     Interrupted,
     Terminated,
+    /// The login session the server ran in ended.
+    HungUp,
     /// The session failed, for the reason given.
     Failed(String),
 }
@@ -30,6 +32,7 @@ impl fmt::Display for Ended {
             Ended::Closed => f.write_str("the client closed the connection"),
             Ended::Interrupted => f.write_str("SIGINT"),
             Ended::Terminated => f.write_str("SIGTERM"),
+            Ended::HungUp => f.write_str("SIGHUP"),
             Ended::Failed(why) => write!(f, "the session failed: {why}"),
         }
     }
@@ -62,8 +65,8 @@ impl<R: AsyncRead + Unpin> AsyncRead for Watched<R> {
 }
 
 /// Serve `server` over `reader` and `writer` until the input ends, the
-/// connection closes or `signal` comes. Then end its calls and run
-/// `cleanup`, once, at once. On any runtime but a current-thread one it
+/// connection closes or `signal` comes. Then end the run at once, the
+/// game it booted quit and its turn given back, and run `cleanup`, once. On any runtime but a current-thread one it
 /// refuses to serve, and the cleanup doesn't run.
 pub async fn serve<R, W>(
     server: Server,
@@ -100,11 +103,11 @@ where
     };
     // A handshake the input ended under is a close.
     let ended = ended.or_else(|err| input_ended.try_recv().map(|()| Ended::Closed).or(Err(err)));
-    server.stop();
     let why = match &ended {
         Ok(why) => why.clone(),
         Err(err) => Ended::Failed(format!("{err:#}")),
     };
+    let _ = server.end(why.clone()).await;
     cleanup(why);
     ended
 }
@@ -141,7 +144,7 @@ mod tests {
             assert_eq!(why, Ended::Closed);
             cleanups.fetch_add(1, Ordering::SeqCst);
         };
-        let server = Server::new(Duration::from_secs(10));
+        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
         let serving = serve(server, reader, writer, std::future::pending(), cleanup);
         drop(ours);
         let ended = tokio::time::timeout(Duration::from_secs(5), serving).await;
@@ -158,7 +161,7 @@ mod tests {
             assert_eq!(why, Ended::Terminated);
             cleanups.fetch_add(1, Ordering::SeqCst);
         };
-        let server = Server::new(Duration::from_secs(10));
+        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
         let signal = async { Ended::Terminated };
         let ended = serve(server, reader, writer, signal, cleanup).await;
         assert_eq!(ended.unwrap(), Ended::Terminated);
@@ -169,7 +172,7 @@ mod tests {
     async fn serving_on_a_runtime_of_many_threads_is_refused_with_why() {
         let (_ours, theirs) = tokio::io::duplex(1024);
         let (reader, writer) = tokio::io::split(theirs);
-        let server = Server::new(Duration::from_secs(10));
+        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
         let never = std::future::pending();
         let err = serve(server, reader, writer, never, drop)
             .await
@@ -190,7 +193,7 @@ mod tests {
         input.write_all(line.as_bytes()).await.unwrap();
         let said = std::sync::Mutex::new(None);
         let cleanup = |why| *said.lock().unwrap() = Some(why);
-        let server = Server::new(Duration::from_secs(10));
+        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
         let serving = serve(server, reader, writer, std::future::pending(), cleanup);
         let ended = tokio::time::timeout(Duration::from_secs(5), serving).await;
         let err = ended.unwrap().unwrap_err();

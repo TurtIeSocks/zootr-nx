@@ -22,8 +22,15 @@ struct Served {
 
 impl Served {
     fn start() -> Self {
+        // No tool that reaches the queue is called, so neither is read.
         let mut child = Command::new(env!("CARGO_BIN_EXE_zootr-mcp"))
-            .arg("serve")
+            .args([
+                "serve",
+                "--starts",
+                "fake-starts",
+                "--session",
+                "fake-session",
+            ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -123,7 +130,7 @@ fn a_closed_input_stops_the_server_once_and_its_print_stays_off_the_stream() {
     let listed = protocol(&served.line());
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|tool| tool["name"].clone()).collect();
-    assert_eq!(names, [json!("state")]);
+    assert_eq!(names, [json!("finish"), json!("start"), json!("state")]);
     served.input = None;
     let (status, rest, err) = served.ended(PATIENCE);
     assert!(status.success(), "{status}\n{err}");
@@ -167,4 +174,40 @@ fn with_standard_error_broken_sigterm_still_stops_the_server_cleanly_at_once() {
     served.signal(libc::SIGTERM);
     let (status, ..) = served.ended(SOON);
     assert!(status.success(), "{status}");
+}
+
+#[test]
+fn sighup_with_the_input_open_stops_the_server_once() {
+    let mut served = Served::start();
+    served.begin();
+    served.signal(libc::SIGHUP);
+    let (status, rest, err) = served.ended(SOON);
+    assert!(status.success(), "{status}\n{err}");
+    rest.iter().for_each(|line| drop(protocol(line)));
+    assert_eq!(err.matches("zootr-mcp stopped:").count(), 1, "{err}");
+    assert_eq!(err.matches("zootr-mcp stopped: SIGHUP").count(), 1, "{err}");
+}
+
+#[test]
+fn a_closed_input_then_sigterm_and_sighup_at_once_stop_the_server_once() {
+    let mut served = Served::start();
+    served.begin();
+    served.input = None;
+    served.signal(libc::SIGTERM);
+    served.signal(libc::SIGHUP);
+    let (status, rest, err) = served.ended(SOON);
+    assert!(status.success(), "{status}\n{err}");
+    rest.iter().for_each(|line| drop(protocol(line)));
+    // Whichever is seen first names the stop; the others change nothing.
+    assert_eq!(err.matches("zootr-mcp stopped:").count(), 1, "{err}");
+}
+
+#[test]
+fn sigint_stops_the_server_once_and_names_itself() {
+    let mut served = Served::start();
+    served.begin();
+    served.signal(libc::SIGINT);
+    let (status, _, err) = served.ended(SOON);
+    assert!(status.success(), "{status}\n{err}");
+    assert_eq!(err.matches("zootr-mcp stopped: SIGINT").count(), 1, "{err}");
 }

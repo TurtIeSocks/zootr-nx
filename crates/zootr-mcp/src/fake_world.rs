@@ -1,0 +1,366 @@
+//! A world for the tests: a queue that grants when told, a slot whose
+//! game is a flag, and steps a test can hold until it lets them go. It
+//! writes down what each step did, in order.
+
+use std::collections::HashSet;
+use std::path::Path;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+
+use anyhow::{Result, bail, ensure};
+use zootr::play::{Closed, Input};
+
+use crate::check::Checked;
+use crate::fake::Fakes;
+use crate::frame::Reach;
+use crate::start::Start;
+use crate::world::{Times, World};
+
+/// The slot the fake queue grants.
+pub const SLOT: &str = "FakeSlot";
+
+/// What the world holds, behind one lock.
+#[derive(Default)]
+struct State {
+    log: Vec<String>,
+    in_line: bool,
+    granted: bool,
+    /// A game is up on the slot.
+    up: bool,
+    /// Steps that wait until let go.
+    held: HashSet<&'static str>,
+    /// Boots that fail before play, from the next.
+    failing: u32,
+    keeper: Option<Sender<()>>,
+}
+
+#[derive(Clone)]
+pub struct FakeWorld {
+    state: Arc<(Mutex<State>, Condvar)>,
+    pub fakes: Fakes,
+}
+
+/// Times short enough for a test: a note every 100 ms, and an end that
+/// gives a call on the line 300 ms.
+pub const QUICK: Times = Times {
+    note: Duration::from_millis(100),
+    past: Duration::from_secs(600),
+    line: Duration::from_millis(300),
+    quit: Duration::from_secs(30),
+    brief: Duration::from_millis(200),
+};
+
+impl FakeWorld {
+    pub fn new() -> Self {
+        Self {
+            state: Arc::default(),
+            fakes: Fakes::run([]).1,
+        }
+    }
+
+    fn with<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
+        let (state, changed) = &*self.state;
+        let done = change(&mut state.lock().unwrap());
+        changed.notify_all();
+        done
+    }
+
+    fn did(&self, what: impl Into<String>) {
+        self.with(|s| s.log.push(what.into()));
+    }
+
+    /// What the world did, in order.
+    pub fn log(&self) -> Vec<String> {
+        self.with(|s| s.log.clone())
+    }
+
+    /// Wait until the log holds `what`.
+    pub async fn seen(&self, what: &str) {
+        let start = std::time::Instant::now();
+        while !self.log().iter().any(|l| l == what) {
+            assert!(
+                start.elapsed() < Duration::from_secs(10),
+                "no {what} in {:?}",
+                self.log()
+            );
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    /// Grant the slot to whoever waits.
+    pub fn grant(&self) {
+        self.with(|s| s.granted = true);
+    }
+
+    /// A game is up on the slot before the run boots one.
+    pub fn up(&self) {
+        self.with(|s| s.up = true);
+    }
+
+    pub fn is_up(&self) -> bool {
+        self.with(|s| s.up)
+    }
+
+    /// Hold `step` when it comes, until let go.
+    pub fn hold(&self, step: &'static str) {
+        self.with(|s| s.held.insert(step));
+    }
+
+    pub fn release(&self, step: &'static str) {
+        self.with(|s| s.held.remove(step));
+    }
+
+    /// The next `n` boots fail before play.
+    pub fn failing(&self, n: u32) {
+        self.with(|s| s.failing = n);
+    }
+
+    /// Another takes the turn.
+    pub fn lose(&self) {
+        self.with(|s| s.keeper = None);
+    }
+
+    /// Writes `step` down, then waits while it's held.
+    fn step(&self, step: &'static str) {
+        self.did(step);
+        self.held(step);
+    }
+
+    /// Waits while `step` is held.
+    fn held(&self, step: &'static str) {
+        let (state, changed) = &*self.state;
+        let state = state.lock().unwrap();
+        drop(
+            changed
+                .wait_while(state, |s| s.held.contains(step))
+                .unwrap(),
+        );
+    }
+}
+
+impl World for FakeWorld {
+    fn read(&self, name: &str) -> Result<Checked> {
+        self.did("read");
+        ensure!(
+            name != "fake-bad",
+            "start fake-bad is refused:\nFakeItem isn't an item"
+        );
+        let text = r#"
+note = "a fake run"
+save = "fake-save"
+box = 0
+[[question]]
+ask = "Does the fake door open?"
+minutes = 5
+guide = "fake guide, lines 1-2"
+"#;
+        let start = Start {
+            name: name.into(),
+            ..Start::parse(text)?
+        };
+        // The checked start, as 4B's check makes it, short of the dump.
+        let (settings, extras) = start.seed(&Default::default());
+        Ok(Checked {
+            name: start.name.clone(),
+            note: start.note.clone(),
+            settings,
+            extras,
+            save: start.save.clone(),
+            live: start.live(),
+            age: start.setup.age,
+            switches: Default::default(),
+            questions: start.questions.clone(),
+            minutes: start.minutes,
+        })
+    }
+
+    fn join(&self, _: &str) -> Result<usize> {
+        self.with(|s| s.in_line = true);
+        self.step("join");
+        Ok(1)
+    }
+
+    fn wait(&self) -> Result<String> {
+        self.did("wait");
+        let (state, changed) = &*self.state;
+        let mut state = state.lock().unwrap();
+        state = changed
+            .wait_while(state, |s| s.in_line && !s.granted)
+            .unwrap();
+        ensure!(state.in_line, "fake-session isn't in line");
+        state.in_line = false;
+        Ok(SLOT.into())
+    }
+
+    fn place(&self) -> Result<Option<usize>> {
+        Ok(self.with(|s| s.in_line.then_some(1)))
+    }
+
+    fn free(&self) -> Result<()> {
+        self.with(|s| {
+            s.in_line = false;
+            s.log.push("free".into());
+        });
+        Ok(())
+    }
+
+    fn keep(&self, game: &str) -> Result<Receiver<()>> {
+        let (keeper, kept) = channel();
+        self.with(|s| {
+            s.keeper = Some(keeper);
+            s.log.push(format!("keep {game}"));
+        });
+        Ok(kept)
+    }
+
+    fn input(&self) -> Result<Box<dyn Input>> {
+        Ok(Box::new(self.clone()))
+    }
+
+    fn seed(&self, _: &Checked) -> Result<u64> {
+        self.step("seed");
+        Ok(7)
+    }
+
+    fn bake(&self) -> Result<()> {
+        self.step("bake");
+        Ok(())
+    }
+
+    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>) -> Result<()> {
+        self.step("boot");
+        input.launch(save.map(Path::new))?;
+        let failing = self.with(|s| {
+            let failing = s.failing;
+            s.failing = failing.saturating_sub(1);
+            failing
+        });
+        if failing > 0 {
+            self.with(|s| s.up = false);
+            bail!("the fake game quit before play");
+        }
+        Ok(())
+    }
+
+    fn setup(&self, _: &Checked) -> Result<Vec<String>> {
+        self.step("setup");
+        Ok(vec!["switches: on: health".into()])
+    }
+
+    fn reach(&self) -> Result<Reach> {
+        Ok(self.fakes.reach())
+    }
+}
+
+impl Input for FakeWorld {
+    fn running(&self) -> bool {
+        self.is_up()
+    }
+
+    fn launch(&mut self, _: Option<&Path>) -> Result<()> {
+        self.with(|s| s.up = true);
+        Ok(())
+    }
+
+    fn keys(&self) -> Result<()> {
+        Ok(())
+    }
+
+    fn hold(&mut self, _: &str, _: u64) -> Result<()> {
+        Ok(())
+    }
+
+    fn stick(&mut self, _: &str, _: u64) -> Result<()> {
+        Ok(())
+    }
+
+    fn shot(&mut self, _: &Path) -> Result<()> {
+        Ok(())
+    }
+
+    fn process(&self) -> Result<Option<u32>> {
+        Ok(Some(4242))
+    }
+
+    fn quit_within(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
+        self.did(format!("quit {process:?} within {within:?}"));
+        self.held("quit");
+        Ok(match self.with(|s| std::mem::take(&mut s.up)) {
+            true => Closed::Asked,
+            false => Closed::Already,
+        })
+    }
+
+    fn quit(&mut self) -> Result<Closed> {
+        self.quit_within(None, zootr::play::QUIT)
+    }
+}
+
+/// A server on a fresh fake world, whose senses get `sense`.
+pub fn served(sense: Duration, times: Times) -> (crate::Server, FakeWorld) {
+    let world = FakeWorld::new();
+    (
+        crate::Server::new(sense, Arc::new(world.clone()), times),
+        world,
+    )
+}
+
+/// A client that keeps the progress notes it's sent.
+#[derive(Clone)]
+pub struct Listener(tokio::sync::mpsc::UnboundedSender<String>);
+
+impl rmcp::ClientHandler for Listener {
+    async fn on_progress(
+        &self,
+        params: rmcp::model::ProgressNotificationParam,
+        _: rmcp::service::NotificationContext<rmcp::service::RoleClient>,
+    ) {
+        let _ = self.0.send(params.message.unwrap_or_default());
+    }
+}
+
+pub type Client = rmcp::service::RunningService<rmcp::service::RoleClient, Listener>;
+
+/// A client of `server` served until `signal`, the notes it's sent, and
+/// how serving ended.
+pub async fn client(
+    server: crate::Server,
+    signal: impl Future<Output = crate::Ended> + Send + 'static,
+) -> (
+    Client,
+    tokio::sync::mpsc::UnboundedReceiver<String>,
+    tokio::task::JoinHandle<Result<crate::Ended>>,
+) {
+    let (ours, theirs) = tokio::io::duplex(64 * 1024);
+    let (reader, writer) = tokio::io::split(theirs);
+    let serving = tokio::spawn(crate::serve(server, reader, writer, signal, drop));
+    let (notes, noted) = tokio::sync::mpsc::unbounded_channel();
+    let client = rmcp::serve_client(Listener(notes), ours).await.unwrap();
+    (client, noted, serving)
+}
+
+/// A `tools/call` of `tool` with `args`, as a request to send.
+pub fn request(tool: &'static str, args: serde_json::Value) -> rmcp::model::ClientRequest {
+    let mut params = rmcp::model::CallToolRequestParams::new(tool);
+    if let serde_json::Value::Object(args) = args {
+        params = params.with_arguments(args);
+    }
+    rmcp::model::ClientRequest::CallToolRequest(rmcp::model::CallToolRequest::new(params))
+}
+
+/// `tool`'s answer to `args`.
+pub async fn call(
+    client: &rmcp::Peer<rmcp::service::RoleClient>,
+    tool: &'static str,
+    args: serde_json::Value,
+) -> serde_json::Value {
+    let options = rmcp::service::PeerRequestOptions::no_options();
+    let sent = client.send_cancellable_request(request(tool, args), options);
+    let answer = sent.await.unwrap().await_response().await.unwrap();
+    let rmcp::model::ServerResult::CallToolResult(result) = answer else {
+        panic!("not a tool's result");
+    };
+    assert_eq!(result.is_error, Some(false));
+    result.structured_content.unwrap()
+}

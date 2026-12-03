@@ -1,10 +1,11 @@
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use clap::{Parser, Subcommand};
-use zootr_mcp::{Ended, SENSE, Server, serve};
+use zootr_mcp::{Ended, SENSE, Server, Slot, Times, serve};
 
 /// The MCP server player agents drive the game through.
 #[derive(Parser)]
@@ -16,8 +17,16 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Serve the play tools over standard input and output.
-    Serve,
+    /// Serve the play tools over standard input and output, for one run
+    /// of session `NAME` on a start from `DIR`.
+    Serve {
+        /// The folder of start files.
+        #[arg(long, value_name = "DIR")]
+        starts: PathBuf,
+        /// The session the run holds its turn as.
+        #[arg(long, value_name = "NAME")]
+        session: String,
+    },
     /// Check the start `DIR/NAME.toml` before a player is spent on it:
     /// every name in it, and its seed built where nothing plays it. Prints
     /// the start back, or every bad name with the real ones nearest it.
@@ -31,7 +40,7 @@ enum Command {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Serve => served(),
+        Command::Serve { starts, session } => served(starts, session),
         Command::Check { name, starts } => {
             let game = zootr::config::Config::load()?.dump();
             let (checked, placed) = zootr_mcp::check(&game, &starts, &name)?;
@@ -43,7 +52,9 @@ fn main() -> Result<()> {
     }
 }
 
-fn served() -> Result<()> {
+fn served(starts: PathBuf, session: String) -> Result<()> {
+    zootr::turn::name_session(&session)?;
+    let world = Arc::new(Slot::new(starts, session));
     #[cfg(unix)]
     let writer = zootr_mcp::stream::protocol_out()?;
     #[cfg(not(unix))]
@@ -56,7 +67,7 @@ fn served() -> Result<()> {
         runtime.block_on(async {
             let signal = signal()?;
             serve(
-                Server::new(SENSE),
+                Server::new(SENSE, world, Times::default()),
                 tokio::io::stdin(),
                 writer,
                 signal,
@@ -71,16 +82,19 @@ fn served() -> Result<()> {
     ended.map_err(|_| anyhow!("the server crashed"))?.map(drop)
 }
 
-/// The first SIGINT or SIGTERM.
+/// The first SIGINT, SIGTERM or SIGHUP. Once caught, each stays caught,
+/// so one that comes while the run ends doesn't end the process.
 #[cfg(unix)]
 fn signal() -> std::io::Result<impl Future<Output = Ended>> {
     use tokio::signal::unix::{SignalKind, signal};
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
+    let mut hangup = signal(SignalKind::hangup())?;
     Ok(async move {
         tokio::select! {
             _ = interrupt.recv() => Ended::Interrupted,
             _ = terminate.recv() => Ended::Terminated,
+            _ = hangup.recv() => Ended::HungUp,
         }
     })
 }

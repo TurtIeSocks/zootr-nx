@@ -3,14 +3,15 @@
 
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
-use zootr::dev::Dev;
 use zootr::dev::status::Stated;
 use zootr::live::{self, Deadline};
+use zootr::nav::bounds::Where;
 
 use crate::said::Said;
 
@@ -21,12 +22,10 @@ pub const SENSE: Duration = Duration::from_secs(10);
 pub trait Play: Send {
     /// What the game is doing, as `zootr dev state` reads it.
     fn stated(&mut self) -> Result<Stated>;
-}
 
-impl Play for Dev {
-    fn stated(&mut self) -> Result<Stated> {
-        Dev::stated(self)
-    }
+    /// Where Link stands, and whether that's in bounds, as `zootr dev
+    /// where` reads it.
+    fn placed(&mut self) -> Result<Where>;
 }
 
 /// Opens a connection to the run's game whose waits end at the deadline
@@ -49,9 +48,21 @@ impl Run {
         }
     }
 
-    /// `verb` on the game, connecting first when no connection is open.
-    /// A verb out of time or crashed drops the connection. `tried` says
-    /// what ran, for a give-up.
+    /// `verb` on the game within `budget`, connecting first when no
+    /// connection is open. A verb out of time or crashed drops the
+    /// connection. `tried` says what ran, for a give-up.
+    pub(crate) fn within<T>(
+        &mut self,
+        budget: Duration,
+        tried: impl FnOnce() -> String,
+        verb: impl FnOnce(&mut dyn Play) -> Result<T>,
+    ) -> Result<T, Box<Said>> {
+        self.deadline.within(budget);
+        let done = self.call(tried, verb);
+        self.deadline.set(None);
+        done
+    }
+
     fn call<T>(
         &mut self,
         tried: impl FnOnce() -> String,
@@ -90,6 +101,8 @@ fn panicked(panic: &(dyn Any + Send)) -> String {
 pub struct Frame {
     line: Arc<Mutex<Option<Run>>>,
     stop: watch::Sender<bool>,
+    /// Why every call is refused from now on, once the run is over.
+    over: std::sync::Mutex<Option<Said>>,
 }
 
 impl Default for Frame {
@@ -97,13 +110,21 @@ impl Default for Frame {
         Self {
             line: Arc::default(),
             stop: watch::Sender::new(false),
+            over: std::sync::Mutex::default(),
         }
     }
 }
 
 /// The line while a call has its turn. Wherever it ends, the run is left
 /// with no deadline, then the next call has the line.
-struct Turn(OwnedMutexGuard<Option<Run>>);
+pub(crate) struct Turn(OwnedMutexGuard<Option<Run>>);
+
+impl Turn {
+    /// The run on the line.
+    pub(crate) fn line(&mut self) -> &mut Option<Run> {
+        &mut self.0
+    }
+}
 
 impl Drop for Turn {
     fn drop(&mut self) {
@@ -124,6 +145,49 @@ impl Frame {
         self.stop.send_replace(true);
     }
 
+    /// Refuse every call that takes its turn from now on with `why`.
+    pub fn close(&self, why: Said) {
+        self.over.lock().unwrap().get_or_insert(why);
+    }
+
+    /// Why calls are refused, once the run is over.
+    pub fn over(&self) -> Option<Said> {
+        self.over.lock().unwrap().clone()
+    }
+
+    /// The line, once free, without waiting for it.
+    pub(crate) fn free(&self) -> Option<Turn> {
+        self.line.clone().try_lock_owned().ok().map(Turn)
+    }
+
+    /// The line, after the calls that came before. `ended` (a cancel or
+    /// the stop) leaves it.
+    async fn turn(&self, ended: Pin<&mut impl Future<Output = ()>>) -> Result<Turn, Box<Said>> {
+        let turn = tokio::select! {
+            biased;
+            () = ended => {
+                let said = Said::gave_up("cancelled", "the call was cancelled before its turn");
+                return Err(self.over().unwrap_or(said).into());
+            }
+            turn = self.line.clone().lock_owned() => Turn(turn),
+        };
+        match self.over() {
+            Some(over) => Err(over.into()),
+            None => Ok(turn),
+        }
+    }
+
+    /// `cancelled`, or the stop.
+    fn ended(&self, cancelled: impl Future<Output = ()>) -> impl Future<Output = ()> {
+        let mut stop = self.stop.subscribe();
+        async move {
+            tokio::select! {
+                () = cancelled => {}
+                _ = stop.wait_for(|stopped| *stopped) => {}
+            }
+        }
+    }
+
     /// `verb` on the run's game on a worker thread, after the calls that
     /// came before it, within `budget`. `cancelled` or a stop ends it.
     /// The worker holds the line until it ends, whatever becomes of this
@@ -135,39 +199,21 @@ impl Frame {
         cancelled: impl Future<Output = ()>,
         verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
     ) -> Result<T, Box<Said>> {
-        let mut stop = self.stop.subscribe();
-        let ended = async {
-            tokio::select! {
-                () = cancelled => {}
-                _ = stop.wait_for(|stopped| *stopped) => {}
-            }
-        };
+        let ended = self.ended(cancelled);
         tokio::pin!(ended);
-        let mut turn = tokio::select! {
-            biased;
-            () = &mut ended => {
-                let said = Said::gave_up("cancelled", "the call was cancelled before its turn");
-                return Err(said.into());
-            }
-            turn = self.line.clone().lock_owned() => Turn(turn),
-        };
+        let mut turn = self.turn(ended.as_mut()).await?;
         let Some(run) = turn.0.as_mut() else {
             let why = "this server holds no run yet: call start first";
             return Err(Said::refused("no game", why).into());
         };
         let deadline = run.deadline.clone();
         deadline.within(budget);
-        let (answer, answered) = oneshot::channel();
-        let worker = std::thread::Builder::new().name(tool.into());
-        let started = worker.spawn(move || {
-            let Some(run) = turn.0.as_mut() else { return };
-            let done = run.call(|| format!("tried {tool} for {budget:?}"), verb);
-            let _ = answer.send((turn, done));
-        });
-        if let Err(err) = started {
-            let why = format!("no thread to run {tool} on: {err}");
-            return Err(Said::gave_up("failed", why).into());
-        }
+        let answered = worker(tool, turn, move |line| {
+            let run = line
+                .as_mut()
+                .expect("the run was there when the turn began");
+            run.call(|| format!("tried {tool} for {budget:?}"), verb)
+        })?;
         tokio::pin!(answered);
         let answer = tokio::select! {
             biased;
@@ -178,12 +224,76 @@ impl Frame {
             }
         };
         let Ok((turn, done)) = answer else {
-            let why = format!("{tool}'s worker ended without an answer");
-            return Err(Said::gave_up("the tool crashed", why).into());
+            return Err(crashed(tool).into());
         };
         drop(turn);
         done
     }
+
+    /// `work` on the line on a worker thread, after the calls that came
+    /// before it, with no budget: a wait for the queue, or a bake, ends
+    /// when it ends. Meanwhile `notes` runs. `cancelled` or a stop answers
+    /// `left()` at once, while the work runs on to its end, holding the
+    /// line till then.
+    pub async fn alone(
+        &self,
+        tool: &'static str,
+        cancelled: impl Future<Output = ()>,
+        notes: impl Future<Output = ()>,
+        work: impl FnOnce(&mut Option<Run>) -> Said + Send + 'static,
+        left: impl FnOnce() -> Said,
+    ) -> Said {
+        let ended = self.ended(cancelled);
+        tokio::pin!(ended);
+        let turn = match self.turn(ended.as_mut()).await {
+            Ok(turn) => turn,
+            Err(said) => return *said,
+        };
+        let answered = worker(tool, turn, move |line| {
+            let done = catch_unwind(AssertUnwindSafe(|| work(line)));
+            done.unwrap_or_else(|panic| Said::gave_up("the tool crashed", panicked(&*panic)))
+        });
+        let answered = match answered {
+            Ok(answered) => answered,
+            Err(said) => return *said,
+        };
+        tokio::pin!(answered, notes);
+        tokio::select! {
+            biased;
+            answer = &mut answered => answer.map_or_else(|_| crashed(tool), |(_, said)| said),
+            () = &mut ended => left(),
+            () = &mut notes => std::future::pending().await,
+        }
+    }
+}
+
+/// `work` on the line on a thread named after `tool`, which sends the
+/// turn back with what it did. Dropped there when nobody waits for it.
+fn worker<T: Send + 'static>(
+    tool: &'static str,
+    mut turn: Turn,
+    work: impl FnOnce(&mut Option<Run>) -> T + Send + 'static,
+) -> Result<oneshot::Receiver<(Turn, T)>, Box<Said>> {
+    let (answer, answered) = oneshot::channel();
+    let started = std::thread::Builder::new()
+        .name(tool.into())
+        .spawn(move || {
+            let done = work(turn.line());
+            let _ = answer.send((turn, done));
+        });
+    match started {
+        Ok(_) => Ok(answered),
+        Err(err) => {
+            let why = format!("no thread to run {tool} on: {err}");
+            Err(Said::gave_up("failed", why).into())
+        }
+    }
+}
+
+/// A worker that ended without an answer.
+fn crashed(tool: &str) -> Said {
+    let why = format!("{tool}'s worker ended without an answer");
+    Said::gave_up("the tool crashed", why)
 }
 
 #[cfg(test)]

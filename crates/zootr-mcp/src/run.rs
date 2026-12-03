@@ -1,0 +1,618 @@
+//! `start`'s steps, from the queue to Link in play, each kept once done,
+//! and the clock that starts with play.
+
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use serde_json::json;
+use zootr::nav::bounds::Where;
+
+use crate::check::Checked;
+use crate::frame::{Frame, Run};
+use crate::said::{Clock, Said};
+use crate::world::{Times, World};
+
+/// How far a run has got: the step in flight, or the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Step {
+    #[default]
+    Read,
+    Queue,
+    Seed,
+    Bake,
+    Boot,
+    Setup,
+    Play,
+}
+
+impl fmt::Display for Step {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Step::Read => "reading the start",
+            Step::Queue => "waiting in line for a slot",
+            Step::Seed => "building and installing the seed",
+            Step::Bake => "building the game",
+            Step::Boot => "booting the game",
+            Step::Setup => "applying the setup",
+            Step::Play => "reading where Link stands",
+        })
+    }
+}
+
+/// What the run has done, outside the line, so an end reads it whatever
+/// holds the line.
+#[derive(Default)]
+pub(crate) struct Record {
+    pub step: Step,
+    checked: Option<Arc<Checked>>,
+    /// The call in flight was cancelled: it stops once its step ends.
+    pub given_up: bool,
+    /// The run is ending: no step starts from now on, a boot after a
+    /// bake included.
+    pub stopping: bool,
+    pub joined: bool,
+    pub game: Option<String>,
+    seed: Option<u64>,
+    /// This run launched a game.
+    pub booted: bool,
+    /// The process serving it, read at the boot.
+    pub process: Option<u32>,
+    setup: Vec<String>,
+    /// `start`'s answer once Link is in play.
+    answer: Option<Said>,
+    /// When the run's minutes and the question's began.
+    clock: Option<(Instant, Instant)>,
+}
+
+/// The run: its world, what it has done, and the frame its calls run in.
+pub struct Runner {
+    pub(crate) world: Arc<dyn World>,
+    pub(crate) frame: Arc<Frame>,
+    pub(crate) times: Times,
+    sense: Duration,
+    record: Mutex<Record>,
+    /// Whether the run has ended. Held while it ends.
+    pub(crate) ended: Mutex<bool>,
+}
+
+/// A step done, or the answer it gave up with.
+type Stepped = Result<(), Box<Said>>;
+
+impl Runner {
+    pub fn new(world: Arc<dyn World>, frame: Arc<Frame>, times: Times, sense: Duration) -> Self {
+        Self {
+            world,
+            frame,
+            times,
+            sense,
+            record: Mutex::default(),
+            ended: Mutex::new(false),
+        }
+    }
+
+    pub(crate) fn record(&self) -> MutexGuard<'_, Record> {
+        self.record.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `start NAME`, from the first step not done, on the line.
+    pub fn start(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
+        self.record().given_up = false;
+        if let Some(checked) = &self.record().checked
+            && checked.name != name
+        {
+            let why = format!("this run is {}'s: one server runs one start", checked.name);
+            return Said::refused("another start", why);
+        }
+        loop {
+            let step = {
+                let record = self.record();
+                // A bake is the boot's first part: the boot runs on after it.
+                if record.stopping || (record.given_up && record.step != Step::Boot) {
+                    return cancelled(record.step);
+                }
+                record.step
+            };
+            let done = match step {
+                Step::Read => self.read(name),
+                Step::Queue => self.queue(),
+                Step::Seed => self.seed(),
+                Step::Bake => self.bake(),
+                Step::Boot => self.boot(line),
+                Step::Setup => self.setup(),
+                Step::Play => return self.playing(line),
+            };
+            if let Err(said) = done {
+                return *said;
+            }
+        }
+    }
+
+    /// Move on to `next` once `step` is done.
+    fn next(&self, next: Step) {
+        self.record().step = next;
+    }
+
+    fn checked(&self) -> Arc<Checked> {
+        self.record().checked.clone().expect("read before")
+    }
+
+    fn read(&self, name: &str) -> Stepped {
+        let checked = self.world.read(name);
+        let checked = checked.map_err(|e| Said::refused("bad start", format!("{e:#}")))?;
+        let mut record = self.record();
+        record.checked = Some(Arc::new(checked));
+        record.step = Step::Queue;
+        Ok(())
+    }
+
+    fn queue(self: &Arc<Self>) -> Stepped {
+        let failed =
+            |what: &str, e: anyhow::Error| Said::gave_up("failed", format!("{what}: {e:#}"));
+        if !self.record().joined {
+            let note = self.checked().note.clone();
+            self.world
+                .join(&note)
+                .map_err(|e| failed("joining the line", e))?;
+            self.record().joined = true;
+        }
+        // A cancel that came while joining may have found nothing to leave.
+        if self.record().given_up {
+            let _ = self.world.free();
+            return Err(cancelled(Step::Queue).into());
+        }
+        let granted = self.world.wait();
+        let game = {
+            let mut record = self.record();
+            if record.given_up {
+                drop(record);
+                let _ = self.world.free();
+                return Err(cancelled(Step::Queue).into());
+            }
+            let game = granted.map_err(|e| failed("waiting for a slot", e))?;
+            record.game = Some(game.clone());
+            record.step = Step::Seed;
+            game
+        };
+        let kept = self
+            .world
+            .keep(&game)
+            .map_err(|e| failed("holding the slot", e))?;
+        let runner = self.clone();
+        std::thread::spawn(move || {
+            // Nothing is sent: the channel only closes, once the turn is lost.
+            let _ = kept.recv();
+            let _ = runner.end(crate::end::End::Lost, false);
+        });
+        let up = self.world.input().map(|input| input.running());
+        match up {
+            Ok(false) => Ok(()),
+            Ok(true) => {
+                let ended = self.end(crate::end::End::GameUp(game.clone()), true);
+                let turn = ended.map_or_else(|said| said.why, |finished| finished.to_string());
+                let why = format!(
+                    "slot {game} already has a game up, and this run didn't boot it, so it \
+                     wasn't touched: {turn}"
+                );
+                Err(Said::gave_up("a game is up", why).into())
+            }
+            Err(e) => Err(failed(&format!("reaching slot {game}"), e).into()),
+        }
+    }
+
+    fn seed(&self) -> Stepped {
+        let seed = self.world.seed(&self.checked());
+        let seed = seed.map_err(|e| Said::gave_up("failed", format!("the seed: {e:#}")))?;
+        let mut record = self.record();
+        record.seed = Some(seed);
+        record.step = Step::Bake;
+        Ok(())
+    }
+
+    fn bake(&self) -> Stepped {
+        let baked = self.world.bake();
+        baked.map_err(|e| Said::gave_up("failed", format!("building the game: {e:#}")))?;
+        self.next(Step::Boot);
+        Ok(())
+    }
+
+    fn boot(&self, line: &mut Option<Run>) -> Stepped {
+        let failed = |e: anyhow::Error| Said::gave_up("failed", format!("booting: {e:#}"));
+        let mut input = self.world.input().map_err(failed)?;
+        // A game up after a boot that failed is this run's own.
+        if self.record().booted && input.running() {
+            input.quit().map_err(failed)?;
+        }
+        {
+            let mut record = self.record();
+            if record.stopping {
+                return Err(cancelled(Step::Boot).into());
+            }
+            record.booted = true;
+        }
+        let save = self.checked().save.clone();
+        let booted = self.world.boot(&mut input, save.as_deref());
+        if input.running() {
+            self.record().process = input.process().ok().flatten();
+        }
+        booted.map_err(failed)?;
+        *line = Some(Run::new(self.world.reach().map_err(failed)?));
+        self.next(Step::Setup);
+        Ok(())
+    }
+
+    fn setup(&self) -> Stepped {
+        let done = self.world.setup(&self.checked());
+        let done = done.map_err(|e| Said::gave_up("failed", format!("the setup: {e:#}")))?;
+        let mut record = self.record();
+        record.setup = done;
+        record.step = Step::Play;
+        Ok(())
+    }
+
+    /// `start`'s answer once Link is in play. The first starts the clock.
+    fn playing(self: &Arc<Self>, line: &mut Option<Run>) -> Said {
+        if let Some(answer) = self.record().answer.clone() {
+            return answer;
+        }
+        let Some(run) = line.as_mut() else {
+            self.next(Step::Boot);
+            return Said::gave_up("failed", "the game's connection is gone: call start again");
+        };
+        let tried = || "tried start's read of where Link stands".to_owned();
+        let placed = match run.within(self.sense, tried, |game| game.placed()) {
+            Ok(placed) => placed,
+            Err(said) => return *said,
+        };
+        let answer = self.answer(&placed);
+        let now = Instant::now();
+        let mut record = self.record();
+        record.answer = Some(answer.clone());
+        record.clock = Some((now, now));
+        drop(record);
+        let runner = self.clone();
+        let stop = Duration::from_secs(u64::from(self.checked().minutes) * 60) + self.times.past;
+        std::thread::spawn(move || {
+            std::thread::sleep(stop);
+            let _ = runner.end(crate::end::End::HardStop, false);
+        });
+        answer
+    }
+
+    fn answer(&self, placed: &Where) -> Said {
+        let checked = self.checked();
+        let record = self.record();
+        let game = record.game.clone().unwrap_or_default();
+        let evidence = json!({
+            "start": checked.name,
+            "slot": game,
+            "seed": record.seed,
+            "setup": record.setup,
+            "questions": checked.questions,
+            "box": checked.minutes,
+        });
+        let why = format!(
+            "{}: Link is in play on {}, on slot {game}",
+            checked.name, placed.map
+        );
+        Said {
+            evidence: Some(evidence),
+            link: Some(link(placed)),
+            ..Said::done("in play", why)
+        }
+    }
+
+    /// Give up the call in flight: it stops once its step ends. Whether
+    /// it was in line, which it must leave.
+    pub(crate) fn give_up(&self) -> bool {
+        let mut record = self.record();
+        record.given_up = true;
+        let in_line = record.step == Step::Queue && record.joined;
+        // The next start joins again.
+        record.joined &= !in_line;
+        in_line
+    }
+
+    /// `start`'s answer to a cancel, at once. A place in line is left on a
+    /// thread of its own.
+    pub fn left(&self) -> Said {
+        if self.give_up() {
+            let world = self.world.clone();
+            std::thread::spawn(move || world.free());
+        }
+        cancelled(self.record().step)
+    }
+
+    /// What `start` is doing, for a progress note.
+    pub fn note(&self) -> String {
+        let step = self.record().step;
+        match step {
+            Step::Queue => match self.world.place() {
+                Ok(Some(place)) => format!("number {place} in line for a slot"),
+                _ => step.to_string(),
+            },
+            Step::Seed | Step::Boot => {
+                let game = self.record().game.clone().unwrap_or_default();
+                format!("{step} on slot {game}")
+            }
+            _ => step.to_string(),
+        }
+    }
+
+    /// `said` with the clock, once it runs.
+    pub fn clocked(&self, said: Said) -> Said {
+        let minutes = |since: Instant| (since.elapsed().as_secs() / 60) as u32;
+        let clock = (self.record().clock).map(|(run, question)| Clock {
+            run: minutes(run),
+            question: minutes(question),
+        });
+        Said { clock, ..said }
+    }
+}
+
+/// `start`'s answer when cancelled while at `step`.
+fn cancelled(step: Step) -> Said {
+    let why = match step {
+        Step::Queue => "left the line".to_owned(),
+        Step::Bake => {
+            "the boot goes on to its end and is kept: call start again to go on".to_owned()
+        }
+        Step::Read => "the start wasn't read".to_owned(),
+        step => format!("{step} goes on to its end and is kept: call start again to go on"),
+    };
+    Said::gave_up("cancelled", why)
+}
+
+/// Link's place, from where he stands.
+pub(crate) fn link(placed: &Where) -> serde_json::Value {
+    let age = zootr::world::Era::from(placed.child).to_string();
+    json!({ "map": placed.map, "at": placed.at, "part": placed.part, "age": age })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future::pending;
+
+    use serde_json::{Value, json};
+    use tokio::sync::oneshot;
+
+    use super::*;
+    use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, served};
+
+    const SENSE: Duration = Duration::from_secs(10);
+
+    fn named(name: &str) -> Value {
+        json!({ "name": name })
+    }
+
+    #[tokio::test]
+    async fn start_takes_its_steps_in_order_and_answers_once_link_is_in_play() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let before = call(&client, "state", json!({})).await;
+        assert!(before.get("clock").is_none(), "{before}");
+        let started = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", named("fake-run")).await }
+        });
+        world.seen("wait").await;
+        world.grant();
+        let said = started.await.unwrap();
+        let order = [
+            "read",
+            "join",
+            "wait",
+            "keep FakeSlot",
+            "seed",
+            "bake",
+            "boot",
+            "setup",
+        ];
+        assert_eq!(world.log(), order);
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("done"), &json!("in play"))
+        );
+        let link =
+            json!({ "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "part": null, "age": "child" });
+        assert_eq!(said["link"], link);
+        let evidence = &said["evidence"];
+        assert_eq!(evidence["slot"], SLOT);
+        assert_eq!(evidence["box"], 0);
+        assert_eq!(evidence["questions"][0]["minutes"], 5);
+        assert_eq!(evidence["questions"][0]["guide"], "fake guide, lines 1-2");
+        assert_eq!(said["clock"], json!({ "run": 0, "question": 0 }));
+        let after = call(&client, "state", json!({})).await;
+        assert_eq!(after["clock"], json!({ "run": 0, "question": 0 }));
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn start_again_in_play_answers_the_same_and_repeats_no_step() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let first = call(&client, "start", named("fake-run")).await;
+        let log = world.log();
+        let reached = world
+            .fakes
+            .reached
+            .load(std::sync::atomic::Ordering::SeqCst);
+        let again = call(&client, "start", named("fake-run")).await;
+        assert_eq!(first, again);
+        assert_eq!(world.log(), log);
+        let now = world
+            .fakes
+            .reached
+            .load(std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(now, reached, "the game wasn't read again");
+        let other = call(&client, "start", named("fake-other")).await;
+        assert_eq!(other["kind"], "refused", "{other}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn after_a_boot_that_failed_start_boots_again_with_no_second_join_or_seed() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.failing(1);
+        let (client, ..) = client(server, pending()).await;
+        let failed = call(&client, "start", named("fake-run")).await;
+        assert_eq!(failed["kind"], "gave up", "{failed}");
+        assert!(
+            failed["why"].as_str().unwrap().contains("quit before play"),
+            "{failed}"
+        );
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let order = [
+            "read",
+            "join",
+            "wait",
+            "keep FakeSlot",
+            "seed",
+            "bake",
+            "boot",
+            "boot",
+            "setup",
+        ];
+        assert_eq!(world.log(), order);
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_slot_with_a_game_up_gives_up_frees_the_turn_names_the_slot_and_quits_nothing() {
+        let (server, world) = served(SENSE, QUICK);
+        world.up();
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("a game is up"))
+        );
+        let why = said["why"].as_str().unwrap();
+        assert!(
+            why.contains(SLOT) && why.contains("the turn is free"),
+            "{said}"
+        );
+        assert_eq!(
+            world.log(),
+            ["read", "join", "wait", "keep FakeSlot", "free"]
+        );
+        assert!(world.is_up(), "the game that was up stays up");
+        let again = call(&client, "start", named("fake-run")).await;
+        assert_eq!(again["kind"], "refused", "{again}");
+        client.cancel().await.unwrap();
+        assert!(!world.log().iter().any(|s| s.starts_with("quit")));
+    }
+
+    #[tokio::test]
+    async fn a_bad_start_is_refused_with_why_and_nothing_is_joined() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-bad")).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("bad start"))
+        );
+        assert!(
+            said["why"]
+                .as_str()
+                .unwrap()
+                .contains("FakeItem isn't an item"),
+            "{said}"
+        );
+        client.cancel().await.unwrap();
+        assert_eq!(world.log(), ["read"]);
+    }
+
+    #[tokio::test]
+    async fn in_line_start_sends_notes_and_a_cancel_leaves_the_line() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, mut notes, _) = client(server, pending()).await;
+        let options = rmcp::service::PeerRequestOptions::no_options();
+        let request = crate::fake_world::request("start", named("fake-run"));
+        let handle = client
+            .send_cancellable_request(request, options)
+            .await
+            .unwrap();
+        for _ in 0..2 {
+            let note = tokio::time::timeout(SENSE, notes.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(note, "number 1 in line for a slot");
+        }
+        handle.cancel(None).await.unwrap();
+        world.seen("free").await;
+        // Left, so the next start joins again and goes on.
+        world.grant();
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let joins = world.log().iter().filter(|s| *s == "join").count();
+        assert_eq!(joins, 2, "{:?}", world.log());
+        client.cancel().await.unwrap();
+    }
+
+    /// `start` on `runner`'s frame, cancelled when `cancel` fires.
+    fn start(runner: &Arc<Runner>, cancel: oneshot::Receiver<()>) -> tokio::task::JoinHandle<Said> {
+        let runner = runner.clone();
+        tokio::spawn(async move {
+            let cancelled = async {
+                let _ = cancel.await;
+            };
+            let work = {
+                let runner = runner.clone();
+                move |line: &mut Option<Run>| runner.start("fake-run", line)
+            };
+            let frame = runner.frame.clone();
+            frame
+                .alone("start", cancelled, pending(), work, || runner.left())
+                .await
+        })
+    }
+
+    fn runner(world: &FakeWorld) -> Arc<Runner> {
+        let frame = Arc::new(Frame::default());
+        Arc::new(Runner::new(Arc::new(world.clone()), frame, QUICK, SENSE))
+    }
+
+    #[tokio::test]
+    async fn a_cancel_while_in_line_answers_that_it_left() {
+        let world = FakeWorld::new();
+        let runner = runner(&world);
+        let (cancel, cancelled) = oneshot::channel();
+        let started = start(&runner, cancelled);
+        world.seen("wait").await;
+        cancel.send(()).unwrap();
+        let said = started.await.unwrap();
+        assert_eq!(said.to_string(), "gave up: cancelled, left the line");
+        world.seen("free").await;
+    }
+
+    #[tokio::test]
+    async fn a_cancel_during_a_bake_answers_at_once_and_the_boot_still_ends() {
+        let world = FakeWorld::new();
+        world.grant();
+        world.hold("bake");
+        let runner = runner(&world);
+        let (cancel, cancelled) = oneshot::channel();
+        let started = start(&runner, cancelled);
+        world.seen("bake").await;
+        cancel.send(()).unwrap();
+        let said = tokio::time::timeout(Duration::from_secs(2), started).await;
+        let said = said.expect("answered at once").unwrap();
+        assert_eq!(said.outcome, "cancelled");
+        assert!(said.why.contains("the boot goes on"), "{said}");
+        world.release("bake");
+        world.seen("boot").await;
+        // The boot is kept: the next start goes on from the setup.
+        let (_keep, never) = oneshot::channel();
+        let said = start(&runner, never).await.unwrap();
+        assert_eq!(said.outcome, "in play", "{said}");
+        let boots = world.log().iter().filter(|s| *s == "boot").count();
+        assert_eq!(boots, 1, "{:?}", world.log());
+        assert!(world.is_up());
+    }
+}

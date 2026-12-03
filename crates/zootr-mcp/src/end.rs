@@ -1,0 +1,406 @@
+//! Every end of a run, through one function that runs once: the game
+//! this run booted quit first, then the turn given back.
+
+use std::fmt;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use zootr::play::Closed;
+
+use crate::run::{Runner, Step};
+use crate::said::Said;
+use crate::stream::Ended;
+
+/// What ended the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum End {
+    /// `finish`.
+    Finish,
+    /// The server stopped serving.
+    Served(Ended),
+    /// Its box ran out long ago with no `finish`.
+    HardStop,
+    /// Another took the turn.
+    Lost,
+    /// The slot granted, named here, had a game up already.
+    GameUp(String),
+}
+
+impl End {
+    /// What every call says from now on.
+    fn over(&self) -> Said {
+        let (outcome, why) = match self {
+            End::Finish => (
+                "finished",
+                "the run is finished: a new run needs a new server".into(),
+            ),
+            End::Served(why) => ("stopped", format!("the server is stopping: {why}")),
+            End::HardStop => (
+                "past the box",
+                "the run went on past its box with no finish, so the server finished it".into(),
+            ),
+            End::Lost => ("turn lost", "the turn was lost, so the run is over".into()),
+            End::GameUp(game) => (
+                "a game was up",
+                format!("slot {game} had a game up when it was granted, so the run is over"),
+            ),
+        };
+        Said::refused(outcome, why)
+    }
+
+    /// Whether the end must fit the short time the client leaves before
+    /// it kills the server.
+    fn brief(&self) -> bool {
+        *self == End::Served(Ended::Interrupted)
+    }
+}
+
+/// How a run ended: what became of its game and of its turn.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Finished {
+    /// How the game this run booted closed. `None` when it booted none.
+    pub closed: Option<Closed>,
+    /// Why the quit failed, when it did.
+    pub unclosed: Option<String>,
+    /// Whether the turn was given back.
+    pub freed: bool,
+    /// Why it wasn't, when it was held.
+    pub kept: Option<String>,
+}
+
+impl fmt::Display for Finished {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match (&self.closed, &self.unclosed) {
+            (Some(closed), _) => write!(f, "{closed}")?,
+            (None, Some(why)) => write!(f, "the game may still be up: {why}")?,
+            (None, None) => write!(f, "this run booted no game")?,
+        }
+        match (self.freed, &self.kept) {
+            (true, _) => write!(f, "; the turn is free"),
+            (false, Some(why)) => write!(f, "; the turn is still held: {why}"),
+            (false, None) => write!(f, "; this run held no turn"),
+        }
+    }
+}
+
+impl Runner {
+    /// End the run, once, whatever ended it: every call ended, the line
+    /// waited for (a bake to its end, anything else for a short time),
+    /// the game this run booted quit, then the turn given back unless it
+    /// was lost or the game may still be up. `holding` when the caller
+    /// has the line. A run ended before says why.
+    pub fn end(&self, why: End, holding: bool) -> Result<Finished, Box<Said>> {
+        let mut ended = self.ended.lock().unwrap_or_else(|e| e.into_inner());
+        if *ended {
+            return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
+        }
+        self.frame.close(why.over());
+        // The caller on the line answers for itself.
+        if !holding {
+            self.frame.stop();
+        }
+        self.record().stopping = true;
+        if self.give_up() {
+            let _ = self.world.free();
+        }
+        let times = self.times;
+        let (line, quit) = match why.brief() {
+            true => (times.brief, times.brief),
+            false => (times.line, times.quit),
+        };
+        let mut turn = (!holding).then(|| self.wait_line(line)).flatten();
+        let (booted, process, joined) = {
+            let record = self.record();
+            (record.booted, record.process, record.joined)
+        };
+        let mut finished = Finished::default();
+        if booted {
+            let quit = (self.world.input()).and_then(|mut input| input.quit_within(process, quit));
+            match quit {
+                Ok(closed) => finished.closed = Some(closed),
+                Err(e) => finished.unclosed = Some(format!("{e:#}")),
+            }
+        }
+        if let Some(turn) = turn.as_mut() {
+            *turn.line() = None;
+        }
+        finished.kept = match (joined, &why, &finished.unclosed) {
+            (false, ..) => None,
+            (true, End::Lost, _) => Some("it was lost, so it isn't this run's".into()),
+            (true, _, Some(_)) => Some("a slot whose game may be up isn't given to another".into()),
+            (true, ..) => match self.world.free() {
+                Ok(()) => None,
+                Err(e) => Some(format!("{e:#}")),
+            },
+        };
+        finished.freed = joined && finished.kept.is_none();
+        *ended = true;
+        Ok(finished)
+    }
+
+    /// `finish`, on the line: the game quit, then the turn given back.
+    pub fn finish(&self, line: &mut Option<crate::frame::Run>) -> Said {
+        if !self.record().joined {
+            return Said::refused("no run", "nothing to finish: call start first");
+        }
+        *line = None;
+        match self.end(End::Finish, true) {
+            Ok(finished) => {
+                let said = match finished.unclosed.is_none() && finished.freed {
+                    true => Said::done("finished", finished.to_string()),
+                    false => Said::gave_up("failed", finished.to_string()),
+                };
+                Said {
+                    evidence: Some(serde_json::json!(finished)),
+                    ..said
+                }
+            }
+            Err(said) => *said,
+        }
+    }
+
+    /// The line once free: at once, or after a bake whatever it takes, or
+    /// after `within` for anything else. `None` once it's given up on.
+    fn wait_line(&self, within: Duration) -> Option<crate::frame::Turn> {
+        let start = Instant::now();
+        loop {
+            if let Some(turn) = self.frame.free() {
+                return Some(turn);
+            }
+            if self.record().step != Step::Bake && start.elapsed() >= within {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future::pending;
+    use std::time::Duration;
+
+    use serde_json::{Value, json};
+    use tokio::sync::oneshot;
+
+    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
+    use crate::stream::Ended;
+    use crate::world::Times;
+
+    const SENSE: Duration = Duration::from_secs(10);
+    const FULL: &str = "quit Some(4242) within 30s";
+
+    /// A run on a fake world, in play, served until `signal`.
+    async fn playing(
+        times: Times,
+        signal: impl Future<Output = Ended> + Send + 'static,
+    ) -> (
+        Client,
+        FakeWorld,
+        tokio::task::JoinHandle<anyhow::Result<Ended>>,
+    ) {
+        let (server, world) = served(SENSE, times);
+        world.grant();
+        let (client, _, serving) = client(server, signal).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        (client, world, serving)
+    }
+
+    fn count(world: &FakeWorld, what: &str) -> usize {
+        world.log().iter().filter(|s| *s == what).count()
+    }
+
+    /// The log from the first quit on.
+    fn ending(world: &FakeWorld) -> Vec<String> {
+        let log = world.log();
+        let at = log
+            .iter()
+            .position(|s| s.starts_with("quit"))
+            .unwrap_or(log.len());
+        log[at..].to_vec()
+    }
+
+    #[tokio::test]
+    async fn finish_quits_the_game_then_frees_the_turn_and_ends_the_run() {
+        let (client, world, _) = playing(QUICK, pending()).await;
+        let said = call(&client, "finish", json!({})).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("done"), &json!("finished"))
+        );
+        assert_eq!(said["why"], "the game quit when asked; the turn is free");
+        assert_eq!(said["evidence"]["closed"], "asked");
+        assert_eq!(said["evidence"]["freed"], true);
+        assert_eq!(ending(&world), [FULL, "free"]);
+        assert!(!world.is_up());
+        for tool in ["finish", "start", "state"] {
+            let args = match tool {
+                "start" => json!({ "name": "fake-run" }),
+                _ => json!({}),
+            };
+            let again = call(&client, tool, args).await;
+            assert_eq!(
+                (&again["kind"], &again["outcome"]),
+                (&json!("refused"), &json!("finished"))
+            );
+        }
+        client.cancel().await.unwrap();
+        assert_eq!(
+            ending(&world),
+            [FULL, "free"],
+            "the close ended nothing more"
+        );
+    }
+
+    #[tokio::test]
+    async fn finish_with_no_run_is_refused() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "finish", json!({})).await;
+        assert_eq!(said["kind"], "refused");
+        assert!(
+            said["why"].as_str().unwrap().contains("call start"),
+            "{said}"
+        );
+        client.cancel().await.unwrap();
+        assert!(world.log().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_closed_input_quits_the_game_and_frees_the_turn_once() {
+        let (client, world, serving) = playing(QUICK, pending()).await;
+        client.cancel().await.unwrap();
+        let ended = serving.await.unwrap().unwrap();
+        assert_eq!(ended, Ended::Closed);
+        assert_eq!(ending(&world), [FULL, "free"]);
+    }
+
+    /// A run in play ended by `signal`: how its game was quit.
+    async fn signalled(signal: Ended) -> Vec<String> {
+        let (send, signalled) = oneshot::channel();
+        let signals = async move { signalled.await.unwrap() };
+        let (_client, world, serving) = playing(QUICK, signals).await;
+        send.send(signal).unwrap();
+        serving.await.unwrap().unwrap();
+        ending(&world)
+    }
+
+    #[tokio::test]
+    async fn sigint_quits_in_the_short_time_and_the_other_signals_in_the_full() {
+        let brief = "quit Some(4242) within 200ms";
+        assert_eq!(signalled(Ended::Interrupted).await, [brief, "free"]);
+        assert_eq!(signalled(Ended::Terminated).await, [FULL, "free"]);
+        assert_eq!(signalled(Ended::HungUp).await, [FULL, "free"]);
+    }
+
+    #[tokio::test]
+    async fn signals_during_an_end_change_nothing_and_it_runs_once_with_the_first_ones_time() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server.clone(), pending()).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        world.hold("quit");
+        let first = tokio::spawn({
+            let server = server.clone();
+            async move { server.end(Ended::Closed).await }
+        });
+        world.seen(FULL).await;
+        let later = [Ended::Terminated, Ended::HungUp, Ended::Interrupted];
+        let later = later.map(|why| {
+            let server = server.clone();
+            tokio::spawn(async move { server.end(why).await })
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(ending(&world), [FULL], "nothing more began");
+        world.release("quit");
+        let finished = first.await.unwrap().unwrap();
+        assert!(finished.freed, "{finished}");
+        for later in later {
+            let said = later.await.unwrap().unwrap_err();
+            assert_eq!(said.outcome, "stopped", "{said}");
+            assert!(
+                said.why.ends_with("the client closed the connection"),
+                "{said}"
+            );
+        }
+        assert_eq!(ending(&world), [FULL, "free"]);
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_hard_stop_finishes_the_run_once_and_later_calls_say_why() {
+        let times = Times {
+            past: Duration::from_millis(300),
+            ..QUICK
+        };
+        let (client, world, _) = playing(times, pending()).await;
+        world.seen("free").await;
+        assert_eq!(ending(&world), [FULL, "free"]);
+        let said = call(&client, "state", json!({})).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("past the box"))
+        );
+        client.cancel().await.unwrap();
+        assert_eq!(ending(&world), [FULL, "free"]);
+    }
+
+    #[tokio::test]
+    async fn a_hard_stop_and_a_close_together_end_the_run_once() {
+        let times = Times {
+            past: Duration::ZERO,
+            ..QUICK
+        };
+        let (client, world, serving) = playing(times, pending()).await;
+        client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
+        world.seen("free").await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(
+            (count(&world, FULL), count(&world, "free")),
+            (1, 1),
+            "{:?}",
+            world.log()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_worker_that_never_returns_still_has_its_game_ended() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold("setup");
+        let (client, _, serving) = client(server, pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("setup").await;
+        client.cancel().await.unwrap();
+        let ended = tokio::time::timeout(SENSE, serving)
+            .await
+            .expect("the end didn't wait on");
+        assert_eq!(ended.unwrap().unwrap(), Ended::Closed);
+        assert_eq!(ending(&world), [FULL, "free"]);
+        assert!(!world.is_up());
+        world.release("setup");
+        starting.abort();
+    }
+
+    #[tokio::test]
+    async fn a_lost_turn_quits_the_game_frees_nothing_and_later_calls_say_why() {
+        let (client, world, _) = playing(QUICK, pending()).await;
+        world.lose();
+        world.seen(FULL).await;
+        let said: Value = call(&client, "state", json!({})).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("turn lost"))
+        );
+        let finish = call(&client, "finish", json!({})).await;
+        assert_eq!(finish["outcome"], "turn lost");
+        client.cancel().await.unwrap();
+        assert_eq!(ending(&world), [FULL]);
+    }
+}
