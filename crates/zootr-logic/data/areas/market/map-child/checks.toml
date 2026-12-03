@@ -1,0 +1,28 @@
+# Settled by game data and both references.
+
+# The Treasure Chest Game's prize: five rooms of two chests each, one
+# holding the key on. Played blind it's a coin toss in each room; the Lens
+# shows the key's chest, and the game costs 10 rupees.
+[[check]]
+hash = 16881481538337649070
+name = "Treasure Chest Game"
+needs = "lens and wallet"
+why = "the Lens picks each room's key chest; the game costs 10 rupees"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+evidence = [
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+    "both references: Archipelago's and Ship's Treasure Chest Game reward ask the Lens of Truth (can_use(Lens_of_Truth))",
+    "the hand rule before the Market's rooms: lens and wallet (gifts.toml, the minigame chests)",
+]
+
+# The red rupee chest on the prize's spot, for each round after the heart
+# piece's: the same game.
+[[check]]
+hash = 6781536951709667179
+name = "Market Treasure Chest Game Prize"
+needs = "lens and wallet"
+why = "the replay prize on the heart piece chest's spot, won the same way"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+evidence = [
+    "game data: the replay chest 6781536951709667179 stands on the prize chest's spot (-131.6,97.9,12.7) with a Red Rupee and the prize's open event",
+]

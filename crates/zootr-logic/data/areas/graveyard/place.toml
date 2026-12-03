@@ -1,0 +1,6 @@
+name = "Graveyard"
+derived = false
+
+[maps]
+map-adult = "graveyard-adult"
+map-child = "graveyard-child"

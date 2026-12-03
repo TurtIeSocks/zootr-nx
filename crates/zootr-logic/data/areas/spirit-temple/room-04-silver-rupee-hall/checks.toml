@@ -1,0 +1,21 @@
+# Settled by both references and game data.
+
+[[check]]
+hash = 5703423643219134246
+name = "Lower Small Key 1"
+needs = "(slingshot or boomerang) and (sticks or fire)"
+why = "the torches chest on the north floor, past the net bridge room; one torch lit by sticks or fire"
+evidence = [
+    "both references: the torches chest past the switch bridge (Archipelago: sticks or Din's Fire inside a region entered on the Boomerang or Slingshot; Ship: Rupee Bridge North)",
+    "game data: chest (-15.3, 104.7, -60.2) and Candle Stick A 01s (-13.2/-17.4, 104.7, -60.3) stand north of the pit; the chest waits on flag #b18c7e94 (Candle Stick A 02)",
+]
+
+[[check]]
+hash = 10530233152473742636
+name = "Metal Fence Token"
+needs = "slingshot or boomerang"
+why = "on the fence at the pit's north edge: the Boomerang across the pit, or any shot from the north floor"
+evidence = [
+    "both references: Archipelago, True inside the Boomerang-or-Slingshot region; Ship, the Boomerang from the south side or a kill from the north",
+    "game data: Gold Skulltula 10530233152473742636 at -9.6, 107.4, -56.0, on the fence (Fence B 01 at -15.3, 104.8, -56.2)",
+]

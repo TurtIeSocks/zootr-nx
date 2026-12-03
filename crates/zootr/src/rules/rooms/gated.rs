@@ -82,9 +82,9 @@ fn header(line: &str) -> Option<&str> {
     (line.strip_prefix("# ")).filter(|p| p.ends_with(".toml") && !p.contains(' '))
 }
 
-/// The room files in `texts`, by path: each a room file, or derive's
-/// report of an area not yet live (each file under a `# path` line, then
-/// derive's own summary), grouped by folder.
+/// The rooms in `texts`, by path: each a room's standard file, or
+/// derive's report of an area not yet derived (each file under a `# path`
+/// line, then derive's own summary), grouped by place.
 fn folders(texts: &[(String, String)]) -> anyhow::Result<BTreeMap<String, Vec<RoomFile>>> {
     let mut files: Vec<(String, String)> = vec![];
     for (path, text) in texts {
@@ -106,11 +106,10 @@ fn folders(texts: &[(String, String)]) -> anyhow::Result<BTreeMap<String, Vec<Ro
             }
         }
     }
+    files.retain(|(p, _)| p.ends_with(".toml"));
     let mut out: BTreeMap<String, Vec<RoomFile>> = BTreeMap::new();
-    for (path, text) in files.iter().filter(|(p, _)| p.ends_with(".toml")) {
-        let file = toml::from_str(text).map_err(|e| anyhow::anyhow!("{path}: {e}"))?;
-        let folder = path.rsplit('/').nth(1).unwrap_or_default();
-        out.entry(folder.to_owned()).or_default().push(file);
+    for (place, file) in super::tree::rooms_in(&files)? {
+        out.entry(place).or_default().push(file);
     }
     Ok(out)
 }
@@ -158,6 +157,7 @@ pub fn real_jump(l: &Link) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tree::tests::split;
     use super::*;
 
     /// Main part `a` lands Link and leaves by an exit. A walk goes to `b`
@@ -261,11 +261,18 @@ part = "c"
 
     #[test]
     fn a_derive_report_splits_into_its_files_without_its_summary() {
-        let report = format!(
-            "# baseline/fake-area/map-fake.toml\n{ROOM}\n# baseline/fake-area/map-other.toml\nroom = 2\nname = \"Fake Other\"\n\n2 room files derived, not written, for Fake Area\n3 of 9 faces in no room\n"
-        );
+        let mut report = String::new();
+        for (path, text) in split("areas/fake-area/map-fake", true, ROOM) {
+            report += &format!("# {path}\n{text}\n");
+        }
+        let other = ROOM.replace("room = 1", "room = 2");
+        for (path, text) in split("areas/fake-area/map-other", true, &other) {
+            report += &format!("# {path}\n{text}\n");
+        }
+        report += "2 room files derived, not written, for Fake Area\n3 of 9 faces in no room\n";
         let got = folders(&[("report.txt".into(), report)]).unwrap();
         assert_eq!(got["fake-area"].len(), 2);
+        assert_eq!(got["fake-area"][0].check.len(), 1);
     }
 
     #[test]

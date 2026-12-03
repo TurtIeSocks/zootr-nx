@@ -1,0 +1,15 @@
+# Settled by both references.
+
+# The block room's floor meets the lower block ledge (room 7) along a
+# 6 m wall at x -53.5, with no climbable actor placed: the climb is in
+# the room's own collision, which derive doesn't read.
+[[link]]
+from = "-49.7,103.5,7.9"
+to = "-56.5,109.5,9.9"
+needs = "always"
+via = "climb"
+why = "up the wall from the block room's floor to the lower block ledge"
+evidence = [
+    "both references climb from the block push room's floor to its lower room with nothing (Ship: the lower block push floor to the lower block push room on the climb ability, held from the start; Archipelago: the block push room needs only its door's key)",
+    "game data: room 6's floor at 103.5 m and room 7's ledge at 109.5 m meet along the wall at x -53.5, under a row of brackets at 108.6 m, and no ladder or ivy is placed there",
+]

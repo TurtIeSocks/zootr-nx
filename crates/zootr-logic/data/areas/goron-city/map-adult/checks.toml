@@ -1,0 +1,15 @@
+# Settled by the hand rules, kept as they were.
+
+# Maze chest 1 opens from its east front, which a hammer rock all but
+# blocks; derive reaches only its back.
+[[check]]
+hash = 4402942101476009858
+name = "GC Maze Chest 1"
+needs = "hammer or silver-gauntlets"
+why = "its front faces east, 0.2 m from the hammer rock at -45.2, 113.7, 2.0; the strip reaches only its back, where A opens nothing"
+evidence = [
+    "play (2026-12-01, gc-round3, child and adult, no items): Link reached -49.0, 113.7, 1.9, the chest 0.6 m ahead at its west side, its back; A opened nothing; its front at -47.4, 2.0 was never reached; chest 3 beside it opened only from its east front",
+    "play (2026-12-01, gc-round1, child and adult, no items): the strip west of the maze is walkable, but the maze's rocks stand between it and the chests' fronts",
+    "game data: the chest's yaw turns its front to +x, toward the hammer rock (Broken Rock A 02) whose west face stands at x -47.2, and the silver rock at -46.3, -0.2 lies south of it",
+    "Ship: the maze's left chest asks the Megaton Hammer or the Silver Gauntlets",
+]

@@ -1,14 +1,15 @@
-//! `zootr logic room-set` and `room-add`: confirmed entries written into a
-//! room's file line by line, so comments and order stay. Nothing is
-//! written unless every rule and room file still loads. Spots are checked
-//! against the floor only by derive, so a write loads no geometry.
+//! `zootr logic room-set` and `room-add`: entries of yours written into a
+//! room's leaf, each into the standard file its table belongs in, line by
+//! line, so comments and order stay. Nothing is written unless every rule
+//! and room file still loads. Spots are checked against the floor only by
+//! derive, so a write loads no geometry.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::{RoomFile, folder};
+use super::RoomFile;
 use crate::entrances::Dungeon;
 use crate::rules::set::{block, quote};
 use crate::rules::{Book, data};
@@ -35,13 +36,6 @@ pub enum Add {
     },
 }
 
-/// Every room and kinds file under `dir`, by its path there, sorted as
-/// the build lists them.
-pub fn room_files(dir: &Path) -> Result<Vec<(String, String)>> {
-    let tree = data::read(dir)?;
-    Ok(tree.into_iter().filter(|(p, _)| super::claims(p)).collect())
-}
-
 /// A dungeon's rooms under `dir`, by number, with their names.
 pub fn rooms(dir: &Path, dungeon: &Dungeon) -> Result<Vec<(u32, String)>> {
     let book = Book::load_from(dir)?;
@@ -63,7 +57,7 @@ pub fn set_check(
     why: &str,
     evidence: Option<&str>,
 ) -> Result<PathBuf> {
-    write(dir, dungeon, room, |base, confirmed, text| {
+    write(dir, dungeon, room, "checks", |base, confirmed, text| {
         let name = (base.check.iter())
             .find(|c| c.hash == hash)
             .map(|c| c.name.clone())
@@ -84,9 +78,9 @@ pub fn set_check(
     })
 }
 
-/// Adds a spot entry to `room`. A flag replaces the confirmed flag with
-/// its hash, keeping that one's evidence; its name defaults to the
-/// baseline's. Returns the file written.
+/// Adds a spot entry to `room`. A flag replaces your flag with its
+/// hash, keeping that one's evidence; its name defaults to the derived
+/// one's. Returns the file written.
 pub fn add(
     dir: &Path,
     dungeon: &Dungeon,
@@ -94,7 +88,12 @@ pub fn add(
     entry: &Add,
     evidence: Option<&str>,
 ) -> Result<PathBuf> {
-    write(dir, dungeon, room, |base, confirmed, text| {
+    let kind = match entry {
+        Add::Link { .. } => "links",
+        Add::Flag { .. } => "flags",
+        Add::Floor { .. } => "spots",
+    };
+    write(dir, dungeon, room, kind, |base, confirmed, text| {
         let (table, mut lines, kept) = match entry {
             Add::Link {
                 from,
@@ -124,8 +123,7 @@ pub fn add(
                 let name = (name.clone())
                     .or_else(|| old.map(|f| f.name.clone()))
                     .or_else(|| {
-                        base.flag
-                            .iter()
+                        (base.flag.iter())
                             .find(|f| f.hash == *hash)
                             .map(|f| f.name.clone())
                     })
@@ -159,35 +157,32 @@ pub fn add(
     })
 }
 
-/// Reads `room`'s baseline and confirmed files under `dir`, has `edit`
-/// make the confirmed file's new text, then writes it if every file
-/// still loads with it.
+/// Reads `room`'s leaf under `dir`, has `edit` make the text of its
+/// `kind` file of yours from the room as loaded and that file as it is,
+/// then writes it if every file still loads with it.
 fn write(
     dir: &Path,
     dungeon: &Dungeon,
     room: u32,
+    kind: &str,
     edit: impl FnOnce(&RoomFile, Option<&RoomFile>, &str) -> Result<String>,
 ) -> Result<PathBuf> {
     let mut files = data::read(dir)?;
-    let base_folder = format!("baseline/{}/", folder(dungeon.node.get()));
-    let (base_path, base_text) = (files.iter())
-        .find(|(p, _)| p.starts_with(&base_folder) && number(p) == Some(room))
+    let book = Book::from_tree(&data::pairs(&files))?;
+    let base = (book.rooms.iter())
+        .find(|r| r.node == dungeon.node.get() && r.file.room == room)
         .with_context(|| format!("{} has no room {room}", dungeon.label))?;
-    let base: RoomFile = toml::from_str(base_text).with_context(|| base_path.clone())?;
-    let path = base_path.replacen("baseline/", "confirmed/", 1);
+    let path = format!("{}/{kind}.toml", base.leaf);
     let at = files.iter().position(|(p, _)| *p == path);
     let text = match at {
         Some(i) => files[i].1.clone(),
-        None => format!(
-            "# Settled by playtest. Overrides baseline/ by key.\nroom = {room}\nname = {}\n",
-            quote(&base.name)
-        ),
+        None => "# Settled by playtest.\n".to_owned(),
     };
-    let confirmed: Option<RoomFile> = (at.is_some())
-        .then(|| toml::from_str(&text))
+    let confirmed = (at.is_some())
+        .then(|| RoomFile::piece(&path, &text, room, kind).map(|(_, f)| f))
         .transpose()
         .with_context(|| path.clone())?;
-    let new = edit(&base, confirmed.as_ref(), &text)?;
+    let new = edit(&base.file, confirmed.as_ref(), &text)?;
     match at {
         Some(i) => files[i].1 = new.clone(),
         None => files.push((path.clone(), new.clone())),
@@ -198,16 +193,6 @@ fn write(
     fs::create_dir_all(out.parent().context("a room file's folder")?)?;
     fs::write(&out, new)?;
     Ok(out)
-}
-
-/// `room-NN-<name>.toml`'s NN.
-fn number(path: &str) -> Option<u32> {
-    let file = path.rsplit('/').next()?;
-    file.strip_prefix("room-")?
-        .split(['-', '.'])
-        .next()?
-        .parse()
-        .ok()
 }
 
 /// `kept` and then `new` as an `evidence` array, or nothing at all (a
@@ -249,7 +234,7 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
     let src = Path::new(data::LOGIC_DIR);
     let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
     let _ = fs::remove_dir_all(&dir);
-    for (name, text) in data::read(&src).unwrap() {
+    for (name, text) in data::read(src).unwrap() {
         let p = dir.join(name);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, text).unwrap();
@@ -261,7 +246,7 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
 mod tests {
     use super::*;
 
-    const FILE: &str = "# Settled by playtest. Overrides baseline/ by key.\nroom = 1\nname = \"Fake Hall\"\n\n# A note.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"always\"\nwhy = \"open\"\nevidence = [\n    \"playtest, the maintainer: one\",\n]\n\n[[flag]]\nhash = 0x0000000a\nname = \"Fake flag\"\nneeds = \"always\"\nwhy = \"set\"\n";
+    const FILE: &str = "# Settled by playtest.\nroom = 1\nname = \"Fake Hall\"\n\n# A note.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"always\"\nwhy = \"open\"\nevidence = [\n    \"playtest, the maintainer: one\",\n]\n\n[[flag]]\nhash = 0x0000000a\nname = \"Fake flag\"\nneeds = \"always\"\nwhy = \"set\"\n";
 
     fn lines(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
@@ -300,13 +285,6 @@ mod tests {
         assert!(evidence_lines(&[], None).is_empty());
     }
 
-    #[test]
-    fn a_room_file_names_its_number() {
-        assert_eq!(number("baseline/fake-hall/room-03-slingshot.toml"), Some(3));
-        assert_eq!(number("baseline/fake-hall/room-12.toml"), Some(12));
-        assert_eq!(number("baseline/fake-hall/kinds.toml"), None);
-    }
-
     fn deku() -> &'static Dungeon {
         (crate::entrances::DUNGEONS.iter())
             .find(|d| d.id == "deku-tree")
@@ -314,7 +292,7 @@ mod tests {
     }
 
     #[test]
-    fn a_check_is_set_in_a_new_confirmed_file_and_a_bad_need_writes_nothing() {
+    fn a_check_is_set_in_a_new_checks_file_and_a_bad_need_writes_nothing() {
         needs_names!();
         let dir = scratch("check");
         let book = Book::load_from(&dir).unwrap();
@@ -322,7 +300,7 @@ mod tests {
             .filter(|r| r.node == deku().node.get())
             .find(|r| !r.file.check.is_empty())
             .unwrap();
-        // Every Deku room may be confirmed already: start this one bare.
+        // Every Deku room may have checks of yours already: start this one bare.
         let _ = fs::remove_file(dir.join(confirmed_path(room)));
         let book = Book::load_from(&dir).unwrap();
         let room = (book.rooms.iter())
@@ -357,16 +335,7 @@ mod tests {
     }
 
     fn confirmed_path(room: &super::super::Room) -> String {
-        let base = room_files(Path::new(data::LOGIC_DIR))
-            .unwrap()
-            .into_iter()
-            .map(|(p, _)| p)
-            .find(|p| {
-                p.starts_with(&format!("baseline/{}/", folder(&room.node)))
-                    && number(p) == Some(room.file.room)
-            })
-            .unwrap();
-        base.replacen("baseline/", "confirmed/", 1)
+        format!("{}/checks.toml", room.leaf)
     }
 
     #[test]
@@ -378,6 +347,7 @@ mod tests {
             why: "a ledge".into(),
         };
         let path = add(&dir, deku(), 0, &floor, None).unwrap();
+        assert!(path.ends_with("spots.toml"), "{}", path.display());
         let text = fs::read_to_string(&path).unwrap();
         assert!(
             text.ends_with("[[floor]]\nat = \"1,2,3\"\nwhy = \"a ledge\"\n"),

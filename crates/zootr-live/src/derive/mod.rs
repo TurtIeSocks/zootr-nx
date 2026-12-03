@@ -1,5 +1,6 @@
-//! `zootr logic derive`: writes `logic/baseline/` from the game's data,
-//! which no one edits by hand (room reach spec).
+//! `zootr logic derive`: writes the derived files from the game's data,
+//! which no one edits by hand (room reach spec): `baseline/kinds.toml`,
+//! and each room's `*.derived.toml` at its leaf under `areas/`.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;

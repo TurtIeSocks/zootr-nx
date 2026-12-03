@@ -3,10 +3,16 @@
 use super::Segment;
 use crate::rules::rooms;
 
-/// One dungeon's room files, by path under `logic/`, and what derive
-/// couldn't place.
+/// One scope's derived files, by path under the data root, and what
+/// derive couldn't place.
+#[derive(Default)]
 pub struct Derived {
+    /// Its place's folder under the data root, which derive's files are
+    /// the derived files of.
+    pub place: String,
     pub files: Vec<(String, String)>,
+    /// Whether its files were written, to drive logic, or are a report.
+    pub written: bool,
     pub faces: usize,
     /// Faces no named placement reaches.
     pub unplaced: usize,

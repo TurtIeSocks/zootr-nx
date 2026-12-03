@@ -1,0 +1,13 @@
+# Settled by game data and both references.
+
+# The basement's walls, turned by their handles until the barred passage
+# to the boss opens: the link to the boss room asks push.
+[[pushable]]
+hash = 1285941600815034363
+moved = true
+why = "Link pushes the wall handles to turn the room, uncovering the switches that open the barred passage to the boss; the link to room 29 asks push"
+evidence = [
+    "the Forest Temple walkthrough, line 337: push against the wall handles to rotate the room; each turn lines up different openings; step on the switches you uncover and keep rotating until the barred passage to the boss opens",
+    "game data: Forest Temple Pivoted Floor A 01 at 0.0, 59.5, -3.5 (room 27) carries a grab-move parameter and links no answer anchor: it turns in place",
+    "not read here: which of the room's flags the uncovered switches set",
+]

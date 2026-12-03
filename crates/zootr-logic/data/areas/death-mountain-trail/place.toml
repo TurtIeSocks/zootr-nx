@@ -1,0 +1,6 @@
+name = "Death Mountain Trail"
+derived = true
+
+[maps]
+map-adult = "death-mountain-trail-adult"
+map-child = "death-mountain-trail-child"

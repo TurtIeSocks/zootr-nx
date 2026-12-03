@@ -1,0 +1,10 @@
+# Settled by game data and both references.
+
+[[check]]
+hash = 14426685265732353862
+name = "Heart container"
+needs = "hookshot"
+why = "beating Morpha drops it: the Hookshot pulls her nucleus out of the water"
+evidence = [
+    "both references: Morpha's room on can_use(Hookshot) (Archipelago Morpha Boss Room; Ship Water Temple Boss Room)",
+]

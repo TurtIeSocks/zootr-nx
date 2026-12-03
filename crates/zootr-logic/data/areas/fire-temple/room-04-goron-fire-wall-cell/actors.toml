@@ -1,0 +1,10 @@
+# Settled by game data and a guide.
+
+[[pushable]]
+hash = 17644828231607508670
+moved = true
+why = "pushed below the ledge, it is the step Link climbs up by (the climb link to the boulder maze, which asks the Goron Bracelet)"
+evidence = [
+    "the Fire Temple walkthrough, line 109: two Torch Slugs crawl around the next room; push the block below the ledge into position so you can climb up",
+    "game data: Fire Temple Movable Box A 02 at 82.3, 132.7, 15.8 (room 4) links its answer anchors 12879014950921340821 at 87.3, 132.7, 10.8 and 3259666497044582598 at 91.1, 132.7, 10.8",
+]

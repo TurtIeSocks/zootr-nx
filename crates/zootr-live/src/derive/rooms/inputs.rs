@@ -15,7 +15,7 @@ use crate::gamedata::GameData;
 use crate::gates::{self, Gate};
 use crate::known::{Name, actor};
 use crate::per_dump::PerDump;
-use crate::rules::rooms::{areas, folder};
+use crate::rules::rooms::{Place, folder, place_of, tree};
 use crate::world::Exit;
 
 /// What one derive covers: a dungeon's maps, or an overworld area's.
@@ -98,10 +98,35 @@ impl Scope {
     }
 
     /// Whether its room files are written, to drive logic: a dungeon's
-    /// are, and an overworld area's once it's live. Until then an area's
-    /// derive is a report.
-    pub fn written(&self) -> bool {
-        !self.is_area() || areas::LIVE.contains(&folder(&self.node).as_str())
+    /// are, and an overworld area's once its place in `places` is derived.
+    /// Until then an area's derive is a report.
+    pub fn written(&self, places: &[Place]) -> bool {
+        !self.is_area() || self.place(places).is_some_and(|p| p.derived)
+    }
+
+    /// Its place in `places`: a dungeon's by its map, an area's by its
+    /// maps.
+    pub fn place<'p>(&self, places: &'p [Place]) -> Option<&'p Place> {
+        let maps = self.maps.iter().map(|(m, _)| m.as_str());
+        std::iter::once(self.node.as_str())
+            .chain(maps)
+            .find_map(|n| place_of(places, n))
+    }
+
+    /// Its place's folder under the data root. A scope no `place.toml`
+    /// holds is reported only: its folder is its place word's, or its own.
+    pub fn place_path(&self, places: &[Place]) -> String {
+        match self.place(places) {
+            Some(p) => p.path(),
+            None => {
+                let word = crate::rules::vocab::place_word(&self.node);
+                format!(
+                    "{}{}",
+                    tree::AREAS,
+                    word.map_or_else(|| folder(&self.node), str::to_owned)
+                )
+            }
+        }
     }
 
     /// The overworld `area` (its Banc folder, `KokiriForest`) among the
@@ -222,6 +247,17 @@ impl Whole {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::rooms::areas;
+
+    /// Each derived area's derive id: its scope's folder, the game's
+    /// spelling.
+    fn derived_areas() -> Vec<String> {
+        let book = crate::rules::Book::load().unwrap();
+        (book.places.iter())
+            .filter(|p| p.derived && p.rooms.is_none())
+            .map(|p| areas::area(&p.maps[0].1))
+            .collect()
+    }
 
     /// The scopes asked for.
     fn asked(ids: &[&str], dungeons: bool, all: bool) -> Option<Vec<Scope>> {
@@ -242,26 +278,28 @@ mod tests {
     fn named_scopes_come_in_the_order_named() {
         needs_names!();
         let [first, second] = [&DUNGEONS[3], &DUNGEONS[0]];
-        let Some(scopes) = asked(&[first.id, areas::LIVE[0], second.id], false, false) else {
+        let live = derived_areas();
+        let Some(scopes) = asked(&[first.id, &live[0], second.id], false, false) else {
             return;
         };
         let nodes = nodes(&scopes);
         assert_eq!(nodes[0], first.node.get());
-        assert_eq!(folder(nodes[1]), areas::LIVE[0]);
+        assert_eq!(folder(nodes[1]), live[0]);
         assert_eq!(nodes[2], second.node.get());
     }
 
     #[test]
     fn every_dungeon_comes_first_and_a_scope_named_twice_once() {
         needs_names!();
-        let Some(scopes) = asked(&[DUNGEONS[5].id, areas::LIVE[0]], true, false) else {
+        let live = derived_areas();
+        let Some(scopes) = asked(&[DUNGEONS[5].id, &live[0]], true, false) else {
             return;
         };
         let nodes = nodes(&scopes);
         let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
         assert_eq!(dungeons, dungeon_nodes());
         assert_eq!(rest.len(), 1, "{rest:?}");
-        assert_eq!(folder(rest[0]), areas::LIVE[0]);
+        assert_eq!(folder(rest[0]), live[0]);
     }
 
     #[test]
@@ -275,7 +313,7 @@ mod tests {
         assert_eq!(dungeons, dungeon_nodes());
         assert!(rest.is_sorted(), "{rest:?}");
         assert!(rest.iter().all(|a| !dungeons.contains(a)), "{rest:?}");
-        for live in areas::LIVE {
+        for live in derived_areas() {
             assert!(rest.iter().any(|a| folder(a) == *live), "{live}: {rest:?}");
         }
         // A folder with no map of its own is no area.
@@ -290,11 +328,16 @@ mod tests {
             return;
         };
         let (dungeons, rest) = scopes.split_at(DUNGEONS.len());
-        assert!(dungeons.iter().all(Scope::written));
-        assert!(rest.iter().any(|s| !s.written()), "an area that isn't live");
+        let places = crate::rules::Book::load().unwrap().places;
+        let live = derived_areas();
+        assert!(dungeons.iter().all(|s| s.written(&places)));
+        assert!(
+            rest.iter().any(|s| !s.written(&places)),
+            "an area that isn't derived"
+        );
         for area in rest {
-            let live = areas::LIVE.contains(&folder(&area.node).as_str());
-            assert_eq!(area.written(), live, "{}", area.node);
+            let derived = live.contains(&folder(&area.node));
+            assert_eq!(area.written(&places), derived, "{}", area.node);
         }
     }
 

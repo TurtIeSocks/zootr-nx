@@ -1,0 +1,18 @@
+# Settled by both references until a playtest.
+
+# The Kokiri Sword chest stands on a block 3.1 m over the boulder maze.
+[[link]]
+from = "-84.3,118.77,30.9"
+to = "-81.9,121.85,34.1"
+needs = "always"
+via = "climb"
+why = "from the boulder maze onto the Kokiri Sword chest's block, 3.1 m up: the data shows no way, and both references take the child there with nothing"
+guess = true
+evidence = [
+    "logic explain: the block's top (faces from 121398, y 121.8) has only drops to the maze floor (y 118.7); no step, ramp, climb, crawl or user edge reaches it, and the only jump onto it starts on the maze's rim, which only out-of-bounds terrain reaches",
+    "game data: the block's piece (Rolling Rock Area A 11) has stair meshes on its top alone; the navmesh has no user edges",
+    "both references: Archipelago's Kokiri Sword chest is is_child in the forest; Ship's is IsChild and CanOpenLargeChest",
+    "game data: the crawl hole into the maze (Air Wall Crawl Hole 7824299565263004382, -69.0,118.6,8.4) has both ends at 118.6 m, and derive links it from the village to the maze for the child",
+    "game data: collision round the block is passage floor at 118.65 m on every side; its top (about x -87 to -77, z 29 to 39) stands at 121.9 m, and its stair meshes only bump its own top",
+    "playtests 2026-12-01, rounds 1 to 3: the crawl hole confirmed, the passages flat at 118.6 m, the block's top with only a drop out to the south, and no way up found",
+]

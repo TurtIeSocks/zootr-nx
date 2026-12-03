@@ -1,0 +1,34 @@
+# Settled by both references and game data.
+
+# The hall is two floors split by a pit: room 1's door opens on the south
+# one, room 3's door, the chest and the torches stand on the north one.
+[[link]]
+to = 3
+needs = "slingshot or boomerang"
+via = "walk"
+why = "the north floor, past the pit, which a child reaches only through the net bridge room and the Anubis room"
+evidence = [
+    "both references split the room at the silver rupee bridge: Ship's Rupee Bridge South (room 1's door) and North (the Anubis room's door, the torches chest) join only on the child's silver rupees; Archipelago puts the whole room past the switch bridge (Boomerang or Slingshot)",
+    "game data: navmesh part 654 (south, faces to -48.8) and part 289 (north, from -56.1) have no edge between them across the pit (Abyss A 01 at -15.4, 91.2, -52.7); the Fall Net B 01 (3323658759496698974 at -15.3, 104.7, -56.2) and Silver Rupee Counter 06 (5291099432473101177) stand at the pit's north edge",
+]
+
+[[link]]
+to = 3
+needs = "slingshot or boomerang"
+via = "jump"
+why = "as the walk: the north floor lies past the pit"
+evidence = [
+    "game data: as the walk; derive's jump is from the north floor, which room 1's door doesn't reach",
+]
+
+# The climb derive reads up to the statue hall is fenced off.
+[[link]]
+to = 7
+needs = "never"
+via = "climb"
+why = "no climb from the hall to the statue room: an iron fence shuts the ledge's edge under the climb, and the strips beside it stop under the ceiling"
+evidence = [
+    "playtest round 1, a slot: child Link on the ledge at -15.3, 104.8, -58.2 stopped 1.3 m short of the edge at Fall Net B 01 3323658759496698974 (x -16.5 to -14); `dev go` to Air Wall Climb Player 2918417179202257876 at -15.2, 111.6, -56.2 found no mesh near it",
+    "playtest round 1: the strips at x -11.7 and -17.8 climb from 104.8 to 110.6 and stop under a ceiling; the east strip at x -6.7 is shut by a net wall at -8.5, 104.8, -56.6",
+    "both references enter the central chamber from the child side only past explosives (Archipelago Child Spirit Temple Climb to Spirit Temple Central Chamber on has_explosives, Ship the same)",
+]

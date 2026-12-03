@@ -83,8 +83,10 @@ pub struct Book {
     keepers: BTreeMap<u32, Expr>,
     origins: Origins,
     toggles: BTreeSet<String>,
-    /// The room files, confirmed over baseline.
+    /// The rooms, yours over derived.
     pub rooms: Vec<rooms::Room>,
+    /// The places the rooms sit in, each from its `place.toml`.
+    pub places: Vec<rooms::Place>,
     /// The object kinds, confirmed over baseline.
     pub kinds: Vec<kinds::Kind>,
     /// The hand rules room files took the place of, for the audit.

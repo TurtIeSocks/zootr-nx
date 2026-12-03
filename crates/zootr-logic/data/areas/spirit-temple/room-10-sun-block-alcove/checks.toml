@@ -1,0 +1,12 @@
+# Settled by game data and both references.
+
+[[check]]
+hash = 10127391959410674946
+name = "Sun Block Hall Token"
+needs = "boomerang or hookshot"
+why = "the Skulltula clings 6.6 m up: the Slingshot or the Bow kills it, but its token needs fetching"
+guess = true
+evidence = [
+    "game data: Gold Skulltula 10127391959410674946 at -55.7, 136.6, -7.3, 6.6 m above its room's floor",
+    "Ship: a Gold Skulltula's drop out of jumpslash reach needs the Boomerang or Hookshot (logic CanGetEnemyDrop); Archipelago: child on the Boomerang, adult on the Hookshot",
+]

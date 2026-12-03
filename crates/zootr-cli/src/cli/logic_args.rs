@@ -124,8 +124,8 @@ pub(super) enum LogicCommand {
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,
-    /// Write `logic/baseline/` from the game's data: never edited by hand,
-    /// `logic/confirmed/` overrides it.
+    /// Write the derived files from the game's data: never edited by hand,
+    /// each overridden by the file of yours of its kind.
     Derive {
         /// The object kinds: what each needs and does, `baseline/kinds.toml`.
         #[arg(long)]

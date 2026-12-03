@@ -1,0 +1,14 @@
+# Settled by playtest.
+
+# Up to the corridor: a thorn barrier holds Link on the floor he dropped to
+# until Dead Hand falls.
+[[link]]
+from = "2.4,92.42,-90.7"
+to = "0.2,96.26,-81.6"
+needs = "flag:#f2a863c4"
+via = "climb"
+why = "north through Well Glass Truth A 17 and up Land Well Ladder A 03 to the corridor, past the thorn barrier that holds Link on the balcony's landing until Dead Hand falls"
+evidence = [
+    "playtest 2026-11-29, a slot: dropped from the balcony, child Link was held between a purple thorn barrier at z -94.76 and the room's far end for about 2 minutes; once Dead Hand fell (its defeat flag #f2a863c4 set by the dev panel, the barrier gone), he walked through Well Glass Truth A 17 16335000776423891905 and climbed Land Well Ladder A 03 6751830144836035876 3.8 m to the corridor at 0.0, 96.3, -83.1",
+    "Ship: the Dead Hand room leads back to the near boss rooms only once Dead Hand is killed",
+]

@@ -1,0 +1,9 @@
+# Settled by playtest.
+
+[[floor]]
+at = "0.2,96.26,-81.6"
+why = "the corridor at y 96.3 north of the Dead Hand room, where the four pots before Dead Hand stand; no placement numbers it"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link walked this corridor from the top of Land Well Ladder A 03 6751830144836035876 east through Well Glass Truth A 32 and A 33 and broke the pots at 3.9, 96.3, -76.6 and 9.7, 96.3, -86.5",
+    "game data: the corridor's faces are one navmesh part with the ladder's foot and no room index, next to the Dead Hand room's pots",
+]

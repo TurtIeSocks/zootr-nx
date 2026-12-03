@@ -1,0 +1,25 @@
+# Settled by game data and both references.
+
+# The top of the staircase: the navmesh is baked with the broken stair
+# already down, so derive walks up it with nothing.
+[[part]]
+key = "b"
+at = "-55.5,110.55,-57.2"
+why = "the top of the bomb staircase, past the broken stair: the stair drops only when the bomb flowers along it blow"
+evidence = [
+    "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 at -49.0, 105.3, -43.5 links eight Bomb Flower A 02 (-47.2 to -45.9, 103.7, -42.5 to -51.9) and Broken Stair A 01 7755736649088098775 (link Stairs) at -49.0, 103.7, -43.5",
+    "game data: the staircase pots stand at y 110.5 on walk floor 9374 (face 10842 at -55.5, 110.55, -57.2)",
+]
+
+# The closet at the ladder's top is part of the stair's top too: the
+# ladder rises from the top's floor, and a drop from the closet lands on
+# it, so the closet in main read as a free way past the stair.
+[[part]]
+key = "b"
+at = "-48.8,115.36,-59.3"
+why = "the closet at the top of the ladder over the stair's top landing, reached only from that landing"
+evidence = [
+    "game data: Ladder A 04 1553792366831309427 rises from -49.0, 108.2, -56.8 to 115.1; the closet floor is walk floor 10467 (face 18152 at -48.8, 115.36, -59.3), whose only ways out are that ladder and a 4.6 m drop to the landing (wf 9374)",
+    "game data: a new file loads the stair unblown (the stair cutscene's played flag defaults false and only that cutscene sets it; the stair's logic graph reads it to drop the stair)",
+    "playtest 2026-12-01, a slot: with that flag false, after a reload, neither age climbed the unblown stair past y 103.7",
+]

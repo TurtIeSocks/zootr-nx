@@ -1,0 +1,318 @@
+//! Your entries laid over a leaf's derived ones (logic layout spec,
+//! "Layering"): yours beats derived, deeper beats shallower. At a leaf,
+//! each key holds the deepest of your entries from the leaf up to its
+//! place, else the leaf's own derived entry. Derived entries never
+//! inherit: derive writes only at the leaves.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result, bail, ensure};
+
+use super::load::{flags_named, parse_rules, unique};
+use super::tree::{self, Leaf, Tree};
+use super::{Entry, Expr, Flag, Knowledge, RoomFile, Spots};
+use crate::rules::data::Origin;
+
+/// Each entry of yours, by where it's written: its key, and whether it
+/// found a derived entry in some leaf below it.
+#[derive(Default)]
+pub(super) struct Found(BTreeMap<(String, u32), (Origin, String, bool)>);
+
+impl Found {
+    fn note(&mut self, origin: Origin, key: String, hit: bool) {
+        let slot = (origin.path.clone(), origin.line);
+        self.0.entry(slot).or_insert((origin, key, false)).2 |= hit;
+    }
+
+    /// One of yours that no leaf below it derives is a typo.
+    pub(super) fn check(&self) -> Result<()> {
+        if let Some((origin, key, _)) = self.0.values().find(|(_, _, hit)| !hit) {
+            bail!("{origin}: {key} of yours matches no derived entry in any leaf below it");
+        }
+        Ok(())
+    }
+}
+
+/// Your files from `leaf` up to its place laid over its derived room
+/// `base`, shallowest first, so the deepest is laid last and wins. What
+/// names a spot goes to `spots`, for derive. Each flag an entry names
+/// goes in `named`, and each entry's match in `found`.
+pub(super) fn lay_leaf(
+    tree: &Tree,
+    leaf: &Leaf,
+    base: &mut RoomFile,
+    spots: &mut Spots,
+    named: &mut Vec<(String, String, u32)>,
+    found: &mut Found,
+) -> Result<()> {
+    // Shallowest first, so the deepest is laid last and wins.
+    for layer in tree.yours(leaf).into_iter().rev() {
+        let Some(&(path, ..)) = layer.first() else {
+            continue;
+        };
+        let at = || path.rsplit_once('/').map_or(path, |(d, _)| d).to_owned();
+        let (top, mut file) = tree::room(Some(base.room), &layer).with_context(at)?;
+        parse_rules(&mut file).with_context(at)?;
+        if let Some(name) = top.name {
+            base.name = name;
+        }
+        if let Some(hot) = top.hot {
+            base.hot = hot;
+        }
+        let mut lay = || -> Result<Vec<(Origin, String, bool)>> {
+            let mut name_flags = |key: String, origin: &Origin, expr: &Expr| {
+                let mut out = vec![];
+                flags_named(expr, &mut out);
+                named.extend(
+                    out.into_iter()
+                        .map(|h| (leaf.node.clone(), format!("{origin}: {key}"), h)),
+                );
+            };
+            for l in &file.link {
+                name_flags(l.key(), &l.origin, &l.expr);
+            }
+            for l in &file.spot_link {
+                name_flags(l.key(), &l.origin, &l.expr);
+            }
+            for c in &file.check {
+                name_flags(c.key(), &c.origin, &c.expr);
+            }
+            for f in &file.flag {
+                name_flags(f.key(), &f.origin, &f.expr);
+            }
+            let (placed, flags): (Vec<Flag>, Vec<Flag>) = std::mem::take(&mut file.flag)
+                .into_iter()
+                .partition(|f| f.at.is_some());
+            for mut l in std::mem::take(&mut file.spot_link) {
+                l.settle()?;
+                spots.link.push(l);
+            }
+            for mut f in placed {
+                f.settle()?;
+                spots.flag.push(f);
+            }
+            spots.floor.append(&mut file.floor);
+            for p in &file.part {
+                ensure!(
+                    !p.evidence.is_empty(),
+                    "{}: part {} of yours has no evidence",
+                    p.origin,
+                    p.key
+                );
+            }
+            spots.part.append(&mut file.part);
+            for w in &file.wall {
+                ensure!(
+                    !w.evidence.is_empty(),
+                    "{}: wall from {} of yours has no evidence",
+                    w.origin,
+                    w.from
+                );
+            }
+            spots.wall.append(&mut file.wall);
+            for p in std::mem::take(&mut file.pushable) {
+                ensure!(
+                    !p.evidence.is_empty(),
+                    "{}: pushable {} has no evidence",
+                    p.origin,
+                    p.hash
+                );
+                let twice = (base.pushable.iter()).any(|q| q.hash == p.hash);
+                ensure!(
+                    !twice,
+                    "{}: pushable {} is recorded twice",
+                    p.origin,
+                    p.hash
+                );
+                base.pushable.push(p);
+            }
+            file.check.iter_mut().for_each(|c| c.confirmed = true);
+            let mut out = lay_over(&mut base.link, std::mem::take(&mut file.link))?;
+            out.extend(lay_over(&mut base.check, std::mem::take(&mut file.check))?);
+            out.extend(lay_over(&mut base.flag, flags)?);
+            out.extend(lay_over(&mut base.bean, std::mem::take(&mut file.bean))?);
+            add(&mut base.knowledge, std::mem::take(&mut file.knowledge))?;
+            out.extend(lay_over(&mut base.exit, std::mem::take(&mut file.exit))?);
+            out.extend(lay_over(
+                &mut base.arrival,
+                std::mem::take(&mut file.arrival),
+            )?);
+            Ok(out)
+        };
+        for (origin, key, hit) in lay().with_context(at)? {
+            found.note(origin, key, hit);
+        }
+    }
+    Ok(())
+}
+
+/// Each of your entries in place of the derived entry with its key, or
+/// of every derived entry its key names loosely: a room link of yours
+/// that names no part stands for the room's every link to that room by
+/// that way, whatever part each leaves from (room parts spec: yours
+/// names parts by spot). Says of each whether it found one.
+fn lay_over<T: Entry>(base: &mut [T], yours: Vec<T>) -> Result<Vec<(Origin, String, bool)>> {
+    unique(&yours)?;
+    let mut out = vec![];
+    for mut c in yours {
+        c.settle()?;
+        let key = c.key();
+        let slots: Vec<usize> = match c.loose().as_ref() == Some(&key) {
+            true => (base.iter().enumerate())
+                .filter(|(_, b)| b.loose().as_ref() == Some(&key))
+                .map(|(i, _)| i)
+                .collect(),
+            false => base
+                .iter()
+                .position(|b| b.key() == key)
+                .into_iter()
+                .collect(),
+        };
+        let Some((&last, rest)) = slots.split_last() else {
+            out.push((c.origin().clone(), key, false));
+            continue;
+        };
+        out.push((c.origin().clone(), key, true));
+        for &i in rest {
+            let mut copy = c
+                .copy()
+                .context("one entry of yours for two derived entries")?;
+            copy.adopt(&base[i]);
+            base[i] = copy;
+        }
+        c.adopt(&base[last]);
+        base[last] = c;
+    }
+    Ok(out)
+}
+
+/// [`lay_over`], where each confirmed entry has to find a baseline one.
+pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> Result<()> {
+    for (origin, key, found) in lay_over(base, confirmed)? {
+        ensure!(found, "{origin}: confirmed {key} has no baseline entry");
+    }
+    Ok(())
+}
+
+/// Knowledge only comes from playtests, so only yours adds it.
+fn add(base: &mut Vec<Knowledge>, yours: Vec<Knowledge>) -> Result<()> {
+    for k in yours {
+        ensure!(
+            !k.evidence.is_empty(),
+            "{}: {} of yours has no evidence",
+            k.origin,
+            k.key()
+        );
+        ensure!(
+            base.iter().all(|b| b.key() != k.key()),
+            "{}: two entries for {}",
+            k.origin,
+            k.key()
+        );
+        base.push(k);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::load::load;
+    use super::super::load::tests::{BASE, area_place};
+    use super::super::tree::tests::split;
+    use crate::rules::data::pairs;
+
+    /// Kokiri Forest with both age maps derived from [`BASE`], check 1 in
+    /// each, check 2 in the child's alone, and `yours` as `(folder, text)`.
+    fn forest(yours: &[(&str, &str)]) -> Vec<(String, String)> {
+        let place = area_place(
+            "kokiri-forest",
+            true,
+            &[
+                ("map-child", "kokiri-forest-child"),
+                ("map-adult", "kokiri-forest-adult"),
+            ],
+        );
+        let child = format!(
+            "{BASE}\n[[check]]\nhash = 2\nname = \"Fake Pot\"\nneeds = \"always\"\nwhy = \"x\"\n"
+        );
+        let adult = BASE
+            .replace("room = 4", "room = 3")
+            .replace("to = 0", "to = 3");
+        let mut files = vec![place];
+        files.extend(split("areas/kokiri-forest/map-child", true, &child));
+        files.extend(split("areas/kokiri-forest/map-adult", true, &adult));
+        for (dir, text) in yours {
+            files.push((
+                format!("areas/kokiri-forest/{dir}checks.toml"),
+                (*text).to_owned(),
+            ));
+        }
+        files
+    }
+
+    fn check(hash: u64, needs: &str) -> String {
+        format!(
+            "[[check]]\nhash = {hash}\nname = \"Fake\"\nneeds = \"{needs}\"\nwhy = \"x\"\nevidence = [\"fake-trace\"]\n"
+        )
+    }
+
+    /// Each map's check 1 and 2 needs, child first.
+    fn needs(files: &[(String, String)]) -> Vec<Vec<(u64, String)>> {
+        let (rooms, _) = load(&pairs(files)).unwrap();
+        let mut by_room: Vec<(u32, Vec<(u64, String)>)> = (rooms.iter())
+            .map(|r| {
+                let checks = r.file.check.iter().map(|c| (c.hash, c.needs.clone()));
+                (r.file.room, checks.collect())
+            })
+            .collect();
+        by_room.sort_by_key(|(n, _)| std::cmp::Reverse(*n));
+        by_room.into_iter().map(|(_, c)| c).collect()
+    }
+
+    #[test]
+    fn a_fix_at_the_place_counts_below_and_deeper_beats_shallower() {
+        needs_names!();
+        let root = check(1, "bombs");
+        let got = needs(&forest(&[("", &root)]));
+        assert_eq!(got[0][0], (1, "bombs".into()));
+        assert_eq!(got[1][0], (1, "bombs".into()));
+        let adult = check(1, "hammer");
+        let got = needs(&forest(&[("", &root), ("map-adult/", &adult)]));
+        assert_eq!(
+            got[0][0],
+            (1, "bombs".into()),
+            "the child's map keeps the place's"
+        );
+        assert_eq!(got[1][0], (1, "hammer".into()), "the adult's own wins");
+    }
+
+    #[test]
+    fn one_of_yours_needs_a_derived_entry_in_some_leaf_below() {
+        needs_names!();
+        // Check 2 is the child's alone: fine from the place.
+        let root = format!("{}\n{}", check(1, "bombs"), check(2, "bow"));
+        let got = needs(&forest(&[("", &root)]));
+        assert_eq!(got[0][1], (2, "bow".into()));
+        // In the adult's map, no leaf below derives it.
+        let adult = format!("# A note.\n\n{}", check(2, "bow"));
+        let err = load(&pairs(&forest(&[("map-adult/", &adult)]))).unwrap_err();
+        assert!(
+            format!("{err:#}").contains(
+                "areas/kokiri-forest/map-adult/checks.toml:3: check 2 of yours matches no derived entry"
+            ),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn derive_writes_only_at_a_leaf() {
+        needs_names!();
+        let mut files = forest(&[]);
+        files.extend(split("areas/kokiri-forest", true, BASE));
+        let err = load(&pairs(&files)).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("derive writes only at a leaf"),
+            "{err:#}"
+        );
+    }
+}

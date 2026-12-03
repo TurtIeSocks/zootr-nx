@@ -1,0 +1,15 @@
+# Settled by game data and both references.
+
+# The Far Bridge's ledge: the bomb bag chest, the end of room 17's bridge,
+# and the low strip toward the main hall's east platform.
+[[part]]
+key = "b"
+at = "39.1,115.7,-23.4"
+why = "the ledge past the eye switch bridge, holding the bomb bag chest: the blade hall below and the side bridge reach it only through the gates both references name"
+evidence = [
+    "game data: Treasure Box A 02 12161709650443144121 (39.0, 115.7, -23.0) stands on this floor (x 25.5 to 65.0, y 113.3 to 118.8, z -39.4 to -15.8), which also holds room 17's bridge end (x 60, y 118)",
+    "game data: the fire walls 11616435303955532578 and 6959277715060848362 at 71.4, 116.0, -23.0 and 75.9, 116.0, -23.0 bar the bridge from room 17",
+    "Archipelago: Dodongos Cavern Far Bridge (Bomb Bag Chest) is entered from Upper Lizalfos, or from the Climb by the adult with the Hover Boots or the Longshot",
+    "Ship: Bomb Room Upper (Bomb Bag Chest, Blade Pots 1 and 2) from Second Slingshot Room on CanHitEyeTargets, or from Bomb Room Lower and Entrance Side Bridge on the gear in the next line",
+    "Ship's gear for those: the Hover Boots or the Longshot",
+]

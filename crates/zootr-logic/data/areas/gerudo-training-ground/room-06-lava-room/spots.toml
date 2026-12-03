@@ -1,0 +1,28 @@
+# Settled by game data and both references.
+
+# A lava lake splits the room: the entry from room 7 and the islands (a), the
+# upper ledge by the hammer room's door (b), and the west ledge by the maze's
+# door (d).
+[[part]]
+key = "b"
+at = "43.8,97.74,-68.7"
+why = "the upper ledge at the hammer room's door, across the lava from the entry"
+evidence = [
+    "logic explain: faces 201 to 210 (z -66 to -72) are a part of their own, with no walk arc to the entry corridor's part",
+    "both references: the Lava Room Upper Ledge is its own region (Ship RR_GERUDO_TRAINING_GROUND_LAVA_ROOM_UPPER_LEDGE; Archipelago reaches the Hammer Room from the Lava Room on Longshot or Hookshot and Hover Boots)",
+]
+
+[[part]]
+key = "d"
+at = "30.2,98.00,-45.9"
+why = "the west ledge at the maze's door, across the lava from the entry"
+evidence = [
+    "logic explain: faces 288, 289, 1006 and 1020 by the maze's door (Switch Shutter 5885932930990178582 at 29.3, 98.0, -45.6) are part 243, with no walk arc to the entry corridor's part",
+    "both references: the west ledge is Central Maze Right (Ship RR_GERUDO_TRAINING_GROUND_CENTRAL_MAZE_RIGHT, reached from the Lava Room on the Song of Time)",
+]
+
+[[part]]
+key = "d"
+at = "29.3,98.00,-45.6"
+why = "the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on"
+evidence = ["logic explain: face at 29.3,98.00,-45.6 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 5885932930990178582, with walk arcs to the ledge and through the door"]

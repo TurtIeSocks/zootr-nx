@@ -669,7 +669,7 @@ fn print_derived(
     d: &derive_rooms::Derived,
 ) -> Result<()> {
     let area = scope.is_area();
-    let report = !scope.written();
+    let report = !d.written;
     if report {
         for (path, text) in &d.files {
             println!("# {path}\n{text}");

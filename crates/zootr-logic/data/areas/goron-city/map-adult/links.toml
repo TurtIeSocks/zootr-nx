@@ -1,0 +1,24 @@
+# Settled by the hand rules, kept as they were.
+
+[[link]]
+from = "-0.2,98.5,-26.0"
+to = "-0.2,98.45,-32.0"
+needs = "explosives or goron-bracelet"
+via = "door"
+why = "the rolling Goron, stopped by explosives or a bomb flower the bracelet lifts, opens Darunia's door from the city"
+evidence = [
+    "reference rule, Archipelago Overworld: the chamber needs the adult event Stop GC Rolling Goron as Adult, strength or explosives or the bow (Din's Fire only as a trick)",
+    "reference rule, Ship Goron City: the same event needs the bracelet, explosives or the bow (Din's Fire or blue fire only as tricks), plus Speak Goron, an item only Ship shuffles and which has no word here",
+    "the maintainer's play (2026-12-01, adult): a bomb flower dropped from the floor above stops him; the bow only helps the timing and isn't needed",
+    "play (2026-12-01, adult, gc-round1): five arrows at him as he rolled left his bomb-hit flag at 0, and his damage table rates Bomb, Hammer, Hookshot and two unnamed types at 1.0, not Arrow",
+]
+
+[[link]]
+from = "-0.2,98.45,-32.0"
+to = "-0.2,98.5,-26.0"
+needs = "always"
+via = "door"
+why = "the door opens from inside the chamber"
+evidence = [
+    "hand rule kept by the maintainer's word (2026-12-01): the chamber opens to the city from inside",
+]

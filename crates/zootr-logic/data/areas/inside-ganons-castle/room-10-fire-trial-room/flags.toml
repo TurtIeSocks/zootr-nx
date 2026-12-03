@@ -1,0 +1,11 @@
+# Settled by game data and both references.
+
+[[flag]]
+hash = 0x7a447d5e
+name = "Inside Ganon Castle Dungeon Room10 Silver Rupee"
+needs = "gold-gauntlets and goron-tunic"
+why = "one silver rupee lies under a pillar only the Golden Gauntlets lift, in a lava room"
+evidence = [
+    "game data: Rupee Token Silver 8585876699831930812 at -47.5, 105.7, -71.0 under Lift Rock C 01 3853917559410573871 (-47.5, 105.7, -70.9), gold-gauntlets by probe tools",
+    "both references: the fire silver rupees on the Golden Gauntlets and the Goron Tunic (Ship: FireTimer and CanUse(RG_GOLDEN_GAUNTLETS); Archipelago: Fire Trial Ending on Goron Tunic and Golden Gauntlets)",
+]

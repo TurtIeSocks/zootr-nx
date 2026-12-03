@@ -1,0 +1,11 @@
+# Settled by playtest.
+
+[[link]]
+to = 9
+needs = "small-key"
+via = "ride"
+why = "past the corridor's two chain-locked doors, ride the Huge Pit lift (Shadow Temple Move Floor A 03, 13764789644293427132) down to the hall's landing"
+evidence = [
+    "playtest 2026-11-29, a slot: the lift ran on its own between 75.4 m (room 8) and 65.3 m (room 9); adult Link rode it down and walked off onto the landing at 94.4, 65.5, 53.4, which the game counts as room 9",
+    "game data: the Huge Pit lift (Shadow Temple Move Floor A 03, 13764789644293427132) names a rail and no switch, flag or link that starts it",
+]

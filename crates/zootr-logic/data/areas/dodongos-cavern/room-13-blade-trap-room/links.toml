@@ -1,0 +1,19 @@
+# Settled by game data and both references.
+
+# The ledge from below: the float or the Longshot.
+[[link]]
+to = "b"
+needs = "longshot or hover-boots"
+via = "walk"
+why = "the Far Bridge's ledge is 4.5 m over the blade hall: only the Hover Boots or the Longshot reach it from below, and the cracked wall at its west edge is not in the way"
+evidence = [
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 stands on the ledge's own floor: its shards (14548 at 32.8, 115.3, -21.3; 14637 at 31.5, 115.3, -26.3; 14650 at 30.7, 115.24, -25.8) are one-face floors at the ledge's height (y 115.2 to 115.35), 4.5 m over the blade hall (wf 291, y 110.8), which derive labelled room 13 main",
+    "Ship: Bomb Room Lower to Bomb Room Upper is the Hover Boots or the Longshot (or a trick); Archipelago: from the Climb up to that ledge on is_adult and the Hover Boots or the Longshot, no blast",
+]
+
+[[link]]
+to = "b"
+needs = "longshot or hover-boots"
+via = "jump"
+why = "the same ledge by a jump: the pocket by the crack is on the ledge's side, so only the float or the Longshot gets Link up"
+evidence = ["game data and references: as the walk link"]

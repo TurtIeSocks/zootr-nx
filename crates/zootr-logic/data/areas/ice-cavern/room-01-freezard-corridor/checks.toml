@@ -1,0 +1,21 @@
+# Settled by playtest.
+
+[[check]]
+hash = 6330430963809465220
+name = "Ice Cavern Freezard Corridor Pot 1"
+needs = "blue-fire"
+why = "frozen in red ice, not out of reach: the baseline's 'no floor' guess missed the ice"
+evidence = [
+    "game data: Pot A 04 at -7.1, 99.7, 39.1 inside Red Ice A 01 11834825470400057740 (-7.0, 99.8, 39.2)",
+    "playtest 2026-11-24, the maintainer: the red ice near the entrance holds pots, not the path",
+]
+
+[[check]]
+hash = 15712947819189423505
+name = "Ice Cavern Freezard Corridor Pot 2"
+needs = "blue-fire"
+why = "frozen in red ice"
+evidence = [
+    "game data: Pot A 04 at 5.0, 99.7, 25.2 inside Red Ice A 01 6768917453344093312 (5.2, 99.7, 25.3)",
+    "playtest 2026-11-24, the maintainer: the red ice near the entrance holds pots, not the path",
+]

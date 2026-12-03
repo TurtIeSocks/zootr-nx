@@ -332,6 +332,7 @@ impl Book {
             origins: super::Origins::default(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
+            places: Vec::new(),
             kinds: Vec::new(),
             hand: BTreeMap::new(),
         };
@@ -339,7 +340,7 @@ impl Book {
             book.add(name, text)
                 .with_context(|| format!("logic/{name}"))?;
         }
-        book.rooms = rooms::load(room_files)?;
+        (book.rooms, book.places) = rooms::load(room_files)?;
         book.kinds = kinds::load(room_files)?;
         book.take_room_checks();
         book.validate()?;
@@ -396,9 +397,9 @@ impl Book {
         }
     }
 
-    /// The book with the dungeon or area in `folder` live, as if it were
-    /// in [`rooms::LIVE`] or [`rooms::areas::LIVE`]: what `logic sample`
-    /// reads.
+    /// The book with the dungeon or area in `folder` (its derive scope's,
+    /// [`rooms::Room::folder`]) live, as if its `place.toml` said
+    /// `derived = true`: what `logic sample` reads.
     pub fn with_live(mut self, folder: &str) -> Self {
         for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;

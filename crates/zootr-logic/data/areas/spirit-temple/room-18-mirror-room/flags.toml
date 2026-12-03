@@ -1,0 +1,24 @@
+# Settled by game data.
+
+[[flag]]
+hash = 0x0f91b475
+name = "Spirit Temple Room19 Light Switch On 03"
+needs = "push"
+why = "turn the capstan mirror into the room's own sun ray: Link pushes it round"
+evidence = [
+    "the Spirit Temple walkthrough, line 307: a cobra-headed statue holding a mirror stands in a beam of light; push it to turn it, sweeping the reflected beam across the sun faces on the walls, and stop when the beam hits the one that opens the door",
+    "game data: Ray Shaft A 03 (44.9, 126.1, -47.5) and Capstan Mirror A 01 (4134211295195530777 at 35.4, 119.2, -47.5) stand among the room's four solar switches (45.8/-47.5, 28.0/-40.1, 35.4/-37.2, 42.8/-40.1, y 121.5)",
+    "game data: this gate adds a player-state check (Hold Player Check Event Query Player State, IsNotState) and a sensor hit to the switch's light, which the shield-lit switches of rooms 22 and 31 don't",
+    "both references: no Mirror Shield (Ship: the push alone; Archipelago: True)",
+]
+
+[[flag]]
+hash = 0xbfc10905
+name = "Spirit Temple Room19 Light Switch On 01"
+needs = "push"
+why = "as the door's: the capstan mirror, pushed round, turns the room's ray onto the switch"
+evidence = [
+    "the Spirit Temple walkthrough, line 307: push the mirror statue to turn it, sweeping the reflected beam across the sun faces",
+    "game data: as #0f91b475, the same gate shape on Solar Switch A 02",
+    "both references: First Mirror Left Chest needs no Mirror Shield",
+]

@@ -1,0 +1,14 @@
+# Settled by playtest.
+
+# The Kokiri Sword chest's block is a child's place, reached by the
+# crawlspace: the adult's jump onto it from the ledge to the north misses.
+[[link]]
+from = "-80.21,125.97,47.02"
+to = "-81.89,121.83,33.91"
+needs = "never"
+via = "jump"
+why = "the gap from the ledge north of the boulder maze to the Kokiri Sword chest's block is 8.3 m, past any jump"
+evidence = [
+    "playtest 2026-12-01, Kokiri Forest round 2, a slot, adult: from the ledge (-80.2,126,47) Link walked to its edge (-81.25,125.5,44.1) and dropped 7 m to the maze floor (y 118.7), 3.6 m under the chest; dev leap to the block's top missed an 8.33 m gap (derive measured 3.0 to 3.5 m); the chest stayed shut",
+    "both references: Archipelago's Kokiri Sword chest is is_child, Ship's IsChild",
+]

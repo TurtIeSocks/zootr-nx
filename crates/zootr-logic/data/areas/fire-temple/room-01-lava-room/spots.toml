@@ -1,0 +1,18 @@
+# Settled by game data.
+
+# The lava room's south platforms lie outside its room area, so derive
+# leaves them in no room and links nothing to them.
+[[floor]]
+at = "55.6,104.30,14.7"
+why = "the south platforms over the lava are the lava room's, outside its room area"
+evidence = [
+    "game data: Fire Temple Move Floor A 01 15427281463429534640, which starts from these platforms, is room 1's (DefaultDungeonRoomIndex 1)",
+]
+
+[[part]]
+key = "b"
+at = "55.6,104.30,14.7"
+why = "the south platforms over the lava, where the moving floor to the bombable cell starts"
+evidence = [
+    "game data: Fire Temple Move Floor A 01 15427281463429534640 is room 1's (DefaultDungeonRoomIndex 1) and rides its rail from 57.0, 104.6, 18.3 to 57.0, 104.6, 26.8, between these platforms and the corridor outside the cell",
+]

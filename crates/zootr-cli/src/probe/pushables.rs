@@ -1,5 +1,5 @@
 //! `zootr probe pushables`: every block, statue and grave Link pushes or
-//! pulls in a LIVE dungeon, with the answer anchors it moves to, beside
+//! pulls in a derived dungeon, with the answer anchors it moves to, beside
 //! its room's links and checks (blocks and webs spec, revision 1).
 
 use std::collections::{BTreeMap, HashMap};
@@ -12,7 +12,7 @@ use crate::derive::rooms::Scope;
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::known::{Name, actor, field};
 use crate::rules::Book;
-use crate::rules::rooms::{LIVE, folder};
+use crate::rules::rooms::{folder, place_of};
 use crate::warp::map_of;
 
 /// The pack file every actor Link grabs to push or pull carries.
@@ -37,7 +37,7 @@ struct Pushable {
     anchors: Vec<(u64, [f32; 3])>,
 }
 
-/// Tab-separated rows for each LIVE dungeon (or the one `only` names, by
+/// Tab-separated rows for each derived dungeon (or the one `only` names, by
 /// id), room by room: `push` rows (actor, hash, spot, anchors as
 /// `hash@x,y,z`, and what its room's confirmed file records: `moved`,
 /// `in-the-way` or `-`), then that room's `link` (to, via, needs), `check`
@@ -49,7 +49,7 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     let mut grabbed: HashMap<String, bool> = HashMap::new();
     for dungeon in DUNGEONS.iter().filter(|d| only.is_none_or(|id| d.id == id)) {
         let dir = folder(dungeon.node.get());
-        if !LIVE.contains(&dir.as_str()) {
+        if !place_of(&book.places, dungeon.node.get()).is_some_and(|p| p.derived) {
             continue;
         }
         for (room, pushed) in &in_dungeon(romfs, &files, dungeon, &mut grabbed)? {

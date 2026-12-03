@@ -1,0 +1,12 @@
+# Settled by both references and a playtest.
+
+# The large block, pushed along the floor to the far wall, opens the way to
+# the ladder up (the climb to 8 asks the Goron Bracelet for it).
+[[pushable]]
+hash = 7238027128364975203
+moved = true
+why = "pushed along the floor until it stops against the far wall, it opens the way to the ladder (the climb to 8)"
+evidence = [
+    "the Forest Temple walkthrough, line 121: push the large block along the floor in the direction of the arrow until it stops against the far wall; moving it opens the way to a ladder",
+    "game data: Obj MovableBox A 05 at -62.5, 109.5, 5.5 (room 7) links three answer anchors, the farthest at -72.5, 109.3, 14.3",
+]

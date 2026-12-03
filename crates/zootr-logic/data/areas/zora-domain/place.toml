@@ -1,0 +1,7 @@
+name = "Zora's Domain"
+derived = false
+
+[maps]
+"map-adult/map-frozen" = "zora-domain-adult"
+"map-adult/map-thawed" = "zora-domain-adult-alternative"
+map-child = "zora-domain-child"

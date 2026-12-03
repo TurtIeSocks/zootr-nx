@@ -49,15 +49,24 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
 
 #[cfg(test)]
 mod tests {
-    use super::super::{folder, load};
+    use super::super::load;
+    use super::super::tree::tests::split;
     use crate::known::map;
+    use crate::rules::data::pairs;
 
-    /// A Deku Tree room file, made up: the hot rooms are pretend.
-    fn at(room: u32) -> String {
-        format!(
-            "baseline/{}/room-{room:02}.toml",
-            folder(map::INSIDE_THE_DEKU_TREE.get())
-        )
+    /// Made-up Deku Tree rooms, each `(number, derived, text)`: the hot
+    /// rooms are pretend.
+    fn tree(rooms: &[(u32, bool, &str)]) -> Vec<(String, String)> {
+        let place = "name = \"Deku Tree\"\nderived = true\nrooms = \"deku-tree\"\n";
+        let mut files = vec![("areas/deku-tree/place.toml".to_owned(), place.to_owned())];
+        for &(n, derived, text) in rooms {
+            files.extend(split(
+                &format!("areas/deku-tree/room-{n:02}"),
+                derived,
+                text,
+            ));
+        }
+        files
     }
 
     const COOL: &str = r#"
@@ -114,9 +123,8 @@ mod tests {
     #[test]
     fn a_way_into_a_hot_room_asks_the_goron_tunic() {
         needs_names!();
-        let files = [(at(1), COOL), (at(2), HOT), (at(3), HOT_AGAIN)];
-        let files: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), *t)).collect();
-        let rooms = load(&files).unwrap();
+        let files = tree(&[(1, true, COOL), (2, true, HOT), (3, true, HOT_AGAIN)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
         let needs = |room: u32| -> Vec<&str> {
             let r = rooms.iter().find(|r| r.file.room == room).unwrap();
             r.file.link.iter().map(|l| l.needs.as_str()).collect()
@@ -138,14 +146,19 @@ mod tests {
         assert_eq!(needs(3), ["goron-tunic or hover-boots"]);
     }
 
-    /// Derive marks a hot room from the data: a confirmed file doesn't.
+    /// Derive marks a hot room from the data, and the top of your spots
+    /// overrides it (logic layout spec).
     #[test]
-    fn a_confirmed_file_cant_heat_a_room() {
+    fn your_spots_heat_or_cool_a_room() {
         needs_names!();
-        let (base, confirmed) = (at(1), at(1).replacen("baseline", "confirmed", 1));
-        let hot = "room = 1\nname = \"Fake Cool Hall\"\nhot = true\n";
-        let err = load(&[(&base, COOL), (&confirmed, hot)]).unwrap_err();
-        assert!(format!("{err:#}").contains("hot"), "{err:#}");
+        let hot = "hot = true\n";
+        let files = tree(&[(1, true, COOL), (1, false, hot), (2, true, HOT)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
+        assert!(rooms.iter().all(|r| r.file.hot), "{rooms:?}");
+        let cool = "hot = false\n";
+        let files = tree(&[(1, true, COOL), (2, true, HOT), (2, false, cool)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
+        assert!(rooms.iter().all(|r| !r.file.hot), "{rooms:?}");
     }
 
     /// Only some of the Fire Temple's rooms are hot: the way from the

@@ -1,0 +1,11 @@
+# Settled by playtest.
+
+[[link]]
+to = 17
+needs = "always"
+via = "ride"
+why = "ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) down to the boat room"
+evidence = [
+    "playtest 2026-11-29, a slot: the lift ran on its own between 80.2 m (room 6) and 45.9 m (room 17), about 15 s a round trip; adult Link rode it down and walked off onto the boat room's floor at 99.4, 46.0, -47.1",
+    "game data: the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) names a rail and no switch, flag or link that starts it",
+]

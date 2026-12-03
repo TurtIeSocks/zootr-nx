@@ -1,0 +1,6 @@
+name = "Desert Colossus"
+derived = false
+
+[maps]
+map-adult = "desert-colossus-adult"
+map-child = "desert-colossus-child"

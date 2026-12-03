@@ -1,0 +1,14 @@
+# Settled by game data.
+
+# The chained key door to the Boulder Room: the two navmesh parts meet at
+# the door with no edge, so derive sees no way on.
+[[link]]
+from = "-55.6,99.74,-21.0"
+to = "-57.2,99.74,-21.2"
+needs = "small-key"
+via = "walk"
+why = "through the chained key door to the Boulder Room"
+evidence = [
+    "game data: Door Chain Lock A 01 10894516617929325162 and 2283475099250961327 at -56.5, 99.7, -21.0; logic explain: face 1638 (room 13, part 1534) and face 3192 (room 14, part 1652) meet at the door with no edge",
+    "both references go on to the Boulder Room on a small key (Archipelago: two Ganon's Castle keys; Ship: SmallKeys 2)",
+]

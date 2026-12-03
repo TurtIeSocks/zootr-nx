@@ -1,0 +1,21 @@
+# Settled by game data.
+
+[[check]]
+hash = 3530383460685013192
+name = "Ice Cavern Back Exit Pot 1"
+needs = "always"
+why = "a pot on the back exit's floor, a walk on from the Iron Boots room"
+evidence = [
+    "game data: the pot (Pot A 04) stands at -57.8, 108.3, 65.4, 0.1 m over room 11's floor; room 11 is a walk from room 10 (10 edges) with no obstacle on the way",
+    "neither reference names the back exit's pots; both put the back exit with the Iron Boots room (Archipelago Ice Cavern Behind Ice Walls, Ship Ice Cavern After Block Room's way out)",
+]
+
+[[check]]
+hash = 2926506116712030829
+name = "Ice Cavern Back Exit Pot 2"
+needs = "always"
+why = "a pot on the back exit's floor, a walk on from the Iron Boots room"
+evidence = [
+    "game data: the pot (Pot A 04) stands at -57.4, 108.3, 66.6, 0.1 m over room 11's floor; room 11 is a walk from room 10 (10 edges) with no obstacle on the way",
+    "neither reference names the back exit's pots; both put the back exit with the Iron Boots room (Archipelago Ice Cavern Behind Ice Walls, Ship Ice Cavern After Block Room's way out)",
+]

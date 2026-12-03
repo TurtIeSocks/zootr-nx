@@ -1,0 +1,29 @@
+# The trail's backbone, as the hand rules and both references have it,
+# until a playtest. Derive's navmesh breaks the trail into terraces 1 to
+# 3 m apart and leaves the climbing wall to the summit out.
+
+# The Skulltula behind the cracked wall on the lower trail: Link climbs
+# the wall to its token.
+[[check]]
+hash = 351345377871782696
+name = "DMT GS Near Kak"
+needs = "explosives or hammer"
+why = "the cracked wall breaks to explosives or the hammer; Link kills the Skulltula behind it and climbs the wall to its token, 3.6 m up"
+guess = true
+evidence = [
+    "guide (gold-skulltulas.md:273-277): bomb the odd-looking wall (an adult can also break it with the Megaton Hammer), kill the Skulltula behind it, then climb the wall to grab the token; either age, bombs",
+    "both references: Archipelago and Ship ask can_blast_or_smash and nothing more",
+    "game data: Wall Crack 1600448280623797586 stands in front; derive puts the token 3.6 m over the floor and asks the boomerang or the hookshot, not knowing the wall is climbed",
+]
+
+# The Skulltula in the red rocks on the falling-rocks path.
+[[check]]
+hash = 832677387023638406
+name = "DMT GS Falling Rocks Path"
+needs = "hammer"
+why = "it hides in the red rock at the foot of the climbing wall, which only the hammer breaks"
+evidence = [
+    "game data: the Skulltula stands at 3.2, 187.3, -111.3, 0.2 m flat from Broken Rock A 02 5803622411498968148 at 3.4, 186.0, -111.1, which kinds.toml reads from its damage table as hammer; derive takes the Skulltula for one in the open",
+    "guide (gold-skulltulas.md:289-293): near the summit, at the foot of the climbable wall, break the red rocks with the Megaton Hammer at night; one hides the Skulltula",
+    "both references: Archipelago and Ship ask the Megaton Hammer, as the adult, at night",
+]

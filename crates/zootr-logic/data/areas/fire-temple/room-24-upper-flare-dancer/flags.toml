@@ -1,0 +1,30 @@
+# Settled by game data, both references, a guide and a playtest.
+
+# Beating the Flare Dancer raises the floor it danced on, 21 m up the
+# shaft to the grating under the Bomb Flower Room. The floor is a moving
+# actor the navmesh leaves out, so derive saw no way up.
+
+# The Flare Dancer's fire has to come off before its core can be hit:
+# derive's kill rule took any weapon.
+[[flag]]
+hash = 0xcbcbc9b8
+name = "Fire Temple Room24 Event Has Played"
+needs = "flare-dancer"
+why = "a Hookshot or a bomb strips the Flare Dancer's fire while it spins, then its core is chased down and hit; the hammer does both"
+guess = false
+evidence = [
+    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
+    "playtest 2026-12-01 (fire-hammer): Fire Temple Room24 Event Has Played read false before the Flare Dancer died and true after, set by the game",
+    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
+]
+
+[[flag]]
+hash = 0xf764d7da
+name = "Gimmick Defeat Enemy Open Fire Temple 01"
+needs = "flare-dancer"
+why = "the room's graph sets it as the Flare Dancer dies, beside Fire Temple Room24 Event Has Played, and the rising floor waits on it"
+guess = false
+evidence = [
+    "game data: the room 24 prefab graph writes Gimmick Defeat Enemy Open Fire Temple 01 (TriggerGameDataSetBoolTrue) and Fire Temple Room24 Event Has Played on the Flare Dancer's death, and the rise floor's graph moves on it",
+    "local guide (thewayfinder, Fire Temple 7.1 to 7.3): strip its fire with the Hookshot or a bomb, slash the core; once it's destroyed the central platform rises",
+]

@@ -1,0 +1,19 @@
+# Settled by game data and both references.
+
+[[pushable]]
+hash = 6248658542828347947
+moved = true
+why = "either statue, pushed onto the floor switch, holds the door (the flag above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 85: push one of the statues onto the switch",
+    "game data: its answer anchor 9972576535744573805 at 78.4, 98.9, -6.5, shared with the other statue",
+]
+
+[[pushable]]
+hash = 11189765302070051318
+moved = true
+why = "either statue, pushed onto the floor switch, holds the door (the flag above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 85: push one of the statues onto the switch",
+    "game data: its answer anchor 9972576535744573805 at 78.4, 98.9, -6.5, shared with the other statue",
+]

@@ -1,0 +1,25 @@
+# Settled by both references until a playtest.
+
+# The west ledge chest is the scenery twin of the Lost Woods ledge chest,
+# in the corner past the bridge that an invisible wall closes.
+[[check]]
+hash = 4349272251343787229
+name = "West ledge chest"
+needs = "never"
+why = "the ledge has no floor and no way on: the corner's soil is scenery, and the forest's bean ride lands on the bean platform"
+evidence = [
+    "playtest 2026-12-01, Kokiri Forest round 1, a slot, child: dev go --plan found no mesh within 1.5 m of the chest (-132.2,123.9,-16.0); the nearest floor (-128.5,114.9,-20.6) is 5.3 to 5.9 m off and 9.0 m under it, walled by cliff and rock on every side, and pushing toward the chest stopped at a wall (-127.4,115.1,-20.6)",
+    "game data: the soil 43.5 m from the chest stands at one offset from its Lost Woods twin, as the corner's gossip stone and scrub do; the forest's own ride lands at the bean platform, far east",
+]
+
+# A Kokiri crouches at the rock, holding it, until the Kokiri's Emerald
+# quest is done.
+[[check]]
+hash = 2661037609348760452
+name = "KF Rock Circle Rock 7"
+needs = "beat:gohma and lift"
+why = "a Kokiri holds the rock before Gohma falls: A talks to him, and no Lift prompt comes"
+evidence = [
+    "playtest 2026-12-01, Kokiri Forest round 1, a slot, child, Gohma not beaten: the rock (-45.8,111.8,-27.8) and its twin Lift Rock A 02 6257885313885825332 are linked by Reference to the Kokiri 1144806972662031190 crouching at them; from the south and east the prompt read Talk and A gave his rock tutorial, never a Lift prompt",
+    "hand rule (kokiri-forest.toml): beat:gohma, the rock turns liftable once the Kokiri's Emerald quest is done; after Gohma isn't played yet",
+]

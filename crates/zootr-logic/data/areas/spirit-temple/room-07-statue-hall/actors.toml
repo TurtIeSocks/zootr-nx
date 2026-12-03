@@ -1,0 +1,10 @@
+# Settled by game data and a playtest.
+
+[[pushable]]
+hash = 3302377288302080526
+moved = true
+why = "pushed off the ledge onto the floor switch below (the flag above)"
+evidence = [
+    "the Spirit Temple walkthrough, line 139: push the statue standing on the ledge off the edge so it lands on the switch below",
+    "game data: its answer anchor 7343974350022237818 at -20.2, 129.1, -45.5",
+]

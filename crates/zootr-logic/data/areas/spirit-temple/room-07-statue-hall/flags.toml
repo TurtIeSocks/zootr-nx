@@ -1,0 +1,26 @@
+# Settled by game data and a playtest.
+
+[[flag]]
+hash = 0x2c0072f2
+name = "Spirit Temple Room08 TBox On 03"
+needs = "zeldas-lullaby"
+at = "10.9,124.8,-60.5"
+why = "Zelda's Lullaby on the Triforce Point on the east hand makes the west hand's chest appear"
+evidence = [
+    "game data: Triforce Point A 08 (11990059404511028791 at 10.9, 124.8, -60.5) links to the chest (2203243501006528435 at -10.9, 124.8, -60.6) and its appear point; the room's graph (Room_08_Prefab_3008) sets #2c0072f2",
+    "both references: Statue Room Hand Chest on Zelda's Lullaby",
+]
+
+# The statue on the ledge, pushed off onto the floor switch below, which
+# sets the flag on the door to room 8 (the room's graph reads the switch
+# and the block both).
+[[flag]]
+hash = 0xe9f2539b
+name = "Spirit Temple Room08 Unlocked 00"
+needs = "push"
+why = "the floor switch holds under the statue pushed off the ledge above it"
+evidence = [
+    "the Spirit Temple walkthrough, line 139: push the statue standing on the ledge off the edge so it lands on the switch below",
+    "game data: Obj AmosStatue A 01 3302377288302080526 at -21.4, 133.9, -49.8 (room 7) links its answer anchor 7343974350022237818 at -20.2, 129.1, -45.5, 4.8 m below",
+    "flagmap: the Room 08 prefab's graph writes this flag, reading a step switch and a movable box",
+]

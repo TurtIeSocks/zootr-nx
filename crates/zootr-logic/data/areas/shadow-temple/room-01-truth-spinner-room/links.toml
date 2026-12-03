@@ -1,0 +1,18 @@
+# Settled by playtest.
+
+# The floor ends in a point toward the beamos room's sill. Derive measures
+# the gap between navmesh edges, set back from the real lip on both sides
+# (7.0 m), where the boots carry Link about 4.2 m: from the lip at x 51.0
+# to the sill's at x 55.2.
+[[link]]
+from = "49.9,90.46,0.5"
+to = "58.0,90.3,1.4"
+needs = "push and hover-boots"
+via = "hover"
+why = "the Hover Boots float Link from the floor's point to the beamos room's sill, once the truth spinner's statue is pushed"
+evidence = [
+    "Ship asks the Power Bracelet for Shadow Temple First Beamos: the statue turns by a push",
+    "both references cross here with the Hover Boots (Archipelago gates Shadow Temple First Beamos on the Hover Boots), and vanilla takes no other way on",
+    "measured on a slot, 2026-11-29: without the boots Link drops at x 51.0, the lip; with them he floats level from there to x 55.0 to 55.5 in three runs, past the sill's lip at x 55.2",
+    "the boots' slide carried each automated run 20 to 25 degrees off line, beside the 2 m wide sill, so none landed on it: a hand-steered run would settle it",
+]

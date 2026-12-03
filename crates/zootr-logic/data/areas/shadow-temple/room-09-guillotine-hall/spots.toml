@@ -1,0 +1,35 @@
+# Settled by playtest.
+
+# Derive reads the guillotine's blade as a wall at its resting height, so
+# the lift's landing past it gets no room.
+
+[[floor]]
+at = "94.4,65.5,52.0"
+why = "the Huge Pit lift's landing, which the hall's first guillotine (at z 63.2) cuts off from the rest of the hall"
+evidence = [
+    "game data: the lift that stops here (Shadow Temple Move Floor A 03, 13764789644293427132) carries DefaultDungeonRoomIndex 9",
+    "playtest 2026-11-29, a slot: Link walked off the lift onto the landing at 94.4, 65.5, 53.4, and the game put him in room 9 there",
+]
+
+# The Huge Pit, past the hall's end. Its two door ledges sit across gaps
+# that the references cross on the Lens (Glass Truth A 13 and A 22). A
+# playtest fell from both lips with the Lens on, before reaching the
+# glass, and crossed both only on Hover Boots.
+
+[[part]]
+key = "b"
+at = "118.6,61.41,93.2"
+why = "the door platform to the invisible blade room, east across the pit from the hall's end"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): Link stood here at 114.9, 61.41, 98.3 only after crossing on Hover Boots; from the hall's end he fell"]
+
+[[part]]
+key = "c"
+at = "56.9,52.47,48.6"
+why = "the door ledge to the invisible spikes room, north across the pit floor"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): Link reached this ledge (58.2, 52.5, 54.8) only on Hover Boots; from the pit's north rim he fell at z about 66"]
+
+[[part]]
+key = "d"
+at = "48.0,56.44,77.5"
+why = "the pit floor, which holds the door to the falling spikes room"
+evidence = ["playtest 2026-11-30 (Shadow round 4, a slot): walking off the hall's end drops 29.6 m into the abyss; Link rode the first two moving platforms but never stood on this floor"]

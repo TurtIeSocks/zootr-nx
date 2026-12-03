@@ -1,0 +1,63 @@
+# Settled by playtest.
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "back the way Link came in: through the flesh gate and the shutter"
+evidence = [
+    "playtest 2026-11-28, Mac: the corridor between the Ruto Hole Room and the Tentacle Hub is a flat floor with a flesh gate Link walks through and a shutter that opens with A",
+]
+
+[[link]]
+to = 9
+needs = "always"
+via = "walk"
+why = "stand on the floor pad by the door, then the door opens with A"
+evidence = [
+    "playtest 2026-11-29, slot: Link stood on the room's floor pad, which set its flag and kept it after he stepped off; the door then showed an Open prompt, opened with A, and Link walked into the Boomerang Room",
+]
+
+[[link]]
+to = 11
+needs = "flag:#f13c8337 and boomerang"
+via = "walk"
+why = "the red doorway tentacle (9254455711115470712) blocks the corridor to the Blue Tentacle Room until the red tentacle dies, in the Red Tentacle Room behind its switch shutter"
+evidence = [
+    "game data: graph Room 07 Prefab 9004 deletes the doorway tentacle once Delete Obstacle Tentacle Red is set, which the tentacle's own Off state sets after the red tentacle's defeat event",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]
+
+[[link]]
+to = 8
+needs = "flag:#f13c8337 and boomerang"
+via = "walk"
+why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
+evidence = [
+    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]
+
+[[link]]
+to = 8
+needs = "flag:#f13c8337 and boomerang"
+via = "jump"
+why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
+evidence = [
+    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]
+
+[[link]]
+to = 12
+needs = "flag:#f13c8337 and boomerang"
+via = "walk"
+why = "the blue doorway tentacle (4445359316275877207) stands below the fork to the Green Tentacle and Shabom Rooms"
+evidence = [
+    "game data: graph Room 07 Prefab 1710 deletes the doorway tentacle once Delete Obstacle Tentacle Blue is set",
+    "playtest 2026-11-29, slot: child Link swung the Kokiri Sword ten times and spun under the green tentacle; it hangs near the ceiling, out of the sword's reach, and never died",
+    "Ship jabujabus_belly.cpp kills each tentacle with the Boomerang only (RE_TENTACLE); Archipelago gates Jabu Jabus Belly Depths on the Boomerang",
+]

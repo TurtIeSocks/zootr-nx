@@ -1,0 +1,48 @@
+# Settled by game data.
+
+[[link]]
+to = 19
+needs = "song-of-time"
+via = "walk"
+why = "the stairs up to the Like Like ledge are two Song of Time blocks"
+evidence = [
+    "game data: Song Of Time Block A 01 4334693472860839622 at 48.0, 110.3, -32.2 and 7992322371304483848 at 48.0, 113.8, -34.8 step from the lava room's floor up to room 19 at 113.8 m",
+    "both references: GS Song of Time Room on can_play(Song_of_Time) (Archipelago), Big Lava SoT Ledge on CanUse(SONG_OF_TIME) (Ship)",
+]
+
+[[link]]
+to = 19
+needs = "song-of-time"
+via = "jump"
+why = "the stairs up to the Like Like ledge are two Song of Time blocks"
+evidence = [
+    "game data: Song Of Time Block A 01 4334693472860839622 at 48.0, 110.3, -32.2 and 7992322371304483848 at 48.0, 113.8, -34.8 step from the lava room's floor up to room 19 at 113.8 m",
+    "both references: GS Song of Time Room on can_play(Song_of_Time) (Archipelago), Big Lava SoT Ledge on CanUse(SONG_OF_TIME) (Ship)",
+]
+
+# The platforms between are no room's either, so derive finds no way
+# across to the south ones.
+[[link]]
+from = "43.2,105.12,-27.9"
+to = "55.6,104.30,14.7"
+needs = "jump"
+via = "jump"
+guess = true
+why = "across the lava room's platforms to the south ones, where the moving floor starts: hops between them"
+evidence = [
+    "both references: the blocked door cage is entered from the Big Lava Room itself (Ship's Big Lava Room to Straightforward Cage; Archipelago's Big Lava Room holds its chest), with no need beyond the cage's own",
+    "not walked here: the platforms between (x 45 to 57, z -28 to 14) are no room's floor, so derive links none of them",
+]
+
+# The moving floor carries Link to the corridor, where a cracked wall
+# closes the cell holding the third small key.
+[[link]]
+from = "55.6,104.30,14.7"
+to = "40.4,105.35,50.0"
+needs = "explosives or hammer"
+via = "ride"
+why = "ride the moving floor to the corridor, then break the cracked wall (Fire Temple Crack Wall A 01 3450708986142730000) into the cell"
+evidence = [
+    "game data: Fire Temple Move Floor A 01 15427281463429534640 rides from 57.0, 104.6, 18.3 to 57.0, 104.6, 26.8; the corridor beyond (x 29 to 64, z 29 to 38) ends at Fire Temple Crack Wall A 01 3450708986142730000 (38.9, 105.1, 39.9), the cell's only way in",
+    "both references: the Big Lava Room's blocked door cage on adult and explosives (Archipelago Big Lava Room Blocked Door Chest; Ship Straightforward Cage). The hammer on Fire's cracked walls is from an earlier playtest",
+]

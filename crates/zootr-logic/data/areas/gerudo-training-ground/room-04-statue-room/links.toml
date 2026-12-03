@@ -1,0 +1,16 @@
+# Settled by game data.
+
+# The north door to the maze's catwalk unlocks once the statue is cleared.
+[[link]]
+to = 8
+needs = "flag:#a08ebbb9"
+via = "walk"
+why = "the north door to the catwalk stays locked until the statue's eyes are shot"
+evidence = ["game data: room 4's graph (Room_04_Prefab_5200 #1, #6, #14) locks the north door's switch shutter (at -2.3, 106.0, -58.9) on not Room04 OpenDoor, which Gerudo Training Ground Gimmick/StoneGimmickClear sets, the event that also sets Room04 Spawn Treasure Box (#a08ebbb9)"]
+
+[[link]]
+to = 8
+needs = "flag:#a08ebbb9"
+via = "jump"
+why = "as the walk: the same door"
+evidence = ["as the walk link to room 8"]

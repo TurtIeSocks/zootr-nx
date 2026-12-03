@@ -1,0 +1,11 @@
+# Settled by playtest.
+
+[[check]]
+hash = 13545259034644162992
+name = "Ice Cavern Entrance Pot"
+needs = "blue-fire"
+why = "frozen in the entrance's red ice"
+evidence = [
+    "game data: Pot A 04 at -2.1, 99.7, 65.8 inside Red Ice A 01 16919949776496418098 (-2.0, 99.7, 65.8)",
+    "playtest 2026-11-24, the maintainer: the entrance's red ice holds a few pots",
+]

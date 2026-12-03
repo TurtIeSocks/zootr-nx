@@ -1,0 +1,3 @@
+name = "Water Temple"
+derived = true
+rooms = "water-temple"

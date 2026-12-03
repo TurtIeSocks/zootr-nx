@@ -1,0 +1,10 @@
+# Settled by playtest.
+
+[[flag]]
+hash = 0xdb47af35
+name = "Ice Cavern Room07 Red Ice Melted 01"
+needs = "blue-fire"
+why = "the room's own blue fire, carried in a bottle"
+evidence = [
+    "playtest 2026-11-24, the maintainer: blue fire is in the room so only a bottle is needed",
+]

@@ -1,0 +1,14 @@
+# Settled by the walkthrough and game data.
+
+# Amy's painting breaks into blocks Link pushes back together before
+# Amy appears: the puzzle's flag asks push.
+[[flag]]
+hash = 0x3b1c719b
+name = "Forest Temple Amy Puzzle Box Cleard"
+needs = "push"
+why = "the painting's blocks, pushed together to rebuild Amy's portrait, clear the puzzle"
+evidence = [
+    "the Forest Temple walkthrough, line 301: push the blocks together to rebuild Amy's portrait before the timer runs out; one of the five pieces doesn't belong in the picture",
+    "the Forest Temple walkthrough, line 307: when the portrait is complete, Amy appears",
+    "game data: the room's Forest Temple Movable Box A 01 to A 05 placements (room 25) each link an answer anchor among them",
+]

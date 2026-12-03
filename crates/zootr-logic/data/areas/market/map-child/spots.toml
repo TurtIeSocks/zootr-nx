@@ -1,0 +1,12 @@
+# Settled by game data and both references.
+
+# The Treasure Chest Game's last doorway: the sliver of floor between the
+# fifth room's door and the prize room's lock, which the door's link lands
+# on and nothing else reaches.
+[[floor]]
+at = "-124.55,97.38,12.4"
+why = "the doorway between the fifth room and the prize room, past its door and short of its lock"
+evidence = [
+    "logic explain: faces 5512 to 5519 (x -124.5 to -124.6, collision floor) are in no room; the door (Hrl City Shop Door A 01 16880416353209350308, -124.3) links the fifth room to them and they walk on to the prize room through its lock (11172410979487116777, -124.4)",
+    "game data: the other five doors of the game link their rooms directly, as this one does once its doorway is a room's",
+]

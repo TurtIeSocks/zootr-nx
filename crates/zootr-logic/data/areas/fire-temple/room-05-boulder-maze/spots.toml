@@ -1,0 +1,12 @@
+# Settled by game data.
+
+# Pierre's ledge, 6.5 m over the maze: the Scarecrow's Song calls him
+# there and the hookshot pulls Link up to him.
+[[part]]
+key = "b"
+at = "41.2,157.01,-10.5"
+why = "Pierre's ledge over the maze, reached by a hookshot pull to Pierre"
+evidence = [
+    "game data: Pierre (Npc Pierre Call Ocarina 16217101088271851816) and the Scarecrow Marker B 00 17503730889789491193 stand at 41.9, 157.0, -10.5, on the ledge's floor; his call area (Area 12737402535391530383) lies on the maze floor 6.5 m below",
+    "both references: Ship's Fire Temple Boulder Maze 4F is its own region, entered from Boulder Maze Upper by ReachScarecrow",
+]

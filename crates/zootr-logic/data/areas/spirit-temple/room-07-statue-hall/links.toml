@@ -1,0 +1,12 @@
+# Settled by game data and a playtest.
+
+[[link]]
+from = "b"
+to = 18
+needs = "flag:#0f91b475"
+via = "jump"
+why = "the east 2F door into the Mirror Room stays shut until its switch, as Room 18's way back says"
+evidence = [
+    "game data: Switch Shutter A 06 7399089995198592265 at 20.9, 119.2, -47.5 and Spirit Temple Switch Shutter A 01 8083289725046989008 at 21.2, 119.2, -47.5 stand in that door, shut until flag #0f91b475",
+    "derive: before part b split off, this hop carried both shutters' flag; Room 18's link back to 7b still does",
+]

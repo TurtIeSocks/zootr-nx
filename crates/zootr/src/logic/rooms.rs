@@ -203,6 +203,7 @@ mod tests {
         Room {
             node: node.into(),
             folder: crate::rules::rooms::folder(node),
+            leaf: String::new(),
             file,
             live: true,
             spots: Default::default(),

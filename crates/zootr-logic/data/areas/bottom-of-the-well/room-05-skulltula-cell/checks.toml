@@ -1,0 +1,21 @@
+# Settled by playtest.
+
+[[check]]
+hash = 7460556442932201772
+name = "Skulltula Cell Gold Skulltula 1"
+needs = "boomerang or hookshot"
+why = "its token stays where the skulltula hung, 3.8 m over the floor, so only a weapon that fetches it collects it"
+evidence = [
+    "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at -8.22, 103.8, -31.50, 3.8 m above the floor Link stands on (y 100)",
+    "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS West Inner Room on Boomerang, in a dungeon only the child enters)",
+]
+
+[[check]]
+hash = 12165938013608963606
+name = "Skulltula Cell Gold Skulltula 2"
+needs = "boomerang or hookshot"
+why = "its token stays where the skulltula hung, 3.8 m over the floor and 12 m over the floor below the cell's edge, so only a weapon that fetches it collects it"
+evidence = [
+    "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 3.00, 103.8, -30.5, 3.8 m above the floor Link stands on (y 100)",
+    "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS East Inner Room on Boomerang, in a dungeon only the child enters)",
+]

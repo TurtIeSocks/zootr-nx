@@ -1,0 +1,20 @@
+# Settled by game data and both references.
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "walk"
+why = "the walk to the core's shutter crosses the lava pit"
+evidence = [
+    "game data: Abyss Lava A 01 9533392720410218922; Hook Shot Target A 01 16439447793147494925 at -46.8, 106.2, -99.8 by the counter (-49.3, 104.0, -98.3) at the core's door",
+    "both references: Longshot to the barred door",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "jump"
+why = "as the walk"
+evidence = [
+    "both references: Longshot to the barred door",
+]

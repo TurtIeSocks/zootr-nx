@@ -1,0 +1,14 @@
+# Settled by game data and a guide.
+
+# The Goron's cell lies under the boulder maze's cracked floor, apart
+# from the floor over the geyser room that the block rides up to. Both
+# carry room 4's index, so the room read as one place and the block's
+# ride reached the cell's chest with no bomb.
+[[part]]
+key = "b"
+at = "79.1,141.12,0.0"
+why = "the Goron's cell, reached by dropping through the boulder maze's cracked floor"
+evidence = [
+    "game data: Treasure Box A 01 16785682308850448108 at 77.4, 141.1, 0.2 and Goron 002 at 78.6, 141.1, -1.0 stand on walk floor 117 (face 2969 at 79.1, 141.12, 0.0), under Fire Temple Crack Floor A 01 5036984609780716265 at 63.4, 151.1, 0.0 (room 5); the block's ride from the geyser room lands at 93.4, 127.0, 4.1",
+    "local guide (thewayfinder, Fire Temple 5.1): on the boulder maze's walls, defeat the Torch Slug, bomb the cracked floor, climb down into the hole and free the Goron trapped below",
+]

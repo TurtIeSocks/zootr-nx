@@ -126,6 +126,10 @@ declare -A named
 owners() {
   local rest=${1#./crates/zootr-logic/data/} needle hit
   changed_zootr+=(rules logic tools)
+  # A room's files are named alike in every place: its place names it.
+  case $rest in
+    areas/*/*) rest=areas/$(cut -d/ -f2 <<< "$rest") ;;
+  esac
   needle=${rest##*/}
   while :; do
     [ -n "${named[$needle]+set}" ] || named[$needle]=$(grep -rlF -e "$needle" "${sources[@]}")

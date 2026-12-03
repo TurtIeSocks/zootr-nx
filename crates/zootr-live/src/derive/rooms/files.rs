@@ -1,5 +1,5 @@
-//! A scope's room files as derive writes them, and the committed ones
-//! checked against a fresh derive.
+//! A scope's derived files as derive writes them, at its place's leaves,
+//! and the committed ones checked against a fresh derive.
 
 use std::path::Path;
 use std::sync::LazyLock;
@@ -9,10 +9,10 @@ use ounce_formats::{Romfs, par_few, par_map};
 
 use super::{Derived, Scope, derive};
 use crate::rules::Book;
-use crate::rules::rooms::folder;
+use crate::rules::rooms::tree;
 
-/// Each of `scopes` derived under the logic folder `dir`'s rules, in
-/// their order, a written scope's files put in its folder. The rules and
+/// Each of `scopes` derived under the data folder `dir`'s rules, in
+/// their order, a written scope's files put in its place. The rules and
 /// the flag map are read once for them all. Dungeons, which hold little
 /// each, share the cores. Overworld areas, which hold gigabytes each, go
 /// `at_once` at a time. A scope that fails takes no other with it.
@@ -31,9 +31,10 @@ pub fn each(
         flagmap.map_err(|e| anyhow::anyhow!("{e:#}"))
     };
     let one = |scope: &&Scope| -> Result<Derived> {
-        let derived = derive(romfs, game, scope, &book, built)?;
-        if scope.written() {
-            put(dir, scope, &derived.files)?;
+        let mut derived = derive(romfs, game, scope, &book, built)?;
+        derived.written = scope.written(&book.places);
+        if derived.written {
+            put(dir, &derived)?;
         }
         Ok(derived)
     };
@@ -47,27 +48,39 @@ pub fn each(
     Ok(derived.collect())
 }
 
-/// Puts `files` under the logic folder `dir` as `scope`'s room files,
-/// first clearing its old ones, so a renamed room leaves no stale file.
-fn put(dir: &Path, scope: &Scope, files: &[(String, String)]) -> Result<()> {
-    let folder = dir.join("baseline").join(folder(&scope.node));
-    if folder.exists() {
-        for entry in std::fs::read_dir(&folder)? {
-            let path = entry?.path();
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default();
-            let room = name.starts_with("room-") || name.starts_with("map-");
-            if room && name.ends_with(".toml") {
-                std::fs::remove_file(&path)?;
-            }
-        }
+/// Puts `derived`'s files under the data folder `dir`, first clearing
+/// every derived file under its place, so a renamed room leaves none
+/// stale. Your files stay, and a folder left empty goes.
+fn put(dir: &Path, derived: &Derived) -> Result<()> {
+    let place = dir.join(&derived.place);
+    if place.exists() {
+        clear(&place)?;
     }
-    for (rel, text) in files {
+    for (rel, text) in &derived.files {
         let path = dir.join(rel);
-        std::fs::create_dir_all(path.parent().context("a room file's folder")?)?;
+        std::fs::create_dir_all(path.parent().context("a derived file's folder")?)?;
         std::fs::write(&path, text)?;
+    }
+    Ok(())
+}
+
+/// Removes every derived file under `folder`, and each folder that
+/// leaves empty below it.
+fn clear(folder: &Path) -> Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let path = entry?.path();
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if path.is_dir() {
+            clear(&path)?;
+            if std::fs::read_dir(&path)?.next().is_none() {
+                std::fs::remove_dir(&path)?;
+            }
+        } else if name.ends_with(tree::DERIVED) {
+            std::fs::remove_file(&path)?;
+        }
     }
     Ok(())
 }
@@ -86,9 +99,9 @@ mod tests {
         let flagmap = crate::flagmap::Graph::dev()?;
         let scope = Scope::of(&romfs, id).unwrap();
         let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
-        let folder = format!("baseline/{}/", folder(&scope.node));
+        let place = format!("{}/", scope.place_path(&book.places));
         let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
-            .filter(|(path, _)| path.starts_with(&folder))
+            .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
             .collect();
         assert!(
@@ -124,13 +137,17 @@ mod tests {
         ganons_castle_rooms_match_a_fresh_derive: "ganons-castle",
     }
 
-    /// Each live area's map files match a fresh derive. An area that isn't
-    /// live has none committed.
+    /// Each derived area's map files match a fresh derive. An area that
+    /// isn't derived has its files committed, kept fresh by nothing.
     #[test]
-    fn live_areas_maps_match_a_fresh_derive() {
+    fn derived_areas_maps_match_a_fresh_derive() {
         needs_names!();
-        for area in rooms::areas::LIVE {
-            fresh(area);
+        let book = crate::rules::Book::load().unwrap();
+        let areas = (book.places.iter()).filter(|p| p.derived && p.rooms.is_none());
+        for place in areas {
+            // An area's derive id is its scope's folder, the game's spelling.
+            let (_, map) = &place.maps[0];
+            fresh(&rooms::areas::area(map));
         }
     }
 
@@ -144,30 +161,48 @@ mod tests {
         }
     }
 
-    /// The names of the files in `folder`, sorted.
-    fn names_in(folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = (std::fs::read_dir(folder).unwrap())
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
+    /// The paths of the files under `dir`, sorted.
+    fn names_in(dir: &Path) -> Vec<String> {
+        let files = crate::rules::data::read(dir).unwrap();
+        files.into_iter().map(|(p, _)| p).collect()
     }
 
     #[test]
-    fn putting_a_scopes_files_clears_its_old_rooms_and_maps_alone() {
+    fn putting_a_scopes_files_clears_its_derived_files_alone() {
         let dir = scratch::dir("zootr-test-derive-put");
-        let folder = dir.join("baseline/fake-hall");
-        std::fs::create_dir_all(&folder).unwrap();
-        for old in ["room-01-old.toml", "map-fake-old.toml", "notes.toml"] {
-            std::fs::write(folder.join(old), "old").unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        let place = dir.join("areas/fake-hall");
+        for old in [
+            "place.toml",
+            "room-01-old/links.derived.toml",
+            "room-01-old/spots.derived.toml",
+            "room-02-new/checks.derived.toml",
+            "room-02-new/checks.toml",
+        ] {
+            std::fs::create_dir_all(place.join(old).parent().unwrap()).unwrap();
+            std::fs::write(place.join(old), "old").unwrap();
         }
         let new = (
-            "baseline/fake-hall/room-02-new.toml".to_owned(),
+            "areas/fake-hall/room-02-new/spots.derived.toml".to_owned(),
             "new".to_owned(),
         );
-        put(&dir, &fake_hall(), &[new]).unwrap();
-        assert_eq!(names_in(&folder), ["notes.toml", "room-02-new.toml"]);
-        let written = std::fs::read_to_string(folder.join("room-02-new.toml")).unwrap();
+        let derived = Derived {
+            place: "areas/fake-hall".into(),
+            files: vec![new],
+            ..Derived::default()
+        };
+        put(&dir, &derived).unwrap();
+        assert_eq!(
+            names_in(&place),
+            [
+                "place.toml",
+                "room-02-new/checks.toml",
+                "room-02-new/spots.derived.toml"
+            ]
+        );
+        assert!(!place.join("room-01-old").exists());
+        let written =
+            std::fs::read_to_string(place.join("room-02-new/spots.derived.toml")).unwrap();
         assert_eq!(written, "new");
     }
 
@@ -187,7 +222,7 @@ mod tests {
         let reported = Scope::of(&romfs, "sage-room").unwrap();
         let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();
         let alone = alone.into_iter().next().unwrap().unwrap();
-        std::fs::write(dir.join("baseline/fake-hall"), "in the way").unwrap();
+        std::fs::write(dir.join("areas/fake-hall"), "in the way").unwrap();
         let scopes = [fake_hall(), reported, written];
         let mut got = each(&romfs, game, &scopes, &dir, 2).unwrap();
         let (written, reported) = (got.pop().unwrap().unwrap(), got.pop().unwrap().unwrap());
@@ -199,10 +234,17 @@ mod tests {
                 "{rel}"
             );
         }
-        let folder = dir.join("baseline").join(folder(&scopes[2].node));
-        assert_eq!(names_in(&folder).len(), written.files.len());
-        assert_eq!(reported.files.len(), 1);
-        assert!(!dir.join(&reported.files[0].0).exists());
+        let derived = (names_in(&dir.join(&written.place)).into_iter())
+            .filter(|p| p.ends_with(tree::DERIVED))
+            .count();
+        assert_eq!(derived, written.files.len());
+        assert!(!reported.files.is_empty());
+        assert!(
+            reported
+                .files
+                .iter()
+                .all(|(rel, _)| !dir.join(rel).exists())
+        );
     }
 
     /// The committed Deku Tree room files match a fresh derive.
