@@ -331,7 +331,7 @@ impl Checks {
         let Some(s) = &mut *self.0.lock().unwrap() else {
             return;
         };
-        let flips = s.tracker.add(tracker::in_live(base));
+        let flips = s.tracker.add(base.flags());
         s.flipped(app, &flips, false, false);
     }
 

@@ -32,4 +32,3 @@ modules = [
 "ledger.rs" = ["sweep"]
 "map/regions.rs" = ["nav"]
 "map/rooms.rs" = ["nav"]
-"tracker.rs" = ["live"]

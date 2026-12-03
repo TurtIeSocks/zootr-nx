@@ -10,6 +10,7 @@ use super::{BURST, Game, Memory, Value, WINDOW, changes, keys_of, manager, value
 use crate::gamedata::GameData;
 use crate::known::flag;
 use crate::savefile::{self, Change};
+use crate::tracker::{self, Flag};
 use ounce_formats::murmur3;
 
 /// A running game, polled for what changed since the last look.
@@ -119,6 +120,12 @@ impl Baseline {
     /// A one-word value, as a save's `scalar` reads it.
     pub fn scalar(&self, hash: u32) -> Option<u32> {
         self.words.get(&hash).copied()
+    }
+
+    /// The tracker's flags set among them, as [`tracker::in_save`] reads a
+    /// save's.
+    pub fn flags(&self) -> impl Fn(Flag) -> bool + '_ {
+        tracker::set_in(|h| self.scalar(h), |k| self.keys.contains(&k))
     }
 }
 

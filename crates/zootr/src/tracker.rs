@@ -20,7 +20,6 @@ use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::gifts::GIFTS;
 use crate::history::{Entry, Mark};
 use crate::inventory::Glyph;
-use crate::live::Baseline;
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
@@ -473,13 +472,11 @@ pub fn in_save(save: &Save) -> impl Fn(Flag) -> bool + '_ {
     )
 }
 
-/// Flags set in the game as a live session attached to it.
-pub fn in_live(base: &Baseline) -> impl Fn(Flag) -> bool + '_ {
-    set_in(|h| base.scalar(h), |k| base.keys.contains(&k))
-}
-
 /// Flags set among one-word values `value` and placement flags `key`.
-fn set_in(value: impl Fn(u32) -> Option<u32>, key: impl Fn(u64) -> bool) -> impl Fn(Flag) -> bool {
+pub fn set_in(
+    value: impl Fn(u32) -> Option<u32>,
+    key: impl Fn(u64) -> bool,
+) -> impl Fn(Flag) -> bool {
     move |f| match f {
         Flag::Bool(h) => value(h).is_some_and(|v| v != 0),
         Flag::Key(k) => key(k),
