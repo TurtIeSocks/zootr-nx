@@ -130,11 +130,26 @@ mod tests {
 
     #[test]
     fn renewals_that_cant_reach_the_queue_are_retried_and_a_refusal_loses_the_hold() {
-        let script = [unreached(), unreached(), unreached(), Renewed::Held];
-        let (kept, asked) = scripted(script, Duration::from_secs(60));
-        std::thread::sleep(TICK * 20);
+        // Three renewals miss the queue, the fourth gets through. Retried
+        // every `TICK` the four take three ticks, every `every` they'd take
+        // three of those: the limit sits between, far from both, so a slow
+        // runner's late thread doesn't fail it.
+        let every = TICK * 50;
+        let asks = Arc::new(Mutex::new(Vec::new()));
+        let seen = asks.clone();
+        let mut script = VecDeque::from([unreached(), unreached(), unreached()]);
+        let kept = keep(every, TICK, Duration::from_secs(60), move || {
+            seen.lock().unwrap().push(Instant::now());
+            script.pop_front().unwrap_or(Renewed::Held)
+        });
+        let limit = Instant::now() + Duration::from_secs(10);
+        while asks.lock().unwrap().len() < 4 {
+            assert!(Instant::now() < limit, "four renewals asked");
+            std::thread::sleep(TICK);
+        }
+        let asks = asks.lock().unwrap();
+        assert!(asks[3] - asks[0] < every, "retried sooner");
         assert!(kept.lost.try_recv().is_err(), "still held");
-        assert!(*asked.lock().unwrap() >= 5, "retried sooner");
         let refused = Renewed::Refused(anyhow!("FakeOther holds it"));
         let (kept, _) = scripted([unreached(), refused], Duration::from_secs(60));
         let why = kept.lost.recv_timeout(Duration::from_secs(5)).unwrap();
