@@ -5,7 +5,7 @@ use std::path::Path;
 
 use anyhow::{Result, anyhow, bail};
 
-use super::{Bridge, Memory, Places, global, in_order, mach, read, set};
+use super::{Bridge, Deadline, Memory, Places, global, in_order, mach, read, set};
 use crate::config::Target;
 use crate::gamedata::GameData;
 use crate::known::flag;
@@ -16,6 +16,7 @@ pub struct Game {
     mem: Backend,
     pub(super) global: u64,
     places: Places,
+    deadline: Deadline,
 }
 
 /// How a [`Game`] reaches the game's memory.
@@ -31,6 +32,7 @@ pub const NATIVE_MAIN: u64 = 0x8002_0000;
 
 impl Memory for Game {
     fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+        self.deadline.left()?;
         match &self.mem {
             Backend::Mach(task) => mach::read(*task, at, len),
             Backend::Bridge(b) => b.read(at, len),
@@ -38,6 +40,7 @@ impl Memory for Game {
     }
 
     fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+        self.deadline.left()?;
         match &self.mem {
             Backend::Mach(task) => mach::write(*task, at, data),
             Backend::Bridge(b) => b.write(at, data),
@@ -45,6 +48,7 @@ impl Memory for Game {
     }
 
     fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
+        self.deadline.left()?;
         match &self.mem {
             Backend::Mach(task) => (ranges.iter())
                 .map(|&(at, len)| mach::read(*task, at, len))
@@ -54,6 +58,7 @@ impl Memory for Game {
     }
 
     fn batch(&self, writes: &[(u64, &[u8])], reads: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
+        self.deadline.left()?;
         match &self.mem {
             Backend::Mach(_) => in_order(self, writes, reads),
             Backend::Bridge(b) => b.batch(writes, reads),
@@ -127,6 +132,7 @@ impl Game {
         let global = NATIVE_MAIN + u64::from(OFFSETS.got.gamedata);
         bridge.u64(global)?;
         Ok(Self {
+            deadline: bridge.deadline().clone(),
             mem: Backend::Bridge(bridge),
             global,
             places: Places::default(),
@@ -162,6 +168,7 @@ impl Game {
                         mem: Backend::Mach(task),
                         global,
                         places: Places::default(),
+                        deadline: Deadline::default(),
                     });
                 }
             }
@@ -181,6 +188,12 @@ impl Game {
         self.global
     }
 
+    /// The deadline every read and write ends at. Give a clone to the
+    /// target's [`Input`](crate::play::Input) so one setting cuts both.
+    pub fn deadline(&self) -> &Deadline {
+        &self.deadline
+    }
+
     /// The current value, as the Live tab shows it. See [`read`].
     pub fn get(&self, gd: &GameData, hash: u32) -> Result<String> {
         read(self, gd, self.global, hash)
@@ -198,5 +211,36 @@ impl Game {
             Backend::Mach(task) => Ok(mach::regions(*task)),
             Backend::Bridge(_) => bail!("the bridge can't list regions"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::live::OutOfTime;
+
+    #[test]
+    fn a_game_past_its_deadline_fails_before_either_backend() {
+        // No task: a direct read fails on its own, but not for time.
+        let game = Game {
+            mem: Backend::Mach(0),
+            global: 0,
+            places: Places::default(),
+            deadline: Deadline::default(),
+        };
+        assert!(!game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
+        game.deadline().now();
+        assert!(game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
+        assert!(game.write(0x1000, &[0]).unwrap_err().is::<OutOfTime>());
+        assert!(
+            game.read_many(&[(0x1000, 4)])
+                .unwrap_err()
+                .is::<OutOfTime>()
+        );
+        assert!(
+            game.batch(&[], &[(0x1000, 4)])
+                .unwrap_err()
+                .is::<OutOfTime>()
+        );
     }
 }

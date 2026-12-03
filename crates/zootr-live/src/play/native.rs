@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::input::{check_buttons, gone, stick};
 use super::{Boot, Input};
 use crate::config::with_save;
-use crate::live::{Bridge, PATIENCE};
+use crate::live::{Bridge, Deadline, PATIENCE};
 
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
@@ -27,6 +27,7 @@ pub struct Native {
     bridge: Option<Bridge>,
     /// The game's frame rate, read once: a low-heat run plays at 30.
     fps: Option<f64>,
+    deadline: Deadline,
 }
 
 impl Native {
@@ -43,13 +44,15 @@ impl Native {
             socket,
             bridge: None,
             fps: None,
+            deadline: Deadline::default(),
         }
     }
 
     /// The connection, made on first use and kept.
     fn bridge(&mut self) -> Result<&Bridge> {
         if self.bridge.is_none() {
-            self.bridge = Some(Bridge::connect(&self.socket)?);
+            let bridge = Bridge::connect(&self.socket)?;
+            self.bridge = Some(bridge.obeying(self.deadline.clone()));
         }
         Ok(self.bridge.as_ref().unwrap())
     }
@@ -162,6 +165,11 @@ impl Input for Native {
                 Boot::Starting
             },
         ))
+    }
+
+    fn obey(&mut self, deadline: Deadline) {
+        self.bridge = (self.bridge.take()).map(|b| b.obeying(deadline.clone()));
+        self.deadline = deadline;
     }
 }
 
@@ -292,6 +300,30 @@ mod tests {
         assert!(err.contains("asking the game to quit"), "{err}");
         assert!(start.elapsed() < Duration::from_secs(3));
         std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_press_the_game_never_answers_ends_at_the_deadline() {
+        let path = scratch::short("zootr-native-late");
+        let _ = std::fs::remove_file(&path);
+        let listener = UnixListener::bind(&path).unwrap();
+        // A game that hears every request and answers none.
+        std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            for _ in BufReader::new(stream).lines() {}
+        });
+        let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
+        let deadline = Deadline::default();
+        game.obey(deadline.clone());
+        deadline.within(Duration::from_millis(200));
+        let start = std::time::Instant::now();
+        let err = game.press("A").unwrap_err();
+        assert!(err.is::<crate::live::OutOfTime>(), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
     }
 
     #[test]

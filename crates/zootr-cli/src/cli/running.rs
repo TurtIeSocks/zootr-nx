@@ -388,6 +388,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         } => {
             let budget = Duration::from_secs(budget);
+            game.game().deadline().within(budget + live::GRACE);
             match (target, list) {
                 (_, true) => said(&game.foes(within)?, json)?,
                 (Some(t), false) => {
