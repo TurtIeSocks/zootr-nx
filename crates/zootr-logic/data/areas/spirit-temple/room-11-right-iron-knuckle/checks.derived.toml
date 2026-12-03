@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 2366370276236625770
-name = "Iron Knuckle Chair A 02"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 2622698183590059502
-name = "Iron Knuckle Pillar A 01"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 4456472609863985917
-name = "Iron Knuckle Pillar A 01"
 needs = "always"
 why = "in reach from its room"

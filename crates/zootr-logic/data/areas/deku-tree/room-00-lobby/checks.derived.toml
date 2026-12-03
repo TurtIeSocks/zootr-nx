@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 185722044654914961
-name = "Enemy Skulltula"
 needs = "always"
 why = "in reach from its room"
 

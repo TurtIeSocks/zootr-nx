@@ -49,7 +49,7 @@ mod walks;
 
 use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
-use hand::{Taken, TakenBy, in_front, is_chest};
+use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
@@ -895,15 +895,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 why = "its room has no floor to reach it from".into();
                 guess = true;
             }
-            let name = (book.check(check.hash).map(|c| c.name.clone()))
-                .or_else(|| whole.named.get(&check.hash).cloned())
-                .or_else(|| match is_chest(&check.holder) {
-                    true => Some(format!(
-                        "{} Chest",
-                        super::words(check.item.trim_start_matches("Item_"))
-                    )),
-                    false => reach.is_none().then(|| super::words(&check.holder)),
-                });
             // An area's fetched gold skulltula is taken from each part of
             // its map its weapons reach.
             let also = match &reach {
@@ -917,7 +908,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 if !here.iter().any(|c| c.hash == check.hash) {
                     here.push(CheckOut {
                         hash: check.hash,
-                        name: name.clone(),
                         needs: all_of(&uses),
                         why: format!("{d:.1} m from this part's floor: its token stays there, in each one's range"),
                         guess,
@@ -930,7 +920,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
             here.push(CheckOut {
                 hash: check.hash,
-                name,
                 needs: all_of(&uses),
                 why,
                 guess,

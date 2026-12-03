@@ -12,7 +12,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1233314011453258338
-name = "Pot A 06 Dream"
 needs = "always"
 why = "in reach from its room"
 
@@ -48,7 +47,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10109473840124398829
-name = "Pot A 06 Dream"
 needs = "always"
 why = "in reach from its room"
 
@@ -69,7 +67,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17668076197895283103
-name = "Pot A 06 Dream"
 needs = "always"
 why = "in reach from its room"
 

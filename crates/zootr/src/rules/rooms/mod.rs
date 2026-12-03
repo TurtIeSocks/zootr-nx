@@ -24,6 +24,7 @@ use super::files::always;
 pub mod areas;
 pub mod gated;
 mod heat;
+mod labels;
 mod layer;
 mod load;
 mod spots;
@@ -75,9 +76,10 @@ impl<'de> Deserialize<'de> for Key {
     }
 }
 
-/// Whether the data file at `path` is a room file or a kinds file.
+/// Whether the data file at `path` is a room file, a kinds file or the
+/// holders' labels.
 pub fn claims(path: &str) -> bool {
-    path.starts_with(tree::AREAS) || super::kinds::claims(path)
+    path.starts_with(tree::AREAS) || super::kinds::claims(path) || path == labels::FILE
 }
 
 /// A room file. It reads through `spots::RawFile`, which holds the

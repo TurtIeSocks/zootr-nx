@@ -18,8 +18,6 @@ const MAGIC_BEANS: &str = "magic-beans";
 /// A check as a room file writes it.
 pub(super) struct CheckOut {
     pub hash: u64,
-    /// `None` names it by its room: a gold skulltula nothing else names.
-    pub name: Option<String>,
     pub needs: String,
     pub why: String,
     pub guess: bool,
@@ -58,8 +56,9 @@ pub(super) struct Traced<'k> {
 /// root), its room number the folder's: the one `room_leaf` finds it in,
 /// whose name is the room's, else `room-NN/`. An area's room is the map
 /// `maps` names for it, at that map's leaf in `map_leaf`, its number in
-/// its spots. A check is named only when players have no name for it
-/// (`check_names`), and a room never: its folder names it. `placed`
+/// its spots. Derive names neither a check nor a room: a check's name is
+/// in a checks.toml, a holder's label in `non-checks.toml`, and a room's
+/// is its folder. `placed`
 /// holds the flags an entry of yours places, written as yours rather than
 /// traced. `hot` marks the rooms the data heats.
 #[allow(clippy::too_many_arguments)]
@@ -75,14 +74,10 @@ pub(super) fn room_files(
 ) -> (Vec<(String, String)>, Vec<Jump>) {
     let (mut files, mut jumps) = (vec![], vec![]);
     for &room in numbered {
-        let (leaf, words) = match maps.get(&room) {
-            Some(map) => (map_leaf(map), crate::derive::words(map)),
-            None => {
-                let leaf = (room_leaf(room))
-                    .unwrap_or_else(|| format!("{place}/{}", tree::room_folder(room, None)));
-                let words = tree::room_name(&leaf, None);
-                (leaf, words)
-            }
+        let leaf = match maps.get(&room) {
+            Some(map) => map_leaf(map),
+            None => (room_leaf(room))
+                .unwrap_or_else(|| format!("{place}/{}", tree::room_folder(room, None))),
         };
         let mut spots = tree::header("spots");
         if maps.contains_key(&room) {
@@ -153,21 +148,12 @@ pub(super) fn room_files(
             }
             let mut here = traced.checks.remove(&node).unwrap_or_default();
             here.sort_by_key(|c| c.hash);
-            let unnamed = here.iter().filter(|c| c.name.is_none()).count();
-            let mut nth = 0;
             for c in here {
-                let name = c.name.unwrap_or_else(|| {
-                    nth += 1;
-                    match unnamed {
-                        1 => format!("{words} Gold Skulltula"),
-                        _ => format!("{words} Gold Skulltula {nth}"),
-                    }
-                });
-                let mut fields = vec![("hash", c.hash.to_string())];
-                if crate::check_names::of(c.hash).is_none() {
-                    fields.push(("name", quote(&name)));
-                }
-                fields.extend([("needs", quote(&c.needs)), ("why", quote(&c.why))]);
+                let mut fields = vec![
+                    ("hash", c.hash.to_string()),
+                    ("needs", quote(&c.needs)),
+                    ("why", quote(&c.why)),
+                ];
                 in_part(&mut fields);
                 entry("check", &fields, c.guess);
             }

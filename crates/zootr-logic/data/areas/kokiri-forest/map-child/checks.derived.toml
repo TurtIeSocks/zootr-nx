@@ -304,7 +304,6 @@ part = "t"
 
 [[check]]
 hash = 12045642716728132811
-name = "Kokiri Forest Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 12045642716728132811 in front: lift"
 part = "z"
@@ -317,7 +316,6 @@ part = "ad"
 
 [[check]]
 hash = 13219695470225186387
-name = "Kokiri Forest Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13219695470225186387 in front: lift"
 part = "ae"
@@ -330,7 +328,6 @@ part = "ae"
 
 [[check]]
 hash = 4164292104786619976
-name = "Kokiri Forest Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4164292104786619976 in front: lift"
 part = "af"
@@ -343,7 +340,6 @@ part = "ag"
 
 [[check]]
 hash = 16780156705177292663
-name = "Kokiri Forest Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 16780156705177292663 in front: lift"
 part = "ag"

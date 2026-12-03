@@ -26,7 +26,6 @@ part = "c"
 
 [[check]]
 hash = 11074416093858939225
-name = "Death Mountain Trail Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 11074416093858939225 in front: lift"
 part = "c"
@@ -69,7 +68,6 @@ part = "i"
 
 [[check]]
 hash = 8580335210618464267
-name = "Death Mountain Trail Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: explosives or hammer"
 part = "i"
@@ -142,7 +140,6 @@ part = "w"
 
 [[check]]
 hash = 6087670250388905572
-name = "Death Mountain Trail Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 6087670250388905572 in front: lift"
 part = "al"

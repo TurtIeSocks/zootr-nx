@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 5207698098030997501
-name = "Lost Woods Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: explosives or hammer"
 part = "b"
@@ -15,7 +14,6 @@ part = "b"
 
 [[check]]
 hash = 12960902182455217518
-name = "Lost Woods Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
 part = "b"

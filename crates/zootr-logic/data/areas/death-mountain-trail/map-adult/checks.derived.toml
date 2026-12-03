@@ -86,7 +86,6 @@ part = "h"
 
 [[check]]
 hash = 8580335210618464267
-name = "Death Mountain Trail Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: explosives or hammer"
 part = "h"

@@ -284,77 +284,66 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1775586642693927992
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"
 
 [[check]]
 hash = 7390716194495618474
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"
 
 [[check]]
 hash = 5350594583391365806
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 12114077686306649660
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 6478285350658826847
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "f"
 
 [[check]]
 hash = 13633455645485504369
-name = "TBox Rupee Blue Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "f"
 
 [[check]]
 hash = 9591654059707200528
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
 hash = 12763522142548402103
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
 hash = 15659683110284072977
-name = "TBox Rupee Blue Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "h"
 
 [[check]]
 hash = 18239509117326156183
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "h"
 
 [[check]]
 hash = 6781536951709667179
-name = "Market Treasure Chest Game Prize"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "i"

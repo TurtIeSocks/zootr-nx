@@ -78,7 +78,6 @@ part = "j"
 
 [[check]]
 hash = 13730570727502202323
-name = "Enemy Middle Boss Gerudo Thief 04"
 needs = "always"
 why = "in reach from its room"
 part = "j"
@@ -97,7 +96,6 @@ part = "l"
 
 [[check]]
 hash = 3350876166368957251
-name = "Enemy Middle Boss Gerudo Thief"
 needs = "always"
 why = "in reach from its room"
 part = "m"
@@ -158,7 +156,6 @@ part = "n"
 
 [[check]]
 hash = 3233425834948791513
-name = "Enemy Middle Boss Gerudo Thief 02"
 needs = "always"
 why = "in reach from its room"
 part = "q"

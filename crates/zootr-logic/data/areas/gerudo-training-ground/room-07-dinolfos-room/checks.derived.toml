@@ -7,7 +7,6 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 3373427369268924584
-name = "Gerudo Cow Bone Decoration B 01"
 needs = "always"
 why = "in reach from its room"
 

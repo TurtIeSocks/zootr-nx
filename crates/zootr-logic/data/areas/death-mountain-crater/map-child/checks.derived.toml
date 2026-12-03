@@ -71,7 +71,6 @@ part = "c"
 
 [[check]]
 hash = 5524931827254348969
-name = "Death Mountain Crater Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 5524931827254348969 in front: explosives or hammer"
 part = "c"
@@ -168,7 +167,6 @@ part = "d"
 
 [[check]]
 hash = 11477097298279134715
-name = "Death Mountain Crater Green Rupee (1)"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 11477097298279134715 in front: hammer"
 part = "d"

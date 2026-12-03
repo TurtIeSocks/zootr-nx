@@ -164,7 +164,6 @@ part = "f"
 
 [[check]]
 hash = 16547116969322393756
-name = "Zora's River Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 16547116969322393756 in front: explosives or hammer"
 part = "f"

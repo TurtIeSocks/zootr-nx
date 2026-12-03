@@ -81,7 +81,6 @@ part = "k"
 
 [[check]]
 hash = 234006393181394602
-name = "Graveyard Southwest Red Rupee (20) Chest"
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
 part = "q"
@@ -89,7 +88,6 @@ guess = true
 
 [[check]]
 hash = 4322670163630771947
-name = "Graveyard Southwest Blue Rupee (5) Chest"
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
 part = "q"

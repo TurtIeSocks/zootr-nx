@@ -2,7 +2,8 @@
 //! `[[check]]` in a `checks.toml` under `areas/` (logic layout spec,
 //! "Names once"): the app, the spoiler and Archipelago all show it.
 //! Archipelago YAMLs name checks by it, so a name a release shipped never
-//! changes (`ap::released`). Derived files name no check that has one.
+//! changes (`ap::released`). Derived files name no check, and a holder
+//! that is no check has a label in `non-checks.toml`, never a name here.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;

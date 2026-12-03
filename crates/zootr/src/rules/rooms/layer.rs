@@ -230,7 +230,7 @@ mod tests {
             ],
         );
         let child = format!(
-            "{BASE}\n[[check]]\nhash = 2\nname = \"Fake Pot\"\nneeds = \"always\"\nwhy = \"x\"\n"
+            "{BASE}\n[[check]]\nhash = 2\nneeds = \"always\"\nwhy = \"x\"\n"
         );
         let adult = BASE
             .replace("room = 4", "room = 3")
@@ -249,7 +249,7 @@ mod tests {
 
     fn check(hash: u64, needs: &str) -> String {
         format!(
-            "[[check]]\nhash = {hash}\nname = \"Fake\"\nneeds = \"{needs}\"\nwhy = \"x\"\nevidence = [\"fake-trace\"]\n"
+            "[[check]]\nhash = {hash}\nneeds = \"{needs}\"\nwhy = \"x\"\nevidence = [\"fake-trace\"]\n"
         )
     }
 

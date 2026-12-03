@@ -52,7 +52,6 @@ part = "c"
 
 [[check]]
 hash = 8414723300021904225
-name = "Gerudo Valley Green Rupee (1)"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 8414723300021904225 in front: silver-gauntlets"
 part = "e"
