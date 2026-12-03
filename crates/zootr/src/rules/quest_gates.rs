@@ -206,7 +206,7 @@ mod tests {
         let (graph, book) = (Graph::build(&romfs).unwrap(), Book::load().unwrap());
         let mut old = parse(BEFORE_298).unwrap();
         vocab::words(&mut old).unwrap();
-        for name in ["Zelda's gift", "Zelda's song"] {
+        for name in ["HF Ocarina of Time Item", "HF Song from Ocarina of Time"] {
             let (hash, entry) = book.checks().find(|(_, e)| e.name == name).unwrap();
             let check = (crate::gifts::checks().into_iter())
                 .find(|c| c.hash == hash)

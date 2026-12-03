@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 850464708089653824
-name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+name = "Dodongos Cavern 2F Upper Lizalfos Chest" # guess: new chest
 needs = "flag:#ccf631b5"
 why = "the chest on its pedestal appears once both Lizalfos fall"
 evidence = [

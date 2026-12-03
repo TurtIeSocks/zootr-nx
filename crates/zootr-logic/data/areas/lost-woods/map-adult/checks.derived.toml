@@ -9,7 +9,6 @@ part = "b"
 
 [[check]]
 hash = 9751605155924795623
-name = "LW Boulder 3"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: explosives or hammer"
 part = "b"
@@ -23,7 +22,6 @@ part = "b"
 
 [[check]]
 hash = 17479747339356189279
-name = "LW Ledge Near Bridge Chest"
 needs = "bean:5234955674857122897"
 why = "no floor of its room within a small chest's reach (1.25 m); 2.9 m from a stop of bean plant 8765528183303847440, which grows from soil 5234955674857122897"
 part = "b"
@@ -31,70 +29,60 @@ guess = true
 
 [[check]]
 hash = 105365569697370932
-name = "LW Near Shortcuts Grotto Adult Grass 5"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 700813349264257115
-name = "LW Near Shortcuts Grotto Adult Grass 7"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 2198102825223763053
-name = "LW Near Shortcuts Grotto Adult Grass 3"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 6371576460968048747
-name = "LW Near Shortcuts Grotto Adult Grass 6"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 14353012063098347569
-name = "LW Near Shortcuts Grotto Adult Grass 8"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 14799938113178843638
-name = "LW Near Shortcuts Grotto Adult Grass 4"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 16178671185680094683
-name = "LW Near Shortcuts Grotto Adult Grass 9"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 16206638005430417269
-name = "LW Near Shortcuts Grotto Adult Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 17993712008759335925
-name = "LW Near Shortcuts Grotto Adult Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 4335656213162247230
-name = "Skulltula above the theater"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "m"

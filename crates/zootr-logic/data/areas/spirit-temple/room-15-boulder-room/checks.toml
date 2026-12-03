@@ -4,7 +4,7 @@
 # song clears the block, Link stands on the alcove's floor right under it.
 [[check]]
 hash = 8120267919866495114
-name = "Boulder Room Token"
+name = "Spirit Temple 1F GS Boulder Room"
 needs = "song-of-time and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire)"
 why = "1.5 m from the floor the Song of Time block stands on, within a blade's reach (2 m); derive leaves that floor out of the room's main part, behind the block, and measures 3.3 m to the main floor"
 evidence = [

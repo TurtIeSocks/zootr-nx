@@ -126,11 +126,11 @@ declare -A named
 owners() {
   local rest=${1#./crates/zootr-logic/data/} needle hit
   changed_zootr+=(rules logic tools)
-  # A place's keys and silver rupee puzzles, and each check's impossible
-  # or gap mark, are read from every place alike.
+  # A place's keys and silver rupee puzzles, and each check's name and
+  # impossible or gap mark, are read from every place alike.
   case $rest in
     areas/*/place.toml) changed_zootr+=(key_rooms silver) ;;
-    areas/*/checks.toml) changed_zootr+=(impossible) ;;
+    areas/*/checks.toml) changed_zootr+=(impossible check_names) ;;
   esac
   # A room's files are named alike in every place: its place names it.
   case $rest in

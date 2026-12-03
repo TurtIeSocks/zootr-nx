@@ -4,7 +4,6 @@
 # bean leaf from the soil under the bridge carries the adult there.
 [[check]]
 hash = 17479747339356189279
-name = "LW Ledge Near Bridge Chest"
 needs = "bean:5234955674857122897"
 why = "the adult rides the leaf of the bean planted in Small Farm A 01 5234955674857122897 to the ledge and opens the chest from it"
 evidence = [

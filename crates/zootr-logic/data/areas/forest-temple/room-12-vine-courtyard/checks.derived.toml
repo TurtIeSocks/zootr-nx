@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 10970805784153267902
-name = "Vine Courtyard Gold Skulltula"
 needs = "longshot"
 why = "11.9 m from its room's floor: its token stays there, in each one's range"

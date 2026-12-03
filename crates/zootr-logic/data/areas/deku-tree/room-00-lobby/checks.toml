@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 185722044654914961
-name = "Enemy Skulltula"
 needs = "hurt"
 why = "the Skulltula hanging over the lobby's top ledge drops a green rupee when killed"
 evidence = [

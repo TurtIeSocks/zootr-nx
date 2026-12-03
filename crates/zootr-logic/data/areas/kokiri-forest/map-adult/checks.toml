@@ -6,7 +6,6 @@
 # bean platform, far east.
 [[check]]
 hash = 4349272251343787229
-name = "West ledge chest"
 needs = "never"
 why = "the ledge has no floor and no way on: the corner's soil is scenery, and the forest's bean ride lands on the bean platform"
 evidence = [

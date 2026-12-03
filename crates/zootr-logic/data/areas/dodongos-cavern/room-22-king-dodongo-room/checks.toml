@@ -2,7 +2,8 @@
 
 [[check]]
 hash = 5936534468710061389
-name = "Dodongo's Cavern heart container"
+# King Dodongo.
+name = "Dodongos Cavern 1F King Dodongo Heart"
 needs = "bombs and melee"
 why = "beating King Dodongo drops it: a bomb down his throat, then a blade or a stick"
 evidence = [

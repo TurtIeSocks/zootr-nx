@@ -2,41 +2,35 @@
 
 [[check]]
 hash = 3941834049759865192
-name = "Dodongos Cavern 2F Blade Room Pot 2"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 4234933260265093025
-name = "Dodongos Cavern 2F Blade Room Pot 1"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 10636680471375736003
-name = "Dodongos Cavern 2F Blade Room Pot 4"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11582649900854566065
-name = "Dodongo's Cavern Upper Deku Shield Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
 hash = 13297656785343605627
-name = "Dodongos Cavern 2F Blade Room Pot 3"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 12161709650443144121
-name = "Dodongo's Cavern Upper Bomb Bag Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"

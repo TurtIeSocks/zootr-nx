@@ -6,7 +6,7 @@
 
 [[check]]
 hash = 10198943489153675532
-name = "Great Fairy of Din"
+name = "DMT Great Fairy Reward" # guess: this fairy gives Dins Fire in the remake
 place = "death-mountain-trail-child"
 era = "child"
 needs = "explosives and zeldas-lullaby"
@@ -14,7 +14,7 @@ needs = "explosives and zeldas-lullaby"
 # Biggoron's sword, for the Claim Check, at the summit.
 [[check]]
 hash = 17580352713807808478
-name = "Biggoron"
+name = "DMT Biggoron"
 place = "death-mountain-trail-adult"
 era = "adult"
 needs = "item:claim-check"
@@ -23,7 +23,7 @@ region = "death-mountain-trail-summit"
 # Biggoron at the summit, shown the Broken Sword.
 [[check]]
 hash = 1215836471142643217
-name = "Biggoron: Broken Sword"
+name = "DMT Trade Broken Sword"
 place = "death-mountain-trail-adult"
 era = "adult"
 needs = "item:broken-sword"
@@ -32,7 +32,7 @@ region = "death-mountain-trail-summit"
 # Biggoron at the summit, shown the Eye Drops.
 [[check]]
 hash = 8480443483483791996
-name = "Biggoron: Eye Drops"
+name = "DMT Trade Eyedrops"
 place = "death-mountain-trail-adult"
 era = "adult"
 needs = "item:eye-drops"
@@ -45,11 +45,174 @@ region = "death-mountain-trail-summit"
 # In the grotto on the trail, behind a rock a blast or a hammer breaks.
 [[check]]
 hash = 6253945510651149508
-name = "Grotto cow"
+name = "DMT Cow Grotto Cow"
 needs = "eponas-song and (explosives or hammer)"
 setting = "cows"
 
 [[check]]
 hash = 17425319789138387506
-name = "Death Mountain Trail Child Gold Skulltula"
+name = "DMT GS Bean Patch"
 gap = "Only the child gets it, from the bean patch in Death Mountain Trail, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+# Death Mountain Trail. OoTR's name wherever the remake keeps the spot.
+# A spot with a copy in each age map names both, the age before the kind
+# ("Child Rock 1", "Adult Rock 1"), as OoTR's Market Guard House pots do.
+# Numbered west to east; two rocks that share one spot go in hash order.
+
+# Gold Skulltulas, matched by the remake guides: the cracked wall
+# low on the trail, the bean soil, and two hammer boulders
+[[check]]
+hash = 351345377871782696
+name = "DMT GS Near Kak"
+
+[[check]]
+hash = 17669199296215821346
+name = "DMT GS Above Dodongos Cavern"
+
+# The heart piece above Dodongo's Cavern and the chest on the trail
+[[check]]
+hash = 715147239509454487
+name = "DMT Freestanding PoH"
+
+[[check]]
+hash = 9809508929088891725
+name = "DMT Chest"
+
+# Rocks by Dodongo's Cavern, and one on the ledge above it
+[[check]]
+hash = 2851507096200394201
+name = "DMT Near Dodongos Cavern Child Rock 1"
+
+[[check]]
+hash = 14939062091580693841
+name = "DMT Near Dodongos Cavern Child Rock 2"
+
+[[check]]
+hash = 13948143684682776614
+name = "DMT Near Dodongos Cavern Adult Rock 1"
+
+[[check]]
+hash = 12245920151873026789
+name = "DMT Near Dodongos Cavern Adult Rock 2"
+
+[[check]]
+hash = 15028130154350955098
+name = "DMT Above Dodongos Cavern Rock"
+
+# Rocks east of the signposts where the trail forks, and on the slope
+# above them. Two pairs above share a spot. Not in OoTR.
+[[check]]
+hash = 11840734680907699074
+name = "DMT Near Signposts Child Rock 1" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 18346525865052973000
+name = "DMT Near Signposts Child Rock 2" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 5670786033047026238
+name = "DMT Near Signposts Adult Rock 1" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 327492638871129940
+name = "DMT Near Signposts Adult Rock 2" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 11138816988756551783
+name = "DMT Above Signposts Rock 2" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 3302088556978088009
+name = "DMT Above Signposts Rock 3" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 13787606981173272160
+name = "DMT Above Signposts Rock 5" # guess: named for the signposts at the fork
+
+[[check]]
+hash = 3834806024043284116
+name = "DMT Above Signposts Rock" # guess: named for the signposts at the fork
+
+# Rocks at the summit, by the way into the crater. Not in OoTR.
+[[check]]
+hash = 18073597818631342065
+name = "DMT Summit Rock 1"
+
+[[check]]
+hash = 13595148908038154752
+name = "DMT Summit Rock 2"
+
+# The cow grotto, behind a rock a blast or hammer breaks
+[[check]]
+hash = 4790064441201624663
+name = "DMT Cow Grotto Child Grass"
+
+[[check]]
+hash = 11830620217139163618
+name = "DMT Cow Grotto Adult Grass"
+
+# A second grotto nearby, with Baby Dodongos and rupees, adult only.
+# OoTR's cow grotto holds its rupees; the remake splits them off.
+[[check]]
+hash = 6307624256587354938
+name = "DMT Dodongo Grotto Green Rupee 1" # guess: a grotto of its own, named for its Baby Dodongos
+
+[[check]]
+hash = 17286901874670360605
+name = "DMT Dodongo Grotto Green Rupee 2" # guess: a grotto of its own, named for its Baby Dodongos
+
+[[check]]
+hash = 5008999164523690598
+name = "DMT Dodongo Grotto Green Rupee 3" # guess: a grotto of its own, named for its Baby Dodongos
+
+[[check]]
+hash = 9972535766636368278
+name = "DMT Dodongo Grotto Blue Rupee 1" # guess: a grotto of its own, named for its Baby Dodongos
+
+[[check]]
+hash = 12472730518306029279
+name = "DMT Dodongo Grotto Blue Rupee 2" # guess: a grotto of its own, named for its Baby Dodongos
+
+[[check]]
+hash = 991975198297951915
+name = "DMT Dodongo Grotto Red Rupee" # guess: a grotto of its own, named for its Baby Dodongos
+
+# The Great Fairy and Biggoron at the summit
+
+# Boulders: cracked ones (bombs or the hammer) and the adult's red ones
+# (the hammer). Ours, as OoTR has none. Numbered west to east.
+[[check]]
+hash = 18165494116056569063
+name = "DMT Near Dodongos Cavern Red Boulder 1"
+
+[[check]]
+hash = 15242943501730516725
+name = "DMT Near Dodongos Cavern Red Boulder 2"
+
+[[check]]
+hash = 8950244213799048861
+name = "DMT Above Dodongos Cavern Red Boulder"
+
+[[check]]
+hash = 9449864367576682354
+name = "DMT Above Signposts Red Boulder 1"
+
+[[check]]
+hash = 9677582272997323629
+name = "DMT Above Signposts Red Boulder 2"
+
+[[check]]
+hash = 14984065111564053892
+name = "DMT Above Signposts Boulder 1"
+
+[[check]]
+hash = 399653387701256048
+name = "DMT Above Signposts Boulder 3"
+
+[[check]]
+hash = 3405298614843554622
+name = "DMT Above Signposts Boulder 4"
+
+[[check]]
+hash = 5803622411498968148
+name = "DMT Falling Rocks Path Red Boulder"

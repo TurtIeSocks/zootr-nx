@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 17599164808183510748
-name = "Heart container"
 needs = "always"
 why = "in reach from its room"

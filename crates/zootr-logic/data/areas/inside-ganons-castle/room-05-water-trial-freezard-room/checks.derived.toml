@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 3253191540272036329
-name = "Ganons Castle Water Trial Left Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 14404733996390762670
-name = "Ganon's Castle Lower Bombchus (5) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"

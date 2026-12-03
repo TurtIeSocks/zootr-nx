@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 9221365632831348137
-name = "Shadow Temple Lower Boss Key Chest"
+name = "Shadow Temple B4 Boss Key Chest"
 needs = "explosives or hammer or fire"
 why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
 evidence = [
@@ -12,7 +12,7 @@ evidence = [
 
 [[check]]
 hash = 9852624243105848451
-name = "Shadow Temple Lower Magic Jar Chest"
+name = "Shadow Temple B4 Spike Walls Left Chest"
 needs = "explosives or hammer or fire"
 why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
 evidence = [

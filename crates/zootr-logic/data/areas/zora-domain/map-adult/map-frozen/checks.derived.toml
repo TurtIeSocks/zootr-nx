@@ -2,48 +2,41 @@
 
 [[check]]
 hash = 9600417828645642589
-name = "Zora Domain Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "8.0 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 6454478348589065391
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 10666689264325218801
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 12326682905628388229
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 13117411709061323811
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 16664642180278451461
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 17151259896404091033
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"

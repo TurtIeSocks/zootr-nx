@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 850464708089653824
-name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
 needs = "flag:#ccf631b5"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #ccf631b5"
 
 [[check]]
 hash = 6763794341906819086
-name = "Dodongos Cavern 2F Upper Lizalfos Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12436656290806750367
-name = "Dodongos Cavern 2F Upper Lizalfos Pot 1"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"

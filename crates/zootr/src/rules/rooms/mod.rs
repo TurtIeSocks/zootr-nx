@@ -87,6 +87,7 @@ pub fn claims(path: &str) -> bool {
 pub struct RoomFile {
     /// The game's own `DungeonRoom` number.
     pub room: u32,
+    /// Its name in words, from its leaf's folder ([`tree::room_name`]).
     pub name: String,
     /// Scorching in the game's data: each way in from another room asks
     /// the Goron Tunic (`heat`).
@@ -217,6 +218,9 @@ debug_but_origin!(Link {
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub hash: u64,
+    /// Its name for players (`check_names`), filled in at load. A file
+    /// writes one only for a check players have no name for.
+    #[serde(default)]
     pub name: String,
     pub needs: String,
     pub why: String,
@@ -533,6 +537,9 @@ impl Entry for Check {
     }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
+        if self.name.is_empty() {
+            self.name.clone_from(&base.name);
+        }
     }
     fn copy(&self) -> Option<Self> {
         Some(self.clone())

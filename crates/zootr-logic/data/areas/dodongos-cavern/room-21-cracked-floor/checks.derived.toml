@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 8698939491446015433
-name = "Dodongos Cavern 1F Before Boss Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8895256479077874219
-name = "Dodongos Cavern 1F Before Boss Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17221132504973124786
-name = "Dodongos Cavern 1F Before Boss Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

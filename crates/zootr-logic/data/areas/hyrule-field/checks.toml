@@ -5,27 +5,27 @@
 # sink Link to them and a roll breaks them.
 [[check]]
 hash = 4293238463102171135
-name = "Grotto pond crate, child"
+name = "HF Tektite Grotto Child Crate 2"
 needs = "(explosives or hammer) and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 13505816572168486267
-name = "Grotto pond crate 2, child"
+name = "HF Tektite Grotto Child Crate 1"
 needs = "(explosives or hammer) and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 4706627579492125828
-name = "Grotto pond crate"
+name = "HF Tektite Grotto Adult Crate 2"
 needs = "(explosives or hammer) and iron-boots"
 setting = "crates"
 
 [[check]]
 hash = 13942975907881711341
-name = "Grotto pond crate 2"
+name = "HF Tektite Grotto Adult Crate 1" # guess: pond grotto by the drawbridge read as OoTR's Tektite Grotto
 needs = "(explosives or hammer) and iron-boots"
 setting = "crates"
 
@@ -54,19 +54,19 @@ setting = "grass"
 # can't without one (live, 2026-11-24).
 [[check]]
 hash = 9807262312429560898
-name = "Lake bed Deku Nut"
+name = "LH Underwater Deku Nut"
 needs = "silver-scale"
 setting = "loose-items"
 
 [[check]]
 hash = 9602474208541439570
-name = "Lake bed Deku Seed"
+name = "LH Underwater Deku Seeds"
 needs = "silver-scale"
 setting = "loose-items"
 
 [[check]]
 hash = 8980892284071798868
-name = "Lake bed Deku Stick"
+name = "LH Underwater Deku Stick"
 needs = "silver-scale"
 setting = "loose-items"
 
@@ -76,7 +76,7 @@ setting = "loose-items"
 # At the castle moat, in its scene.
 [[check]]
 hash = 16028206441208456211
-name = "Zelda's gift"
+name = "HF Ocarina of Time Item"
 place = "hyrule-field-child"
 era = "child"
 needs = "event:moat-scene"
@@ -84,7 +84,7 @@ needs = "event:moat-scene"
 # The lab's dive is the original's Gold Scale depth.
 [[check]]
 hash = 10888561858771484232
-name = "Lake Scientist"
+name = "LH Lab Dive"
 place = "hyrule-field-child"
 era = "child"
 needs = "item:silver-scale*2"
@@ -95,7 +95,7 @@ needs = "item:silver-scale*2"
 # Lake Hylia's Fire Arrows, once the sun is shot.
 [[check]]
 hash = 4598657944866228526
-name = "Fire Arrows"
+name = "LH Sun"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "bow and beat:morpha"
@@ -104,7 +104,7 @@ setting = "npc-gifts"
 # Ruto's letter, at the bottom of the lake.
 [[check]]
 hash = 474136620438465634
-name = "Ruto's letter"
+name = "LH Underwater Item"
 place = "hyrule-field-child"
 era = "child"
 needs = "silver-scale"
@@ -116,7 +116,7 @@ setting = "npc-gifts"
 
 [[check]]
 hash = 5955961334009237089
-name = "Malon"
+name = "LLR Song from Malon"
 place = "hyrule-field-child"
 era = "child"
 needs = "ocarina"
@@ -125,7 +125,7 @@ needs = "ocarina"
 # needs what her gift does and no ocarina.
 [[check]]
 hash = 3701241424386675305
-name = "Zelda's song"
+name = "HF Song from Ocarina of Time"
 place = "hyrule-field-child"
 era = "child"
 needs = "event:moat-scene"
@@ -134,7 +134,7 @@ needs = "event:moat-scene"
 # off the lake, which the game counts as Hyrule Field, and rents its rod.
 [[check]]
 hash = 12611601700011014094
-name = "Fishing as a child"
+name = "LH Child Fishing"
 place = "hyrule-field-child"
 era = "child"
 needs = "wallet and swim"
@@ -144,7 +144,7 @@ needs = "wallet and swim"
 # scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 11485802066891699092
-name = "Fishing as an adult"
+name = "LH Adult Fishing"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
@@ -153,7 +153,7 @@ needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
 # pond, as fishing as an adult.
 [[check]]
 hash = 7260098176190407628
-name = "Fisherman's Hat"
+name = "LH Fisherman's Hat"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
@@ -163,7 +163,7 @@ needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
 # Met Zelda starts him woken.
 [[check]]
 hash = 14014730143884270499
-name = "Talon's cuccos"
+name = "LLR Talons Chickens"
 place = "hyrule-field-child"
 era = "child"
 needs = "courtyard and wallet and lift"
@@ -171,7 +171,7 @@ needs = "courtyard and wallet and lift"
 # The Lake Scientist, shown the Eyeball Frog.
 [[check]]
 hash = 18434302011375146275
-name = "Lake Scientist: Eyeball Frog"
+name = "LH Lab Trade Eyeball Frog"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "item:eyeball-frog"
@@ -184,20 +184,20 @@ needs = "item:eyeball-frog"
 # burns.
 [[check]]
 hash = 4825657261695689152
-name = "Grotto cow"
+name = "HF Cow Grotto Cow"
 needs = "eponas-song and (explosives or hammer) and (sticks or fire)"
 setting = "cows"
 
 # The two in Lon Lon Ranch's stable.
 [[check]]
 hash = 5665703420335364217
-name = "Lon Lon Ranch stable cow 1"
+name = "LLR Stables Right Cow" # guess: left and right read from the cows' facing
 needs = "eponas-song"
 setting = "cows"
 
 [[check]]
 hash = 2139721051512122393
-name = "Lon Lon Ranch stable cow 2"
+name = "LLR Stables Left Cow" # guess: left and right read from the cows' facing
 needs = "eponas-song"
 setting = "cows"
 
@@ -208,7 +208,7 @@ setting = "cows"
 
 [[check]]
 hash = 10598036637103536466
-name = "Pond bass 1 as a child"
+name = "LH Child Pond Bass 1"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -216,7 +216,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 12218461814816056917
-name = "Pond bass 2 as a child"
+name = "LH Child Pond Bass 2"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -224,7 +224,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 9680935340883329033
-name = "Pond bass 3 as a child"
+name = "LH Child Pond Bass 3"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -232,7 +232,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 3723289593533406627
-name = "Pond bass 4 as a child"
+name = "LH Child Pond Bass 4"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -240,7 +240,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 5980897310822794933
-name = "Pond bass 5 as a child"
+name = "LH Child Pond Bass 5"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -248,7 +248,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 11793526326282856097
-name = "Pond bass 6 as a child"
+name = "LH Child Pond Bass 6"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -256,7 +256,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 13099525217858483460
-name = "Pond bass 7 as a child"
+name = "LH Child Pond Bass 7"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -264,7 +264,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 15350144413570318692
-name = "Pond bass 8 as a child"
+name = "LH Child Pond Bass 8"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -272,7 +272,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 17672971410500298489
-name = "Pond bass 9 as a child"
+name = "LH Child Pond Bass 9"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -280,7 +280,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 7322810405405572825
-name = "Pond bass 10 as a child"
+name = "LH Child Pond Bass 10"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -288,7 +288,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 3236599216732925001
-name = "Pond bass 11 as a child"
+name = "LH Child Pond Bass 11"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -296,7 +296,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 14610050819921403611
-name = "Pond bass 12 as a child"
+name = "LH Child Pond Bass 12"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -304,7 +304,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 1411199418264280974
-name = "Pond bass 13 as a child"
+name = "LH Child Pond Bass 13"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -312,7 +312,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 9472176188894355155
-name = "Pond bass 14 as a child"
+name = "LH Child Pond Bass 14"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -320,7 +320,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 3029921333965718206
-name = "Pond bass 15 as a child"
+name = "LH Child Pond Bass 15"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -328,7 +328,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 2090705363487407105
-name = "Pond bass 16 as a child"
+name = "LH Child Pond Bass 16"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -336,7 +336,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 171746584132136027
-name = "Pond bass 17 as a child"
+name = "LH Child Pond Bass 17"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -344,7 +344,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 12471229430663829063
-name = "Pond bass 18 as a child"
+name = "LH Child Pond Bass 18"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -355,7 +355,7 @@ setting = "fishsanity"
 # rule's reach, so the rule stays the bass's.
 [[check]]
 hash = 12041320460575263016
-name = "Pond loach as a child"
+name = "LH Child Pond Loach"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
@@ -366,7 +366,7 @@ setting = "fishsanity"
 # scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 7322812891640492164
-name = "Pond bass 1 as an adult"
+name = "LH Adult Pond Bass 1"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -374,7 +374,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 4828873808826516569
-name = "Pond bass 2 as an adult"
+name = "LH Adult Pond Bass 2"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -382,7 +382,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 6258218002288995029
-name = "Pond bass 3 as an adult"
+name = "LH Adult Pond Bass 3"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -390,7 +390,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 15640998978875021947
-name = "Pond bass 4 as an adult"
+name = "LH Adult Pond Bass 4"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -398,7 +398,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 9940421576974296309
-name = "Pond bass 5 as an adult"
+name = "LH Adult Pond Bass 5"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -406,7 +406,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 3834540611676829817
-name = "Pond bass 6 as an adult"
+name = "LH Adult Pond Bass 6"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -414,7 +414,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 6299671825422494898
-name = "Pond bass 7 as an adult"
+name = "LH Adult Pond Bass 7"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -422,7 +422,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 555236794414539850
-name = "Pond bass 8 as an adult"
+name = "LH Adult Pond Bass 8"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -430,7 +430,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 1717013273825676477
-name = "Pond bass 9 as an adult"
+name = "LH Adult Pond Bass 9"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -438,7 +438,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 11176787457915583761
-name = "Pond bass 10 as an adult"
+name = "LH Adult Pond Bass 10"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -446,7 +446,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 14729183375041251990
-name = "Pond bass 11 as an adult"
+name = "LH Adult Pond Bass 11"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -454,7 +454,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 2463833198194348899
-name = "Pond bass 12 as an adult"
+name = "LH Adult Pond Bass 12"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -462,7 +462,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 14784622666302151020
-name = "Pond bass 13 as an adult"
+name = "LH Adult Pond Bass 13"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -470,7 +470,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 6766654778942866179
-name = "Pond bass 14 as an adult"
+name = "LH Adult Pond Bass 14"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -478,7 +478,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 14019267051586583676
-name = "Pond bass 15 as an adult"
+name = "LH Adult Pond Bass 15"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -486,7 +486,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 14104869542520685225
-name = "Pond bass 16 as an adult"
+name = "LH Adult Pond Bass 16"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -494,7 +494,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 16923428983238068819
-name = "Pond bass 17 as an adult"
+name = "LH Adult Pond Bass 17"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -502,7 +502,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 4864092691823942823
-name = "Pond bass 18 as an adult"
+name = "LH Adult Pond Bass 18"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -510,7 +510,7 @@ setting = "fishsanity"
 
 [[check]]
 hash = 3860756709800260690
-name = "Pond loach as an adult"
+name = "LH Adult Pond Loach"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or scarecrow or magic-beans"
@@ -525,7 +525,7 @@ setting = "fishsanity"
 # gives the hookshot a point to reach it.
 [[check]]
 hash = 13469300937852836203
-name = "Lake laboratory roof heart piece"
+name = "LH Freestanding PoH"
 needs = "adult and (magic-beans or scarecrow)"
 setting = "freestanding"
 
@@ -540,10 +540,649 @@ setting = "freestanding"
 # Hyrule Field, north-east: under storm grass, two ReDeads.
 [[check]]
 hash = 5755485285664292988
-name = "Northeast Purple Rupee"
+name = "HF Storms Grotto Chest"
 needs = "song-of-storms and hurt"
 
 [[check]]
 hash = 7014193622407727514
-name = "Hyrule Field Child Gold Skulltula"
+name = "LH GS Bean Patch"
 gap = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."
+
+# Hyrule Field, with Lake Hylia (LH) and Lon Lon Ranch (LLR), which the
+# remake's field map also holds. OoTR's name wherever the remake keeps the
+# spot and its holder, matched by place and the remake guides for the Gold
+# Skulltulas and heart pieces. Numbers count west to east within one spot.
+# Where the child and adult field each have their own copy of a pot, rock,
+# crate or tuft of grass, the name says which, as OoTR's Market Guard
+# House Child Pot and Adult Pot do.
+
+# ---- Hyrule Field ----
+
+# Zelda at the moat, and her song straight after.
+
+# West, by Gerudo Valley: the cow grotto, behind a web. Four rocks ring
+# its entrance on the surface.
+[[check]]
+hash = 12830501860874391361
+name = "HF Cow Grotto Entrance Adult Rock 1"
+
+[[check]]
+hash = 321976280272956796
+name = "HF Cow Grotto Entrance Adult Rock 2"
+
+[[check]]
+hash = 10495799149339563142
+name = "HF Cow Grotto Entrance Adult Rock 3"
+
+[[check]]
+hash = 5615843072514010626
+name = "HF Cow Grotto Entrance Adult Rock 4"
+
+[[check]]
+hash = 3817329614376327303
+name = "HF Cow Grotto Entrance Child Rock 1"
+
+[[check]]
+hash = 11775162899811054217
+name = "HF Cow Grotto Entrance Child Rock 2"
+
+[[check]]
+hash = 6105291056585907279
+name = "HF Cow Grotto Entrance Child Rock 3"
+
+[[check]]
+hash = 16645699538870768077
+name = "HF Cow Grotto Entrance Child Rock 4"
+
+[[check]]
+hash = 9816312395494594323
+name = "HF Cow Grotto Adult Grass 1"
+
+[[check]]
+hash = 1415353695595294309
+name = "HF Cow Grotto Adult Grass 2"
+
+[[check]]
+hash = 2570611913323957485
+name = "HF Cow Grotto Child Grass 1"
+
+[[check]]
+hash = 15386075207884711919
+name = "HF Cow Grotto Child Grass 2"
+
+[[check]]
+hash = 12433346503492556092
+name = "HF Cow Grotto Adult Pot 1"
+
+[[check]]
+hash = 17838365680427384562
+name = "HF Cow Grotto Adult Pot 2"
+
+[[check]]
+hash = 1439274781043171114
+name = "HF Cow Grotto Child Pot 1"
+
+[[check]]
+hash = 8132480728943356272
+name = "HF Cow Grotto Child Pot 2"
+
+# West, by Gerudo Valley: the remake's Fairy Note chest among the rocks.
+[[check]]
+hash = 2967378296224661060
+name = "HF Fairy Note Chest"
+
+# West edge, between Gerudo Valley and the lake.
+[[check]]
+hash = 17622124669395045653
+name = "HF West Adult Rock 1"
+
+[[check]]
+hash = 9075422221887327651
+name = "HF West Adult Rock 2"
+
+[[check]]
+hash = 9149464054892125753
+name = "HF West Adult Rock 3"
+
+[[check]]
+hash = 8033380555144713456
+name = "HF West Child Rock 1"
+
+[[check]]
+hash = 14633400672259963744
+name = "HF West Child Rock 2"
+
+[[check]]
+hash = 220530141870229252
+name = "HF West Child Rock 3"
+
+[[check]]
+hash = 2344173684202144129
+name = "HF West Grass"
+
+# North-west, along the cliffs west of the drawbridge.
+[[check]]
+hash = 12081469056021144650
+name = "HF Northwest Crate"
+
+[[check]]
+hash = 12340005938488096890
+name = "HF Northwest Grass"
+
+# By the waterfall west of the drawbridge.
+[[check]]
+hash = 4115284299259285529
+name = "HF Near Market Crate"
+
+# The grotto left of the drawbridge, under a rock: its crates lie at the
+# bottom of the pond, as OoTR's Tektite Grotto heart piece does.
+[[check]]
+hash = 1921578605840057080
+name = "HF Tektite Grotto Adult Crate 3"
+
+[[check]]
+hash = 7249046631724680605
+name = "HF Tektite Grotto Child Crate 3"
+
+# The grotto right of the drawbridge: the heart piece scrub of the
+# remake's password puzzle.
+[[check]]
+hash = 10364468093017215295
+name = "HF Drawbridge Grotto Deku Scrub" # guess: may be OoTR's HF Deku Scrub Grotto moved, so named as ours
+
+# By the river under the stone bridge east of the drawbridge.
+[[check]]
+hash = 9891111455604007674
+name = "HF Stone Bridge Chest" # guess: 26 m from the bridge
+
+# North-east, near Kakariko: the grotto under storm grass, two ReDeads.
+[[check]]
+hash = 1472455071461140792
+name = "HF Storms Grotto Entrance Adult Grass 1"
+
+[[check]]
+hash = 1702878762460339592
+name = "HF Storms Grotto Entrance Adult Grass 2"
+
+[[check]]
+hash = 493105369468884447
+name = "HF Storms Grotto Entrance Adult Grass 3"
+
+[[check]]
+hash = 13290504378426406086
+name = "HF Storms Grotto Entrance Adult Grass 4"
+
+[[check]]
+hash = 17130900495045735954
+name = "HF Storms Grotto Entrance Adult Grass 5"
+
+[[check]]
+hash = 14630606235340334840
+name = "HF Storms Grotto Entrance Adult Grass 6"
+
+[[check]]
+hash = 13037178969835996014
+name = "HF Storms Grotto Entrance Adult Grass 7"
+
+[[check]]
+hash = 14621798303840927376
+name = "HF Storms Grotto Entrance Adult Grass 8"
+
+[[check]]
+hash = 6794980312912759563
+name = "HF Storms Grotto Entrance Adult Grass 9"
+
+[[check]]
+hash = 16106513735391908889
+name = "HF Storms Grotto Entrance Adult Grass 10"
+
+[[check]]
+hash = 12111374068099501077
+name = "HF Storms Grotto Entrance Adult Grass 11"
+
+[[check]]
+hash = 1758714094280233423
+name = "HF Storms Grotto Entrance Adult Grass 12"
+
+[[check]]
+hash = 13030954850772711586
+name = "HF Storms Grotto Entrance Adult Grass 13"
+
+[[check]]
+hash = 8827339149651327899
+name = "HF Storms Grotto Entrance Child Grass 1"
+
+[[check]]
+hash = 8258690081080809149
+name = "HF Storms Grotto Entrance Child Grass 2"
+
+[[check]]
+hash = 9014488669281029221
+name = "HF Storms Grotto Entrance Child Grass 3"
+
+[[check]]
+hash = 14012747169982643998
+name = "HF Storms Grotto Entrance Child Grass 4"
+
+[[check]]
+hash = 9778224113645681398
+name = "HF Storms Grotto Entrance Child Grass 5"
+
+[[check]]
+hash = 11310912260140613389
+name = "HF Storms Grotto Entrance Child Grass 6"
+
+[[check]]
+hash = 16059709934581007857
+name = "HF Storms Grotto Entrance Child Grass 7"
+
+[[check]]
+hash = 10950878580448147055
+name = "HF Storms Grotto Entrance Child Grass 8"
+
+[[check]]
+hash = 2907799653264284118
+name = "HF Storms Grotto Entrance Child Grass 9"
+
+[[check]]
+hash = 12870146517126532303
+name = "HF Storms Grotto Entrance Child Grass 10"
+
+[[check]]
+hash = 14040579338952279240
+name = "HF Storms Grotto Entrance Child Grass 11"
+
+[[check]]
+hash = 8023741251559567641
+name = "HF Storms Grotto Entrance Child Grass 12"
+
+[[check]]
+hash = 16053425221492455201
+name = "HF Storms Grotto Entrance Child Grass 13"
+
+# By the Kakariko entrance, child only.
+[[check]]
+hash = 8040993757853149095
+name = "HF Near Kak Rock 1"
+
+[[check]]
+hash = 16403770190582583828
+name = "HF Near Kak Rock 2"
+
+[[check]]
+hash = 18118085020877564799
+name = "HF Near Kak Rock 3"
+
+# By the Zora's River entrance: the pool under the little waterfall (child),
+# a crate, and the open grotto beside it (adult rupees).
+[[check]]
+hash = 5355103373173124554
+name = "HF Near Zora River Green Rupee 1"
+
+[[check]]
+hash = 629760094542173614
+name = "HF Near Zora River Green Rupee 2"
+
+[[check]]
+hash = 18080167579417541655
+name = "HF Near Zora River Green Rupee 3"
+
+[[check]]
+hash = 8955407423151725378
+name = "HF Near Zora River Green Rupee 4"
+
+[[check]]
+hash = 2067586981487636357
+name = "HF Near Zora River Green Rupee 5"
+
+[[check]]
+hash = 11917730692592781756
+name = "HF Near Zora River Green Rupee 6"
+
+[[check]]
+hash = 3689958676603857333
+name = "HF Near Zora River Green Rupee 7"
+
+[[check]]
+hash = 8235277831792843095
+name = "HF Near Zora River Green Rupee 8"
+
+[[check]]
+hash = 693126994387192480
+name = "HF Near Zora River Blue Rupee"
+
+[[check]]
+hash = 4947448008209653397
+name = "HF Near Zora River Crate"
+
+[[check]]
+hash = 7268667473541116466
+name = "HF Near Zora River Grotto Green Rupee 1"
+
+[[check]]
+hash = 15135356131305809944
+name = "HF Near Zora River Grotto Green Rupee 2"
+
+[[check]]
+hash = 14398093248612909712
+name = "HF Near Zora River Grotto Green Rupee 3"
+
+[[check]]
+hash = 5620885265123329978
+name = "HF Near Zora River Grotto Blue Rupee 1"
+
+[[check]]
+hash = 13785854691967032815
+name = "HF Near Zora River Grotto Blue Rupee 2"
+
+[[check]]
+hash = 16437715071442568790
+name = "HF Near Zora River Grotto Blue Rupee 3"
+
+[[check]]
+hash = 2314514470754031061
+name = "HF Near Zora River Grotto Blue Rupee 4"
+
+# Mid-field, by a tree east of the ranch, child only.
+[[check]]
+hash = 3749373667484950216
+name = "HF Central Grass 1" # guess: no landmark nearer than the ranch
+
+[[check]]
+hash = 15154370679873778361
+name = "HF Central Grass 2" # guess: no landmark nearer than the ranch
+
+# A lone tree east of the field, rolled into. New in the remake.
+[[check]]
+hash = 2177746409373494991
+name = "HF GS Lone Tree"
+
+# The bombable grotto in the trees south-west of the ranch, toward the
+# lake. The guides put a Gold Skulltula here; OoTR has none in such a spot.
+[[check]]
+hash = 11631894770326169336
+name = "HF Near Lake Grotto Entrance Grass"
+
+[[check]]
+hash = 12007978132755687032
+name = "HF GS Near Lake Grotto" # guess: may be OoTR's Near Kak grotto GS moved
+
+# South: the marsh and its grotto (the guides' two-visit grotto: the adult
+# breaks the crate).
+[[check]]
+hash = 9279676533195108628
+name = "HF Marsh Grass"
+
+[[check]]
+hash = 1140483042709047538
+name = "HF Marsh Grotto Entrance Adult Grass 1"
+
+[[check]]
+hash = 7406907156349628304
+name = "HF Marsh Grotto Entrance Adult Grass 2"
+
+[[check]]
+hash = 10444788187435815162
+name = "HF Marsh Grotto Entrance Adult Grass 3"
+
+[[check]]
+hash = 2746689496522958019
+name = "HF Marsh Grotto Entrance Adult Grass 4"
+
+[[check]]
+hash = 13369906429285452607
+name = "HF Marsh Grotto Entrance Adult Grass 5"
+
+[[check]]
+hash = 1388174912867327163
+name = "HF Marsh Grotto Entrance Grass 6"
+
+[[check]]
+hash = 5968908134751131760
+name = "HF Marsh Grotto Entrance Child Grass 1"
+
+[[check]]
+hash = 15914819269763159469
+name = "HF Marsh Grotto Entrance Child Grass 2"
+
+[[check]]
+hash = 11261275733557963781
+name = "HF Marsh Grotto Entrance Child Grass 3"
+
+[[check]]
+hash = 1361616512535825301
+name = "HF Marsh Grotto Entrance Child Grass 4"
+
+[[check]]
+hash = 5269723470233996461
+name = "HF Marsh Grotto Entrance Child Grass 5"
+
+[[check]]
+hash = 9047381233010434881
+name = "HF GS Marsh Grotto"
+
+# South, among the trees past the marsh.
+[[check]]
+hash = 1163740567397714729
+name = "HF South Chest" # guess: no landmark nearer
+
+# ---- Lon Lon Ranch ----
+
+
+# The stable's two cows. They face east, so seen from the aisle the
+# northern one is on the right.
+
+# The tree behind the house, and Talon's house wall below the window.
+[[check]]
+hash = 341792603838029977
+name = "LLR GS Tree"
+
+[[check]]
+hash = 15889002414176907668
+name = "LLR GS House Window"
+
+# The ruined tower by the racetrack: the heart piece in the hidden room
+# through the crawlspace, as OoTR's, and the remake's chest above it.
+[[check]]
+hash = 9814903750835309225
+name = "LLR Freestanding PoH"
+
+[[check]]
+hash = 17445672702269453589
+name = "LLR Tower Chest"
+
+[[check]]
+hash = 2730878115209290675
+name = "LLR GS Tower" # guess: the guides split on this GS; may be OoTR's Rain Shed or Back Wall
+
+# The grotto south of the ranch, child only: OoTR's three scrubs, nuts on
+# the left and bombs on the right as Link enters, and four pots.
+[[check]]
+hash = 17418042722045679657
+name = "LLR Deku Scrub Grotto Left"
+
+[[check]]
+hash = 12901354557574090016
+name = "LLR Deku Scrub Grotto Center"
+
+[[check]]
+hash = 16672855544778411393
+name = "LLR Deku Scrub Grotto Right"
+
+[[check]]
+hash = 7629603093975129142
+name = "LLR Grotto Pot 1"
+
+[[check]]
+hash = 3747825875636115828
+name = "LLR Grotto Pot 2"
+
+[[check]]
+hash = 5236682125833187881
+name = "LLR Grotto Pot 3"
+
+[[check]]
+hash = 1003681645323701836
+name = "LLR Grotto Pot 4"
+
+# ---- Lake Hylia ----
+
+# The laboratory: the roof heart piece, the dive, the wall and soil
+# Gold Skulltulas outside, and the tank's crate and rupees inside.
+[[check]]
+hash = 13944703896577680014
+name = "LH GS Lab Wall"
+
+[[check]]
+hash = 7388645484070660331
+name = "LH GS Lab Crate"
+
+[[check]]
+hash = 16274291912323313727
+name = "LH Lab Adult Crate"
+
+[[check]]
+hash = 3139014475176937354
+name = "LH Lab Child Crate"
+
+[[check]]
+hash = 18417667443552316769
+name = "LH Lab Dive Red Rupee"
+
+[[check]]
+hash = 9924885918140405518
+name = "LH Lab Dive Blue Rupee"
+
+# The grotto on the islet by the lab.
+[[check]]
+hash = 6900843020594897860
+name = "LH Grotto Chest"
+
+# The child lake's bed by the Zora ruins: Ruto's letter and what lies
+# around it.
+[[check]]
+hash = 10016653679204206712
+name = "LH Underwater Green Rupee 1" # guess: OoTR's two lake bed rupees, if the same pair
+
+[[check]]
+hash = 8976284932613239030
+name = "LH Underwater Green Rupee 2" # guess: OoTR's two lake bed rupees, if the same pair
+
+# The adult lake bed at the Water Temple's door.
+[[check]]
+hash = 578077075299673958
+name = "LH Water Temple Entrance Green Rupee 1"
+
+[[check]]
+hash = 1586568880795558629
+name = "LH Water Temple Entrance Green Rupee 2"
+
+[[check]]
+hash = 9989181491842997674
+name = "LH Water Temple Entrance Green Rupee 3"
+
+[[check]]
+hash = 10848757081092766316
+name = "LH Water Temple Entrance Green Rupee 4"
+
+[[check]]
+hash = 4525337806931267688
+name = "LH Water Temple Entrance Blue Rupee"
+
+# The main island, with its tree and the warp pad.
+[[check]]
+hash = 789492162651991711
+name = "LH GS Tree"
+
+[[check]]
+hash = 11068226974023171918
+name = "LH Island Adult Grass 1"
+
+[[check]]
+hash = 11168192012016841724
+name = "LH Island Adult Grass 2"
+
+[[check]]
+hash = 4849451237618976647
+name = "LH Island Child Grass 1"
+
+[[check]]
+hash = 3210871505869713729
+name = "LH Island Child Grass 2"
+
+# The islet just west of the main island: a ring of grass round a red
+# rupee, adult only.
+[[check]]
+hash = 4948971738939676499
+name = "LH West Islet Grass 1" # guess: may be part of the main island
+
+[[check]]
+hash = 1031860467156401446
+name = "LH West Islet Grass 2"
+
+[[check]]
+hash = 18423958765558734622
+name = "LH West Islet Grass 3"
+
+[[check]]
+hash = 13907362561290610779
+name = "LH West Islet Grass 4"
+
+[[check]]
+hash = 14062454289055492415
+name = "LH West Islet Red Rupee"
+
+# The islet south-west of the main island, by a gossip stone.
+[[check]]
+hash = 2768742205155026921
+name = "LH South Islet Adult Grass 1"
+
+[[check]]
+hash = 2276876878264572073
+name = "LH South Islet Adult Grass 2"
+
+[[check]]
+hash = 12554124099881313894
+name = "LH South Islet Adult Grass 3"
+
+# The sun shot from the main island drops the Fire Arrows.
+
+# The far south-west shore under the cliffs: child pots, an adult chest in
+# their place, and the crawlspace Gold Skulltula the guides say moved here
+# from OoTR's small island.
+[[check]]
+hash = 1388311011907432964
+name = "LH Southwest Shore Pot 1"
+
+[[check]]
+hash = 16400245230574378269
+name = "LH Southwest Shore Pot 2"
+
+[[check]]
+hash = 8977808724731648233
+name = "LH Southwest Shore Pot 3"
+
+[[check]]
+hash = 17023457248274633121
+name = "LH Southwest Shore Chest"
+
+[[check]]
+hash = 8655370827943125875
+name = "LH GS Crawlspace"
+
+# The fishing pond.
+# The pond owner's thanks for his hat, which an adult snags with the rod
+# and hands back. Not in OoTR.
+
+# Pond fish (fishsanity), each its own check. Bass numbered west to east
+# by spot, ties north to south. Child and adult share numbers by spot.
+
+# Boulders (bombs or the hammer). Ours, as OoTR has none. Numbered west
+# to east.
+[[check]]
+hash = 5127423624846795718
+name = "HF West Boulder"
+
+[[check]]
+hash = 125530267563245847
+name = "HF Near Cow Grotto Boulder"

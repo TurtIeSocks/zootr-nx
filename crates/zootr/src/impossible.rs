@@ -13,8 +13,9 @@
 //! fails on an unreachable check neither marks, on a listed one logic
 //! reaches, and on a gap logic now reaches, so a fix takes its `gap` out.
 //!
-//! An entry with only the hash and one of the two (and a name) leaves the
-//! check's rule to the room layer or its other entry.
+//! An entry with only the hash and one of the two (and the check's name,
+//! where it's written) leaves the check's rule to the room layer or its
+//! other entry.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -136,7 +137,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
 
 /// The list and the known gaps as loaded, for the logic snapshot: each
 /// check's hash and why, by hash. Where an entry is written means nothing,
-/// and its name is the names file's.
+/// and its name is the snapshot's names section's.
 #[cfg(test)]
 pub(crate) fn snapshot() -> (String, String) {
     let sorted = |list: &[Entry]| {

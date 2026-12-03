@@ -3,7 +3,7 @@
 # Blue fire burns in this room, so an empty bottle is all it takes.
 [[check]]
 hash = 11498802739257120175
-name = "Ice Cavern Upper Map Chest"
+name = "Ice Cavern Map Chest"
 needs = "blue-fire"
 why = "frozen in red ice, and the room's own blue fire melts it"
 evidence = [

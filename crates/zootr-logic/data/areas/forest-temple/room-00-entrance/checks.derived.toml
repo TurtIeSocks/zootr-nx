@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 1171460703078800858
-name = "Forest Temple Upper Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 11081821111317815057
-name = "Entrance Gold Skulltula"
 needs = "longshot"
 why = "14.3 m from its room's floor: its token stays there, in each one's range"

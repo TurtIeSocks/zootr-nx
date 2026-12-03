@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 11582649900854566065
-name = "Dodongo's Cavern Upper Deku Shield Chest"
+name = "Dodongos Cavern 2F Blade Room Chest" # guess: new chest near the Bomb Bag ledge, perhaps in place of OoTR's heart behind the block
 needs = "(explosives or hammer) and (slingshot or bow or longshot or hover-boots)"
 why = "the end of the Far Bridge, on the upper level past the walkway's break: only the Far Bridge's ways reach it, and both references want a blast or the hammer there"
 guess = true

@@ -6,7 +6,7 @@
 
 [[check]]
 hash = 7533377855264181032
-name = "Great Fairy of Wisdom"
+name = "DMC Great Fairy Reward"
 place = "death-mountain-crater-adult"
 era = "adult"
 needs = "hammer and zeldas-lullaby"
@@ -17,7 +17,7 @@ needs = "hammer and zeldas-lullaby"
 
 [[check]]
 hash = 7517995748820283814
-name = "Sheik in the Crater"
+name = "DMC Sheik in Crater"
 place = "death-mountain-crater-adult"
 era = "adult"
 needs = "goron-tunic"
@@ -33,7 +33,7 @@ quest-gate-ok = "the seed keeps her there until her scene plays (sheik_crater.rs
 # Bolero warp, on the crater floor past the gap, in the heat (#622).
 [[check]]
 hash = 744856631664786545
-name = "Volcano heart piece"
+name = "DMC Volcano Freestanding PoH"
 needs = "adult and magic-beans and goron-tunic"
 region = "death-mountain-crater-floor"
 setting = "freestanding"
@@ -50,30 +50,289 @@ setting = "freestanding"
 # Dinolfos.
 [[check]]
 hash = 9128916506605227251
-name = "West Purple Rupee"
+name = "DMC Near GC Grotto Chest" # guess: may stand where OoTR has its Hammer Grotto
 needs = "(explosives or hammer) and hurt"
 
 [[check]]
 hash = 6397182598322965076
-name = "Death Mountain Crater Child Gold Skulltula"
+name = "DMC GS Bean Patch"
 gap = "Only the child gets it, from the bean patch in Death Mountain Crater, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 5416806354710087510
-name = "Death Mountain Crater Child Red Boulder 1"
+name = "DMC Near Fire Temple Red Boulder 1"
 gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 13991526616466298561
-name = "Death Mountain Crater Child Red Boulder 2"
+name = "DMC Near Fire Temple Red Boulder 3"
 gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 15044423826661592135
-name = "Death Mountain Crater Child Red Boulder 3"
+name = "DMC Near Fire Temple Red Boulder 2"
 gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 17444962966713158176
-name = "Death Mountain Crater Child Red Boulder 4"
+name = "DMC Near Deku Scrub Red Boulder 3"
 gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+
+# Death Mountain Crater. OoTR's name wherever the remake keeps the spot.
+# A spot with a copy in each age map names both, the age before the kind
+# ("Child Rock 1", "Adult Rock 1"), as OoTR's Market Guard House pots do.
+# "Near DMT" is the ledge where the trail comes in. Numbered west to east.
+
+# Gold Skulltulas: the crate by the way in from the trail, and the bean
+# soil by the Bolero warp
+[[check]]
+hash = 18219295034534354574
+name = "DMC GS Crate"
+
+# Heart pieces: up on the volcano, on the ledge below the way in, and
+# the Business Scrub behind a bombable rock
+[[check]]
+hash = 10331043360028932045
+name = "DMC Wall Freestanding PoH"
+
+[[check]]
+hash = 2518138296199711695
+name = "DMC Deku Scrub" # guess: OoTR scrub sells bombs here, the remake one a heart piece
+
+# Near DMT: crates, pots and rocks on the ledge where the trail comes in
+[[check]]
+hash = 12627030076101040890
+name = "DMC Near DMT Crate 1"
+
+[[check]]
+hash = 4502491733150659917
+name = "DMC Near DMT Crate 2"
+
+[[check]]
+hash = 8995841256848496528
+name = "DMC Near DMT Pot 1"
+
+[[check]]
+hash = 3608254906757039927
+name = "DMC Near DMT Pot 2"
+
+[[check]]
+hash = 5094859563924152486
+name = "DMC Near DMT Pot 3"
+
+[[check]]
+hash = 5758039723623033052
+name = "DMC Near DMT Child Rock 1"
+
+[[check]]
+hash = 4793260471136377552
+name = "DMC Near DMT Child Rock 2"
+
+[[check]]
+hash = 13279296057525147608
+name = "DMC Near DMT Child Rock 3"
+
+[[check]]
+hash = 14936226666394533208
+name = "DMC Near DMT Adult Rock 1"
+
+[[check]]
+hash = 12149948234252356692
+name = "DMC Near DMT Adult Rock 2"
+
+[[check]]
+hash = 8572656032555563605
+name = "DMC Near DMT Adult Rock 3"
+
+# Rocks by the upper grotto, by the Business Scrub, and by the gossip
+# stone at the east end
+[[check]]
+hash = 15310626505717414559
+name = "DMC Near Upper Grotto Child Rock 1"
+
+[[check]]
+hash = 17510543738023527238
+name = "DMC Near Upper Grotto Child Rock 2"
+
+[[check]]
+hash = 7682609425523332827
+name = "DMC Near Upper Grotto Child Rock 3"
+
+[[check]]
+hash = 1926142912245196445
+name = "DMC Near Upper Grotto Adult Rock 1"
+
+[[check]]
+hash = 4256755263998205765
+name = "DMC Near Upper Grotto Adult Rock 2"
+
+[[check]]
+hash = 9284120517102697436
+name = "DMC Near Upper Grotto Adult Rock 3"
+
+[[check]]
+hash = 12764696357690143910
+name = "DMC Near Deku Scrub Child Rock"
+
+[[check]]
+hash = 8740412976381850469
+name = "DMC Near Deku Scrub Adult Rock"
+
+[[check]]
+hash = 11152633378830838160
+name = "DMC Near Gossip Stone Child Rock 1"
+
+[[check]]
+hash = 5605006337447940100
+name = "DMC Near Gossip Stone Child Rock 2"
+
+[[check]]
+hash = 11298927640547352220
+name = "DMC Near Gossip Stone Adult Rock 1"
+
+[[check]]
+hash = 12189550029126530073
+name = "DMC Near Gossip Stone Adult Rock 2"
+
+# The upper grotto, under a rock by the way in: chest, gossip stone and
+# rocks, as OoTR's has a chest and gossip stone
+[[check]]
+hash = 1158729434763801603
+name = "DMC Upper Grotto Chest"
+
+[[check]]
+hash = 10206985919030447838
+name = "DMC Upper Grotto Child Rock 1"
+
+[[check]]
+hash = 7564605921637587273
+name = "DMC Upper Grotto Child Rock 2"
+
+[[check]]
+hash = 17016411154641075498
+name = "DMC Upper Grotto Child Rock 3"
+
+[[check]]
+hash = 1117292011785988380
+name = "DMC Upper Grotto Child Rock 4"
+
+[[check]]
+hash = 7544648525216776809
+name = "DMC Upper Grotto Child Rock 5"
+
+[[check]]
+hash = 10520267131921302353
+name = "DMC Upper Grotto Adult Rock 1"
+
+[[check]]
+hash = 3943721227043271732
+name = "DMC Upper Grotto Adult Rock 2"
+
+[[check]]
+hash = 10254537967204215143
+name = "DMC Upper Grotto Adult Rock 3"
+
+[[check]]
+hash = 8039316352414536735
+name = "DMC Upper Grotto Adult Rock 4"
+
+[[check]]
+hash = 163222268581924143
+name = "DMC Upper Grotto Adult Rock 5"
+
+# The grotto under a rock near the Goron City exit, with two Dinolfos.
+# Not in OoTR, whose second grotto here holds scrubs.
+
+# Pots near the Goron City exit: OoTR has four, the remake two
+[[check]]
+hash = 8852244876520518028
+name = "DMC Near GC Child Pot 1"
+
+[[check]]
+hash = 1392611204303480056
+name = "DMC Near GC Child Pot 2"
+
+[[check]]
+hash = 11571574743199210991
+name = "DMC Near GC Adult Pot 1"
+
+[[check]]
+hash = 16987791207545600180
+name = "DMC Near GC Adult Pot 2"
+
+# By the Fire Temple door: three rocks with rupees beneath, adult only
+[[check]]
+hash = 6987338395680713863
+name = "DMC Near Fire Temple Rock 1"
+
+[[check]]
+hash = 14216626233574515210
+name = "DMC Near Fire Temple Rock 2"
+
+[[check]]
+hash = 5461607116687866226
+name = "DMC Near Fire Temple Rock 3"
+
+[[check]]
+hash = 14962149652005504200
+name = "DMC Near Fire Temple Red Rupee"
+
+[[check]]
+hash = 9089638521355540295
+name = "DMC Near Fire Temple Green Rupee 1"
+
+[[check]]
+hash = 2137181062354999972
+name = "DMC Near Fire Temple Green Rupee 2"
+
+# The rupee ring near the Bolero warp: six green as OoTR's, with a purple
+# in the middle where OoTR's is red
+[[check]]
+hash = 11105674007629451672
+name = "DMC Adult Green Rupee 1"
+
+[[check]]
+hash = 4077912846886775366
+name = "DMC Adult Green Rupee 2"
+
+[[check]]
+hash = 6794008535785537922
+name = "DMC Adult Green Rupee 3"
+
+[[check]]
+hash = 17524442172396680694
+name = "DMC Adult Green Rupee 4"
+
+[[check]]
+hash = 17170677546946622823
+name = "DMC Adult Green Rupee 5"
+
+[[check]]
+hash = 16794923646428529814
+name = "DMC Adult Green Rupee 6"
+
+[[check]]
+hash = 12599391464019187002
+name = "DMC Purple Rupee"
+
+# The Great Fairy and Sheik
+
+# Boulders: cracked ones (bombs or the hammer) and red ones (the hammer).
+# Ours, as OoTR has none. Most stand in both ages' maps under one hash;
+# the red ones by the Fire Temple and one by the scrub are the child's
+# alone, which no child can break while the hammer is an adult's.
+[[check]]
+hash = 12575210264974120106
+name = "DMC Near Deku Scrub Red Boulder 1"
+
+[[check]]
+hash = 8679993994356197333
+name = "DMC Near Deku Scrub Red Boulder 2"
+
+[[check]]
+hash = 10291266372915035962
+name = "DMC Near Deku Scrub Boulder"
+
+[[check]]
+hash = 2109842002649137583
+name = "DMC Near DMT Boulder"

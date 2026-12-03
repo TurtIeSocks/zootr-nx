@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 16272168033146555902
-name = "Upper Boss Key"
 needs = "flag:#0ce90901"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #0ce90901"

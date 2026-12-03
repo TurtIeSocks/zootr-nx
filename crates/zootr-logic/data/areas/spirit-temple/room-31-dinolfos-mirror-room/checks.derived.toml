@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 13828480906010430010
-name = "Upper Five Bombs 2"
 needs = "flag:#79d251c2"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #79d251c2"

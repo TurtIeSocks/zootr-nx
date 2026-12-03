@@ -2,24 +2,20 @@
 
 [[check]]
 hash = 4385961172347528446
-name = "Shadow Temple B1 Entrance Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5137262787253127252
-name = "Shadow Temple B1 Entrance Pot 3"
 needs = "always"
 why = "0.9 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7543258766643332752
-name = "Shadow Temple B1 Entrance Pot 4"
 needs = "always"
 why = "1.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17689953228344661448
-name = "Shadow Temple B1 Entrance Pot 1"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m)"

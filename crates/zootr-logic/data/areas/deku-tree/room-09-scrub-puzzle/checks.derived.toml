@@ -2,39 +2,33 @@
 
 [[check]]
 hash = 729508615351641392
-name = "Heart In Water"
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 3.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
 
 [[check]]
 hash = 2222711177065858733
-name = "Heart In Water"
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 3.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
 
 [[check]]
 hash = 7457705918063319421
-name = "Deku Tree B2 Scrub Brothers Grass 3"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 9991051747036366069
-name = "Deku Tree B2 Scrub Brothers Grass 2"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 13873141578313882881
-name = "Deku Tree B2 Scrub Brothers Grass 1"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 16597323285320397604
-name = "Heart In Water"
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 3.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true

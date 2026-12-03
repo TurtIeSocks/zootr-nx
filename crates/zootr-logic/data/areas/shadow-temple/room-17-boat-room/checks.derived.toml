@@ -2,93 +2,79 @@
 
 [[check]]
 hash = 712957976181550607
-name = "Shadow Temple B4 Before Boat Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1349030569854865098
-name = "Shadow Temple B4 Before Boat Pot 3"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8823884712433934372
-name = "Boat Room Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "6.0 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 11721675795691289040
-name = "Shadow Temple B4 Before Boat Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15975907892717926899
-name = "Shadow Temple B4 Before Boat Pot 6"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17044246235202554271
-name = "Shadow Temple B4 Before Boat Pot 2"
 needs = "(scarecrow) and (longshot)"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrow; by longshot: longshot"
 guess = true
 
 [[check]]
 hash = 17234756865109480535
-name = "Shadow Temple B4 Before Boat Pot 1"
 needs = "(scarecrow) and (longshot)"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrow; by longshot: longshot"
 guess = true
 
 [[check]]
 hash = 645964684709624210
-name = "Shadow Temple B4 After Boat Upper Pot 2"
 needs = "always"
 why = "0.5 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 1269682677594157588
-name = "Shadow Temple B4 After Boat Lower Pot 3"
 needs = "always"
 why = "1.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 3535930098895909483
-name = "Shadow Temple B4 After Boat Upper Pot 1"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 3756369741882798824
-name = "Shadow Temple B4 After Boat Upper Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 8781054380795091131
-name = "Shadow Temple B4 After Boat Upper Pot 3"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 9528320623415061098
-name = "Shadow Temple B4 After Boat Lower Pot 1"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 9913774638860555567
-name = "Shadow Temple B4 After Boat Lower Pot 2"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 part = "b"

@@ -4,7 +4,7 @@
 # switch is pressed, and a hammer pillar sits on the switch.
 [[check]]
 hash = 4372363658229299619
-name = "Gerudo Training Ground Small Key Chest"
+name = "Gerudo Training Ground Hammer Room Switch Chest"
 needs = "hammer"
 why = "a ring of fire surrounds the chest until Step Switch A 04 is pressed, and a hammer slip pillar stands on the switch"
 evidence = [

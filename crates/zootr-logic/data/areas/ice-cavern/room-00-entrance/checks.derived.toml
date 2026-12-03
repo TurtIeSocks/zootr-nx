@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 13545259034644162992
-name = "Ice Cavern Entrance Pot"
 needs = "blue-fire"
 why = "0.8 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 16919949776496418098 in front: blue-fire"
 guess = true

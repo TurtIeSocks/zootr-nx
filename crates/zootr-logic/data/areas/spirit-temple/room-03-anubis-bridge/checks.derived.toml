@@ -2,24 +2,20 @@
 
 [[check]]
 hash = 4515702891486979263
-name = "Spirit Temple 1F Child Anubis Pot 3"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5889917625901158911
-name = "Spirit Temple 1F Child Anubis Pot 2"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10768155177622331490
-name = "Spirit Temple 1F Child Anubis Pot 1"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17832064472493387916
-name = "Spirit Temple 1F Child Anubis Pot 4"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"

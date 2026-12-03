@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 10930275110907912056
-name = "Deku Tree B1 Basement Scrub Grass 2"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 12259396602144487886
-name = "Deku Tree B1 Basement Scrub Grass 1"
 needs = "always"
 why = "in reach from its room"

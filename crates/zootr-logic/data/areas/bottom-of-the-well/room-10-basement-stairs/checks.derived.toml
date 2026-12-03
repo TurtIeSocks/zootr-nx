@@ -2,24 +2,20 @@
 
 [[check]]
 hash = 310141963798030249
-name = "BotW B1 Left Side Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5265023541749704555
-name = "BotW B1 Left Side Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8990185526417596110
-name = "BotW B1 Left Side Pot 7"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11499567238563790266
-name = "BotW B1 Left Side Pot 6"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"

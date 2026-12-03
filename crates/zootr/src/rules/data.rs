@@ -187,14 +187,8 @@ mod tests {
         let claimed = |p: &str| {
             super::super::files::HAND.contains(&p)
                 || super::super::rooms::claims(p)
-                || crate::check_names::claims(p)
-                || [
-                    // Two the crate above reads: `nav`'s limits, and the
-                    // names `derive` gives its room files.
-                    "limits.toml",
-                    "room-names.toml",
-                ]
-                .contains(&p)
+                // The crate above reads `nav`'s limits.
+                || p == "limits.toml"
         };
         let stray: BTreeSet<&str> = (BUILT_IN.iter())
             .map(|(p, _)| *p)

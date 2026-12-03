@@ -2,7 +2,7 @@
 # vanilla (2026-11-18): nothing else is needed but the pull.
 [[check]]
 hash = 9622128545943056087
-name = "South Piece of Heart (big)"
+name = "Graveyard Heart Piece Grave Chest"
 needs = "push"
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
@@ -14,7 +14,7 @@ needs = "push"
 
 [[check]]
 hash = 9279441469018472147
-name = "Royal Family's Tomb"
+name = "Graveyard Song from Royal Familys Tomb"
 place = "graveyard-child"
 era = "child"
 needs = "zeldas-lullaby"
@@ -23,7 +23,8 @@ needs = "zeldas-lullaby"
 # stops it coming up twice, so enough digs always get it.
 [[check]]
 hash = 17953588650051017776
-name = "Dampe's dig"
+# Dampe's dig and the royal tomb
+name = "Graveyard Dampe Gravedigging Tour"
 place = "graveyard-child"
 era = "child"
 needs = "wallet"
@@ -33,12 +34,12 @@ needs = "wallet"
 
 [[check]]
 hash = 16041366920820397198
-name = "Dampe's race: first prize"
+name = "Graveyard Dampe Race Hookshot Chest"
 needs = "adult and push"
 
 [[check]]
 hash = 5534919361313859554
-name = "Dampe's race: second prize"
+name = "Graveyard Dampe Race Heart Piece Chest"
 needs = "adult and push"
 
 # Checks a magic bean's ride reaches, with any other way up. A bean
@@ -50,11 +51,68 @@ needs = "adult and push"
 # it too.
 [[check]]
 hash = 2157466067026784951
-name = "Ledge heart piece"
+name = "Graveyard Freestanding PoH"
 needs = "adult and (magic-beans or longshot)"
 setting = "freestanding"
 
 [[check]]
 hash = 16798263777516949500
-name = "Graveyard Child Gold Skulltula"
+name = "Graveyard GS Bean Patch"
 gap = "Only the child gets it, from the bean patch in Graveyard, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+# Graveyard. OoTR's name wherever the remake keeps the spot.
+# A spot with a copy in each age map names both, the age before the kind
+# ("Child Rock 1", "Adult Rock 1"), as OoTR's Market Guard House pots do.
+
+# Gold Skulltulas: the bean soil, and the wall of Dampe's hut
+[[check]]
+hash = 229475726653285413
+name = "Graveyard GS Wall"
+
+# Chests under the graves and the heart piece on the ledge
+[[check]]
+hash = 16912540161937823130
+name = "Graveyard Shield Grave Chest"
+
+# Dampe's race in his grave. The second race's heart piece sits in a
+# chest in the remake, where OoTR's is freestanding.
+[[check]]
+hash = 3236392495739397075
+name = "Graveyard Dampe Race Rupee 1"
+
+[[check]]
+hash = 17177665557365847615
+name = "Graveyard Dampe Race Rupee 2"
+
+[[check]]
+hash = 1718356088455579946
+name = "Graveyard Dampe Race Rupee 3"
+
+[[check]]
+hash = 12976212884789503099
+name = "Graveyard Dampe Race Rupee 4"
+
+[[check]]
+hash = 2669035957658688527
+name = "Graveyard Dampe Race Rupee 5"
+
+[[check]]
+hash = 4184471392680640567
+name = "Graveyard Dampe Race Rupee 6"
+
+[[check]]
+hash = 8404733154085657768
+name = "Graveyard Dampe Race Rupee 7"
+
+[[check]]
+hash = 8987278980043647768
+name = "Graveyard Dampe Race Rupee 8"
+
+# The rock by the path in from Kakariko. Not in OoTR.
+[[check]]
+hash = 8769999659774163216
+name = "Graveyard Entrance Child Rock"
+
+[[check]]
+hash = 7220582405369522243
+name = "Graveyard Entrance Adult Rock"

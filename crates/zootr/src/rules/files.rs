@@ -82,12 +82,13 @@ struct KeeperRule {
 #[serde(deny_unknown_fields)]
 struct CheckRule {
     hash: u64,
-    /// A draft name for `probe names`, until its region's names file
-    /// (`check_names`) replaces it.
+    /// Its name for players, written once (`check_names`). A shadowed
+    /// rule at the data root keeps the one it had.
     #[serde(default)]
     name: String,
-    /// None in an entry that only says why the check is impossible or a
-    /// gap, which leaves its rule to the room layer or another entry.
+    /// None in an entry that only names the check, or says why it's
+    /// impossible or a gap, which leaves its rule to the room layer or
+    /// another entry.
     needs: Option<String>,
     /// Where a check with no placement is, like a gift, or one whose
     /// placement isn't where Link gets it.
@@ -296,7 +297,7 @@ pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a 
         .collect()
 }
 
-/// Whether `hash` is a real check: one the names files name.
+/// Whether `hash` is a real check: one a checks file names.
 fn real(hash: u64) -> bool {
     crate::check_names::of(hash).is_some()
 }
@@ -326,6 +327,7 @@ impl Book {
 
     /// The book from a data tree, each file by its path in it.
     pub(super) fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
+        crate::check_names::check(tree)?;
         let halves = halves::split(tree, real)?;
         let mut rooms: Vec<(&str, &str)> = data::pairs(&halves.rooms);
         rooms.extend(
@@ -456,8 +458,8 @@ impl Book {
             let (rule, origin) = lines.take(spanned);
             let Some(needs) = rule.needs else {
                 ensure!(
-                    rule.impossible.is_some() || rule.gap.is_some(),
-                    "{origin}: check {} has no needs: a rule needs them, and a note says it's `impossible` or a `gap`",
+                    !rule.name.is_empty() || rule.impossible.is_some() || rule.gap.is_some(),
+                    "{origin}: check {} has no needs: a rule needs them, and a note names the check or says it's `impossible` or a `gap`",
                     rule.hash
                 );
                 continue;
@@ -473,8 +475,9 @@ impl Book {
                     rule.hash
                 ),
             };
+            let name = crate::check_names::of(rule.hash).map(String::from);
             let entry = CheckEntry {
-                name: rule.name,
+                name: name.unwrap_or(rule.name),
                 needs: need(&needs, &origin)?,
                 place,
                 region: rule.region,
@@ -734,6 +737,9 @@ mod tests {
         // An entry with no need only marks the check, and is no rule.
         let marked = "[[check]]\nhash = 1\nimpossible = \"x\"\n";
         let book = Book::from_files(&[ok, ("A.toml", marked)]).unwrap();
+        assert!(book.check(1).is_none());
+        let named = "[[check]]\nhash = 1\nname = \"KF Fake Chest\"\n";
+        let book = Book::from_files(&[ok, ("A.toml", named)]).unwrap();
         assert!(book.check(1).is_none());
         let both = Book::from_files(&[ok, ("A.toml", marked), ("B.toml", twice)]).unwrap();
         assert_eq!(both.check(1).unwrap().origin.path, "B.toml");

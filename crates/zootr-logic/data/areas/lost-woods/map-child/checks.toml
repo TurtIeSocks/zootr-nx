@@ -3,7 +3,6 @@
 # Only the adult's bean ride reaches the ledge chest by the bridge.
 [[check]]
 hash = 17479747339356189279
-name = "LW Ledge Near Bridge Chest"
 needs = "never"
 why = "the ledge has no floor and no way on but the bean leaf's ride, which carries only the adult"
 evidence = [

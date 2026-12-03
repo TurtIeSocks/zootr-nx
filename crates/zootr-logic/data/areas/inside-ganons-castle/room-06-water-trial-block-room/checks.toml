@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 9187095075410950305
-name = "Ganons Castle Water Trial Block Room Pot"
+name = "Ganons Castle Water Trial Block Room Pot" # guess: named for the room's push block
 needs = "always"
 why = "the pot stands on the block room's floor: once blue fire melts the red ice into the room, nothing else is in the way"
 evidence = [

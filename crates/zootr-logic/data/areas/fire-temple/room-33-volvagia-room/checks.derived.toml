@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 9478330070473364248
-name = "Heart container"
 needs = "always"
 why = "its placement names no room, so its nearest floor's; in reach from its room"
 guess = true

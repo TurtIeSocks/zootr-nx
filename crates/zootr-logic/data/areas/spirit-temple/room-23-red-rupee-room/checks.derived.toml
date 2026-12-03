@@ -2,14 +2,12 @@
 
 [[check]]
 hash = 9143177002861777924
-name = "Upper Red Rupee 1"
 needs = "lens"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 9143177002861777924 in front: lens"
 guess = true
 
 [[check]]
 hash = 14040210993541550542
-name = "Upper Red Rupee 2"
 needs = "lens"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 14040210993541550542 in front: lens"
 guess = true

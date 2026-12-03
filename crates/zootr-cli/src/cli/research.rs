@@ -613,7 +613,9 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                     .with_context(|| format!("no check {hash} in the ledger"))?;
                 Ok((row.area, row.name))
             };
-            println!("{}", rules::set(&dir, hash, &edit, new)?.display());
+            for path in rules::set(&dir, hash, &edit, new)? {
+                println!("{}", path.display());
+            }
         }
     }
     Ok(())

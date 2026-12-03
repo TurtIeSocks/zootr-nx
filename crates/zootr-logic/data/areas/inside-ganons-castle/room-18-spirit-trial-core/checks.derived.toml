@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 6946222676302551361
-name = "Ganons Castle Spirit Trial Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13127045022912948619
-name = "Ganons Castle Spirit Trial Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

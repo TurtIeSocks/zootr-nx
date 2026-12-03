@@ -2,32 +2,27 @@
 
 [[check]]
 hash = 3750231902048775592
-name = "Gerudo Training Ground Bombs (5) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 5329807728555596183
-name = "Gerudo Training Ground Small Key Chest"
 needs = "lens"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 5329807728555596183 in front: lens"
 guess = true
 
 [[check]]
 hash = 6897789835137994741
-name = "Gerudo Training Ground Red Rupee (20) Chest"
 needs = "flag:#db00f008"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #db00f008"
 
 [[check]]
 hash = 7881496104962067240
-name = "Gerudo Training Ground Heavy Block Fifth Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
 hash = 11754783663699171680
-name = "Gerudo Training Ground Business Scrub Seed Chest"
 needs = "flag:#108dfa5a"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #108dfa5a"

@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 4128092231168513176
-name = "Ice Cavern Red Rupee (20) Chest"
+name = "Ice Cavern Push Block Room Chest" # guess: new chest, on the Song of Time block
 needs = "song-of-time"
 why = "out of reach from the floor until the Song of Time raises its block"
 evidence = [
@@ -11,7 +11,7 @@ evidence = [
 
 [[check]]
 hash = 14822647495538506998
-name = "Block Puzzle Gold Skulltula"
+name = "Ice Cavern GS Push Block Room"
 needs = "boomerang or hookshot"
 why = "on the wall left of the entrance, in the Hookshot's reach from the floor"
 evidence = [

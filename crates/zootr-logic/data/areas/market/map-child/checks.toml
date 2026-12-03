@@ -5,7 +5,7 @@
 # shows the key's chest, and the game costs 10 rupees.
 [[check]]
 hash = 16881481538337649070
-name = "Treasure Chest Game"
+name = "Market Treasure Chest Game Reward"
 needs = "lens and wallet"
 why = "the Lens picks each room's key chest; the game costs 10 rupees"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
@@ -19,7 +19,6 @@ evidence = [
 # piece's: the same game.
 [[check]]
 hash = 6781536951709667179
-name = "Market Treasure Chest Game Prize"
 needs = "lens and wallet"
 why = "the replay prize on the heart piece chest's spot, won the same way"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"

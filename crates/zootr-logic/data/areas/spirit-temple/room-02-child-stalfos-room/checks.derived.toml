@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 5214952873966346016
-name = "Spirit Temple 1F Child Bridge Flying Pot 2"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 5309180490719879013
-name = "Deku Shield"
 needs = "always"
 why = "0.6 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 17242888119418843110
-name = "Spirit Temple 1F Child Bridge Flying Pot 1"
 needs = "always"
 why = "in reach from its room"

@@ -191,16 +191,22 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         let derived = tree.derived(&leaf.path);
         ensure!(
             derived.iter().any(|(_, _, kind)| *kind == "spots"),
-            "{}: no spots{}, which names the room",
+            "{}: no spots{}, which derive writes for every room",
             leaf.path,
             tree::DERIVED
         );
-        let (top, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
-        ensure!(
-            top.name.is_some(),
-            "{}: its derived spots name no room",
-            leaf.path
-        );
+        let (_, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
+        file.name = tree::room_name(&leaf.path, Some(&leaf.node));
+        // Derive names only a check players have no name for.
+        if let Some(c) = (file.check.iter())
+            .find(|c| !c.name.is_empty() && crate::check_names::of(c.hash).is_some())
+        {
+            bail!(
+                "{}: check {} has a name in its place's checks.toml, which derive doesn't write",
+                c.origin,
+                c.hash
+            );
+        }
         parse_rules(&mut file).with_context(at)?;
         let spotted = !file.spot_link.is_empty()
             || !file.floor.is_empty()
@@ -230,6 +236,14 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         lay_leaf(&tree, leaf, base, spots, &mut named, &mut found)?;
     }
     found.check()?;
+    // Each check by its players' name, where it has one.
+    for (file, _) in rooms.values_mut() {
+        for c in &mut file.check {
+            if let Some(name) = crate::check_names::of(c.hash) {
+                name.clone_into(&mut c.name);
+            }
+        }
+    }
     super::heat::ask(&mut rooms)?;
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
@@ -699,6 +713,24 @@ pub(super) mod tests {
         assert!(format!("{err:#}").contains("has no place.toml"), "{err:#}");
         let odd = split("areas/deku-tree/hall-04", true, BASE);
         assert!(loaded(&[odd]).is_err());
+    }
+
+    /// A check players have a name for is named once, in a checks file of
+    /// yours: derive writes no name for it, and loading gives it that one.
+    #[test]
+    fn a_derived_check_takes_the_players_name_and_never_writes_it() {
+        needs_names!();
+        let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
+        let check = format!("[[check]]\nhash = {hash}\nneeds = \"always\"\nwhy = \"x\"\n");
+        let rooms = loaded(&[base(&format!("room = 4\n{check}"))]).unwrap();
+        assert_eq!(&rooms[0].file.check[0].name, name);
+        assert_eq!(rooms[0].file.name, "Room 04");
+        let named = check.replace("needs", &format!("name = {name:?}\nneeds"));
+        let err = loaded(&[base(&format!("room = 4\n{named}"))]).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("which derive doesn't write"),
+            "{err:#}"
+        );
     }
 
     /// Renaming a room keeps your entries beside it: only NN keys a room.

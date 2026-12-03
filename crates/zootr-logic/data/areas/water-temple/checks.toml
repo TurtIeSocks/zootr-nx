@@ -6,7 +6,121 @@
 
 [[check]]
 hash = 16080263030858016933
-name = "Morpha"
+name = "Water Temple 3F Morpha"
 place = "morpha-room"
 era = "adult"
 needs = "always"
+
+# Water Temple. OoTR's name wherever the remake keeps the spot: matched
+# by each check's room and rule, and the remake guides for the Gold
+# Skulltulas. Pots go by room, numbered west to east.
+#
+# Every name carries its map floor after "Water Temple", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25,
+# research/dungeon-map-floors.md). Where the warp missed, the floor of
+# the check's room as read beside its neighbours.
+
+# Room 0, Lobby: four pots by the entrance on 3F, two below on 2F.
+[[check]]
+hash = 3585686260179499649
+name = "Water Temple 3F Lobby Pot 1"
+
+[[check]]
+hash = 9614156843162683069
+name = "Water Temple 3F Lobby Pot 2"
+
+[[check]]
+hash = 5848096526143037248
+name = "Water Temple 3F Lobby Pot 3"
+
+[[check]]
+hash = 7397402781751080416
+name = "Water Temple 3F Lobby Pot 4"
+
+[[check]]
+hash = 1279554567131519582
+name = "Water Temple 2F Lobby Pot 1"
+
+[[check]]
+hash = 4025608826386451139
+name = "Water Temple 2F Lobby Pot 2"
+
+# Room 1, high on the central pillar: OoTR's needs the Longshot, as ours does.
+
+# Room 2, the alcove at the pillar's foot: OoTR's Behind Gate GS needs low
+# water, explosives and the Hookshot, as ours does, and has four pots.
+
+# Room 3, the compass room. The chest's warp landed in water: its pots
+# beside it read 1F.
+
+# Room 4, east off the Lobby. The game forces this chest's map icon to 2F
+# (FloorNumber 1, IsForceMapIconFloor), the only such override in the game.
+[[check]]
+hash = 16490222392193949581
+name = "Water Temple 2F Cracked Wall Chest" # guess
+
+# Room 6, Tektite Hall
+[[check]]
+hash = 13892637748591133371
+name = "Water Temple 3F Tektite Hall Pot 1"
+
+[[check]]
+hash = 7331502814510362649
+name = "Water Temple 3F Tektite Hall Pot 2"
+
+[[check]]
+hash = 7321227760391395251
+name = "Water Temple 3F Tektite Hall Pot 3"
+
+[[check]]
+hash = 7249585227432273089
+name = "Water Temple 3F Tektite Hall Pot 4"
+
+# Room 7, past Dark Link
+
+# Room 8, the dragon whirlpool: its chest is the references' Dragon Chest, past
+# the gate the switch in the dragon's mouth opens.
+
+# Room 15
+[[check]]
+hash = 10378828369334876242
+name = "Water Temple 1F Boss Key Chest"
+
+# Room 17, the map room: the pots below on 2F, the chest up on 3F.
+[[check]]
+hash = 12146339761792216385
+name = "Water Temple 2F Map Room Pot 1"
+
+[[check]]
+hash = 18317670516128277611
+name = "Water Temple 2F Map Room Pot 2"
+
+[[check]]
+hash = 16384925224245172970
+name = "Water Temple 3F Map Chest"
+
+# Room 18, behind the bars the torches lift: the chest appears once the
+# Spikes die, and holds the references' Torches Chest key.
+[[check]]
+hash = 18099019250896853049
+name = "Water Temple 1F Torches Chest"
+
+# Room 20, north of the central pillar, under water: Bow and Longshot.
+
+# Room 21, over the river, all on 2F. The token's warp missed: the room
+# is 2F only (its anchor) and its pots read 2F.
+
+# Room 23 and the boss
+
+# Room 24, the boulder corridor on the way to the Boss Key
+
+# Room 25, beyond the cracked wall, as the game's own room label says
+# (DungeonParam). The remake moved OoTR's Falling
+# Platform Room GS here, to a bombed wall (guides).
+[[check]]
+hash = 12534845042709325315
+name = "Water Temple 2F Behind Cracked Wall Pot 1"
+
+[[check]]
+hash = 3591228656871093720
+name = "Water Temple 2F Behind Cracked Wall Pot 2"

@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 4733634471038136588
-name = "Lower Green Rupee"
 needs = "flag:#03384d24"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #03384d24"
 
 [[check]]
 hash = 15320975652699461295
-name = "Ganon's Castle Lower Small Key Chest"
 needs = "lens"
 why = "0.4 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 15320975652699461295 in front: lens"
 guess = true

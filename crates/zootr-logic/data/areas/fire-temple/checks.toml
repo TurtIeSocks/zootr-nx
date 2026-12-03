@@ -6,7 +6,188 @@
 
 [[check]]
 hash = 15655385584089977863
-name = "Volvagia"
+name = "Fire Temple 1F Volvagia"
 place = "volvagia-room"
 era = "adult"
 needs = "always"
+
+# Fire Temple. OoTR's name wherever the remake keeps the spot: matched
+# by each check's room, its rule, the item the vanilla game puts there
+# and the remake guides for the Gold Skulltulas. The remake keeps the
+# original's room layout here, so OoTR's freestanding hearts line up with
+# the rooms where the remake now has pots. Pots go by room in OoTR's room
+# words, numbered west to east.
+#
+# Every name carries its map floor after "Fire Temple", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25). Checks
+# in one room at one height share the floor read for them. Every floor
+# is one the game's map lists for the check's room; where a warp landed
+# in the next room, the room's own floor stands.
+
+# The big lava room past the first locked door: three pots, the chest in
+# the open goron cell, and the one behind a bombable wall.
+[[check]]
+hash = 13720304619349543095
+name = "Fire Temple 1F Big Lava Room Pot 1"
+
+[[check]]
+hash = 2839526458267949318
+name = "Fire Temple 1F Big Lava Room Pot 2"
+
+[[check]]
+hash = 12275059645282086381
+name = "Fire Temple 1F Big Lava Room Pot 3"
+
+[[check]]
+hash = 3949488292768750868
+name = "Fire Temple 1F Big Lava Room Lower Open Door Chest"
+
+[[check]]
+hash = 1705064956286753527
+name = "Fire Temple 1F Big Lava Room Blocked Door Chest"
+
+# The Song of Time room off the big lava room, with the Like Like. The
+# guides put this Skulltula behind the Song of Time block.
+
+# The room by the boss door: its chest and four pots (OoTR has two).
+[[check]]
+hash = 5634724236470386190
+name = "Fire Temple 1F Near Boss Chest"
+
+# The Boss Key loop, through the Hammer pillar by the entrance: the
+# flying tile room's Skulltula, the Flare Dancer's chest, and the Boss Key
+# in the goron cell at the end.
+[[check]]
+hash = 8757492004108970488
+name = "Fire Temple 1F Flare Dancer Chest"
+
+[[check]]
+hash = 14060099092170010696
+name = "Fire Temple 1F Boss Key Chest"
+
+# The block on the fire jet up from the big lava room. OoTR has three
+# freestanding hearts here; the remake has two pots.
+[[check]]
+hash = 1614774357493893481
+name = "Fire Temple 1F Elevator Room Pot 1"
+
+[[check]]
+hash = 7276364588106931231
+name = "Fire Temple 1F Elevator Room Pot 2"
+
+# The goron cell bombed open on the shortcut beside the boulder maze.
+
+# The boulder maze: two goron cells, the Skulltula behind the north
+# cracked wall (guides), and the map behind its switch.
+[[check]]
+hash = 12567412825200613393
+name = "Fire Temple 3F Boulder Maze Lower Chest" # guess: the maze's goron cell on the main floor
+
+[[check]]
+hash = 9634924691849556346
+name = "Fire Temple 3F Boulder Maze Upper Chest" # guess: the maze's raised goron cell
+
+[[check]]
+hash = 12945617941305968586
+name = "Fire Temple 3F Boulder Maze Side Room Chest" # guess: the last goron cell on this floor, west over the Flare Dancer room
+
+[[check]]
+hash = 3688520809244472975
+name = "Fire Temple 3F Map Chest"
+
+# The narrow path room with the eye switch. OoTR has three freestanding
+# hearts here; the remake has three pots.
+[[check]]
+hash = 15901054600830633268
+name = "Fire Temple 3F Narrow Path Room Pot 1"
+
+[[check]]
+hash = 17365727223434160995
+name = "Fire Temple 3F Narrow Path Room Pot 2"
+
+[[check]]
+hash = 14488990020963596026
+name = "Fire Temple 3F Narrow Path Room Pot 3"
+
+# The moving fire wall room: two of OoTR's three freestanding hearts, a
+# pot, and the chest behind the switch shutter.
+[[check]]
+hash = 10973307894322368710
+name = "Fire Temple 3F Moving Fire Room Recovery Heart 1"
+
+[[check]]
+hash = 876976950103637140
+name = "Fire Temple 3F Moving Fire Room Recovery Heart 2"
+
+[[check]]
+hash = 11945600822575070219
+name = "Fire Temple 3F Moving Fire Room Pot"
+
+[[check]]
+hash = 16713240760352215634
+name = "Fire Temple 3F Compass Chest" # guess: named by its item; OoTR's compass sits off the flame maze
+
+# Up on the Scarecrow's lift: the Skulltula on the climb, then the room
+# at the top with its Skulltula and chests. OoTR has one chest up here;
+# the remake three, so they take numbers.
+[[check]]
+hash = 5556173334779815044
+name = "Fire Temple 4F GS Scarecrow Climb" # guess: the first of the two Scarecrow rooms the guides list
+
+[[check]]
+hash = 9172014785497046138
+name = "Fire Temple 5F GS Scarecrow Top"
+
+[[check]]
+hash = 862385681502746018
+name = "Fire Temple 5F Scarecrow Chest 1"
+
+[[check]]
+hash = 15073195886628236505
+name = "Fire Temple 5F Scarecrow Chest 2"
+
+[[check]]
+hash = 17001858340376096722
+name = "Fire Temple 5F Scarecrow Chest 3"
+
+# The flame maze on the west side.
+[[check]]
+hash = 18015303210027196984
+name = "Fire Temple 3F Flame Maze Pot 1"
+
+[[check]]
+hash = 1299294558999405209
+name = "Fire Temple 3F Flame Maze Pot 2"
+
+[[check]]
+hash = 12809751476932043688
+name = "Fire Temple 3F Flame Maze Pot 3"
+
+[[check]]
+hash = 17781326666964833523
+name = "Fire Temple 3F Flame Maze Pot 4"
+
+[[check]]
+hash = 3049694327750200002
+name = "Fire Temple 3F Flame Maze Pot 5"
+
+# The top: the caged goron behind the Song of Time block, and the
+# Hammer up the narrow stairs.
+[[check]]
+hash = 10521366928524045067
+name = "Fire Temple 3F Highest Goron Chest"
+
+# The boss.
+
+# Red boulders (the hammer). Ours, as OoTR has none.
+[[check]]
+hash = 10887294463827394248
+name = "Fire Temple 1F Boss Key Loop Red Boulder"
+
+[[check]]
+hash = 9487554220373337506
+name = "Fire Temple 3F Near Highest Goron Red Boulder 1"
+
+[[check]]
+hash = 18166761150827896849
+name = "Fire Temple 3F Near Highest Goron Red Boulder 2"

@@ -2,48 +2,40 @@
 
 [[check]]
 hash = 1382943444627893523
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 2"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2045413023280716382
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 7"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 6325371574169243820
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 1"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7764016096998075927
-name = "Dodongo's Cavern Red Rupee (20) Chest"
 needs = "flag:#dba3c3ef"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #dba3c3ef"
 
 [[check]]
 hash = 9712419871941282477
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10150009467744191252
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10493525405478862270
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11133209227870230642
-name = "Dodongos Cavern 1F Lower Lizalfos Pot 6"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

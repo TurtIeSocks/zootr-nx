@@ -2,63 +2,54 @@
 
 [[check]]
 hash = 2669182838975155515
-name = "SFM Near Wolfos Grotto Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 3952888275772445673
-name = "SFM Near Wolfos Grotto Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 6943274243219023180
-name = "SFM Near Fairy Grotto Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 9983734507820448325
-name = "SFM Lower Maze Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 11169424749066888813
-name = "SFM Lower Maze Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 11584460719857891610
-name = "SFM Near Fairy Grotto Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 18255407930372306012
-name = "SFM Near Wolfos Grotto Child Grass 3"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 1764383515296652106
-name = "Sacred Forest Meadow North Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "d"
 
 [[check]]
 hash = 7995233962349162969
-name = "Sacred Forest Meadow South Purple Rupee"
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
 part = "v"

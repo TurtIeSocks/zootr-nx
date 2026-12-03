@@ -2,46 +2,39 @@
 
 [[check]]
 hash = 599553213768790720
-name = "Shadow Temple B3 Falling Spikes Lower Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5781953901224064730
-name = "Shadow Temple Lower Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 8858270325665149688
-name = "Shadow Temple Lower Red Rupee (20) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 10246279987220488515
-name = "Shadow Temple B3 Falling Spikes Lower Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15148554628675590606
-name = "Falling Spikes Room Gold Skulltula"
 needs = "gold-skulltula"
 why = "17.4 m from its room's floor, past every weapon"
 guess = true
 
 [[check]]
 hash = 15223760367968746914
-name = "Shadow Temple B3 Falling Spikes Upper Pot 1"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 15785610174252975907
-name = "Shadow Temple B3 Falling Spikes Upper Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true

@@ -2,42 +2,35 @@
 
 [[check]]
 hash = 139743615625578751
-name = "Forest Temple 1F Center Room Left Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8229370832781285891
-name = "Forest Temple 1F Center Room Left Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 9600596241209359414
-name = "Forest Temple 1F Center Room Left Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12190827011300834192
-name = "Forest Temple 1F Center Room Right Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 16258156194217221025
-name = "Forest Temple 1F Center Room Right Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 16714728970292620430
-name = "Forest Temple 1F Center Room Right Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17612196129225973969
-name = "Main Hall Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "6.4 m from its room's floor: its token stays there, in each one's range"

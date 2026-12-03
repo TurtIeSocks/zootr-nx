@@ -1,0 +1,273 @@
+# Ganons Castle. OoTR's name wherever the remake keeps the spot: chests
+# matched by trial room, rule and vanilla item. The Water and Light trial
+# rooms keep OoTR's chest layout, ice trap chests included (dealt, each
+# becomes a plain chest), so left and right read as Link enters each room. Each
+# trial's last room keeps its pots. OoTR calls the climb Ganons Tower;
+# here it stays under the Ganons Castle prefix.
+
+# The lobby: pots by the entrance, and pots by the tower's barrier.
+
+# Forest Trial: the Wolfos room's chest, and the last room's pots.
+[[check]]
+hash = 16913531450403950487
+name = "Ganons Castle Forest Trial Chest"
+
+[[check]]
+hash = 14131308900302015809
+name = "Ganons Castle Forest Trial Pot 1"
+
+[[check]]
+hash = 16197187735932467308
+name = "Ganons Castle Forest Trial Pot 2"
+
+# Water Trial: the first room's two chests (the left is the ice trap's),
+# the block room, and the last room's pots.
+[[check]]
+hash = 3253191540272036329
+name = "Ganons Castle Water Trial Left Chest"
+
+[[check]]
+hash = 14404733996390762670
+name = "Ganons Castle Water Trial Right Chest"
+
+[[check]]
+hash = 14558485053640356159
+name = "Ganons Castle Water Trial Pot 1"
+
+[[check]]
+hash = 14427616187459203223
+name = "Ganons Castle Water Trial Pot 2"
+
+# Shadow Trial: the front chest, the Golden Gauntlets across the pit, the
+# pots by the Like Like, and the last room's pots.
+[[check]]
+hash = 17657623307936361670
+name = "Ganons Castle Shadow Trial Golden Gauntlets Chest"
+
+[[check]]
+hash = 10882124901681441302
+name = "Ganons Castle Shadow Trial Pot 1"
+
+[[check]]
+hash = 1589383710068100920
+name = "Ganons Castle Shadow Trial Pot 2"
+
+# Fire Trial: the last room's pots.
+[[check]]
+hash = 17654863825837636295
+name = "Ganons Castle Fire Trial Pot 1"
+
+[[check]]
+hash = 12505442962093959743
+name = "Ganons Castle Fire Trial Pot 2"
+
+# Light Trial: the first room's six chests, three of them ice traps, and
+# the one the invisible enemies leave; the Lullaby room's two chests; the
+# boulder room; the last room's pots. The six stand two by three, Link
+# entering from the hub facing west: first is nearest the door. The ice
+# traps' checkerboard matches OoTR's (First Right, Second Left, Third Right).
+[[check]]
+hash = 1029712040059298120
+name = "Ganons Castle Light Trial First Left Chest"
+
+[[check]]
+hash = 5732331492537302993
+name = "Ganons Castle Light Trial First Right Chest"
+
+[[check]]
+hash = 17726220643880970879
+name = "Ganons Castle Light Trial Second Left Chest"
+
+[[check]]
+hash = 14046623154429024571
+name = "Ganons Castle Light Trial Second Right Chest"
+
+[[check]]
+hash = 7461796063704896255
+name = "Ganons Castle Light Trial Third Left Chest"
+
+[[check]]
+hash = 11406545451127340703
+name = "Ganons Castle Light Trial Third Right Chest"
+
+[[check]]
+hash = 14962432460641118089
+name = "Ganons Castle Light Trial Invisible Enemies Chest"
+
+[[check]]
+hash = 4733634471038136588
+name = "Ganons Castle Light Trial Lullaby Chest"
+
+[[check]]
+hash = 5049143857891510188
+name = "Ganons Castle Light Trial Boulder Pot"
+
+[[check]]
+hash = 6305081860636977403
+name = "Ganons Castle Light Trial Pot 1"
+
+[[check]]
+hash = 16440289444950368085
+name = "Ganons Castle Light Trial Pot 2"
+
+[[check]]
+hash = 12580230096078651207
+name = "Ganons Castle Light Trial Pot 3"
+
+[[check]]
+hash = 2803630097105565514
+name = "Ganons Castle Light Trial Pot 4"
+
+# Spirit Trial: the crystal switch's chest, and the last room's pots.
+[[check]]
+hash = 7899179288432849355
+name = "Ganons Castle Spirit Trial Crystal Switch Chest"
+
+[[check]]
+hash = 13127045022912948619
+name = "Ganons Castle Spirit Trial Pot 1"
+
+[[check]]
+hash = 6946222676302551361
+name = "Ganons Castle Spirit Trial Pot 2"
+
+# The tower: the Boss Key past the Iron Knuckles.
+[[check]]
+hash = 17092385671602176550
+name = "Ganons Castle Tower Boss Key Chest"
+
+# Before Ganondorf: six pots each side. Their dream copies, placed only for
+# the boss rush that reuses the room, aren't checks (pickups::POTS).
+[[check]]
+hash = 1256062463004045470
+name = "Ganons Castle Tower Pot 1"
+
+[[check]]
+hash = 12010740629239674066
+name = "Ganons Castle Tower Pot 2"
+
+[[check]]
+hash = 1055635021226486472
+name = "Ganons Castle Tower Pot 3"
+
+[[check]]
+hash = 7047512893980601783
+name = "Ganons Castle Tower Pot 4"
+
+[[check]]
+hash = 7330407673084744120
+name = "Ganons Castle Tower Pot 5"
+
+[[check]]
+hash = 17027579458987042843
+name = "Ganons Castle Tower Pot 6"
+
+[[check]]
+hash = 1185671408211081309
+name = "Ganons Castle Tower Pot 7"
+
+[[check]]
+hash = 6010734382728304229
+name = "Ganons Castle Tower Pot 8"
+
+[[check]]
+hash = 8069783618440617703
+name = "Ganons Castle Tower Pot 9"
+
+[[check]]
+hash = 17841467755509540953
+name = "Ganons Castle Tower Pot 10"
+
+[[check]]
+hash = 16388263394523613039
+name = "Ganons Castle Tower Pot 11"
+
+[[check]]
+hash = 5141569671064688651
+name = "Ganons Castle Tower Pot 12"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Forest Trial Fan Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 16532726164613047509
+name = "Ganons Castle Forest Trial Fan Room Silver Rupee 1"
+
+[[check]]
+hash = 5986563308578024673
+name = "Ganons Castle Forest Trial Fan Room Silver Rupee 2"
+
+[[check]]
+hash = 9807539954873926575
+name = "Ganons Castle Forest Trial Fan Room Silver Rupee 3"
+
+[[check]]
+hash = 3807209565362426456
+name = "Ganons Castle Forest Trial Fan Room Silver Rupee 4"
+
+[[check]]
+hash = 6463326613794191087
+name = "Ganons Castle Forest Trial Fan Room Silver Rupee 5"
+
+# Fire Trial Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 15615101117474004349
+name = "Ganons Castle Fire Trial Room Silver Rupee 1"
+
+[[check]]
+hash = 13040875250628133077
+name = "Ganons Castle Fire Trial Room Silver Rupee 2"
+
+[[check]]
+hash = 4772712987702716375
+name = "Ganons Castle Fire Trial Room Silver Rupee 3"
+
+[[check]]
+hash = 15908819822365013847
+name = "Ganons Castle Fire Trial Room Silver Rupee 4"
+
+[[check]]
+hash = 8884226425564207114
+name = "Ganons Castle Fire Trial Room Silver Rupee 5"
+
+# Light Trial Boulder Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 13980759257892541828
+name = "Ganons Castle Light Trial Boulder Room Silver Rupee 1"
+
+[[check]]
+hash = 4648604557269835068
+name = "Ganons Castle Light Trial Boulder Room Silver Rupee 2"
+
+[[check]]
+hash = 3683706715381056664
+name = "Ganons Castle Light Trial Boulder Room Silver Rupee 3"
+
+[[check]]
+hash = 16344093800181846952
+name = "Ganons Castle Light Trial Boulder Room Silver Rupee 4"
+
+[[check]]
+hash = 11064574886830888130
+name = "Ganons Castle Light Trial Boulder Room Silver Rupee 5"
+
+# Spirit Trial Armos Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 1111887092728723167
+name = "Ganons Castle Spirit Trial Armos Room Silver Rupee 1"
+
+[[check]]
+hash = 2289532941831870030
+name = "Ganons Castle Spirit Trial Armos Room Silver Rupee 2"
+
+[[check]]
+hash = 11205014499152212935
+name = "Ganons Castle Spirit Trial Armos Room Silver Rupee 3"
+
+[[check]]
+hash = 9510815178971007288
+name = "Ganons Castle Spirit Trial Armos Room Silver Rupee 4"
+
+[[check]]
+hash = 3413662398468222766
+name = "Ganons Castle Spirit Trial Armos Room Silver Rupee 5"

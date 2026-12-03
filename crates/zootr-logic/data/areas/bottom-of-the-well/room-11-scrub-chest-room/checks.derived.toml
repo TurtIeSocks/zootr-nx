@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 6064359710907908886
-name = "Bottom of the Well Business Scrub Seed Chest"
 needs = "always"
 why = "0.5 m from its room's floor, within a small chest's reach (1.25 m)"

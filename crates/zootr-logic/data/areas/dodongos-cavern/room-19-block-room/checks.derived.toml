@@ -2,30 +2,25 @@
 
 [[check]]
 hash = 1011984139792114332
-name = "Dodongos Cavern 1F Last Block Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7019968549718875208
-name = "Dodongos Cavern 1F Last Block Pot 2"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11604995372981625598
-name = "Dodongos Cavern 1F Last Block Pot 3"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11918955770754578074
-name = "Dodongos Cavern 1F Last Block Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15723367373502201973
-name = "Dodongos Cavern 1F Last Block Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

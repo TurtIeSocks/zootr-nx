@@ -2,19 +2,16 @@
 
 [[check]]
 hash = 4622654469035644255
-name = "Deku Tree B1 Larva Room Grass 2"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 6421784517512490450
-name = "Deku Tree B1 Larva Room Grass 1"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 17501688996789643983
-name = "Above Gohma Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "on a wall of room 11, which has no floor; 2.0 m from its room's floor: its token stays there, in each one's range"
 guess = true

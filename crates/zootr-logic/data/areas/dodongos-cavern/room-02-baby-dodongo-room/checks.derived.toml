@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 960362013021648957
-name = "Baby Dodongo Room Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 1876671093443800633
-name = "Dodongos Cavern 1F Right Side Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 9774921074194675290
-name = "Dodongos Cavern 1F Right Side Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 5703423643219134246
-name = "Lower Small Key 1"
+name = "Spirit Temple 1F Child Early Torches Chest"
 needs = "(slingshot or boomerang) and (sticks or fire)"
 why = "the torches chest on the north floor, past the net bridge room; one torch lit by sticks or fire"
 evidence = [
@@ -12,7 +12,7 @@ evidence = [
 
 [[check]]
 hash = 10530233152473742636
-name = "Metal Fence Token"
+name = "Spirit Temple 1F GS Metal Fence"
 needs = "slingshot or boomerang"
 why = "on the fence at the pit's north edge: the Boomerang across the pit, or any shot from the north floor"
 evidence = [

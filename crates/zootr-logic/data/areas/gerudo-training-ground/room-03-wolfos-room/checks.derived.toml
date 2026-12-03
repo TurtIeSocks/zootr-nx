@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 4519534997122863169
-name = "Gerudo Training Ground Blue Rupee (5) Chest"
 needs = "flag:#85ec522f"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #85ec522f"

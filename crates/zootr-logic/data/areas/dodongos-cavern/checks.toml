@@ -6,7 +6,205 @@
 
 [[check]]
 hash = 17500953785828008907
-name = "King Dodongo"
+name = "Dodongos Cavern 1F King Dodongo"
 place = "king-dodongo-room"
 era = "child"
 needs = "always"
+
+# Dodongos Cavern. OoTR's name wherever the remake keeps the spot: chests
+# matched by room, rule and vanilla item, rooms by their landmarks (the
+# blade traps, the one and two eye switches, the last block), and the
+# remake guides for the Gold Skulltulas. Pots go by room, numbered west
+# to east.
+#
+# Every name carries its map floor after "Dodongos Cavern", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25). Checks
+# in one room at one height share the floor read for them. Every floor
+# is one the game's map lists for the check's room; where a warp landed
+# in the next room, the room's own floor stands.
+
+# Lobby: the Map Chest behind its bomb wall, the End of Bridge Chest behind
+# the bomb wall straight above it, and a chest the remake added by the
+# lobby's west wall.
+[[check]]
+hash = 8291119063305855945
+name = "Dodongos Cavern 1F Map Chest"
+
+[[check]]
+hash = 8607798771661947511
+name = "Dodongos Cavern 1F Lobby Side Chest" # guess: new chest, by the lobby's west wall
+
+# The right side: the corridor east of the lobby with its Baby Dodongos.
+[[check]]
+hash = 1876671093443800633
+name = "Dodongos Cavern 1F Right Side Pot 1"
+
+[[check]]
+hash = 9774921074194675290
+name = "Dodongos Cavern 1F Right Side Pot 2"
+
+[[check]]
+hash = 3363281587750304043
+name = "Dodongos Cavern 1F Right Side Pot 3"
+
+[[check]]
+hash = 12085163799643476292
+name = "Dodongos Cavern 1F Right Side Pot 4"
+
+# Behind the bomb wall in that corridor.
+[[check]]
+hash = 1171854281537584829
+name = "Dodongos Cavern 1F GS Side Room Near Lower Lizalfos"
+
+# Lower Lizalfos room: its chest appears once the Lizalfos fall.
+[[check]]
+hash = 7764016096998075927
+name = "Dodongos Cavern 1F Lower Lizalfos Chest" # guess: new chest, holding OoTR's Bomb Flower Platform Chest's 20 rupees
+
+[[check]]
+hash = 6325371574169243820
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 1"
+
+[[check]]
+hash = 1382943444627893523
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 2"
+
+[[check]]
+hash = 10150009467744191252
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 3"
+
+[[check]]
+hash = 9712419871941282477
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 4"
+
+[[check]]
+hash = 10493525405478862270
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 5"
+
+[[check]]
+hash = 11133209227870230642
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 6"
+
+[[check]]
+hash = 2045413023280716382
+name = "Dodongos Cavern 1F Lower Lizalfos Pot 7"
+
+# The Dodongos' torch room, and the scrub in the side room off it.
+[[check]]
+hash = 3975080901614021966
+name = "Dodongos Cavern 1F Torch Room Pot 1"
+
+[[check]]
+hash = 1997644872224400101
+name = "Dodongos Cavern 1F Torch Room Pot 2"
+
+[[check]]
+hash = 15912316170670317256
+name = "Dodongos Cavern 1F Torch Room Pot 3"
+
+[[check]]
+hash = 7388739057158296701
+name = "Dodongos Cavern 1F Deku Scrub Side Room Near Dodongos"
+
+# The staircase room: the Skulltula on the net above the stairs, and a
+# chest behind a bomb wall at the top.
+[[check]]
+hash = 1095569754766380995
+name = "Dodongos Cavern 2F Staircase Pot 1"
+
+[[check]]
+hash = 12200381569168299500
+name = "Dodongos Cavern 2F Staircase Pot 2"
+
+[[check]]
+hash = 9597464827066038162
+name = "Dodongos Cavern 2F Staircase Pot 3"
+
+[[check]]
+hash = 1786052373103713076
+name = "Dodongos Cavern 2F Staircase Pot 4"
+
+# The compass room off the staircase room.
+[[check]]
+hash = 17531994809974271603
+name = "Dodongos Cavern 1F Compass Chest"
+
+# The blade room: the Bomb Bag Chest on its high ledge, and a chest the
+# remake added near it.
+[[check]]
+hash = 12161709650443144121
+name = "Dodongos Cavern 2F Bomb Bag Chest"
+
+# The single eye switch room, before the upper Lizalfos.
+[[check]]
+hash = 558580124832874594
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 1"
+
+[[check]]
+hash = 2530082567273905838
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 2"
+
+[[check]]
+hash = 14182867811396955150
+name = "Dodongos Cavern 2F Single Eye Switch Room Pot 3"
+
+# Upper Lizalfos room: its chest appears once the Lizalfos fall.
+[[check]]
+hash = 12436656290806750367
+name = "Dodongos Cavern 2F Upper Lizalfos Pot 1"
+
+[[check]]
+hash = 6763794341906819086
+name = "Dodongos Cavern 2F Upper Lizalfos Pot 2"
+
+# The double eye switch room, after the upper Lizalfos.
+[[check]]
+hash = 8997212367184665421
+name = "Dodongos Cavern 2F Double Eye Switch Room Pot 1"
+
+[[check]]
+hash = 3215221221211819661
+name = "Dodongos Cavern 2F Double Eye Switch Room Pot 2"
+
+# The room with two Dodongos: the Skulltula on its central rock.
+[[check]]
+hash = 4565265801822094851
+name = "Dodongos Cavern 2F GS Two Dodongo Room" # guess: the guides' spot for the fifth Skulltula, standing in for OoTR's Alcove Above Stairs
+
+# The last block room, and the back room behind the bomb wall past it.
+[[check]]
+hash = 11918955770754578074
+name = "Dodongos Cavern 1F Last Block Pot 1"
+
+[[check]]
+hash = 7019968549718875208
+name = "Dodongos Cavern 1F Last Block Pot 2"
+
+[[check]]
+hash = 11604995372981625598
+name = "Dodongos Cavern 1F Last Block Pot 3"
+
+[[check]]
+hash = 15723367373502201973
+name = "Dodongos Cavern 1F Last Block Pot 4"
+
+[[check]]
+hash = 1011984139792114332
+name = "Dodongos Cavern 1F Last Block Pot 5"
+
+[[check]]
+hash = 13690401647626643497
+name = "Dodongos Cavern 1F GS Back Room"
+
+# By the cracked floor that drops to the boss.
+[[check]]
+hash = 8895256479077874219
+name = "Dodongos Cavern 1F Before Boss Pot 1"
+
+[[check]]
+hash = 17221132504973124786
+name = "Dodongos Cavern 1F Before Boss Pot 2"
+
+[[check]]
+hash = 8698939491446015433
+name = "Dodongos Cavern 1F Before Boss Pot 3"

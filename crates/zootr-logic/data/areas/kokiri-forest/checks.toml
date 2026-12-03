@@ -4,7 +4,7 @@
 # On the bridge out of the forest, past the Kokiri who blocks it.
 [[check]]
 hash = 129299066248871900
-name = "Saria's gift"
+name = "LW Gift from Saria" # OoTR's name: on the bridge out of the forest, which the Kokiri Forest map holds
 place = "kokiri-forest-child"
 era = "child"
 needs = "setting:open-forest or beat:gohma"
@@ -13,7 +13,7 @@ needs = "setting:open-forest or beat:gohma"
 # him. A child lifts them or blasts them.
 [[check]]
 hash = 11131560251710515452
-name = "Kokiri rock clearing"
+name = "KF Rock Circle Reward"
 place = "kokiri-forest-child"
 era = "child"
 needs = "small-rock"
@@ -23,7 +23,7 @@ setting = "npc-gifts"
 # be pulled up by hand as well as cut.
 [[check]]
 hash = 17867878524448700795
-name = "Kokiri yard weeding"
+name = "KF Weeding Yard Reward"
 place = "kokiri-forest-child"
 era = "child"
 needs = "always"
@@ -38,7 +38,7 @@ setting = "npc-gifts"
 # takes Epona.
 [[check]]
 hash = 11142894434822030727
-name = "Link's house cow"
+name = "KF Links House Cow"
 needs = "eponas-song"
 setting = "cows"
 
@@ -46,15 +46,445 @@ setting = "cows"
 
 [[check]]
 hash = 4349272251343787229
-name = "West ledge chest"
+name = "KF Ledge Near Bridge Chest"
 impossible = "A ledge 9 m over a corner an invisible wall closes, with no floor near it: the scenery twin of the Lost Woods ledge chest. Its soil is scenery too, and the forest's own bean ride lands far east. Playtests with both ages found no way on (confirmed never)."
 
 [[check]]
 hash = 182031956235860994
-name = "KF Deku Scrub Near Bridge"
+# By the bridge out to Hyrule Field. This corner is the Lost Woods map's
+# first clearing, drawn here as scenery behind an invisible wall off the
+# bridge: its gossip stone, soil, scrub and ledge chest stand at one
+# offset from their Lost Woods twins. The scrub sells under its twin's
+# flag. The chest sits on the ledge above, reached by the bean ride from
+# the soil north of the bridge.
+name = "KF Deku Scrub Near Bridge" # the scenery twin of LW Deku Scrub Near Bridge
 gap = "Logic holding every item never reaches its place in Kokiri Forest."
 
 [[check]]
 hash = 9623998892552467148
-name = "Kokiri Forest Child Gold Skulltula 1"
+name = "KF GS Bean Patch"
 gap = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+# Kokiri Forest. OoTR's name wherever the remake keeps the spot: matched
+# by position against the remake's houses, doors, soil and streams, the
+# rule comments and the remake guides for the Gold Skulltulas. The bridge
+# to Hyrule Field is in the west, the Lost Woods in the north, the Deku
+# Tree in the east, Link's house in the southwest.
+#
+# The child and adult maps each hold their own copy of many pots, rocks,
+# grass and hearts, as separate checks. Where both ages have one at the
+# same spot, the name says which, as OoTR's Market Guard House Child Pot
+# does, and the two share a number. Numbers count west to east within one
+# spot.
+#
+# The map takes in the bridge out to Hyrule Field, which OoTR counts as
+# Lost Woods. The scrub and the ledge chest there are placed in the Lost
+# Woods map as well, as separate checks named with LW.
+
+# Gifts and rewards
+
+# Mido's house, four chests by the north wall. Matched to OoTR by what
+# they hold, not by facing: the lone Green Rupee sits back right, where
+# OoTR's Bottom Left holds its Green Rupee, so OoTR's top is the door side.
+[[check]]
+hash = 9725242744547055868
+name = "KF Midos Top Left Chest" # guess: front right, Blue Rupee as OoTR's
+
+[[check]]
+hash = 4555665598794293658
+name = "KF Midos Top Right Chest" # guess: front left, Blue Rupee as OoTR's
+
+[[check]]
+hash = 10831981390482426294
+name = "KF Midos Bottom Left Chest" # guess: back right, Green Rupee as OoTR's
+
+[[check]]
+hash = 12786193094758345086
+name = "KF Midos Bottom Right Chest" # guess: back left, a Blue Rupee where OoTR's held a heart
+
+# The Kokiri Sword, past the boulder maze and the crawlspace, with the
+# maze's two Blue Rupees.
+[[check]]
+hash = 16757992849254467386
+name = "KF Kokiri Sword Chest"
+
+[[check]]
+hash = 16647730239269178270
+name = "KF Boulder Maze Blue Rupee 1"
+
+[[check]]
+hash = 6618764049130440222
+name = "KF Boulder Maze Blue Rupee 2"
+
+# The Storms Grotto, under the cover by the Lost Woods entrance. The
+# remake adds the three Deku Scrub Brothers, whose puzzle makes the chest
+# appear.
+[[check]]
+hash = 14818888396401495482
+name = "KF Storms Grotto Chest"
+
+# Gold Skulltulas, as the remake guides place them: the wall behind the
+# Know-It-All Brothers' house, the soil behind the shop, and high on the
+# back of the Twins' house.
+[[check]]
+hash = 17067594426901953848
+name = "KF GS Know It All House"
+
+[[check]]
+hash = 7116603238806634901
+name = "KF GS House of Twins"
+
+# The shop. Items keep the game's own shelf numbers.
+[[check]]
+hash = 11595064306709942551
+name = "KF Shop Item 1"
+
+[[check]]
+hash = 1212183037605930043
+name = "KF Shop Item 2"
+
+[[check]]
+hash = 12274555791381804315
+name = "KF Shop Item 3"
+
+[[check]]
+hash = 12416733255464110660
+name = "KF Shop Item 4"
+
+[[check]]
+hash = 4804777660082210636
+name = "KF Shop Item 5"
+
+[[check]]
+hash = 13192127861177212694
+name = "KF Shop Item 6"
+
+[[check]]
+hash = 1748192465494650957
+name = "KF Shop Item 7"
+
+[[check]]
+hash = 8161552603046357963
+name = "KF Shop Item 8"
+
+[[check]]
+hash = 14381003020707329822
+name = "KF Shop Blue Rupee"
+
+# Saria's house: three hearts on the roof, four inside.
+[[check]]
+hash = 12744945159394614918
+name = "KF Top of Sarias Child Recovery Heart 1"
+
+[[check]]
+hash = 15227875255265438204
+name = "KF Top of Sarias Adult Recovery Heart 1"
+
+[[check]]
+hash = 1135865174486388723
+name = "KF Top of Sarias Child Recovery Heart 2"
+
+[[check]]
+hash = 1214219023609128151
+name = "KF Top of Sarias Adult Recovery Heart 2"
+
+[[check]]
+hash = 9778104484775444655
+name = "KF Top of Sarias Child Recovery Heart 3"
+
+[[check]]
+hash = 12317452644253046635
+name = "KF Top of Sarias Adult Recovery Heart 3"
+
+[[check]]
+hash = 3211747475593407179
+name = "KF Sarias House Child Recovery Heart 1"
+
+[[check]]
+hash = 4751294038826612236
+name = "KF Sarias House Adult Recovery Heart 1"
+
+[[check]]
+hash = 8217415107461137996
+name = "KF Sarias House Child Recovery Heart 2"
+
+[[check]]
+hash = 11501932305561522817
+name = "KF Sarias House Adult Recovery Heart 2"
+
+[[check]]
+hash = 9333984718219537434
+name = "KF Sarias House Child Recovery Heart 3"
+
+[[check]]
+hash = 13752432406165881016
+name = "KF Sarias House Adult Recovery Heart 3"
+
+[[check]]
+hash = 13766700305743331316
+name = "KF Sarias House Child Recovery Heart 4"
+
+[[check]]
+hash = 16890252572970412506
+name = "KF Sarias House Adult Recovery Heart 4"
+
+# Two rocks behind Saria's house, to the southeast.
+[[check]]
+hash = 7313645087345190627
+name = "KF Behind Sarias House Child Rock 1"
+
+[[check]]
+hash = 591443488390566560
+name = "KF Behind Sarias House Adult Rock 1"
+
+[[check]]
+hash = 9810178254940844962
+name = "KF Behind Sarias House Child Rock 2"
+
+[[check]]
+hash = 13833126295519757344
+name = "KF Behind Sarias House Adult Rock 2"
+
+# Rupees on and in the stream that winds past the shop toward the Deku
+# Tree. The remake's own: OoTR has none in the water.
+[[check]]
+hash = 11219803099333988363
+name = "KF Stream Green Rupee"
+
+[[check]]
+hash = 4490005694725260163
+name = "KF Stream Blue Rupee 1"
+
+[[check]]
+hash = 6079532033038180376
+name = "KF Stream Blue Rupee 2"
+
+[[check]]
+hash = 2056926167552020049
+name = "KF Stream Blue Rupee 3"
+
+# The Blue Rupee on the high ledge at the east end of the log bridge,
+# where Fado stands.
+[[check]]
+hash = 1564209214895161222
+name = "KF End of Bridge Blue Rupee" # guess: northwest of Saria's house, as OoTR's is, at the end of a log bridge
+
+# The rupee circle up beside the shop's soil, on the bean ride from it:
+# eight Green Rupees round a Purple, where OoTR's had six round a Red.
+[[check]]
+hash = 12079876816721924835
+name = "KF Bean Platform Green Rupee 1" # guess: adult only, 16 m from the soil and 5 m up
+
+[[check]]
+hash = 3669266735444406174
+name = "KF Bean Platform Green Rupee 2" # guess: as above
+
+[[check]]
+hash = 4576019929976975366
+name = "KF Bean Platform Green Rupee 3" # guess: as above
+
+[[check]]
+hash = 4462556192312188043
+name = "KF Bean Platform Green Rupee 4" # guess: as above
+
+[[check]]
+hash = 9667799371071602538
+name = "KF Bean Platform Green Rupee 5" # guess: as above
+
+[[check]]
+hash = 8686048425858269244
+name = "KF Bean Platform Green Rupee 6" # guess: as above
+
+[[check]]
+hash = 2512122383157745514
+name = "KF Bean Platform Green Rupee 7" # guess: as above
+
+[[check]]
+hash = 10327775662812412709
+name = "KF Bean Platform Green Rupee 8" # guess: as above
+
+[[check]]
+hash = 17212015369679208115
+name = "KF Bean Platform Purple Rupee" # guess: as above
+
+# Know-It-All Brothers' house, in the west. OoTR's two pots stood inside;
+# the remake's stand outside, south of the house, and hold the same Green
+# Rupees. Two rocks east of its door.
+[[check]]
+hash = 2108281022000564101
+name = "KF Near Know It All House Child Pot 1"
+
+[[check]]
+hash = 46774521065789894
+name = "KF Near Know It All House Adult Pot 1"
+
+[[check]]
+hash = 14828228683041039284
+name = "KF Near Know It All House Child Pot 2"
+
+[[check]]
+hash = 16386301107460847261
+name = "KF Near Know It All House Adult Pot 2"
+
+[[check]]
+hash = 9296345993092817586
+name = "KF Near Know It All House Child Rock 1"
+
+[[check]]
+hash = 11881247981246911148
+name = "KF Near Know It All House Adult Rock 1"
+
+[[check]]
+hash = 15339892171811522074
+name = "KF Near Know It All House Child Rock 2"
+
+[[check]]
+hash = 15115104996046978489
+name = "KF Near Know It All House Adult Rock 2"
+
+# House of Twins, in the southeast. OoTR's two pots stood inside; the
+# remake's stand outside, west of the house, and hold the same Green and
+# Blue Rupee.
+[[check]]
+hash = 5133775918408786238
+name = "KF Near House of Twins Child Pot 1"
+
+[[check]]
+hash = 11634540265512998108
+name = "KF Near House of Twins Adult Pot 1"
+
+[[check]]
+hash = 15406610986108637956
+name = "KF Near House of Twins Child Pot 2"
+
+[[check]]
+hash = 17935200704288465987
+name = "KF Near House of Twins Adult Pot 2"
+
+# Mido's house: two rocks west of it, three grass tufts east of it.
+[[check]]
+hash = 5556420768102851394
+name = "KF Near Midos House Child Rock 1"
+
+[[check]]
+hash = 6226476025750490375
+name = "KF Near Midos House Adult Rock 1"
+
+[[check]]
+hash = 14765439090025621259
+name = "KF Near Midos House Child Rock 2"
+
+[[check]]
+hash = 15770142332975255876
+name = "KF Near Midos House Adult Rock 2"
+
+[[check]]
+hash = 11271184709488608562
+name = "KF Near Midos House Child Grass 1"
+
+[[check]]
+hash = 12216364986168177616
+name = "KF Near Midos House Adult Grass 1"
+
+[[check]]
+hash = 10951624736530275630
+name = "KF Near Midos House Child Grass 2"
+
+[[check]]
+hash = 15188778840589944684
+name = "KF Near Midos House Adult Grass 2"
+
+[[check]]
+hash = 3535150139081827459
+name = "KF Near Midos House Child Grass 3"
+
+[[check]]
+hash = 6674340586234083423
+name = "KF Near Midos House Adult Grass 3"
+
+# Three grass tufts behind the shop, north of its door.
+[[check]]
+hash = 1106450200910772173
+name = "KF Behind Shop Child Grass 1"
+
+[[check]]
+hash = 6438251486637186433
+name = "KF Behind Shop Adult Grass 1"
+
+[[check]]
+hash = 13297194429826823773
+name = "KF Behind Shop Child Grass 2"
+
+[[check]]
+hash = 5648900055318470269
+name = "KF Behind Shop Adult Grass 2"
+
+[[check]]
+hash = 4460159811813955992
+name = "KF Behind Shop Child Grass 3"
+
+[[check]]
+hash = 5190570933151534141
+name = "KF Behind Shop Adult Grass 3"
+
+# The ring of rocks round the Kokiri south of Mido's house, whose reward
+# is above. Rock 7, at the middle, is in the child map only. Each child
+# rock here shares its check with the adult rock on its spot, and Rocks 2,
+# 5, 9 and 12 are no checks (`pickups/variants.rs`).
+[[check]]
+hash = 17186151219195818834
+name = "KF Rock Circle Child Rock 1"
+
+[[check]]
+hash = 13002777795600434992
+name = "KF Rock Circle Child Rock 3"
+
+[[check]]
+hash = 6429280567576879719
+name = "KF Rock Circle Child Rock 4"
+
+[[check]]
+hash = 16857565298886773615
+name = "KF Rock Circle Child Rock 6"
+
+[[check]]
+hash = 7243630621233515413
+name = "KF Rock Circle Child Rock 8"
+
+[[check]]
+hash = 4182932136190668163
+name = "KF Rock Circle Child Rock 10"
+
+[[check]]
+hash = 8795160036094865435
+name = "KF Rock Circle Child Rock 11"
+
+[[check]]
+hash = 13321954940214063371
+name = "KF Rock Circle Child Rock 13"
+
+# The yard a Kokiri asks Link to weed, between Saria's house and the
+# middle of the village. Its reward is above.
+[[check]]
+hash = 2882450735448834595
+name = "KF Weeding Yard Child Grass 1"
+
+[[check]]
+hash = 6890402875059286502
+name = "KF Weeding Yard Adult Grass 1"
+
+[[check]]
+hash = 1640513490125741145
+name = "KF Weeding Yard Child Grass 2"
+
+[[check]]
+hash = 4350448546553475237
+name = "KF Weeding Yard Adult Grass 2"
+
+[[check]]
+hash = 11400416564850751157
+name = "KF Weeding Yard Child Grass 3"
+
+[[check]]
+hash = 13009491718918701905
+name = "KF Weeding Yard Adult Grass 3"

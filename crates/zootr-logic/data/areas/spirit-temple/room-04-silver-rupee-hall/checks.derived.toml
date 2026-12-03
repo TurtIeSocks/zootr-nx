@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 5703423643219134246
-name = "Lower Small Key 1"
 needs = "flag:#b18c7e94"
 why = "0.6 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #b18c7e94"
 
 [[check]]
 hash = 10530233152473742636
-name = "Metal Fence Token"
 needs = "boomerang or hookshot"
 why = "2.6 m from its room's floor: its token stays there, in each one's range"

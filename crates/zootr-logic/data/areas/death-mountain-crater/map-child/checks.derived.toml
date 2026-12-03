@@ -2,81 +2,69 @@
 
 [[check]]
 hash = 2137181062354999972
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room; lies 4.5 m from its room's floor, past a walk's reach; what takes it isn't traced"
 guess = true
 
 [[check]]
 hash = 5416806354710087510
-name = "DMC Near Fire Temple Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 5416806354710087510 in front: hammer"
 
 [[check]]
 hash = 9089638521355540295
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room; lies 4.6 m from its room's floor, past a walk's reach; what takes it isn't traced"
 guess = true
 
 [[check]]
 hash = 13991526616466298561
-name = "DMC Near Fire Temple Red Boulder 3"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 13991526616466298561 in front: hammer"
 
 [[check]]
 hash = 14962149652005504200
-name = "Red Rupee"
 needs = "hammer"
 why = "Broken Rock A 02 15044423826661592135 in front: hammer; Broken Rock A 02 5416806354710087510 in front: hammer; lies 4.2 m from its room's floor, past a walk's reach; what takes it isn't traced"
 guess = true
 
 [[check]]
 hash = 15044423826661592135
-name = "DMC Near Fire Temple Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 15044423826661592135 in front: hammer"
 
 [[check]]
 hash = 6397182598322965076
-name = "Death Mountain Crater Child Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 2109842002649137583
-name = "DMC Near DMT Boulder"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 2109842002649137583 in front: explosives or hammer"
 part = "c"
 
 [[check]]
 hash = 3608254906757039927
-name = "DMC Near DMT Pot 2"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 4502491733150659917
-name = "DMC Near DMT Crate 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 4793260471136377552
-name = "DMC Near DMT Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4793260471136377552 in front: lift"
 part = "c"
 
 [[check]]
 hash = 5094859563924152486
-name = "DMC Near DMT Pot 3"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
@@ -90,105 +78,90 @@ part = "c"
 
 [[check]]
 hash = 5605006337447940100
-name = "DMC Near Gossip Stone Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 5605006337447940100 in front: lift"
 part = "c"
 
 [[check]]
 hash = 5758039723623033052
-name = "DMC Near DMT Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 5758039723623033052 in front: lift"
 part = "c"
 
 [[check]]
 hash = 7682609425523332827
-name = "DMC Near Upper Grotto Child Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7682609425523332827 in front: lift"
 part = "c"
 
 [[check]]
 hash = 8995841256848496528
-name = "DMC Near DMT Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 10291266372915035962
-name = "DMC Near Deku Scrub Boulder"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 10291266372915035962 in front: explosives or hammer"
 part = "c"
 
 [[check]]
 hash = 11152633378830838160
-name = "DMC Near Gossip Stone Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 11152633378830838160 in front: lift"
 part = "c"
 
 [[check]]
 hash = 12627030076101040890
-name = "DMC Near DMT Crate 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 12764696357690143910
-name = "DMC Near Deku Scrub Child Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 12764696357690143910 in front: lift"
 part = "c"
 
 [[check]]
 hash = 13279296057525147608
-name = "DMC Near DMT Child Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13279296057525147608 in front: lift"
 part = "c"
 
 [[check]]
 hash = 15310626505717414559
-name = "DMC Near Upper Grotto Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 15310626505717414559 in front: lift"
 part = "c"
 
 [[check]]
 hash = 17510543738023527238
-name = "DMC Near Upper Grotto Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17510543738023527238 in front: lift"
 part = "c"
 
 [[check]]
 hash = 18219295034534354574
-name = "Death Mountain Crater Child Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.5 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
 [[check]]
 hash = 1392611204303480056
-name = "DMC Near GC Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "d"
 
 [[check]]
 hash = 8679993994356197333
-name = "DMC Near Deku Scrub Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 8679993994356197333 in front: hammer"
 part = "d"
 
 [[check]]
 hash = 8852244876520518028
-name = "DMC Near GC Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "d"
@@ -202,133 +175,114 @@ part = "d"
 
 [[check]]
 hash = 1117292011785988380
-name = "DMC Upper Grotto Child Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 1117292011785988380 in front: lift"
 part = "e"
 
 [[check]]
 hash = 1158729434763801603
-name = "DMC Upper Grotto Chest"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "e"
 
 [[check]]
 hash = 7544648525216776809
-name = "DMC Upper Grotto Child Rock 5"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7544648525216776809 in front: lift"
 part = "e"
 
 [[check]]
 hash = 7564605921637587273
-name = "DMC Upper Grotto Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7564605921637587273 in front: lift"
 part = "e"
 
 [[check]]
 hash = 10206985919030447838
-name = "DMC Upper Grotto Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 10206985919030447838 in front: lift"
 part = "e"
 
 [[check]]
 hash = 17016411154641075498
-name = "DMC Upper Grotto Child Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17016411154641075498 in front: lift"
 part = "e"
 
 [[check]]
 hash = 4077912846886775366
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 6794008535785537922
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 11105674007629451672
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 12599391464019187002
-name = "Purple Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 16794923646428529814
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 17170677546946622823
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 17524442172396680694
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "f"
 
 [[check]]
 hash = 12575210264974120106
-name = "DMC Near Deku Scrub Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 12575210264974120106 in front: hammer"
 part = "h"
 
 [[check]]
 hash = 744856631664786545
-name = "Volcano heart piece"
 needs = "always"
 why = "in reach from its room"
 part = "i"
 
 [[check]]
 hash = 2518138296199711695
-name = "DMC Deku Scrub"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 17444962966713158176
-name = "DMC Near Deku Scrub Red Boulder 3"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 17444962966713158176 in front: hammer"
 part = "j"
 
 [[check]]
 hash = 10331043360028932045
-name = "DMC Wall Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 9128916506605227251
-name = "West Purple Rupee"
 needs = "flag:#86f8511a"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #86f8511a"
 part = "o"

@@ -2,84 +2,72 @@
 
 [[check]]
 hash = 2504273934093629549
-name = "Hyrule Castle Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "it pops out and drops 4.4 m to its room's floor, within a blade's reach"
 part = "b"
 
 [[check]]
 hash = 3850073398103270554
-name = "HC Gate Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 10059814395578920693
-name = "HC Gate Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 9162653017526462607
-name = "Hyrule Castle Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "6.2 m from this part's floor: its token stays there, in each one's range"
 part = "d"
 
 [[check]]
 hash = 5507607260679107783
-name = "HC Courtyard Crate 2"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 5862372604076992768
-name = "HC Courtyard Crate 1"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 4993011432510724566
-name = "HC Storms Grotto Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "i"
 
 [[check]]
 hash = 6050451915923533728
-name = "HC Storms Grotto Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "i"
 
 [[check]]
 hash = 14678650210325974267
-name = "HC Castle Door Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "s"
 
 [[check]]
 hash = 17403667611047276834
-name = "HC Castle Door Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "s"
 
 [[check]]
 hash = 9162653017526462607
-name = "Hyrule Castle Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "4.1 m from its room's floor: its token stays there, in each one's range"
 part = "t"
 
 [[check]]
 hash = 9162653017526462607
-name = "Hyrule Castle Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "4.1 m from this part's floor: its token stays there, in each one's range"
 part = "w"

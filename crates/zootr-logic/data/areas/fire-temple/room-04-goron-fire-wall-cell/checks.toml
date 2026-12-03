@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 16785682308850448108
-name = "Fire Temple Upper Small Key Chest"
+name = "Fire Temple 2F Boulder Maze Shortcut Chest"
 needs = "flag:#7defc137"
 part = "b"
 why = "the chest in the Goron's cell opens once he's freed, under the boulder maze's cracked floor"

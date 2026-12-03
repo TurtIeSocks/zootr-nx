@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 4399424945134189769
-name = ""
+name = "Water Temple 2F GS Behind Cracked Wall" # guess: which cage token moved
 needs = "hookshot or boomerang"
 why = "the Gold Skulltula behind the cracked wall: any weapon kills it, but its token hangs 1.8 m up against the wall, out of Link's reach on foot, so it takes a weapon that fetches"
 evidence = [

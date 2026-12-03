@@ -4,7 +4,7 @@
 # surface. Link's short dive reaches them with no scale.
 [[check]]
 hash = 729508615351641392
-name = "Heart In Water"
+name = "Deku Tree B2 Basement Recovery Heart 3"
 needs = "always"
 why = "on the pool's floor, in reach of the dive Link has without a scale"
 evidence = [
@@ -13,7 +13,7 @@ evidence = [
 
 [[check]]
 hash = 2222711177065858733
-name = "Heart In Water"
+name = "Deku Tree B2 Basement Recovery Heart 2"
 needs = "always"
 why = "on the pool's floor, in reach of the dive Link has without a scale"
 evidence = [
@@ -22,7 +22,7 @@ evidence = [
 
 [[check]]
 hash = 16597323285320397604
-name = "Heart In Water"
+name = "Deku Tree B2 Basement Recovery Heart 1"
 needs = "always"
 why = "on the pool's floor, in reach of the dive Link has without a scale"
 evidence = [

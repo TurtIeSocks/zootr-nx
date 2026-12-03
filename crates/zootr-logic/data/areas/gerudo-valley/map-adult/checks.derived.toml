@@ -2,122 +2,104 @@
 
 [[check]]
 hash = 161402875664343852
-name = "GV Near Small Bridge Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 161402875664343852 in front: lift"
 
 [[check]]
 hash = 437500486740655632
-name = "GV Boulder"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 437500486740655632 in front: explosives or hammer"
 
 [[check]]
 hash = 3887186300719322791
-name = "GV Near Small Bridge Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3887186300719322791 in front: lift"
 
 [[check]]
 hash = 11999890871333516817
-name = "GV Near Small Bridge Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 11999890871333516817 in front: lift"
 
 [[check]]
 hash = 13612880783193811229
-name = "GV Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
 hash = 235030242296092194
-name = "GV Near Pillar Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 235030242296092194 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 1260877297084261540
-name = "GV Near Pillar Red Boulder 4"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 1260877297084261540 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 4664881360046400269
-name = "GV Near Bridge Adult Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4664881360046400269 in front: lift"
 part = "b"
 
 [[check]]
 hash = 7623590182732686599
-name = "GV Near Pillar Red Boulder 3"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 7623590182732686599 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 10113245881984180973
-name = "GV Near Tent Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 10113245881984180973 in front: lift"
 part = "b"
 
 [[check]]
 hash = 11101586527269648394
-name = "GV Near Chest Red Boulder 3"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 11101586527269648394 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 11535915511003753934
-name = "GV GS Pillar"
 needs = "boomerang or hookshot"
 why = "7.9 m from its room's floor: its token stays there, in each one's range"
 part = "b"
 
 [[check]]
 hash = 12925874919748100001
-name = "GV Near Tent Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 12925874919748100001 in front: lift"
 part = "b"
 
 [[check]]
 hash = 13220487356418123141
-name = "GV Near Chest Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 13220487356418123141 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 13584527502619061465
-name = "GV GS Behind Tent"
 needs = "boomerang or hookshot"
 why = "4.3 m from its room's floor: its token stays there, in each one's range"
 part = "b"
 
 [[check]]
 hash = 13616202327675692596
-name = "GV Near Tent Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13616202327675692596 in front: lift"
 part = "b"
 
 [[check]]
 hash = 16329060730828157520
-name = "GV Near Pillar Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 16329060730828157520 in front: hammer"
 part = "b"
 
 [[check]]
 hash = 16340216739483509937
-name = "GV Near Pillar Red Boulder 5"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 16340216739483509937 in front: hammer"
 part = "b"
@@ -131,35 +113,30 @@ part = "e"
 
 [[check]]
 hash = 3407692112799570510
-name = "GV Storms Grotto Adult Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "g"
 
 [[check]]
 hash = 6896071498853277403
-name = "GV Storms Grotto Adult Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "g"
 
 [[check]]
 hash = 10851977283896645114
-name = "GV Storms Grotto Adult Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "g"
 
 [[check]]
 hash = 17750686910716887133
-name = "GV Storms Grotto Chest"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
 hash = 18413589940135955604
-name = "GV Storms Grotto Adult Invisible Chest"
 needs = "lens"
 why = "broken from the floor beside it; TBox Glass Truth A 01 18413589940135955604 in front: lens"
 part = "g"
@@ -167,42 +144,36 @@ guess = true
 
 [[check]]
 hash = 16129198288828948135
-name = "GV Waterfall Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "q"
 
 [[check]]
 hash = 15856256242099990922
-name = "GV Cucco Ledge Chest"
 needs = "always"
 why = "0.3 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "r"
 
 [[check]]
 hash = 13584527502619061465
-name = "GV GS Behind Tent"
 needs = "boomerang or hookshot"
 why = "7.1 m from this part's floor: its token stays there, in each one's range"
 part = "z"
 
 [[check]]
 hash = 6933130136085028789
-name = "GV Near Chest Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 6933130136085028789 in front: hammer"
 part = "aa"
 
 [[check]]
 hash = 15334540056586068351
-name = "GV Storms Grotto Adult Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "af"
 
 [[check]]
 hash = 6463521162691873710
-name = "GV Octorok Grotto Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 part = "al"

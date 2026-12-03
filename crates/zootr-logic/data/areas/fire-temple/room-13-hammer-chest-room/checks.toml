@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 12083259659219538030
-name = "Fire Temple Upper Megaton Hammer Chest"
+name = "Fire Temple 5F Megaton Hammer Chest"
 needs = "always"
 why = "step on the room's switch to drop the fire round the chest, then run the narrow path to it before the flames return"
 evidence = [

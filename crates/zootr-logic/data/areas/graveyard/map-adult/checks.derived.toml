@@ -2,42 +2,36 @@
 
 [[check]]
 hash = 1718356088455579946
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 2669035957658688527
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 3236392495739397075
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 4184471392680640567
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 8404733154085657768
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 8987278980043647768
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room; lies 1.9 m from its room's floor, past a walk's reach; what takes it isn't traced"
 part = "c"
@@ -45,49 +39,42 @@ guess = true
 
 [[check]]
 hash = 9622128545943056087
-name = "South Piece of Heart (big)"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 16912540161937823130
-name = "Graveyard Shield Grave Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 17177665557365847615
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 229475726653285413
-name = "Graveyard Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "5.4 m from this part's floor: its token stays there, in each one's range"
 part = "f"
 
 [[check]]
 hash = 229475726653285413
-name = "Graveyard Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "3.6 m from its room's floor: its token stays there, in each one's range"
 part = "g"
 
 [[check]]
 hash = 7220582405369522243
-name = "Graveyard Entrance Adult Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 03 7220582405369522243 in front: lift"
 part = "g"
 
 [[check]]
 hash = 12976212884789503099
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "k"
@@ -110,7 +97,6 @@ guess = true
 
 [[check]]
 hash = 5534919361313859554
-name = "Dampe's race: second prize"
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
 part = "q"
@@ -118,7 +104,6 @@ guess = true
 
 [[check]]
 hash = 16041366920820397198
-name = "Dampe's race: first prize"
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
 part = "q"
@@ -126,7 +111,6 @@ guess = true
 
 [[check]]
 hash = 2157466067026784951
-name = "Ledge heart piece"
 needs = "always"
 why = "in reach from its room"
 part = "aa"

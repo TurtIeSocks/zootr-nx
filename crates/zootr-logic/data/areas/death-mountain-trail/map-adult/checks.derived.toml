@@ -2,98 +2,84 @@
 
 [[check]]
 hash = 327492638871129940
-name = "DMT Near Signposts Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 327492638871129940 in front: lift"
 part = "c"
 
 [[check]]
 hash = 3834806024043284116
-name = "DMT Above Signposts Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3834806024043284116 in front: lift"
 part = "c"
 
 [[check]]
 hash = 5670786033047026238
-name = "DMT Near Signposts Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 5670786033047026238 in front: lift"
 part = "c"
 
 [[check]]
 hash = 8950244213799048861
-name = "DMT Above Dodongos Cavern Red Boulder"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 8950244213799048861 in front: hammer"
 part = "c"
 
 [[check]]
 hash = 9449864367576682354
-name = "DMT Above Signposts Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 9449864367576682354 in front: hammer"
 part = "c"
 
 [[check]]
 hash = 9677582272997323629
-name = "DMT Above Signposts Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 9677582272997323629 in front: hammer"
 part = "c"
 
 [[check]]
 hash = 12245920151873026789
-name = "DMT Near Dodongos Cavern Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 03 12245920151873026789 in front: lift"
 part = "c"
 
 [[check]]
 hash = 13948143684682776614
-name = "DMT Near Dodongos Cavern Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13948143684682776614 in front: lift"
 part = "c"
 
 [[check]]
 hash = 15028130154350955098
-name = "DMT Above Dodongos Cavern Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in front: lift"
 part = "c"
 
 [[check]]
 hash = 18165494116056569063
-name = "DMT Near Dodongos Cavern Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 18165494116056569063 in front: hammer"
 part = "c"
 
 [[check]]
 hash = 15242943501730516725
-name = "DMT Near Dodongos Cavern Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 15242943501730516725 in front: hammer"
 part = "d"
 
 [[check]]
 hash = 832677387023638406
-name = "DMT GS Falling Rocks Path"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.6 m from its room's floor, within a blade's reach (2 m)"
 part = "f"
 
 [[check]]
 hash = 5803622411498968148
-name = "DMT Falling Rocks Path Red Boulder"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 5803622411498968148 in front: hammer"
 part = "f"
 
 [[check]]
 hash = 3405298614843554622
-name = "DMT Above Signposts Boulder 4"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3405298614843554622 in front: explosives or hammer"
 part = "h"
@@ -107,91 +93,78 @@ part = "h"
 
 [[check]]
 hash = 399653387701256048
-name = "DMT Above Signposts Boulder 3"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 399653387701256048 in front: explosives or hammer"
 part = "i"
 
 [[check]]
 hash = 14984065111564053892
-name = "DMT Above Signposts Boulder 1"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 14984065111564053892 in front: explosives or hammer"
 part = "i"
 
 [[check]]
 hash = 991975198297951915
-name = "Red Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 5008999164523690598
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 6307624256587354938
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 9972535766636368278
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 12472730518306029279
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 17286901874670360605
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "j"
 
 [[check]]
 hash = 11830620217139163618
-name = "DMT Cow Grotto Adult Grass"
 needs = "always"
 why = "in reach from its room"
 part = "n"
 
 [[check]]
 hash = 17669199296215821346
-name = "Death Mountain Trail Adult Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.4 m from its room's floor, within a blade's reach (2 m)"
 part = "y"
 
 [[check]]
 hash = 9809508929088891725
-name = "DMT Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "z"
 
 [[check]]
 hash = 715147239509454487
-name = "DMT Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "ai"
 
 [[check]]
 hash = 351345377871782696
-name = "DMT GS Near Kak"
 needs = "(explosives or hammer) and (boomerang or hookshot)"
 why = "Wall Crack 1600448280623797586 in front: explosives or hammer; 3.6 m from its room's floor: its token stays there, in each one's range"
 part = "ao"

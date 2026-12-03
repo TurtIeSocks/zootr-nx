@@ -6,7 +6,167 @@
 
 [[check]]
 hash = 7976713952680358969
-name = "Queen Gohma"
+name = "Deku Tree B2 Queen Gohma"
 place = "gohma-room"
 era = "child"
 needs = "always"
+
+# Deku Tree. OoTR's name wherever the remake keeps the spot: chests and
+# Gold Skulltulas matched by room, rule and vanilla item, and the remake
+# guides for the Skulltulas. Grass, scrub drops and hearts go by room,
+# numbered west to east.
+#
+# Every name carries its map floor after "Deku Tree", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25). Checks
+# in one room at one height share the floor read for them. Every floor
+# is one the game's map lists for the check's room; where a warp landed
+# in the next room, the room's own floor stands.
+
+# Lobby: the Map Chest, grass on the ground floor, three hearts up high.
+[[check]]
+hash = 8579518566955184384
+name = "Deku Tree 2F Map Chest"
+
+[[check]]
+hash = 16002722698574188382
+name = "Deku Tree 1F Lobby Grass 1"
+
+[[check]]
+hash = 3341493256150380219
+name = "Deku Tree 1F Lobby Grass 2"
+
+[[check]]
+hash = 10336513835630620955
+name = "Deku Tree 1F Lobby Grass 3"
+
+[[check]]
+hash = 16355617740219907263
+name = "Deku Tree 3F Upper Lobby Recovery Heart 1" # guess: OoTR has one upper heart, the remake three
+
+[[check]]
+hash = 16164791133086825945
+name = "Deku Tree 3F Upper Lobby Recovery Heart 2" # guess: OoTR has one upper heart, the remake three
+
+[[check]]
+hash = 1922216023914752593
+name = "Deku Tree 3F Upper Lobby Recovery Heart 3" # guess: OoTR has one upper heart, the remake three
+
+# Slingshot room: the Slingshot Chest, the side chest up on the ledge.
+[[check]]
+hash = 821372075822700622
+name = "Deku Tree 2F Slingshot Chest"
+
+[[check]]
+hash = 13027331340815880287
+name = "Deku Tree 2F Slingshot Room Side Chest"
+
+[[check]]
+hash = 12690895733615844950
+name = "Deku Tree 2F Slingshot Room Grass 1"
+
+[[check]]
+hash = 12536486041203664147
+name = "Deku Tree 2F Slingshot Room Grass 2"
+
+[[check]]
+hash = 317932415623775006
+name = "Deku Tree 2F Slingshot Room Grass 3"
+
+[[check]]
+hash = 3473330859120899719
+name = "Deku Tree 2F Slingshot Room Grass 4"
+
+# Compass room at the top of the tree.
+[[check]]
+hash = 9284193025315608699
+name = "Deku Tree 3F Compass Chest"
+
+[[check]]
+hash = 11368028582977069031
+name = "Deku Tree 3F Compass Room Side Chest"
+
+[[check]]
+hash = 1977371275298064713
+name = "Deku Tree 3F Compass Room Grass 1"
+
+[[check]]
+hash = 1816878459590690022
+name = "Deku Tree 3F Compass Room Grass 2"
+
+# Basement, under the web: the chest behind the bomb web, the Skulltula
+# up the ivy (Vines) and the one behind the metal gate.
+[[check]]
+hash = 6108036589892819583
+name = "Deku Tree B1 Basement Grass 1"
+
+[[check]]
+hash = 4077483205678899114
+name = "Deku Tree B1 Basement Grass 2"
+
+# The basement's Deku Scrub's room.
+[[check]]
+hash = 12259396602144487886
+name = "Deku Tree B1 Basement Scrub Grass 1"
+
+[[check]]
+hash = 10930275110907912056
+name = "Deku Tree B1 Basement Scrub Grass 2"
+
+# The room with the push block and the torch.
+
+# The Gohma larva room above the boss, and the alcove off it behind the
+# burnt web: OoTR's Back Room Skulltula, now reached on the first visit.
+[[check]]
+hash = 6421784517512490450
+name = "Deku Tree B1 Larva Room Grass 1"
+
+[[check]]
+hash = 4622654469035644255
+name = "Deku Tree B1 Larva Room Grass 2"
+
+# The three Deku Scrub brothers' room: OoTR's three basement hearts float
+# in its water.
+[[check]]
+hash = 13873141578313882881
+name = "Deku Tree B2 Scrub Brothers Grass 1"
+
+[[check]]
+hash = 9991051747036366069
+name = "Deku Tree B2 Scrub Brothers Grass 2"
+
+[[check]]
+hash = 7457705918063319421
+name = "Deku Tree B2 Scrub Brothers Grass 3"
+
+# Queen Gohma's room.
+[[check]]
+hash = 13412951694392781478
+name = "Deku Tree B2 Boss Room Grass 1"
+
+[[check]]
+hash = 18176645256741116364
+name = "Deku Tree B2 Boss Room Grass 2"
+
+[[check]]
+hash = 16322427109872094443
+name = "Deku Tree B2 Boss Room Grass 3"
+
+[[check]]
+hash = 2794401671936016215
+name = "Deku Tree B2 Boss Room Grass 4"
+
+[[check]]
+hash = 97733905166195279
+name = "Deku Tree B2 Boss Room Grass 5"
+
+[[check]]
+hash = 15513822668871942093
+name = "Deku Tree B2 Boss Room Grass 6"
+
+[[check]]
+hash = 6283235374766662242
+name = "Deku Tree B2 Boss Room Grass 7"
+
+[[check]]
+hash = 4629107463458964273
+name = "Deku Tree B2 Boss Room Grass 8"

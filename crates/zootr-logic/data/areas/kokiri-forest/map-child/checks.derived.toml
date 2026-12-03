@@ -2,42 +2,36 @@
 
 [[check]]
 hash = 4349272251343787229
-name = "West ledge chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
 hash = 1106450200910772173
-name = "KF Behind Shop Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 1135865174486388723
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 1564209214895161222
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 1640513490125741145
-name = "KF Weeding Yard Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 2056926167552020049
-name = "Blue Rupee"
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 2.7 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 part = "c"
@@ -45,49 +39,42 @@ guess = true
 
 [[check]]
 hash = 2108281022000564101
-name = "KF Near Know It All House Child Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 2661037609348760452
-name = "KF Rock Circle Rock 7"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 2661037609348760452 in front: lift"
 part = "c"
 
 [[check]]
 hash = 2882450735448834595
-name = "KF Weeding Yard Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 3211747475593407179
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 4182932136190668163
-name = "KF Rock Circle Child Rock 10"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4182932136190668163 in front: lift"
 part = "c"
 
 [[check]]
 hash = 4460159811813955992
-name = "KF Behind Shop Child Grass 3"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 4490005694725260163
-name = "Blue Rupee"
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 1.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 part = "c"
@@ -95,259 +82,222 @@ guess = true
 
 [[check]]
 hash = 4555665598794293658
-name = "Mido's house front left"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 5133775918408786238
-name = "KF Near House of Twins Child Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 5556420768102851394
-name = "KF Near Midos House Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 5556420768102851394 in front: lift"
 part = "c"
 
 [[check]]
 hash = 6079532033038180376
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 6429280567576879719
-name = "KF Rock Circle Child Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 6429280567576879719 in front: lift"
 part = "c"
 
 [[check]]
 hash = 7243630621233515413
-name = "KF Rock Circle Child Rock 8"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7243630621233515413 in front: lift"
 part = "c"
 
 [[check]]
 hash = 7313645087345190627
-name = "KF Behind Sarias House Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7313645087345190627 in front: lift"
 part = "c"
 
 [[check]]
 hash = 8217415107461137996
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 9296345993092817586
-name = "KF Near Know It All House Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 9296345993092817586 in front: lift"
 part = "c"
 
 [[check]]
 hash = 9333984718219537434
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 9623998892552467148
-name = "Kokiri Forest Child Gold Skulltula 1"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
 [[check]]
 hash = 9725242744547055868
-name = "Mido's house front right"
 needs = "always"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 9778104484775444655
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 9810178254940844962
-name = "KF Behind Sarias House Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 9810178254940844962 in front: lift"
 part = "c"
 
 [[check]]
 hash = 10831981390482426294
-name = "Mido's house back right"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 11219803099333988363
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 11400416564850751157
-name = "KF Weeding Yard Child Grass 3"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 12744945159394614918
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 12786193094758345086
-name = "Mido's house back left"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 13297194429826823773
-name = "KF Behind Shop Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 13766700305743331316
-name = "Recovery Heart"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 14381003020707329822
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
 hash = 14765439090025621259
-name = "KF Near Midos House Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 14765439090025621259 in front: lift"
 part = "c"
 
 [[check]]
 hash = 14828228683041039284
-name = "KF Near Know It All House Child Pot 2"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 15339892171811522074
-name = "KF Near Know It All House Child Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 15339892171811522074 in front: lift"
 part = "c"
 
 [[check]]
 hash = 15406610986108637956
-name = "KF Near House of Twins Child Pot 2"
 needs = "always"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
 part = "c"
 
 [[check]]
 hash = 16857565298886773615
-name = "KF Rock Circle Child Rock 6"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 16857565298886773615 in front: lift"
 part = "c"
 
 [[check]]
 hash = 17067594426901953848
-name = "Kokiri Forest Child Gold Skulltula 2"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
 [[check]]
 hash = 17186151219195818834
-name = "KF Rock Circle Child Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17186151219195818834 in front: lift"
 part = "c"
 
 [[check]]
 hash = 182031956235860994
-name = "KF Deku Scrub Near Bridge"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 6618764049130440222
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 16647730239269178270
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "g"
 
 [[check]]
 hash = 14818888396401495482
-name = "Northwest Green Rupee"
 needs = "flag:#79c4cccf"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #79c4cccf"
 part = "h"
 
 [[check]]
 hash = 3535150139081827459
-name = "KF Near Midos House Child Grass 3"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 10951624736530275630
-name = "KF Near Midos House Child Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 11271184709488608562
-name = "KF Near Midos House Child Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 16757992849254467386
-name = "Kokiri Sword chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "t"
@@ -361,7 +311,6 @@ part = "z"
 
 [[check]]
 hash = 8795160036094865435
-name = "KF Rock Circle Child Rock 11"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 8795160036094865435 in front: lift"
 part = "ad"
@@ -375,7 +324,6 @@ part = "ae"
 
 [[check]]
 hash = 13321954940214063371
-name = "KF Rock Circle Child Rock 13"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13321954940214063371 in front: lift"
 part = "ae"
@@ -389,7 +337,6 @@ part = "af"
 
 [[check]]
 hash = 13002777795600434992
-name = "KF Rock Circle Child Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13002777795600434992 in front: lift"
 part = "ag"

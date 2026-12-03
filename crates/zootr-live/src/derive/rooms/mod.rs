@@ -56,7 +56,6 @@ use reach::{
     REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
     skulltula_reach, switch_reach,
 };
-pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 use spots::flat;
 use tuning::{
@@ -963,8 +962,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         (place.and_then(|p| p.map_leaf(map)))
             .unwrap_or_else(|| format!("{place_path}/map-{}", folder(map)))
     };
+    // A room keeps its folder, whose name is the room's.
+    let room_leaf = |room: u32| {
+        (book.rooms.iter())
+            .find(|r| r.node == scope.node && r.file.room == room)
+            .map(|r| r.leaf.clone())
+    };
     let (files, jumps) = room_files(
-        &folder(&scope.node),
+        room_leaf,
         &place_path,
         &numbered,
         &maps,
