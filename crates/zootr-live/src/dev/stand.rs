@@ -278,12 +278,14 @@ pub fn choose(
         s.hash.is_some() && s.hash == placed.hash
             || s.name == placed.name && s.holds([at[0], at[2]])
     };
+    // Each spot is judged where Link's feet are asked for, under the lift
+    // every warp adds: he lands over it and drops onto it.
     let why = |tried: Try, p: [f32; 3]| {
-        let verdict = sight.at(p).verdict;
+        let feet = [p[0], p[1] - LIFT, p[2]];
+        let verdict = sight.at(feet).verdict;
         if let Verdict::OutOfBounds(_) = verdict {
             return Some(verdict.to_string());
         }
-        let feet = [p[0], p[1] - LIFT, p[2]];
         if let Some(s) = clear::standing_in(graph, feet, own) {
             let hash = s.hash.map(|h| format!(" {h}")).unwrap_or_default();
             return Some(format!("inside {}{hash}", s.name));
@@ -627,6 +629,11 @@ mod tests {
         let faced = warp::facing(&big.name, &big.pose);
         assert_eq!(got.at, warp::landing_at(&faced, Side::Front, stand));
         assert_ne!(got.at, warp::landing_at(&big.pose, Side::Front, stand));
+        // Placed a little over the floor, Link lands there and drops: his
+        // spot is judged at his feet, not at the warp's lift over them.
+        let raised = placed(actor::OBJ_T_BOX_A_01, Some(3), [0.0, 0.4, 0.0]);
+        let got = chosen(&raised, &floor, vec![], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Front));
     }
 
     #[test]
