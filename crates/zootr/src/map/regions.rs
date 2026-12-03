@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
-use crate::nav::shape::{Part, Solid, shape_of, solid};
+use crate::shape::{Part, Solid, shape_of, solid};
 use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of

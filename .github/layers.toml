@@ -31,7 +31,6 @@ modules = [
 "beans/rides.rs" = ["nav"]
 "config/rebuild.rs" = ["live"]
 "ledger.rs" = ["sweep"]
-"map/regions.rs" = ["nav"]
 "map/rooms.rs" = ["nav"]
 "progress/log.rs" = ["recorder"]
 "shops.rs" = ["nav"]
