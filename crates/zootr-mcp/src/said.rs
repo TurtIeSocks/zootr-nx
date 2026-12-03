@@ -47,9 +47,15 @@ pub struct Said {
     /// The id of the frame saved as the call ended.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
-    /// Minutes used of the run's box and of the question's.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub clock: Option<String>,
+    pub clock: Option<Clock>,
+}
+
+/// Minutes used of the run's box and of the question's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Clock {
+    pub run: u32,
+    pub question: u32,
 }
 
 impl Said {

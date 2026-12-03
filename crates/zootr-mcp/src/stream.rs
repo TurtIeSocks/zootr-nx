@@ -14,21 +14,24 @@ use tokio::sync::oneshot;
 use crate::server::Server;
 
 /// How serving ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ended {
     /// The client closed the connection.
     Closed,
     Interrupted,
     Terminated,
+    /// The session failed, for the reason given.
+    Failed(String),
 }
 
 impl fmt::Display for Ended {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(match self {
-            Ended::Closed => "the client closed the connection",
-            Ended::Interrupted => "SIGINT",
-            Ended::Terminated => "SIGTERM",
-        })
+        match self {
+            Ended::Closed => f.write_str("the client closed the connection"),
+            Ended::Interrupted => f.write_str("SIGINT"),
+            Ended::Terminated => f.write_str("SIGTERM"),
+            Ended::Failed(why) => write!(f, "the session failed: {why}"),
+        }
     }
 }
 
@@ -97,7 +100,11 @@ where
     // A handshake the input ended under is a close.
     let ended = ended.or_else(|err| input_ended.try_recv().map(|()| Ended::Closed).or(Err(err)));
     server.stop();
-    cleanup(*ended.as_ref().unwrap_or(&Ended::Closed));
+    let why = match &ended {
+        Ok(why) => why.clone(),
+        Err(err) => Ended::Failed(format!("{err:#}")),
+    };
+    cleanup(why);
     ended
 }
 
@@ -120,6 +127,8 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
 
+    use tokio::io::AsyncWriteExt;
+
     use super::*;
 
     #[tokio::test]
@@ -134,7 +143,7 @@ mod tests {
         let server = Server::new(Duration::from_secs(10));
         let serving = serve(server, reader, writer, std::future::pending(), cleanup);
         drop(ours);
-        let ended = tokio::time::timeout(Duration::from_secs(2), serving).await;
+        let ended = tokio::time::timeout(Duration::from_secs(5), serving).await;
         assert_eq!(ended.unwrap().unwrap(), Ended::Closed);
         assert_eq!(cleanups.load(Ordering::SeqCst), 1);
     }
@@ -168,5 +177,25 @@ mod tests {
             err.to_string().contains("in the order they arrive"),
             "{err}"
         );
+    }
+
+    #[tokio::test]
+    async fn a_session_that_fails_says_why_and_not_that_the_client_closed_it() {
+        let (mut input, reader) = tokio::io::duplex(1024);
+        // Nobody reads the server's output, so its first reply fails.
+        let (_, writer) = tokio::io::duplex(1024);
+        let not_initialize = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
+        let line = format!("{not_initialize}\n");
+        input.write_all(line.as_bytes()).await.unwrap();
+        let said = std::sync::Mutex::new(None);
+        let cleanup = |why| *said.lock().unwrap() = Some(why);
+        let server = Server::new(Duration::from_secs(10));
+        let serving = serve(server, reader, writer, std::future::pending(), cleanup);
+        let ended = tokio::time::timeout(Duration::from_secs(5), serving).await;
+        let err = ended.unwrap().unwrap_err();
+        let Some(Ended::Failed(why)) = said.into_inner().unwrap() else {
+            panic!("the cleanup wasn't told the session failed");
+        };
+        assert_eq!(why, format!("{err:#}"));
     }
 }

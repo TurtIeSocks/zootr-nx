@@ -12,7 +12,7 @@ pub mod stream;
 
 pub use check::{Checked, check};
 pub use frame::{Play, Reach, Run, SENSE};
-pub use said::{Kind, Said};
+pub use said::{Clock, Kind, Said};
 pub use server::Server;
 pub use start::{Question, Setup, Start};
 pub use stream::{Ended, serve};
