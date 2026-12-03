@@ -206,9 +206,20 @@ mod linux {
                 0000000000000000: 00000002 00000000 00010000 0001 01 101 /tmp/fake-game\n\
                 0000000000000000: 00000003 00000000 00000000 0001 03 102 /tmp/fake-game\n\
                 0000000000000000: 00000002 00000000 00010000 0001 01 103 /tmp/fake-other\n\
-                0000000000000000: 00000002 00000000 00010000 0001 01 104\n";
-            assert_eq!(listeners(table, Path::new("/tmp/fake-game")), [101]);
-            assert!(listeners(table, Path::new("/tmp/fake-none")).is_empty());
+                0000000000000000: 00000002 00000000 00010000 0001 01 104\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 105 /tmp/fake game\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 106 @/tmp/fake-abstract\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 107 /tmp/fake-game-two\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 108 fake-relative\n";
+            let of = |socket: &str| listeners(table, Path::new(socket));
+            assert_eq!(of("/tmp/fake-game"), [101]);
+            assert!(of("/tmp/fake-none").is_empty());
+            assert_eq!(of("/tmp/fake game"), [105]);
+            assert!(of("/tmp/fake").is_empty(), "a prefix is another path");
+            assert_eq!(of("/tmp/fake-game-two"), [107]);
+            assert!(of("/tmp/fake-abstract").is_empty(), "abstract isn't a file");
+            assert!(of("/tmp/fake-relative").is_empty());
+            assert!(of("fake-game").is_empty());
         }
 
         #[test]

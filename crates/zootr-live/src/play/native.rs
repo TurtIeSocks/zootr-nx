@@ -89,9 +89,7 @@ impl Native {
         }
         Ok(frames(ms, self.fps.unwrap_or(FPS)))
     }
-}
 
-impl Native {
     /// Ask the game to quit and wait for it to go, `within` for both. One
     /// still up after, whether it answered, refused or never answered the
     /// ask, has the process listening on its socket ended. Out of time
@@ -115,17 +113,18 @@ impl Native {
         match gone(self, &self.deadline, within.saturating_sub(start.elapsed())) {
             Ok(()) => Ok(Closed::Asked),
             Err(e) if e.is::<OutOfTime>() => Err(e),
-            Err(e) => match pid {
-                // A game that went just as the time ran out took its socket.
-                _ if !self.running() => Ok(Closed::Asked),
-                Ok(pid) => self.end(pid),
-                Err(why) => Err(why
-                    .context(format!(
+            Err(e) => {
+                let ended = match pid {
+                    // A game that went just as the time ran out took its socket.
+                    _ if !self.running() => return Ok(Closed::Asked),
+                    Ok(pid) => self.end(pid),
+                    Err(why) => Err(why.context(format!(
                         "the game's process on {} can't be found, so nothing was ended",
                         self.socket.display()
-                    ))
-                    .context(e.to_string())),
-            },
+                    ))),
+                };
+                ended.context(e.to_string())
+            }
         }
     }
 
