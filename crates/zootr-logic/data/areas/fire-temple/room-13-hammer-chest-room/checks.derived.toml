@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 12083259659219538030
-name = "Fire Temple Upper Megaton Hammer Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"

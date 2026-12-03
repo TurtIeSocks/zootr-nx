@@ -7,7 +7,7 @@
 # mouth (links.toml).
 [[check]]
 hash = 11346219189188191312
-name = "Frogs' Songs"
+name = "ZR Frogs in the Rain" # guess: the remake's heart piece follows the sixth song, which the guides give as Song of Storms
 place = "zora-river-child"
 era = "child"
 needs = "song-of-storms"
@@ -16,7 +16,7 @@ needs = "song-of-storms"
 
 [[check]]
 hash = 5229953148841764865
-name = "Frogs' Ocarina Game"
+name = "ZR Frogs Ocarina Game"
 place = "zora-river-child"
 era = "child"
 needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
@@ -26,7 +26,7 @@ needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and s
 # past the boulders at its mouth (links.toml).
 [[check]]
 hash = 2613616008539497854
-name = "Bean seller"
+name = "ZR Magic Bean Salesman"
 place = "zora-river-child"
 era = "child"
 needs = "wallet"
@@ -34,5 +34,282 @@ setting = "beans=shuffled"
 
 [[check]]
 hash = 12370559827741970774
-name = "Zora River Child Gold Skulltula"
+name = "ZR GS Bean Patch"
 gap = "Only the child gets it, from the bean patch in Zora River, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+# Zora's River. OoTR's name wherever the remake keeps the spot: matched
+# by position, the arrival points nearby and the remake guides for the
+# Gold Skulltulas and heart pieces. The river runs from the Hyrule Field
+# entrance in the west up to Zora's Domain in the east.
+#
+# The child and adult maps each hold their own copy of many pots, rocks
+# and grass, as separate checks. Where both ages have one at the same
+# spot, the name says which, as OoTR's Market Guard House Child Pot does.
+# Numbers count west to east within one spot.
+
+# The Storms Grotto, under the cover Song of Storms clears, by the
+# entrance. OoTR's had two scrubs. The remake's has a Gossip Stone and
+# four pots in each age's map.
+[[check]]
+hash = 13505325356541728049
+name = "ZR Storms Grotto Child Pot 1"
+
+[[check]]
+hash = 5730330007630899881
+name = "ZR Storms Grotto Child Pot 2"
+
+[[check]]
+hash = 8980910965654538945
+name = "ZR Storms Grotto Child Pot 3"
+
+[[check]]
+hash = 5095784848033030406
+name = "ZR Storms Grotto Child Pot 4"
+
+[[check]]
+hash = 12253865241549498327
+name = "ZR Storms Grotto Adult Pot 1"
+
+[[check]]
+hash = 10869334366827386783
+name = "ZR Storms Grotto Adult Pot 2"
+
+[[check]]
+hash = 4776081376285256939
+name = "ZR Storms Grotto Adult Pot 3"
+
+[[check]]
+hash = 8953658065056150046
+name = "ZR Storms Grotto Adult Pot 4"
+
+# The four rocks set around the Storms Grotto's cover.
+[[check]]
+hash = 14826555421246983691
+name = "ZR Near Storms Grotto Child Rock 1"
+
+[[check]]
+hash = 5153283257875856350
+name = "ZR Near Storms Grotto Child Rock 2"
+
+[[check]]
+hash = 6005721242265519567
+name = "ZR Near Storms Grotto Child Rock 3"
+
+[[check]]
+hash = 2663263298906525797
+name = "ZR Near Storms Grotto Child Rock 4"
+
+[[check]]
+hash = 2371172516158343997
+name = "ZR Near Storms Grotto Adult Rock 1"
+
+[[check]]
+hash = 13737853645147528759
+name = "ZR Near Storms Grotto Adult Rock 2"
+
+[[check]]
+hash = 12357333631332004666
+name = "ZR Near Storms Grotto Adult Rock 3"
+
+[[check]]
+hash = 15818815631206221451
+name = "ZR Near Storms Grotto Adult Rock 4"
+
+# The Magic Bean Salesman's corner by the lower bridge. The child's
+# Skulltula moved here from OoTR's tree by the entrance: it sits by the
+# soft soil, so it takes the name OoTR gives other soil Skulltulas.
+[[check]]
+hash = 17949292987925547918
+name = "ZR Near Bean Salesman Child Rock"
+
+[[check]]
+hash = 17019758987192094710
+name = "ZR Near Bean Salesman Adult Rock"
+
+# In the water under the lower bridge, by the entrance.
+[[check]]
+hash = 3661284024861567877
+name = "ZR Under Lower Bridge Green Rupee 1"
+
+[[check]]
+hash = 12818104578529512147
+name = "ZR Under Lower Bridge Green Rupee 2"
+
+# A child-only rock on the small ledge with a Fairy Note, west of the pillar.
+[[check]]
+hash = 9080915605353397341
+name = "ZR Near Fairy Note Rock" # guess: the ledge's only landmark
+
+# The tall pillar with OoTR's Near Open Grotto heart piece on top, two
+# grass tufts beside it, and three rupees in the water at its foot.
+[[check]]
+hash = 11455676800795329345
+name = "ZR Near Open Grotto Freestanding PoH"
+
+[[check]]
+hash = 5236788318647646124
+name = "ZR Pillar Child Grass 1"
+
+[[check]]
+hash = 8025310784454452781
+name = "ZR Pillar Child Grass 2"
+
+[[check]]
+hash = 8253690719061067088
+name = "ZR Pillar Adult Grass 1"
+
+[[check]]
+hash = 554336807288771355
+name = "ZR Pillar Adult Grass 2"
+
+[[check]]
+hash = 9871945473853767030
+name = "ZR Pillar Green Rupee 1"
+
+[[check]]
+hash = 3922348358728399997
+name = "ZR Pillar Green Rupee 2"
+
+[[check]]
+hash = 4690834361593581821
+name = "ZR Pillar Green Rupee 3"
+
+# The raised grottos. The Open Grotto holds a chest and a Gossip Stone as
+# OoTR's does, plus a grass tuft in each age's map. The Fairy Grotto
+# under its bomb rock has four rocks set around it.
+[[check]]
+hash = 8838426083116998768
+name = "ZR Open Grotto Chest"
+
+[[check]]
+hash = 8656037947240541
+name = "ZR Open Grotto Child Grass"
+
+[[check]]
+hash = 6791647991070983026
+name = "ZR Open Grotto Adult Grass"
+
+[[check]]
+hash = 13320994476481854351
+name = "ZR Near Fairy Grotto Child Rock 1"
+
+[[check]]
+hash = 2204724976020882097
+name = "ZR Near Fairy Grotto Child Rock 2"
+
+[[check]]
+hash = 16270014503275548770
+name = "ZR Near Fairy Grotto Child Rock 3"
+
+[[check]]
+hash = 2222529920688210414
+name = "ZR Near Fairy Grotto Child Rock 4"
+
+[[check]]
+hash = 4826518667068841696
+name = "ZR Near Fairy Grotto Adult Rock 1"
+
+[[check]]
+hash = 17344143844704392683
+name = "ZR Near Fairy Grotto Adult Rock 2"
+
+[[check]]
+hash = 2027803741890732419
+name = "ZR Near Fairy Grotto Adult Rock 3"
+
+[[check]]
+hash = 17845102228874376901
+name = "ZR Near Fairy Grotto Adult Rock 4"
+
+[[check]]
+hash = 10917372215719266172
+name = "ZR GS Near Raised Grottos" # guess: the adult wall Skulltula beside the raised grottos, which the guides reach by bean plant
+
+# A trail of rupees in the river below the raised grottos, adult only.
+[[check]]
+hash = 13410543774724933525
+name = "ZR Below Raised Grottos Blue Rupee 1"
+
+[[check]]
+hash = 17324353931517538893
+name = "ZR Below Raised Grottos Blue Rupee 2"
+
+[[check]]
+hash = 11633715633323756970
+name = "ZR Below Raised Grottos Blue Rupee 3"
+
+[[check]]
+hash = 1391937830947703725
+name = "ZR Below Raised Grottos Green Rupee 1"
+
+[[check]]
+hash = 1308828964686406569
+name = "ZR Below Raised Grottos Green Rupee 2"
+
+[[check]]
+hash = 18049114647202169539
+name = "ZR Below Raised Grottos Green Rupee 3"
+
+[[check]]
+hash = 5230435736251084516
+name = "ZR Below Raised Grottos Green Rupee 4"
+
+[[check]]
+hash = 9119591811446675392
+name = "ZR Below Raised Grottos Green Rupee 5"
+
+# The frogs, on their log in the upper river.
+
+# Upstream: two rupees by the waterfall midway up the river, five in the
+# water under the upper bridge (the one by the Lost Woods shortcut), and
+# OoTR's Skulltula on the cliff above that bridge.
+[[check]]
+hash = 1482691670641189285
+name = "ZR Middle Waterfall Green Rupee 1" # guess: named for the waterfall just west of them
+
+[[check]]
+hash = 9631182645511745726
+name = "ZR Middle Waterfall Green Rupee 2" # guess: named for the waterfall just west of them
+
+[[check]]
+hash = 4582064739131737845
+name = "ZR Under Upper Bridge Green Rupee 1"
+
+[[check]]
+hash = 3328888660444152381
+name = "ZR Under Upper Bridge Green Rupee 3"
+
+[[check]]
+hash = 2298283628328435720
+name = "ZR Under Upper Bridge Green Rupee 2"
+
+[[check]]
+hash = 15482102146451554097
+name = "ZR Under Upper Bridge Green Rupee 4"
+
+[[check]]
+hash = 6048109687318133293
+name = "ZR Under Upper Bridge Green Rupee 5"
+
+[[check]]
+hash = 9450239379321634455
+name = "ZR GS Above Bridge"
+
+# By the waterfall to Zora's Domain.
+[[check]]
+hash = 4189391771527808272
+name = "ZR Near Domain Freestanding PoH"
+
+[[check]]
+hash = 8695975724114049706
+name = "ZR GS Ladder" # guess: the child's night Skulltula by the last waterfall, where OoTR's ladder one is
+
+# Boulders (bombs or the hammer). Ours, as OoTR has none. Numbered west
+# to east.
+[[check]]
+hash = 15114269249738800955
+name = "ZR Near Storms Grotto Boulder 1"
+
+[[check]]
+hash = 6669732312980766026
+name = "ZR Near Storms Grotto Boulder 2"

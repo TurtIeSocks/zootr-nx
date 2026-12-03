@@ -23,49 +23,114 @@ pub struct Edit {
 /// Sets a check's fields in the rule files under `dir`, then loads every
 /// file as the game would and writes only if that works. The entry edited
 /// is the check's hand rule, or the one a live room took the place of. A
-/// check with no hand rule gets one in its place's root `checks.toml`;
-/// `new` names its area and generated name, read only then. A check a live
-/// room rules is refused: its rule is the room's. Returns the file
-/// written.
+/// check with no hand rule gets one on the entry that names it, else in
+/// its place's root `checks.toml`; `new` names its area and generated
+/// name, read only then. A name is set where the check's name is written,
+/// since it's written once. A check a live room rules is refused: its
+/// rule is the room's. Returns the files written.
 pub fn set(
     dir: &Path,
     hash: u64,
     edit: &Edit,
     new: impl FnOnce() -> Result<(String, String)>,
-) -> Result<PathBuf> {
+) -> Result<Vec<PathBuf>> {
     let mut tree = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&tree)).context("the rules don't load as they are")?;
+    let named = crate::check_names::origin_in(&data::pairs(&tree), hash)?;
     let hand = match book.check(hash) {
         Some(e) if e.room => book.hand.get(&hash),
         found => found,
     };
-    let at = match (hand, book.check(hash)) {
+    // The name goes where it's written, when it's written elsewhere.
+    let (name, rest) = split_name(edit);
+    let mut written = vec![];
+    let named_apart = named
+        .as_ref()
+        .filter(|n| hand.is_none_or(|h| h.origin != **n));
+    if let (Some(origin), Some(name)) = (named_apart, &name) {
+        written.push(set_at(&mut tree, origin, "[[check]]", fields(name))?);
+    }
+    let rule = match named_apart {
+        Some(_) => rest,
+        None => Edit {
+            name: edit.name.clone(),
+            ..rest
+        },
+    };
+    let rule_edits = rule.name.is_some() || rule.needs.is_some() || rule.place.is_some();
+    match (hand, book.check(hash)) {
         (Some(entry), _) => {
-            let at = file_at(&tree, &entry.origin.path)?;
-            let range = entry_at(&tree[at].1, "[[check]]", entry.origin.line)
-                .with_context(|| format!("no [[check]] at {}", entry.origin))?;
-            tree[at].1 = set_in(&tree[at].1, range, fields(edit));
-            at
+            if rule_edits {
+                written.push(set_at(
+                    &mut tree,
+                    &entry.origin,
+                    "[[check]]",
+                    fields(&rule),
+                )?);
+            }
         }
-        (None, Some(e)) => anyhow::bail!(
+        (None, Some(e)) if rule_edits => anyhow::bail!(
             "check {hash} is ruled by its room at {}: set it there with `logic room-set`",
             e.origin
         ),
+        (None, Some(_)) => {}
         (None, None) => {
-            let (area, name) = new()?;
-            let path = place_file(&book, &area)?;
-            let at = match tree.iter().position(|(p, _)| *p == path) {
-                Some(at) => at,
-                None => {
-                    tree.push((path, String::new()));
-                    tree.len() - 1
-                }
+            let rule = Edit {
+                needs: Some(rule.needs.clone().unwrap_or_else(|| "always".to_owned())),
+                ..rule
             };
-            tree[at].1 = append(&tree[at].1, hash, &name, edit);
-            at
+            match &named {
+                // A name-only entry becomes the rule.
+                Some(origin) => {
+                    written.push(set_at(&mut tree, origin, "[[check]]", fields(&rule))?)
+                }
+                None => {
+                    let (area, name) = new()?;
+                    let path = place_file(&book, &area)?;
+                    let at = match tree.iter().position(|(p, _)| *p == path) {
+                        Some(at) => at,
+                        None => {
+                            tree.push((path, String::new()));
+                            tree.len() - 1
+                        }
+                    };
+                    tree[at].1 = append(&tree[at].1, hash, &name, &rule);
+                    written.push(at);
+                }
+            }
         }
+    }
+    written.dedup();
+    write_checked(dir, &tree, &written)
+}
+
+/// An edit's name alone, as its own edit, and the rest of it.
+fn split_name(edit: &Edit) -> (Option<Edit>, Edit) {
+    let name = (edit.name.clone()).map(|n| Edit {
+        name: Some(n),
+        ..Default::default()
+    });
+    let rest = Edit {
+        name: None,
+        needs: edit.needs.clone(),
+        place: edit.place.clone(),
     };
-    write_checked(dir, &tree, at)
+    (name, rest)
+}
+
+/// Sets `fields` in the `table` entry at `origin` in `tree`. Returns its
+/// file's index.
+fn set_at(
+    tree: &mut [(String, String)],
+    origin: &data::Origin,
+    table: &str,
+    fields: Vec<(&str, String)>,
+) -> Result<usize> {
+    let at = file_at(tree, &origin.path)?;
+    let range = entry_at(&tree[at].1, table, origin.line)
+        .with_context(|| format!("no {table} at {origin}"))?;
+    tree[at].1 = set_in(&tree[at].1, range, fields);
+    Ok(at)
 }
 
 /// The root `checks.toml` of the place whose maps hold `area`, a map's
@@ -91,16 +156,20 @@ fn entry_at(text: &str, table: &str, line: u32) -> Option<Range<usize>> {
     entries(text, table).find(|r| r.start == start)
 }
 
-/// Writes file `at` of the edited `tree` under `dir`, only if every file
-/// still loads. Returns its path.
-fn write_checked(dir: &Path, tree: &[(String, String)], at: usize) -> Result<PathBuf> {
+/// Writes files `at` of the edited `tree` under `dir`, only if every file
+/// still loads. Returns their paths.
+fn write_checked(dir: &Path, tree: &[(String, String)], at: &[usize]) -> Result<Vec<PathBuf>> {
     Book::from_tree(&data::pairs(tree)).context("the edited rules don't load, nothing written")?;
-    let path = dir.join(&tree[at].0);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
+    let mut out = vec![];
+    for &at in at {
+        let path = dir.join(&tree[at].0);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&path, &tree[at].1)?;
+        out.push(path);
     }
-    fs::write(&path, &tree[at].1)?;
-    Ok(path)
+    Ok(out)
 }
 
 /// The lines of the `table` entry whose line after the table line is
@@ -170,12 +239,15 @@ impl Way {
 pub fn set_way(dir: &Path, way: &Way, needs: &str) -> Result<PathBuf> {
     let mut tree = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&tree)).context("the rules don't load as they are")?;
-    let origin = way.origin(&book)?;
-    let at = file_at(&tree, &origin.path)?;
-    let range = entry_at(&tree[at].1, way.table(), origin.line)
-        .with_context(|| format!("no {} at {origin}", way.table()))?;
-    tree[at].1 = set_in(&tree[at].1, range, vec![("needs", quote(needs))]);
-    write_checked(dir, &tree, at)
+    let origin = way.origin(&book)?.clone();
+    let at = set_at(
+        &mut tree,
+        &origin,
+        way.table(),
+        vec![("needs", quote(needs))],
+    )?;
+    let mut written = write_checked(dir, &tree, &[at])?;
+    Ok(written.remove(0))
 }
 
 /// `text` with `fields` set in the entry at `range`.
@@ -343,7 +415,10 @@ mod tests {
             needs: Some("always".into()),
             ..Default::default()
         };
-        assert_eq!(set(&dir, hash, &good, none).unwrap(), path);
+        assert_eq!(
+            set(&dir, hash, &good, none).unwrap(),
+            std::slice::from_ref(&path)
+        );
         let written = fs::read_to_string(&path).unwrap();
         assert_eq!(written.lines().count(), text.lines().count());
         let line = usize::try_from(entry.origin.line).unwrap();
@@ -357,6 +432,45 @@ mod tests {
             let err = set(&dir, room, &good, none).unwrap_err().to_string();
             assert!(err.contains("room-set"), "{err}");
         }
+    }
+
+    /// A name is written once: `logic set` sets it where it's written, and
+    /// a rule for a check named alone takes its name-only entry.
+    #[test]
+    fn a_name_is_set_where_it_is_written() {
+        needs_names!();
+        let dir = scratch_tree("zootr-logic-set-name");
+        let tree = data::read(&dir).unwrap();
+        let book = Book::from_tree(&data::pairs(&tree)).unwrap();
+        // A check named alone, with no rule of its own anywhere.
+        let (hash, origin) = (crate::check_names::all().keys())
+            .filter(|h| book.check(**h).is_none() && !book.hand.contains_key(h))
+            .find_map(|&h| {
+                let o = crate::check_names::origin_in(&data::pairs(&tree), h).unwrap()?;
+                Some((h, o))
+            })
+            .unwrap();
+        let path = dir.join(&origin.path);
+        let lines_before = fs::read_to_string(&path).unwrap().lines().count();
+        let edit = Edit {
+            name: Some("KF Fake Renamed Chest".into()),
+            needs: Some("child".into()),
+            ..Default::default()
+        };
+        let none = || unreachable!("the check is named");
+        assert_eq!(
+            set(&dir, hash, &edit, none).unwrap(),
+            std::slice::from_ref(&path)
+        );
+        let tree = data::read(&dir).unwrap();
+        let book = Book::from_tree(&data::pairs(&tree)).unwrap();
+        let entry = book.check(hash).unwrap();
+        assert_eq!(entry.origin, origin, "the name-only entry is the rule");
+        let named = crate::check_names::origin_in(&data::pairs(&tree), hash).unwrap();
+        assert_eq!(named, Some(origin));
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("name = \"KF Fake Renamed Chest\"\nneeds = \"child\""));
+        assert_eq!(text.lines().count(), lines_before + 1);
     }
 
     #[test]

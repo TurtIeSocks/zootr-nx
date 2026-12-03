@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 7388739057158296701
-name = "Dodongo's Cavern Business Scrub"
 needs = "always"
 why = "in reach from its room"

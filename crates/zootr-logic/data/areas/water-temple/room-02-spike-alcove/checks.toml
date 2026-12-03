@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 16157272130665282352
-name = ""
+name = "Water Temple B1 GS Behind Gate"
 needs = "zeldas-lullaby and hookshot and explosives and (adult-sword or hammer)"
 why = "the token behind the cage: low water, the cracked wall at the cage's steps, the Hookshot across, and a blade on the cage's switch"
 guess = true
@@ -16,7 +16,7 @@ evidence = [
 # and the gate's pots.
 [[check]]
 hash = 11682974908842171598
-name = "Water Temple B1 Central Pillar Chest"
+name = "Water Temple B1 Central Pillar Chest" # guess: the pillar's bottom chest
 needs = "zeldas-lullaby and hookshot"
 why = "the chest at the central pillar's foot lies under the water until the Lullaby lowers it"
 evidence = [

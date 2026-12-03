@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 186694424287048567
-name = "Boulder Corridor Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "5.4 m from its room's floor: its token stays there, in each one's range"

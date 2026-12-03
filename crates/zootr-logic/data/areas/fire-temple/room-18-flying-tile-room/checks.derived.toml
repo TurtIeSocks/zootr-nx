@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 10887294463827394248
-name = "Fire Temple 1F Boss Key Loop Red Boulder"
 needs = "hammer"
 why = "Broken Rock A 02 10887294463827394248 in front: hammer"
 
 [[check]]
 hash = 14706322686481615109
-name = "Flying Tile Room Gold Skulltula"
 needs = "(hammer) and (boomerang or hookshot)"
 why = "Broken Rock A 02 10887294463827394248 in front: hammer; 2.4 m from its room's floor: its token stays there, in each one's range"

@@ -24,6 +24,7 @@ use super::files::always;
 pub mod areas;
 pub mod gated;
 mod heat;
+mod labels;
 mod layer;
 mod load;
 mod spots;
@@ -75,9 +76,10 @@ impl<'de> Deserialize<'de> for Key {
     }
 }
 
-/// Whether the data file at `path` is a room file or a kinds file.
+/// Whether the data file at `path` is a room file, a kinds file or the
+/// holders' labels.
 pub fn claims(path: &str) -> bool {
-    path.starts_with(tree::AREAS) || super::kinds::claims(path)
+    path.starts_with(tree::AREAS) || super::kinds::claims(path) || path == labels::FILE
 }
 
 /// A room file. It reads through `spots::RawFile`, which holds the
@@ -87,6 +89,7 @@ pub fn claims(path: &str) -> bool {
 pub struct RoomFile {
     /// The game's own `DungeonRoom` number.
     pub room: u32,
+    /// Its name in words, from its leaf's folder ([`tree::room_name`]).
     pub name: String,
     /// Scorching in the game's data: each way in from another room asks
     /// the Goron Tunic (`heat`).
@@ -217,6 +220,9 @@ debug_but_origin!(Link {
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub hash: u64,
+    /// Its name for players (`check_names`), filled in at load. A file
+    /// writes one only for a check players have no name for.
+    #[serde(default)]
     pub name: String,
     pub needs: String,
     pub why: String,
@@ -240,9 +246,9 @@ pub struct Check {
     pub origin: Origin,
 }
 
+// Its name is what players see (`check_names`), not what the entry says.
 debug_but_origin!(Check {
     hash,
-    name,
     needs,
     why,
     guess,
@@ -251,7 +257,7 @@ debug_but_origin!(Check {
     part,
     confirmed,
     expr
-});
+} but { name });
 
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
 #[derive(Deserialize)]
@@ -533,6 +539,9 @@ impl Entry for Check {
     }
     fn adopt(&mut self, base: &Self) {
         self.part = self.part.or(base.part);
+        if self.name.is_empty() {
+            self.name.clone_from(&base.name);
+        }
     }
     fn copy(&self) -> Option<Self> {
         Some(self.clone())

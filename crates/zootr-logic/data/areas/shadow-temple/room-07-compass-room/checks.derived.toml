@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 1733372171176975157
-name = "Shadow Temple Compass Chest"
 needs = "flag:#2ad60a3f"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #2ad60a3f"

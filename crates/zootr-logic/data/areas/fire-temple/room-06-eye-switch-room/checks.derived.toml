@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 14488990020963596026
-name = "Fire Temple 3F Narrow Path Room Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15901054600830633268
-name = "Fire Temple 3F Narrow Path Room Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17365727223434160995
-name = "Fire Temple 3F Narrow Path Room Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

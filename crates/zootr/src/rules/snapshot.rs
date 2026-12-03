@@ -84,10 +84,11 @@ fn sections(book: &Book) -> Sections {
     for (word, expr) in &book.abilities {
         put(&mut out, format!("ability {word}"), format!("{expr:?}"));
     }
+    // A check's name is the `names` section's alone.
     for (hash, c) in &book.checks {
         let text = format!(
-            "name {:?}\nneeds {:?}\nplace {:?}\nregion {:?}\noptional {}\nroom {}\nquest-gate-ok {:?}",
-            c.name, c.needs, c.place, c.region, c.optional, c.room, c.quest_gate_ok
+            "needs {:?}\nplace {:?}\nregion {:?}\noptional {}\nroom {}\nquest-gate-ok {:?}",
+            c.needs, c.place, c.region, c.optional, c.room, c.quest_gate_ok
         );
         put(&mut out, format!("check {hash}"), text);
     }

@@ -3,7 +3,10 @@
 # Song of Time blocks stand between the hole's floor and the chest.
 [[check]]
 hash = 1764383515296652106
-name = "Sacred Forest Meadow North Chest"
+# The grotto below the Forest Temple stairs, under a cover a bomb breaks.
+# OoTR's held two scrubs; the remake's holds a Gossip Stone and this
+# chest, behind Song of Time blocks.
+name = "SFM Near FT Grotto Chest"
 needs = "song-of-time"
 why = "two stacks of Song of Time blocks wall the hole's floor off from the chest; the child's navmesh slips past the wall's west end, which the game doesn't let him do"
 evidence = [

@@ -2,58 +2,49 @@
 
 [[check]]
 hash = 196331300747102419
-name = "Gerudo Training Ground Bombchus (5) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 1883068192328530224
-name = "Gerudo Training Ground Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 1941083939696166170
-name = "Gerudo Training Ground Ice Arrows Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 4320448574091221496
-name = "Gerudo Training Ground Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 8186301369655588602
-name = "Gerudo Training Ground Red Rupee (20) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 10696620323243142689
-name = "Gerudo Training Ground Purple Rupee (50) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 10743352138513225188
-name = "Gerudo Training Ground Arrows (3) Chest"
 needs = "always"
 why = "its placement names no room, so its nearest floor's; 0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 11683433230229591151
-name = "Gerudo Training Ground Arrows (3) Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 9911316961118170383
-name = "Gerudo Training Ground Small Key Chest"
 needs = "always"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"

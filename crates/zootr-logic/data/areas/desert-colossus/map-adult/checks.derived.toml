@@ -2,145 +2,123 @@
 
 [[check]]
 hash = 2257375462346864447
-name = "Colossus Near Hill Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 2257375462346864447 in front: lift"
 
 [[check]]
 hash = 3421274023671655352
-name = "Colossus Near Hill Adult Rock 6"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3421274023671655352 in front: lift"
 
 [[check]]
 hash = 3891886645242384925
-name = "Colossus Near Hill Adult Rock 5"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3891886645242384925 in front: lift"
 
 [[check]]
 hash = 3996706393667627088
-name = "Colossus Near Hill Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3996706393667627088 in front: lift"
 
 [[check]]
 hash = 7189120978405291373
-name = "Colossus Near Hill Adult Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 7189120978405291373 in front: lift"
 
 [[check]]
 hash = 8801611424590464863
-name = "Colossus East Adult Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 03 8801611424590464863 in front: lift"
 
 [[check]]
 hash = 10395622039634609957
-name = "Desert Colossus Green Rupee (1)"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 10395622039634609957 in front: silver-gauntlets"
 
 [[check]]
 hash = 11645809275165132302
-name = "Colossus Near Hill Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 11645809275165132302 in front: lift"
 
 [[check]]
 hash = 15057756765324812936
-name = "Desert Colossus platform Skulltula"
 needs = "boomerang or hookshot"
 why = "4.4 m from this part's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 15057756765324812936
-name = "Desert Colossus platform Skulltula"
 needs = "boomerang or hookshot"
 why = "3.9 m from its room's floor: its token stays there, in each one's range"
 part = "b"
 
 [[check]]
 hash = 2490063409521505179
-name = "Spirit Temple Silver Gauntlets Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "d"
 
 [[check]]
 hash = 2046759311695128505
-name = "Colossus Ledge Adult Rock 6"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 2046759311695128505 in front: lift"
 part = "e"
 
 [[check]]
 hash = 3068749159060442969
-name = "Colossus Ledge Adult Rock 5"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 3068749159060442969 in front: lift"
 part = "e"
 
 [[check]]
 hash = 4108432179731449070
-name = "Colossus Ledge Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4108432179731449070 in front: lift"
 part = "e"
 
 [[check]]
 hash = 6141646481426607938
-name = "Colossus Ledge Adult Rock 7"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 6141646481426607938 in front: lift"
 part = "e"
 
 [[check]]
 hash = 9203224707045543681
-name = "Colossus Ledge Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 9203224707045543681 in front: lift"
 part = "e"
 
 [[check]]
 hash = 14514022023330510682
-name = "Colossus Ledge Adult Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 14514022023330510682 in front: lift"
 part = "e"
 
 [[check]]
 hash = 17813319975073074839
-name = "Colossus Ledge Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17813319975073074839 in front: lift"
 part = "e"
 
 [[check]]
 hash = 10012167258643363548
-name = "Spirit Temple Mirror Shield Chest"
 needs = "flag:#cfc0e03b"
 why = "1.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #cfc0e03b"
 part = "h"
 
 [[check]]
 hash = 1186167733408299582
-name = "Desert Colossus Northwest Purple Rupee"
 needs = "flag:#3ebcaeb2"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #3ebcaeb2"
 part = "k"
 
 [[check]]
 hash = 11160993739666517210
-name = "Colossus GS Sandfall"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.2 m from its room's floor, within a blade's reach (2 m)"
 part = "u"
 
 [[check]]
 hash = 10592092054086534681
-name = "Desert Colossus heart piece"
 needs = "always"
 why = "in reach from its room"
 part = "v"

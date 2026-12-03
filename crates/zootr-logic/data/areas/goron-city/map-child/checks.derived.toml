@@ -2,144 +2,121 @@
 
 [[check]]
 hash = 569390966671955163
-name = "Goron City Child Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 1144847674319821543
-name = "GC Upper Staircase Boulder 2"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 1144847674319821543 in front: explosives or hammer"
 
 [[check]]
 hash = 1176975953041865014
-name = "GC Maze Chest 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 1632991845137831542
-name = "GC Boulder Maze Child Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 03 1632991845137831542 in front: lift"
 
 [[check]]
 hash = 3009822989781876601
-name = "GC Upper Staircase Boulder 4"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3009822989781876601 in front: explosives or hammer"
 
 [[check]]
 hash = 3721220525082878677
-name = "GC Upper Staircase Boulder 3"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: explosives or hammer"
 
 [[check]]
 hash = 4402942101476009858
-name = "GC Maze Chest 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 6224093172612549845
-name = "GC Maze Boulder 9"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 6224093172612549845 in front: explosives or hammer"
 
 [[check]]
 hash = 6278492438802004667
-name = "GC Upper Staircase Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7233425345132106189
-name = "GC Lower Staircase Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8438942300162055419
-name = "GC Middle Floor Child Boulder"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Goron Broken Rock A 01 8438942300162055419 in front: explosives or hammer"
 
 [[check]]
 hash = 8694345348366441423
-name = "GC Boulder Maze Crate"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 9364468317723295924
-name = "GC Upper Staircase Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10821248355098448742
-name = "GC Maze Child Silver Rock 3"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 10821248355098448742 in front: silver-gauntlets"
 
 [[check]]
 hash = 11492358040392662459
-name = "GC Maze Child Silver Rock 6"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11492358040392662459 in front: silver-gauntlets"
 
 [[check]]
 hash = 14647422914070455120
-name = "GC Maze Chest 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 16954699510563627060
-name = "GC Lower Staircase Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5321285816867041493
-name = "GC Darunia Pot 3"
 needs = "always"
 why = "0.9 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 10324626920382966851
-name = "GC Darunia Pot 1"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 15844472277169991248
-name = "GC Darunia Pot 2"
 needs = "always"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 5019133693822726830
-name = "GC Medigoron Child Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "d"
 
 [[check]]
 hash = 9159710900681116662
-name = "Southwest Green Rupee"
 needs = "(flag:#7416e5c6) and (flag:#18b018c1)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7416e5c6; its graph waits on flag #18b018c1"
 part = "g"
 
 [[check]]
 hash = 10944569637726152230
-name = "Southwest Purple Rupee"
 needs = "(flag:#0bc2dc95) and (flag:#18b018c1)"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #0bc2dc95; its graph waits on flag #18b018c1"
 part = "g"
@@ -147,224 +124,192 @@ guess = true
 
 [[check]]
 hash = 1326474780527120523
-name = "GC Maze Boulder 5"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 1326474780527120523 in front: explosives or hammer"
 part = "h"
 
 [[check]]
 hash = 16561044195918001352
-name = "GC Upper Staircase Boulder 1"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 16561044195918001352 in front: explosives or hammer"
 part = "j"
 
 [[check]]
 hash = 15677699532769498187
-name = "GC Maze Boulder 2"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 15677699532769498187 in front: explosives or hammer"
 part = "k"
 
 [[check]]
 hash = 11484764291747851444
-name = "GC Maze Child Silver Rock 18"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11484764291747851444 in front: silver-gauntlets"
 part = "n"
 
 [[check]]
 hash = 6498511388530733920
-name = "GC Maze Child Silver Rock 11"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 6498511388530733920 in front: silver-gauntlets"
 part = "q"
 
 [[check]]
 hash = 7556337954071136043
-name = "GC Maze Child Silver Rock 12"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 7556337954071136043 in front: silver-gauntlets"
 part = "q"
 
 [[check]]
 hash = 12963031563960909618
-name = "GC Maze Child Silver Rock 15"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 12963031563960909618 in front: silver-gauntlets"
 part = "q"
 
 [[check]]
 hash = 6958775698257163131
-name = "GC Maze Red Boulder 2"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 6958775698257163131 in front: hammer"
 part = "r"
 
 [[check]]
 hash = 1916559377689826651
-name = "GC Maze Child Silver Rock 13"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 1916559377689826651 in front: silver-gauntlets"
 part = "s"
 
 [[check]]
 hash = 12350172607562201215
-name = "GC Maze Red Boulder 4"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 12350172607562201215 in front: hammer"
 part = "s"
 
 [[check]]
 hash = 12491554049947605427
-name = "GC Maze Child Silver Rock 14"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 12491554049947605427 in front: silver-gauntlets"
 part = "t"
 
 [[check]]
 hash = 38670353231231228
-name = "GC Maze Child Silver Rock 2"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 38670353231231228 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 350218654240957402
-name = "GC Maze Boulder 3"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 350218654240957402 in front: explosives or hammer"
 part = "ab"
 
 [[check]]
 hash = 1493583863851704702
-name = "GC Maze Boulder 6"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 1493583863851704702 in front: explosives or hammer"
 part = "ab"
 
 [[check]]
 hash = 2214331431043654664
-name = "GC Maze Red Boulder 5"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 2214331431043654664 in front: hammer"
 part = "ab"
 
 [[check]]
 hash = 2422338022893952129
-name = "GC Maze Child Silver Rock 16"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 2422338022893952129 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 2748115100431371354
-name = "GC Maze Red Boulder 3"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 2748115100431371354 in front: hammer"
 part = "ab"
 
 [[check]]
 hash = 3559172832032073716
-name = "GC Maze Red Boulder 1"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 3559172832032073716 in front: hammer"
 part = "ab"
 
 [[check]]
 hash = 6785494683290852906
-name = "GC Maze Child Silver Rock 17"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 6785494683290852906 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 11637168303145778371
-name = "GC Maze Child Silver Rock 5"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11637168303145778371 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 14465858715163701812
-name = "GC Maze Red Boulder 6"
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 14465858715163701812 in front: hammer"
 part = "ab"
 
 [[check]]
 hash = 14579027738236428127
-name = "GC Maze Child Silver Rock 1"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 14579027738236428127 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 16175312741172529423
-name = "GC Maze Child Silver Rock 8"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 16175312741172529423 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 16929684490549965748
-name = "GC Maze Boulder 8"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 16929684490549965748 in front: explosives or hammer"
 part = "ab"
 
 [[check]]
 hash = 17416500912328700779
-name = "GC Maze Child Silver Rock 7"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 17416500912328700779 in front: silver-gauntlets"
 part = "ab"
 
 [[check]]
 hash = 545076192133350996
-name = "GC Maze Child Silver Rock 4"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 545076192133350996 in front: silver-gauntlets"
 part = "aj"
 
 [[check]]
 hash = 3870071239709713434
-name = "GC Maze Chest 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "aj"
 
 [[check]]
 hash = 11305720140610233108
-name = "GC Maze Child Silver Rock 9"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11305720140610233108 in front: silver-gauntlets"
 part = "aj"
 
 [[check]]
 hash = 13404489088146365032
-name = "GC Maze Boulder 1"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 13404489088146365032 in front: explosives or hammer"
 part = "ak"
 
 [[check]]
 hash = 15781396066988928273
-name = "GC Maze Child Silver Rock 10"
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 15781396066988928273 in front: silver-gauntlets"
 part = "ak"
 
 [[check]]
 hash = 568594831719413463
-name = "GC Maze Boulder 7"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 568594831719413463 in front: explosives or hammer"
 part = "ar"
 
 [[check]]
 hash = 13752329688808041417
-name = "GC Maze Boulder 4"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 13752329688808041417 in front: explosives or hammer"
 part = "av"

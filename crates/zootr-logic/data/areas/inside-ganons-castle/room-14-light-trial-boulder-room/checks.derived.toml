@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 5049143857891510188
-name = "Ganons Castle Light Trial Boulder Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

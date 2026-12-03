@@ -2,57 +2,48 @@
 
 [[check]]
 hash = 2203243501006528435
-name = "Upper Small Key 1"
 needs = "(hookshot) and (flag:#2c0072f2)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hookshot: hookshot; its graph waits on flag #2c0072f2"
 guess = true
 
 [[check]]
 hash = 4371345945889970610
-name = "Spirit Temple 2F Central Chamber Flying Pot"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 5086449036385341804
-name = "Lobby Token"
 needs = "longshot"
 why = "12.0 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 7951190351490769890
-name = "Spirit Temple 2F Central Chamber Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 11376619372284527696
-name = "Spirit Temple 2F Central Chamber Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12959656942046734931
-name = "Sun Floor Token"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 13852283723126411131
-name = "Upper Dungeon Map"
 needs = "flag:#e688b6ee"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e688b6ee"
 
 [[check]]
 hash = 778407491583679134
-name = "Spirit Temple 3F Central Chamber Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "d"
 
 [[check]]
 hash = 4299081678185954776
-name = "Spirit Temple 3F Central Chamber Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "d"

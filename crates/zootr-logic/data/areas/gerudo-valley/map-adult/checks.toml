@@ -3,7 +3,6 @@
 # The chest the red boulders by the tent hide.
 [[check]]
 hash = 13612880783193811229
-name = "GV Chest"
 needs = "hammer"
 why = "three red boulders (Broken Rock A 02, the hammer's) close the alcove the chest stands in; derive finds no floor within its reach"
 part = "b"

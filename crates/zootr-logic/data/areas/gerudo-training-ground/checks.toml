@@ -1,0 +1,195 @@
+# Gerudo Training Ground. OoTR's name wherever the remake keeps the spot:
+# chests matched by room, by what opens them (an eye switch, a fight, the
+# Lens of Truth) and by vanilla item. The remake changed several items,
+# so the room and the way in decide, not the item.
+
+# Lobby: its two chests (Link enters facing north). The right one opens by
+# the eye switch over the door.
+[[check]]
+hash = 2436665354602612279
+name = "Gerudo Training Ground Lobby Right Chest"
+
+[[check]]
+hash = 11182647876438515984
+name = "Gerudo Training Ground Lobby Left Chest"
+
+# The Stalfos sand room.
+[[check]]
+hash = 13501407288943710656
+name = "Gerudo Training Ground Stalfos Chest"
+
+# The Wolfos room before the heavy block.
+[[check]]
+hash = 4519534997122863169
+name = "Gerudo Training Ground Before Heavy Block Chest"
+
+# The eye statue room.
+[[check]]
+hash = 11563468890171962383
+name = "Gerudo Training Ground Eye Statue Chest"
+
+# The hammer room.
+[[check]]
+hash = 4961588221597286817
+name = "Gerudo Training Ground Hammer Room Clear Chest"
+
+# The Beamos and Dinolfos room.
+[[check]]
+hash = 4709724720801091788
+name = "Gerudo Training Ground Beamos Chest"
+
+[[check]]
+hash = 1226235239914902322
+name = "Gerudo Training Ground Beamos Pot 1"
+
+[[check]]
+hash = 16145161792185629501
+name = "Gerudo Training Ground Beamos Pot 2"
+
+# The central maze path, behind the locked doors, out to the Ice Arrows.
+[[check]]
+hash = 10696620323243142689
+name = "Gerudo Training Ground Maze Path First Chest"
+
+[[check]]
+hash = 8186301369655588602
+name = "Gerudo Training Ground Maze Path Second Chest"
+
+[[check]]
+hash = 10743352138513225188
+name = "Gerudo Training Ground Maze Path Third Chest"
+
+[[check]]
+hash = 1941083939696166170
+name = "Gerudo Training Ground Maze Path Final Chest"
+
+# High above the maze: one chest by a Lens of Truth platform, one over the
+# Ice Arrows chest.
+[[check]]
+hash = 4320448574091221496
+name = "Gerudo Training Ground Hidden Ceiling Chest" # guess: the one by the lens platform
+
+[[check]]
+hash = 9911316961118170383
+name = "Gerudo Training Ground Near Scarecrow Chest" # guess: the other high chest, over the Ice Arrows chest
+
+# The maze's right side, reached from the lava room. OoTR's Freestanding
+# Key lay where the remake has a key chest.
+[[check]]
+hash = 196331300747102419
+name = "Gerudo Training Ground Maze Right Central Chest"
+
+[[check]]
+hash = 11683433230229591151
+name = "Gerudo Training Ground Maze Right Side Chest"
+
+[[check]]
+hash = 1883068192328530224
+name = "Gerudo Training Ground Maze Right Key Chest" # guess: in place of OoTR's Freestanding Key
+
+# Under the lava room's water.
+
+# Past the heavy block, the Like Like's room with five chests. The small
+# key chest, shown by the Lens of Truth, takes OoTR's key chest's name;
+# the rest go west to east.
+[[check]]
+hash = 11754783663699171680
+name = "Gerudo Training Ground Heavy Block First Chest" # guess: OoTR's order unknown here, taken west to east
+
+[[check]]
+hash = 6897789835137994741
+name = "Gerudo Training Ground Heavy Block Second Chest" # guess: OoTR's order unknown here, taken west to east
+
+[[check]]
+hash = 5329807728555596183
+name = "Gerudo Training Ground Heavy Block Third Chest" # guess: a small key, as OoTR's Third Chest holds
+
+[[check]]
+hash = 3750231902048775592
+name = "Gerudo Training Ground Heavy Block Fourth Chest" # guess: OoTR's order unknown here, taken west to east
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Boulder Room Wolfos Door: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 6488780355878508928
+name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1"
+
+[[check]]
+hash = 5955622514981452373
+name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2"
+
+[[check]]
+hash = 2179702105562313507
+name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3"
+
+[[check]]
+hash = 4054698303206481466
+name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 4"
+
+[[check]]
+hash = 6921854117581717250
+name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 5"
+
+# Boulder Room Stalfos Door: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 6475582617743324466
+name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 1"
+
+[[check]]
+hash = 11171532316470786710
+name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 2"
+
+[[check]]
+hash = 8950711599469309027
+name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 3"
+
+[[check]]
+hash = 4218416340058423109
+name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 4"
+
+[[check]]
+hash = 6087088908881183668
+name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 5"
+
+# Underwater Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 4848750683706652384
+name = "Gerudo Training Ground Underwater Room Silver Rupee 1"
+
+[[check]]
+hash = 15033911767537537068
+name = "Gerudo Training Ground Underwater Room Silver Rupee 2"
+
+[[check]]
+hash = 11173738815177823867
+name = "Gerudo Training Ground Underwater Room Silver Rupee 3"
+
+[[check]]
+hash = 16697926999004944220
+name = "Gerudo Training Ground Underwater Room Silver Rupee 4"
+
+[[check]]
+hash = 7081832400545952953
+name = "Gerudo Training Ground Underwater Room Silver Rupee 5"
+
+# Lava Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 11087196331772080142
+name = "Gerudo Training Ground Lava Room Silver Rupee 1"
+
+[[check]]
+hash = 10612919987963674108
+name = "Gerudo Training Ground Lava Room Silver Rupee 2"
+
+[[check]]
+hash = 13212566305220149652
+name = "Gerudo Training Ground Lava Room Silver Rupee 3"
+
+[[check]]
+hash = 3438876188776749212
+name = "Gerudo Training Ground Lava Room Silver Rupee 4"
+
+[[check]]
+hash = 2368579369146395445
+name = "Gerudo Training Ground Lava Room Silver Rupee 5"

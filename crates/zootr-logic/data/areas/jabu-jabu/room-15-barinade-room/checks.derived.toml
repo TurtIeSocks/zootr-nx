@@ -2,42 +2,35 @@
 
 [[check]]
 hash = 4451366174329825617
-name = "Jabu 2F Barinade Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5637390904733861408
-name = "Jabu 2F Barinade Pot 5"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7236701055993128778
-name = "Jabu 2F Barinade Pot 2"
 needs = "always"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8321479553829035058
-name = "Jabu 2F Barinade Pot 6"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13226303525664955816
-name = "Jabu 2F Barinade Pot 3"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17008314122241535243
-name = "Jabu 2F Barinade Pot 1"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17608884438514432711
-name = "Jabu-Jabu's Belly heart container"
 needs = "always"
 why = "in reach from its room"

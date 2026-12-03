@@ -4,7 +4,7 @@
 # token falls to the floor at the ivy's foot, so the hit is the check.
 [[check]]
 hash = 16101480770659370603
-name = "Basement Gold Skulltula 1"
+name = "Deku Tree B1 GS Basement Vines"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "7.7 m up the ivy: a ranged weapon hits it from the floor, Din's Fire falls short"
 evidence = [
@@ -14,7 +14,7 @@ evidence = [
 
 [[check]]
 hash = 18075358844331090388
-name = "Basement Gold Skulltula 2"
+name = "Deku Tree B1 GS Basement Gate"
 needs = "slingshot or bow or boomerang or hookshot or dins-fire"
 why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb"
 evidence = [
@@ -26,7 +26,7 @@ evidence = [
 # beside it burns once its floor switch lights it.
 [[check]]
 hash = 12889104996486369065
-name = "Lower Three Deku Sticks"
+name = "Deku Tree B1 Basement Chest"
 needs = "always"
 why = "Spider Web A 02 covers the hollow the chest sits in; the floor switch beside it lights the switch candle, whose flame burns the web away"
 evidence = [

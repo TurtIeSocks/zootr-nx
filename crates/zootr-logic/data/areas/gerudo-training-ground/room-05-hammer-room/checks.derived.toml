@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 4372363658229299619
-name = "Gerudo Training Ground Small Key Chest"
 needs = "always"
 why = "0.4 m from its room's floor, within a small chest's reach (1.25 m); a logic graph gates it that derive doesn't read"
 guess = true
 
 [[check]]
 hash = 4961588221597286817
-name = "Gerudo Training Ground Hammer Room Clear Chest"
 needs = "flag:#88cc699c"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #88cc699c"

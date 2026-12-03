@@ -191,16 +191,20 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         let derived = tree.derived(&leaf.path);
         ensure!(
             derived.iter().any(|(_, _, kind)| *kind == "spots"),
-            "{}: no spots{}, which names the room",
+            "{}: no spots{}, which derive writes for every room",
             leaf.path,
             tree::DERIVED
         );
-        let (top, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
-        ensure!(
-            top.name.is_some(),
-            "{}: its derived spots name no room",
-            leaf.path
-        );
+        let (_, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
+        file.name = tree::room_name(&leaf.path, Some(&leaf.node));
+        // Derive never writes a name: it's in a checks.toml, or a label.
+        if let Some(c) = file.check.iter().find(|c| !c.name.is_empty()) {
+            bail!(
+                "{}: check {} has a name, which derive doesn't write",
+                c.origin,
+                c.hash
+            );
+        }
         parse_rules(&mut file).with_context(at)?;
         let spotted = !file.spot_link.is_empty()
             || !file.floor.is_empty()
@@ -230,6 +234,17 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         lay_leaf(&tree, leaf, base, spots, &mut named, &mut found)?;
     }
     found.check()?;
+    // Each check by its players' name, else a holder's by its label.
+    let labels = super::labels::read(files)?;
+    for (file, _) in rooms.values_mut() {
+        for c in &mut file.check {
+            if let Some(name) =
+                crate::check_names::of(c.hash).or(labels.get(&c.hash).map(String::as_str))
+            {
+                name.clone_into(&mut c.name);
+            }
+        }
+    }
     super::heat::ask(&mut rooms)?;
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
@@ -380,7 +395,6 @@ pub(super) mod tests {
         why = "climb wall"
         [[check]]
         hash = 1
-        name = "Fake Chest"
         needs = "slingshot"
         why = "superset"
         guess = true
@@ -398,7 +412,6 @@ pub(super) mod tests {
             name = "Room04"
             [[check]]
             hash = 1
-            name = "Fake Chest"
             needs = "bombs"
             why = "web: Bomb 100"
             evidence = ["fake-trace"]
@@ -445,7 +458,6 @@ pub(super) mod tests {
         why = "out the ledge's door"
         [[check]]
         hash = 1
-        name = "Fake Chest"
         part = "b"
         needs = "always"
         why = "on the ledge"
@@ -523,7 +535,6 @@ pub(super) mod tests {
             name = "Room04"
             [[check]]
             hash = 2
-            name = "Fake Gone"
             needs = "bombs"
             why = "gone"
             evidence = ["fake-trace"]
@@ -701,6 +712,30 @@ pub(super) mod tests {
         assert!(loaded(&[odd]).is_err());
     }
 
+    /// A check players have a name for is named once, in a checks file of
+    /// yours, and a holder that is no check by its label: derive writes
+    /// neither, and loading gives each its one.
+    #[test]
+    fn a_derived_check_takes_the_players_name_and_never_writes_it() {
+        needs_names!();
+        let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
+        let check = format!("[[check]]\nhash = {hash}\nneeds = \"always\"\nwhy = \"x\"\n");
+        let rooms = loaded(&[base(&format!("room = 4\n{check}"))]).unwrap();
+        assert_eq!(&rooms[0].file.check[0].name, name);
+        assert_eq!(rooms[0].file.name, "Room 04");
+        let named = check.replace("needs", &format!("name = {name:?}\nneeds"));
+        let err = loaded(&[base(&format!("room = 4\n{named}"))]).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("which derive doesn't write"),
+            "{err:#}"
+        );
+        let holder = check.replace(&hash.to_string(), "1");
+        let label = "[[holder]]\nhash = 1\nlabel = \"Fake Pot\"\n";
+        let labels = vec![(super::super::labels::FILE.to_owned(), label.to_owned())];
+        let rooms = loaded(&[base(&format!("room = 4\n{holder}")), labels]).unwrap();
+        assert_eq!(rooms[0].file.check[0].name, "Fake Pot");
+    }
+
     /// Renaming a room keeps your entries beside it: only NN keys a room.
     #[test]
     fn a_room_name_in_its_folder_is_only_for_people() {
@@ -710,7 +745,6 @@ pub(super) mod tests {
             name = "Room04"
             [[check]]
             hash = 1
-            name = "Fake Chest"
             needs = "bombs"
             why = "web: Bomb 100"
             evidence = ["fake-trace"]
@@ -855,9 +889,8 @@ pub(super) mod tests {
             files.extend(sets.concat());
             files
         };
-        let two = format!(
-            "{PARTS}\n[[check]]\nhash = 1\nname = \"Fake Chest\"\nneeds = \"always\"\nwhy = \"from below\"\n"
-        );
+        let two =
+            format!("{PARTS}\n[[check]]\nhash = 1\nneeds = \"always\"\nwhy = \"from below\"\n");
         let files = with(&[split(map, true, &two)]);
         let (rooms, _) = load(&pairs(&files)).unwrap();
         let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();
@@ -869,7 +902,6 @@ pub(super) mod tests {
             name = "Room04"
             [[check]]
             hash = 1
-            name = "Fake Chest"
             needs = "bombs"
             why = "played"
             evidence = ["fake-trace"]

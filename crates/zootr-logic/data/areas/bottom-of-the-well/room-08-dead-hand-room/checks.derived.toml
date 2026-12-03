@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 3307762411934841364
-name = "BotW B2 Dead Hand Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 6539220255102910600
-name = "BotW B2 Dead Hand Pot 2"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 16654774376625985726
-name = "Bottom of the Well Lower Lens of Truth Chest"
 needs = "flag:#f2a863c4"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f2a863c4"

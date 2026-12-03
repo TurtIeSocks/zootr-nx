@@ -2,83 +2,71 @@
 
 [[check]]
 hash = 15114269249738800955
-name = "ZR Near Storms Grotto Boulder 1"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 15114269249738800955 in front: explosives or hammer"
 
 [[check]]
 hash = 10917372215719266172
-name = "Zora River Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "4.7 m from this part's floor: its token stays there, in each one's range"
 part = "b"
 
 [[check]]
 hash = 1308828964686406569
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 1391937830947703725
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 2371172516158343997
-name = "ZR Near Storms Grotto Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 2371172516158343997 in front: lift"
 part = "d"
 
 [[check]]
 hash = 3661284024861567877
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 3922348358728399997
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 4690834361593581821
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 5230435736251084516
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 6669732312980766026
-name = "ZR Near Storms Grotto Boulder 2"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 6669732312980766026 in front: explosives or hammer"
 part = "d"
 
 [[check]]
 hash = 9119591811446675392
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 9871945473853767030
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room; lies 1.6 m from its room's floor, past a walk's reach; what takes it isn't traced"
 part = "d"
@@ -86,238 +74,204 @@ guess = true
 
 [[check]]
 hash = 11633715633323756970
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 12357333631332004666
-name = "ZR Near Storms Grotto Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 12357333631332004666 in front: lift"
 part = "d"
 
 [[check]]
 hash = 12818104578529512147
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 13410543774724933525
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 13737853645147528759
-name = "ZR Near Storms Grotto Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13737853645147528759 in front: lift"
 part = "d"
 
 [[check]]
 hash = 15818815631206221451
-name = "ZR Near Storms Grotto Adult Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 15818815631206221451 in front: lift"
 part = "d"
 
 [[check]]
 hash = 17019758987192094710
-name = "ZR Near Bean Salesman Adult Rock"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 03 17019758987192094710 in front: lift"
 part = "d"
 
 [[check]]
 hash = 17324353931517538893
-name = "Blue Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 18049114647202169539
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "d"
 
 [[check]]
 hash = 1482691670641189285
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 9450239379321634455
-name = "Zora River Adult Gold Skulltula"
 needs = "longshot"
 why = "13.5 m from its room's floor: its token stays there, in each one's range"
 part = "e"
 
 [[check]]
 hash = 9631182645511745726
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "e"
 
 [[check]]
 hash = 2027803741890732419
-name = "ZR Near Fairy Grotto Adult Rock 3"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 2027803741890732419 in front: lift"
 part = "f"
 
 [[check]]
 hash = 4826518667068841696
-name = "ZR Near Fairy Grotto Adult Rock 1"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 4826518667068841696 in front: lift"
 part = "f"
 
 [[check]]
 hash = 10917372215719266172
-name = "Zora River Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "4.7 m from its room's floor: its token stays there, in each one's range"
 part = "f"
 
 [[check]]
 hash = 16547116969322393756
-name = "Zora's River Green Rupee (1)"
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 16547116969322393756 in front: explosives or hammer"
 part = "f"
 
 [[check]]
 hash = 17344143844704392683
-name = "ZR Near Fairy Grotto Adult Rock 2"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17344143844704392683 in front: lift"
 part = "f"
 
 [[check]]
 hash = 17845102228874376901
-name = "ZR Near Fairy Grotto Adult Rock 4"
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 17845102228874376901 in front: lift"
 part = "f"
 
 [[check]]
 hash = 9450239379321634455
-name = "Zora River Adult Gold Skulltula"
 needs = "longshot"
 why = "15.1 m from this part's floor: its token stays there, in each one's range"
 part = "n"
 
 [[check]]
 hash = 2298283628328435720
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 3328888660444152381
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 4582064739131737845
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 6048109687318133293
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 15482102146451554097
-name = "Green Rupee"
 needs = "always"
 why = "in reach from its room"
 part = "p"
 
 [[check]]
 hash = 4776081376285256939
-name = "ZR Storms Grotto Adult Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "w"
 
 [[check]]
 hash = 8953658065056150046
-name = "ZR Storms Grotto Adult Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "w"
 
 [[check]]
 hash = 10869334366827386783
-name = "ZR Storms Grotto Adult Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "w"
 
 [[check]]
 hash = 12253865241549498327
-name = "ZR Storms Grotto Adult Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "w"
 
 [[check]]
 hash = 6791647991070983026
-name = "ZR Open Grotto Adult Grass"
 needs = "always"
 why = "in reach from its room"
 part = "y"
 
 [[check]]
 hash = 8838426083116998768
-name = "ZR Open Grotto Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "y"
 
 [[check]]
 hash = 554336807288771355
-name = "ZR Pillar Adult Grass 2"
 needs = "always"
 why = "in reach from its room"
 part = "aa"
 
 [[check]]
 hash = 8253690719061067088
-name = "ZR Pillar Adult Grass 1"
 needs = "always"
 why = "in reach from its room"
 part = "aa"
 
 [[check]]
 hash = 11455676800795329345
-name = "ZR Near Open Grotto Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "aa"
 
 [[check]]
 hash = 4189391771527808272
-name = "ZR Near Domain Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "af"

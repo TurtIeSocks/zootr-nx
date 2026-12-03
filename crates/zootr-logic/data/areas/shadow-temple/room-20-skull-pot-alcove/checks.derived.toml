@@ -2,18 +2,15 @@
 
 [[check]]
 hash = 2390438047371933001
-name = "Shadow Temple B4 Triple Giant Pot Room Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 9802947017180102035
-name = "Shadow Temple B4 Triple Giant Pot Room Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10270336409167849808
-name = "Skull Pot Alcove Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.1 m from its room's floor, within a blade's reach (2 m)"

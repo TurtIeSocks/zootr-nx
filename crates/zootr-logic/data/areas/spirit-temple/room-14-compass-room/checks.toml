@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 15633505270333176438
-name = "Compass"
+name = "Spirit Temple 1F Compass Chest"
 needs = "hookshot and flag:#5ecb991c"
 why = "the chest's platform, reached by the Hookshot target in front of it"
 evidence = [

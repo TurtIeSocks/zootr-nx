@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 5936534468710061389
-name = "Dodongo's Cavern heart container"
 needs = "always"
 why = "in reach from its room"

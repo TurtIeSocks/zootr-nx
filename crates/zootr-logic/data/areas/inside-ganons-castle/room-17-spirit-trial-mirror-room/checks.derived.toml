@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 7899179288432849355
-name = "Ganon's Castle Business Scrub Seed Chest"
 needs = "flag:#6b6e7182"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #6b6e7182"

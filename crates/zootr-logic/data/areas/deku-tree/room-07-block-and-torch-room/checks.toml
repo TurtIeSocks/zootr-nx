@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 2540384747854371104
-name = "Deku Tree B1 Push Block Room Grass 1"
+name = "Deku Tree B1 Push Block Room Grass 1" # guess: named for its block
 needs = "always"
 why = "a grass tuft on the torch room's floor"
 evidence = [
@@ -12,7 +12,7 @@ evidence = [
 
 [[check]]
 hash = 16523077681389688437
-name = "Deku Tree B1 Push Block Room Grass 2"
+name = "Deku Tree B1 Push Block Room Grass 2" # guess: named for its block
 needs = "always"
 why = "a grass tuft on the torch room's floor"
 evidence = [

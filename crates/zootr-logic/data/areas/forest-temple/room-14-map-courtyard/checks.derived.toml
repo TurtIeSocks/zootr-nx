@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 2014780391754316762
-name = "Map Courtyard Gold Skulltula"
 needs = "longshot"
 why = "10.7 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 3174893090599461927
-name = "Forest Temple Map Chest"
 needs = "always"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"

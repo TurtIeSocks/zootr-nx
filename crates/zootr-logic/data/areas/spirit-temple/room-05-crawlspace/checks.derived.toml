@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 13333368700054583083
-name = "Spirit Temple 1F Child Crawlspace Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 14221521666026319023
-name = "Spirit Temple 1F Child Crawlspace Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"

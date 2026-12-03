@@ -6,22 +6,175 @@
 
 [[check]]
 hash = 3291474312194526326
-name = "Great Fairy of Farore"
+# The Great Fairy's fountain.
+name = "ZF Great Fairy Reward"
 place = "zora-fountain-child"
 era = "child"
 needs = "explosives and zeldas-lullaby"
 
 [[check]]
 hash = 4117475603241592218
-name = "Zora Fountain Child Silver Rock 1"
+name = "ZF Child Silver Rock 2"
 gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 7870652284690645781
-name = "Zora Fountain Child Silver Rock 2"
+name = "ZF Child Silver Rock 1"
 gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 17232595302518493540
-name = "Zora Fountain Child Silver Rock 3"
+name = "ZF Child Silver Rock 3"
 gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+
+# Zora's Fountain. OoTR's name wherever the remake keeps the spot:
+# matched by position, the arrival points nearby and the remake guides
+# for the Gold Skulltulas and heart pieces.
+#
+# The hidden cave's pots stand in both the child and adult maps, as
+# separate checks, so their names say which age's they are, as OoTR's
+# Market Guard House Child Pot does. Numbers count west to east within
+# one spot.
+
+# By Jabu-Jabu, the child's four pots.
+[[check]]
+hash = 10835121848480419248
+name = "ZF Near Jabu Pot 1"
+
+[[check]]
+hash = 11382955502959013110
+name = "ZF Near Jabu Pot 2"
+
+[[check]]
+hash = 7692213673625838330
+name = "ZF Near Jabu Pot 3"
+
+[[check]]
+hash = 697465442349235192
+name = "ZF Near Jabu Pot 4"
+
+# The child's two Skulltulas: one on the tree southeast of Jabu-Jabu, one
+# up on the slanted stone arch south of him.
+[[check]]
+hash = 17355397719442343054
+name = "ZF GS Tree"
+
+[[check]]
+hash = 7152962033963346563
+name = "ZF GS Above the Log" # guess: the child's other night Skulltula, which the guides put on the stone arch
+
+# A chest new to the remake, on the adult's ledge where the scarecrow appears.
+[[check]]
+hash = 15055117029957340138
+name = "ZF Scarecrow Chest" # guess: named for the scarecrow beside it
+
+# The iceberg's heart piece.
+[[check]]
+hash = 12406896586250888098
+name = "ZF Iceberg Freestanding PoH"
+
+# At the bottom of the fountain, with the Iron Boots: OoTR's heart piece
+# and the green rupees around it.
+[[check]]
+hash = 8030885465575590602
+name = "ZF Bottom Freestanding PoH"
+
+[[check]]
+hash = 4077060633972129211
+name = "ZF Bottom Green Rupee 1"
+
+[[check]]
+hash = 4175716627569108253
+name = "ZF Bottom Green Rupee 2"
+
+[[check]]
+hash = 11743429110701869711
+name = "ZF Bottom Green Rupee 3"
+
+[[check]]
+hash = 7369210492575735847
+name = "ZF Bottom Green Rupee 4"
+
+[[check]]
+hash = 9058546130605800023
+name = "ZF Bottom Green Rupee 5"
+
+[[check]]
+hash = 5767588505352617062
+name = "ZF Bottom Green Rupee 6"
+
+[[check]]
+hash = 10518148330968147601
+name = "ZF Bottom Green Rupee 8"
+
+[[check]]
+hash = 15066348262714298279
+name = "ZF Bottom Green Rupee 7"
+
+[[check]]
+hash = 7430539662759067881
+name = "ZF Bottom Green Rupee 10"
+
+[[check]]
+hash = 11712600857155855626
+name = "ZF Bottom Green Rupee 9"
+
+[[check]]
+hash = 10247339190834717086
+name = "ZF Bottom Green Rupee 11"
+
+[[check]]
+hash = 2207729956021615024
+name = "ZF Bottom Green Rupee 12"
+
+[[check]]
+hash = 5568633841506517325
+name = "ZF Bottom Green Rupee 14"
+
+[[check]]
+hash = 11672626208313429634
+name = "ZF Bottom Green Rupee 13"
+
+[[check]]
+hash = 6511717208019100686
+name = "ZF Bottom Green Rupee 15"
+
+[[check]]
+hash = 16981113694024920682
+name = "ZF Bottom Green Rupee 16"
+
+# The hidden cave under the silver boulder: its Skulltula, and two pots
+# in each age's map.
+[[check]]
+hash = 9537398183107003742
+name = "ZF GS Hidden Cave"
+
+[[check]]
+hash = 14131098108744088630
+name = "ZF Hidden Cave Child Pot 1"
+
+[[check]]
+hash = 18012345028628492631
+name = "ZF Hidden Cave Child Pot 2"
+
+[[check]]
+hash = 12389449717548603491
+name = "ZF Hidden Cave Adult Pot 1"
+
+[[check]]
+hash = 11141668837643914565
+name = "ZF Hidden Cave Adult Pot 2"
+
+# The three silver rocks, in each age map. Ours,
+# as OoTR has none. Numbered west to east.
+[[check]]
+hash = 11141853402576759431
+name = "ZF Adult Silver Rock 1"
+
+[[check]]
+hash = 15546380048732510520
+name = "ZF Adult Silver Rock 2"
+
+[[check]]
+hash = 8128099944573471538
+name = "ZF Adult Silver Rock 3"

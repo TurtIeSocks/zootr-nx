@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 16490222392193949581
-name = ""
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true

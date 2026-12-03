@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 4128092231168513176
-name = "Ice Cavern Red Rupee (20) Chest"
 needs = "always"
 why = "0.3 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 14822647495538506998
-name = "Block Puzzle Gold Skulltula"
 needs = "longshot"
 why = "9.7 m from its room's floor: its token stays there, in each one's range"

@@ -2,182 +2,156 @@
 
 [[check]]
 hash = 1155385119688866072
-name = "Kak Near Potion Shop Burned Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 1619904051930079553
-name = "Kak Near Gate Guard Burned Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 3081295406367672138
-name = "Kak Near Odd Medicine Building Burned Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 5365536334971735242
-name = "Kak Near Potion Shop Burned Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 9430625341946461210
-name = "Kak Near Impas House Burned Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 13635177047804265751
-name = "Kak Near Odd Medicine Building Burned Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 16610069774496468056
-name = "Kak Near Impas House Burned Grass"
 needs = "always"
 why = "in reach from its room"
 part = "b"
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "3.9 m from its room's floor: its token stays there, in each one's range"
 part = "c"
 
 [[check]]
 hash = 12902291359202819102
-name = "Kak Open Grotto Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "i"
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "5.8 m from this part's floor: its token stays there, in each one's range"
 part = "j"
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "7.6 m from this part's floor: its token stays there, in each one's range"
 part = "k"
 
 [[check]]
 hash = 1202776697094645489
-name = "Kak Skulltula House Grotto Burned Beehive 4"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 4974669760799564503
-name = "Kak Skulltula House Grotto Burned Beehive 7"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 6233273780664277824
-name = "Kak Skulltula House Grotto Burned Beehive 3"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 11170096559973302143
-name = "Kak Skulltula House Grotto Burned Beehive 6"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 13581472975735926379
-name = "Kak Skulltula House Grotto Burned Beehive 1"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 17138417389390636986
-name = "Kak Skulltula House Grotto Burned Beehive 5"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 18024025553142632322
-name = "Kak Skulltula House Grotto Burned Beehive 2"
 needs = "always"
 why = "in reach from its room"
 part = "l"
 
 [[check]]
 hash = 13080955777249750889
-name = "Kak Windmill Burned Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "p"
 
 [[check]]
 hash = 13389209437182306002
-name = "Kak Windmill Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "w"
 
 [[check]]
 hash = 6202340199554483612
-name = "Kak Near Impas House Burned Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "x"
 
 [[check]]
 hash = 9498246738218276037
-name = "Kak Near Impas House Burned Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "x"
 
 [[check]]
 hash = 13040976737240109424
-name = "Kak Near Impas House Burned Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "x"
 
 [[check]]
 hash = 16338658219881018069
-name = "Kak Near Impas House Burned Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "x"
 
 [[check]]
 hash = 3310819903461047792
-name = "Kakariko Village Adult Gold Skulltula"
 needs = "boomerang or hookshot"
 why = "6.5 m from this part's floor: its token stays there, in each one's range"
 part = "z"
 
 [[check]]
 hash = 17926402522258180222
-name = "Kak Impas House Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "z"

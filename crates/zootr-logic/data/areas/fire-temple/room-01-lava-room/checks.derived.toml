@@ -2,28 +2,24 @@
 
 [[check]]
 hash = 2839526458267949318
-name = "Fire Temple 1F Big Lava Room Pot 2"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 3949488292768750868
-name = "Fire Temple Small Key Chest"
 needs = "flag:#963cce38"
 why = "0.7 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room; its graph waits on flag #963cce38"
 guess = true
 
 [[check]]
 hash = 12275059645282086381
-name = "Fire Temple 1F Big Lava Room Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 13720304619349543095
-name = "Fire Temple 1F Big Lava Room Pot 1"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true

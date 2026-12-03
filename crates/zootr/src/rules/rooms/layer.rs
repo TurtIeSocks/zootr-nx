@@ -53,9 +53,6 @@ pub(super) fn lay_leaf(
         let at = || path.rsplit_once('/').map_or(path, |(d, _)| d).to_owned();
         let (top, mut file) = tree::room(Some(base.room), &layer).with_context(at)?;
         parse_rules(&mut file).with_context(at)?;
-        if let Some(name) = top.name {
-            base.name = name;
-        }
         if let Some(hot) = top.hot {
             base.hot = hot;
         }
@@ -232,9 +229,7 @@ mod tests {
                 ("map-adult", "kokiri-forest-adult"),
             ],
         );
-        let child = format!(
-            "{BASE}\n[[check]]\nhash = 2\nname = \"Fake Pot\"\nneeds = \"always\"\nwhy = \"x\"\n"
-        );
+        let child = format!("{BASE}\n[[check]]\nhash = 2\nneeds = \"always\"\nwhy = \"x\"\n");
         let adult = BASE
             .replace("room = 4", "room = 3")
             .replace("to = 0", "to = 3");
@@ -252,7 +247,7 @@ mod tests {
 
     fn check(hash: u64, needs: &str) -> String {
         format!(
-            "[[check]]\nhash = {hash}\nname = \"Fake\"\nneeds = \"{needs}\"\nwhy = \"x\"\nevidence = [\"fake-trace\"]\n"
+            "[[check]]\nhash = {hash}\nneeds = \"{needs}\"\nwhy = \"x\"\nevidence = [\"fake-trace\"]\n"
         )
     }
 

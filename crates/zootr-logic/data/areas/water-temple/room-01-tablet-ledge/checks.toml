@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 11571778270592589517
-name = ""
+name = "Water Temple 3F GS Central Pillar"
 needs = "zeldas-lullaby and longshot"
 why = "the token hangs 19.1 m over the room's floor: the Longshot fetches it once the water is lowered"
 evidence = [

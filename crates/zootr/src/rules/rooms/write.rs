@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 
 use super::RoomFile;
 use crate::entrances::Dungeon;
@@ -58,17 +58,20 @@ pub fn set_check(
     evidence: Option<&str>,
 ) -> Result<PathBuf> {
     write(dir, dungeon, room, "checks", |base, confirmed, text| {
-        let name = (base.check.iter())
-            .find(|c| c.hash == hash)
-            .map(|c| c.name.clone())
-            .with_context(|| format!("room {room} has no check {hash}"))?;
+        ensure!(
+            base.check.iter().any(|c| c.hash == hash),
+            "room {room} has no check {hash}"
+        );
         let old = confirmed.and_then(|f| f.check.iter().find(|c| c.hash == hash));
-        let mut lines = vec![
-            format!("hash = {hash}"),
-            format!("name = {}", quote(&name)),
+        let mut lines = vec![format!("hash = {hash}")];
+        // A check's name is written once: kept where it is.
+        if let Some(c) = old.filter(|c| !c.name.is_empty()) {
+            lines.push(format!("name = {}", quote(&c.name)));
+        }
+        lines.extend([
             format!("needs = {}", quote(needs)),
             format!("why = {}", quote(why)),
-        ];
+        ]);
         if let Some(ok) = old.and_then(|c| c.quest_gate_ok.as_deref()) {
             lines.push(format!("quest-gate-ok = {}", quote(ok)));
         }

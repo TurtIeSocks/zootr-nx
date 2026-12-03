@@ -136,11 +136,10 @@ struct RawLink {
 }
 
 /// What a file says of its room itself, as plain keys at its top: only
-/// a spots file has them (logic layout spec).
+/// a spots file has them (logic layout spec). Its name is its folder's.
 #[derive(Debug, Default)]
 pub(super) struct Top {
     pub room: Option<u32>,
-    pub name: Option<String>,
     pub hot: Option<bool>,
 }
 
@@ -193,10 +192,14 @@ impl RoomFile {
                 home.unwrap_or("no")
             );
         }
-        let top = raw.room.is_some() || raw.name.is_some() || raw.hot.is_some();
+        ensure!(
+            raw.name.is_none(),
+            "a room's name is its folder's: no `name` at a file's top"
+        );
+        let top = raw.room.is_some() || raw.hot.is_some();
         ensure!(
             !top || kind == "spots",
-            "a room's own keys (room, name, hot) go at the top of its spots"
+            "a room's own keys (room, hot) go at the top of its spots"
         );
         RoomFile::from_raw(raw, room, &Lines::new(path, text))
     }
@@ -206,7 +209,6 @@ impl RoomFile {
         let raw: RawFile = toml::from_str(text)?;
         Ok(Top {
             room: raw.room,
-            name: raw.name,
             hot: raw.hot,
         })
     }
@@ -298,15 +300,10 @@ impl RoomFile {
                 }
             }
         }
-        let top = Top {
-            room: raw.room,
-            name: raw.name,
-            hot: raw.hot,
-        };
         let file = RoomFile {
             room,
-            name: top.name.clone().unwrap_or_default(),
-            hot: top.hot.unwrap_or(false),
+            name: raw.name.unwrap_or_default(),
+            hot: raw.hot.unwrap_or(false),
             link,
             check: lines.place(raw.check),
             flag: lines.place(raw.flag),
@@ -319,6 +316,10 @@ impl RoomFile {
             wall: lines.place(raw.wall),
             bean: lines.place(raw.bean),
             pushable: lines.place(raw.pushable),
+        };
+        let top = Top {
+            room: raw.room,
+            hot: raw.hot,
         };
         Ok((top, file))
     }

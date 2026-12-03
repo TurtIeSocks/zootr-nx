@@ -1,5 +1,6 @@
-//! `probe names`: a draft names file for one area, to edit into
-//! `logic/names/`.
+//! `probe names`: draft names for one area's checks, as `[[check]]`
+//! entries to edit into its place's `checks.toml`, where each check's name
+//! is written once.
 
 use std::collections::HashMap;
 
@@ -8,7 +9,6 @@ use ounce_formats::Romfs;
 
 use crate::ap::names::{area, item, locations};
 use crate::check_names::prefixes;
-use crate::derive::rooms::room_name;
 use crate::generate::Spot;
 use crate::known::flag;
 use crate::places;
@@ -44,7 +44,14 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
         // Unplaced checks (gifts) last.
         (a.is_none().cmp(&b.is_none())).then(a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal))
     });
-    println!("# {want}: names start with {prefix}. Rename each line, keep its hash.");
+    println!("# {want}: names start with {prefix}. Rename each entry, keep its hash.");
+    let book = Book::load()?;
+    let room_name = |area: &str, room: u32| {
+        let folder = folder(area);
+        (book.rooms.iter())
+            .find(|r| r.folder == folder && r.file.room == room)
+            .map(|r| r.file.name.clone())
+    };
     let mut landmarks: HashMap<String, Vec<(String, [f32; 3])>> = HashMap::new();
     for (at, c) in rows {
         println!();
@@ -59,7 +66,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
             Some((room, [x, y, z])) => {
                 let named = u32::try_from(*room)
                     .ok()
-                    .and_then(|r| room_name(&folder(&c.area), r));
+                    .and_then(|r| room_name(&c.area, r));
                 let named = named.map(|n| format!(" ({n})")).unwrap_or_default();
                 println!("# room {room}{named}, at {x:.0} {y:.0} {z:.0}, held {held}");
                 let map = warp::map_of(&c.file).to_owned();
@@ -71,7 +78,10 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
             }
             None => println!("# not placed ({}), held {held}", c.holder),
         }
-        println!("{} = {:?}", c.hash, current[&c.hash]);
+        println!(
+            "[[check]]\nhash = {}\nname = {:?}",
+            c.hash, current[&c.hash]
+        );
     }
     Ok(())
 }

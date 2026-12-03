@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 17092385671602176550
-name = "Ganon's Castle Upper Boss Key Chest"
 needs = "flag:#a03ca29b"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #a03ca29b"
 guess = true

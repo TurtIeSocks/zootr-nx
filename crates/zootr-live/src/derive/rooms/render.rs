@@ -2,9 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
-use std::sync::LazyLock;
 
-use crate::names::slug;
 use crate::rules::kinds::Kind;
 use crate::rules::quote;
 use crate::rules::rooms::{self, Flag, tree};
@@ -14,36 +12,12 @@ use super::confirmed::split;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
 
-/// The room names' file in the data tree.
-const NAMES_FILE: &str = "room-names.toml";
-
-/// Each dungeon's room names, by its folder and room number.
-static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
-    let text = crate::rules::data::built_in(NAMES_FILE);
-    let raw: BTreeMap<String, BTreeMap<String, String>> = toml::from_str(text).expect(NAMES_FILE);
-    (raw.into_iter())
-        .map(|(d, rooms)| {
-            let rooms = rooms
-                .into_iter()
-                .map(|(n, name)| (n.parse().expect("a room number"), name));
-            (d, rooms.collect())
-        })
-        .collect()
-});
-
-/// Room `room`'s name in the dungeon whose folder is `folder`.
-pub fn room_name(folder: &str, room: u32) -> Option<&'static str> {
-    NAMES.get(folder)?.get(&room).map(String::as_str)
-}
-
 /// The ability word for holding a bean to plant.
 const MAGIC_BEANS: &str = "magic-beans";
 
 /// A check as a room file writes it.
 pub(super) struct CheckOut {
     pub hash: u64,
-    /// `None` names it by its room: a gold skulltula nothing else names.
-    pub name: Option<String>,
     pub needs: String,
     pub why: String,
     pub guess: bool,
@@ -79,14 +53,17 @@ pub(super) struct Traced<'k> {
 /// The derived files of `numbered` rooms, by path, sorted as the data
 /// tree lists them, and each jump link at its narrowest. A dungeon room's
 /// leaf is its `room-NN-<name>/` under `place` (its folder under the data
-/// root), its room number the folder's. An area's room is the map `maps`
-/// names for it, at that map's leaf in `map_leaf`, its number in its
-/// spots. `folder` names the scope's rooms in the room names. `placed`
+/// root), its room number the folder's: the one `room_leaf` finds it in,
+/// whose name is the room's, else `room-NN/`. An area's room is the map
+/// `maps` names for it, at that map's leaf in `map_leaf`, its number in
+/// its spots. Derive names neither a check nor a room: a check's name is
+/// in a checks.toml, a holder's label in `non-checks.toml`, and a room's
+/// is its folder. `placed`
 /// holds the flags an entry of yours places, written as yours rather than
 /// traced. `hot` marks the rooms the data heats.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn room_files(
-    folder: &str,
+    room_leaf: impl Fn(u32) -> Option<String>,
     place: &str,
     numbered: &BTreeSet<u32>,
     maps: &BTreeMap<u32, &str>,
@@ -95,21 +72,17 @@ pub(super) fn room_files(
     mut traced: Traced<'_>,
     placed: &HashMap<u32, (u32, &Flag)>,
 ) -> (Vec<(String, String)>, Vec<Jump>) {
-    let names = NAMES.get(folder);
     let (mut files, mut jumps) = (vec![], vec![]);
     for &room in numbered {
-        let name = names.and_then(|n| n.get(&room));
-        let in_place = |slug: Option<&str>| format!("{place}/{}", tree::room_folder(room, slug));
-        let (leaf, words) = match (maps.get(&room), name) {
-            (Some(map), _) => (map_leaf(map), crate::derive::words(map)),
-            (None, Some(n)) => (in_place(Some(&slug(n))), n.clone()),
-            (None, None) => (in_place(None), format!("Room {room:02}")),
+        let leaf = match maps.get(&room) {
+            Some(map) => map_leaf(map),
+            None => (room_leaf(room))
+                .unwrap_or_else(|| format!("{place}/{}", tree::room_folder(room, None))),
         };
         let mut spots = tree::header("spots");
         if maps.contains_key(&room) {
             writeln!(spots, "room = {room}").unwrap();
         }
-        writeln!(spots, "name = {}", quote(&words)).unwrap();
         if hot.contains(&room) {
             spots += "hot = true\n";
         }
@@ -175,19 +148,9 @@ pub(super) fn room_files(
             }
             let mut here = traced.checks.remove(&node).unwrap_or_default();
             here.sort_by_key(|c| c.hash);
-            let unnamed = here.iter().filter(|c| c.name.is_none()).count();
-            let mut nth = 0;
             for c in here {
-                let name = c.name.unwrap_or_else(|| {
-                    nth += 1;
-                    match unnamed {
-                        1 => format!("{words} Gold Skulltula"),
-                        _ => format!("{words} Gold Skulltula {nth}"),
-                    }
-                });
                 let mut fields = vec![
                     ("hash", c.hash.to_string()),
-                    ("name", quote(&name)),
                     ("needs", quote(&c.needs)),
                     ("why", quote(&c.why)),
                 ];

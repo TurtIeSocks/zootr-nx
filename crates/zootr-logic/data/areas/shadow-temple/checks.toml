@@ -6,7 +6,408 @@
 
 [[check]]
 hash = 9112680507839779871
-name = "Bongo Bongo"
+name = "Shadow Temple B4 Bongo Bongo"
 place = "bongo-bongo-room"
 era = "adult"
 needs = "always"
+
+# Shadow Temple. OoTR's name wherever the remake keeps the spot: matched
+# by each check's room, its rule, the item the vanilla game puts there
+# and the remake guides for the Gold Skulltulas. Pots go by room in
+# OoTR's room words, numbered west to east. The remake has many more pots
+# than OoTR, so most rooms carry numbers OoTR's don't.
+#
+# Every name carries its map floor after "Shadow Temple", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25). Checks
+# in one room at one height share the floor read for them. Every floor
+# is one the game's map lists for the check's room; where a warp landed
+# in the next room, the room's own floor stands.
+
+# The entrance, and the room beside it.
+[[check]]
+hash = 4385961172347528446
+name = "Shadow Temple B1 Entrance Pot 2"
+
+[[check]]
+hash = 17689953228344661448
+name = "Shadow Temple B1 Entrance Pot 1"
+
+[[check]]
+hash = 5137262787253127252
+name = "Shadow Temple B1 Entrance Pot 3"
+
+[[check]]
+hash = 7543258766643332752
+name = "Shadow Temple B1 Entrance Pot 4"
+
+[[check]]
+hash = 14017012371096777227
+name = "Shadow Temple B1 Beginning Pot 1" # guess: the room off the entrance, before the pit; OoTR has no pots here
+
+[[check]]
+hash = 16363220504982834002
+name = "Shadow Temple B1 Beginning Pot 2" # guess: as above
+
+[[check]]
+hash = 11384529499855811655
+name = "Shadow Temple B1 Beginning Flying Pot 1" # guess: as above
+
+[[check]]
+hash = 15593483770892955044
+name = "Shadow Temple B1 Beginning Flying Pot 2" # guess: as above
+
+# The whispering walls, the hall between the truth spinner, the map room
+# and the way to Dead Hand. OoTR has six pots and a flying pot here; the
+# remake eight and one.
+[[check]]
+hash = 8173592441786734389
+name = "Shadow Temple B1 Whispering Walls Pot 1"
+
+[[check]]
+hash = 17854956688468606247
+name = "Shadow Temple B1 Whispering Walls Pot 2"
+
+[[check]]
+hash = 10356635971059791941
+name = "Shadow Temple B1 Whispering Walls Pot 3"
+
+[[check]]
+hash = 6866982547773490759
+name = "Shadow Temple B1 Whispering Walls Pot 4"
+
+[[check]]
+hash = 10301361589593592700
+name = "Shadow Temple B1 Whispering Walls Pot 5"
+
+[[check]]
+hash = 10043160893858466207
+name = "Shadow Temple B1 Whispering Walls Pot 6"
+
+[[check]]
+hash = 637997711414805291
+name = "Shadow Temple B1 Whispering Walls Pot 7"
+
+[[check]]
+hash = 4523454191033743159
+name = "Shadow Temple B1 Whispering Walls Pot 8"
+
+[[check]]
+hash = 10334432357157409143
+name = "Shadow Temple B1 Whispering Walls Flying Pot"
+
+# The map room, and Dead Hand's room.
+[[check]]
+hash = 13528903653876646082
+name = "Shadow Temple B1 Map Chest"
+
+[[check]]
+hash = 17042617359037842076
+name = "Shadow Temple B1 Map Chest Room Pot 1"
+
+[[check]]
+hash = 6776181446576910895
+name = "Shadow Temple B1 Map Chest Room Pot 2"
+
+[[check]]
+hash = 14535080241831873137
+name = "Shadow Temple B1 Hover Boots Chest"
+
+# Past the Beamos: the spinning blades with the silver rupees, and the
+# compass room's Gibdo.
+[[check]]
+hash = 1111717451118505545
+name = "Shadow Temple B2 Early Silver Rupee Chest"
+
+[[check]]
+hash = 6702955117999869897
+name = "Shadow Temple B2 Early Silver Rupee Room Pot 1"
+
+[[check]]
+hash = 1516979191701649719
+name = "Shadow Temple B2 Early Silver Rupee Room Pot 2"
+
+[[check]]
+hash = 1733372171176975157
+name = "Shadow Temple B2 Compass Chest"
+
+# The guillotine room over the huge pit: two pots and a Business Scrub
+# the remake added.
+[[check]]
+hash = 5735857708033803819
+name = "Shadow Temple B3 Guillotine Room Pot 1"
+
+[[check]]
+hash = 11474152021729303804
+name = "Shadow Temple B3 Guillotine Room Pot 2"
+
+[[check]]
+hash = 8721287453021850502
+name = "Shadow Temple B3 Deku Scrub"
+
+# The invisible blades room: ten pots (OoTR has two freestanding hearts),
+# and the alcove with both chests and the Skulltula between them (guides).
+[[check]]
+hash = 5029848030828875088
+name = "Shadow Temple B3 Invisible Blades Pot 1"
+
+[[check]]
+hash = 7775851373127171934
+name = "Shadow Temple B3 Invisible Blades Pot 2"
+
+[[check]]
+hash = 134986578316042658
+name = "Shadow Temple B3 Invisible Blades Pot 3"
+
+[[check]]
+hash = 942717339458442898
+name = "Shadow Temple B3 Invisible Blades Pot 4"
+
+[[check]]
+hash = 10054939734302812185
+name = "Shadow Temple B3 Invisible Blades Pot 5"
+
+[[check]]
+hash = 107698896144035778
+name = "Shadow Temple B3 Invisible Blades Pot 6"
+
+[[check]]
+hash = 16048804842009110150
+name = "Shadow Temple B3 Invisible Blades Pot 7"
+
+[[check]]
+hash = 6352163088611595134
+name = "Shadow Temple B3 Invisible Blades Pot 8"
+
+[[check]]
+hash = 2739008401552783208
+name = "Shadow Temple B3 Invisible Blades Pot 9"
+
+[[check]]
+hash = 5727384110982141012
+name = "Shadow Temple B3 Invisible Blades Pot 10"
+
+[[check]]
+hash = 10344372963276519235
+name = "Shadow Temple B3 Invisible Blades Visible Chest"
+
+[[check]]
+hash = 3718790579351798247
+name = "Shadow Temple B3 Invisible Blades Invisible Chest"
+
+[[check]]
+hash = 16933078188088206331
+name = "Shadow Temple B3 GS Invisible Blades Room"
+
+# The falling spikes room: the chest on the floor, the key chest up top,
+# two pots on each level, and the Skulltula high on the wall.
+[[check]]
+hash = 8858270325665149688
+name = "Shadow Temple B3 Falling Spikes Lower Chest"
+
+[[check]]
+hash = 10246279987220488515
+name = "Shadow Temple B3 Falling Spikes Lower Pot 1"
+
+[[check]]
+hash = 599553213768790720
+name = "Shadow Temple B3 Falling Spikes Lower Pot 2"
+
+[[check]]
+hash = 15148554628675590606
+name = "Shadow Temple B3 GS Falling Spikes Room"
+
+# Past the invisible spikes: the giant skull pot room with the key, and
+# its two bomb pots.
+[[check]]
+hash = 6544503533980361638
+name = "Shadow Temple B3 Freestanding Key Room Pot 1"
+
+[[check]]
+hash = 12144875447328979495
+name = "Shadow Temple B3 Freestanding Key Room Pot 2"
+
+# The wind tunnel. The guides put a Skulltula on its ceiling hooks, which
+# OoTR doesn't have: the remake's move of OoTR's Single Giant Pot token.
+[[check]]
+hash = 15564367841356014861
+name = "Shadow Temple B3 GS Wind Tunnel" # guess: which token moved here
+
+[[check]]
+hash = 9863928399380026377
+name = "Shadow Temple B3 Wind Tunnel Pot 1"
+
+[[check]]
+hash = 15429078377557359609
+name = "Shadow Temple B3 Wind Tunnel Pot 2"
+
+[[check]]
+hash = 9236688121471794419
+name = "Shadow Temple B3 Wind Tunnel Pot 3"
+
+[[check]]
+hash = 3425839498342409275
+name = "Shadow Temple B3 Wind Tunnel Pot 4"
+
+# The hint room off the wind tunnel, with the ReDead and the hidden chest.
+[[check]]
+hash = 12345747231768877602
+name = "Shadow Temple B3 Wind Hint Chest"
+
+[[check]]
+hash = 6564827077422769808
+name = "Shadow Temple B3 Wind Hint Room Pot 1"
+
+[[check]]
+hash = 1252191464782579179
+name = "Shadow Temple B3 Wind Hint Room Pot 2"
+
+# After the wind, the Gibdo room: OoTR's two pots and two flying pots,
+# the Gibdos' chest and the one hidden from the Lens.
+[[check]]
+hash = 5681107746948738726
+name = "Shadow Temple B3 After Wind Enemy Chest"
+
+[[check]]
+hash = 169081039115821925
+name = "Shadow Temple B3 After Wind Hidden Chest"
+
+[[check]]
+hash = 9711710493526840537
+name = "Shadow Temple B3 After Wind Pot 1"
+
+[[check]]
+hash = 5186468140174045596
+name = "Shadow Temple B3 After Wind Pot 2"
+
+[[check]]
+hash = 3296148488970241946
+name = "Shadow Temple B3 After Wind Flying Pot 1"
+
+[[check]]
+hash = 13367491346939660535
+name = "Shadow Temple B3 After Wind Flying Pot 2"
+
+# The boat: the dock on the east side with the Skulltula over the water,
+# then the far side's upper and lower landings.
+[[check]]
+hash = 1349030569854865098
+name = "Shadow Temple B4 Before Boat Pot 3"
+
+[[check]]
+hash = 11721675795691289040
+name = "Shadow Temple B4 Before Boat Pot 4"
+
+[[check]]
+hash = 712957976181550607
+name = "Shadow Temple B4 Before Boat Pot 5"
+
+[[check]]
+hash = 15975907892717926899
+name = "Shadow Temple B4 Before Boat Pot 6"
+
+# Across the river: the spiked walls with the Boss Key, the three
+# spinning skull pots (guides) with their bomb pots, and the invisible
+# Floormaster.
+[[check]]
+hash = 10270336409167849808
+name = "Shadow Temple B4 GS Triple Giant Pot"
+
+[[check]]
+hash = 9802947017180102035
+name = "Shadow Temple B4 Triple Giant Pot Room Pot 1"
+
+[[check]]
+hash = 2390438047371933001
+name = "Shadow Temple B4 Triple Giant Pot Room Pot 2"
+
+[[check]]
+hash = 17902550525792072472
+name = "Shadow Temple B4 Invisible Floormaster Chest"
+
+[[check]]
+hash = 14320599047535591653
+name = "Shadow Temple B4 Invisible Floormaster Pot 1"
+
+[[check]]
+hash = 10622992497710988818
+name = "Shadow Temple B4 Invisible Floormaster Pot 2"
+
+# Before the boss door: OoTR's two pots, three in the remake.
+[[check]]
+hash = 2535753234898910734
+name = "Shadow Temple B4 Near Boss Pot 1"
+
+[[check]]
+hash = 11024655001264732882
+name = "Shadow Temple B4 Near Boss Pot 2"
+
+[[check]]
+hash = 5547078554456230394
+name = "Shadow Temple B4 Near Boss Pot 3"
+
+# The boss.
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Spinning Blade Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 2850450893519770284
+name = "Shadow Temple Spinning Blade Room Silver Rupee 1"
+
+[[check]]
+hash = 4964344691950072318
+name = "Shadow Temple Spinning Blade Room Silver Rupee 2"
+
+[[check]]
+hash = 7807123596027219932
+name = "Shadow Temple Spinning Blade Room Silver Rupee 3"
+
+[[check]]
+hash = 7556182441656545554
+name = "Shadow Temple Spinning Blade Room Silver Rupee 4"
+
+[[check]]
+hash = 14159582187998025846
+name = "Shadow Temple Spinning Blade Room Silver Rupee 5"
+
+# Falling Spikes Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 9781806565198796534
+name = "Shadow Temple Falling Spikes Room Silver Rupee 1"
+
+[[check]]
+hash = 15246562531776017842
+name = "Shadow Temple Falling Spikes Room Silver Rupee 2"
+
+[[check]]
+hash = 3606495838644278433
+name = "Shadow Temple Falling Spikes Room Silver Rupee 3"
+
+[[check]]
+hash = 15023570484292256082
+name = "Shadow Temple Falling Spikes Room Silver Rupee 4"
+
+[[check]]
+hash = 2782074794930041165
+name = "Shadow Temple Falling Spikes Room Silver Rupee 5"
+
+# Invisible Spikes: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 6358261996912177550
+name = "Shadow Temple Invisible Spikes Silver Rupee 1"
+
+[[check]]
+hash = 14922998410944387455
+name = "Shadow Temple Invisible Spikes Silver Rupee 2"
+
+[[check]]
+hash = 11857371665618878460
+name = "Shadow Temple Invisible Spikes Silver Rupee 3"
+
+[[check]]
+hash = 5026023670281609359
+name = "Shadow Temple Invisible Spikes Silver Rupee 4"
+
+[[check]]
+hash = 14186808753390508560
+name = "Shadow Temple Invisible Spikes Silver Rupee 5"

@@ -5,7 +5,7 @@
 # `carpenters::logic` adds per cell, mode and key mode.
 [[check]]
 hash = 18277160726242923509
-name = "Gerudo membership card"
+name = "GF Hideout Gerudo Membership Card"
 place = "gerudo-fortress-adult"
 era = "adult"
 needs = "always"
@@ -13,7 +13,7 @@ needs = "always"
 # Gerudos let only members ride the course, on Epona.
 [[check]]
 hash = 9443244066451772166
-name = "Horseback archery"
+name = "GF HBA 1000 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
 needs = "bow and epona and item:gerudo-card"
@@ -22,7 +22,7 @@ quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 # The quiver comes with the second win, as the heart does with the first.
 [[check]]
 hash = 14512106089570646515
-name = "Horseback archery: quiver"
+name = "GF HBA 1500 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
 needs = "bow and epona and item:gerudo-card"
@@ -34,6 +34,190 @@ quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
 hash = 11341244778524449886
-name = "Cow"
+name = "GF Cow" # OoTR has no cow here, so the name is ours
 needs = "eponas-song"
 setting = "cows"
+
+# Gerudo's Fortress, the Thieves' Hideout inside it included. OoTR's name
+# wherever the remake keeps the spot: matched by position, the rooms'
+# furniture, the arrival points and the remake guides. OoTR's Hideout
+# names keep their words after the area prefix.
+#
+# The four jails are told apart by what they hold, against OoTR's: the
+# remake's thieves number theirs 1 to 4 in another order. Numbers count
+# west to east within one spot.
+
+# The 1 Torch Jail, at the fortress's south end: its thief's key, three
+# pots and a crate, as OoTR's has.
+[[check]]
+hash = 7337789119684854050
+name = "GF Hideout 1 Torch Jail Gerudo Key" # guess: the jail whose pots and crate match OoTR's 1 Torch Jail
+
+[[check]]
+hash = 12036531709858383178
+name = "GF Hideout 1 Torch Jail Pot 1"
+
+[[check]]
+hash = 940439159177345831
+name = "GF Hideout 1 Torch Jail Pot 2"
+
+[[check]]
+hash = 6163979871466990965
+name = "GF Hideout 1 Torch Jail Pot 3"
+
+[[check]]
+hash = 12014882968213567359
+name = "GF Hideout 1 Torch Jail Crate"
+
+# The 2 Torches Jail, the lowest: its key, three pots and two crates, as
+# OoTR's has. OoTR's four in-cell pots become a room below the cell,
+# down a hole in its floor, with three flying pots, a pot and a chest.
+[[check]]
+hash = 5126034700935231136
+name = "GF Hideout 2 Torches Jail Gerudo Key" # guess: the jail whose pots and crates match OoTR's 2 Torches Jail
+
+[[check]]
+hash = 17564413325240842430
+name = "GF Hideout 2 Torch Jail Pot 1"
+
+[[check]]
+hash = 14446042898084265136
+name = "GF Hideout 2 Torch Jail Pot 2"
+
+[[check]]
+hash = 10284629266025908616
+name = "GF Hideout 2 Torch Jail Pot 3"
+
+[[check]]
+hash = 4127942712380630686
+name = "GF Hideout 2 Torch Jail Crate 2"
+
+[[check]]
+hash = 8243865802736975992
+name = "GF Hideout 2 Torch Jail Crate 1"
+
+[[check]]
+hash = 13384456307225149229
+name = "GF Hideout 2 Torch Jail Below Cell Flying Pot 1"
+
+[[check]]
+hash = 1503765887478653725
+name = "GF Hideout 2 Torch Jail Below Cell Flying Pot 3"
+
+[[check]]
+hash = 10448629319757216336
+name = "GF Hideout 2 Torch Jail Below Cell Flying Pot 2"
+
+[[check]]
+hash = 12401477347800941236
+name = "GF Hideout 2 Torch Jail Below Cell Pot"
+
+[[check]]
+hash = 16619432200060282313
+name = "GF Hideout 2 Torch Jail Below Cell Chest"
+
+# A storeroom above the 2 Torches Jail's cell: two crates and a pot.
+[[check]]
+hash = 9507282379367090849
+name = "GF Hideout Above 2 Torch Jail Crate 2" # guess: named for the jail below it
+
+[[check]]
+hash = 11192137055889843513
+name = "GF Hideout Above 2 Torch Jail Crate 1" # guess: named for the jail below it
+
+[[check]]
+hash = 16052743231004465758
+name = "GF Hideout Above 2 Torch Jail Pot" # guess: named for the jail below it
+
+# The 3 Torches Jail, at the north end: its key, a pot by the cell and
+# two crates in the corridor outside.
+[[check]]
+hash = 12946017077004046962
+name = "GF Hideout 3 Torches Jail Gerudo Key" # guess: the jail left once the others match OoTR's
+
+[[check]]
+hash = 2601738864413660498
+name = "GF Hideout 3 Torch Jail Pot" # guess: the jail left once the others match OoTR's
+
+[[check]]
+hash = 16214070848493878572
+name = "GF Hideout 3 Torch Jail Crate 1" # guess: the jail left once the others match OoTR's
+
+[[check]]
+hash = 2651615114908793933
+name = "GF Hideout 3 Torch Jail Crate 2" # guess: the jail left once the others match OoTR's
+
+# The 4 Torches Jail, at the west side: its key, two pots as OoTR's has,
+# and a crate.
+[[check]]
+hash = 18396961731144479654
+name = "GF Hideout 4 Torches Jail Gerudo Key" # guess: the jail whose two pots match OoTR's 4 Torches Jail
+
+[[check]]
+hash = 5950791967684866655
+name = "GF Hideout 4 Torch Jail Pot 2"
+
+[[check]]
+hash = 14149922038181651872
+name = "GF Hideout 4 Torch Jail Pot 1"
+
+[[check]]
+hash = 12729353069388613701
+name = "GF Hideout 4 Torch Jail Crate"
+
+# The kitchen with its cauldron, and the break room with its chairs and
+# chandelier: two pots each, and the break room's two crates.
+[[check]]
+hash = 2056417943849283718
+name = "GF Hideout Kitchen Pot 1"
+
+[[check]]
+hash = 18403153827746969167
+name = "GF Hideout Kitchen Pot 2"
+
+[[check]]
+hash = 7637566006997697590
+name = "GF Hideout Break Room Pot 1"
+
+[[check]]
+hash = 16326193461159913374
+name = "GF Hideout Break Room Pot 2"
+
+[[check]]
+hash = 8713486340033920524
+name = "GF Hideout Break Room Crate 2"
+
+[[check]]
+hash = 1693186935826757463
+name = "GF Hideout Break Room Crate 1"
+
+# The membership card, once the carpenters are free.
+
+# Outside, up the fortress: two crates by the small tent on the west
+# ledge, OoTR's crate on top of the jail Link wakes in, the roof chest
+# and the Skulltula on the top floor.
+[[check]]
+hash = 2299167504535204510
+name = "GF Tent Crate 2" # guess: named for the small tent beside them
+
+[[check]]
+hash = 4589862650167016326
+name = "GF Tent Crate 1" # guess: named for the small tent beside them
+
+[[check]]
+hash = 2817669269036620933
+name = "GF Above Jail Crate"
+
+[[check]]
+hash = 12343753510713797715
+name = "GF Chest"
+
+[[check]]
+hash = 9362225887419425752
+name = "GF GS Top Floor"
+
+# The horseback archery range: its two prizes, the Skulltula behind the
+# north target, and a cow in the stable.
+[[check]]
+hash = 13037049463363052038
+name = "GF GS Archery Range"

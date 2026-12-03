@@ -5,7 +5,7 @@
 # hall's side of the room reaches it.
 [[check]]
 hash = 12253889300578348965
-name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+name = "Dodongos Cavern 2F Top of Stairs Chest" # guess: behind a bomb wall atop the stairs, where OoTR's Near Bomb Bag scrubs hid; may be OoTR's Bomb Flower Platform Chest
 needs = "explosives or hammer"
 part = "b"
 guess = true
@@ -17,7 +17,7 @@ evidence = [
 
 [[check]]
 hash = 8470399761714006011
-name = "Bomb Staircase Gold Skulltula"
+name = "Dodongos Cavern 2F GS Vines Above Stairs"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 part = "b"
 guess = true

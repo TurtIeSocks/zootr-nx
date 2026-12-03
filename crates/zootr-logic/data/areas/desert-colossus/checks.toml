@@ -1,3 +1,12 @@
+# Desert Colossus. OoTR's name wherever the remake keeps the spot:
+# matched by position, the arrival points nearby, the rule comments and
+# the remake guides for the Gold Skulltulas and heart pieces.
+#
+# The child and adult maps each hold their own copy of the rocks, as
+# separate checks, so their names say which age's they are, as OoTR's
+# Market Guard House Child Pot does. Numbers count west to east within
+# one spot.
+
 # Desert Colossus. Each age's map is one place, so without a rule a check
 # would ask for every obstacle in its map: the Great Fairy's cracked wall
 # and the grotto's silver rock. Each check here says what it needs
@@ -16,93 +25,95 @@ gap = "Only the child gets it, from the bean patch in Desert Colossus, and its n
 # ground: the Hookshot, as for the original game's adult Skulltula here.
 [[check]]
 hash = 11160993739666517210
-name = "Colossus GS Sandfall"
+name = "Colossus GS Sandfall" # guess: stands in for OoTR's Tree one, with no tree near it
 needs = "hookshot"
 setting = "gold-skulltulas"
 
 # Six rocks in a row on the open sand, in each age's map.
 [[check]]
 hash = 9098182495644025696
-name = "Colossus Near Hill Child Rock 1"
+# Six rocks in a row east of that ledge.
+name = "Colossus Near Hill Child Rock 1" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 17758323757509734186
-name = "Colossus Near Hill Child Rock 2"
+name = "Colossus Near Hill Child Rock 2" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 17030155793043366699
-name = "Colossus Near Hill Child Rock 3"
+name = "Colossus Near Hill Child Rock 3" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 3794108288976088388
-name = "Colossus Near Hill Child Rock 4"
+name = "Colossus Near Hill Child Rock 4" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 1846829036121299313
-name = "Colossus Near Hill Child Rock 5"
+name = "Colossus Near Hill Child Rock 5" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 18192086157806368451
-name = "Colossus Near Hill Child Rock 6"
+name = "Colossus Near Hill Child Rock 6" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 11645809275165132302
-name = "Colossus Near Hill Adult Rock 1"
+name = "Colossus Near Hill Adult Rock 1" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 3996706393667627088
-name = "Colossus Near Hill Adult Rock 2"
+name = "Colossus Near Hill Adult Rock 2" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 2257375462346864447
-name = "Colossus Near Hill Adult Rock 3"
+name = "Colossus Near Hill Adult Rock 3" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 7189120978405291373
-name = "Colossus Near Hill Adult Rock 4"
+name = "Colossus Near Hill Adult Rock 4" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 3891886645242384925
-name = "Colossus Near Hill Adult Rock 5"
+name = "Colossus Near Hill Adult Rock 5" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 3421274023671655352
-name = "Colossus Near Hill Adult Rock 6"
+name = "Colossus Near Hill Adult Rock 6" # guess: named for the Skulltula ledge just west
 needs = "always"
 setting = "rocks"
 
 # A lone rock east of the temple, in each age's map.
 [[check]]
 hash = 3151283906786313067
-name = "Colossus East Child Rock"
+# A lone rock east of the temple.
+name = "Colossus East Child Rock" # guess: no landmark near it
 needs = "always"
 setting = "rocks"
 
 [[check]]
 hash = 8801611424590464863
-name = "Colossus East Adult Rock"
+name = "Colossus East Adult Rock" # guess: no landmark near it
 needs = "always"
 setting = "rocks"
 
@@ -119,6 +130,9 @@ setting = "rocks"
 # or the adult side's climb, the same routes as that hall's hearts.
 [[check]]
 hash = 2490063409521505179
+# The chests on the statue's two hands. The remake's Colossus map holds
+# them, but they belong to the temple: OoTR's names, with no floor, as the
+# dungeon map doesn't show them (maintainer, 2026-11-25).
 name = "Spirit Temple Silver Gauntlets Chest"
 needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or hammer or explosives))"
 
@@ -136,7 +150,8 @@ needs = "silver-gauntlets and goron-bracelet and explosives"
 
 [[check]]
 hash = 7117313034680832833
-name = "Great Fairy of Nayru"
+# The Great Fairy's fountain.
+name = "Colossus Great Fairy Reward"
 place = "desert-colossus-adult"
 era = "adult"
 needs = "explosives and zeldas-lullaby"
@@ -147,7 +162,9 @@ needs = "explosives and zeldas-lullaby"
 
 [[check]]
 hash = 17185284981648881289
-name = "Sheik at the Colossus"
+# The Spirit Temple's front: Sheik, the child's soft soil Skulltula by
+# the steps, and the heart piece on the ledge above the soil.
+name = "Colossus Sheik at Colossus"
 place = "desert-colossus-adult"
 era = "adult"
 needs = "always"
@@ -160,14 +177,17 @@ needs = "always"
 # On the ledge 8 m over the colossus's soil.
 [[check]]
 hash = 10592092054086534681
-name = "Desert Colossus heart piece"
+name = "Colossus Freestanding PoH"
 needs = "adult and magic-beans"
 setting = "freestanding"
 
 # On the far platform the ride from the colossus's soil passes.
 [[check]]
 hash = 15057756765324812936
-name = "Desert Colossus platform Skulltula"
+# The adult's two Skulltulas: one on the northwest ledge the bean plant
+# passes, where the Guays circle, one on the cliff by the sand fall east
+# of the temple. Neither has OoTR's tree beside it.
+name = "Colossus GS Hill" # guess: the ledge reached by bean plant or Longshot, as OoTR's Hill one is
 needs = "adult and magic-beans"
 setting = "gold-skulltulas"
 
@@ -176,92 +196,93 @@ setting = "gold-skulltulas"
 # 2026-11-28).
 [[check]]
 hash = 12414690125675705208
-name = "Colossus Ledge Child Rock 1"
+# Seven rocks with rupees under them, on a low ledge in the south.
+name = "Colossus Ledge Child Rock 1" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 352697202323389437
-name = "Colossus Ledge Child Rock 2"
+name = "Colossus Ledge Child Rock 2" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 15615314528351978483
-name = "Colossus Ledge Child Rock 3"
+name = "Colossus Ledge Child Rock 3" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 17604351797179232812
-name = "Colossus Ledge Child Rock 4"
+name = "Colossus Ledge Child Rock 4" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 18089518693918851857
-name = "Colossus Ledge Child Rock 5"
+name = "Colossus Ledge Child Rock 5" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 16808421367294770117
-name = "Colossus Ledge Child Rock 6"
+name = "Colossus Ledge Child Rock 6" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 2465861655194430312
-name = "Colossus Ledge Child Rock 7"
+name = "Colossus Ledge Child Rock 7" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 gap = "It's in the child's Desert Colossus only, but its need asks for an adult with a Magic Bean (the bean platform). A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 9203224707045543681
-name = "Colossus Ledge Adult Rock 1"
+name = "Colossus Ledge Adult Rock 1" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 4108432179731449070
-name = "Colossus Ledge Adult Rock 2"
+name = "Colossus Ledge Adult Rock 2" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 17813319975073074839
-name = "Colossus Ledge Adult Rock 3"
+name = "Colossus Ledge Adult Rock 3" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 14514022023330510682
-name = "Colossus Ledge Adult Rock 4"
+name = "Colossus Ledge Adult Rock 4" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 3068749159060442969
-name = "Colossus Ledge Adult Rock 5"
+name = "Colossus Ledge Adult Rock 5" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 2046759311695128505
-name = "Colossus Ledge Adult Rock 6"
+name = "Colossus Ledge Adult Rock 6" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
 [[check]]
 hash = 6141646481426607938
-name = "Colossus Ledge Adult Rock 7"
+name = "Colossus Ledge Adult Rock 7" # guess: a low ledge with no better landmark
 needs = "adult and magic-beans"
 setting = "rocks"
 
@@ -277,5 +298,7 @@ setting = "rocks"
 # and five Skullwalltulas.
 [[check]]
 hash = 1186167733408299582
-name = "Desert Colossus Northwest Purple Rupee"
+# The grotto under the rock only the Silver Gauntlets lift. OoTR's had
+# two scrubs. The remake's has a Beamos, Skullwalltulas and a chest.
+name = "Colossus Grotto Chest"
 needs = "silver-gauntlets and (explosives or mirror-shield) and hurt"

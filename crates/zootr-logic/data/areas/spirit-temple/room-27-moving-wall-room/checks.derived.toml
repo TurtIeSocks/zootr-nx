@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 5898541057490100836
-name = "Spirit Temple 4F Shifting Wall Pot 1"
 needs = "always"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12710212233257432556
-name = "Spirit Temple 4F Shifting Wall Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

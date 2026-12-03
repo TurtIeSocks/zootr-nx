@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 2926506116712030829
-name = "Ice Cavern Back Exit Pot 2"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 3530383460685013192
-name = "Ice Cavern Back Exit Pot 1"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"

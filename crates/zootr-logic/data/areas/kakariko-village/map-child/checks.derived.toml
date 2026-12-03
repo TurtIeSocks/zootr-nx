@@ -2,189 +2,162 @@
 
 [[check]]
 hash = 35339038829944767
-name = "Kak Near Odd Medicine Building Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 610633925189690236
-name = "Kak Near Windmill Crate"
 needs = "always"
 why = "in reach from its room"
 part = "b"
 
 [[check]]
 hash = 3252450751793784313
-name = "Kak Near Potion Shop Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 4733558664880481899
-name = "Kak Near Impas House Child Grass"
 needs = "always"
 why = "in reach from its room"
 part = "b"
 
 [[check]]
 hash = 6195808453148783180
-name = "Kak Near Potion Shop Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 7677963516305772491
-name = "Kakariko Village Child Gold Skulltula 1"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "it pops out and drops 7.2 m to its room's floor, within a blade's reach"
 part = "b"
 
 [[check]]
 hash = 8015913209367877534
-name = "Kak Near Gate Guard Child Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 10165937155993394562
-name = "Kak Near Odd Medicine Building Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 11629189455828560791
-name = "Kakariko Village Child Gold Skulltula 2"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 14107117960174262321
-name = "Kakariko Village Child Gold Skulltula 3"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.9 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 15118290503807073158
-name = "Kakariko Village Child Gold Skulltula 4"
 needs = "slingshot or bow or boomerang or hookshot"
 why = "7.0 m from its room's floor, on a climb Link takes its token from"
 part = "b"
 
 [[check]]
 hash = 15314554401574296838
-name = "Kakariko Village Child Gold Skulltula 5"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 17991454493447452409
-name = "Kak Near Impas House Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
 hash = 12902291359202819102
-name = "Kak Open Grotto Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "h"
 
 [[check]]
 hash = 630435123241072803
-name = "Kak Skulltula House Grotto Child Beehive 1"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 6909031777249284340
-name = "Kak Skulltula House Grotto Child Beehive 4"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 13688624943009703242
-name = "Kak Skulltula House Grotto Child Beehive 2"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 14822820938445509245
-name = "Kak Skulltula House Grotto Child Beehive 3"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 15036633555144416666
-name = "Kak Skulltula House Grotto Child Beehive 5"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 15621232994617920561
-name = "Kak Skulltula House Grotto Child Beehive 7"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 16372087067032602965
-name = "Kak Skulltula House Grotto Child Beehive 6"
 needs = "always"
 why = "in reach from its room"
 part = "k"
 
 [[check]]
 hash = 13389209437182306002
-name = "Kak Windmill Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "x"
 
 [[check]]
 hash = 700577879275312973
-name = "Kak Near Impas House Child Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "y"
 
 [[check]]
 hash = 3252807497395580785
-name = "Kak Near Impas House Child Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "y"
 
 [[check]]
 hash = 14122332566338914320
-name = "Kak Near Impas House Child Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "y"
 
 [[check]]
 hash = 18078110404684471865
-name = "Kak Near Impas House Child Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "y"
 
 [[check]]
 hash = 17926402522258180222
-name = "Kak Impas House Freestanding PoH"
 needs = "always"
 why = "in reach from its room"
 part = "z"

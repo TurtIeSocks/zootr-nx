@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 15320975652699461295
-name = "Ganon's Castle Lower Small Key Chest"
+name = "Ganons Castle Light Trial Invisible Chest" # guess: new chest, shown by the Lens in the Lullaby room
 needs = "lens"
 why = "the chest itself is hidden: only the Lens shows it"
 evidence = [

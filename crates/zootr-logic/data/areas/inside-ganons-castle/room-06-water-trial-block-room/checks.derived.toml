@@ -2,6 +2,5 @@
 
 [[check]]
 hash = 9187095075410950305
-name = "Ganons Castle Water Trial Block Room Pot"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

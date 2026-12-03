@@ -2,422 +2,354 @@
 
 [[check]]
 hash = 160045946964554702
-name = "Market Guard House Child Pot 43"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 209505766503989880
-name = "Market Guard House Child Pot 29"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 355724575355865248
-name = "Market Guard House Child Pot 34"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1023031635146699070
-name = "Market Bombchu Bowling Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1546412329969349153
-name = "Market Guard House Child Pot 5"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1966095333205719145
-name = "Market Guard House Child Pot 31"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2026157113981043805
-name = "Market Guard House Child Pot 18"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2165030477346767192
-name = "Market Guard House Child Pot 44"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2503132981930328096
-name = "Market Guard House Child Pot 9"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 2912260394483772772
-name = "Market Guard House Child Pot 8"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 3102293137454811300
-name = "Market Guard House Child Pot 12"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 3844892122736768995
-name = "Market Guard House Child Pot 38"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 4016405848881617652
-name = "Market Guard House Crate 2"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 4262167623178799478
-name = "Market Guard House Child Pot 16"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 4349592517917306866
-name = "Market Guard House Child Pot 26"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 4541346301504764442
-name = "Market Guard House Child Pot 24"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 5653833064804058759
-name = "Market Guard House Crate 1"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 5831980957101408041
-name = "Market Guard House Child Pot 10"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 6159178651520699084
-name = "Market Guard House Child Pot 33"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 6294925652555242451
-name = "Market Guard House Child Pot 35"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 6305438045388642560
-name = "Market Guard House Child Pot 19"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7026635600153347152
-name = "Market Back Alley Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7228035372353946866
-name = "Market Guard House Child Pot 41"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7250344944862033169
-name = "Market Guard House Child Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8921752458646988665
-name = "Market Guard House Child Pot 39"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 8942465719711548237
-name = "Market Child Gold Skulltula"
 needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
 why = "0.2 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 9161085961847838380
-name = "Market Guard House Child Pot 32"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 9299500760108964836
-name = "Market Guard House Crate 5"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 9431172931320301236
-name = "Market Guard House Child Pot 37"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 9625992517764898163
-name = "Market Guard House Child Pot 42"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10233336340851937748
-name = "Market Guard House Child Pot 15"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 10790097866069291961
-name = "Market Back Alley Pot 1"
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12239117590972833691
-name = "Market Guard House Child Pot 28"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12290558272066687065
-name = "Market Bombchu Bowling Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12533087173674017391
-name = "Market Guard House Child Pot 6"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 12582583935041109669
-name = "Market Guard House Child Pot 40"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13196856183265505423
-name = "Market Guard House Child Pot 22"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13260935631141400078
-name = "Market Guard House Child Pot 23"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13550170368761162591
-name = "Market Guard House Child Pot 21"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13625579619088899452
-name = "Market Back Alley Pot 3"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 13975641145686964401
-name = "Market Guard House Child Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 14307285627541295517
-name = "Market Guard House Child Pot 17"
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 14513580006326949285
-name = "Market Guard House Child Pot 7"
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 14951295602089760727
-name = "Market Guard House Crate 4"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 15640208633097747924
-name = "Market Guard House Child Pot 2"
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15645888800487826584
-name = "Market Guard House Child Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 15836061056953346480
-name = "Market Guard House Crate 3"
 needs = "always"
 why = "in reach from its room"
 
 [[check]]
 hash = 15903102006731147891
-name = "Market Guard House Child Pot 14"
 needs = "always"
 why = "no floor of its room within a pot's reach (1.04 m)"
 guess = true
 
 [[check]]
 hash = 16216886893185262461
-name = "Market Guard House Child Pot 20"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 16805024386575467769
-name = "Market Guard House Child Pot 11"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 16832099878838036087
-name = "Market Guard House Child Pot 25"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17061969935310382029
-name = "Market Guard House Child Pot 13"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17261237591139782514
-name = "Market Guard House Child Pot 30"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17272623210701397911
-name = "Market Guard House Child Pot 27"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17337660928398648347
-name = "Market Guard House Child Pot 36"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 17535587547850276606
-name = "Market Bombchu Bowling Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 1775586642693927992
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"
 
 [[check]]
 hash = 7390716194495618474
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "b"
 
 [[check]]
 hash = 5350594583391365806
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 12114077686306649660
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
 hash = 6478285350658826847
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "f"
 
 [[check]]
 hash = 13633455645485504369
-name = "TBox Rupee Blue Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "f"
 
 [[check]]
 hash = 9591654059707200528
-name = "TBox Rupee Green Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
 hash = 12763522142548402103
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
 hash = 15659683110284072977
-name = "TBox Rupee Blue Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "h"
 
 [[check]]
 hash = 18239509117326156183
-name = "Mini Game Small Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "h"
 
 [[check]]
 hash = 6781536951709667179
-name = "Market Treasure Chest Game Prize"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "i"
 
 [[check]]
 hash = 16881481538337649070
-name = "Treasure Chest Game"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "i"

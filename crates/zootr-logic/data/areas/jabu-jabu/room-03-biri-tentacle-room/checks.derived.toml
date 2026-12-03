@@ -2,12 +2,10 @@
 
 [[check]]
 hash = 11283202900158580106
-name = "Biri Tentacle Room Gold Skulltula 1"
 needs = "boomerang or hookshot"
 why = "6.7 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 13852835165271311030
-name = "Biri Tentacle Room Gold Skulltula 2"
 needs = "longshot"
 why = "11.3 m from its room's floor: its token stays there, in each one's range"

@@ -6,7 +6,7 @@
 # The Skull Kid on the stump, for Saria's Song.
 [[check]]
 hash = 7968474297316728619
-name = "Skull Kid"
+name = "LW Skull Kid"
 place = "lost-woods-child"
 era = "child"
 needs = "sarias-song"
@@ -14,7 +14,7 @@ needs = "sarias-song"
 # The Skull Kids' ocarina memory game.
 [[check]]
 hash = 13557807086646791370
-name = "Skull Kid's Memory Game"
+name = "LW Ocarina Memory Game"
 place = "lost-woods-child"
 era = "child"
 needs = "ocarina"
@@ -23,21 +23,21 @@ needs = "ocarina"
 # the masks the shop lends, and each gives the Medium stick or nut bag.
 [[check]]
 hash = 9411228621880230151
-name = "Target"
+name = "LW Target in Woods"
 place = "lost-woods-child"
 era = "child"
 needs = "slingshot"
 
 [[check]]
 hash = 10902337446962469519
-name = "Deku Theater: Skull Mask"
+name = "LW Deku Theater Skull Mask"
 place = "lost-woods-child"
 era = "child"
 needs = "skull-mask"
 
 [[check]]
 hash = 4353811140173259339
-name = "Deku Theater: Mask of Truth"
+name = "LW Deku Theater Mask of Truth"
 place = "lost-woods-child"
 era = "child"
 needs = "mask-of-truth"
@@ -45,7 +45,7 @@ needs = "mask-of-truth"
 # Grog at the Lost Woods stump, shown Cojiro.
 [[check]]
 hash = 4830705234802295701
-name = "Grog: Cojiro"
+name = "LW Trade Cojiro" # guess: OoTR's list here has no trade checks, named as Ship of Harkinian names this one
 place = "lost-woods-adult"
 era = "adult"
 needs = "item:cojiro"
@@ -54,17 +54,150 @@ needs = "item:cojiro"
 # instead, and he takes it first.
 [[check]]
 hash = 10103296210716215394
-name = "Fado: Odd Powder"
+name = "LW Trade Odd Potion" # guess: Ship of Harkinian's name; the remake calls the item the odd poultice
 place = "lost-woods-adult"
 era = "adult"
 needs = "item:odd-powder"
 
 [[check]]
 hash = 9333354743976439033
-name = "Lost Wood Child Gold Skulltula 1"
+name = "LW GS Bean Patch Near Bridge"
 gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 17796658857969527112
-name = "Lost Wood Child Gold Skulltula 2"
+name = "LW GS Bean Patch Near Theater"
 gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+# Lost Woods. OoTR's name wherever the remake keeps the spot: matched by
+# position, the arrival points nearby, the rule comments and the remake
+# guides for the Gold Skulltulas. The way in from Kokiri Forest is in the
+# middle; the shortcuts to Goron City and Zora's River lie east of it,
+# the Deku Theater and Sacred Forest Meadow to the north, the bridge to
+# Hyrule Field to the southwest.
+#
+# The child and adult maps each hold their own copy of the grotto's
+# grass, as separate checks, so its names say which age's it is, as
+# OoTR's Market Guard House Child Pot does. Numbers count west to east
+# within one spot.
+
+# Gifts, games and trades
+
+# Gold Skulltulas: the two soil patches, by the bridge route and by the
+# theater, and the adult's high above the theater.
+[[check]]
+hash = 4335656213162247230
+name = "LW GS Above Theater"
+
+# By the Deku Theater: two scrubs east of its grotto. OoTR's sold sticks
+# and nuts; the remake's buy bugs and sell potions. Left and right as
+# Link sees them walking up from the south.
+[[check]]
+hash = 2569517939889411425
+name = "LW Deku Scrub Near Deku Theater Left" # guess: the bug buyer, west of the potion seller
+
+[[check]]
+hash = 15048088372638595204
+name = "LW Deku Scrub Near Deku Theater Right" # guess: the potion seller, east of the bug buyer
+
+# The scrub grotto, under the rock by the way to Sacred Forest Meadow.
+# OoTR's front scrub sells the nut upgrade, as this one does.
+[[check]]
+hash = 4328741615941752705
+name = "LW Deku Scrub Grotto Front"
+
+[[check]]
+hash = 2214083465643671502
+name = "LW Deku Scrub Grotto Rear" # guess: the other of the two, a little further in
+
+# The grotto under the rock by the Goron City shortcut. OoTR's held a
+# chest and beehives; the remake's has nine grass tufts.
+[[check]]
+hash = 5488835131617393219
+name = "LW Near Shortcuts Grotto Child Grass 1" # guess: OoTR's grotto by the shortcuts, though its contents changed
+
+[[check]]
+hash = 17993712008759335925
+name = "LW Near Shortcuts Grotto Adult Grass 1" # guess: as above
+
+[[check]]
+hash = 5007394544348392451
+name = "LW Near Shortcuts Grotto Child Grass 2" # guess: as above
+
+[[check]]
+hash = 16206638005430417269
+name = "LW Near Shortcuts Grotto Adult Grass 2" # guess: as above
+
+[[check]]
+hash = 5597448927131828918
+name = "LW Near Shortcuts Grotto Child Grass 3" # guess: as above
+
+[[check]]
+hash = 2198102825223763053
+name = "LW Near Shortcuts Grotto Adult Grass 3" # guess: as above
+
+[[check]]
+hash = 4453932386573032729
+name = "LW Near Shortcuts Grotto Child Grass 4" # guess: as above
+
+[[check]]
+hash = 14799938113178843638
+name = "LW Near Shortcuts Grotto Adult Grass 4" # guess: as above
+
+[[check]]
+hash = 7412275398037840462
+name = "LW Near Shortcuts Grotto Child Grass 5" # guess: as above
+
+[[check]]
+hash = 105365569697370932
+name = "LW Near Shortcuts Grotto Adult Grass 5" # guess: as above
+
+[[check]]
+hash = 12665247659442490400
+name = "LW Near Shortcuts Grotto Child Grass 6" # guess: as above
+
+[[check]]
+hash = 6371576460968048747
+name = "LW Near Shortcuts Grotto Adult Grass 6" # guess: as above
+
+[[check]]
+hash = 8957227260103329265
+name = "LW Near Shortcuts Grotto Child Grass 7" # guess: as above
+
+[[check]]
+hash = 700813349264257115
+name = "LW Near Shortcuts Grotto Adult Grass 7" # guess: as above
+
+[[check]]
+hash = 2822270749178751883
+name = "LW Near Shortcuts Grotto Child Grass 8" # guess: as above
+
+[[check]]
+hash = 14353012063098347569
+name = "LW Near Shortcuts Grotto Adult Grass 8" # guess: as above
+
+[[check]]
+hash = 4816761342260235661
+name = "LW Near Shortcuts Grotto Child Grass 9" # guess: as above
+
+[[check]]
+hash = 16178671185680094683
+name = "LW Near Shortcuts Grotto Adult Grass 9" # guess: as above
+
+# By the bridge out to Hyrule Field, beside the Gossip Stone: OoTR's
+# scrub, and the remake's chest on the ledge above. The Kokiri Forest map
+# places both here too, as KF Deku Scrub Near Bridge and KF Ledge Near
+# Bridge Chest.
+[[check]]
+hash = 5406759280757349546
+name = "LW Deku Scrub Near Bridge"
+
+[[check]]
+hash = 17479747339356189279
+name = "LW Ledge Near Bridge Chest"
+
+# Boulders (bombs or the hammer). Ours, as OoTR has none. Numbered west
+# to east.
+[[check]]
+hash = 9751605155924795623
+name = "LW Boulder 3"

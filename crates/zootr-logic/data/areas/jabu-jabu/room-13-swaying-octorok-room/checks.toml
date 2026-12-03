@@ -44,7 +44,7 @@ evidence = ["as Pot 1: playtest 2026-11-30 (Jabu round 4) and both references"]
 
 [[check]]
 hash = 3609242017501283521
-name = "Jabu-Jabu's Belly Lower Red Rupee (20) Chest"
+name = "Jabu B1 2 Octoroks Chest" # guess: new chest, on the platform past the Octoroks
 needs = "boomerang"
 why = "the remake's chest on the platform: a Boomerang hit calms the growth beside it into a platform, and child Link jumps across from it to the chest"
 guess = false

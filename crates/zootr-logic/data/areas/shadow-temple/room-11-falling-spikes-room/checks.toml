@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 5781953901224064730
-name = "Shadow Temple Lower Small Key Chest"
+name = "Shadow Temple B3 Falling Spikes Switch Chest" # guess: the one upper chest left, matched by its Small Key
 needs = "goron-bracelet"
 why = "on the umbrella's top, 7 m over the floor: the push block is the way up"
 evidence = [

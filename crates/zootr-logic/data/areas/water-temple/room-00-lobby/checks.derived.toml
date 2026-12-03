@@ -2,38 +2,32 @@
 
 [[check]]
 hash = 1279554567131519582
-name = "Water Temple 2F Lobby Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 3585686260179499649
-name = "Water Temple 3F Lobby Pot 1"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 4025608826386451139
-name = "Water Temple 2F Lobby Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
 guess = true
 
 [[check]]
 hash = 5848096526143037248
-name = "Water Temple 3F Lobby Pot 3"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 7397402781751080416
-name = "Water Temple 3F Lobby Pot 4"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
 hash = 9614156843162683069
-name = "Water Temple 3F Lobby Pot 2"
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"

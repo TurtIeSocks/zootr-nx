@@ -532,16 +532,17 @@ pub enum Probe {
     Guard(guard::Probe),
     #[command(flatten)]
     WarpSpots(warp_spots::Probe),
-    /// A draft names file for one area (`logic/names/`): each check the
-    /// world has a location for, by room and position, its current name on
-    /// the line, and its rule's name and comment, room and vanilla item as
-    /// comments above.
+    /// Draft names for one area's checks, as `[[check]]` entries for its
+    /// place's `checks.toml`: each check the world has a location for, by
+    /// room and position, its current name, and its rule's name and
+    /// comment, room and vanilla item as comments above.
     Names {
         /// The area, by its Archipelago name, like "Water Temple".
         area: String,
     },
-    /// The silver rupee puzzles' spots as names-file lines: each spot's
-    /// check hash and name, numbered west to east, then south to north.
+    /// The silver rupee puzzles' spots as `[[check]]` entries that name
+    /// them: each spot's check hash and name, numbered west to east, then
+    /// south to north.
     Silver,
     /// A map's rooms: its navmesh's faces joined without a locked door,
     /// with the chests and locks in each.

@@ -3,7 +3,7 @@
 # The pocket's chest is on the upper walkway's side of the crack.
 [[check]]
 hash = 7524527082521156886
-name = "Dodongo's Cavern Upper Deku Shield Chest"
+name = "Dodongos Cavern 2F End of Bridge Chest"
 needs = "explosives or hammer"
 part = "b"
 why = "the chest stands in the pocket behind Wall Crack 17959350160153264456, reached from the upper walkway"

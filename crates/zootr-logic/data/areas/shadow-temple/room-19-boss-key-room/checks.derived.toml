@@ -2,13 +2,11 @@
 
 [[check]]
 hash = 9221365632831348137
-name = "Shadow Temple Lower Boss Key Chest"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 9852624243105848451
-name = "Shadow Temple Lower Magic Jar Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true

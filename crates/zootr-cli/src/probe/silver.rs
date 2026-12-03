@@ -1,5 +1,5 @@
-//! `probe silver`: the silver rupee puzzles' spots as names-file lines, to
-//! paste into `logic/names/`.
+//! `probe silver`: the silver rupee puzzles' spots as `[[check]]` entries
+//! that name them, to paste into their place's `checks.toml`.
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
@@ -37,7 +37,7 @@ pub(super) fn names(romfs: &Romfs) -> Result<()> {
             for (n, ([x, y, z], hash)) in (1..).zip(spots) {
                 let name = format!("{prefix} {} Silver Rupee {n}", puzzle.name);
                 println!("# rupee {hash} at {x:.1} {y:.1} {z:.1}");
-                println!("{} = {name:?}", spot_hash(hash));
+                println!("[[check]]\nhash = {}\nname = {name:?}", spot_hash(hash));
             }
         }
     }

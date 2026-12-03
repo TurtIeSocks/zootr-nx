@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 5086449036385341804
-name = "Lobby Token"
+name = "Spirit Temple 3F GS Lobby"
 needs = "boomerang or hookshot or hover-boots"
 why = "the Skulltula clings 12 m up and its token falls onto a ledge apart from the floor, so a shot alone doesn't take it: the Boomerang or the Hookshot fetches it, or the Hover Boots reach the ledge"
 guess = true

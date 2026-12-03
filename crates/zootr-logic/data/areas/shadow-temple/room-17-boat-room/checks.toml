@@ -98,7 +98,7 @@ evidence = [
 
 [[check]]
 hash = 8823884712433934372
-name = "Boat Room Gold Skulltula"
+name = "Shadow Temple B4 GS Near Ship"
 needs = "longshot"
 why = "the skulltula hangs 9.0 m across and 6.0 m up from where the elevator stops, past the Hookshot's reach"
 guess = true

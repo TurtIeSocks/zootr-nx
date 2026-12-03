@@ -3,7 +3,7 @@
 # Fire and a lit Deku Stick are untested.
 [[check]]
 hash = 14691060592470890818
-name = "Spinning pot heart piece"
+name = "GC Pot Freestanding PoH"
 needs = "child and (explosives or goron-bracelet)"
 setting = "freestanding"
 
@@ -13,7 +13,7 @@ setting = "freestanding"
 # Darunia dances to Saria's Song in his room.
 [[check]]
 hash = 17308229828817913695
-name = "Darunia"
+name = "GC Darunias Joy"
 place = "goron-city-child"
 era = "child"
 needs = "sarias-song"
@@ -24,7 +24,7 @@ region = "goron-city-darunias-chamber"
 # only helps the timing). His damage table doesn't rate arrows.
 [[check]]
 hash = 13001102097072792655
-name = "Link the Goron"
+name = "GC Rolling Goron as Adult"
 place = "goron-city-adult"
 era = "adult"
 needs = "explosives or goron-bracelet"
@@ -32,7 +32,7 @@ needs = "explosives or goron-bracelet"
 # The rolling Goron as a child, stopped with a bomb.
 [[check]]
 hash = 2241127569139982769
-name = "Rolling Goron"
+name = "GC Rolling Goron as Child"
 place = "goron-city-child"
 era = "child"
 needs = "explosives"
@@ -42,7 +42,7 @@ needs = "explosives"
 # every wallet holds (`wallet`).
 [[check]]
 hash = 16722769607033707959
-name = "Medigoron"
+name = "GC Medigoron"
 place = "goron-city-adult"
 era = "adult"
 needs = "wallet and (explosives or hammer)"
@@ -56,90 +56,394 @@ setting = "merchants"
 
 [[check]]
 hash = 38670353231231228
-name = "Goron City Child Silver Rock 1"
+name = "GC Maze Child Silver Rock 2"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 545076192133350996
-name = "Goron City Child Silver Rock 2"
+name = "GC Maze Child Silver Rock 4"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 1916559377689826651
-name = "Goron City Child Silver Rock 3"
+name = "GC Maze Child Silver Rock 13"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 2422338022893952129
-name = "Goron City Child Silver Rock 4"
+name = "GC Maze Child Silver Rock 16"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 6498511388530733920
-name = "Goron City Child Silver Rock 5"
+name = "GC Maze Child Silver Rock 11"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 6785494683290852906
-name = "Goron City Child Silver Rock 6"
+name = "GC Maze Child Silver Rock 17"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 7556337954071136043
-name = "Goron City Child Silver Rock 7"
+name = "GC Maze Child Silver Rock 12"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 10821248355098448742
-name = "Goron City Child Silver Rock 8"
+name = "GC Maze Child Silver Rock 3"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 11305720140610233108
-name = "Goron City Child Silver Rock 9"
+name = "GC Maze Child Silver Rock 9"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 11484764291747851444
-name = "Goron City Child Silver Rock 10"
+name = "GC Maze Child Silver Rock 18"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 11492358040392662459
-name = "Goron City Child Silver Rock 11"
+name = "GC Maze Child Silver Rock 6"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 11637168303145778371
-name = "Goron City Child Silver Rock 12"
+name = "GC Maze Child Silver Rock 5"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 12491554049947605427
-name = "Goron City Child Silver Rock 13"
+name = "GC Maze Child Silver Rock 14"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 12963031563960909618
-name = "Goron City Child Silver Rock 14"
+name = "GC Maze Child Silver Rock 15"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 14579027738236428127
-name = "Goron City Child Silver Rock 15"
+name = "GC Maze Child Silver Rock 1"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 15781396066988928273
-name = "Goron City Child Silver Rock 16"
+name = "GC Maze Child Silver Rock 10"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 16175312741172529423
-name = "Goron City Child Silver Rock 17"
+name = "GC Maze Child Silver Rock 8"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 17416500912328700779
-name = "Goron City Child Silver Rock 18"
+name = "GC Maze Child Silver Rock 7"
 impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+# Goron City. OoTR's name wherever the remake keeps the spot. OoTR's
+# pots are one check for both ages; the remake has a copy in each age map.
+# A spot with a copy in each age map names both, the age before the kind
+# ("Child Rock 1", "Adult Rock 1"), as OoTR's Market Guard House pots do.
+# Numbered west to east.
+
+# Gold Skulltulas, matched by the remake guides
+[[check]]
+hash = 569390966671955163
+name = "GC GS Boulder Maze"
+
+[[check]]
+hash = 18139423190738716302
+name = "GC GS Center Platform"
+
+# The spinning pot
+
+# The boulder maze on the top floor, west. OoTR has three chests here
+# (Left, Center, Right) with other rupees; the remake has four.
+[[check]]
+hash = 4402942101476009858
+name = "GC Maze Chest 1" # guess: four chests where OoTR has three, so ours
+
+[[check]]
+hash = 14647422914070455120
+name = "GC Maze Chest 2" # guess: four chests where OoTR has three, so ours
+
+[[check]]
+hash = 1176975953041865014
+name = "GC Maze Chest 3" # guess: four chests where OoTR has three, so ours
+
+[[check]]
+hash = 3870071239709713434
+name = "GC Maze Chest 4" # guess: four chests where OoTR has three, so ours
+
+[[check]]
+hash = 8694345348366441423
+name = "GC Boulder Maze Crate"
+
+[[check]]
+hash = 1632991845137831542
+name = "GC Boulder Maze Child Rock"
+
+[[check]]
+hash = 12582170880756375404
+name = "GC Boulder Maze Adult Rock"
+
+# The grotto on the lava platform, reached by Hookshot. OoTR's scrub
+# grotto; the remake puts two chests behind its signs instead.
+[[check]]
+hash = 10944569637726152230
+name = "GC Grotto Purple Rupee Chest"
+
+[[check]]
+hash = 9159710900681116662
+name = "GC Grotto Green Rupee Chest"
+
+# Pots: three in Darunia's room, one by Medigoron, two below the way in
+# from the trail and two on the floor above them, west
+[[check]]
+hash = 10324626920382966851
+name = "GC Darunia Pot 1"
+
+[[check]]
+hash = 15844472277169991248
+name = "GC Darunia Pot 2"
+
+[[check]]
+hash = 5321285816867041493
+name = "GC Darunia Pot 3"
+
+[[check]]
+hash = 5019133693822726830
+name = "GC Medigoron Child Pot"
+
+[[check]]
+hash = 13689358890044195995
+name = "GC Medigoron Adult Pot"
+
+[[check]]
+hash = 7233425345132106189
+name = "GC Lower Staircase Child Pot 1" # guess: the pots on the lowest floor by the way down
+
+[[check]]
+hash = 16954699510563627060
+name = "GC Lower Staircase Child Pot 2" # guess: the pots on the lowest floor by the way down
+
+[[check]]
+hash = 14670334697383013841
+name = "GC Lower Staircase Adult Pot 1" # guess: the pots on the lowest floor by the way down
+
+[[check]]
+hash = 16601055785856579612
+name = "GC Lower Staircase Adult Pot 2" # guess: the pots on the lowest floor by the way down
+
+[[check]]
+hash = 9364468317723295924
+name = "GC Upper Staircase Child Pot 1" # guess: OoTR has three here, the remake two
+
+[[check]]
+hash = 6278492438802004667
+name = "GC Upper Staircase Child Pot 2" # guess: OoTR has three here, the remake two
+
+[[check]]
+hash = 16213152929515968146
+name = "GC Upper Staircase Adult Pot 1" # guess: OoTR has three here, the remake two
+
+[[check]]
+hash = 12642822393763357575
+name = "GC Upper Staircase Adult Pot 2" # guess: OoTR has three here, the remake two
+
+# People
+
+# Goron Shop, by shelf slot as OoTR counts them
+[[check]]
+hash = 14612795868360326117
+name = "GC Shop Item 1"
+
+[[check]]
+hash = 9587346236695312499
+name = "GC Shop Item 2"
+
+[[check]]
+hash = 16994919311159696078
+name = "GC Shop Item 3"
+
+[[check]]
+hash = 9081723785715040392
+name = "GC Shop Item 4"
+
+[[check]]
+hash = 2540830164358535343
+name = "GC Shop Item 5"
+
+[[check]]
+hash = 10981256749588857721
+name = "GC Shop Item 6"
+
+[[check]]
+hash = 3512162152062029293
+name = "GC Shop Item 7"
+
+[[check]]
+hash = 5465750003560413462
+name = "GC Shop Item 8"
+
+# Boulders: the maze's cracked ones (bombs or the hammer) and red ones
+# (the hammer), four more on the top floor by the upper staircase, and
+# one on the middle floor with a copy in each age map. Ours, as OoTR has
+# none. Numbered west to east.
+[[check]]
+hash = 13404489088146365032
+name = "GC Maze Boulder 1"
+
+[[check]]
+hash = 15677699532769498187
+name = "GC Maze Boulder 2"
+
+[[check]]
+hash = 350218654240957402
+name = "GC Maze Boulder 3"
+
+[[check]]
+hash = 13752329688808041417
+name = "GC Maze Boulder 4"
+
+[[check]]
+hash = 1326474780527120523
+name = "GC Maze Boulder 5"
+
+[[check]]
+hash = 1493583863851704702
+name = "GC Maze Boulder 6"
+
+[[check]]
+hash = 568594831719413463
+name = "GC Maze Boulder 7"
+
+[[check]]
+hash = 16929684490549965748
+name = "GC Maze Boulder 8"
+
+[[check]]
+hash = 6224093172612549845
+name = "GC Maze Boulder 9"
+
+[[check]]
+hash = 3559172832032073716
+name = "GC Maze Red Boulder 1"
+
+[[check]]
+hash = 6958775698257163131
+name = "GC Maze Red Boulder 2"
+
+[[check]]
+hash = 2748115100431371354
+name = "GC Maze Red Boulder 3"
+
+[[check]]
+hash = 12350172607562201215
+name = "GC Maze Red Boulder 4"
+
+[[check]]
+hash = 2214331431043654664
+name = "GC Maze Red Boulder 5"
+
+[[check]]
+hash = 14465858715163701812
+name = "GC Maze Red Boulder 6"
+
+[[check]]
+hash = 16561044195918001352
+name = "GC Upper Staircase Boulder 1"
+
+[[check]]
+hash = 1144847674319821543
+name = "GC Upper Staircase Boulder 2"
+
+[[check]]
+hash = 3721220525082878677
+name = "GC Upper Staircase Boulder 3"
+
+[[check]]
+hash = 3009822989781876601
+name = "GC Upper Staircase Boulder 4"
+
+[[check]]
+hash = 8438942300162055419
+name = "GC Middle Floor Child Boulder"
+
+# Silver rocks in the maze (the Silver Gauntlets), the same 18 in each
+# age map. Ours, as OoTR has none. Numbered west to east.
+[[check]]
+hash = 7587980043199731531
+name = "GC Maze Adult Silver Rock 1"
+
+[[check]]
+hash = 11667504005524267399
+name = "GC Maze Adult Silver Rock 2"
+
+[[check]]
+hash = 3321005994909014883
+name = "GC Maze Adult Silver Rock 3"
+
+[[check]]
+hash = 12663712343267843154
+name = "GC Maze Adult Silver Rock 4"
+
+[[check]]
+hash = 13961964070919136206
+name = "GC Maze Adult Silver Rock 5"
+
+[[check]]
+hash = 2852929314039658159
+name = "GC Maze Adult Silver Rock 6"
+
+[[check]]
+hash = 1270547072074120036
+name = "GC Maze Adult Silver Rock 7"
+
+[[check]]
+hash = 11319019839937808
+name = "GC Maze Adult Silver Rock 8"
+
+[[check]]
+hash = 2644481534053964786
+name = "GC Maze Adult Silver Rock 9"
+
+[[check]]
+hash = 7786742868332468713
+name = "GC Maze Adult Silver Rock 10"
+
+[[check]]
+hash = 18014792176135301990
+name = "GC Maze Adult Silver Rock 11"
+
+[[check]]
+hash = 9809940516740063028
+name = "GC Maze Adult Silver Rock 12"
+
+[[check]]
+hash = 12319196803136020804
+name = "GC Maze Adult Silver Rock 13"
+
+[[check]]
+hash = 15323459835074052276
+name = "GC Maze Adult Silver Rock 14"
+
+[[check]]
+hash = 17551874513910786007
+name = "GC Maze Adult Silver Rock 15"
+
+[[check]]
+hash = 4657754202940185213
+name = "GC Maze Adult Silver Rock 16"
+
+[[check]]
+hash = 17755712064836129824
+name = "GC Maze Adult Silver Rock 17"
+
+[[check]]
+hash = 2869001768010422195
+name = "GC Maze Adult Silver Rock 18"

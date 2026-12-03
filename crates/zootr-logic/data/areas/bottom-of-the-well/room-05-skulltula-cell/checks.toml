@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 7460556442932201772
-name = "Skulltula Cell Gold Skulltula 1"
+name = "BotW B1 GS West Inner Room"
 needs = "boomerang or hookshot"
 why = "its token stays where the skulltula hung, 3.8 m over the floor, so only a weapon that fetches it collects it"
 evidence = [
@@ -12,7 +12,7 @@ evidence = [
 
 [[check]]
 hash = 12165938013608963606
-name = "Skulltula Cell Gold Skulltula 2"
+name = "BotW B1 GS East Inner Room"
 needs = "boomerang or hookshot"
 why = "its token stays where the skulltula hung, 3.8 m over the floor and 12 m over the floor below the cell's edge, so only a weapon that fetches it collects it"
 evidence = [

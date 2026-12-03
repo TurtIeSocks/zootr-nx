@@ -2,7 +2,6 @@
 
 [[check]]
 hash = 15117164073907033527
-name = "Forest Temple 1F Falling Ceiling Room Chest"
 needs = "always"
 why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true

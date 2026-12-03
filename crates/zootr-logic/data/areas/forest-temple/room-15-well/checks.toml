@@ -6,7 +6,7 @@
 
 [[check]]
 hash = 6449977980406424425
-name = "Forest Temple Lower Small Key Chest"
+name = "Forest Temple B1 Well Chest"
 needs = "zora-tunic or flag:#eb6e7c9e"
 why = "on the flooded well's floor: without the Zora Tunic Link drowns before the walk and the chest are done, unless the well is drained"
 evidence = [

@@ -6,7 +6,319 @@
 
 [[check]]
 hash = 572318066319489127
-name = "Twinrova"
+name = "Spirit Temple 3F Twinrova"
 place = "twinrova-room"
 era = "adult"
 needs = "always"
+
+# Spirit Temple. OoTR's name wherever the remake keeps the spot: matched
+# by each check's room, its rule, the item the vanilla game puts there
+# and the remake guides for the Gold Skulltulas. Pots go by room in
+# OoTR's room words, numbered west to east. A few pots share a spot with
+# another pot; those pairs take neighbouring numbers.
+#
+# Every name carries its map floor after "Spirit Temple", as the dungeon
+# map shows it with Link beside the check (sweeps of 2026-11-25). Checks
+# in one room at one height share the floor read for them. Every floor
+# is one the game's map lists for the check's room; where a warp landed
+# in the next room, the room's own floor stands.
+
+# The lobby: OoTR has two pots and two flying pots, the remake eight and
+# four, in rows on both sides.
+[[check]]
+hash = 14639467075158265290
+name = "Spirit Temple 1F Lobby Pot 1"
+
+[[check]]
+hash = 17137051788597509779
+name = "Spirit Temple 1F Lobby Pot 2"
+
+[[check]]
+hash = 103563951645462556
+name = "Spirit Temple 1F Lobby Pot 3"
+
+[[check]]
+hash = 3892291898975768871
+name = "Spirit Temple 1F Lobby Pot 4"
+
+[[check]]
+hash = 16244368682301461195
+name = "Spirit Temple 1F Lobby Pot 5"
+
+[[check]]
+hash = 9856880919248647941
+name = "Spirit Temple 1F Lobby Pot 6"
+
+[[check]]
+hash = 5871571106450718234
+name = "Spirit Temple 1F Lobby Pot 7"
+
+[[check]]
+hash = 3030155917724115111
+name = "Spirit Temple 1F Lobby Pot 8"
+
+[[check]]
+hash = 10240421721149013838
+name = "Spirit Temple 1F Lobby Flying Pot 1"
+
+[[check]]
+hash = 418728388637525878
+name = "Spirit Temple 1F Lobby Flying Pot 2"
+
+[[check]]
+hash = 17681039064778216430
+name = "Spirit Temple 1F Lobby Flying Pot 3"
+
+[[check]]
+hash = 3921371032252202099
+name = "Spirit Temple 1F Lobby Flying Pot 4"
+
+# The child side, past the crawl hole: the crawlspace's pots, the bridge
+# room, the Anubis room beyond it, and the torch room behind the metal
+# fence.
+[[check]]
+hash = 13333368700054583083
+name = "Spirit Temple 1F Child Crawlspace Pot 1" # guess: remake's pots, named for the crawlspace they sit in
+
+[[check]]
+hash = 14221521666026319023
+name = "Spirit Temple 1F Child Crawlspace Pot 2" # guess: as above
+
+[[check]]
+hash = 10768155177622331490
+name = "Spirit Temple 1F Child Anubis Pot 1" # guess: OoTR has one pot in the child side's Anubis room, the remake four
+
+[[check]]
+hash = 5889917625901158911
+name = "Spirit Temple 1F Child Anubis Pot 2" # guess: as above
+
+[[check]]
+hash = 4515702891486979263
+name = "Spirit Temple 1F Child Anubis Pot 3" # guess: as above
+
+[[check]]
+hash = 17832064472493387916
+name = "Spirit Temple 1F Child Anubis Pot 4" # guess: as above
+
+# Atop the child side's climb.
+[[check]]
+hash = 1501288453962537671
+name = "Spirit Temple 2F Child Climb North Chest"
+
+# The central chamber with the statue: the chest on its hand, the map at
+# its foot, OoTR's Lobby Skulltula on the west ledge (guides: Scarecrow
+# and Longshot), and the Skulltula behind the statue (guides: Bombchus
+# from the child side).
+[[check]]
+hash = 2203243501006528435
+name = "Spirit Temple 2F Statue Room Hand Chest"
+
+[[check]]
+hash = 13852283723126411131
+name = "Spirit Temple 2F Map Chest"
+
+[[check]]
+hash = 12959656942046734931
+name = "Spirit Temple 2F GS Statue Room" # under the statue's face, no sun nearby (renamed after release, 2026-11-28)
+
+[[check]]
+hash = 7951190351490769890
+name = "Spirit Temple 2F Central Chamber Pot 1"
+
+[[check]]
+hash = 11376619372284527696
+name = "Spirit Temple 2F Central Chamber Pot 2"
+
+[[check]]
+hash = 778407491583679134
+name = "Spirit Temple 3F Central Chamber Pot 3"
+
+[[check]]
+hash = 4299081678185954776
+name = "Spirit Temple 3F Central Chamber Pot 4"
+
+[[check]]
+hash = 4371345945889970610
+name = "Spirit Temple 2F Central Chamber Flying Pot"
+
+# West upstairs: the sun block room, and the hall past it.
+[[check]]
+hash = 17407066694905911064
+name = "Spirit Temple 3F Sun Block Room Chest"
+
+[[check]]
+hash = 1405280773320432496
+name = "Spirit Temple 3F Hall After Sun Block Room Pot 1"
+
+[[check]]
+hash = 14643042271469583596
+name = "Spirit Temple 3F Hall After Sun Block Room Pot 2"
+
+# The adult side, past the silver block: the sand pit's compass, the
+# boulder room's Skulltula by the Song of Time block and its key chest,
+# and the flying pots on the way up.
+[[check]]
+hash = 4277978357934400600
+name = "Spirit Temple 1F Early Adult Right Chest"
+
+[[check]]
+hash = 15996033407155777420
+name = "Spirit Temple 1F Adult Climb Flying Pot 1" # guess: the two flying pots on the adult side's way up
+
+[[check]]
+hash = 16552860015818359893
+name = "Spirit Temple 1F Adult Climb Flying Pot 2" # guess: as above
+
+# The first mirror room's two chests, left and right from either door.
+# The right one is the ice trap's.
+[[check]]
+hash = 12909857529499414969
+name = "Spirit Temple 2F First Mirror Left Chest"
+
+[[check]]
+hash = 876108895472176682
+name = "Spirit Temple 2F First Mirror Right Chest"
+
+# East upstairs: the pot in the Beamos hall, the Anubis room's bomb pot,
+# the four Armos room and the key chest off it, and the hall with the two
+# invisible chests.
+[[check]]
+hash = 12733538611681391289
+name = "Spirit Temple 3F Beamos Hall Pot" # guess: the bomb pot on the way to the four Armos, as OoTR's holds bombs
+
+[[check]]
+hash = 9063034506877571508
+name = "Spirit Temple 3F Anubis Room Pot" # guess: remake's respawning bomb pot
+
+[[check]]
+hash = 7796220661333936673
+name = "Spirit Temple 3F Four Armos Room Pot 1"
+
+[[check]]
+hash = 2307858130780472122
+name = "Spirit Temple 3F Four Armos Room Pot 2"
+
+[[check]]
+hash = 679707632344397059
+name = "Spirit Temple 3F Four Armos Room Pot 3"
+
+[[check]]
+hash = 12042193296697281461
+name = "Spirit Temple 3F Near Four Armos Chest"
+
+[[check]]
+hash = 9143177002861777924
+name = "Spirit Temple 3F Hallway Right Invisible Chest" # guess: west chest on Link's right, walking in from the Armos room
+
+[[check]]
+hash = 14040210993541550542
+name = "Spirit Temple 3F Hallway Left Invisible Chest" # guess: as above, the east chest
+
+# The top floor: the shifting wall room (OoTR's two freestanding hearts,
+# two pots here), the Boss Key in the fire ring, the big mirror room over
+# the statue's face, and the topmost chest.
+[[check]]
+hash = 16272168033146555902
+name = "Spirit Temple 4F Boss Key Chest"
+
+[[check]]
+hash = 17150390912473250405
+name = "Spirit Temple 4F Big Mirror Flying Pot 1"
+
+[[check]]
+hash = 3626249741709483919
+name = "Spirit Temple 4F Big Mirror Flying Pot 2"
+
+[[check]]
+hash = 936538740926387889
+name = "Spirit Temple 4F Big Mirror Flying Pot 3"
+
+[[check]]
+hash = 5414501860520810340
+name = "Spirit Temple 4F Big Mirror Flying Pot 4"
+
+[[check]]
+hash = 13828480906010430010
+name = "Spirit Temple 4F Topmost Chest"
+
+# The way into Twinrova's room, and the boss.
+[[check]]
+hash = 10709279745659693627
+name = "Spirit Temple 3F Near Boss Pot 1"
+
+[[check]]
+hash = 342314669160649648
+name = "Spirit Temple 3F Near Boss Pot 2"
+
+[[check]]
+hash = 15856393088785445745
+name = "Spirit Temple 3F Near Boss Pot 3"
+
+[[check]]
+hash = 858005297737691317
+name = "Spirit Temple 3F Near Boss Pot 4"
+
+# Silver rupees, numbered west to east, then south to north (`zootr probe
+# silver`).
+# Silver Rupee Hall: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 4058579875737847016
+name = "Spirit Temple Silver Rupee Hall Silver Rupee 1"
+
+[[check]]
+hash = 4115945222636954463
+name = "Spirit Temple Silver Rupee Hall Silver Rupee 2"
+
+[[check]]
+hash = 11500339071424784234
+name = "Spirit Temple Silver Rupee Hall Silver Rupee 3"
+
+[[check]]
+hash = 8396992143623756880
+name = "Spirit Temple Silver Rupee Hall Silver Rupee 4"
+
+[[check]]
+hash = 12074137895181341190
+name = "Spirit Temple Silver Rupee Hall Silver Rupee 5"
+
+# Sun Block Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 18062621671245957275
+name = "Spirit Temple Sun Block Room Silver Rupee 1"
+
+[[check]]
+hash = 13321870740146192974
+name = "Spirit Temple Sun Block Room Silver Rupee 2"
+
+[[check]]
+hash = 6171818293064306720
+name = "Spirit Temple Sun Block Room Silver Rupee 3"
+
+[[check]]
+hash = 12149551915485378824
+name = "Spirit Temple Sun Block Room Silver Rupee 4"
+
+[[check]]
+hash = 10425635781460589600
+name = "Spirit Temple Sun Block Room Silver Rupee 5"
+
+# Boulder Room: silver rupee spots, by their copy's hash.
+[[check]]
+hash = 8942644781111939555
+name = "Spirit Temple Boulder Room Silver Rupee 1"
+
+[[check]]
+hash = 14510242595331530655
+name = "Spirit Temple Boulder Room Silver Rupee 2"
+
+[[check]]
+hash = 6302770351223577241
+name = "Spirit Temple Boulder Room Silver Rupee 3"
+
+[[check]]
+hash = 16834511564996005869
+name = "Spirit Temple Boulder Room Silver Rupee 4"
+
+[[check]]
+hash = 15588846086688340690
+name = "Spirit Temple Boulder Room Silver Rupee 5"

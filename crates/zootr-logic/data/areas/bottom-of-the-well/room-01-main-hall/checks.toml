@@ -90,7 +90,7 @@ evidence = [
 
 [[check]]
 hash = 12988877782812797760
-name = "Lower Blue Rupee 1"
+name = "BotW B1 Underwater Right Chest" # guess: the moat's east chest, perhaps OoTR's Underwater Left Chest
 needs = "zeldas-lullaby"
 why = "under the moat's water until Zelda's Lullaby drains it"
 evidence = [
@@ -101,7 +101,7 @@ evidence = [
 
 [[check]]
 hash = 5429815628949128345
-name = "Lower Blue Rupee 2"
+name = "BotW B1 Underwater Front Chest"
 needs = "zeldas-lullaby"
 why = "under the moat's water until Zelda's Lullaby drains it"
 evidence = [
@@ -112,7 +112,7 @@ evidence = [
 
 [[check]]
 hash = 8397646530660039355
-name = "Bottom of the Well Small Key Chest"
+name = "BotW B1 Right Bottom Fake Wall Chest" # guess: the fake wall chest right of the middle, a key as in OoTR
 needs = "lens"
 why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
 evidence = [
@@ -123,7 +123,7 @@ evidence = [
 
 [[check]]
 hash = 8975637636514249074
-name = "Bottom of the Well Red Rupee (20) Chest"
+name = "BotW B1 Front Left Fake Wall Chest" # guess: the fake wall chest left of the middle, mirroring the key chest on the right
 needs = "lens"
 why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
 evidence = [
@@ -134,7 +134,7 @@ evidence = [
 
 [[check]]
 hash = 10905582354954996284
-name = "Bottom of the Well Red Rupee (20) Chest"
+name = "BotW B1 Back Left Bombable Chest"
 needs = "lens"
 why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
 evidence = [
@@ -145,7 +145,7 @@ evidence = [
 
 [[check]]
 hash = 631709185320708287
-name = "Bottom of the Well Blue Rupee (5) Chest"
+name = "BotW B1 Center Skulltula Chest" # guess: inside the middle's lens walls by a Skulltula
 needs = "lens"
 why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
 evidence = [

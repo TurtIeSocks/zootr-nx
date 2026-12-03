@@ -1,7 +1,7 @@
 //! What a derive reads from the game: its scope's maps, and every check
 //! with its name in words.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
@@ -13,7 +13,6 @@ use crate::checks::{ItemCheck, banc_area, banc_files};
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::gamedata::GameData;
 use crate::gates::{self, Gate};
-use crate::known::{Name, actor};
 use crate::per_dump::PerDump;
 use crate::rules::rooms::{Place, folder, place_of, tree};
 use crate::world::Exit;
@@ -164,37 +163,11 @@ fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
         .collect())
 }
 
-/// A loose pickup's name in words, by what it is.
-const LOOSE_NAMES: [(&Name, &str); 5] = [
-    (actor::OBJ_RUPEE_GREEN, "Green Rupee"),
-    (actor::OBJ_RUPEE_BLUE, "Blue Rupee"),
-    (actor::OBJ_RUPEE_RED, "Red Rupee"),
-    (actor::OBJ_RUPEE_PURPLE, "Purple Rupee"),
-    (actor::OBJ_HEART, "Recovery Heart"),
-];
-
-/// Every check, every pickup kind included whatever the settings deal,
-/// and each one's name in words, but a gold skulltula's, which takes its
-/// room's name.
-fn checks_and_names(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, String>)> {
+/// Every check, every pickup kind included whatever the settings deal.
+fn checks(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
-    let by_room = |c: &ItemCheck| crate::pickups::SKULLTULAS.holds(c);
-    // Named one at a time: an item Archipelago has no name for fails only its own.
-    // Skulltulas take their room's name below, closer than Archipelago's.
-    let mut named = (checks.iter())
-        .filter(|c| !by_room(c))
-        .filter_map(|c| {
-            crate::ap::names::locations(romfs, std::slice::from_ref(c))
-                .ok()?
-                .pop_first()
-        })
-        .collect::<HashMap<_, _>>();
-    for c in checks.iter().filter(|c| crate::pickups::LOOSE.holds(c)) {
-        let name = LOOSE_NAMES.iter().find(|(a, _)| **a == *c.item);
-        named.extend(name.map(|(_, n)| (c.hash, (*n).to_owned())));
-    }
-    Ok((checks, named))
+    Ok(checks)
 }
 
 /// What a derive reads of the whole game, the same for every scope: read
@@ -205,9 +178,8 @@ pub(super) struct Whole {
     pub shutters: Vec<Gate>,
     pub lifts: Vec<Gate>,
     pub chest_gates: Vec<Gate>,
-    /// Every check, and its name in words by its hash.
+    /// Every check.
     pub checks: Vec<ItemCheck>,
-    pub named: HashMap<u64, String>,
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
 }
@@ -227,17 +199,15 @@ impl Whole {
         };
         let rest = || {
             let exits = || crate::world::exits(romfs);
-            par_join(exits, || (checks_and_names(romfs), GameData::load(romfs)))
+            par_join(exits, || (checks(romfs), GameData::load(romfs)))
         };
         let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
             par_join(logic, rest);
-        let (checks, named) = checks?;
         Ok(Self {
             shutters: shutters?,
             lifts: lifts?,
             chest_gates: chest_gates?,
-            checks,
-            named,
+            checks: checks?,
             game_data: game_data?,
             exits: exits?,
         })

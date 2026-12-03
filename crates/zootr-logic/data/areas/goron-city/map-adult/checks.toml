@@ -4,7 +4,6 @@
 # blocks; derive reaches only its back.
 [[check]]
 hash = 4402942101476009858
-name = "GC Maze Chest 1"
 needs = "hammer or silver-gauntlets"
 why = "its front faces east, 0.2 m from the hammer rock at -45.2, 113.7, 2.0; the strip reaches only its back, where A opens nothing"
 evidence = [
