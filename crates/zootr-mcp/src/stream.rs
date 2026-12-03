@@ -5,9 +5,10 @@ use std::io;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use rmcp::ServiceExt;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::runtime::{Handle, RuntimeFlavor};
 use tokio::sync::oneshot;
 
 use crate::server::Server;
@@ -71,6 +72,12 @@ where
     R: AsyncRead + Send + Unpin + 'static,
     W: AsyncWrite + Send + Unpin + 'static,
 {
+    let flavor = Handle::current().runtime_flavor();
+    ensure!(
+        flavor == RuntimeFlavor::CurrentThread,
+        "the server runs on a current-thread runtime only: there, calls take \
+         their turns in the order they arrive"
+    );
     let (ended, mut input_ended) = oneshot::channel();
     let reader = Watched {
         reader,
@@ -146,5 +153,20 @@ mod tests {
         let ended = serve(server, reader, writer, signal, cleanup).await;
         assert_eq!(ended.unwrap(), Ended::Terminated);
         assert_eq!(cleanups.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn serving_on_a_runtime_of_many_threads_is_refused_with_why() {
+        let (_ours, theirs) = tokio::io::duplex(1024);
+        let (reader, writer) = tokio::io::split(theirs);
+        let server = Server::new(Duration::from_secs(10));
+        let never = std::future::pending();
+        let err = serve(server, reader, writer, never, drop)
+            .await
+            .unwrap_err();
+        assert!(
+            err.to_string().contains("in the order they arrive"),
+            "{err}"
+        );
     }
 }

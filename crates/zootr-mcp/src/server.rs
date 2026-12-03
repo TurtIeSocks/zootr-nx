@@ -78,9 +78,9 @@ fn read(stated: Stated) -> Said {
 mod tests {
     use std::path::Path;
 
-    use rmcp::model::CallToolRequestParams;
-    use rmcp::service::{RoleClient, RunningService};
-    use rmcp::{ServiceExt, serve_client};
+    use rmcp::model::{CallToolRequest, CallToolRequestParams, ClientRequest, ServerResult};
+    use rmcp::serve_client;
+    use rmcp::service::{PeerRequestOptions, RoleClient, RunningService};
     use serde_json::Value;
     use zootr::dev::Switches;
 
@@ -95,8 +95,16 @@ mod tests {
 
     async fn client(server: Server) -> RunningService<RoleClient, ()> {
         let (ours, theirs) = tokio::io::duplex(64 * 1024);
-        tokio::spawn(async move { anyhow::Ok(server.serve(theirs).await?.waiting().await?) });
+        let (reader, writer) = tokio::io::split(theirs);
+        let never = std::future::pending();
+        tokio::spawn(crate::serve(server, reader, writer, never, drop));
         serve_client((), ours).await.unwrap()
+    }
+
+    /// A `tools/call` of `tool`, as a request to send.
+    fn request(tool: &'static str) -> ClientRequest {
+        let params = CallToolRequestParams::new(tool);
+        ClientRequest::CallToolRequest(CallToolRequest::new(params))
     }
 
     async fn call(client: &RunningService<RoleClient, ()>, tool: &'static str) -> Value {
@@ -141,11 +149,9 @@ mod tests {
         let (run, fakes) = Fakes::run([Act::Hangs]);
         server.hold(run).await;
         let client = client(server).await;
-        let request = rmcp::model::ClientRequest::CallToolRequest(
-            rmcp::model::CallToolRequest::new(CallToolRequestParams::new("state")),
-        );
-        let options = rmcp::service::PeerRequestOptions::no_options();
-        let handle = client.send_cancellable_request(request, options).await;
+        let options = PeerRequestOptions::no_options();
+        let handle = client.send_cancellable_request(request("state"), options);
+        let handle = handle.await;
         fakes.entered().await;
         let start = std::time::Instant::now();
         handle.unwrap().cancel(None).await.unwrap();
@@ -157,6 +163,34 @@ mod tests {
         );
         assert_eq!(said["kind"], "done");
         assert_eq!(fakes.reached.load(std::sync::atomic::Ordering::SeqCst), 2);
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn calls_written_together_run_in_the_order_they_came() {
+        let server = Server::new(Duration::from_secs(10));
+        server.hold(Fakes::run([]).0).await;
+        let client = client(server).await;
+        let mut sent = vec![];
+        for _ in 0..2 {
+            let options = PeerRequestOptions::no_options();
+            sent.push(
+                client
+                    .send_cancellable_request(request("state"), options)
+                    .await
+                    .unwrap(),
+            );
+        }
+        let mut ages = vec![];
+        for handle in sent {
+            let ServerResult::CallToolResult(result) = handle.await_response().await.unwrap()
+            else {
+                panic!("not a tool's result");
+            };
+            ages.push(result.structured_content.unwrap()["link"]["age"].clone());
+        }
+        // The fake's Link is a child on its first call alone.
+        assert_eq!(ages, [json!("child"), json!("adult")]);
         client.cancel().await.unwrap();
     }
 

@@ -28,4 +28,4 @@ libc = "0.2.191"
 [dev-dependencies]
 zootr = { workspace = true, features = ["fixture"] }
 rmcp = { version = "3.12.1", features = ["client", "server", "transport-io"] }
-tokio = { version = "1", features = ["io-util", "time"] }
+tokio = { version = "1", features = ["io-util", "rt-multi-thread", "time"] }
