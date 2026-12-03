@@ -14,6 +14,11 @@ use crate::frame::Reach;
 
 /// The queue, the slot it grants and the game on it.
 pub trait World: Send + Sync + 'static {
+    /// Why no run can start here, when none can.
+    fn refuses(&self) -> Option<&'static str> {
+        None
+    }
+
     /// The start `NAME`, read and checked.
     fn read(&self, name: &str) -> Result<Checked>;
 

@@ -28,6 +28,10 @@ use crate::world::{Seeded, World};
 /// Which slots `start` waits for: any of the queue's.
 const SLOTS: &str = "other";
 
+/// Why a run starts on Linux alone.
+const OFF_LINUX: &str = "a run starts on Linux only: elsewhere the server can't read the process \
+     serving the slot's game, so it can't be sure which game it would quit";
+
 /// The real world for session `session`, its starts in `starts`.
 pub struct Slot {
     starts: PathBuf,
@@ -58,6 +62,10 @@ impl Slot {
 }
 
 impl World for Slot {
+    fn refuses(&self) -> Option<&'static str> {
+        (!cfg!(target_os = "linux")).then_some(OFF_LINUX)
+    }
+
     fn read(&self, name: &str) -> Result<Checked> {
         let dump = Config::load()?.dump();
         Checked::new(&dump, &Start::read(&self.starts, name)?)

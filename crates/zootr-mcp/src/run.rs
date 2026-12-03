@@ -189,6 +189,9 @@ impl Runner {
     }
 
     fn read(&self, name: &str) -> Stepped {
+        if let Some(why) = self.world.refuses() {
+            return Err(Said::refused("off Linux", why).into());
+        }
         let checked = self.world.read(name);
         let checked = checked.map_err(|e| Said::refused("bad start", format!("{e:#}")))?;
         let mut record = self.record();
@@ -903,6 +906,25 @@ mod tests {
     fn runner(world: &FakeWorld) -> Arc<Runner> {
         let frame = Arc::new(Frame::default());
         Arc::new(Runner::new(Arc::new(world.clone()), frame, QUICK, SENSE))
+    }
+
+    #[tokio::test]
+    async fn a_world_that_refuses_runs_refuses_start_before_it_joins() {
+        let (server, world) = served(SENSE, QUICK);
+        world.refusing("FakeWorld runs nothing here");
+        let (client, ..) = client(server, pending()).await;
+        let said = tokio::time::timeout(SENSE, call(&client, "start", named("fake-run"))).await;
+        let said = said.expect("refused at once, not in line");
+        assert_eq!(
+            (&said["kind"], &said["outcome"], &said["why"]),
+            (
+                &json!("refused"),
+                &json!("off Linux"),
+                &json!("FakeWorld runs nothing here")
+            )
+        );
+        assert_eq!(world.log(), Vec::<String>::new());
+        client.cancel().await.unwrap();
     }
 
     #[tokio::test]

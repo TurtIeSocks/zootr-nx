@@ -44,6 +44,8 @@ struct State {
     quit_panics: bool,
     /// The seed isn't recorded in the history.
     unrecorded: bool,
+    /// Why no run starts here.
+    refuses: Option<&'static str>,
 }
 
 /// What the fake queue says to a renewal.
@@ -160,6 +162,11 @@ impl FakeWorld {
         self.with(|s| s.no_keep = failing);
     }
 
+    /// No run starts here, for `why`.
+    pub fn refusing(&self, why: &'static str) {
+        self.with(|s| s.refuses = Some(why));
+    }
+
     /// Another takes the turn.
     pub fn lose(&self) {
         self.renewals(Renewal::Refused);
@@ -184,6 +191,10 @@ impl FakeWorld {
 }
 
 impl World for FakeWorld {
+    fn refuses(&self) -> Option<&'static str> {
+        self.with(|s| s.refuses)
+    }
+
     fn read(&self, name: &str) -> Result<Checked> {
         self.did("read");
         ensure!(
