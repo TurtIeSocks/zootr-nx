@@ -396,6 +396,8 @@ mod tests {
         world.panicking_quit();
         let crashed = server.end(Ended::Interrupted).await.unwrap_err();
         assert_eq!(crashed.outcome, "the tool crashed", "{crashed}");
+        // A renewal already under way when the keeper stopped may still land.
+        tokio::time::sleep(Duration::from_millis(20)).await;
         let renewed = world.renewed();
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(world.renewed(), renewed, "the keeper stopped all the same");
@@ -652,6 +654,8 @@ mod tests {
         let said = starting.await.unwrap();
         assert_eq!(said["outcome"], "stopped", "{said}");
         let log = world.log();
+        let bake = log.iter().position(|s| s == "bake").unwrap();
+        assert!(!log[bake..].contains(&"input".into()), "{log:?}");
         assert!(!log.contains(&"boot".into()), "{log:?}");
     }
 

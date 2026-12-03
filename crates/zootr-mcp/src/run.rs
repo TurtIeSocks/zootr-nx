@@ -553,8 +553,10 @@ mod tests {
             "join",
             "wait",
             "keep FakeSlot",
+            "input",
             "seed",
             "bake",
+            "input",
             "boot",
             "setup",
         ];
@@ -620,9 +622,12 @@ mod tests {
             "join",
             "wait",
             "keep FakeSlot",
+            "input",
             "seed",
             "bake",
+            "input",
             "boot",
+            "input",
             "boot",
             "setup",
         ];
@@ -648,7 +653,7 @@ mod tests {
         );
         assert_eq!(
             world.log(),
-            ["read", "join", "wait", "keep FakeSlot", "free"]
+            ["read", "join", "wait", "keep FakeSlot", "input", "free"]
         );
         assert!(world.is_up(), "the game that was up stays up");
         let again = call(&client, "start", named("fake-run")).await;

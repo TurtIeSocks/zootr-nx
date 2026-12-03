@@ -300,6 +300,7 @@ guide = "fake guide, lines 1-2"
     }
 
     fn input(&self) -> Result<Box<dyn Input>> {
+        self.did("input");
         Ok(Box::new(self.clone()))
     }
 
