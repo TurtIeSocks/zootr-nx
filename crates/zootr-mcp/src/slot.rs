@@ -13,7 +13,7 @@ use zootr::live::{Bridge, Deadline, Game};
 use zootr::nav::bounds::{self, Where};
 use zootr::play::boot::{self, Unbooted};
 use zootr::play::{self, Input, Launch};
-use zootr::progress::Run;
+use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
@@ -47,6 +47,13 @@ fn queue() -> Result<turn::TurnConfig> {
         "a run takes its slot from the turn queue: set turn.url in the config"
     );
     Ok(turn)
+}
+
+impl Slot {
+    /// Whether this run holds the slot, as the queue says.
+    fn held(&self) -> Result<()> {
+        held::renewed(&self.session).held()
+    }
 }
 
 impl World for Slot {
@@ -95,7 +102,8 @@ impl World for Slot {
         play::input(&config.target()?, config.game.as_deref())
     }
 
-    fn seed(&self, checked: &Checked) -> Result<u64> {
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64> {
+        self.held()?;
         let label = Label {
             name: checked.name.clone(),
             note: checked.note.clone(),
@@ -103,15 +111,9 @@ impl World for Slot {
         let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
         let dump = Config::load()?.dump();
         let seed = checked.seed.unwrap_or_else(generate::time_seed);
-        let placed = generate::place(
-            &dump,
-            seed,
-            settings,
-            extras,
-            label,
-            Out::Targets,
-            Run::silent(),
-        )?;
+        let run = Run::silent();
+        stopper(run.stopper());
+        let placed = generate::place(&dump, seed, settings, extras, label, Out::Targets, run)?;
         ensure!(
             placed.installed,
             "seed {seed} was built but not installed{}",
@@ -121,6 +123,7 @@ impl World for Slot {
     }
 
     fn bake(&self) -> Result<()> {
+        self.held()?;
         boot::built(&Config::load()?.target()?)
     }
 
@@ -143,7 +146,7 @@ impl World for Slot {
             Some(name) => Launch::Kept(name.into()),
             None => Launch::New,
         };
-        let held = || held::renewed(&self.session).held();
+        let held = || self.held();
         let booted = boot::held(input, &target, &launch, held, false, boot::LIMIT)?;
         Ok(booted.process)
     }

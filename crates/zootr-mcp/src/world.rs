@@ -6,6 +6,7 @@ use std::time::Duration;
 use anyhow::Result;
 use zootr::play::Input;
 use zootr::play::boot::Unbooted;
+use zootr::progress::Stopper;
 use zootr::turn::held::Kept;
 
 use crate::check::Checked;
@@ -34,11 +35,13 @@ pub trait World: Send + Sync + 'static {
     /// The granted game's input.
     fn input(&self) -> Result<Box<dyn Input>>;
 
-    /// Build `checked`'s seed and install it on the granted game. Its
+    /// Build `checked`'s seed and install it on the slot this run holds,
+    /// handing `stopper` what stops the build before it installs. Its
     /// number.
-    fn seed(&self, checked: &Checked) -> Result<u64>;
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64>;
 
-    /// Rebuild the game when the installed hook needs it.
+    /// Rebuild the game when the installed hook needs it, on the slot
+    /// this run holds.
     fn bake(&self) -> Result<()>;
 
     /// Start the game on the kept save `save`, or a new file, into play,

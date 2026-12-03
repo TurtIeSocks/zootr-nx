@@ -99,7 +99,14 @@ impl Runner {
         if !holding {
             self.frame.stop();
         }
-        self.record().stopping = true;
+        {
+            let mut record = self.record();
+            record.stopping = true;
+            // Nothing is installed on a slot the run is giving up.
+            if let Some(seeding) = record.seeding.take() {
+                seeding.stop();
+            }
+        }
         if self.give_up() {
             let _ = self.world.free();
         }
@@ -443,6 +450,34 @@ mod tests {
         assert_eq!(said["outcome"], "turn lost", "{said}");
         client.cancel().await.unwrap();
         assert_eq!(ending(&world), [FULL]);
+    }
+
+    #[tokio::test]
+    async fn a_turn_lost_while_the_seed_builds_installs_nothing_and_starts_no_step() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold("seed");
+        let (client, ..) = client(server, pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("seed").await;
+        world.lose();
+        world.seen("lost").await;
+        world.release("seed");
+        let said = starting.await.unwrap();
+        assert_eq!(said["outcome"], "turn lost", "{said}");
+        let said = call(&client, "state", json!({})).await;
+        assert_eq!(said["outcome"], "turn lost", "{said}");
+        client.cancel().await.unwrap();
+        let log = world.log();
+        assert!(log.contains(&"stopped".to_owned()), "{log:?}");
+        assert!(
+            !log.iter()
+                .any(|s| ["bake", "boot", "free"].contains(&s.as_str())),
+            "{log:?}"
+        );
     }
 
     #[tokio::test]

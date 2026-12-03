@@ -10,6 +10,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, ensure};
 use zootr::play::boot::Unbooted;
 use zootr::play::{Closed, Input};
+use zootr::progress::Stopper;
 use zootr::turn::held::{self, Kept, Renewed};
 
 use crate::check::Checked;
@@ -233,7 +234,10 @@ guide = "fake guide, lines 1-2"
         let renew = move || match world.with(|s| s.renewal) {
             Renewal::Held => Renewed::Held,
             Renewal::Unreached => Renewed::Unreached(anyhow::anyhow!("the fake queue is down")),
-            Renewal::Refused => Renewed::Refused(anyhow::anyhow!("FakeOther holds FakeSlot")),
+            Renewal::Refused => {
+                world.did("lost");
+                Renewed::Refused(anyhow::anyhow!("FakeOther holds FakeSlot"))
+            }
         };
         let tick = Duration::from_millis(10);
         Ok(held::keep(tick, tick, Duration::from_secs(60), renew))
@@ -243,8 +247,15 @@ guide = "fake guide, lines 1-2"
         Ok(Box::new(self.clone()))
     }
 
-    fn seed(&self, checked: &Checked) -> Result<u64> {
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64> {
+        let run = zootr::progress::Run::silent();
+        stopper(run.stopper());
         self.step("seed");
+        // Where the real build checks for a stop, last, before it installs.
+        if let Err(e) = run.check() {
+            self.did("stopped");
+            return Err(e);
+        }
         checked
             .seed
             .context("the fake seed is built from the start's number")

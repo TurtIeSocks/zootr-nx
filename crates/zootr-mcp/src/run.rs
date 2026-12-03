@@ -9,6 +9,7 @@ use serde_json::json;
 use zootr::nav::bounds::Where;
 
 use zootr::play::boot::Unbooted;
+use zootr::progress::Stopper;
 
 use crate::check::Checked;
 use crate::end::End;
@@ -58,6 +59,8 @@ pub(crate) struct Record {
     pub game: Option<String>,
     /// Dropped, the hold is renewed no more.
     pub keeper: Option<std::sync::mpsc::Sender<()>>,
+    /// Stops the seed's build before it installs, while it runs.
+    pub seeding: Option<Stopper>,
     seed: Option<u64>,
     /// This run launched a game, which is its own to quit.
     pub booted: bool,
@@ -113,7 +116,11 @@ impl Runner {
             let step = {
                 let record = self.record();
                 // A bake is the boot's first part: the boot runs on after it.
-                if record.stopping || (record.given_up && record.step != Step::Boot) {
+                // Once the run ends, what a step did is dropped: the end says why.
+                if record.stopping {
+                    return self.frame.over().unwrap_or_else(|| cancelled(record.step));
+                }
+                if record.given_up && record.step != Step::Boot {
                     return cancelled(record.step);
                 }
                 record.step
@@ -210,7 +217,15 @@ impl Runner {
     }
 
     fn seed(&self) -> Stepped {
-        let seed = self.world.seed(&self.checked());
+        let stopper = |stopper: Stopper| {
+            let mut record = self.record();
+            if record.stopping {
+                stopper.stop();
+            }
+            record.seeding = Some(stopper);
+        };
+        let seed = self.world.seed(&self.checked(), &stopper);
+        self.record().seeding = None;
         let seed = seed.map_err(|e| Said::gave_up("failed", format!("the seed: {e:#}")))?;
         let mut record = self.record();
         record.seed = Some(seed);
@@ -334,6 +349,10 @@ impl Runner {
     /// `start`'s answer to a cancel, at once. A place in line is left on a
     /// thread of its own.
     pub fn left(&self) -> Said {
+        // A stop: the end leaves the line, and says why.
+        if let Some(over) = self.frame.over() {
+            return over;
+        }
         if self.give_up() {
             let world = self.world.clone();
             std::thread::spawn(move || world.free());
