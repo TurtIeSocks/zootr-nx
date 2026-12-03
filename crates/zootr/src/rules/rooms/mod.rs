@@ -240,6 +240,9 @@ pub struct Check {
     /// One of yours, laid over the derived entry.
     #[serde(skip)]
     pub confirmed: bool,
+    /// The derived entry one of yours replaced, for dev mode's card.
+    #[serde(skip)]
+    pub replaced: Option<Box<Check>>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
     #[serde(skip)]
@@ -257,7 +260,7 @@ debug_but_origin!(Check {
     part,
     confirmed,
     expr
-} but { name });
+} but { name, replaced });
 
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
 #[derive(Deserialize)]
@@ -542,6 +545,10 @@ impl Entry for Check {
         if self.name.is_empty() {
             self.name.clone_from(&base.name);
         }
+        self.replaced = match base.confirmed {
+            true => base.replaced.clone(),
+            false => Some(Box::new(base.clone())),
+        };
     }
     fn copy(&self) -> Option<Self> {
         Some(self.clone())
