@@ -295,7 +295,7 @@ pub fn level(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Level
 impl<'l> Sight<'l> {
     /// `level` judged against `book`'s room files with Link holding
     /// `have`.
-    pub(crate) fn of(romfs: &Romfs, level: &'l Level, book: &Book, have: &Have) -> Result<Self> {
+    pub fn of(romfs: &Romfs, level: &'l Level, book: &Book, have: &Have) -> Result<Self> {
         let graph = level.graph();
         let rooms = rooms_on(book, &level.map);
         let area = rooms.iter().find(|r| r.node == level.map);

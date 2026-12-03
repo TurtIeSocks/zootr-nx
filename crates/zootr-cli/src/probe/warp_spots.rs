@@ -1,0 +1,88 @@
+//! `zootr probe warp-spots`: the spot `dev warp`'s `auto` picks by each
+//! check's placement, offline: the placed spots, and the waters with no
+//! flag set. A placement with none is flagged `none`, with why each spot
+//! failed: the checks a warp can't land by, for a person's eye, and the
+//! set a change to `stand::choose` is checked against.
+
+use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
+
+use anyhow::Result;
+use clap::Subcommand;
+use ounce_formats::Romfs;
+
+use crate::checks::{self, ItemCheck};
+use crate::dev::{body, stand};
+use crate::nav::bounds::{self, Sight};
+use crate::rules::{Book, Have};
+use crate::warp;
+
+#[derive(Subcommand)]
+pub enum Probe {
+    /// Each check's placement with the spot `dev warp`'s `auto` would pick
+    /// there, offline (placed spots, waters with no flag set), or `none`
+    /// with why each spot failed.
+    WarpSpots {
+        /// Banc folders containing this, like `KokiriForest`.
+        area: Option<String>,
+    },
+}
+
+/// Every check, by its Banc folder: the placed holders, pickups among
+/// them, then gifts and scrubs.
+fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<ItemCheck>>> {
+    let mut seen = HashSet::new();
+    let mut out: BTreeMap<String, Vec<ItemCheck>> = BTreeMap::new();
+    for check in checks::scan(romfs)?.into_iter().chain(checks::all(romfs)?) {
+        if area.is_some_and(|a| !check.area.contains(a)) || !seen.insert(check.hash) {
+            continue;
+        }
+        out.entry(check.area.clone()).or_default().push(check);
+    }
+    Ok(out)
+}
+
+pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
+    let Probe::WarpSpots { area } = probe;
+    let givers = crate::map::givers::givers(romfs)?;
+    let book = Book::load()?;
+    let (mut count, mut none) = (0, 0);
+    for (area, checks) in by_area(romfs, area.as_deref())? {
+        for (map, poses) in warp::poses_in(romfs, &area)? {
+            // A check's own placement, else a gift's first giver there.
+            let here: Vec<(u64, u64)> = (checks.iter())
+                .filter_map(|c| {
+                    let stand_ins = givers.get(&c.hash).into_iter().flatten().copied();
+                    let mut hashes = std::iter::once(c.hash).chain(stand_ins);
+                    hashes.find(|h| poses.contains_key(h)).map(|h| (c.hash, h))
+                })
+                .collect();
+            if here.is_empty() {
+                continue;
+            }
+            let level = bounds::level(romfs, game, &map, map.ends_with(warp::CHILD))?;
+            let sight = Sight::of(romfs, &level, &book, &Have::default())?;
+            for (check, hash) in here {
+                let placed = level.placement(hash)?;
+                let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
+                let name = &placed.name;
+                count += 1;
+                match stand::choose(&sight, placed, placed.pose.at, body) {
+                    Ok(c) => {
+                        let at = checks::xyz(c.at);
+                        println!("{check:<20} {map:<28} {name:<28} {:<11} {at}", c.tried);
+                    }
+                    Err(refused) => {
+                        none += 1;
+                        println!("{check:<20} {map:<28} {name:<28} none");
+                        for failed in &refused.failed {
+                            println!("  {failed}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("{count} placements, {none} with no spot");
+    Ok(())
+}
