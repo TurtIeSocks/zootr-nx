@@ -270,7 +270,11 @@ impl Conn {
                 return Err(raw.context(crate::plain::Plain(super::SLOW.into())));
             }
             let wait = left.map_or(rest, |left| left.min(rest)).min(SLICE);
-            self.lines.get_ref().set_read_timeout(Some(wait))?;
+            if let Err(e) = self.lines.get_ref().set_read_timeout(Some(wait))
+                && !closed_end(&e)
+            {
+                return Err(e.into());
+            }
             match self.lines.read_until(b'\n', &mut self.pending) {
                 Ok(0) => bail!(CLOSED),
                 Err(e) if is_timeout(&e) => continue,
@@ -353,6 +357,17 @@ fn unhex(text: &str) -> Result<Vec<u8>> {
     (pairs.iter())
         .map(|&[hi, lo]| -> Result<u8> { Ok(((nibble(hi)? << 4) | nibble(lo)?) as u8) })
         .collect()
+}
+
+/// Whether a refused read timeout only means the game closed its end.
+/// macOS refuses any socket option then, with lines the game sent before
+/// closing still to read. The read that follows says what is left, and
+/// can't block: the other end is gone.
+fn closed_end(e: &std::io::Error) -> bool {
+    /// macOS's EINVAL. Asked of the OS's own error, since a zero timeout
+    /// is refused before any call with the same kind of error.
+    const REFUSED: i32 = 22;
+    cfg!(target_os = "macos") && e.raw_os_error() == Some(REFUSED)
 }
 
 fn is_timeout(e: &std::io::Error) -> bool {
@@ -699,6 +714,33 @@ mod tests {
         assert!(game.ask("status", Value::Null, quick).is_err());
         // The first reply, finished now, is skipped by its id.
         assert_eq!(game.request("status", Value::Null).unwrap()["n"], 2);
+    }
+
+    /// On macOS a socket whose other end has closed refuses a new read
+    /// timeout, and the torn reply's test above only met that when its
+    /// game's thread won a race. Here the game has always closed first.
+    /// Unix alone: a pipe's closed end is another matter.
+    #[cfg(unix)]
+    #[test]
+    fn a_reply_sent_before_the_game_closed_is_still_read() {
+        let name = format!("zootr-bridge-closed-{}", std::process::id());
+        let (path, accept) = listen(&name);
+        let closing = thread::spawn(move || {
+            let (stream, mut out) = accept();
+            let mut lines = BufReader::new(stream).lines();
+            let asked: Value = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+            writeln!(out, "{}", ok(&asked, json!({"n": 1}))).unwrap();
+        });
+        let game = Bridge::connect(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        let mut conn = game.conn.lock().unwrap();
+        conn.send("status", &Value::Null).unwrap();
+        closing.join().unwrap();
+        let reply = conn.reply("status", PATIENCE, &game.deadline).unwrap();
+        assert_eq!(reply["n"], 1);
+        // With nothing left to read, the closed end is an error.
+        let err = conn.reply("status", PATIENCE, &game.deadline).unwrap_err();
+        assert!(format!("{err:#}").contains(CLOSED), "{err:#}");
     }
 
     #[test]
