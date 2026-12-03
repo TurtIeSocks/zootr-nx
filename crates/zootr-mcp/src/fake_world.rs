@@ -4,13 +4,13 @@
 
 use std::collections::HashSet;
 use std::path::Path;
-use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use zootr::play::boot::Unbooted;
 use zootr::play::{Closed, Input};
+use zootr::turn::held::{self, Kept, Renewed};
 
 use crate::check::Checked;
 use crate::fake::Fakes;
@@ -33,7 +33,17 @@ struct State {
     held: HashSet<&'static str>,
     /// Boots that fail before play, from the next.
     failing: u32,
-    keeper: Option<Sender<()>>,
+    /// What the queue says to each renewal.
+    renewal: Renewal,
+}
+
+/// What the fake queue says to a renewal.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub enum Renewal {
+    #[default]
+    Held,
+    Unreached,
+    Refused,
 }
 
 #[derive(Clone)]
@@ -117,9 +127,14 @@ impl FakeWorld {
         self.with(|s| s.failing = n);
     }
 
+    /// What the queue says to each renewal from now on.
+    pub fn renewals(&self, renewal: Renewal) {
+        self.with(|s| s.renewal = renewal);
+    }
+
     /// Another takes the turn.
     pub fn lose(&self) {
-        self.with(|s| s.keeper = None);
+        self.renewals(Renewal::Refused);
     }
 
     /// Writes `step` down, then waits while it's held.
@@ -212,13 +227,16 @@ guide = "fake guide, lines 1-2"
         Ok(())
     }
 
-    fn keep(&self, game: &str) -> Result<Receiver<()>> {
-        let (keeper, kept) = channel();
-        self.with(|s| {
-            s.keeper = Some(keeper);
-            s.log.push(format!("keep {game}"));
-        });
-        Ok(kept)
+    fn keep(&self, game: &str) -> Result<Kept> {
+        self.did(format!("keep {game}"));
+        let world = self.clone();
+        let renew = move || match world.with(|s| s.renewal) {
+            Renewal::Held => Renewed::Held,
+            Renewal::Unreached => Renewed::Unreached(anyhow::anyhow!("the fake queue is down")),
+            Renewal::Refused => Renewed::Refused(anyhow::anyhow!("FakeOther holds FakeSlot")),
+        };
+        let tick = Duration::from_millis(10);
+        Ok(held::keep(tick, tick, Duration::from_secs(60), renew))
     }
 
     fn input(&self) -> Result<Box<dyn Input>> {

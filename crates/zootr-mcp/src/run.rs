@@ -56,6 +56,8 @@ pub(crate) struct Record {
     pub stopping: bool,
     pub joined: bool,
     pub game: Option<String>,
+    /// Dropped, the hold is renewed no more.
+    pub keeper: Option<std::sync::mpsc::Sender<()>>,
     seed: Option<u64>,
     /// This run launched a game, which is its own to quit.
     pub booted: bool,
@@ -177,15 +179,14 @@ impl Runner {
             record.step = Step::Seed;
             game
         };
-        let kept = self
-            .world
-            .keep(&game)
-            .map_err(|e| failed("holding the slot", e))?;
-        let runner = self.clone();
+        let kept = (self.world.keep(&game)).map_err(|e| failed("holding the slot", e))?;
+        self.record().keeper = Some(kept.stop);
+        let (runner, lost) = (self.clone(), kept.lost);
         std::thread::spawn(move || {
-            // Nothing is sent: the channel only closes, once the turn is lost.
-            let _ = kept.recv();
-            let _ = runner.end(End::Lost, false);
+            // Closed with nothing once the keeper stops.
+            if lost.recv().is_ok() {
+                let _ = runner.end(End::Lost, false);
+            }
         });
         let up = self.world.input().map(|input| input.running());
         match up {

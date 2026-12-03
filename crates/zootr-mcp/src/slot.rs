@@ -2,8 +2,6 @@
 //! it, through the library the command line uses.
 
 use std::path::PathBuf;
-use std::sync::mpsc::Receiver;
-use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use zootr::config::Config;
@@ -16,6 +14,7 @@ use zootr::nav::bounds::{self, Where};
 use zootr::play::boot::{self, Unbooted};
 use zootr::play::{self, Input, Launch};
 use zootr::progress::Run;
+use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
 use zootr::{game, recorder, warp};
@@ -27,10 +26,6 @@ use crate::world::World;
 
 /// Which slots `start` waits for: any of the queue's.
 const SLOTS: &str = "other";
-
-/// How often the hold on a granted slot is renewed: well inside the
-/// queue's 15 min lease.
-const RENEW: Duration = Duration::from_secs(5 * 60);
 
 /// The real world for session `session`, its starts in `starts`.
 pub struct Slot {
@@ -90,9 +85,9 @@ impl World for Slot {
         turn::free(&self.session)
     }
 
-    fn keep(&self, game: &str) -> Result<Receiver<()>> {
+    fn keep(&self, game: &str) -> Result<Kept> {
         turn::name_game(game)?;
-        Ok(turn::kept(self.session.clone(), RENEW))
+        Ok(held::queued(self.session.clone()))
     }
 
     fn input(&self) -> Result<Box<dyn Input>> {
@@ -148,7 +143,7 @@ impl World for Slot {
             Some(name) => Launch::Kept(name.into()),
             None => Launch::New,
         };
-        let held = || turn::hold(&self.session);
+        let held = || held::renewed(&self.session).held();
         let booted = boot::held(input, &target, &launch, held, false, boot::LIMIT)?;
         Ok(booted.process)
     }

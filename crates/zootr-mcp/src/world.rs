@@ -1,12 +1,12 @@
 //! What a run does outside the server: the queue, the seed, the boot, the
 //! setup and the game. Tests fill it with fakes.
 
-use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use anyhow::Result;
 use zootr::play::Input;
 use zootr::play::boot::Unbooted;
+use zootr::turn::held::Kept;
 
 use crate::check::Checked;
 use crate::frame::Reach;
@@ -28,9 +28,8 @@ pub trait World: Send + Sync + 'static {
     /// Give back the turn, or the place in line.
     fn free(&self) -> Result<()>;
 
-    /// Play `game` from now on and keep its hold renewed. The channel
-    /// closes once the turn is lost.
-    fn keep(&self, game: &str) -> Result<Receiver<()>>;
+    /// Play `game` from now on and keep its hold renewed with the queue.
+    fn keep(&self, game: &str) -> Result<Kept>;
 
     /// The granted game's input.
     fn input(&self) -> Result<Box<dyn Input>>;

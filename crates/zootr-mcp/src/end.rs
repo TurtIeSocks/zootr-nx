@@ -194,7 +194,7 @@ mod tests {
     use serde_json::{Value, json};
     use tokio::sync::oneshot;
 
-    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
+    use crate::fake_world::{Client, FakeWorld, QUICK, Renewal, call, client, served};
     use crate::stream::Ended;
     use crate::world::Times;
 
@@ -427,6 +427,22 @@ mod tests {
         assert_eq!(ending(&world), [FULL, "free"]);
         assert!(!world.is_up());
         starting.abort();
+    }
+
+    #[tokio::test]
+    async fn renewals_that_cant_reach_the_queue_dont_end_the_run_and_a_refusal_does() {
+        let (client, world, _) = playing(QUICK, pending()).await;
+        world.renewals(Renewal::Unreached);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let said = call(&client, "state", json!({})).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        assert_eq!(ending(&world), Vec::<String>::new());
+        world.renewals(Renewal::Refused);
+        world.seen(FULL).await;
+        let said = call(&client, "state", json!({})).await;
+        assert_eq!(said["outcome"], "turn lost", "{said}");
+        client.cancel().await.unwrap();
+        assert_eq!(ending(&world), [FULL]);
     }
 
     #[tokio::test]
