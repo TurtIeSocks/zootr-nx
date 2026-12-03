@@ -445,24 +445,37 @@ test("up and down reorder a column, hide and show round trip", async () => {
 
 test("an option changed just before leaving the tab is still saved", async () => {
   showItems();
-  const color = await screen.findByDisplayValue("#00ff00");
-  fireEvent.change(color, { target: { value: "#123456" } });
+  await screen.findByRole("button", { name: "Magenta" });
+  press("Magenta");
   cleanup();
   await waitFor(() =>
     expect(itemsOptions).toHaveBeenCalledWith(
-      expect.objectContaining({ background: "#123456" }),
+      expect.objectContaining({ background: "#ff00ff" }),
     ),
   );
 });
 
-test("the key presets set the background to magenta or green", async () => {
+test("the background is the shared picker, not a plain color input", async () => {
   showItems();
-  const color = await screen.findByDisplayValue("#00ff00");
+  expect(document.querySelector('input[type="color"]')).toBeNull();
+  // Both of the sidebar's colors open the same component.
+  await screen.findByRole("button", { name: "Background color" });
+  await screen.findByRole("button", { name: "Missing items color" });
+});
+
+test("the key presets set the background, and the picker shows it", async () => {
+  showItems();
+  await screen.findByRole("button", { name: "Magenta" });
+  const swatch = () =>
+    screen
+      .getByRole("button", { name: "Background color" })
+      .querySelector("span")?.style.backgroundColor;
   press("Magenta");
   expect(useItems.getState().options.background).toBe("#ff00ff");
-  expect((color as HTMLInputElement).value).toBe("#ff00ff");
+  expect(swatch()).toBe("rgb(255, 0, 255)");
   press("Green");
   expect(useItems.getState().options.background).toBe("#00ff00");
+  expect(swatch()).toBe("rgb(0, 255, 0)");
 });
 
 test("says why the tracker couldn't pop out", async () => {
