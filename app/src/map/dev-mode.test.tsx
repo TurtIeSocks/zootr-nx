@@ -16,6 +16,12 @@ import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
+/** The warps asked for: to a check by hash, to a place. */
+const warps = vi.hoisted(() => ({
+  checks: [] as string[],
+  places: [] as string[],
+}));
+
 vi.mock("@/bindings", async () => {
   const { row } = await import("@/checks/fixture");
   const { pin } = await import("@/map/fixture");
@@ -24,8 +30,29 @@ vi.mock("@/bindings", async () => {
     spot: row(String(i + 1), "Fake Field", name).spot,
     pin: pin(String(i + 1), "FakeField_Child", 10 + i * 20, 10),
   }));
+  const ok = (data: unknown) => Promise.resolve({ status: "ok", data });
   return {
     commands: {
+      devWarpCheck: (hash: string) => {
+        warps.checks.push(hash);
+        return ok("sent, then warped beside it");
+      },
+      devTeleport: (place: string) => {
+        warps.places.push(place);
+        return ok("sent");
+      },
+      gameOptions: () =>
+        ok({
+          places: [
+            "FakeKeep/FakeDoor",
+            "FakeField_Child/FakeGate",
+            "FakeField_Child/FakeBridge",
+          ],
+          spawns: [],
+          items: [],
+          names: [],
+          quests: {},
+        }),
       mapState: () => Promise.resolve({ status: "ok", data: state() }),
       mapHere: () => Promise.resolve({ status: "error", error: "no game" }),
       mapUnseen: () =>
@@ -37,7 +64,11 @@ vi.mock("@/bindings", async () => {
         Promise.resolve({
           status: "ok",
           data: {
-            spots: every.map((e) => e.spot),
+            // A gift, besides: no map places it.
+            spots: [
+              ...every.map((e) => e.spot),
+              row("4", "Fake Field", "Gift").spot,
+            ],
             pins: every.map((e) => e.pin),
           },
         }),
@@ -59,6 +90,8 @@ afterEach(() => {
   useUi.setPath("mapReveal", "all");
   useConfig.setPath("config.dev_tools", false);
   useMap.setState({ state: state() });
+  warps.checks = [];
+  warps.places = [];
 });
 
 /** The seed's rows: Near in logic, Far needing a song. */
@@ -177,4 +210,57 @@ test("with no seed, dev mode shows every check with no status", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Near, not dealt" }));
   const card = await screen.findByRole("dialog", { name: "Check detail" });
   expect(within(card).getByText(/No seed is installed/)).toBeTruthy();
+});
+
+test("a check's card warps there in dev mode, and a check off the map has no warp", async () => {
+  await open(true);
+  await field();
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  let card = await screen.findByRole("dialog", { name: "Check detail" });
+  expect(within(card).queryByRole("button", { name: "Warp here" })).toBeNull();
+  act(() => useUi.setPath("mapDev", true));
+  card = await screen.findByRole("dialog", { name: "Check detail" });
+  fireEvent.click(
+    await within(card).findByRole("button", { name: "Warp here" }),
+  );
+  await within(card).findByText("sent, then warped beside it");
+  expect(warps.checks).toEqual(["1"]);
+  fireEvent.click(screen.getByRole("button", { name: "Gift" }));
+  card = await screen.findByRole("dialog", { name: "Check detail" });
+  await within(card).findByText(/didn't deal this check/);
+  expect(within(card).queryByRole("button", { name: "Warp here" })).toBeNull();
+});
+
+test("in dev mode an area on the world map warps to its first arrival, or any other", async () => {
+  await open(true);
+  expect(
+    screen.queryByRole("button", { name: "Warp to Fake Field" }),
+  ).toBeNull();
+  act(() => useUi.setPath("mapDev", true));
+  const mark = await screen.findByRole("button", {
+    name: "Warp to Fake Field",
+  });
+  fireEvent.pointerDown(mark, { button: 0, ctrlKey: false });
+  const menu = await screen.findByRole("menu");
+  const items = within(menu).getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual([
+    "Warp hereFakeGate",
+    "FakeBridge",
+  ]);
+  fireEvent.click(within(menu).getByRole("menuitem", { name: /Warp here/ }));
+  await waitFor(() =>
+    expect(warps.places).toEqual(["FakeField_Child/FakeGate"]),
+  );
+  fireEvent.pointerDown(mark, { button: 0, ctrlKey: false });
+  fireEvent.click(
+    within(await screen.findByRole("menu")).getByRole("menuitem", {
+      name: "FakeBridge",
+    }),
+  );
+  await waitFor(() =>
+    expect(warps.places).toEqual([
+      "FakeField_Child/FakeGate",
+      "FakeField_Child/FakeBridge",
+    ]),
+  );
 });

@@ -1,5 +1,6 @@
 import { createContext, use } from "react";
 import type { DoorRow, MapState, PlandoPins, Row, Spot } from "@/bindings";
+import type { RequestController } from "@/lib/request";
 
 /** What the map's pins and cards read of dev mode. */
 export interface DevView {
@@ -8,9 +9,13 @@ export interface DevView {
   /** The checks the installed seed didn't deal (every check with no seed),
    * by hash: each has a row of its own making, with no status. */
   undealt: Set<string>;
+  /** The checks with a pin, by hash: those a warp can reach. */
+  pinned: Set<string>;
+  /** Runs a warp, saying over the map why one failed. */
+  warping?: RequestController;
 }
 
-const OFF: DevView = { on: false, undealt: new Set() };
+const OFF: DevView = { on: false, undealt: new Set(), pinned: new Set() };
 
 export const DevContext = createContext<DevView>(OFF);
 

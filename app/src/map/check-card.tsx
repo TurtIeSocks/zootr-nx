@@ -3,6 +3,7 @@ import { CheckInfo } from "@/checks/detail";
 import { useDevView } from "@/map/dev-view";
 import { MapCard, type MapCardProps } from "@/map/map-card";
 import { UndealtInfo } from "@/map/undealt-info";
+import { WarpHere } from "@/map/warp-here";
 
 /** Props for {@link CheckCard}. */
 interface CheckCardProps extends MapCardProps {
@@ -13,7 +14,8 @@ interface CheckCardProps extends MapCardProps {
 }
 
 /** A check's details in a card beside its mark, for the map. In dev mode
- * it shows all it knows, and a check the seed didn't deal says so. */
+ * it shows all it knows, a check the seed didn't deal says so, and it
+ * offers to warp there. */
 export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
   const dev = useDevView();
   if (!row) return null;
@@ -29,6 +31,7 @@ export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
       ) : (
         <CheckInfo row={row} onClose={onClose} dev={dev.on} />
       )}
+      <WarpHere hash={row.spot.hash} />
     </MapCard>
   );
 }

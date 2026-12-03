@@ -12,6 +12,8 @@ import {
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
+import { AreaWarps } from "@/map/area-warp";
+import { useDevView } from "@/map/dev-view";
 import { fanOut } from "@/map/fan";
 import { GLASS } from "@/map/glass";
 import { AgePicker, FloorPicker } from "@/map/level-picker";
@@ -119,6 +121,7 @@ export function MapView({
     );
   }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
+  const dev = useDevView();
   const area = areaOf(state, level);
   const { age } = level;
   const back = useMemo(
@@ -209,6 +212,7 @@ export function MapView({
                 />
               );
             })}
+          {!area && dev.on && <AreaWarps state={state} age={level.age} r={r} />}
           {area &&
             !isDungeon(area) &&
             state.doors

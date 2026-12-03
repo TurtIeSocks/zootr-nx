@@ -720,6 +720,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_here,
             map::map_unseen,
             map::map_pop_out,
+            map::dev_warp_check,
             dev_pop_out,
             archipelago::ap_state,
             archipelago::ap_connect,
