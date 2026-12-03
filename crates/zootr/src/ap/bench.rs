@@ -15,7 +15,7 @@ use crate::progress::Run;
 use crate::tracker::{Flag, Tracker};
 
 /// How many passes a pass metric times.
-pub(super) const PASSES: usize = 100;
+pub const PASSES: usize = 100;
 
 /// A metric more than this past the median of its last [`BASE`] rows is
 /// flagged.
@@ -39,7 +39,7 @@ impl Sample {
         Self::of(metric, vec![took])
     }
 
-    pub(super) fn of(metric: &'static str, mut runs: Vec<Duration>) -> Self {
+    pub fn of(metric: &'static str, mut runs: Vec<Duration>) -> Self {
         runs.sort();
         let ms = |d: Duration| d.as_secs_f64() * 1000.0;
         Self {
@@ -50,7 +50,7 @@ impl Sample {
     }
 
     /// One reading, not a time.
-    pub(super) fn value(metric: &'static str, v: f64) -> Self {
+    pub fn value(metric: &'static str, v: f64) -> Self {
         Self {
             metric,
             median: v,

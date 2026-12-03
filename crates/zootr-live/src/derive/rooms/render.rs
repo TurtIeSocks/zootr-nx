@@ -16,7 +16,7 @@ use super::seen::{Seen, link};
 
 /// Each dungeon's room names, by its folder and room number.
 static NAMES: LazyLock<BTreeMap<String, BTreeMap<u32, String>>> = LazyLock::new(|| {
-    let text = include_str!("../../../logic/room-names.toml");
+    let text = include_str!("../../../../zootr/logic/room-names.toml");
     let raw: BTreeMap<String, BTreeMap<String, String>> =
         toml::from_str(text).expect("logic/room-names.toml");
     (raw.into_iter())

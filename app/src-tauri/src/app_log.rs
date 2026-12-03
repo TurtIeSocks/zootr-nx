@@ -17,7 +17,7 @@ use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event as _;
 use zootr::config::{self, Config};
-use zootr::recorder;
+use zootr_live::recorder;
 
 /// The newest lines kept for the page.
 const CAP: usize = 2000;

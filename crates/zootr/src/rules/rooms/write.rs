@@ -272,8 +272,27 @@ fn append(text: &str, table: &str, lines: &[String]) -> String {
     format!("{}\n\n{table}\n{}\n", text.trim_end(), lines.join("\n"))
 }
 
+/// The logic folder copied to a scratch one.
+#[cfg(any(test, feature = "fixture"))]
+pub fn scratch(tag: &str) -> scratch::Scratch {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
+    let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
+    let _ = fs::remove_dir_all(&dir);
+    for (name, text) in rule_files(&src).unwrap() {
+        let p = dir.join(name);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, text).unwrap();
+    }
+    for (name, text) in room_files(&src).unwrap() {
+        let p = dir.join(name);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, text).unwrap();
+    }
+    dir
+}
+
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
 
     const FILE: &str = "# Settled by playtest. Overrides baseline/ by key.\nroom = 1\nname = \"Fake Hall\"\n\n# A note.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"always\"\nwhy = \"open\"\nevidence = [\n    \"playtest, the maintainer: one\",\n]\n\n[[flag]]\nhash = 0x0000000a\nname = \"Fake flag\"\nneeds = \"always\"\nwhy = \"set\"\n";
@@ -331,24 +350,6 @@ pub(crate) mod tests {
         assert_eq!(number("baseline/fake-hall/room-03-slingshot.toml"), Some(3));
         assert_eq!(number("baseline/fake-hall/room-12.toml"), Some(12));
         assert_eq!(number("baseline/fake-hall/kinds.toml"), None);
-    }
-
-    /// The logic folder copied to a scratch one.
-    pub(crate) fn scratch(tag: &str) -> scratch::Scratch {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
-        let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
-        let _ = fs::remove_dir_all(&dir);
-        for (name, text) in rule_files(&src).unwrap() {
-            let p = dir.join(name);
-            fs::create_dir_all(p.parent().unwrap()).unwrap();
-            fs::write(p, text).unwrap();
-        }
-        for (name, text) in room_files(&src).unwrap() {
-            let p = dir.join(name);
-            fs::create_dir_all(p.parent().unwrap()).unwrap();
-            fs::write(p, text).unwrap();
-        }
-        dir
     }
 
     fn deku() -> &'static Dungeon {

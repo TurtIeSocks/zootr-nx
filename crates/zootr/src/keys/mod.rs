@@ -322,11 +322,11 @@ pub const FORTRESS_N: usize = DUNGEONS.len() + 1;
 /// The dungeon table's fields for a held boss key, map and compass. The
 /// dump keeps them only as hashes, so they're spelled out here.
 pub(crate) const IS_GET_BOSS_KEY: &str = "IsGetBossKey";
-pub(crate) const IS_GET_MAP: &str = "IsGetMap";
+pub const IS_GET_MAP: &str = "IsGetMap";
 pub(crate) const IS_GET_COMPASS: &str = "IsGetCompass";
 
 /// The save's `field` of `dungeon`, its member of the dungeon table.
-pub(crate) fn dungeon_flag(dungeon: &str, field: &str) -> String {
+pub fn dungeon_flag(dungeon: &str, field: &str) -> String {
     format!("{}.{dungeon}.{field}", flag::DUNGEON_INFO)
 }
 

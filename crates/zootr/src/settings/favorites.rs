@@ -87,7 +87,7 @@ pub fn randomizer() -> Settings {
 
 /// The Randomizer favorite with `over` laid over it, for a test that needs
 /// a shuffle.
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 pub fn randomizer_and(over: Settings) -> Settings {
     let mut settings = randomizer();
     settings.extend(over);

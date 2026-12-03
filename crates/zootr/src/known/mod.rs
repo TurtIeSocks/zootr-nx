@@ -208,7 +208,7 @@ pub(crate) fn keep(file: &Path, text: impl AsRef<[u8]>) -> Result<()> {
 /// The files whose path from the romfs starts with `rel`, a stem ending
 /// in a dot like `Pack/Bootup.`: a file named for its platform, which
 /// isn't written out here.
-pub(crate) fn starting(romfs: &Romfs, rel: &str) -> Result<Vec<PathBuf>> {
+pub fn starting(romfs: &Romfs, rel: &str) -> Result<Vec<PathBuf>> {
     let at = romfs.root().join(rel);
     let (Some(dir), Some(stem)) = (at.parent(), at.file_name().and_then(|f| f.to_str())) else {
         return Ok(vec![]);

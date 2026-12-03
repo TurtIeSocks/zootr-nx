@@ -182,7 +182,7 @@ mod tests {
             return;
         };
         let game = Path::new("../../dump/oot.nup");
-        let dir = rooms::write::tests::scratch("derive-each");
+        let dir = rooms::write::scratch("derive-each");
         let written = Scope::of(&romfs, "gerudo-training-ground").unwrap();
         let reported = Scope::of(&romfs, "sage-room").unwrap();
         let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();

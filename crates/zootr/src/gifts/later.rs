@@ -51,7 +51,7 @@ pub(super) fn silence_calls(flow: &mut Flowchart, call: &[Call], item: &str) -> 
 
 /// The events in `flow` where the cutscene `scene` plays: its transitions,
 /// and the sets of its played flag a cutscene skip swapped them for.
-pub(crate) fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
+pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
     let flag = played_flag(scene);
     let plays = (0u16..)
         .zip(&flow.events)

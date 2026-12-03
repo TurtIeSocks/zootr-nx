@@ -25,6 +25,7 @@ serde.workspace = true
 serde_json.workspace = true
 zootr.workspace = true
 zootr-hook.workspace = true
+zootr-live.workspace = true
 
 [dev-dependencies]
 scratch.workspace = true

@@ -590,8 +590,8 @@ pub fn dev_dump() -> Option<Romfs> {
 /// Whether this run holds the checks that only need to catch up after a
 /// merge, like a committed derive against a fresh one. CI sets
 /// `ZOOTR_AFTER_MERGE` in main's run after a merge (`dump-suite.sh`).
-#[cfg(test)]
-pub(crate) fn after_merge() -> bool {
+#[cfg(any(test, feature = "fixture"))]
+pub fn after_merge() -> bool {
     std::env::var_os("ZOOTR_AFTER_MERGE").is_some()
 }
 

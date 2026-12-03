@@ -64,7 +64,7 @@ pub(crate) const COUNT_CHECK: &Name = field::IS_COUNT_CHECK_ON_FIRST_GET;
 pub(crate) const BUYING: &Name = field::BUYING_PRICE;
 /// The template's own, which stays when the item's table replaces the rest.
 pub(crate) const PUT_IN_POUCH: &Name = field::ITEM_PUT_IN_POUCH_PARAM;
-pub(crate) const PARENT: &str = "$parent";
+pub const PARENT: &str = "$parent";
 /// The table parts that make a pickup fall, bounce and land.
 pub(crate) const FALLS: [&Name; 2] = [
     field::GAME_PHYSICS_CONTROLLER_PARAM,
@@ -94,7 +94,7 @@ const RADIUS: &str = "Radius";
 
 pub(crate) const ACTOR_INFO: &str = "RSDB/ActorInfo.Product.111.rstbl.byml.zs";
 pub(crate) const GAME_ACTOR_INFO: &str = "RSDB/GameActorInfo.Product.111.rstbl.byml.zs";
-pub(crate) const POUCH_ACTOR_INFO: &str = "RSDB/PouchActorInfo.Product.111.rstbl.byml.zs";
+pub const POUCH_ACTOR_INFO: &str = "RSDB/PouchActorInfo.Product.111.rstbl.byml.zs";
 /// `ActorInfo` fields that follow the model, the actor's name first.
 const MODEL_FIELDS: [&Name; 6] = [
     flag::ACTOR_NAME,

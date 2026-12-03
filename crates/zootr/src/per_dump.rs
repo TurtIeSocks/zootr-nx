@@ -10,16 +10,22 @@ use ounce_formats::Romfs;
 
 /// One result per dump, by the romfs folder it came from. Keep only small
 /// results here: each stays for the life of the process.
-pub(crate) struct PerDump<T>(Mutex<Vec<(PathBuf, T)>>);
+pub struct PerDump<T>(Mutex<Vec<(PathBuf, T)>>);
+
+impl<T: Clone> Default for PerDump<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl<T: Clone> PerDump<T> {
-    pub(crate) const fn new() -> Self {
+    pub const fn new() -> Self {
         Self(Mutex::new(Vec::new()))
     }
 
     /// The result for `romfs`, built by `build` the first time it's asked.
     /// A failed build keeps nothing.
-    pub(crate) fn get(&self, romfs: &Romfs, build: impl FnOnce() -> Result<T>) -> Result<T> {
+    pub fn get(&self, romfs: &Romfs, build: impl FnOnce() -> Result<T>) -> Result<T> {
         self.at(romfs.root(), build)
     }
 

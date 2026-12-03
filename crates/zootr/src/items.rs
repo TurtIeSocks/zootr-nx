@@ -90,7 +90,7 @@ pub(crate) fn component<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
 }
 
 /// Follows `Components.<key>` to the file it names, resolved.
-pub(crate) fn follow(pack: &ActorPack, map: &BymlMap, key: &str) -> Result<Option<BymlMap>> {
+pub fn follow(pack: &ActorPack, map: &BymlMap, key: &str) -> Result<Option<BymlMap>> {
     match component(map, key) {
         Some(r) => pack.resolve(r),
         None => Ok(None),

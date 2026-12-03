@@ -29,7 +29,7 @@ use sales::{
 
 pub use cutscene::straight;
 pub use found::flags;
-pub(crate) use later::scene_marks;
+pub use later::scene_marks;
 pub use lines::lines;
 pub use lookup::*;
 pub use pocket::{pinned, pocket};
@@ -285,7 +285,7 @@ impl Gift {
 
     /// The flow that starts its scene, when the grant can move there: a
     /// `Later` gift's caller, or the one a skip swaps a song's scene in.
-    pub(crate) fn caller(&self) -> Option<&'static str> {
+    pub fn caller(&self) -> Option<&'static str> {
         match self.how {
             How::Later { caller, .. } => Some(caller.get()),
             How::Pedestal => Some(pedestal::caller()),

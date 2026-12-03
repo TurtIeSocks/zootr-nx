@@ -73,7 +73,7 @@ impl Ctx {
 
     /// Progressive items and every toggle off: what the load check
     /// resolves each rule against.
-    pub(crate) fn for_checks() -> Self {
+    pub fn for_checks() -> Self {
         Self {
             progressive: true,
             lines: Default::default(),

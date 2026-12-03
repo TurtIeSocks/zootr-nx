@@ -6423,6 +6423,7 @@ dependencies = [
  "tauri-specta",
  "zootr",
  "zootr-cli",
+ "zootr-live",
 ]
 
 [[package]]
@@ -6441,11 +6442,33 @@ dependencies = [
  "serde_json",
  "zootr",
  "zootr-hook",
+ "zootr-live",
 ]
 
 [[package]]
 name = "zootr-hook"
 version = "0.23.0"
+
+[[package]]
+name = "zootr-live"
+version = "0.23.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "jiff",
+ "log",
+ "ounce-formats",
+ "png",
+ "roead",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "toml 1.2.1+spec-1.1.0",
+ "zootr",
+ "zootr-hook",
+ "zstd",
+]
 
 [[package]]
 name = "zstd"

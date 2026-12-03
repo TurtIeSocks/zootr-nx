@@ -5,7 +5,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::history::History;
-use zootr::timeline::{self, Timeline};
+use zootr_live::timeline::{self, Timeline};
 
 use crate::checks::Checks;
 use crate::{Res, blocking, romfs};

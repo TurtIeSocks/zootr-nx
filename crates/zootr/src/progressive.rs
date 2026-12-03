@@ -351,7 +351,7 @@ const fn same(actor: &Name) -> (&Name, &Name) {
 }
 
 /// `actor`'s line, each level's drop then its pouch name, lowest first.
-pub(crate) fn line(actor: &str) -> Option<&'static [(&'static Name, &'static Name)]> {
+pub fn line(actor: &str) -> Option<&'static [(&'static Name, &'static Name)]> {
     LINES
         .into_iter()
         .find(|l| l.iter().any(|&(drop, _)| drop == actor))

@@ -11,14 +11,12 @@ use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUnti
 use crate::settings::{Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
 
 pub mod bench;
-pub mod bench_live;
 pub mod client;
-mod death;
+pub mod death;
 pub mod export;
 mod game;
 mod golden;
 mod ids;
-pub mod live;
 pub mod names;
 mod notice;
 mod open;

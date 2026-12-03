@@ -14,7 +14,7 @@ use crate::known::{Name, actor, field, flag};
 use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
-pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
+pub const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
 
 /// Obstacles named without a prefix: the cracked walls bombs break in
 /// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
@@ -27,7 +27,7 @@ const COVER: &str = "HidingHoleCover";
 const STORM: &str = "DisappearSrom";
 
 /// Whether an actor is an object, which only can be an obstacle.
-pub(crate) fn is_object(gyaml: &str) -> bool {
+pub fn is_object(gyaml: &str) -> bool {
     PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml) || gyaml.contains(COVER)
 }
 

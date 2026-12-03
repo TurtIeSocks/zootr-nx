@@ -20,18 +20,18 @@ const CONTROLLER_SET: &Name = field::CONTROLLER_SET_PATH;
 const ALIASES: &Name = field::ALIAS_ENTITY_LIST;
 const ALIAS: &Name = field::ALIAS_ENTITY;
 const RIGID_BODY: &Name = field::RIGID_BODY_NAME;
-pub(crate) const RIGID_BODIES: &Name = field::RIGID_BODY_ENTITY_NAME_PATH_ARY;
-pub(crate) const BODY_SHAPE: &Name = field::SHAPE_NAME;
+pub const RIGID_BODIES: &Name = field::RIGID_BODY_ENTITY_NAME_PATH_ARY;
+pub const BODY_SHAPE: &Name = field::SHAPE_NAME;
 const LAYER: &Name = field::LAYER_ENTITY;
-pub(crate) const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;
-pub(crate) const FILE: &Name = field::FILE_PATH;
+pub const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;
+pub const FILE: &Name = field::FILE_PATH;
 const BOUNDS: &Name = field::AUTO_CALC;
 const CUTS_MESH: &Name = field::NAV_MESH_OBJECT_REF;
 const EXTENSION: &Name = field::EXTENSION_PATH;
 /// What an elastic body's controller extension file is named for.
 const ELASTIC: &str = "ElasticBody";
 /// An entry's own name in a controller set's lists.
-pub(crate) const ENTRY_NAME: &str = "Name";
+pub const ENTRY_NAME: &str = "Name";
 /// The alias of the rigid body the actor stands as.
 const MAIN: &str = "Main";
 const MIN: &str = "Min";
@@ -62,22 +62,22 @@ pub struct Shape {
     pub collides: bool,
 }
 
-pub(crate) fn text<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
+pub fn text<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
     map.get(key)?.as_string().ok().map(|s| s.as_str())
 }
 
 /// The entries of the array under `key`, none when there is none.
-pub(crate) fn array<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a Byml> {
+pub fn array<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a Byml> {
     (map.get(key).and_then(|v| v.as_array().ok()).into_iter()).flatten()
 }
 
-pub(crate) fn maps<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a BymlMap> {
+pub fn maps<'a>(map: &'a BymlMap, key: &str) -> impl Iterator<Item = &'a BymlMap> {
     array(map, key).filter_map(|v| v.as_map().ok())
 }
 
 /// `key`'s value in `map`, loaded by `load` the first time it's asked
 /// for.
-pub(crate) fn cached<'m, 'k, V>(
+pub fn cached<'m, 'k, V>(
     map: &'m mut HashMap<&'k str, V>,
     key: &'k str,
     load: impl FnOnce() -> Result<V>,
@@ -103,7 +103,7 @@ fn xyz(p: &BymlMap) -> Option<[f32; 3]> {
 }
 
 /// The bounds a map carries under `AutoCalc`, when they hold any space.
-pub(crate) fn bounds(map: &BymlMap) -> Option<([f32; 3], [f32; 3])> {
+pub fn bounds(map: &BymlMap) -> Option<([f32; 3], [f32; 3])> {
     let bounds = map.get(BOUNDS.get())?.as_map().ok()?;
     let (min, max) = (point(bounds, MIN)?, point(bounds, MAX)?);
     (0..3).all(|i| max[i] >= min[i]).then_some((min, max))
@@ -145,7 +145,7 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
 }
 
 /// An actor's pack, its actor param and its physics' controller set.
-pub(crate) struct Physics {
+pub struct Physics {
     pub pack: ActorPack,
     pub param: BymlMap,
     pub set: BymlMap,
@@ -153,7 +153,7 @@ pub(crate) struct Physics {
 
 /// `actor`'s [`Physics`], or `None` when it has no pack, no physics or no
 /// controller set in its pack.
-pub(crate) fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> {
+pub fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> {
     if !romfs.root().join(pack_file(actor)).exists() {
         return Ok(None);
     }
@@ -172,7 +172,7 @@ pub(crate) fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> 
 }
 
 /// The file of the entry named `name` in the controller set's `list`.
-pub(crate) fn entry<'a>(set: &'a BymlMap, list: &Name, name: &str) -> Option<&'a str> {
+pub fn entry<'a>(set: &'a BymlMap, list: &Name, name: &str) -> Option<&'a str> {
     maps(set, list.get())
         .find(|e| text(e, ENTRY_NAME) == Some(name))
         .and_then(|e| text(e, FILE.get()))
@@ -267,7 +267,7 @@ pub fn inside(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
 
 /// The rotation by `Rotate` angles X, Y, Z, in radians: about X first,
 /// then Y, then Z, each counterclockwise looking down its axis.
-pub(crate) fn rotation([x, y, z]: [f32; 3]) -> [[f32; 3]; 3] {
+pub fn rotation([x, y, z]: [f32; 3]) -> [[f32; 3]; 3] {
     let (sx, cx) = x.sin_cos();
     let (sy, cy) = y.sin_cos();
     let (sz, cz) = z.sin_cos();
@@ -294,7 +294,7 @@ const STRAIGHT: f32 = 1e-4;
 
 /// Twice the signed area of a, b, c: positive when they turn
 /// counterclockwise.
-pub(crate) fn turn(a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> f32 {
+pub fn turn(a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> f32 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
 

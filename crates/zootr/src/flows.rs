@@ -523,7 +523,7 @@ pub(crate) fn only(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -
 
 /// Every event `flow`'s entry point runs, through calls into its own
 /// entry points.
-pub(crate) fn reachable(flow: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
+pub fn reachable(flow: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
     let start = flow.entry_points.iter().find(|e| e.name == entry);
     let start = start.with_context(|| format!("no entry point {entry}"))?;
     Ok(reachable_from(flow, start.main))

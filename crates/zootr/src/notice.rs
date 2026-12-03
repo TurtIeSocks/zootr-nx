@@ -139,7 +139,7 @@ impl Shown {
     }
 
     /// The GameData the banner reads, by name, and each value.
-    pub(crate) fn gamedata(&self) -> [(&'static str, String); 3] {
+    pub fn gamedata(&self) -> [(&'static str, String); 3] {
         [
             (ITEM.get(), self.item.clone()),
             (SENDER.get(), sender(self.sender)),

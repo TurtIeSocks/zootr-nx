@@ -200,7 +200,7 @@ pub(crate) fn played_name(flag: &str) -> Option<&str> {
 }
 
 /// `name`'s played flag, set, as a new-game flag.
-pub(crate) fn played_set(name: &str) -> String {
+pub fn played_set(name: &str) -> String {
     format!("{}=true", played_flag(name))
 }
 
