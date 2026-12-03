@@ -6,8 +6,8 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use zootr::config::TestSetup;
-use zootr::generate::Extras;
-use zootr::settings::{Asked, Settings};
+use zootr::generate::{Extras, SeedArgs};
+use zootr::settings::{self, Asked, Settings};
 use zootr::warp::Side;
 use zootr::world::Era;
 
@@ -20,6 +20,31 @@ skip = ["all"]
 preset = ["open-forest", "kakariko-gate"]
 start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina", "boomerang"]
 "#;
+
+/// `shuffle`'s options a `[seed]` can't take, and why.
+const NOT_SEED: [(&str, &str); 12] = [
+    ("spawn", "goes in [setup]"),
+    ("give", "goes in [setup]"),
+    ("progress", "goes in [setup]"),
+    ("name", "is the start's own: its file's name"),
+    ("note", "is the start's own: its note"),
+    ("mod-dir", "is the server's to decide"),
+    ("history", "is the server's to decide"),
+    ("no-install", "is the server's to decide"),
+    ("again", "is the server's to decide"),
+    (
+        "overlay",
+        "names a file, and a start travels alone to another machine",
+    ),
+    (
+        "colors",
+        "names a file, and a start travels alone to another machine",
+    ),
+    (
+        "audio-set",
+        "names a file, and a start travels alone to another machine",
+    ),
+];
 
 /// The dev switches a setup holds on when it names none.
 const SWITCHES: [&str; 1] = ["health"];
@@ -123,35 +148,67 @@ impl Start {
     /// The seed's options: `[seed]`'s over the standard seed's, or alone
     /// with `defaults = false`. Each one that can't be read is one line
     /// of the error.
-    pub fn asked(&self) -> Result<Asked, Vec<String>> {
+    pub fn options(&self) -> Result<SeedArgs, Vec<String>> {
         let mut seed = self.seed.clone();
         let mut options = match seed.remove("defaults") {
             None | Some(toml::Value::Boolean(true)) => STANDARD.parse().expect("a TOML table"),
             Some(toml::Value::Boolean(false)) => toml::Table::new(),
             Some(v) => return Err(vec![format!("[seed] defaults is true or false, not {v}")]),
         };
+        let mut bad = Vec::new();
+        seed.retain(|key, _| match taken(key) {
+            Ok(()) => true,
+            Err(why) => {
+                bad.push(why);
+                false
+            }
+        });
         join(&mut options, seed);
-        let (options, bad) = flags(&options);
-        match (Asked::read(&options), bad.is_empty()) {
-            (Ok(asked), true) => Ok(asked),
+        let (options, unread) = flags(&options);
+        bad.extend(unread);
+        let read = settings::read_options::<SeedArgs>(&options).and_then(|args| {
+            match args.styled(args.seed.unwrap_or_default()) {
+                Ok(_) => Ok(args),
+                Err(e) => Err(vec![format!("[seed] {e:#}")]),
+            }
+        });
+        match (read, bad.is_empty()) {
+            (Ok(args), true) => Ok(args),
             (Ok(_), false) => Err(bad),
             (Err(more), _) => Err([bad, more].concat()),
         }
     }
 
-    /// The seed's settings and extras: what `asked` asks, and on a new
-    /// file the setup's new-game parts, as `--spawn`, `--give`,
-    /// `--progress` and `--default` carry them.
+    /// The new game the seed's options ask for.
+    pub fn asked(&self) -> Result<Asked, Vec<String>> {
+        self.options().map(|args| args.new_game)
+    }
+
+    /// The seed's settings and extras: what `asked` asks with the rest of
+    /// `[seed]`, and on a new file the setup's new-game parts, as
+    /// `--spawn`, `--give`, `--progress` and `--default` carry them.
+    /// Random colors and music are drawn from the seed's number, or 0
+    /// without one. A `[seed]` that can't be read adds nothing to
+    /// `asked`: [`Start::options`] refuses it first.
     pub fn seed(&self, asked: &Asked) -> (Settings, Extras) {
+        let args = SeedArgs {
+            new_game: asked.clone(),
+            ..self.options().unwrap_or_default()
+        };
+        let number = args.seed.unwrap_or_default();
+        let extras = args.styled(number).expect("options paint its colors");
         let rides = match self.save {
             Some(_) => Extras::default(),
             None => self.setup.test().extras(),
         };
         let extras = Extras {
-            defaults: [asked.edits.clone(), rides.defaults.clone()].concat(),
-            ..rides
+            defaults: [extras.defaults.clone(), rides.defaults].concat(),
+            spawn: rides.spawn,
+            give: rides.give,
+            progress: rides.progress,
+            ..extras
         };
-        (asked.settings(), extras)
+        (args.settings(), extras)
     }
 
     /// What's applied once Link is in play: all of the setup on a kept
@@ -189,6 +246,25 @@ impl Setup {
     pub fn switches(&self) -> Vec<String> {
         let held = self.switches.clone();
         held.unwrap_or_else(|| SWITCHES.map(str::to_owned).to_vec())
+    }
+}
+
+/// Whether `[seed]` takes the option `key`, and why not.
+fn taken(key: &str) -> Result<(), String> {
+    if let Some((_, why)) = NOT_SEED.iter().find(|(name, _)| *name == key) {
+        return Err(format!("[seed] {key} {why}"));
+    }
+    let takes = std::iter::once("defaults".to_owned()).chain(
+        (settings::option_names::<SeedArgs>().into_iter())
+            .filter(|name| NOT_SEED.iter().all(|(out, _)| out != name)),
+    );
+    let takes: Vec<String> = takes.collect();
+    match takes.iter().any(|name| name == key) {
+        true => Ok(()),
+        false => Err(format!(
+            "no option is called {key}: [seed] takes {}",
+            takes.join(", ")
+        )),
     }
 }
 
@@ -251,17 +327,21 @@ yes = ["FakeTemple_FakeSwitch=true"]
 guide = "fake-temple.md:212-218: (the quoted lines)"
 "#;
 
-    /// `shuffle` taking only the new game's flags, as the command line
+    /// `shuffle` taking only the seed's flags, as the command line
     /// flattens them.
     #[derive(Parser)]
     struct Shuffle {
         #[command(flatten)]
-        new_game: Asked,
+        asked: SeedArgs,
+    }
+
+    fn shuffle(args: &str) -> SeedArgs {
+        let args = ["zootr"].into_iter().chain(args.split_whitespace());
+        Shuffle::try_parse_from(args).unwrap().asked
     }
 
     fn line(args: &str) -> Asked {
-        let args = ["zootr"].into_iter().chain(args.split_whitespace());
-        Shuffle::try_parse_from(args).unwrap().new_game
+        shuffle(args).new_game
     }
 
     const STANDARD_LINE: &str = "--favorite randomizer --skip all \
@@ -398,5 +478,51 @@ minutes = 1
             bad[0].contains("presets") && bad[0].contains("preset,"),
             "{bad:?}"
         );
+    }
+
+    #[test]
+    fn a_seed_takes_every_option_that_makes_it() {
+        let options = r##"[seed]
+seed = 7
+place = ["7=Item_FakeHammer"]
+field = ["7.Gyaml=FakeActor"]
+door = ["FakeDoor=FakeDungeon"]
+release = "1.0.0"
+vanilla = true
+color = ["kokiri-tunic=#123456"]
+audio = ["area=shuffle"]
+track = ["market=vanilla"]
+"##;
+        let text = EXAMPLE.replace("[seed]\n", options);
+        let start = Start::parse(&text).unwrap();
+        let asked = start.asked().unwrap();
+        let shuffle = shuffle(&format!(
+            "{STANDARD_LINE} --start megaton-hammer --seed 7 \
+            --place 7=Item_FakeHammer --field 7.Gyaml=FakeActor \
+            --door FakeDoor=FakeDungeon --release 1.0.0 --vanilla \
+            --color kokiri-tunic=#123456 --audio area=shuffle \
+            --track market=vanilla --spawn FakeTemple/FakeEntrance \
+            --give Item_FakeKey"
+        ));
+        let want = (shuffle.settings(), shuffle.styled(7).unwrap());
+        assert_eq!(start.seed(&asked), want);
+        assert_eq!(start.options().unwrap().seed, Some(7));
+    }
+
+    #[test]
+    fn an_option_a_seed_cant_take_says_why() {
+        let options = "[seed]\nspawn = \"FakeMap/FakeSpot\"\nname = \"fake\"\n\
+            again = 2\noverlay = [\"fake-mod\"]\nfake-option = 1\n";
+        let text = EXAMPLE.replace("[seed]\n", options);
+        let bad = Start::parse(&text).unwrap().options().unwrap_err();
+        assert_eq!(bad.len(), 5, "{bad:#?}");
+        let said = |key: &str| bad.iter().find(|b| b.contains(key)).unwrap().clone();
+        assert!(said("spawn").contains("[setup]"));
+        assert!(said("name").contains("start's own"));
+        assert!(said("again").contains("server's"));
+        assert!(said("overlay").contains("travels alone"));
+        let takes = said("fake-option");
+        assert!(takes.contains("takes defaults, seed, place"), "{takes}");
+        assert!(!takes.contains("spawn"), "{takes}");
     }
 }

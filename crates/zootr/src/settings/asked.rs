@@ -142,56 +142,58 @@ impl Asked {
     pub fn resolve(&self) -> Result<settings::NewGame> {
         settings::NewGame::from_settings(&self.settings(), &self.edits)
     }
+}
 
-    /// The flags' long names.
-    pub fn names() -> Vec<String> {
-        let command = Line::command();
-        let longs = command.get_arguments().filter_map(|a| a.get_long());
-        longs.map(str::to_owned).collect()
-    }
+/// The long names of `T`'s flags.
+pub fn option_names<T: clap::Args>() -> Vec<String> {
+    let command = Line::<T>::command();
+    let longs = command.get_arguments().filter_map(|a| a.get_long());
+    longs.map(str::to_owned).collect()
+}
 
-    /// What `options` ask, each a flag's long name and a value as the
-    /// flag takes it, `true` or `false` for one that takes none. Each
-    /// option that can't be read is one line of the error.
-    pub fn read(options: &[(String, String)]) -> Result<Self, Vec<String>> {
-        let command = Line::command();
-        let (mut line, mut bad) = (Vec::new(), Vec::new());
-        for (name, value) in options {
-            let arg = command.get_arguments().find(|a| a.get_long() == Some(name));
-            let Some(arg) = arg else {
-                let names = Self::names().join(", ");
-                bad.push(format!("no option is called {name}: there's {names}"));
+/// What `options` ask of `T`'s flags, each a flag's long name and a value
+/// as the flag takes it, `true` or `false` for one that takes none. Each
+/// option that can't be read is one line of the error.
+pub fn read_options<T: clap::Args + clap::FromArgMatches>(
+    options: &[(String, String)],
+) -> Result<T, Vec<String>> {
+    let command = Line::<T>::command();
+    let (mut line, mut bad) = (Vec::new(), Vec::new());
+    for (name, value) in options {
+        let arg = command.get_arguments().find(|a| a.get_long() == Some(name));
+        let Some(arg) = arg else {
+            let names = option_names::<T>().join(", ");
+            bad.push(format!("no option is called {name}: there's {names}"));
+            continue;
+        };
+        let flag = match (arg.get_action().takes_values(), value.as_str()) {
+            (true, _) => vec![format!("--{name}={value}")],
+            (false, "true") => vec![format!("--{name}")],
+            (false, "false") => vec![],
+            (false, _) => {
+                bad.push(format!("{name} is true or false, not {value}"));
                 continue;
-            };
-            let flag = match (arg.get_action().takes_values(), value.as_str()) {
-                (true, _) => vec![format!("--{name}={value}")],
-                (false, "true") => vec![format!("--{name}")],
-                (false, "false") => vec![],
-                (false, _) => {
-                    bad.push(format!("{name} is true or false, not {value}"));
-                    continue;
-                }
-            };
-            match Line::try_parse_from(&flag) {
-                Ok(_) => line.extend(flag),
-                Err(e) => bad.push(said(&e)),
             }
+        };
+        match Line::<T>::try_parse_from(&flag) {
+            Ok(_) => line.extend(flag),
+            Err(e) => bad.push(said(&e)),
         }
-        match bad.is_empty() {
-            true => Line::try_parse_from(line)
-                .map(|l| l.asked)
-                .map_err(|e| vec![said(&e)]),
-            false => Err(bad),
-        }
+    }
+    match bad.is_empty() {
+        true => Line::<T>::try_parse_from(line)
+            .map(|l| l.asked)
+            .map_err(|e| vec![said(&e)]),
+        false => Err(bad),
     }
 }
 
 /// A line of nothing but these flags.
 #[derive(clap::Parser)]
 #[command(no_binary_name = true, disable_help_flag = true)]
-struct Line {
+struct Line<T: clap::Args> {
     #[command(flatten)]
-    asked: Asked,
+    asked: T,
 }
 
 /// A refusal of clap's on one line, without its usage and pointer to help.
@@ -214,7 +216,7 @@ mod tests {
         let options: Vec<_> = (options.iter())
             .map(|(n, v)| (n.to_string(), v.to_string()))
             .collect();
-        Asked::read(&options)
+        read_options(&options)
     }
 
     #[test]

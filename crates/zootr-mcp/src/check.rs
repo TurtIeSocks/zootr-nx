@@ -23,6 +23,8 @@ use crate::start::{Question, Start};
 pub struct Checked {
     pub name: String,
     pub note: String,
+    /// The seed's number, when the start names one.
+    pub seed: Option<u64>,
     /// The seed's settings, as resolved.
     pub settings: Settings,
     /// The seed's extras, the setup's new-game parts among them on a new
@@ -46,10 +48,11 @@ impl Checked {
         let romfs = game::prepare(game, None, &Run::silent())?;
         let gd = GameData::named(&romfs)?;
         let mut bad = Vec::new();
-        let asked = start.asked().unwrap_or_else(|e| {
+        let options = start.options().unwrap_or_else(|e| {
             bad.extend(e);
             Default::default()
         });
+        let asked = &options.new_game;
         let save = start.save.as_deref();
         if let Some(Err(e)) = save.map(kept::path) {
             bad.push(format!("{e:#}"));
@@ -77,10 +80,11 @@ impl Checked {
         if !bad.is_empty() {
             bail!("start {} is refused:\n{}", start.name, bad.join("\n"));
         }
-        let (settings, extras) = start.seed(&asked);
+        let (settings, extras) = start.seed(asked);
         Ok(Checked {
             name: start.name.clone(),
             note: start.note.clone(),
+            seed: options.seed,
             settings,
             extras,
             save: start.save.clone(),
@@ -108,7 +112,7 @@ pub fn check(game: &Path, starts: &Path, name: &str) -> Result<(Checked, Placed)
             dir: dir.to_path_buf(),
             history: false,
         };
-        let seed = generate::time_seed();
+        let seed = checked.seed.unwrap_or_else(generate::time_seed);
         generate::place(game, seed, settings, extras, label, out, Run::silent())
     })?;
     Ok((checked, placed))
@@ -119,6 +123,9 @@ impl fmt::Display for Checked {
         writeln!(f, "{}: {}", self.name, self.note)?;
         let settings = (self.settings.iter())
             .map(|(id, v)| format!("{id}={}", v.as_str().map_or(v.to_string(), str::to_owned)));
+        if let Some(number) = self.seed {
+            writeln!(f, "seed number: {number}")?;
+        }
         writeln!(f, "seed: {}", settings.collect::<Vec<_>>().join(", "))?;
         if !self.extras.is_empty() {
             writeln!(f, "seed extras: {}", json(&self.extras)?)?;
