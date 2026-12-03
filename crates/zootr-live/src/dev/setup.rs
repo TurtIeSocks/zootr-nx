@@ -1,7 +1,7 @@
 //! Saved starts: applying a test setup to the game, planning the jobs it
 //! makes, the goals it checks and the values and grants it reads.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -9,7 +9,7 @@ use super::{Dev, Place, Request};
 use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{inventory, keys, starting, steps, warp};
+use crate::{gamedata, inventory, keys, nearest, starting, steps, warp};
 
 impl<M: Memory> Dev<M> {
     /// Apply a saved test setup: its values, its items, its quest steps
@@ -91,14 +91,17 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
     let stock = inventory::stock(gd, actor)?;
     // Swords and shields have neither, and the starting inventory's items
     // are known to grant.
-    ensure!(
-        stock.is_some()
-            || inventory::has_flag(gd, actor)
-            || starting::WORDS
-                .iter()
-                .any(|(_, a)| starting::chest_item(a).get() == actor),
-        "{actor} isn't an item Link can be given. `zootr items` lists them"
-    );
+    let item = stock.is_some()
+        || inventory::has_flag(gd, actor)
+        || starting::WORDS
+            .iter()
+            .any(|(_, a)| starting::chest_item(a).get() == actor);
+    if !item {
+        let items =
+            (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
+        let near = nearest::offer(actor, items);
+        bail!("{actor} isn't an item Link can be given. `zootr items` lists them{near}");
+    }
     let mut jobs = grants(actor);
     if count > 1 {
         let stock =
@@ -160,46 +163,111 @@ pub(super) enum Job {
 /// Everything Apply does for `setup`, in order: values, items, quest steps,
 /// the hour, the teleport, then the warp. Each line is read here, each quest
 /// step asked of `known` and each item planned by `give`, so a bad one
-/// refuses the setup before anything runs.
+/// refuses the setup before anything runs, with every other bad one.
 pub(super) fn plan(
     setup: &TestSetup,
     near: Option<[f32; 3]>,
     known: impl Fn(&str, &str) -> Result<()>,
     give: impl Fn(&str) -> Result<Vec<Grant>>,
 ) -> Result<Vec<Job>> {
-    let mut jobs = Vec::new();
-    for line in &setup.defaults {
-        let (name, value) = name_value(line)?;
-        jobs.push(Job::Set {
-            hash: live::hash(name)?,
-            value: value.into(),
-            line: line.clone(),
-        });
-    }
-    for actor in &setup.give {
-        jobs.push(Job::Give(actor.clone(), give(actor)?));
-    }
-    for line in &setup.progress {
-        let (challenge, step) = steps::parse(line)?;
-        known(&challenge, &step).with_context(|| format!("quest step {line}"))?;
-        jobs.push(Job::Step(challenge, step));
-    }
-    if let Some(hour) = setup.hour {
-        ensure!(hour < 24, "an hour is 0 to 23");
-        jobs.push(Job::Hour(hour));
-    }
-    if let Some(spawn) = &setup.spawn {
-        jobs.push(Job::Go(Place::parse(spawn)?));
-    }
-    if let Some(actor) = &setup.near {
-        let at = near.with_context(|| format!("no spot beside {actor} to warp to"))?;
-        jobs.push(Job::Near(actor.clone(), at));
-    }
+    let (jobs, bad) = jobs(setup, near, known, give);
+    ensure!(bad.is_empty(), "{}", bad.join("\n"));
     Ok(jobs)
 }
 
+/// [`plan`]'s jobs, and a refusal for each line that makes none.
+fn jobs(
+    setup: &TestSetup,
+    near: Option<[f32; 3]>,
+    known: impl Fn(&str, &str) -> Result<()>,
+    give: impl Fn(&str) -> Result<Vec<Grant>>,
+) -> (Vec<Job>, Vec<String>) {
+    let (mut jobs, mut bad) = (Vec::new(), Vec::new());
+    let mut take = |job: Result<Job>| match job {
+        Ok(job) => jobs.push(job),
+        Err(e) => bad.push(format!("{e:#}")),
+    };
+    for line in &setup.defaults {
+        take(name_value(line).and_then(|(name, value)| {
+            Ok(Job::Set {
+                hash: live::hash(name)?,
+                value: value.into(),
+                line: line.clone(),
+            })
+        }));
+    }
+    for actor in &setup.give {
+        take(give(actor).map(|grants| Job::Give(actor.clone(), grants)));
+    }
+    for line in &setup.progress {
+        take(steps::parse(line).and_then(|(challenge, step)| {
+            known(&challenge, &step).with_context(|| format!("quest step {line}"))?;
+            Ok(Job::Step(challenge, step))
+        }));
+    }
+    if let Some(hour) = setup.hour {
+        take(
+            (hour < 24)
+                .then_some(Job::Hour(hour))
+                .context("an hour is 0 to 23"),
+        );
+    }
+    if let Some(spawn) = &setup.spawn {
+        take(Place::parse(spawn).map(Job::Go));
+    }
+    if let Some(actor) = &setup.near {
+        let at = near.with_context(|| format!("no spot beside {actor} to warp to"));
+        take(at.map(|at| Job::Near(actor.clone(), at)));
+    }
+    (jobs, bad)
+}
+
+/// A refusal for each line of `setup` Apply couldn't run or that names
+/// what the dump `romfs` doesn't have, with the real names nearest it:
+/// its values, items, quest steps, spawn, the actor it lands near, and
+/// its goals. `map` is where Link stands, for a setup with no spawn.
+pub fn refusals(
+    romfs: &Romfs,
+    gd: &GameData,
+    setup: &TestSetup,
+    map: impl FnOnce() -> Result<String>,
+) -> Vec<String> {
+    let mut bad = Vec::new();
+    let near = near(romfs, setup, map).unwrap_or_else(|e| {
+        bad.push(format!("{e:#}"));
+        None
+    });
+    let checked = TestSetup {
+        near: near.and(setup.near.clone()),
+        ..setup.clone()
+    };
+    let steps = |challenge: &str, step: &str| steps::check(gd, challenge, step);
+    bad.extend(jobs(&checked, near, steps, |actor| plan_give(gd, actor, 1)).1);
+    let spawn = setup.spawn.as_deref().filter(|s| Place::parse(s).is_ok());
+    bad.extend(spawn.and_then(|s| {
+        crate::spawn::check(romfs, s)
+            .err()
+            .map(|e| format!("{e:#}"))
+    }));
+    let named = |line: &String| -> Result<()> {
+        let (name, _) = name_value(line)?;
+        gd.lookup(name).map(drop)
+    };
+    let goals = setup
+        .goals
+        .iter()
+        .filter_map(|g| named(g).err().map(|e| format!("{e:#}")));
+    // A value's line that doesn't read is refused above already.
+    let values = (setup.defaults.iter())
+        .filter(|line| name_value(line).is_ok())
+        .filter_map(|line| named(line).err().map(|e| format!("{e:#}")));
+    bad.extend(values.chain(goals));
+    bad
+}
+
 /// Where a test setup's `near` and `side` put Link: in its spawn's map,
-/// else the map `now` reads. `None` without a `near`.
+/// else the map `now` reads. `None` without a `near`. One the map doesn't
+/// place is offered the map's actors nearest it.
 pub fn near(
     romfs: &Romfs,
     setup: &TestSetup,
@@ -212,7 +280,13 @@ pub fn near(
         Some(spawn) => Place::parse(spawn)?.map,
         None => now()?,
     };
-    warp::spot(romfs, &map, actor, setup.side.unwrap_or_default()).map(Some)
+    warp::spot(romfs, &map, actor, setup.side.unwrap_or_default())
+        .map(Some)
+        .map_err(|e| {
+            let placed = warp::placements_in(romfs, &map).unwrap_or_default();
+            let near = nearest::offer(actor, placed.iter().map(|p| p.name.as_str()));
+            anyhow::anyhow!("{e}{near}")
+        })
 }
 
 /// What applying a test setup did.
@@ -443,6 +517,20 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn every_bad_line_is_refused_at_once() {
+        let setup = TestSetup {
+            defaults: vec!["no equals".into()],
+            hour: Some(24),
+            ..full()
+        };
+        let err = plan(&setup, None, |_, _| Ok(()), any).unwrap_err();
+        let lines: Vec<_> = err.to_string().lines().map(str::to_owned).collect();
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[0].contains("NAME=VALUE") && lines[1].contains("0 to 23"));
+        assert!(lines[2].contains("no spot beside Npc_G"), "{lines:?}");
     }
 
     #[test]

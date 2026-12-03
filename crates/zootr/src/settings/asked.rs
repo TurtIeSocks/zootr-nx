@@ -246,7 +246,7 @@ mod tests {
         .unwrap_err();
         assert_eq!(bad.len(), 4, "{bad:#?}");
         assert!(bad[0].contains(presets::OPEN_FOREST), "{}", bad[0]);
-        assert!(bad[1].contains("hookshoot"), "{}", bad[1]);
+        assert!(bad[1].contains("Nearest: hookshot"), "{}", bad[1]);
         assert!(bad[2].contains("true or false"), "{}", bad[2]);
         assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);
     }

@@ -43,7 +43,7 @@ pub mod teleport;
 
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
-pub use setup::{Applied, Goal, Value, near, value};
+pub use setup::{Applied, Goal, Value, near, refusals, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};

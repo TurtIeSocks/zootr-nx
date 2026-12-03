@@ -122,7 +122,7 @@ fn look(
     set: &mut Set,
 ) -> Result<()> {
     let gd = GameData::installed(romfs)?;
-    let info = gd.info(name)?;
+    let info = gd.lookup(name)?;
     let asking = value == "?";
     match asking {
         true => {

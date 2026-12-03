@@ -107,7 +107,7 @@ impl Start {
         read().with_context(|| format!("reading {}", path.display()))
     }
 
-    fn parse(text: &str) -> Result<Start> {
+    pub(crate) fn parse(text: &str) -> Result<Start> {
         let start: Start = toml::from_str(text)?;
         ensure!(
             !start.note.trim().is_empty(),

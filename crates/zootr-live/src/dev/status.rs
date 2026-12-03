@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use serde::Serialize;
 
 use super::rescue::Rescue;
@@ -41,14 +41,38 @@ impl fmt::Display for Stated {
     }
 }
 
+/// The switches' names, in [`Switches::BITS`]' order.
+const NAMES: [&str; 3] = ["health", "magic", "resources"];
+
+impl Switches {
+    /// The switches `names` names on and the rest off. Refuses every name
+    /// that isn't a switch's at once.
+    pub fn named(names: &[String]) -> Result<Self> {
+        let bit = |name: &String| {
+            NAMES
+                .iter()
+                .position(|n| n == name)
+                .map(|at| Self::BITS[at])
+        };
+        let bad: Vec<_> = names.iter().filter(|n| bit(n).is_none()).cloned().collect();
+        ensure!(
+            bad.is_empty(),
+            "no switch is called {}: there's {}",
+            bad.join(", "),
+            NAMES.join(", ")
+        );
+        Ok(Self::from_word(
+            names.iter().filter_map(bit).fold(0, |w, b| w | b),
+        ))
+    }
+}
+
 impl fmt::Display for Switches {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let held = [
-            ("health", self.health),
-            ("magic", self.magic),
-            ("resources", self.resources),
-        ];
-        let on: Vec<_> = held.iter().filter(|(_, on)| *on).map(|(n, _)| *n).collect();
+        let held = NAMES
+            .into_iter()
+            .zip([self.health, self.magic, self.resources]);
+        let on: Vec<_> = held.filter(|(_, on)| *on).map(|(n, _)| n).collect();
         match on.is_empty() {
             true => write!(f, "no switches on"),
             false => write!(f, "on: {}", on.join(", ")),
@@ -135,5 +159,17 @@ mod tests {
         assert_eq!(some.to_string(), "on: health, resources");
         let all = Switches::from_word(7);
         assert_eq!(all.to_string(), "on: health, magic, resources");
+    }
+
+    #[test]
+    fn switches_are_named_as_they_show() {
+        let named = |names: &[&str]| {
+            Switches::named(&names.iter().map(|n| n.to_string()).collect::<Vec<_>>())
+        };
+        let some = named(&["resources", "health"]).unwrap();
+        assert_eq!(some.to_string(), "on: health, resources");
+        assert_eq!(named(&[]).unwrap(), Switches::default());
+        let bad = named(&["helth", "magic", "ammo"]).unwrap_err().to_string();
+        assert!(bad.starts_with("no switch is called helth, ammo"), "{bad}");
     }
 }

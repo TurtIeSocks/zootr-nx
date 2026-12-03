@@ -105,6 +105,7 @@ pub mod model;
 pub mod names;
 pub mod narrowing;
 mod navi;
+pub mod nearest;
 pub mod notice;
 pub mod overlay;
 pub mod patch;

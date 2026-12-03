@@ -346,6 +346,17 @@ impl GameData {
         })
     }
 
+    /// [`GameData::info`], offering the names nearest `name` when it has
+    /// no entry by that name.
+    pub fn lookup(&self, name: &str) -> Result<Info> {
+        let hash = hash(name)?;
+        if !self.entries.contains_key(&hash) {
+            let near = crate::nearest::offer(name, self.names());
+            bail!("{} has no entry named {name}{near}", flag::GAME_DATA);
+        }
+        self.info(name)
+    }
+
     /// The entry for `hash`, if GameData has one.
     pub fn entry(&self, hash: u32) -> Option<&Byml> {
         self.entries.get(&hash).map(|(_, e)| e)
@@ -629,5 +640,22 @@ mod tests {
             .to_string();
         assert!(said.ends_with("one of: true, false"), "{said}");
         assert!(gd.info("NoSuchName").is_err());
+    }
+
+    #[test]
+    fn a_name_with_no_entry_is_offered_the_nearest() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // The names come with the survey of the maps and flows.
+        let gd = GameData::named(&romfs).unwrap();
+        let name = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
+        let typo = &name[..name.len() - 1];
+        let said = gd.lookup(typo).unwrap_err().to_string();
+        assert!(
+            said.contains(". Nearest: ") && said.contains(name),
+            "{said}"
+        );
+        assert_eq!(gd.lookup(name).unwrap(), gd.info(name).unwrap());
     }
 }

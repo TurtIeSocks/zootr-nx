@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
 
@@ -209,6 +209,17 @@ fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &str, spot: &str) -> R
     Ok(())
 }
 
+/// Fails unless the game sends Link to `spawn` (`MAP/SPOT`), offering
+/// the nearest spots it does.
+pub fn check(romfs: &Romfs, spawn: &str) -> Result<()> {
+    let known = destinations(romfs)?;
+    if !known.contains(spawn) {
+        let near = crate::nearest::offer(spawn, known.iter().map(String::as_str));
+        bail!("the game never sends Link to {spawn}. `zootr spawns` lists where it does{near}");
+    }
+    Ok(())
+}
+
 /// Start a new game at `spawn` (`MAP/SPOT`): the file boots there, adult
 /// on an adult map, geared from the start inventory (`owned`).
 /// Returns the GameData edits it needs.
@@ -220,10 +231,7 @@ pub fn boot(
     owned: &[&str],
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
-    ensure!(
-        destinations(romfs)?.contains(spawn),
-        "the game never sends Link to {spawn}. `zootr spawns` lists where it does"
-    );
+    check(romfs, spawn)?;
     first_map(romfs, rewrites, map, spot)?;
     if map != FIRST.get() {
         away(romfs, rewrites)?;
@@ -401,5 +409,11 @@ mod tests {
         };
         assert!(refused(&format!("{}/Nowhere", map::GRAVEYARD_CHILD)).contains("never sends"));
         assert!(refused(map::GRAVEYARD_CHILD.get()).contains("MAP/SPOT"));
+        let start = adult_start();
+        let typo = refused(&start[..start.len() - 1]);
+        assert!(
+            typo.contains(". Nearest: ") && typo.contains(&start),
+            "{typo}"
+        );
     }
 }

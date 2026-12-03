@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 
@@ -42,10 +42,11 @@ pub fn library() -> Result<PathBuf> {
 /// The kept save `name`, which must exist.
 pub fn path(name: &str) -> Result<PathBuf> {
     let path = folder(name)?;
-    ensure!(
-        path.is_dir(),
-        "no kept save {name}: `zootr save kept` lists them"
-    );
+    if !path.is_dir() {
+        let kept = list()?;
+        let near = crate::nearest::offer(name, kept.iter().map(|(k, _)| k.as_str()));
+        bail!("no kept save {name}: `zootr save kept` lists them{near}");
+    }
     Ok(path)
 }
 

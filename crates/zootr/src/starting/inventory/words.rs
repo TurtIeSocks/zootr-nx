@@ -112,10 +112,11 @@ pub(super) fn actor_of(word: &str) -> Result<Option<&'static Name>> {
     let found = WORDS.iter().find(|(w, _)| *w == word);
     match found {
         Some((_, a)) if !barred(a) => Ok(Some(*a)),
-        _ => bail!(
-            "a new game can't start with {word}. `--start` takes {}",
-            words()
-        ),
+        _ => {
+            let all = words();
+            let near = crate::nearest::offer(word, all.split(", "));
+            bail!("a new game can't start with {word}. `--start` takes {all}{near}")
+        }
     }
 }
 
