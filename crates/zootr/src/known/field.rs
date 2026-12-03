@@ -549,6 +549,7 @@ pub const POUCH_CONTENT_PARAM: &Name = &n!(0x3887cfb82d4eba8e);
 pub const POUCH_CONTENT_REF: &Name = &n!(0xa9531119862040d6);
 pub const POUCH_SPECIAL_DEAL: &Name = &n!(0x03919ce6cd5561c9);
 pub const POUCH_SYSTEM_ACTOR: &Name = &n!(0x9795e937b0305e92);
+pub const POUCH_TAB_CATEGORY: &Name = &n!(0x948c50c4234c3f77);
 pub const PREFAB_ALL_CREATE: &Name = &n!(0x63b71b9c08e4df52);
 pub const PREFAB_ALL_DELETE: &Name = &n!(0x1219e194226351b1);
 pub const PRE_ACTOR_RENDER_INFO_HEAP_SIZE: &Name = &n!(0xc4c6851dc6ca5260);
