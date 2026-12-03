@@ -255,3 +255,39 @@ test("an installed seed's settings are what the code's pieces are read for", asy
   );
   expect(await screen.findByText("As seed 12, Fake Run asks it.")).toBeTruthy();
 });
+
+test("a check the seed doesn't deal reads every step of its logic", async () => {
+  vi.spyOn(commands, "devCheckCard").mockImplementation(() =>
+    ok({ ...card(true), seed: { id: 12, name: "Fake Run" } }),
+  );
+  vi.spyOn(commands, "devCheckSets").mockImplementation(() =>
+    ok({
+      ...SETS,
+      sets: [],
+      seed: { id: 12, name: "Fake Run" },
+      dealt: false,
+      in_logic: false,
+    }),
+  );
+  render(
+    <DevContext
+      value={{ on: true, undealt: new Set(["42"]), pinned: new Set(), logic }}
+    >
+      <Waterfall hash="42" />
+    </DevContext>,
+  );
+  expect(
+    await screen.findByText("seed 12, Fake Run doesn't deal it: no sets."),
+  ).toBeTruthy();
+  expect(screen.getByText("areas/fake-hill/links.toml:4")).toBeTruthy();
+  for (const step of [
+    "1. Area",
+    "2. Room or map",
+    "3. Check",
+    "4. Added by code",
+  ])
+    expect(screen.getByText(step)).toBeTruthy();
+  expect(screen.getByText(`${ROOM}/links.derived.toml:9`)).toBeTruthy();
+  expect(screen.getByText(`${ROOM}/checks.toml:3`)).toBeTruthy();
+  expect(screen.getByText("stun-scrub")).toBeTruthy();
+});

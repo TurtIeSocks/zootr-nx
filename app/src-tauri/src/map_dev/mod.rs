@@ -278,17 +278,46 @@ impl DevLogics {
         {
             return Ok(game.clone());
         }
-        let romfs = romfs(&config)?;
-        let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
-        let checks = (checks::dealt(&romfs, &every)?.into_iter())
-            .chain(checks::all(&romfs)?)
-            .collect();
-        let game = Arc::new(Game {
-            checks,
-            slots: shops::slots(&romfs)?,
-        });
+        let game = Arc::new(Game::read(&romfs(&config)?)?);
         *slot = Some((dump, game.clone()));
         Ok(game)
+    }
+}
+
+impl Game {
+    /// Every check, dealt with every shuffle on or not, so a check no seed
+    /// deals still has a card.
+    fn read(romfs: &ounce_formats::Romfs) -> anyhow::Result<Self> {
+        let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
+        let checks = (checks::dealt(romfs, &every)?.into_iter())
+            .chain(checks::all(romfs)?)
+            .collect();
+        Ok(Self {
+            checks,
+            slots: shops::slots(romfs)?,
+        })
+    }
+
+    /// What the solver's code adds to check `hash` for `ctx`'s game, dealt
+    /// in it or not.
+    fn added(&self, book: &Book, ctx: &Ctx, hash: u64) -> anyhow::Result<Vec<AddedLine>> {
+        let check = (self.checks.iter())
+            .find(|c| c.hash == hash)
+            .with_context(|| format!("{hash} isn't a check of the dump's"))?;
+        let added = zootr::logic::added::of(book, ctx, check, &self.slots)?;
+        Ok(added
+            .into_iter()
+            .map(|a| AddedLine {
+                what: a.what.to_owned(),
+                word: a.word.map(str::to_owned),
+                code: a.code.to_owned(),
+                needs: a.need.to_string(),
+                at: At {
+                    path: a.file.to_owned(),
+                    line: a.line,
+                },
+            })
+            .collect())
     }
 }
 
@@ -327,24 +356,7 @@ fn card(logics: &DevLogics, hash: u64) -> anyhow::Result<DevCard> {
     let added = logics.game().and_then(|game| {
         let (_, game_of) = logics.seed()?;
         seed = game_of.label.clone();
-        let ctx = Ctx::new(&game_of.new_game);
-        let check = (game.checks.iter())
-            .find(|c| c.hash == hash)
-            .with_context(|| format!("{hash} isn't a check of the dump's"))?;
-        let added = zootr::logic::added::of(&logic.book, &ctx, check, &game.slots)?;
-        Ok(added
-            .into_iter()
-            .map(|a| AddedLine {
-                what: a.what.to_owned(),
-                word: a.word.map(str::to_owned),
-                code: a.code.to_owned(),
-                needs: a.need.to_string(),
-                at: At {
-                    path: a.file.to_owned(),
-                    line: a.line,
-                },
-            })
-            .collect())
+        game.added(&logic.book, &Ctx::new(&game_of.new_game), hash)
     });
     let (added, added_error) = match added {
         Ok(added) => (added, None),
@@ -509,6 +521,41 @@ mod tests {
         );
         assert!(under(root, "../secret.toml").is_err());
         assert!(under(root, "/etc/hosts").is_err());
+    }
+
+    #[test]
+    fn a_check_the_game_doesnt_deal_still_reads_its_waterfall_and_code() {
+        let dump = Path::new("../../dump/oot.nup");
+        if !dump.exists() {
+            return;
+        }
+        let romfs = zootr::game::prepare(dump, None, &zootr::progress::Run::silent()).unwrap();
+        let game = Game::read(&romfs).unwrap();
+        let book = Book::load().unwrap();
+        let marks = impossible::marks(&data::pairs(&built_in())).unwrap();
+        // The vanilla game deals nothing: no shuffle is on.
+        let vanilla = NewGame::default();
+        let dealt: std::collections::HashSet<u64> = (checks::dealt(&romfs, &vanilla).unwrap())
+            .iter()
+            .map(|c| c.hash)
+            .collect();
+        let ctx = Ctx::new(&vanilla);
+        let undealt: Vec<u64> = (game.checks.iter())
+            .map(|c| c.hash)
+            .filter(|h| !dealt.contains(h))
+            .collect();
+        assert!(!undealt.is_empty());
+        let (mut ruled, mut added) = (0, 0);
+        for &hash in &undealt {
+            let fall = waterfall::waterfall(&book, &marks, hash);
+            ruled += usize::from(
+                fall.place.is_some() && (!fall.copies.is_empty() || fall.hand.is_some()),
+            );
+            let lines = game.added(&book, &ctx, hash);
+            added += lines.unwrap_or_else(|e| panic!("{hash}: {e:#}")).len();
+        }
+        assert!(ruled > 0, "an undealt check's place, room and rule read");
+        assert!(added > 0, "an undealt check has pieces the code adds");
     }
 
     #[test]

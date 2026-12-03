@@ -14,12 +14,8 @@ const itemsOf = (set: SetItem[]) =>
 
 /** Whether the installed seed has the check in logic. */
 function Status({ sets }: { sets: DevSets }) {
-  if (!sets.seed || sets.in_logic == null) return null;
-  const said = !sets.dealt
-    ? "Not dealt"
-    : sets.in_logic
-      ? "In logic"
-      : "Out of logic";
+  if (!sets.seed || sets.in_logic == null || !sets.dealt) return null;
+  const said = sets.in_logic ? "In logic" : "Out of logic";
   return (
     <p className="mt-1 text-xs">
       <span className="text-ink-faint">Status: </span>
@@ -43,9 +39,11 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
   return (
     <div>
       <Status sets={sets} />
-      {!sets.dealt && !sets.seed && (
+      {!sets.dealt && (
         <p className="text-ink-faint text-xs">
-          Not dealt, even with every shuffle on.
+          {sets.seed
+            ? `${seedName(sets.seed)} doesn't deal it: no sets.`
+            : "Not dealt, even with every shuffle on: no sets."}
         </p>
       )}
       {sets.dealt && sets.sets.length === 0 && (
@@ -83,6 +81,7 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
         </p>
       )}
       <p className="mt-1 text-[11px] text-ink-faint">
+        The cheapest sets the search found, not a proven minimum.{" "}
         {sets.seed
           ? `For ${seedName(sets.seed)}'s settings.`
           : "For a seed with every shuffle on."}

@@ -42,7 +42,11 @@ test("each set lists its items, a count past one, cheapest first", async () => {
     "Fake Hammer",
     "Fake BombsFake Key ×2",
   ]);
-  expect(screen.getByText("For a seed with every shuffle on.")).toBeTruthy();
+  expect(
+    screen.getByText(
+      "The cheapest sets the search found, not a proven minimum. For a seed with every shuffle on.",
+    ),
+  ).toBeTruthy();
   expect(screen.queryByText(/Status/)).toBeNull();
 });
 
@@ -66,14 +70,18 @@ test("an installed seed says whether it has the check in logic", async () => {
   const seed = { id: 12, name: "Fake Run" };
   draw({ seed, in_logic: true });
   expect(await screen.findByText("In logic")).toBeTruthy();
-  expect(screen.getByText("For seed 12, Fake Run's settings.")).toBeTruthy();
+  expect(screen.getByText(/For seed 12, Fake Run's settings\./)).toBeTruthy();
   cleanup();
   draw({ seed: { id: 12, name: "" }, in_logic: false });
   expect(await screen.findByText("Out of logic")).toBeTruthy();
   expect(screen.getByText("on seed 12", { exact: false })).toBeTruthy();
   cleanup();
   draw({ seed, in_logic: false, dealt: false, sets: [] });
-  expect(await screen.findByText("Not dealt")).toBeTruthy();
+  expect(
+    await screen.findByText("seed 12, Fake Run doesn't deal it: no sets."),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Status/)).toBeNull();
+  expect(screen.queryByText("No items get it.")).toBeNull();
 });
 
 test("no set, or the empty one, says so", async () => {
@@ -87,6 +95,6 @@ test("no set, or the empty one, says so", async () => {
   cleanup();
   draw({ sets: [], dealt: false });
   expect(
-    await screen.findByText("Not dealt, even with every shuffle on."),
+    await screen.findByText("Not dealt, even with every shuffle on: no sets."),
   ).toBeTruthy();
 });
