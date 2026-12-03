@@ -10,10 +10,7 @@ use ounce_formats::{Byml, BymlDoc, Romfs};
 use roead::sarc::Sarc;
 
 use crate::checks::str_field;
-use crate::known::field;
-
-/// The pack holding the rooms' environment files.
-pub(crate) const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
+use crate::known::{ENV_PACK, field};
 
 /// Scorching rooms a play found cool, by dungeon folder and room, with the
 /// play as evidence: derive leaves them unmarked. None yet. Play, a slot,

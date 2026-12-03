@@ -13,11 +13,9 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs};
 
 use super::shape::{array, maps, text};
-use crate::known::{Name, field};
+use crate::known::{BOOTUP, Name, field};
 
-/// The pack holding the config, by the stem of its file (named for its
-/// platform), and the config in it.
-pub const BOOTUP: &str = "Pack/Bootup.";
+/// The config in the [`BOOTUP`] pack.
 const CONFIG: &str = "Phive/Config/PhiveConfig.byml";
 
 /// What a shape does to Link.
