@@ -98,6 +98,11 @@ impl Native {
     /// from the deadline ends nothing.
     fn quitting(&mut self, within: Duration) -> Result<Closed> {
         let start = Instant::now();
+        // Read first: once a frozen game's queue is full no connect gets through.
+        let pid = peer::peer(&self.socket);
+        if pid.is_err() && !self.running() {
+            return Ok(Closed::Already);
+        }
         if let Err(e) = self.ask("quit", Value::Null, within) {
             if e.is::<OutOfTime>() {
                 return Err(e);
@@ -110,11 +115,16 @@ impl Native {
         match gone(self, &self.deadline, within.saturating_sub(start.elapsed())) {
             Ok(()) => Ok(Closed::Asked),
             Err(e) if e.is::<OutOfTime>() => Err(e),
-            Err(e) => match peer::peer(&self.socket) {
-                Ok(pid) => self.end(pid),
+            Err(e) => match pid {
                 // A game that went just as the time ran out took its socket.
-                Err(_) if !self.running() => Ok(Closed::Asked),
-                Err(why) => Err(why.context(e.to_string())),
+                _ if !self.running() => Ok(Closed::Asked),
+                Ok(pid) => self.end(pid),
+                Err(why) => Err(why
+                    .context(format!(
+                        "the game's process on {} can't be found, so nothing was ended",
+                        self.socket.display()
+                    ))
+                    .context(e.to_string())),
             },
         }
     }
@@ -309,12 +319,18 @@ mod tests {
         let listener = UnixListener::bind(&path).unwrap();
         let socket = path.to_path_buf();
         std::thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut out = stream.try_clone().unwrap();
-            let mut line = String::new();
-            BufReader::new(stream).read_line(&mut line).unwrap();
-            let req: Value = serde_json::from_str(&line).unwrap();
-            writeln!(out, "{}", json!({"id": req["id"], "ok": true})).unwrap();
+            // The quit may connect first only to read who listens.
+            for stream in listener.incoming() {
+                let stream = stream.unwrap();
+                let mut out = stream.try_clone().unwrap();
+                let mut line = String::new();
+                if BufReader::new(stream).read_line(&mut line).unwrap() == 0 {
+                    continue;
+                }
+                let req: Value = serde_json::from_str(&line).unwrap();
+                writeln!(out, "{}", json!({"id": req["id"], "ok": true})).unwrap();
+                break;
+            }
             std::thread::sleep(Duration::from_millis(300));
             std::fs::remove_file(&socket).unwrap();
         });
@@ -332,38 +348,24 @@ mod tests {
         assert_eq!(game.quit().unwrap(), Closed::Already);
     }
 
-    /// A refused ask doesn't end the quit: once the time is up it goes
-    /// on to end the listener, here the test's own process, which it won't.
+    /// A refused ask doesn't end the quit: once the time is up the game
+    /// still up is ended.
     #[cfg(target_os = "linux")]
     #[test]
     fn a_quit_the_game_refuses_goes_on_to_end_it() {
-        let path = scratch::short("zootr-native-stay");
-        let _ = std::fs::remove_file(&path);
-        let listener = UnixListener::bind(&path).unwrap();
-        std::thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut out = stream.try_clone().unwrap();
-            let mut line = String::new();
-            BufReader::new(stream).read_line(&mut line).unwrap();
-            let req: Value = serde_json::from_str(&line).unwrap();
-            let reply =
-                json!({"id": req["id"], "ok": false, "error": "refused", "message": "FakeNo"});
-            writeln!(out, "{reply}").unwrap();
-            // Still up: the listener lives on with this thread.
-            std::thread::sleep(Duration::from_secs(5));
-        });
-        let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
-        let err = format!(
-            "{:#}",
-            game.quitting(Duration::from_millis(300)).unwrap_err()
-        );
-        assert!(err.contains("won't end process"), "{err}");
+        let (mut stays, socket) = super::peer::kids::refusing("zootr-native-stay");
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(stays.child.try_wait().unwrap().is_some(), "ended");
     }
 
+    /// Its queue is full after one connect, so the quit reads its process
+    /// before it asks.
     #[cfg(target_os = "linux")]
     #[test]
     fn a_game_that_never_answers_the_quit_is_ended() {
-        let (mut frozen, socket) = super::peer::kids::frozen("zootr-native-frozen", 64);
+        let (mut frozen, socket) = super::peer::kids::frozen("zootr-native-frozen", 0);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
         let closed = game.quitting(Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);

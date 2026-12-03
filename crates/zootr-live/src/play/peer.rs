@@ -259,18 +259,37 @@ pub(crate) mod kids {
 
     /// A game that listens on a socket of its own, with room for `queue`
     /// waiting connections, and never answers: it takes no connection, as a
-    /// stopped game doesn't. Seen to listen without a connect of its own.
+    /// stopped game doesn't.
     pub fn frozen(name: &str, queue: u32) -> (Kid, PathBuf) {
+        listening(name, queue, "time.sleep(600)\n")
+    }
+
+    /// A game that refuses every request and stays up.
+    pub fn refusing(name: &str) -> (Kid, PathBuf) {
+        let serve = "while True:\n\
+            \x20   c, _ = s.accept()\n\
+            \x20   for line in c.makefile():\n\
+            \x20       no = {'id': json.loads(line)['id'], 'ok': False, 'error': 'refused', 'message': 'FakeNo'}\n\
+            \x20       c.sendall((json.dumps(no) + '\\n').encode())\n\
+            \x20   c.close()\n";
+        listening(name, 64, serve)
+    }
+
+    /// A python3 child listening on `name` with room for `queue`, then
+    /// running `then`. Seen to listen without a connect of its own.
+    fn listening(name: &str, queue: u32, then: &str) -> (Kid, PathBuf) {
         let socket = scratch::short(name);
         let _ = std::fs::remove_file(&socket);
-        let script = "import socket, sys, time\n\
+        let script = format!(
+            "import json, socket, sys, time\n\
             s = socket.socket(socket.AF_UNIX)\n\
             s.bind(sys.argv[1])\n\
             s.listen(int(sys.argv[2]))\n\
             print('listening', flush=True)\n\
-            time.sleep(600)\n";
+            {then}"
+        );
         let mut child = Command::new("python3")
-            .args(["-c", script])
+            .args(["-c", &script])
             .arg(&*socket)
             .arg(queue.to_string())
             .stdout(Stdio::piped())
