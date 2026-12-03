@@ -17,7 +17,7 @@ use crate::check::Checked;
 use crate::fake::Fakes;
 use crate::frame::Reach;
 use crate::start::Start;
-use crate::world::{Times, World};
+use crate::world::{Seeded, Times, World};
 
 /// The slot the fake queue grants.
 pub const SLOT: &str = "FakeSlot";
@@ -42,6 +42,8 @@ struct State {
     renewed: u32,
     /// The quit panics.
     quit_panics: bool,
+    /// The seed isn't recorded in the history.
+    unrecorded: bool,
 }
 
 /// What the fake queue says to a renewal.
@@ -136,6 +138,11 @@ impl FakeWorld {
     /// What the queue says to each renewal from now on.
     pub fn renewals(&self, renewal: Renewal) {
         self.with(|s| s.renewal = renewal);
+    }
+
+    /// The next seed is installed but not recorded.
+    pub fn unrecorded(&self) {
+        self.with(|s| s.unrecorded = true);
     }
 
     /// The next quit panics part way.
@@ -274,7 +281,7 @@ guide = "fake guide, lines 1-2"
         Ok(Box::new(self.clone()))
     }
 
-    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64> {
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
         let run = zootr::progress::Run::silent();
         stopper(run.stopper());
         self.step("seed");
@@ -283,9 +290,12 @@ guide = "fake guide, lines 1-2"
             self.did("stopped");
             return Err(e);
         }
-        checked
-            .seed
-            .context("the fake seed is built from the start's number")
+        let number = (checked.seed).context("the fake seed is built from the start's number")?;
+        let unrecorded = self.with(|s| std::mem::take(&mut s.unrecorded));
+        let warnings = (unrecorded.then(|| "not in the history: the fake history is full".into()))
+            .into_iter()
+            .collect();
+        Ok(Seeded { number, warnings })
     }
 
     fn bake(&self) -> Result<()> {

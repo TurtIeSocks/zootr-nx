@@ -127,11 +127,12 @@ pub fn check(game: &Path, starts: &Path, name: &str) -> Result<(Checked, Placed)
     let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
     let placed = generate::throwaway(|dir| {
         let out = Out::Folder {
-            dir: dir.to_path_buf(),
+            dir: dir.join("mod"),
             history: false,
         };
         let seed = checked.seed.unwrap_or_else(generate::time_seed);
-        generate::place(game, seed, settings, extras, label, out, Run::silent())
+        let run = Run::silent().logging_in(&dir.join("logs"));
+        generate::place(game, seed, settings, extras, label, out, run)
     })?;
     Ok((checked, placed))
 }
@@ -392,8 +393,21 @@ yes = ["{goal}=0"]
         let dir = std::env::temp_dir().join(format!("zootr-mcp-check-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
+        let logs = || {
+            let dir = zootr::recorder::logs().unwrap();
+            let read = std::fs::read_dir(dir).into_iter().flatten().flatten();
+            let mut names: Vec<_> = read.map(|e| e.file_name()).collect();
+            names.sort();
+            names
+        };
+        let before = logs();
         let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach");
         std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(
+            logs(),
+            before,
+            "the check's build logged among the real ones"
+        );
         let (checked, placed) = checked.unwrap();
         let said = checked.to_string();
         assert!(

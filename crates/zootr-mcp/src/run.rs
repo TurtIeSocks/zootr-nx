@@ -15,7 +15,7 @@ use crate::check::Checked;
 use crate::end::End;
 use crate::frame::{Frame, Run};
 use crate::said::{Clock, Said};
-use crate::world::{Times, World};
+use crate::world::{Seeded, Times, World};
 
 /// How far a run has got: the step in flight, or the next.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub(crate) struct Record {
     pub seeding: Option<Stopper>,
     /// Since when no start has run.
     idle: Option<Instant>,
-    seed: Option<u64>,
+    seed: Option<Seeded>,
     /// This run launched a game, which is its own to quit.
     pub booted: bool,
     /// The process serving it, read once its socket had one.
@@ -394,7 +394,8 @@ impl Runner {
         let evidence = json!({
             "start": checked.name,
             "slot": game,
-            "seed": record.seed,
+            "seed": record.seed.as_ref().map(|s| s.number),
+            "warnings": record.seed.as_ref().map(|s| &s.warnings),
             "setup": record.setup,
             "questions": checked.questions,
             "box": checked.minutes,
@@ -652,6 +653,22 @@ mod tests {
             world.log()
         );
         assert_eq!(world.log().iter().filter(|s| *s == "free").count(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_seed_installed_but_not_recorded_is_said_in_the_evidence_not_failed() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.unrecorded();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let warnings = &said["evidence"]["warnings"];
+        assert_eq!(
+            warnings,
+            &json!(["not in the history: the fake history is full"])
+        );
+        client.cancel().await.unwrap();
     }
 
     #[tokio::test]

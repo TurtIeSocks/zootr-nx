@@ -7,6 +7,7 @@ use anyhow::{Context, Result, ensure};
 use zootr::config::Config;
 use zootr::dev::Dev;
 use zootr::dev::status::Stated;
+use zootr::game;
 use zootr::generate::{self, Out};
 use zootr::history::Label;
 use zootr::live::{Bridge, Deadline, Game};
@@ -17,12 +18,11 @@ use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
-use zootr::{game, recorder, warp};
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::start::Start;
-use crate::world::World;
+use crate::world::{Seeded, World};
 
 /// Which slots `start` waits for: any of the queue's.
 const SLOTS: &str = "other";
@@ -102,7 +102,7 @@ impl World for Slot {
         play::input(&config.target()?, config.game.as_deref())
     }
 
-    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64> {
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
         self.held()?;
         let label = Label {
             name: checked.name.clone(),
@@ -113,13 +113,19 @@ impl World for Slot {
         let seed = checked.seed.unwrap_or_else(generate::time_seed);
         let run = Run::silent();
         stopper(run.stopper());
-        let placed = generate::place(&dump, seed, settings, extras, label, Out::Targets, run)?;
+        let out = Out::Targets;
+        let (placed, mut warnings) =
+            generate::place_warned(&dump, seed, settings, extras, label, out, run)?;
         ensure!(
             placed.installed,
             "seed {seed} was built but not installed{}",
             (placed.running).map_or(String::new(), |t| format!(": {t} has a game up"))
         );
-        Ok(placed.seed)
+        warnings.extend((placed.unrecorded).map(|e| format!("not in the history: {e:#}")));
+        Ok(Seeded {
+            number: placed.seed,
+            warnings,
+        })
     }
 
     fn bake(&self) -> Result<()> {
@@ -160,15 +166,10 @@ impl World for Slot {
         if let Some(age) = checked.age
             && Era::from(dev.state()?.child) != age
         {
-            done.push(
-                dev.switch_age(&romfs, &zootr::dev::places(&romfs)?)?
-                    .to_string(),
-            );
+            done.push(dev.switch_age_in(&romfs)?.to_string());
         }
         if !checked.live.is_empty() {
-            let near = warp::near(&romfs, &checked.live, || Ok(dev.state()?.map))?;
-            let applied = dev.apply(&recorder::gamedata(&romfs)?, &checked.live, near)?;
-            done.extend(applied.done);
+            done.extend(dev.apply_in(&romfs, &checked.live)?.done);
         }
         Ok(done)
     }

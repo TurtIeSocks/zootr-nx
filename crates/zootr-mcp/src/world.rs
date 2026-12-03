@@ -36,9 +36,8 @@ pub trait World: Send + Sync + 'static {
     fn input(&self) -> Result<Box<dyn Input>>;
 
     /// Build `checked`'s seed and install it on the slot this run holds,
-    /// handing `stopper` what stops the build before it installs. Its
-    /// number.
-    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<u64>;
+    /// handing `stopper` what stops the build before it installs.
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded>;
 
     /// Rebuild the game when the installed hook needs it, on the slot
     /// this run holds.
@@ -55,6 +54,14 @@ pub trait World: Send + Sync + 'static {
 
     /// How the tools reach the game.
     fn reach(&self) -> Result<Reach>;
+}
+
+/// A seed built and installed: its number, and what of it the run must
+/// say without failing (the builds behind its hook, a record that failed).
+#[derive(Debug, Default)]
+pub struct Seeded {
+    pub number: u64,
+    pub warnings: Vec<String>,
 }
 
 /// The run's named times. Tests shorten them.
