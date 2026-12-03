@@ -63,9 +63,7 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
         let on = on.with_context(|| format!("{id} is true or false, not {value}"))?;
         let new = settings::renamed_as(id, on).or_else(|| settings::renamed(id));
         let new = new.expect("an old toggle has a new form");
-        if !QUIET.get() {
-            eprintln!("--setting {id} is now {new}");
-        }
+        eprintln!("--setting {id} is now {new}");
         return Ok((id.to_owned(), on.into()));
     }
     let schema = settings::schema();
@@ -174,41 +172,41 @@ pub fn read_options<T: clap::Args + clap::FromArgMatches>(
     options: &[(String, String)],
 ) -> Result<T, Vec<String>> {
     let command = Line::<T>::command();
-    let (mut line, mut bad) = (Vec::new(), Vec::new());
-    for (name, value) in options {
-        let arg = command.get_arguments().find(|a| a.get_long() == Some(name));
-        let Some(arg) = arg else {
-            let names = option_names::<T>().join(", ");
-            bad.push(format!("no option is called {name}: there's {names}"));
-            continue;
-        };
-        let flag = match (arg.get_action().takes_values(), value.as_str()) {
-            (true, _) => vec![format!("--{name}={value}")],
-            (false, "true") => vec![format!("--{name}")],
-            (false, "false") => vec![],
-            (false, _) => {
-                bad.push(format!("{name} is true or false, not {value}"));
-                continue;
+    // Each option as its flag, or why it can't be one, in order.
+    let flags: Vec<Result<Vec<String>, String>> = (options.iter())
+        .map(|(name, value)| {
+            let arg = command.get_arguments().find(|a| a.get_long() == Some(name));
+            let Some(arg) = arg else {
+                let names = option_names::<T>().join(", ");
+                return Err(format!("no option is called {name}: there's {names}"));
+            };
+            match (arg.get_action().takes_values(), value.as_str()) {
+                (true, _) => Ok(vec![format!("--{name}={value}")]),
+                (false, "true") => Ok(vec![format!("--{name}")]),
+                (false, "false") => Ok(vec![]),
+                (false, _) => Err(format!("{name} is true or false, not {value}")),
             }
-        };
-        match Line::<T>::try_parse_from(&flag) {
-            Ok(_) => line.extend(flag),
-            Err(e) => bad.push(said(&e)),
-        }
+        })
+        .collect();
+    // The line is parsed once; only a refused one is parsed flag by flag,
+    // to name each option it can't read.
+    let refused = match flags.iter().cloned().collect::<Result<Vec<_>, _>>() {
+        Ok(line) => match Line::<T>::try_parse_from(line.concat()) {
+            Ok(line) => return Ok(line.asked),
+            Err(e) => Some(said(&e)),
+        },
+        Err(_) => None,
+    };
+    let mut bad: Vec<String> = (flags.into_iter())
+        .filter_map(|flag| match flag {
+            Ok(flag) => Line::<T>::try_parse_from(flag).err().map(|e| said(&e)),
+            Err(why) => Some(why),
+        })
+        .collect();
+    if bad.is_empty() {
+        bad.extend(refused);
     }
-    if !bad.is_empty() {
-        return Err(bad);
-    }
-    QUIET.set(true);
-    let read = Line::<T>::try_parse_from(line);
-    QUIET.set(false);
-    read.map(|l| l.asked).map_err(|e| vec![said(&e)])
-}
-
-thread_local! {
-    /// Set while [`read_options`] reads its options a second time, so a
-    /// note is said once.
-    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    Err(bad)
 }
 
 /// A line of nothing but these flags.
