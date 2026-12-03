@@ -13,6 +13,12 @@
 [profile.dev]
 debug = false
 
+# Built unoptimised, the tests that parse the command line overflowed a
+# test thread's 2 MiB stack on Windows (#905), and nowhere else. 8 MiB
+# is the main thread's size on Linux and macOS.
+[env]
+RUST_MIN_STACK = "8388608"
+
 [profile.dev.package.zootr]
 opt-level = 0
 
