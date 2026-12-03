@@ -8,10 +8,10 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
-use super::input::{check_buttons, gone, stick};
+use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Boot, Closed, Input, peer};
 use crate::config::with_save;
-use crate::live::{Bridge, Deadline, PATIENCE, out_of_time};
+use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE};
 
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
@@ -60,10 +60,15 @@ impl Native {
         Ok(self.bridge.as_ref().unwrap())
     }
 
-    /// `cmd`, given `held` longer than [`PATIENCE`] to answer. A broken
-    /// connection is dropped, so the next request connects again.
+    /// `cmd`, given `held` longer than [`PATIENCE`] to answer.
     fn send(&mut self, cmd: &str, args: Value, held: Duration) -> Result<Value> {
-        let reply = self.bridge()?.ask(cmd, args, PATIENCE + held);
+        self.ask(cmd, args, PATIENCE + held)
+    }
+
+    /// `cmd`, answered within `within`. A broken connection is dropped, so
+    /// the next request connects again.
+    fn ask(&mut self, cmd: &str, args: Value, within: Duration) -> Result<Value> {
+        let reply = self.bridge()?.ask(cmd, args, within);
         if reply.is_err() {
             self.bridge = None;
         }
@@ -87,6 +92,31 @@ impl Native {
 }
 
 impl Native {
+    /// Ask the game to quit and wait for it to go, `within` for both. One
+    /// still up after, whether it answered, refused or never answered the
+    /// ask, has the process listening on its socket ended. Out of time
+    /// from the deadline ends nothing.
+    fn quitting(&mut self, within: Duration) -> Result<Closed> {
+        let start = Instant::now();
+        if let Err(e) = self.ask("quit", Value::Null, within) {
+            if e.is::<OutOfTime>() {
+                return Err(e);
+            }
+            // A game already gone answers nothing.
+            if !self.running() {
+                return Ok(Closed::Already);
+            }
+        }
+        match gone(self, &self.deadline, within.saturating_sub(start.elapsed())) {
+            Ok(()) => Ok(Closed::Asked),
+            Err(e) if e.is::<OutOfTime>() => Err(e),
+            Err(e) => match peer::peer(&self.socket) {
+                Ok(pid) => self.end(pid),
+                Err(_) => Err(e),
+            },
+        }
+    }
+
     /// End process `pid`, once it is shown to hold the game's socket, and
     /// say so once the game is down.
     fn end(&self, pid: u32) -> Result<Closed> {
@@ -164,26 +194,8 @@ impl Input for Native {
         self.send("press", args, Duration::ZERO).map(drop)
     }
 
-    /// Asks the game to quit and waits for it. One still up after the full
-    /// wait has the process listening on its socket ended.
     fn quit(&mut self) -> Result<Closed> {
-        // A game already gone answers nothing. One still up that didn't take
-        // the request won't go, so it says why now.
-        if let Err(e) = self.send("quit", Value::Null, Duration::ZERO) {
-            return match (self.running(), out_of_time(&e)) {
-                (false, _) => Ok(Closed::Already),
-                (true, true) => Err(e),
-                (true, false) => Err(e).context("asking the game to quit"),
-            };
-        }
-        match gone(self, &self.deadline) {
-            Ok(()) => Ok(Closed::Asked),
-            Err(e) if out_of_time(&e) => Err(e),
-            Err(e) => match peer::peer(&self.socket) {
-                Ok(pid) => self.end(pid),
-                Err(_) => Err(e),
-            },
-        }
+        self.quitting(QUIT)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -318,8 +330,11 @@ mod tests {
         assert_eq!(game.quit().unwrap(), Closed::Already);
     }
 
+    /// A refused ask doesn't end the quit: once the time is up it goes
+    /// on to end the listener, here the test's own process, which it won't.
+    #[cfg(target_os = "linux")]
     #[test]
-    fn a_quit_the_game_refuses_fails_at_once() {
+    fn a_quit_the_game_refuses_goes_on_to_end_it() {
         let path = scratch::short("zootr-native-stay");
         let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
@@ -336,11 +351,41 @@ mod tests {
             std::thread::sleep(Duration::from_secs(5));
         });
         let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
+        let err = format!(
+            "{:#}",
+            game.quitting(Duration::from_millis(300)).unwrap_err()
+        );
+        assert!(err.contains("won't end process"), "{err}");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_game_that_never_answers_the_quit_is_ended() {
+        let (mut frozen, socket) = super::peer::kids::frozen("zootr-native-frozen");
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(frozen.child.try_wait().unwrap().is_some(), "ended");
+        assert!(!game.running());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_quit_past_its_deadline_is_out_of_time_and_ends_nothing() {
+        let (mut frozen, socket) = super::peer::kids::frozen("zootr-native-late-quit");
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let deadline = Deadline::default();
+        game.obey(deadline.clone());
+        deadline.within(Duration::from_millis(200));
         let start = std::time::Instant::now();
-        let err = format!("{:#}", game.quit().unwrap_err());
-        assert!(err.contains("asking the game to quit"), "{err}");
-        assert!(start.elapsed() < Duration::from_secs(3));
-        std::fs::remove_file(&path).unwrap();
+        let err = game.quit().unwrap_err();
+        assert!(err.is::<OutOfTime>(), "{err:#}");
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "{:?}",
+            start.elapsed()
+        );
+        assert!(frozen.child.try_wait().unwrap().is_none(), "still up");
     }
 
     #[test]

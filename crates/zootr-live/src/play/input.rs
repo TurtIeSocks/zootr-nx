@@ -17,7 +17,7 @@ const BUTTONS: [&str; 24] = [
     "RS", "LLeft", "LUp", "LRight", "LDown", "RLeft", "RUp", "RRight", "RDown",
 ];
 /// How long the game gets to quit.
-const QUIT: Duration = Duration::from_secs(30);
+pub(super) const QUIT: Duration = Duration::from_secs(30);
 
 /// Refuse `buttons` (names joined with `+`) unless each is a button.
 pub fn check_buttons(buttons: &str) -> Result<()> {
@@ -44,13 +44,17 @@ pub fn stick(direction: &str) -> String {
     parts.collect::<Vec<_>>().join("+")
 }
 
-/// Wait for `input`'s game to be gone, after asking it to quit, unless
-/// `deadline` ends the wait first.
-pub(super) fn gone(input: &(impl Input + ?Sized), deadline: &Deadline) -> Result<()> {
+/// Wait up to `within` for `input`'s game to be gone, after asking it to
+/// quit, unless `deadline` ends the wait first.
+pub(super) fn gone(
+    input: &(impl Input + ?Sized),
+    deadline: &Deadline,
+    within: Duration,
+) -> Result<()> {
     let start = Instant::now();
     while input.running() {
         deadline.left()?;
-        ensure!(start.elapsed() < QUIT, "the game didn't quit");
+        ensure!(start.elapsed() < within, "the game didn't quit");
         std::thread::sleep(Duration::from_millis(500));
     }
     Ok(())

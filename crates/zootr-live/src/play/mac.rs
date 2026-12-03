@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::input::{check_buttons, gone, stick};
+use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Closed, Input};
 use crate::config::with_save;
 use crate::live::{self, Deadline, OutOfTime};
@@ -166,7 +166,7 @@ impl Input for Mac {
                 .args(pids.iter().map(i32::to_string))
                 .status()?;
         }
-        gone(self, &self.deadline)?;
+        gone(self, &self.deadline, QUIT)?;
         Ok(match pids.is_empty() {
             true => Closed::Already,
             false => Closed::Asked,
