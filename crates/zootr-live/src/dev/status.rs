@@ -9,6 +9,7 @@ use serde::Serialize;
 use super::rescue::Rescue;
 use super::{Dev, State, Switches};
 use crate::live::Memory;
+use crate::world::Era;
 
 /// What the game is doing, and the black screen rescue's record when the
 /// seed keeps one.
@@ -28,8 +29,7 @@ impl fmt::Display for Stated {
             event,
             ..
         } = &self.state;
-        let age = if *child { "child" } else { "adult" };
-        write!(f, "{map} as {age}")?;
+        write!(f, "{map} as {}", Era::from(*child))?;
         let busy = [(*loading, ", loading"), (*event, ", event playing")];
         for (_, words) in busy.iter().filter(|b| b.0) {
             f.write_str(words)?;

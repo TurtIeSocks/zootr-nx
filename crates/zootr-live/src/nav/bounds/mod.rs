@@ -555,7 +555,6 @@ pub fn after<M: Memory, T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dev::said::said;
 
     #[test]
     fn a_verdict_reads_in_words_and_json() {
@@ -632,8 +631,8 @@ mod tests {
         ];
         for ((verdict, line, tag), json) in verdicts.into_iter().zip(json) {
             let answer = followed(make(), Some(verdict));
-            assert_eq!(said(&answer, false).unwrap(), format!("{text}\n{line}"));
-            let printed = said(&answer, true).unwrap();
+            assert_eq!(answer.to_string(), format!("{text}\n{line}"));
+            let printed = serde_json::to_string(&answer).unwrap();
             assert_eq!(printed, json);
             let old: serde_json::Value = serde_json::from_str(&old.replace("WHERE", tag)).unwrap();
             assert_eq!(
@@ -643,9 +642,9 @@ mod tests {
         }
         // With no verdict to show, the answer alone, byte for byte.
         let alone = followed(make(), None);
-        assert_eq!(said(&alone, false).unwrap(), text);
+        assert_eq!(alone.to_string(), text);
         assert_eq!(
-            said(&alone, true).unwrap(),
+            serde_json::to_string(&alone).unwrap(),
             serde_json::to_string(&make()).unwrap()
         );
     }

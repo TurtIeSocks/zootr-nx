@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use super::{Dev, Place, Request, State, distance, known, other_age, spots, twin};
 use crate::live::Memory;
+use crate::world::Era;
 
 /// How Link's age was switched, with the hook's word for it.
 #[derive(Serialize)]
@@ -28,7 +29,7 @@ impl fmt::Display for Aged {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Aged::InPlace { done, child, moved } => {
-                let age = if *child { "child" } else { "adult" };
+                let age = Era::from(*child);
                 write!(f, "{done}: {age}, moved {moved:.2} m")
             }
             Aged::To { done, place } => write!(f, "{done}, to {place}"),

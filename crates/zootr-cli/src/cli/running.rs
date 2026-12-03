@@ -1,11 +1,13 @@
 //! The commands that talk to the running game: watching its GameData,
 //! setting a value, giving an item and the dev panel's requests.
 
+use std::fmt::Display;
 use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
+use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand, Switch};
 use crate::config::{Config, Target, TestSetup};
@@ -71,7 +73,13 @@ fn input() -> Result<Box<dyn Input>> {
     Ok(target_input()?.1)
 }
 
-pub(super) use crate::dev::said::said;
+/// A report as lines, or as one JSON object with `json`.
+pub(super) fn said<T: Display + Serialize>(report: &T, json: bool) -> Result<String> {
+    Ok(match json {
+        true => serde_json::to_string(report)?,
+        false => report.to_string(),
+    })
+}
 
 /// How often a long-running command renews its hold on the game.
 pub(super) const RENEW: Duration = Duration::from_secs(5 * 60);

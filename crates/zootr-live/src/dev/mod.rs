@@ -35,7 +35,6 @@ pub mod push;
 pub mod quest;
 mod redirect;
 mod rescue;
-pub mod said;
 mod setup;
 mod slay;
 pub mod stand;
