@@ -29,7 +29,7 @@ pub fn offer<'a>(name: &str, known: impl IntoIterator<Item = &'a str>) -> String
 }
 
 /// How many characters to add, drop or change to turn `a` into `b`.
-fn edits(a: &str, b: &str) -> usize {
+pub fn edits(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
     for (i, ca) in a.chars().enumerate() {

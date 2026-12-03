@@ -117,7 +117,7 @@ impl Words {
         let mut found: Vec<(usize, &str)> = (first.chain(same))
             .filter(|(c, _)| !form_of(word, c))
             .filter_map(|(c, most)| {
-                let d = distance(&chars, c);
+                let d = crate::nearest::edits(word, c);
                 (d <= most).then_some((d, c.as_str()))
             })
             .collect();
@@ -378,21 +378,6 @@ fn cased(like: &str, new: &str) -> String {
         (true, Some(c)) => c.to_uppercase().chain(chars).collect(),
         _ => new.to_owned(),
     }
-}
-
-/// Levenshtein distance between `a` and `b`, by characters.
-fn distance(a: &[char], b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.iter().enumerate() {
-        let mut next = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            let swap = row[j] + usize::from(ca != cb);
-            next.push(swap.min(row[j + 1] + 1).min(next[j] + 1));
-        }
-        row = next;
-    }
-    row[b.len()]
 }
 
 #[cfg(test)]
