@@ -26,7 +26,6 @@ modules = [
 # check fails on a use that isn't here, and on a pair here that is gone:
 # a cut takes its line out in the same PR.
 [up]
-"ap/bench.rs" = ["recorder"]
 "ap/bench_live.rs" = ["dev", "live", "play", "recorder"]
 "ap/client.rs" = ["dev"]
 "ap/game.rs" = ["dev", "live"]

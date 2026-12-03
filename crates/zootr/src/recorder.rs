@@ -300,7 +300,7 @@ fn why(e: &anyhow::Error) -> String {
 
 /// The game's GameData names, which take a while to gather.
 pub fn gamedata(romfs: &Romfs) -> Result<GameData> {
-    Ok(crate::flags::Survey::load(romfs, &crate::events::Flows::load(romfs)?)?.gamedata)
+    GameData::named(romfs)
 }
 
 /// Where session logs go, next to the config file.
