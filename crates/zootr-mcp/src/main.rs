@@ -1,6 +1,8 @@
+use std::io::Write;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use clap::{Parser, Subcommand};
 use zootr_mcp::{Ended, SENSE, Server, serve};
 
@@ -49,21 +51,24 @@ fn served() -> Result<()> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
-    let ended = runtime.block_on(async {
-        let signal = signal()?;
-        serve(
-            Server::new(SENSE),
-            tokio::io::stdin(),
-            writer,
-            signal,
-            cleanup,
-        )
-        .await
-    });
+    // A panic, in the cleanup or anywhere, still ends at the exit below.
+    let ended = catch_unwind(AssertUnwindSafe(|| {
+        runtime.block_on(async {
+            let signal = signal()?;
+            serve(
+                Server::new(SENSE),
+                tokio::io::stdin(),
+                writer,
+                signal,
+                cleanup,
+            )
+            .await
+        })
+    }));
     // A worker stuck on the game, or the read of standard input, can't hold
     // the exit.
     runtime.shutdown_background();
-    ended.map(drop)
+    ended.map_err(|_| anyhow!("the server crashed"))?.map(drop)
 }
 
 /// The first SIGINT or SIGTERM.
@@ -95,8 +100,10 @@ fn signal() -> std::io::Result<impl Future<Output = Ended>> {
 fn cleanup(why: Ended) {
     // Standard output is standard error by now, so this is also the stray
     // print the stream test watches stay off the protocol.
+    // A write that fails is dropped: standard error goes when the
+    // connection it was served over does.
     #[cfg(unix)]
-    println!("zootr-mcp stopped: {why}");
+    let _ = writeln!(std::io::stdout(), "zootr-mcp stopped: {why}");
     #[cfg(not(unix))]
-    eprintln!("zootr-mcp stopped: {why}");
+    let _ = writeln!(std::io::stderr(), "zootr-mcp stopped: {why}");
 }

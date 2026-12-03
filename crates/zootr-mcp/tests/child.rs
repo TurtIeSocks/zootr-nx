@@ -40,6 +40,14 @@ impl Served {
         Self { child, input, out }
     }
 
+    /// The server with its standard error broken: a pipe nobody reads,
+    /// as when the connection it was served over is gone.
+    fn deaf() -> Self {
+        let mut served = Self::start();
+        served.child.stderr = None;
+        served
+    }
+
     fn send(&mut self, message: Value) {
         let input = self.input.as_mut().unwrap();
         writeln!(input, "{message}").unwrap();
@@ -83,8 +91,9 @@ impl Served {
             sleep(Duration::from_millis(10));
         };
         let mut err = String::new();
-        let stderr = self.child.stderr.as_mut().unwrap();
-        stderr.read_to_string(&mut err).unwrap();
+        if let Some(stderr) = self.child.stderr.as_mut() {
+            stderr.read_to_string(&mut err).unwrap();
+        }
         let rest = self.out.iter().collect();
         (status, rest, err)
     }
@@ -137,4 +146,22 @@ fn sigterm_stops_the_server_at_once_and_once_and_its_print_stays_off_the_stream(
     rest.iter().for_each(|line| drop(protocol(line)));
     assert_eq!(err.matches("zootr-mcp stopped:").count(), 1, "{err}");
     assert!(err.contains("zootr-mcp stopped: SIGTERM"), "{err}");
+}
+
+#[test]
+fn with_standard_error_broken_a_closed_input_still_stops_the_server_cleanly() {
+    let mut served = Served::deaf();
+    served.begin();
+    served.input = None;
+    let (status, ..) = served.ended(PATIENCE);
+    assert!(status.success(), "{status}");
+}
+
+#[test]
+fn with_standard_error_broken_sigterm_still_stops_the_server_cleanly_at_once() {
+    let mut served = Served::deaf();
+    served.begin();
+    served.signal(libc::SIGTERM);
+    let (status, ..) = served.ended(KILLED_AFTER);
+    assert!(status.success(), "{status}");
 }
