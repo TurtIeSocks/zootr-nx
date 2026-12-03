@@ -9,8 +9,8 @@ use super::{at, func, level_for, name, owned, shared};
 use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot, fnv,
-    play_event,
+    ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot,
+    clock::WORLD_CLOCK, fnv, play_event,
 };
 
 type Malloc = unsafe extern "C" fn(usize) -> usize;
@@ -53,8 +53,6 @@ const STARTER: usize = 0x1950;
 const LINKS: [usize; 2] = [0x1968, 0x1950];
 /// The event manager's playing event.
 pub(super) const PLAYING: usize = 0x68;
-/// The world's clock.
-const CLOCK: usize = 0x510;
 /// The steps from Link's components to his character controller.
 const CONTROLLER: [usize; 4] = [0x50, 0x20, 0x10, 0x8];
 /// Where Link's components keep his movement component; where that sits
@@ -528,7 +526,7 @@ unsafe fn time(main: usize, o: &Offsets, hour: u32) -> Outcome {
         return Outcome::Unknown;
     }
     let world = unsafe { single(main, o.world) };
-    let Some(world) = world.filter(|&w| unsafe { at(w, CLOCK) }.is_some()) else {
+    let Some(world) = world.filter(|&w| unsafe { at(w, WORLD_CLOCK) }.is_some()) else {
         return Outcome::NoClock;
     };
     unsafe {

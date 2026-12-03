@@ -1,5 +1,11 @@
 import { vi } from "vitest";
-import type { DevState, DevSwitches, DevValue, Goal } from "@/bindings";
+import type {
+  DevState,
+  DevSwitches,
+  DevValue,
+  GameClock,
+  Goal,
+} from "@/bindings";
 
 /** The dev window's tests' stand-in for the game and the backend. Each
  * test file mocks `@/bindings` with `bindings` and the window module with
@@ -14,6 +20,8 @@ export const err = <T>(error: string): Promise<Result<T>> =>
 
 /** What the game is doing, or undefined while it isn't running. */
 export const game: { state: DevState | undefined } = { state: undefined };
+/** What its clock reads, or null with no game to read. */
+export const clock: { at: GameClock | null } = { at: null };
 
 export const devTeleport = vi.fn((_p: string) => ok("sent"));
 const placed = (
@@ -127,6 +135,7 @@ export const devGive = vi.fn((item: string, count: number) =>
 );
 export const devAge = vi.fn(() => ok("now adult, to FakeHill_Adult/X"));
 export const devSwitches = vi.fn((s: DevSwitches) => ok(s));
+export const devTime = vi.fn((_hour: number) => ok("set"));
 export const play = vi.fn((_t: string) => ok(null));
 /** The picked target's build status. */
 export const build = { kind: "current" };
@@ -163,6 +172,8 @@ export const bindings = {
     devGive: (i: string, c: number) => devGive(i, c),
     devAge: () => devAge(),
     devSwitches: (s: DevSwitches) => devSwitches(s),
+    gameClock: () => (clock.at ? ok(clock.at) : err("the game isn't running")),
+    devTime: (hour: number) => devTime(hour),
     devGoals: () => ok(goals),
     config: () =>
       ok({
@@ -185,6 +196,7 @@ export function resetGame() {
     event: false,
     switches: { health: true, magic: false, resources: false },
   };
+  clock.at = { hour: 14, minute: 32 };
   for (const name of Object.keys(goals)) delete goals[name];
   setup.name = "Well";
   delete saved.goals;

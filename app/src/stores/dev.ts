@@ -5,6 +5,7 @@ import {
   type DevNear,
   type DevState,
   type DevSwitches,
+  type GameClock,
   type GameOptions,
   type Goal,
 } from "@/bindings";
@@ -46,7 +47,8 @@ export type Kind =
   | "step"
   | "set"
   | "apply"
-  | "play";
+  | "play"
+  | "time";
 
 /** One request's result, as the activity line shows it. */
 export interface Entry {
@@ -67,6 +69,8 @@ export const HISTORY = 20;
  * offers. */
 interface Dev {
   game: Game;
+  /** What the game's clock reads: null with no game to read. */
+  clock: GameClock | null;
   /** The game can be read, so requests can go. */
   ready: boolean;
   options: GameOptions;
@@ -118,6 +122,7 @@ export const useDev = create<Dev>()(
   dotPath(
     (): Dev => ({
       game: {},
+      clock: null,
       ready: false,
       gameValue: "",
       live: {
@@ -157,6 +162,8 @@ async function readGame() {
   } catch (e) {
     useDev.setPath("game", keep<Game>({ error: message(e) }));
   }
+  const clock = await commands.gameClock();
+  useDev.setPath("clock", clock.status === "ok" ? clock.data : null);
 }
 
 /** Reads the saved setups again, so edits in Settings show. A failed read

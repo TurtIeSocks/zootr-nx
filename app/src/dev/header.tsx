@@ -1,14 +1,20 @@
-import { LoaderCircle, Pin, PinOff, Search } from "lucide-react";
+import { LoaderCircle, Moon, Pin, PinOff, Search, Sun } from "lucide-react";
 import { commands } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Segmented } from "@/components/ui/segmented";
 import { ageOf, area } from "@/dev/areas";
 import { InfinitySwitches } from "@/dev/infinity-switches";
 import { openPalette } from "@/dev/nav";
 import { call } from "@/lib/api";
+import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { pin, useUi } from "@/stores/ui";
@@ -21,6 +27,7 @@ export function Header() {
       <div className="flex items-start gap-2">
         <Where />
         <AgePicker />
+        <TimeChip />
         <TipButton
           label="Find anything"
           tip="⌘K"
@@ -122,6 +129,58 @@ function AgePicker() {
         void send("age", `switch to ${id}`, () => call(commands.devAge()));
       }}
     />
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+/** What the game's clock reads, and the 24 hours to set it to. Gone with no
+ * game to read. */
+function TimeChip() {
+  const [clock] = useDev.usePath("clock");
+  const can = useCanSend();
+  if (!clock) return null;
+  return (
+    <Popover>
+      <Tip tip="Set the clock">
+        <PopoverTrigger asChild>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!can}
+            className="type-mono gap-1.5"
+          >
+            {isDay(clock.hour) ? (
+              <Sun aria-hidden className="size-4 shrink-0" />
+            ) : (
+              <Moon aria-hidden className="size-4 shrink-0" />
+            )}
+            {hhmm(clock)}
+          </Button>
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent className="w-auto" align="end">
+        <div className="grid grid-cols-6 gap-1">
+          {HOURS.map((hour) => (
+            <Button
+              key={hour}
+              size="sm"
+              variant={hour === clock.hour ? "selected" : "ghost"}
+              className="type-mono"
+              onClick={() =>
+                void send(
+                  "time",
+                  `set the clock to ${hhmm({ hour, minute: 0 })}`,
+                  () => call(commands.devTime(hour)),
+                )
+              }
+            >
+              {hhmm({ hour, minute: 0 })}
+            </Button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -6,6 +6,7 @@ import {
   devAge,
   devSwitches,
   devTeleport,
+  devTime,
   game,
   setAlwaysOnTop,
 } from "@/test/dev-game";
@@ -68,6 +69,20 @@ test("the age picker shows Link's age and sends dev_age only for the other", asy
   expect((await screen.findByRole("status")).textContent).toBe(
     "now adult, to FakeHill_Adult/X",
   );
+});
+
+test("the clock chip shows what the game reads, and an hour sets it", async () => {
+  await renderReady();
+  fireEvent.click(screen.getByRole("button", { name: "14:32" }));
+  fireEvent.click(await screen.findByRole("button", { name: "18:00" }));
+  expect(devTime).toHaveBeenCalledWith(18);
+  expect((await screen.findByRole("status")).textContent).toBe("set");
+});
+
+test("no clock read, no chip", async () => {
+  await renderReady();
+  act(() => useDev.setPath("clock", null));
+  expect(screen.queryByRole("button", { name: "14:32" })).toBeNull();
 });
 
 test("the switch chips show what the game holds, and a toggle sets one", async () => {

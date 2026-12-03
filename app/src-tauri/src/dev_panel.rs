@@ -93,6 +93,13 @@ pub(crate) async fn dev_state() -> Res<dev::State> {
     blocking(|| dev_game()?.state()).await
 }
 
+/// What the game's clock reads.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn game_clock() -> Res<dev::clock::Clock> {
+    blocking(|| dev_game()?.clock()).await
+}
+
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_teleport(place: String) -> Res<String> {
@@ -220,6 +227,13 @@ pub(crate) async fn dev_age(app: AppHandle) -> Res<String> {
         Ok(aged.to_string())
     })
     .await
+}
+
+/// Set the game's clock to `hour`, 0 to 23.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_time(hour: u32) -> Res<String> {
+    blocking(move || Ok(dev_game()?.set_time(hour)?.to_string())).await
 }
 
 #[tauri::command]

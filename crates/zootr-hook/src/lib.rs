@@ -31,6 +31,7 @@
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
 mod build;
+pub mod clock;
 mod cursors;
 pub mod dream;
 pub mod entry;

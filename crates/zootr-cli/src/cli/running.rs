@@ -425,7 +425,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             n => format!("sent, after {n} still waiting"),
         },
         DevCommand::Age => said(&game.switch_age_in(romfs)?, false)?,
-        DevCommand::Time { hour } => said(&game.set_time(hour)?, false)?,
+        DevCommand::Time { hour: Some(hour) } => said(&game.set_time(hour)?, false)?,
+        DevCommand::Time { hour: None } => said(&game.clock()?, false)?,
         DevCommand::Redirect {
             map,
             spot,
