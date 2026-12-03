@@ -318,7 +318,7 @@ mod tests {
         deadline.within(Duration::from_millis(200));
         let start = std::time::Instant::now();
         let err = game.press("A").unwrap_err();
-        assert!(crate::live::out_of_time(&err), "{err:#}");
+        assert!(err.is::<crate::live::OutOfTime>(), "{err:#}");
         assert!(
             start.elapsed() < Duration::from_secs(1),
             "{:?}",

@@ -4,6 +4,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use super::Unanswered;
+
 /// What a verb with a budget of its own gets on top of it.
 pub const GRACE: Duration = Duration::from_secs(5);
 
@@ -52,9 +54,11 @@ impl std::fmt::Display for OutOfTime {
 
 impl std::error::Error for OutOfTime {}
 
-/// Whether `err` is, or was caused by, [`OutOfTime`].
-pub fn out_of_time(err: &anyhow::Error) -> bool {
-    err.chain().any(|e| e.is::<OutOfTime>())
+/// Whether `err` ends this call's talk with the game: out of time, or a
+/// request the game never answered ([`Unanswered`]).
+pub fn is_final(err: &anyhow::Error) -> bool {
+    err.chain()
+        .any(|e| e.is::<OutOfTime>() || e.is::<Unanswered>())
 }
 
 #[cfg(test)]
@@ -78,10 +82,16 @@ mod tests {
     }
 
     #[test]
-    fn out_of_time_is_found_under_context() {
+    fn a_final_error_is_found_under_context() {
         let err = Err::<(), _>(OutOfTime).context("reading Link").unwrap_err();
-        assert!(out_of_time(&err));
+        assert!(is_final(&err));
         assert_eq!(format!("{err:#}"), "reading Link: out of time");
-        assert!(!out_of_time(&anyhow::anyhow!("the game refused it")));
+        let hung = Unanswered {
+            cmd: "mem_read".into(),
+            within: Duration::from_secs(30),
+        };
+        let err = Err::<(), _>(hung).context("reading Link").unwrap_err();
+        assert!(is_final(&err));
+        assert!(!is_final(&anyhow::anyhow!("the game refused it")));
     }
 }

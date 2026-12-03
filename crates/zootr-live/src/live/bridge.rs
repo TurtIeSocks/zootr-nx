@@ -55,6 +55,22 @@ impl std::fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
+/// The game didn't answer a request within its patience: as final as
+/// running out of time, since the next request would wait as long.
+#[derive(Debug)]
+pub struct Unanswered {
+    pub cmd: String,
+    pub within: Duration,
+}
+
+impl std::fmt::Display for Unanswered {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "the game {HUNG} {} in {:?}", self.cmd, self.within)
+    }
+}
+
+impl std::error::Error for Unanswered {}
+
 /// A connection to the running game.
 pub struct Bridge {
     conn: Mutex<Conn>,
@@ -242,7 +258,10 @@ impl Conn {
             let left = deadline.left()?;
             let rest = until.saturating_duration_since(Instant::now());
             if rest.is_zero() {
-                let raw = anyhow::anyhow!("the game {HUNG} {cmd} in {within:?}");
+                let raw = anyhow::Error::from(Unanswered {
+                    cmd: cmd.into(),
+                    within,
+                });
                 return Err(raw.context(crate::plain::Plain(super::SLOW.into())));
             }
             let wait = left.map_or(rest, |left| left.min(rest)).min(SLICE);
@@ -351,7 +370,7 @@ mod tests {
     use std::thread;
 
     use super::*;
-    use crate::live::out_of_time;
+    use crate::live::{OutOfTime, is_final};
 
     /// A fake game on a fresh socket: `answer` turns each request into its
     /// reply lines, or none to stay silent.
@@ -585,6 +604,7 @@ mod tests {
             "{err:#}"
         );
         assert_eq!(err.to_string(), super::super::SLOW);
+        assert!(is_final(&err) && !err.is::<OutOfTime>(), "{err:#}");
     }
 
     #[test]
@@ -614,7 +634,7 @@ mod tests {
         });
         let start = Instant::now();
         let err = game.read(0, 4).unwrap_err();
-        assert!(out_of_time(&err), "{err:#}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
         assert!(
             start.elapsed() < Duration::from_secs(1),
             "{:?}",
@@ -664,7 +684,7 @@ mod tests {
         game.deadline().within(Duration::from_millis(200));
         let start = Instant::now();
         let err = game.read(0, 4).unwrap_err();
-        assert!(out_of_time(&err), "{err:#}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
         assert!(
             start.elapsed() < Duration::from_secs(1),
             "{:?}",
@@ -683,7 +703,7 @@ mod tests {
         game.deadline().now();
         let start = Instant::now();
         let err = game.ask("status", json!({"n": 1}), PATIENCE).unwrap_err();
-        assert!(out_of_time(&err), "{err:#}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
         assert!(
             start.elapsed() < Duration::from_millis(50),
             "{:?}",
@@ -706,7 +726,7 @@ mod tests {
         });
         let err = game.read(0, 4).unwrap_err();
         let cancelled = canceller.join().unwrap();
-        assert!(out_of_time(&err), "{err:#}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
         assert!(
             cancelled.elapsed() < Duration::from_millis(500),
             "{:?}",
@@ -733,7 +753,7 @@ mod tests {
         })
         .obeying(deadline);
         let err = game.ask("status", Value::Null, PATIENCE).unwrap_err();
-        assert!(out_of_time(&err), "{err:#}");
+        assert!(err.is::<OutOfTime>(), "{err:#}");
         game.deadline().set(None);
         assert_eq!(game.ask("status", Value::Null, PATIENCE).unwrap()["n"], 2);
     }

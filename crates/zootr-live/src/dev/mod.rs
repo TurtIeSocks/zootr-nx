@@ -703,9 +703,7 @@ impl<M: Memory> Dev<M> {
             match tried {
                 Ok((done, here)) if stayed(at, here, before) => return Ok(done),
                 Ok((_, here)) if start.elapsed() < HOLD => before = Some(here),
-                Err(e) if !live::out_of_time(&e) && start.elapsed() < HOLD => {
-                    std::thread::sleep(TICK)
-                }
+                Err(e) if !live::is_final(&e) && start.elapsed() < HOLD => std::thread::sleep(TICK),
                 Ok((_, here)) => bail!("Link didn't stay at {at:?}, he stands at {here:?}"),
                 Err(e) => return Err(e),
             }
@@ -860,7 +858,7 @@ mod tests {
             main: 0,
         };
         let start = Instant::now();
-        assert!(live::out_of_time(&dev.warp([0.0; 3]).unwrap_err()));
+        assert!(dev.warp([0.0; 3]).unwrap_err().is::<live::OutOfTime>());
         assert!(start.elapsed() < Duration::from_secs(1));
     }
 

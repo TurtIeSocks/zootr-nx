@@ -217,7 +217,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::live::out_of_time;
+    use crate::live::OutOfTime;
 
     #[test]
     fn a_game_past_its_deadline_fails_before_either_backend() {
@@ -228,11 +228,19 @@ mod tests {
             places: Places::default(),
             deadline: Deadline::default(),
         };
-        assert!(!out_of_time(&game.read(0x1000, 4).unwrap_err()));
+        assert!(!game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
         game.deadline().now();
-        assert!(out_of_time(&game.read(0x1000, 4).unwrap_err()));
-        assert!(out_of_time(&game.write(0x1000, &[0]).unwrap_err()));
-        assert!(out_of_time(&game.read_many(&[(0x1000, 4)]).unwrap_err()));
-        assert!(out_of_time(&game.batch(&[], &[(0x1000, 4)]).unwrap_err()));
+        assert!(game.read(0x1000, 4).unwrap_err().is::<OutOfTime>());
+        assert!(game.write(0x1000, &[0]).unwrap_err().is::<OutOfTime>());
+        assert!(
+            game.read_many(&[(0x1000, 4)])
+                .unwrap_err()
+                .is::<OutOfTime>()
+        );
+        assert!(
+            game.batch(&[], &[(0x1000, 4)])
+                .unwrap_err()
+                .is::<OutOfTime>()
+        );
     }
 }

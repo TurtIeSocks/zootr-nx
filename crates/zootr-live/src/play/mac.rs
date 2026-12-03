@@ -336,13 +336,13 @@ mod tests {
         game.obey(deadline.clone());
         deadline.within(Duration::from_millis(200));
         let start = Instant::now();
-        assert!(live::out_of_time(&game.hold("A", 5000).unwrap_err()));
+        assert!(game.hold("A", 5000).unwrap_err().is::<OutOfTime>());
         assert!(
             start.elapsed() < Duration::from_secs(1),
             "{:?}",
             start.elapsed()
         );
-        assert!(live::out_of_time(&game.press("B").unwrap_err()));
+        assert!(game.press("B").unwrap_err().is::<OutOfTime>());
         // The hold's line went out before the deadline, the press's didn't.
         assert_eq!(std::fs::read_to_string(&control).unwrap(), "A~5\n");
     }
