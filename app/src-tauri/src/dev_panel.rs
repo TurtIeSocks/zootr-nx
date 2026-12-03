@@ -141,7 +141,8 @@ pub(crate) async fn dev_link() -> Res<[f32; 3]> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_warp(actor: String, side: Side) -> Res<String> {
-    blocking(move || warp::beside(&*dev_game()?, &romfs(&Config::load()?)?, &actor, side)).await
+    blocking(move || dev::stand::beside(&*dev_game()?, &romfs(&Config::load()?)?, &actor, side))
+        .await
 }
 
 /// A live actor a placement made, for the panel's Live actors.
@@ -298,7 +299,7 @@ pub(crate) async fn dev_apply(app: AppHandle, name: String) -> Res<dev::Applied>
             .with_context(|| format!("no saved test setup is named {name}"))?;
         let gd = app.state::<Live>().gamedata(&config)?;
         let game = dev_game()?;
-        let near = zootr::warp::near(&romfs(&config)?, setup, || Ok(game.state()?.map))?;
+        let near = dev::near(&romfs(&config)?, setup, || Ok(game.state()?.map))?;
         game.apply(&gd, setup, near)
     })
     .await

@@ -21,7 +21,7 @@ use crate::dev::{Dev, State};
 use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
-use crate::warp::{self, Side};
+use crate::warp::Side;
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -662,7 +662,7 @@ pub fn go<M: Memory, I: Input>(
     };
     if how.warp && went.reason == Some(Reason::NoRoute) {
         let start = Instant::now();
-        warp::beside(dev, romfs, &hash.to_string(), Side::Front)?;
+        crate::dev::stand::beside(dev, romfs, &hash.to_string(), Side::Front)?;
         went = warped(went, start, flat(dev.link()?, goal));
     }
     // A block can leave Link already in reach, which `use` judges itself.

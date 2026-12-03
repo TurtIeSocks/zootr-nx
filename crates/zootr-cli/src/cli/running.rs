@@ -517,7 +517,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         },
         DevCommand::Apply { name } => {
             let setup = saved_test(&name)?;
-            let near = warp::near(romfs, &setup, || Ok(game.state()?.map))?;
+            let near = crate::dev::near(romfs, &setup, || Ok(game.state()?.map))?;
             let applied = game.apply(&recorder::gamedata(romfs)?, &setup, near)?;
             let held = applied
                 .held

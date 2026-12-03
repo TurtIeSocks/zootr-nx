@@ -26,7 +26,7 @@ use crate::sweep::report;
 use crate::sweep::resume::Yielding;
 use crate::turn;
 use crate::vision::Vision;
-use crate::{kept, recorder, warp};
+use crate::{kept, recorder};
 
 /// How long the game gets to start and load.
 const LAUNCH: Duration = Duration::from_secs(180);
@@ -114,7 +114,7 @@ pub(super) fn play(
         ..Default::default()
     };
     let near = match &setup {
-        Some(setup) => warp::near(romfs, setup, || Ok(dev.state()?.map))?,
+        Some(setup) => crate::dev::near(romfs, setup, || Ok(dev.state()?.map))?,
         None => None,
     };
     let run = Run {
