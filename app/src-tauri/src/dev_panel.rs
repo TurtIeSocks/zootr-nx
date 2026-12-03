@@ -9,10 +9,10 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::{Config, Target};
-use zootr::dev::{self, Dev, Place};
-use zootr::live::actors::Hidden;
-use zootr::live::{self, Memory};
 use zootr::warp::{self, Side};
+use zootr_live::dev::{self, Dev, Place};
+use zootr_live::live::actors::Hidden;
+use zootr_live::live::{self, Memory};
 
 use crate::{Live, Res, blocking, cached, romfs};
 

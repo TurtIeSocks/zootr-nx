@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::ap::client::{self, Note, Room};
 use zootr::config::Config;
-use zootr::live;
+use zootr_live::live;
 
 use crate::checks::Checks;
 use crate::{Live, Res, blocking, romfs};
@@ -198,7 +198,7 @@ pub(crate) async fn ap_connect(
         let config = Config::load()?;
         let gd = handle.state::<Live>().gamedata(&config)?;
         let target = live::Game::attach(&config.target()?)?;
-        zootr::ap::live::installed(&romfs(&config)?, gd, target)
+        zootr_live::ap::live::installed(&romfs(&config)?, gd, target)
     })
     .await?;
     let (send, stop) = channel();

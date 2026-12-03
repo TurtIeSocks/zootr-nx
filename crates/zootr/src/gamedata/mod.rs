@@ -42,7 +42,7 @@ const BOOL_EXP: &Name = flag::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.
 const NO_RESPAWN: i64 = 24;
-#[cfg_attr(test, derive(Default))]
+#[cfg_attr(any(test, feature = "fixture"), derive(Default))]
 pub struct GameData {
     /// Table (`Bool`, `BoolExp`, `Enum`...) and entry, by hash.
     entries: HashMap<u32, (String, Byml)>,

@@ -22,10 +22,10 @@ use zootr::history::{self, History, Label, Summary, View};
 use zootr::inventory;
 use zootr::platform;
 use zootr::progress::{self, Run};
-use zootr::recorder;
 use zootr::settings::favorites::{self, BuiltIn};
 use zootr::settings::{SettingDef, Settings};
 use zootr::share;
+use zootr_live::recorder;
 
 mod app_log;
 mod archipelago;

@@ -147,7 +147,7 @@ pub(crate) fn allowed(check: &ItemCheck, item: &str, progressive: bool) -> bool 
 }
 
 /// Why `check` may not hold `item`, if it may not.
-pub(crate) fn refusal(check: &ItemCheck, item: &str, progressive: bool) -> Option<Narrowing> {
+pub fn refusal(check: &ItemCheck, item: &str, progressive: bool) -> Option<Narrowing> {
     let gift = gifts::is_gift(check);
     if gift && asks_at(check, item, progressive) {
         return Some(Narrowing::AsksPouch);

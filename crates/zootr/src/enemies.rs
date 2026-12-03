@@ -19,7 +19,7 @@ use crate::known::{Name, actor};
 pub const FLAG: &str = "ZootrQuietEnemies";
 
 /// How every enemy's actor name starts.
-pub(crate) const ENEMY: &str = "Enemy_";
+pub const ENEMY: &str = "Enemy_";
 
 /// Enemy kinds kept whole, each with its variants (a scrub's leaf). Their
 /// checks carry no placement of theirs: a gift's, a Business Scrub's leaf,
@@ -35,7 +35,7 @@ const KEPT: [&Name; 6] = [
 ];
 
 /// Whether the actor named `gyaml` is an enemy of no kind kept whole.
-pub(crate) fn quiet(gyaml: &str) -> bool {
+pub fn quiet(gyaml: &str) -> bool {
     let kept = |k: &&Name| {
         (gyaml.strip_prefix(&***k)).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
     };

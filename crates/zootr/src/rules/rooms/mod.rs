@@ -70,7 +70,7 @@ impl<'de> Deserialize<'de> for Key {
 }
 
 /// Every room file under `logic/`, by its path there. `build.rs` lists them.
-pub(crate) const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/room_files.rs"));
+pub const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/room_files.rs"));
 
 /// A room file. It reads through `spots::RawFile`, which holds the
 /// defaults and refuses unknown fields.

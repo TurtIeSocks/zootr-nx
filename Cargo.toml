@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook"]
+members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-live"]
 
 [workspace.package]
 version = "0.23.0"
@@ -35,6 +35,7 @@ scratch = { path = "crates/scratch" }
 zootr = { path = "crates/zootr" }
 zootr-cli = { path = "crates/zootr-cli" }
 zootr-hook = { path = "crates/zootr-hook" }
+zootr-live = { path = "crates/zootr-live" }
 # Pinned exact: tauri-specta is still a release candidate and
 # needs the matching specta rc.
 specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"] }
@@ -75,4 +76,7 @@ opt-level = 3
 opt-level = 1
 
 [profile.dev.package.zootr-cli]
+opt-level = 1
+
+[profile.dev.package.zootr-live]
 opt-level = 1

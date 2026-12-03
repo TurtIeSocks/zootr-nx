@@ -17,10 +17,10 @@ mod write;
 pub(crate) mod tests;
 
 pub use extras::{Drafts, Extras};
-#[cfg(test)]
-pub(crate) use install::INSTALLS;
+#[cfg(any(test, feature = "fixture"))]
+pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, seed_key, throwaway, uninstall};
-pub(crate) use report::u64_text;
+pub use report::u64_text;
 pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,
 };

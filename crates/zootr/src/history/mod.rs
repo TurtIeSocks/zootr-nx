@@ -506,8 +506,8 @@ fn now() -> u32 {
         .map_or(0, |d| d.as_secs() as u32)
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
+#[cfg(any(test, feature = "fixture"))]
+pub mod tests {
     #[test]
     fn each_game_keeps_its_own_installed_seed() {
         let reload = |h: &History, game: Option<&str>| History {
@@ -581,7 +581,7 @@ pub(crate) mod tests {
     use crate::generate::{Spot, Written};
     use crate::known::actor;
 
-    pub(crate) fn report(seed: u64) -> Report {
+    pub fn report(seed: u64) -> Report {
         Report {
             seed,
             events: vec![],

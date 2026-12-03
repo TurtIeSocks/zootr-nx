@@ -254,9 +254,9 @@ pub fn actors_in(romfs: &Romfs, map: &str) -> Result<Vec<Placement>> {
 }
 
 /// The suffix of a map's child copy.
-pub(crate) const CHILD: &str = "_Child";
+pub const CHILD: &str = "_Child";
 /// The suffix of a map's adult copy.
-pub(crate) const ADULT: &str = "_Adult";
+pub const ADULT: &str = "_Adult";
 
 /// Whether `map` is a child copy, an adult copy, or neither.
 pub fn era(map: &str) -> Option<bool> {

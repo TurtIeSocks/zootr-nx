@@ -215,7 +215,7 @@ fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
 
 /// Whether `name`, a folder when `dir`, is part of a save folder's save:
 /// a `slot_NN` folder or a `.sav` file.
-pub(crate) fn is_save(name: &str, dir: bool) -> bool {
+pub fn is_save(name: &str, dir: bool) -> bool {
     match dir {
         true => slot_of(name).is_some(),
         false => name.ends_with(".sav"),

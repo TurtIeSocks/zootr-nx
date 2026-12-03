@@ -181,7 +181,7 @@ pub struct Floors {
 
 impl Floors {
     /// A floor plan's floors: `grounds` by height, `placed` by placement.
-    pub(super) fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
+    pub fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
         Floors {
             grounds,
             rooms: HashMap::new(),

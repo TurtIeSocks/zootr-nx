@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 /// The file in `logic/`, and its text.
 pub const FILE: &str = "limits.toml";
-const TEXT: &str = include_str!("../../logic/limits.toml");
+const TEXT: &str = include_str!("../../../zootr/logic/limits.toml");
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

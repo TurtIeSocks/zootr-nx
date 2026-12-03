@@ -21,8 +21,8 @@ static INSTALLING: Mutex<()> = Mutex::new(());
 
 /// Install and uninstall refuse to overlap, so every test that installs
 /// takes turns.
-#[cfg(test)]
-pub(crate) static INSTALLS: Mutex<()> = Mutex::new(());
+#[cfg(any(test, feature = "fixture"))]
+pub static INSTALLS: Mutex<()> = Mutex::new(());
 
 /// Run `f` unless another install runs or any target's game is open.
 fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -624,7 +624,7 @@ mod tests {
         ),
         ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),
         (
-            "crates/zootr/src/sweep/night/mod.rs",
+            "crates/zootr-live/src/sweep/night/mod.rs",
             "roll, which install and throwaway take",
         ),
         ("app/src-tauri/src/generating.rs", "install or throwaway"),
@@ -638,6 +638,7 @@ mod tests {
         for dir in [
             "crates/zootr/src",
             "crates/zootr-cli/src",
+            "crates/zootr-live/src",
             "app/src-tauri/src",
         ] {
             walk(&root.join(dir), &mut |path| {

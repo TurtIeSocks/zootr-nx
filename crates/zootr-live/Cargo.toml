@@ -1,0 +1,31 @@
+[package]
+name = "zootr-live"
+version.workspace = true
+description = "What reads or drives a running game, and what is built on that"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+jiff.workspace = true
+log.workspace = true
+ounce-formats.workspace = true
+png.workspace = true
+roead.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta = { workspace = true, optional = true }
+toml.workspace = true
+zootr.workspace = true
+zootr-hook.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+scratch.workspace = true
+zootr = { workspace = true, features = ["fixture"] }
+
+[features]
+# `specta::Type` on the API types, for the app's generated TypeScript
+specta = ["dep:specta", "zootr/specta"]

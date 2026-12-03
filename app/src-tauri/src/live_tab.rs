@@ -10,8 +10,8 @@ use tauri_specta::Event as _;
 use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::known::flag;
-use zootr::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr::savefile::Change;
+use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 
 use crate::checks::{Checks, now};
 use crate::items::Items;

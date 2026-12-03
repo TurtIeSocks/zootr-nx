@@ -23,7 +23,7 @@ use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
 use crate::settings::GerudoFortress;
 
-pub(crate) mod guards;
+pub mod guards;
 pub(crate) mod keys;
 pub(crate) mod logic;
 mod rescue;

@@ -268,7 +268,7 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
 }
 
 /// What marks a floor plan picture, beside the game's `_Main` and `_Back`.
-pub(super) const PLAN: &str = "_Plan";
+pub const PLAN: &str = "_Plan";
 
 /// A floor's layers, bottom to top. Not `_Grad`: a mask of the floor's
 /// glows, black where it has none, which drawn over the floor hides it.

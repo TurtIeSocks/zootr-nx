@@ -22,6 +22,8 @@ serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 specta = { workspace = true, optional = true }
+# For the `fixture` helpers that hand out a scratch folder
+scratch = { workspace = true, optional = true }
 zootr-hook.workspace = true
 zstd.workspace = true
 archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
@@ -41,7 +43,7 @@ scratch.workspace = true
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = []
+fixture = ["dep:scratch"]
 # `specta::Type` on the API types, for the app's generated TypeScript
 specta = ["dep:specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn

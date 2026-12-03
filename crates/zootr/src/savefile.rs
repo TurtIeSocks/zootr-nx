@@ -191,7 +191,7 @@ pub fn line(gd: &GameData, hash: u32, kind: &str, value: &str) -> String {
 }
 
 /// Which bytes changed, for types [`values`] can't read.
-pub(crate) fn bytes(a: &[u8], b: &[u8]) -> String {
+pub fn bytes(a: &[u8], b: &[u8]) -> String {
     let at: Vec<String> = (0..a.len().min(b.len()))
         .filter(|&i| a[i] != b[i])
         .map(|i| i.to_string())

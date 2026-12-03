@@ -671,8 +671,9 @@ mod tests {
         built.insert(crate::key_rooms::FILE.into());
         built.insert(crate::impossible::FILE.into());
         built.insert(crate::impossible::GAPS_FILE.into());
-        built.insert(crate::nav::limits::FILE.into());
-        // The names `derive` gives its room files.
+        // Two the crate above builds in: `nav`'s limits, and the names
+        // `derive` gives its room files.
+        built.insert("limits.toml".into());
         built.insert("room-names.toml".into());
         built.insert(crate::silver::FILE.into());
         assert_eq!(on_disk, built);

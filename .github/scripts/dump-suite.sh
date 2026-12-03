@@ -50,11 +50,13 @@ export ZOOTR_AFTER_MERGE=1
 # Four tests at a time, on every core: the tests that thread themselves
 # use the rest.
 export RUST_TEST_THREADS=4
-# The lib's top modules whose tests get a process of their own, before
-# every other test in one more. The test binary never gives memory back,
-# so one process for everything ended up holding what every test before
-# had held: 11.4 GB, against 6.9 GB for the largest of these four.
-own=(derive ap nav)
+# The top modules whose tests get a process of their own, by the library
+# that has them, before that library's every other test in one more. The
+# test binary never gives memory back, so one process for everything
+# ended up holding what every test before had held: 11.4 GB, against
+# 6.9 GB for the largest of these.
+own_zootr=(ap)
+own_zootr_live=(derive nav)
 # A pass that peaks over this fails, in kB. Growth then shows as a red run
 # with a number, long before the kernel kills the job: the box has 15 GB
 # and no swap.
@@ -80,8 +82,8 @@ keep() {
   rm -f "$1"
 }
 
-# pass LABEL TEST...: these lib tests in a process of their own, from the
-# crate's folder as cargo runs them.
+# pass LABEL TEST...: these tests of `lib`'s library in a process of their
+# own, from the crate's folder as cargo runs them.
 pass() {
   local label=$1 out pid kb peak=0 status ran
   shift
@@ -128,40 +130,57 @@ pass() {
 integration=()
 compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
 
-# Everything builds once: the lib's tests and the command line's, which
-# has a crate of its own. Cargo names each test binary as it goes, and the
-# lib's is the one named for it.
-targets=(-p zootr -p zootr-cli --lib --bins "${integration[@]}")
+# Everything builds once: the two libraries' tests and the command
+# line's. Cargo names each test binary as it goes, and a library's is the
+# one named for it.
+targets=(-p zootr -p zootr-live -p zootr-cli --lib --bins "${integration[@]}")
 [ "$mode" = daily ] && targets=(-p zootr --lib)
 if ! cargo test "${targets[@]}" --no-run > "$log" 2>&1; then
   echo "build failed"
   red=1
   finish
 fi
-bin=$(sed -n 's/^ *Executable unittests src\/lib\.rs (\(.*\/zootr-[0-9a-f]*\))$/\1/p' "$log")
-if [ ! -x "$bin" ]; then
-  echo "cargo named no test binary for the lib"
-  red=1
-  finish
-fi
-bin=$(realpath "$bin")
+root=$PWD
 
-cd crates/zootr || exit 1
-tests=$("$bin" --list --format terse | sed -n 's/: test$//p')
+# lib PACKAGE: its test binary and the tests in it, from its folder.
+lib() {
+  cd "$root" || exit 1
+  bin=$(sed -n "s/^ *Executable unittests src\/lib\.rs (\(.*\/${1//-/_}-[0-9a-f]*\))\$/\1/p" "$log")
+  if [ ! -x "$bin" ]; then
+    echo "cargo named no test binary for $1"
+    red=1
+    finish
+  fi
+  bin=$(realpath "$bin")
+  cd "crates/$1" || exit 1
+  tests=$("$bin" --list --format terse | sed -n 's/: test$//p')
+}
+
+# suite PACKAGE MODULE...: the library's tests, each MODULE in a pass of
+# its own and the rest in one more.
+suite() {
+  local package=$1 module
+  shift
+  lib "$package"
+  for module in "$@"; do
+    mapfile -t picked < <(grep "^$module::" <<< "$tests")
+    pass "$module" "${picked[@]}"
+  done
+  mapfile -t picked < <(grep -vE "^($(IFS='|' && echo "$*"))::" <<< "$tests")
+  pass "the rest of $package" "${picked[@]}"
+}
+
 if [ "$mode" = daily ]; then
+  lib zootr
   export ZOOTR_NIGHTLY=1
   mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
   pass "the slow tier" "${picked[@]}"
   [ "$red" -eq 0 ] && touch "$stamp"
   finish
 fi
-for module in "${own[@]}"; do
-  mapfile -t picked < <(grep "^$module::" <<< "$tests")
-  pass "$module" "${picked[@]}"
-done
-mapfile -t picked < <(grep -vE "^($(IFS='|' && echo "${own[*]}"))::" <<< "$tests")
-pass "the rest" "${picked[@]}"
-cd ../.. || exit 1
+suite zootr "${own_zootr[@]}"
+suite zootr-live "${own_zootr_live[@]}"
+cd "$root" || exit 1
 
 # small ARG...: a `cargo test` of tests that are small, in one go.
 small() {

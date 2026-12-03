@@ -24,7 +24,7 @@ mod set;
 pub mod vocab;
 mod words;
 
-pub(crate) use set::quote;
+pub use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;

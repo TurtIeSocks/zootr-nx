@@ -15,11 +15,11 @@ use zootr::config::Config;
 use zootr::generate::{Held, Report};
 use zootr::history::{Entry, History, Mark};
 use zootr::inventory;
-use zootr::live::Baseline;
 use zootr::savefile::{self, Change};
 use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::stones::{self, Stone, StoneRead};
 use zootr::tracker::{self, By, DoorRow, Flips, Row, Tracker};
+use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, edit_history, romfs};

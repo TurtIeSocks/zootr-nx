@@ -51,7 +51,7 @@ enum Paint {
 }
 
 /// A breakable's model, and the albedos its copy repaints.
-struct Model {
+pub struct Model {
     project: &'static Name,
     fmdb: &'static Name,
     albedos: &'static [&'static Name],
@@ -135,7 +135,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-const MARKED: [(&Name, &Model); 24] = [
+pub const MARKED: [(&Name, &Model); 24] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -164,7 +164,7 @@ const MARKED: [(&Name, &Model); 24] = [
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
 /// leaves' color (`shrubs`).
-const SHRUBS: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
+pub const SHRUBS: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
 
 // A pot's albedo runs up the pot from its foot (v 0) to its lip (v 0.45),
 // then down its inside (`probe uvs`), the same rows on every pot, which
@@ -618,22 +618,6 @@ mod tests {
             assert!(
                 MARKED.iter().any(|(a, _)| a == host) || SHRUBS.contains(host),
                 "{host}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_marked_copy_keeps_its_hosts_kind_for_the_player() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
-        let hosts = MARKED.iter().map(|(a, _)| *a).chain(SHRUBS);
-        for host in hosts {
-            let copy = marked(host).unwrap();
-            assert_eq!(
-                crate::nav::kinds::word(&copy),
-                crate::nav::kinds::word(host),
-                "{copy}"
             );
         }
     }

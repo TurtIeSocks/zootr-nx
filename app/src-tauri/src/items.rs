@@ -11,9 +11,9 @@ use zootr::config::Config;
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
 use zootr::inventory::{self, Cell, Inventory, TrackerOptions};
-use zootr::live::Baseline;
 use zootr::savefile::{self, Change};
 use zootr::tracker::{self, Flag};
+use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, game_art, romfs};

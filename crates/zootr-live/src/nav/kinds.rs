@@ -188,6 +188,19 @@ pub fn label(name: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::known::actor;
+    use crate::marks::{MARKED, SHRUBS, marked};
+
+    #[test]
+    fn a_marked_copy_keeps_its_hosts_kind_for_the_player() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let hosts = MARKED.iter().map(|(a, _)| *a).chain(SHRUBS);
+        for host in hosts {
+            let copy = marked(host).unwrap();
+            assert_eq!(word(&copy), word(host), "{copy}");
+        }
+    }
 
     #[test]
     fn placements_are_named_by_their_kind() {

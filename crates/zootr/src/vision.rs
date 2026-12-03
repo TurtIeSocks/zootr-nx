@@ -179,7 +179,7 @@ impl std::fmt::Display for NoText {
 impl std::error::Error for NoText {}
 
 /// The text of an Anthropic reply's first `text` block.
-pub(crate) fn parse_anthropic(reply: &Value, model: &str) -> Result<String> {
+pub fn parse_anthropic(reply: &Value, model: &str) -> Result<String> {
     if reply["type"] == "error" {
         let message = reply["error"]["message"].as_str().unwrap_or("no message");
         bail!("{model} refused: {message}");
@@ -231,14 +231,14 @@ fn out_of_memory(error: &Value) -> bool {
 }
 
 /// A reader of `png` that gives every frame as 8-bit samples.
-pub(crate) fn reader8(png: &[u8]) -> Result<png::Reader<std::io::Cursor<&[u8]>>> {
+pub fn reader8(png: &[u8]) -> Result<png::Reader<std::io::Cursor<&[u8]>>> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     Ok(decoder.read_info()?)
 }
 
 /// The next frame `reader` gives, and how it's laid out.
-pub(crate) fn frame8(
+pub fn frame8(
     reader: &mut png::Reader<std::io::Cursor<&[u8]>>,
 ) -> Result<(Vec<u8>, png::OutputInfo)> {
     let size = reader
