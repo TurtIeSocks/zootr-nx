@@ -144,8 +144,11 @@ fn sigterm_stops_the_server_at_once_and_once_and_its_print_stays_off_the_stream(
     assert!(start.elapsed() < SOON, "{:?}", start.elapsed());
     assert!(status.success(), "{status}\n{err}");
     rest.iter().for_each(|line| drop(protocol(line)));
+    // On a starved machine both signals may be waiting by the time the
+    // server looks, and either may be the one it names.
+    let stops = err.matches("zootr-mcp stopped: SIG").count();
     assert_eq!(err.matches("zootr-mcp stopped:").count(), 1, "{err}");
-    assert!(err.contains("zootr-mcp stopped: SIGTERM"), "{err}");
+    assert_eq!(stops, 1, "{err}");
 }
 
 #[test]

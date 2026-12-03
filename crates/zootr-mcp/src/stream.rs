@@ -63,7 +63,8 @@ impl<R: AsyncRead + Unpin> AsyncRead for Watched<R> {
 
 /// Serve `server` over `reader` and `writer` until the input ends, the
 /// connection closes or `signal` comes. Then end its calls and run
-/// `cleanup`, once, at once.
+/// `cleanup`, once, at once. On any runtime but a current-thread one it
+/// refuses to serve, and the cleanup doesn't run.
 pub async fn serve<R, W>(
     server: Server,
     reader: R,

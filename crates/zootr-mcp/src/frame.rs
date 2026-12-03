@@ -357,6 +357,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn after_a_stop_no_call_reaches_the_game() {
+        let (frame, fakes) = held([]).await;
+        frame.stop();
+        // With the line free, an unbiased select would let about half in.
+        for _ in 0..16 {
+            let said = child(&frame, SHORT).await.unwrap_err();
+            let cancelled = "gave up: cancelled, the call was cancelled before its turn";
+            assert_eq!(said.to_string(), cancelled);
+        }
+        assert_eq!(fakes.called.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
     async fn a_stop_ends_a_blocked_call() {
         let (frame, fakes) = held([Act::Hangs]).await;
         let blocked = tokio::spawn({

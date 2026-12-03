@@ -65,7 +65,10 @@ impl Fakes {
     /// Wait for the next call to enter the game, and say which it was
     /// (the first is 0).
     pub async fn entered(&self) -> usize {
-        self.entered.lock().await.recv().await.unwrap()
+        let mut entered = self.entered.lock().await;
+        let next = tokio::time::timeout(Duration::from_secs(10), entered.recv());
+        let next = next.await.expect("no call entered the game within 10 s");
+        next.unwrap()
     }
 
     /// Let a call that [`Act::Waits`] answer.
