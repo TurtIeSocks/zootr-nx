@@ -56,8 +56,6 @@ use reach::{
     REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
     skulltula_reach, switch_reach,
 };
-#[cfg(test)]
-pub(crate) use render::NAMES_FILE;
 pub use render::room_name;
 use render::{CheckOut, Traced, room_files};
 use spots::flat;

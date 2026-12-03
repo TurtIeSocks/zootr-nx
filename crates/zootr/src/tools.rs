@@ -11,6 +11,7 @@ use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, murmur3};
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
 use crate::known::{Name, actor, field, flag};
+use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub(crate) const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
@@ -341,6 +342,27 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
         .collect())
 }
 
+/// Every attack Link has, the way an enemy's damage table lists them:
+/// the `damage` word's rule (`logic/abilities.toml`).
+const ATTACKS: [&str; 8] = [
+    "melee",
+    "explosives",
+    "hammer",
+    "slingshot",
+    "bow",
+    "boomerang",
+    "hookshot",
+    "fire",
+];
+
+/// `words` joined with `or`, or [`HIT`] when they're every attack.
+pub fn any_attack(words: &[&str]) -> String {
+    match ATTACKS.iter().all(|a| words.contains(a)) && words.len() == ATTACKS.len() {
+        true => HIT.into(),
+        false => words.join(" or "),
+    }
+}
+
 /// Swings Link makes with what's in his hand, as an enemy's damage table
 /// names them: a sword, a stick.
 const SWINGS: &[&str] = &["SmallWeapon", "LargeWeapon", "ThrustWeapon"];
@@ -377,7 +399,7 @@ pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
         )));
     }
     Ok(Some((
-        crate::derive::any_attack(&tools),
+        any_attack(&tools),
         format!("hurt by {}", types.join(", ")),
     )))
 }
@@ -593,7 +615,7 @@ mod tests {
             "{why}"
         );
         let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
-        assert_eq!(gold, crate::derive::HIT, "every attack reads as the word");
+        assert_eq!(gold, HIT, "every attack reads as the word");
     }
 
     #[test]
@@ -692,5 +714,29 @@ mod tests {
         let ice = actor::OBJ_RED_ICE_A_01;
         assert_eq!(tools.of(&named(ice)).unwrap().as_deref(), Some("blue-fire"));
         assert!(tools.guessed(ice).unwrap());
+    }
+
+    #[test]
+    fn every_attack_folds_into_the_damage_word() {
+        assert_eq!(any_attack(&ATTACKS), HIT);
+        let mut shuffled = ATTACKS;
+        shuffled.reverse();
+        assert_eq!(any_attack(&shuffled), HIT);
+        assert_eq!(any_attack(&ATTACKS[..7]), ATTACKS[..7].join(" or "));
+        assert_eq!(
+            any_attack(&["explosives", "hammer"]),
+            "explosives or hammer"
+        );
+        // The book names dungeons, which only the dump resolves.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let book = crate::rules::Book::load().unwrap();
+        let ctx = crate::rules::Ctx::new(&Default::default());
+        assert_eq!(
+            book.resolve(HIT, &ctx).unwrap(),
+            book.resolve(&ATTACKS.join(" or "), &ctx).unwrap(),
+            "abilities.toml's damage is every attack"
+        );
     }
 }
