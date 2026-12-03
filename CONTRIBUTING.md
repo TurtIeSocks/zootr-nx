@@ -133,3 +133,11 @@ Both commands need an Archipelago checkout with its `.venv`, named by
 Bigger features start as a short design, agreed in an issue before the
 code. Ask the game's data with `cargo run -p zootr-cli -- probe` before
 writing a scratch test.
+
+## Licence
+
+A contribution comes in under the licence of the folder it lands in:
+GPL-3.0 or later, except `ap/znx/` (MIT) and `crates/zbic/` (MIT, as
+ruzstd's). Code read in another project for how it works (Ship of
+Harkinian, a GPL mod) is never copied in: its facts are fine, its code
+isn't.
