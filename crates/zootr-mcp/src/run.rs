@@ -145,7 +145,8 @@ impl Runner {
     }
 
     fn starting(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
-        if let Some(checked) = &self.record().checked
+        let checked = self.record().checked.clone();
+        if let Some(checked) = checked
             && checked.name != name
         {
             let why = format!("this run is {}'s: one server runs one start", checked.name);
@@ -343,7 +344,9 @@ impl Runner {
         let mut input = self.world.input().map_err(failed)?;
         if input.running() {
             // Only a game this run launched, its process still serving it, is quit.
-            if let Some(process) = self.record().process {
+            // The record is free while the quit runs: an end reads it.
+            let process = self.record().process;
+            if let Some(process) = process {
                 input.quit_known(process).map_err(failed)?;
             }
             if input.running() {
@@ -387,7 +390,8 @@ impl Runner {
 
     /// `start`'s answer once Link is in play. The first starts the clock.
     fn playing(self: &Arc<Self>, line: &mut Option<Run>) -> Said {
-        if let Some(answer) = self.record().answer.clone() {
+        let answer = self.record().answer.clone();
+        if let Some(answer) = answer {
             return answer;
         }
         let Some(run) = line.as_mut() else {
