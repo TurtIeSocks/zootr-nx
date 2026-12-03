@@ -7,6 +7,9 @@
 //! `ZOOTR_LOGIC_SNAPSHOT=update cargo test -p zootr --lib -- rules::snapshot`.
 //! To see what changed, write the full text on both sides with
 //! `ZOOTR_LOGIC_SNAPSHOT=/some/file.txt` and diff the two.
+//!
+//! Like every test that loads the logic, it needs the game's names, so
+//! it runs where the dump is: locally, and in the tests after a merge.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -168,6 +171,8 @@ mod tests {
 
     #[test]
     fn the_logic_matches_its_snapshot() {
+        // The logic loads only with the game's names: here, and after a merge.
+        needs_names!();
         let sections = sections(&Book::load().expect("the logic loads"));
         let got = digests(&sections);
         match std::env::var(ENV).as_deref() {
