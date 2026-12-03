@@ -13,6 +13,7 @@ use crate::config::Config;
 
 pub mod baked;
 pub mod build;
+pub mod held;
 mod identity;
 pub mod queue;
 pub mod remote;
