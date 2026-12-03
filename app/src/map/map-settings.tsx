@@ -17,12 +17,14 @@ interface MapSettingsProps {
   onFilter: (filter: Filter) => void;
   /** The reveal setting is on with no game to ask. */
   lost: boolean;
+  /** Dev mode is on: it shows every check, whatever these say. */
+  dev?: boolean;
 }
 
 /** The map's settings, a click away over its corner: which checks it
  * pins, how much of it shows, the colour of Link's arrow, and whether a
  * done pin shows what Link found. */
-export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
+export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
   const [found, setFound] = useUi.usePath("mapFound");
   return (
@@ -39,6 +41,7 @@ export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
           options={FILTERS}
           value={filter}
           onValueChange={onFilter}
+          disabled={dev}
         />
       </Setting>
       <Setting label="Show">
@@ -48,9 +51,14 @@ export function MapSettings({ filter, onFilter, lost }: MapSettingsProps) {
           options={REVEALS}
           value={reveal}
           onValueChange={setReveal}
+          disabled={dev}
         />
         <p className={noteClass}>
-          {lost ? "No game running, so everything shows" : REVEAL_NOTES[reveal]}
+          {dev
+            ? "Dev mode shows every check and area"
+            : lost
+              ? "No game running, so everything shows"
+              : REVEAL_NOTES[reveal]}
         </p>
       </Setting>
       <div className="flex items-center justify-between">

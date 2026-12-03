@@ -9,9 +9,11 @@ const POLL = 2000;
 const NONE: Unseen = { unmapped: [], unvisited: [] };
 
 /** The areas the reveal setting leaves out of `state` while a game runs,
- * and whether it can't tell for want of a game, when none are left out. */
-export function useReveal(state: MapState | null) {
-  const [reveal] = useUi.usePath("mapReveal");
+ * and whether it can't tell for want of a game, when none are left out.
+ * Dev mode leaves none out. */
+export function useReveal(state: MapState | null, dev = false) {
+  const [setting] = useUi.usePath("mapReveal");
+  const reveal = dev ? "all" : setting;
   /** What the game would leave out: null with no game. */
   const [unseen, setUnseen] = useState<Unseen | null>(NONE);
   const on = reveal !== "all";

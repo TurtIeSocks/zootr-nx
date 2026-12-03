@@ -710,6 +710,11 @@ export type DoorRow = {
 	kind: DoorKind,
 	/**  The dungeon behind it by id, once Link has been through. */
 	found: string | null,
+	/**
+	 *  The dungeon behind it by id, seen or not: the map's dev mode shows
+	 *  it.
+	 */
+	behind: string,
 	/**  The player's guess, by id, until the door is revealed. */
 	pick: string | null,
 };

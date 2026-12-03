@@ -1,0 +1,57 @@
+import { X } from "lucide-react";
+import type { Row } from "@/bindings";
+import { areaOf, nameOf } from "@/checks/rows";
+import { Button } from "@/components/ui/button";
+import { KINDS } from "@/map/check-kinds";
+import { useChecks } from "@/stores/checks";
+
+/** Props for {@link UndealtInfo}. */
+interface UndealtInfoProps {
+  row: Row;
+  /** Given, a close button in its heading calls it. */
+  onClose?: () => void;
+}
+
+/** A check the seed didn't deal, in dev mode: its name, and why it has
+ * no status. */
+export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
+  const seeded = useChecks((s) => s.id !== null);
+  const { spot } = row;
+  const kind = spot.kind ? KINDS[spot.kind].label : null;
+  return (
+    <>
+      <div className="flex items-center gap-2 font-medium">
+        <span>{nameOf(row)}</span>
+        <span className="text-ink-muted text-xs">Not dealt</span>
+        {onClose && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="-my-1.5 -mr-1 ml-auto size-6"
+            aria-label="Close check detail"
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        )}
+      </div>
+      <p className="mt-1 text-ink-muted">
+        {seeded
+          ? "The installed seed didn't deal this check: a setting leaves it out."
+          : "No seed is installed, so no check has a status."}
+      </p>
+      <p className="mt-1 text-ink-muted">
+        <span className="text-ink-faint">Where: </span>
+        <span className="font-medium text-ink">
+          {[areaOf(row), kind].filter(Boolean).join(" · ")}
+        </span>
+      </p>
+      <p className="mt-1 text-ink-muted">
+        <span className="text-ink-faint">Vanilla: </span>
+        <span className="font-medium text-ink">
+          {spot.item_name || spot.vanilla}
+        </span>
+      </p>
+    </>
+  );
+}
