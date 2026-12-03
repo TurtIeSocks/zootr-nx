@@ -199,7 +199,7 @@ test("a layer turned off takes its kind's pins and its list rows with it", async
   expect(useUi.getState().mapHiddenKinds).toEqual(["pot"]);
 });
 
-test("a hidden kind still counts in its area's badge", async () => {
+test("a hidden kind comes off its area's badge", async () => {
   useChecks.setState({
     loaded: true,
     id: 7,
@@ -211,10 +211,7 @@ test("a hidden kind still counts in its area's badge", async () => {
   expect(await badge()).toBe("2");
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
-  await waitFor(() =>
-    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
-  );
-  expect(badge()).toBe("2");
+  await waitFor(() => expect(badge()).toBe("1"));
 });
 
 test("a layer stays off in dev mode", async () => {

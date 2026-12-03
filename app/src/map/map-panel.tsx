@@ -79,14 +79,16 @@ export function MapPanel({
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
-  // A kind's layer is off: its checks get no pin and no list row. A check
-  // from a seed that kept no kind has no layer to lose.
+  // A kind's layer is off: its checks get no pin, no list row, and no share
+  // of an area's badge. A check from a seed that kept no kind has no layer
+  // to lose.
+  const layered = useMemo(
+    () => aged.filter((r) => !r.spot.kind || !hidden.includes(r.spot.kind)),
+    [aged, hidden],
+  );
   const rows = useMemo(
-    () =>
-      (view.on ? aged : aged.filter(keeps(filter))).filter(
-        (r) => !r.spot.kind || !hidden.includes(r.spot.kind),
-      ),
-    [aged, filter, view.on, hidden],
+    () => (view.on ? layered : layered.filter(keeps(filter))),
+    [layered, filter, view.on],
   );
   return (
     <DevContext value={view}>
@@ -96,7 +98,7 @@ export function MapPanel({
         <MapView
           state={state}
           rows={rows}
-          all={aged}
+          all={layered}
           doors={doors}
           level={follow.level}
           onLevel={follow.pick}
