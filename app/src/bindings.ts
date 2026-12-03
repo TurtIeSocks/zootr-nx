@@ -184,8 +184,8 @@ export const commands = {
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
-	/**  Opens the items pop out, or brings it forward. */
-	itemsPopOut: () => typedError<null, string>(__TAURI_INVOKE("items_pop_out")),
+	/**  Opens the items pop out: the whole grid, or one section on its own. */
+	itemsPopOut: (section: Section | null) => typedError<null, string>(__TAURI_INVOKE("items_pop_out", { section })),
 	/**  The map's pictures, pins and doors for the installed seed. */
 	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
 	/**  Every check a plando can pin, and where each stands on the map. */

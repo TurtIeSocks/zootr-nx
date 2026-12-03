@@ -547,29 +547,32 @@ fn play(target: String) -> Res<()> {
     Ok(())
 }
 
-/// The window OBS captures: the grid alone, from `tauri.conf.json`.
-const TRACKER: &str = "tracker";
 /// The dev panel's window, from `tauri.conf.json`.
 const DEV: &str = "dev";
+
+/// The `tauri.conf.json` entry for `label`, or the error naming it.
+pub(crate) fn window_config<'a>(
+    app: &'a AppHandle,
+    label: &str,
+) -> Res<&'a tauri::utils::config::WindowConfig> {
+    app.config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == label)
+        .ok_or_else(|| format!("no {label} window in tauri.conf.json"))
+}
 
 /// Opens the window `tauri.conf.json` names `label`, or brings it forward.
 pub(crate) fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
-    let config = app.config().app.windows.iter().find(|w| w.label == label);
-    let config = config.ok_or_else(|| format!("no {label} window in tauri.conf.json"))?;
+    let config = window_config(app, label)?;
     tauri::WebviewWindowBuilder::from_config(app, config)
         .and_then(|b| b.build())
         .map(|_| ())
         .map_err(|e| e.to_string())
-}
-
-/// Opens the items pop out, or brings it forward.
-#[tauri::command]
-#[specta::specta]
-async fn items_pop_out(app: AppHandle) -> Res<()> {
-    pop_out(&app, TRACKER)
 }
 
 #[tauri::command]
@@ -714,7 +717,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items::items_state,
             items::items_options,
             items_icons,
-            items_pop_out,
+            items::items_pop_out,
             map::map_state,
             map::plando_pins,
             map::map_here,

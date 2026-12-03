@@ -78,6 +78,15 @@ export interface Ui {
   section: Section;
   /** Shared: every window shows the main window's. */
   theme: Theme;
+  /** Where this window last sat, in physical pixels, or null for wherever
+   * the OS puts it. Each window's part of `ui.json` is its own, so a
+   * tracker section's window keeps its own spot. Only a section's window
+   * reads it. */
+  windowAt: { x: number; y: number } | null;
+  /** How big this window last was, in physical pixels. Only ever set when
+   * a tracker section's window was made bigger than what it draws: at null
+   * the window is exactly as big as its tiles. */
+  windowSize: { width: number; height: number } | null;
   /** The Live tab's columns, view and filter. */
   live: {
     columns: Widths;
@@ -210,6 +219,8 @@ const INITIAL: Ui = {
   tab: "Play",
   section: "settings",
   theme: "system",
+  windowAt: null,
+  windowSize: null,
   live: {
     columns: COLUMNS,
     quiet: true,

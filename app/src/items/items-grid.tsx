@@ -82,8 +82,9 @@ interface GridSectionProps extends ItemsGridProps {
   placement: Placement;
 }
 
-/** A section of the tracker, with its layout toolbar while editing. */
-function GridSection({ placement, edit }: GridSectionProps) {
+/** A section of the tracker, with its layout toolbar while editing. A
+ * section's own window draws one of these and nothing else. */
+export function GridSection({ placement, edit }: GridSectionProps) {
   const { section } = placement;
   const all = useItems((s) => s.cells);
   const cells = useMemo(() => inSection(all, section), [all, section]);

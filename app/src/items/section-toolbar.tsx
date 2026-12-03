@@ -3,14 +3,18 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ExternalLink,
   EyeOff,
   type LucideIcon,
   Minus,
   Plus,
 } from "lucide-react";
-import type { Placement, Section } from "@/bindings";
+import { commands, type Placement, type Section } from "@/bindings";
+import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import { type Move, move, TITLES } from "@/items/layout";
+import { call } from "@/lib/api";
+import { useRequestState } from "@/lib/request";
 import { setSections, useItems } from "@/stores/items";
 
 /** The four arrows, in the toolbar's order. `{}` is the section's title. */
@@ -44,6 +48,7 @@ export function SectionToolbar({
 }: SectionToolbarProps) {
   const title = TITLES[section];
   const at = { section, slots };
+  const pop = useRequestState();
   return (
     <div
       role="toolbar"
@@ -70,6 +75,17 @@ export function SectionToolbar({
         </>
       )}
       <MoveButton {...at} move="hide" icon={EyeOff} label="Hide {}" />
+      <Divider />
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label={`Pop out ${title}`}
+        disabled={pop.busy}
+        onClick={() => pop.run(() => call(commands.itemsPopOut(section)))}
+      >
+        <ExternalLink />
+      </Button>
+      <InlineError error={pop.error} className="ml-1" />
     </div>
   );
 }

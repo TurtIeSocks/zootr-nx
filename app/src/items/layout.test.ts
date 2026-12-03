@@ -1,6 +1,12 @@
 import { expect, test, vi } from "vitest";
 import type { Placement, Section } from "@/bindings";
-import { columnsOf, fadedHex, missingColor, move } from "@/items/layout";
+import {
+  columnsOf,
+  fadedHex,
+  missingColor,
+  move,
+  sectionOf,
+} from "@/items/layout";
 
 vi.mock("@/bindings", () => ({ TRACKER_COLUMNS: 10 }));
 
@@ -66,6 +72,16 @@ test("width stays between 1 and the section's slots", () => {
   expect(
     move([{ ...at("Quest", 1), width: 1 }], "Quest", "narrower", 3),
   ).toBeNull();
+});
+
+test("a section's window label names its section, and no other label does", () => {
+  expect(sectionOf("section-Masks")).toBe("Masks");
+  expect(sectionOf("section-Stones")).toBe("Stones");
+  expect(sectionOf("tracker")).toBeNull();
+  expect(sectionOf("section-Nope")).toBeNull();
+  expect(sectionOf("section-")).toBeNull();
+  // A name the object inherits isn't a section.
+  expect(sectionOf("section-toString")).toBeNull();
 });
 
 test("missing items follow the background at 72% until given a color", () => {

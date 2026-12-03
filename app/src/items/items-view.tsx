@@ -119,7 +119,7 @@ function PopOutButton() {
           variant="secondary"
           className="flex-1"
           disabled={popOut.busy}
-          onClick={() => popOut.run(() => call(commands.itemsPopOut()))}
+          onClick={() => popOut.run(() => call(commands.itemsPopOut(null)))}
         >
           <ExternalLink />
           Pop Out

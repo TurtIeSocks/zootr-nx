@@ -21,6 +21,19 @@ export const TITLES: Record<Section, string> = {
   Dungeons: "Dungeons",
 };
 
+/** A section's own window is named for it: `section-Stones`. The backend
+ * builds it from the tracker's `tauri.conf.json` entry with this label. */
+export const SECTION_PREFIX = "section-";
+
+/** The section a `section-<Section>` window shows, or null for a label that
+ * isn't one. */
+export const sectionOf = (label: string): Section | null => {
+  const name = label.slice(SECTION_PREFIX.length);
+  return label.startsWith(SECTION_PREFIX) && Object.hasOwn(TITLES, name)
+    ? (name as Section)
+    : null;
+};
+
 /** How a toolbar button changes a section's place or width. */
 export type Move =
   | "left"
