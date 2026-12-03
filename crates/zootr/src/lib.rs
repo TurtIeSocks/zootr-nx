@@ -142,6 +142,7 @@ pub mod savefile;
 mod scrub_drops;
 mod scrubs;
 pub mod settings;
+pub mod shape;
 pub mod share;
 mod sheik_crater;
 pub mod shops;

@@ -29,6 +29,5 @@ modules = [
 "ap/bench_live.rs" = ["dev", "live", "play", "recorder"]
 "ap/game.rs" = ["dev", "live"]
 "ledger.rs" = ["sweep"]
-"map/regions.rs" = ["nav"]
 "map/rooms.rs" = ["nav"]
 "tracker.rs" = ["live"]
