@@ -3,10 +3,11 @@
 
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
-use tokio::sync::{Mutex, oneshot, watch};
+use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
 use zootr::dev::Dev;
 use zootr::dev::status::Stated;
 use zootr::live::{self, Deadline};
@@ -49,8 +50,13 @@ impl Run {
     }
 
     /// `verb` on the game, connecting first when no connection is open.
-    /// A verb out of time or crashed drops the connection.
-    fn call<T>(&mut self, verb: impl FnOnce(&mut dyn Play) -> Result<T>) -> Result<T, Box<Said>> {
+    /// A verb out of time or crashed drops the connection. `tried` says
+    /// what ran, for a give-up.
+    fn call<T>(
+        &mut self,
+        tried: impl FnOnce() -> String,
+        verb: impl FnOnce(&mut dyn Play) -> Result<T>,
+    ) -> Result<T, Box<Said>> {
         let done = catch_unwind(AssertUnwindSafe(|| {
             let mut game = match self.game.take() {
                 Some(game) => game,
@@ -65,7 +71,7 @@ impl Run {
         match done {
             Ok(Ok(done)) => Ok(done),
             Ok(Err(err)) if live::is_final(&err) => {
-                Err(Said::gave_up("out of time", format!("{err:#}")).into())
+                Err(Said::gave_up("out of time", format!("{}: {err:#}", tried())).into())
             }
             Ok(Err(err)) => Err(Said::gave_up("failed", format!("{err:#}")).into()),
             Err(panic) => Err(Said::gave_up("the tool crashed", panicked(&*panic)).into()),
@@ -82,15 +88,27 @@ fn panicked(panic: &(dyn Any + Send)) -> String {
 
 /// The line calls wait in, and the run they share.
 pub struct Frame {
-    line: Mutex<Option<Run>>,
+    line: Arc<Mutex<Option<Run>>>,
     stop: watch::Sender<bool>,
 }
 
 impl Default for Frame {
     fn default() -> Self {
         Self {
-            line: Mutex::new(None),
+            line: Arc::default(),
             stop: watch::Sender::new(false),
+        }
+    }
+}
+
+/// The line while a call has its turn. Wherever it ends, the run is left
+/// with no deadline, then the next call has the line.
+struct Turn(OwnedMutexGuard<Option<Run>>);
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        if let Some(run) = self.0.as_mut() {
+            run.deadline.set(None);
         }
     }
 }
@@ -108,8 +126,11 @@ impl Frame {
 
     /// `verb` on the run's game on a worker thread, after the calls that
     /// came before it, within `budget`. `cancelled` or a stop ends it.
+    /// The worker holds the line until it ends, whatever becomes of this
+    /// call, so no two verbs ever run at once and the run is never lost.
     pub async fn call<T: Send + 'static>(
         &self,
+        tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
         verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
@@ -122,52 +143,64 @@ impl Frame {
             }
         };
         tokio::pin!(ended);
-        let mut line = tokio::select! {
-            line = self.line.lock() => line,
+        let mut turn = tokio::select! {
+            biased;
             () = &mut ended => {
                 let said = Said::gave_up("cancelled", "the call was cancelled before its turn");
                 return Err(said.into());
             }
+            turn = self.line.clone().lock_owned() => Turn(turn),
         };
-        let Some(mut run) = line.take() else {
+        let Some(run) = turn.0.as_mut() else {
             let why = "this server holds no run yet: call start first";
             return Err(Said::refused("no game", why).into());
         };
         let deadline = run.deadline.clone();
         deadline.within(budget);
         let (answer, answered) = oneshot::channel();
-        std::thread::spawn(move || {
-            let done = run.call(verb);
-            run.deadline.set(None);
-            let _ = answer.send((run, done));
+        let worker = std::thread::Builder::new().name(tool.into());
+        let started = worker.spawn(move || {
+            let Some(run) = turn.0.as_mut() else { return };
+            let done = run.call(|| format!("tried {tool} for {budget:?}"), verb);
+            let _ = answer.send((turn, done));
         });
+        if let Err(err) = started {
+            let why = format!("no thread to run {tool} on: {err}");
+            return Err(Said::gave_up("failed", why).into());
+        }
         tokio::pin!(answered);
         let answer = tokio::select! {
+            biased;
             answer = &mut answered => answer,
             () = &mut ended => {
                 deadline.now();
                 answered.await
             }
         };
-        let (run, done) = answer.expect("the worker always answers");
-        *line = Some(run);
+        let Ok((turn, done)) = answer else {
+            let why = format!("{tool}'s worker ended without an answer");
+            return Err(Said::gave_up("the tool crashed", why).into());
+        };
+        drop(turn);
         done
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use std::sync::atomic::Ordering;
     use std::time::Instant;
+
+    use tokio::task::JoinHandle;
 
     use super::*;
     use crate::fake::{Act, Fakes};
     use crate::said::Kind;
 
     const SHORT: Duration = Duration::from_millis(300);
-    /// What a call may take past its budget.
-    const MARGIN: Duration = Duration::from_secs(2);
+    const LONG: Duration = Duration::from_secs(60);
+    /// What a call may take past its budget: only "not forever".
+    const MARGIN: Duration = Duration::from_secs(5);
 
     async fn held(acts: impl IntoIterator<Item = Act>) -> (Arc<Frame>, Fakes) {
         let (run, fakes) = Fakes::run(acts);
@@ -179,7 +212,9 @@ mod tests {
     /// Whether the game says Link is a child.
     async fn child(frame: &Frame, budget: Duration) -> Result<bool, Box<Said>> {
         let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
-        frame.call(budget, std::future::pending(), verb).await
+        frame
+            .call("state", budget, std::future::pending(), verb)
+            .await
     }
 
     #[tokio::test]
@@ -224,26 +259,29 @@ mod tests {
         assert_eq!(fakes.reached.load(Ordering::SeqCst), 1);
     }
 
+    /// A call to `frame` that `cancelled` cancels, on a task of its own.
+    fn cancellable(
+        frame: &Arc<Frame>,
+        cancelled: oneshot::Receiver<()>,
+    ) -> JoinHandle<Result<bool, Box<Said>>> {
+        let frame = frame.clone();
+        tokio::spawn(async move {
+            let cancelled = async {
+                let _ = cancelled.await;
+            };
+            let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
+            frame.call("state", LONG, cancelled, verb).await
+        })
+    }
+
     #[tokio::test]
     async fn a_cancel_ends_a_blocked_call_at_once_and_a_waiting_one_leaves_the_line() {
-        let long = Duration::from_secs(60);
         let (frame, fakes) = held([Act::Hangs]).await;
-        let (cancel_first, first_cancelled) = oneshot::channel::<()>();
-        let (cancel_second, second_cancelled) = oneshot::channel::<()>();
-        let call = |cancelled: oneshot::Receiver<()>| {
-            let frame = frame.clone();
-            tokio::spawn(async move {
-                let cancelled = async {
-                    let _ = cancelled.await;
-                };
-                let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
-                frame.call(long, cancelled, verb).await
-            })
-        };
-        let first = call(first_cancelled);
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        let second = call(second_cancelled);
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        let (cancel_first, first_cancelled) = oneshot::channel();
+        let (cancel_second, second_cancelled) = oneshot::channel();
+        let first = cancellable(&frame, first_cancelled);
+        fakes.entered().await;
+        let second = cancellable(&frame, second_cancelled);
         cancel_second.send(()).unwrap();
         let said = second.await.unwrap().unwrap_err();
         assert_eq!(said.outcome, "cancelled");
@@ -251,19 +289,81 @@ mod tests {
         cancel_first.send(()).unwrap();
         let said = first.await.unwrap().unwrap_err();
         assert_eq!(said.outcome, "out of time");
+        assert!(said.why.starts_with("tried state for 60s: "), "{said}");
         assert!(start.elapsed() < MARGIN, "{:?}", start.elapsed());
         assert!(child(&frame, SHORT).await.is_ok());
         assert_eq!(fakes.called.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
+    async fn a_cancel_once_the_verb_is_done_keeps_its_answer_and_leaves_no_deadline() {
+        let (frame, _) = held([]).await;
+        let (cancel, cancelled) = oneshot::channel();
+        let verb = move |game: &mut dyn Play| {
+            let child = game.stated()?.state.child;
+            let _ = cancel.send(());
+            Ok(child)
+        };
+        let cancelled = async {
+            let _ = cancelled.await;
+        };
+        assert!(frame.call("state", LONG, cancelled, verb).await.unwrap());
+        let line = frame.line.lock().await;
+        assert_eq!(line.as_ref().unwrap().deadline.left(), Ok(None));
+        drop(line);
+        assert!(child(&frame, SHORT).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_dropped_call_keeps_the_run_and_the_next_waits_for_its_verb() {
+        let (frame, fakes) = held([Act::Waits]).await;
+        let (_keep, never) = oneshot::channel();
+        let dropped = cancellable(&frame, never);
+        fakes.entered().await;
+        dropped.abort();
+        assert!(dropped.await.unwrap_err().is_cancelled());
+        let next = tokio::spawn({
+            let frame = frame.clone();
+            async move { child(&frame, LONG).await }
+        });
+        fakes.release();
+        assert!(!next.await.unwrap().unwrap());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 1);
+        assert_eq!(fakes.called.load(Ordering::SeqCst), 2);
+    }
+
+    /// A panic payload that panics again when dropped, after the catch.
+    struct Bomb;
+
+    impl Drop for Bomb {
+        fn drop(&mut self) {
+            panic!("the payload went off");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_worker_that_ends_without_an_answer_is_a_crash_and_the_run_stays() {
+        let (frame, fakes) = held([]).await;
+        let verb = |_: &mut dyn Play| -> Result<bool> { std::panic::panic_any(Bomb) };
+        let said = frame
+            .call("state", SHORT, std::future::pending(), verb)
+            .await;
+        assert_eq!(
+            said.unwrap_err().to_string(),
+            "gave up: the tool crashed, state's worker ended without an answer"
+        );
+        assert!(child(&frame, SHORT).await.is_ok());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
     async fn a_stop_ends_a_blocked_call() {
-        let (frame, _) = held([Act::Hangs]).await;
+        let (frame, fakes) = held([Act::Hangs]).await;
         let blocked = tokio::spawn({
             let frame = frame.clone();
-            async move { child(&frame, Duration::from_secs(60)).await }
+            async move { child(&frame, LONG).await }
         });
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        fakes.entered().await;
         frame.stop();
         let said = tokio::time::timeout(MARGIN, blocked)
             .await

@@ -1,5 +1,5 @@
-//! A game for the tests: it answers, fails, hangs until its deadline, or
-//! panics, call by call as its script says.
+//! A game for the tests: it answers, fails, hangs until its deadline,
+//! waits to be let go, or panics, call by call as its script says.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::{Result, bail};
+use tokio::sync::mpsc;
 use zootr::dev::status::Stated;
 use zootr::dev::{State, Switches};
 use zootr::live::Deadline;
@@ -18,11 +19,13 @@ use crate::frame::{Play, Run};
 pub enum Act {
     Fails,
     Hangs,
+    /// Answers once [`Fakes::release`] lets it go, or is out of time.
+    Waits,
     Panics,
 }
 
 /// The fake games one run reaches, and what they saw.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Fakes {
     script: Arc<Mutex<VecDeque<Act>>>,
     /// Connections opened.
@@ -30,14 +33,23 @@ pub struct Fakes {
     /// Calls begun.
     pub called: Arc<AtomicUsize>,
     busy: Arc<AtomicBool>,
+    released: Arc<AtomicBool>,
+    enters: mpsc::UnboundedSender<usize>,
+    entered: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<usize>>>,
 }
 
 impl Fakes {
     /// A run whose game does `acts`, one a call.
     pub fn run(acts: impl IntoIterator<Item = Act>) -> (Run, Fakes) {
+        let (enters, entered) = mpsc::unbounded_channel();
         let fakes = Fakes {
             script: Arc::new(Mutex::new(acts.into_iter().collect())),
-            ..Fakes::default()
+            reached: Arc::default(),
+            called: Arc::default(),
+            busy: Arc::default(),
+            released: Arc::default(),
+            enters,
+            entered: Arc::new(tokio::sync::Mutex::new(entered)),
         };
         let reach = fakes.clone();
         let run = Run::new(Box::new(move |deadline: &Deadline| {
@@ -49,6 +61,17 @@ impl Fakes {
         }));
         (run, fakes)
     }
+
+    /// Wait for the next call to enter the game, and say which it was
+    /// (the first is 0).
+    pub async fn entered(&self) -> usize {
+        self.entered.lock().await.recv().await.unwrap()
+    }
+
+    /// Let a call that [`Act::Waits`] answer.
+    pub fn release(&self) {
+        self.released.store(true, Ordering::SeqCst);
+    }
 }
 
 struct Fake {
@@ -56,24 +79,41 @@ struct Fake {
     deadline: Deadline,
 }
 
+/// Marks the game busy until dropped, a panic's unwind included.
+struct Busy<'a>(&'a AtomicBool);
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+impl Fake {
+    /// Until `released`, or out of time.
+    fn wait(&self, released: impl Fn() -> bool) -> Result<()> {
+        while !released() {
+            self.deadline.left()?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        Ok(())
+    }
+}
+
 impl Play for Fake {
     fn stated(&mut self) -> Result<Stated> {
         let fakes = &self.fakes;
-        assert!(
-            !fakes.busy.swap(true, Ordering::SeqCst),
-            "two calls at once"
-        );
+        let busy = fakes.busy.swap(true, Ordering::SeqCst);
+        assert!(!busy, "two calls at once");
+        let _busy = Busy(&fakes.busy);
         let call = fakes.called.fetch_add(1, Ordering::SeqCst);
+        let _ = fakes.enters.send(call);
         let act = fakes.script.lock().unwrap().pop_front();
         std::thread::sleep(Duration::from_millis(50));
-        fakes.busy.store(false, Ordering::SeqCst);
         match act {
             None => {}
             Some(Act::Fails) => bail!("the fake game failed"),
-            Some(Act::Hangs) => loop {
-                self.deadline.left()?;
-                std::thread::sleep(Duration::from_millis(10));
-            },
+            Some(Act::Hangs) => self.wait(|| false)?,
+            Some(Act::Waits) => self.wait(|| fakes.released.load(Ordering::SeqCst))?,
             Some(Act::Panics) => panic!("the fake game panicked"),
         }
         let state = State {

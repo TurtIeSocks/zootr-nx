@@ -49,7 +49,7 @@ impl Server {
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let cancelled = context.ct.cancelled();
         let stated = (self.frame)
-            .call(self.sense, cancelled, |game| game.stated())
+            .call("state", self.sense, cancelled, |game| game.stated())
             .await;
         stated.map_or_else(|said| *said, read).result()
     }
@@ -146,12 +146,12 @@ mod tests {
         );
         let options = rmcp::service::PeerRequestOptions::no_options();
         let handle = client.send_cancellable_request(request, options).await;
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        fakes.entered().await;
         let start = std::time::Instant::now();
         handle.unwrap().cancel(None).await.unwrap();
         let said = call(&client, "state").await;
         assert!(
-            start.elapsed() < Duration::from_secs(2),
+            start.elapsed() < Duration::from_secs(5),
             "{:?}",
             start.elapsed()
         );
