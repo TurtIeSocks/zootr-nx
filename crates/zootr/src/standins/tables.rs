@@ -7,11 +7,15 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, Romfs};
 use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,
 };
-use crate::known::{field, flag};
+use crate::known::{Name, field, flag};
 use crate::rsdb;
 
 /// The deal of an item the game stores and counts no other way.
 pub(crate) const PLAIN_DEAL: &str = "None";
+/// The pouch page the items Link wears are on.
+const EQUIPMENT: &str = "Equipment";
+/// What a pickup's pouch add puts on Link, each naming an actor.
+const WORN: [&Name; 2] = [field::CHILD_EQUIPMENT, field::ADULT_EQUIPMENT];
 
 /// The RSDB tables that key a row by actor.
 pub struct Tables {
@@ -91,6 +95,30 @@ fn take_model(row: &mut BymlMap, theirs: &BymlMap, fields: &[impl AsRef<str>]) {
     }
 }
 
+/// `pouch`, an item's own pouch row, names the actor that item wears for
+/// both ages when it names neither. A row naming neither is an item the
+/// game never hands out as a pickup — the Master Sword's, which Link pulls
+/// from its pedestal — and a stand-in built from it wrote the worn name and
+/// made no actor, so Link had the item equipped with nothing in his hand
+/// until a reload (#915). A row on another page needs none: what a select
+/// item puts in Link's hand comes from its own deal.
+fn name_worn(pouch: &mut BymlMap, item: &str) {
+    if WORN.iter().any(|key| pouch.get(key.get()).is_some()) {
+        return;
+    }
+    let worn = pouch
+        .get(field::POUCH_TAB_CATEGORY.get())
+        .and_then(|v| v.as_string().ok())
+        .is_some_and(|page| page.as_str() == EQUIPMENT);
+    if !worn {
+        return;
+    }
+    let actor = format!("Work/Actor/{item}.engine__actor__ActorParam.gyml");
+    for key in WORN {
+        pouch.insert(key.get().into(), Byml::String(actor.clone().into()));
+    }
+}
+
 impl Tables {
     pub fn load(romfs: &Romfs) -> Result<Self> {
         let load = |rel: &str| BymlDoc::parse(&romfs.read(rel)?).with_context(|| rel.to_owned());
@@ -103,7 +131,9 @@ impl Tables {
     }
 
     /// Rows for `name`: the template's actor facts with the item's model,
-    /// and the item's pouch facts, at `price` if it has one.
+    /// and the item's pouch facts, at `price` if it has one. A shelf grants
+    /// by name and keeps the item's row as it is; a pickup's pouch add is
+    /// what puts the item on Link, so its row names what the item wears.
     pub(super) fn add(
         &mut self,
         name: &str,
@@ -119,6 +149,8 @@ impl Tables {
         let mut pouch = row(&self.pouch, item)?;
         if let Some(price) = price {
             pouch.insert(BUYING.get().into(), Byml::I32(price));
+        } else {
+            name_worn(&mut pouch, item);
         }
         insert(&mut self.pouch, name, pouch)?;
         self.dirty = true;
@@ -298,6 +330,7 @@ impl Tables {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::actor;
 
     fn rows(ids: &[&str]) -> Vec<Byml> {
         let row = |id: &str| {
@@ -317,5 +350,52 @@ mod tests {
         // FakeC or indexed out of bounds.
         assert!(position(&rows, "FakeB").is_err());
         assert!(position(&rows, "FakeD").is_err());
+    }
+
+    /// A pickup stand-in for `item`, and its pouch row.
+    fn pickup(tables: &mut Tables, item: &str) -> BymlMap {
+        let template = actor::OBJ_SHIELD_DEKU.get();
+        tables.add("Fake_Rando_1", template, item, None).unwrap();
+        row(&tables.pouch, "Fake_Rando_1").unwrap()
+    }
+
+    /// The actor `key`'s field in `row` names, as text.
+    fn worn(row: &BymlMap, key: &Name) -> Option<String> {
+        row.get(key.get())
+            .and_then(|v| v.as_string().ok())
+            .map(|v| v.to_string())
+    }
+
+    #[test]
+    fn a_pickup_names_the_actor_its_equipment_wears() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let master = actor::WEAPON_SWORD_MASTER.get();
+        let own = format!("Work/Actor/{master}.engine__actor__ActorParam.gyml");
+        let mut tables = Tables::load(&romfs).unwrap();
+        // Vanilla never hands the Master Sword out as a pickup, so its own
+        // row names no actor for either age.
+        for key in WORN {
+            assert_eq!(worn(&row(&tables.pouch, master).unwrap(), key), None);
+        }
+        let stand_in = pickup(&mut tables, master);
+        for key in WORN {
+            assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_pickup_leaves_a_row_that_names_its_own_alone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let shield = actor::WEAPON_SHIELD_DEKU.get();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let item = row(&tables.pouch, shield).unwrap();
+        let stand_in = pickup(&mut tables, shield);
+        for key in WORN {
+            assert_eq!(worn(&stand_in, key), worn(&item, key), "{key}");
+        }
     }
 }
