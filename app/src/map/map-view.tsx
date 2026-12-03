@@ -1,6 +1,14 @@
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Minus, Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
+import type {
+  Area,
+  DoorRow,
+  GameClock,
+  MapState,
+  Pin,
+  Row,
+  Stone,
+} from "@/bindings";
 import { isDone } from "@/checks/rows";
 import { stoneKey } from "@/checks/stones";
 import { Button } from "@/components/ui/button";
@@ -9,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { hhmm, isDay } from "@/lib/clock";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
@@ -81,6 +90,9 @@ interface MapViewProps {
   /** Keeps the zoom and pan under this name while the window's open, so
    * the map comes back as it was left. */
   keep?: string;
+  /** What the game's clock reads, on the map's bottom edge. Nothing with no
+   * game to read. */
+  clock?: GameClock | null;
 }
 
 /** The level as an SVG over its pictures, its controls over its corners:
@@ -107,6 +119,7 @@ export function MapView({
   stones = [],
   onPickStone,
   onHoverStone,
+  clock,
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
@@ -376,15 +389,34 @@ export function MapView({
           </>
         )}
       </Corner>
-      {note && (
-        <p
-          className={cn(
-            GLASS,
-            "absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-ink-muted text-xs",
+      {(clock || note) && (
+        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
+          {clock && (
+            <span
+              className={cn(
+                GLASS,
+                "type-mono flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium",
+              )}
+            >
+              {isDay(clock.hour) ? (
+                <Sun aria-hidden className="size-4 shrink-0" />
+              ) : (
+                <Moon aria-hidden className="size-4 shrink-0" />
+              )}
+              {hhmm(clock)}
+            </span>
           )}
-        >
-          {note}
-        </p>
+          {note && (
+            <p
+              className={cn(
+                GLASS,
+                "rounded-full px-3 py-1 text-ink-muted text-xs",
+              )}
+            >
+              {note}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

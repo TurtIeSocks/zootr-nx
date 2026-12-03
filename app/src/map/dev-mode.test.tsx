@@ -56,6 +56,7 @@ vi.mock("@/bindings", async () => {
         }),
       mapState: () => Promise.resolve({ status: "ok", data: state() }),
       mapHere: () => Promise.resolve({ status: "error", error: "no game" }),
+      gameClock: () => Promise.resolve({ status: "error", error: "no game" }),
       mapUnseen: () =>
         Promise.resolve({
           status: "ok",

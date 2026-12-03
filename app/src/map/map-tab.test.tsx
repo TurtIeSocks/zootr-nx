@@ -37,6 +37,8 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: { unmapped: ["FakeKeep"], unvisited: ["FakeField"] },
       }),
+    gameClock: () =>
+      Promise.resolve({ status: "ok", data: { hour: 14, minute: 32 } }),
     checksDetails: () =>
       Promise.resolve({
         status: "ok",
@@ -356,6 +358,15 @@ test("a place on the world map names itself in a tooltip", async () => {
   await screen.findByRole("img", { name: "World map" });
   fireEvent.focus(screen.getByRole("button", { name: "Fake Field" }));
   expect((await screen.findByRole("tooltip")).textContent).toBe("Fake Field");
+});
+
+test("the clock sits centred on the map's bottom edge", async () => {
+  await open();
+  const clock = await screen.findByText("14:32");
+  expect(clock.querySelector(".lucide-sun")).toBeTruthy();
+  const row = clock.parentElement;
+  expect(row?.className).toContain("bottom-3");
+  expect(row?.className).toContain("left-1/2");
 });
 
 test("the age picked leaves out checks only the other age can get", async () => {

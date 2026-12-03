@@ -23,6 +23,7 @@ import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
 import { StoneCard } from "@/map/stone-card";
 import { useCard } from "@/map/use-card";
+import { useClock } from "@/map/use-clock";
 import { useDevMap } from "@/map/use-dev-map";
 import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
@@ -58,6 +59,7 @@ export function MapPanel({
   const { state, all, doors, view, error } = useDevMap(seeded);
   const [stones] = useChecks.usePath("stones");
   const follow = useFollow(state, mode);
+  const clock = useClock();
   const reveal = useReveal(state, view.on);
   const popping = useRequestState();
   const box = useRef<HTMLDivElement>(null);
@@ -100,6 +102,7 @@ export function MapPanel({
           onMove={follow.moved}
           hidden={reveal.hidden}
           keep="map"
+          clock={clock}
           follow={follow.button}
           corner={
             <>

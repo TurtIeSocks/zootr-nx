@@ -392,8 +392,8 @@ pub(super) enum DevCommand {
     },
     /// Switch age: the same map for the other age, else the Temple of Time.
     Age,
-    /// Set the time of day.
-    Time { hour: u32 },
+    /// What the game's clock reads, or set it to `HOUR`, 0 to 23.
+    Time { hour: Option<u32> },
     /// Wait for the next map change to reserve, then rewrite where it
     /// sends Link: `MAP SPOT EVENT`, an empty text leaving that one alone.
     Redirect {
@@ -533,6 +533,12 @@ mod tests {
     fn a_reach_steps_forward() {
         assert!(parses("zootr dev reach 1 --step 0.2"));
         assert!(!parses("zootr dev reach 1 --step 0"));
+    }
+
+    #[test]
+    fn time_reads_without_an_hour() {
+        assert!(parses("zootr dev time"));
+        assert!(parses("zootr dev time 18"));
     }
 
     #[test]

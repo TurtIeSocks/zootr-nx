@@ -1,6 +1,7 @@
 import {
   ChevronUp,
   CircleAlert,
+  Clock,
   Eye,
   FlaskConical,
   Gift,
@@ -30,6 +31,7 @@ const ICONS: Record<Kind, LucideIcon> = {
   set: Variable,
   apply: FlaskConical,
   play: Play,
+  time: Clock,
 };
 
 /** An entry's icon: its kind's, or an alert when it failed. */

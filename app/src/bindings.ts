@@ -218,6 +218,8 @@ export const commands = {
 	saveApworld: (path: string) => typedError<null, string>(__TAURI_INVOKE("save_apworld", { path })),
 	gameOptions: () => typedError<GameOptions, string>(__TAURI_INVOKE("game_options")),
 	devState: () => typedError<DevState, string>(__TAURI_INVOKE("dev_state")),
+	/**  What the game's clock reads. */
+	gameClock: () => typedError<GameClock, string>(__TAURI_INVOKE("game_clock")),
 	devTeleport: (place: string) => typedError<string, string>(__TAURI_INVOKE("dev_teleport", { place })),
 	/**  Every placement `map` has, for the panel's warp. */
 	devActors: (map: string) => typedError<DevActor[], string>(__TAURI_INVOKE("dev_actors", { map })),
@@ -234,6 +236,8 @@ export const commands = {
 	devHide: (hashes: string[], on: boolean) => typedError<string[], string>(__TAURI_INVOKE("dev_hide", { hashes, on })),
 	/**  Switch age, and say where Link lands. */
 	devAge: () => typedError<string, string>(__TAURI_INVOKE("dev_age")),
+	/**  Set the game's clock to `hour`, 0 to 23. */
+	devTime: (hour: number) => typedError<string, string>(__TAURI_INVOKE("dev_time", { hour })),
 	devGive: (item: string, count: number) => typedError<string, string>(__TAURI_INVOKE("dev_give", { item, count })),
 	/**
 	 *  Move quest `challenge` to `step` through the game's quest system, as
@@ -868,6 +872,12 @@ export type FrontDoor = {
 	/**  The map it stands in, and where. */
 	map: string,
 	at: [(number | null), (number | null), (number | null)],
+};
+
+/**  What the game's clock reads. */
+export type GameClock = {
+	hour: number,
+	minute: number,
 };
 
 /**  What the dev panel, the test setup and plando pick from. */
