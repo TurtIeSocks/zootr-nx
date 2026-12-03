@@ -1,0 +1,29 @@
+//! The map tracker's data with the floor plans in: what the game draws,
+//! and what [`sketch`] draws where the game draws nothing.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::Result;
+use ounce_formats::Romfs;
+
+use super::pins::{self, Floors, Pin};
+use super::{art, sketch};
+use crate::generate::Spot;
+
+/// Every map's floors: the dungeons' and each plan's.
+pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
+    let mut all = pins::dungeon_floors(romfs, game)?;
+    all.extend(sketch::floors(romfs, game)?);
+    Ok(all)
+}
+
+/// [`pins::pins_on`] every map's [`floors`].
+pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
+    pins::pins_on(romfs, &floors(romfs, game)?, spots)
+}
+
+/// [`art::baked`], the plans' pictures among them.
+pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
+    art::baked(romfs, game, |dir| sketch::bake(romfs, game, dir))
+}

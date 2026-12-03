@@ -156,7 +156,7 @@ fn dot(pic: &mut ounce_formats::Texture, uv: [f32; 2], colour: [u8; 4]) {
 
 /// What Follow shows for Link at height `y` on `map`, in `room`.
 pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: f32) -> Result<()> {
-    let floors = crate::map::pins::floors(romfs, game)?;
+    let floors = crate::map::with_plans::floors(romfs, game)?;
     let (map, floor) = crate::map::pins::followed(&floors, map, room, y);
     println!("{map} {}", floor.as_deref().unwrap_or("-"));
     Ok(())
@@ -165,11 +165,11 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
 pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{art, pins, sketch};
+    use crate::map::{art, pins, sketch, with_plans};
     let mut areas = art::areas(romfs, game)?;
     areas.extend(sketch::areas(romfs, game)?);
     let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
-    for pin in pins::pins(romfs, game, &pins::every_check(romfs)?)? {
+    for pin in with_plans::pins(romfs, game, &pins::every_check(romfs)?)? {
         let shown = areas.iter().any(|a| {
             a.maps.contains(&Some(pin.map.clone()))
                 && (a.pictures[0] == a.pictures[1]
@@ -189,7 +189,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
     let dealt = crate::checks::dealt(romfs, &new_game)?;
     let pinned: std::collections::HashSet<u64> =
-        (pins::pins(romfs, game, &pins::every_check(romfs)?)?)
+        (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)
             .into_iter()
             .map(|p| p.hash)
             .collect();
@@ -199,7 +199,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         let name = crate::check_names::of(c.hash).unwrap_or("?");
         println!("  {:<22} {:<28} {:<40} {}", c.area, c.holder, name, c.file);
     }
-    println!("pictures: {}", art::baked(romfs, game)?.display());
+    println!("pictures: {}", with_plans::baked(romfs, game)?.display());
     Ok(())
 }
 
@@ -222,8 +222,8 @@ pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
 }
 
 pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
-    use crate::map::pins;
-    let pins = pins::pins(romfs, game, &pins::every_check(romfs)?)?;
+    use crate::map::{pins, with_plans};
+    let pins = with_plans::pins(romfs, game, &pins::every_check(romfs)?)?;
     let mut seen = vec![false; pins.len()];
     let (mut groups, mut stacked) = (0, 0);
     for (i, pin) in pins.iter().enumerate() {
@@ -254,7 +254,7 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
 
 /// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
 fn load(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{art, links, pins, regions::Regions, sketch};
+    use crate::map::{art, links, pins, regions::Regions, sketch, with_plans};
     use std::time::Instant;
     let started = Instant::now();
     let mut at = Instant::now();
@@ -269,7 +269,7 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
     fn json<T: serde::Serialize>(v: &T) -> Option<usize> {
         serde_json::to_vec(v).map(|v| v.len()).ok()
     }
-    let folder = art::baked(romfs, game)?;
+    let folder = with_plans::baked(romfs, game)?;
     lap("pictures (baked)", None);
     let names = art::names(&folder)?;
     lap("picture names", None);
@@ -282,7 +282,7 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
         .map(|a| art::floors(&a.pictures[0], names.iter().map(String::as_str)))
         .collect();
     lap("floors", json(&floors));
-    let heights = pins::floors(romfs, game)?;
+    let heights = with_plans::floors(romfs, game)?;
     lap("heights", None);
     let regions = Regions::all(romfs)?;
     lap("regions", None);

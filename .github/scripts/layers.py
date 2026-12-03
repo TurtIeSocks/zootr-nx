@@ -12,11 +12,15 @@ only shrinks.
   .github/scripts/layers.py          check the tree
   .github/scripts/layers.py --list   print the `[up]` table the tree has today
 
-A use is `crate::NAME`, each first name of a `crate::{...}` group, and a
-`super::` path that climbs to the crate's root, in a file's code. Comments,
-string literals and tests don't count. Tests are a `tests.rs`, a file under
-a `tests` folder and an item under `#[cfg(test)]`: a test that names a
-layer above moves up with that layer.
+A use is a `crate::` or `super::` path in a file's code, each path of a
+`{...}` group counted. Comments, string literals and tests don't count.
+Tests are a `tests.rs`, a file under a `tests` folder and an item under
+`#[cfg(test)]`: a test that names a layer above moves up with that layer.
+
+A module that splits keeps its lower half's folder until the move: a layer's
+`files` lists the files of a module below that belong to it, and a path that
+names one (`crate::map::sketch`, or `super::sketch` beside it) names that
+layer.
 
 `python3 -m doctest .github/scripts/layers.py` runs the examples below.
 """
@@ -36,7 +40,8 @@ LISTED = ".github/layers.toml"
 NOT_CODE = re.compile(
     r'''//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\[^']+|[^'\\\n])\'''', re.S)
 USE = re.compile(r"(?<![\w:])(?:crate::|((?:super::)+))(\{|[a-z_][a-z0-9_]*)")
-FIRST = re.compile(r"[a-z_][a-z0-9_]*")
+NAME = re.compile(r"[a-z_][a-z0-9_]*")
+SPACE = re.compile(r"\s*")
 TEST = re.compile(r"^[ \t]*#\[cfg\(test\)\][ \t]*$", re.M)
 # What can follow `#[cfg(test)]` and ends at a `;` or its block, never at a comma.
 ITEM = re.compile(r"(?:pub|fn|mod|use|const|static|struct|enum|union|impl|type|trait|unsafe|async|extern"
@@ -115,75 +120,109 @@ def code(path, text):
         text = text[:test.start()] + "\n" * text.count("\n", test.start(), end) + text[end:]
 
 
-def group(text, at):
-    """The first name of each item in the `{...}` group that opens at `text[at]`.
+def tree(text, at, base=""):
+    """The paths the use tree at `text[at]` names under `base`, and where it ends.
 
-    >>> group("{live::{Memory, hash}, names, self}", 0)
-    ['live', 'names', 'self']
+    A path is its lowercase names: it stops at a type, a `*` or a `self`.
+
+    >>> tree("map::{art::Area, sketch::{self, bake}, pins}; rest", 0)[0]
+    ['map::art', 'map::sketch', 'map::sketch::bake', 'map::pins']
+    >>> tree("{live::{Memory, hash}, names, self}", 0)[0]
+    ['live', 'live::hash', 'names']
+    >>> tree("graph::dist(a, b)", 0, "nav")
+    (['nav::graph::dist'], 11)
     """
-    depth, item, names = 0, "", []
-    for ch in text[at:]:
-        if ch == "{":
-            depth += 1
-            if depth == 1:
-                continue
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                break
-        if depth == 1 and ch == ",":
-            names.append(item)
-            item = ""
-        elif depth >= 1:
-            item += ch
-    names.append(item)
-    return [m.group(0) for m in (FIRST.search(n.strip()) for n in names) if m]
+    names = [base] if base else []
+    while True:
+        at = SPACE.match(text, at).end()
+        if text.startswith("{", at):
+            found, at = [], at + 1
+            while at < len(text) and text[at] != "}":
+                paths, at = tree(text, at, "::".join(names))
+                found += paths
+                depth = 0  # the rest of the item (`Area as A`), to its comma or the group's end
+                while at < len(text) and (depth or text[at] not in ",}"):
+                    depth += (text[at] == "{") - (text[at] == "}")
+                    at += 1
+                at = SPACE.match(text, at + text.startswith(",", at)).end()
+            return found, at + 1
+        name = NAME.match(text, at)
+        if not name or name.group(0) == "self":
+            break
+        names.append(name.group(0))
+        at = name.end()
+        if not text.startswith("::", at):
+            break
+        at += 2
+    return ["::".join(names)] if names else [], at
+
+
+def module(path):
+    """A file's module path, from the source folder.
+
+    >>> module("map/sketch.rs"), module("nav/mod.rs"), module("lib.rs")
+    ('map::sketch', 'nav', '')
+    """
+    parts = path.replace(os.sep, "/").removesuffix(".rs").split("/")
+    return "::".join(parts[:-1] if parts[-1] in ("mod", "lib") else parts)
 
 
 def named(path, text):
-    """The crate's root names a file's code uses: (line, name) pairs.
+    """The paths a file's code names, each from the crate's root: (line, path) pairs.
 
-    `path` is the file's, from the source folder: it says how many
-    `super::` reach the root.
+    `path` is the file's, from the source folder: it says where a `super::`
+    climbs to.
 
     >>> named("silver.rs", "use crate::sweep::spot;\\nuse super::{nav::graph, names};\\n")
-    [(1, 'sweep'), (2, 'nav'), (2, 'names')]
+    [(1, 'sweep::spot'), (2, 'nav::graph'), (2, 'names')]
     >>> named("shops/cursors.rs", "let d = super::super::nav::graph::dist(a, b);\\nsuper::nav::x();\\n")
-    [(1, 'nav')]
+    [(1, 'nav::graph::dist'), (2, 'shops::nav::x')]
+    >>> named("map/art.rs", "super::sketch::bake(romfs, game, &dir)?;")
+    [(1, 'map::sketch::bake')]
     """
-    parts = path.replace(os.sep, "/").removesuffix(".rs").split("/")
-    depth = len(parts) - (parts[-1] == "mod") if parts != ["lib"] else 0
+    here = [n for n in module(path).split("::") if n]
     found = []
     for hit in USE.finditer(text):
-        climbs, name = hit.groups()
-        if climbs and climbs.count("super::") != depth:
+        climbs = (hit.group(1) or "").count("super::")
+        if climbs > len(here):
             continue
+        base = "::".join(here[:len(here) - climbs]) if climbs else ""
         line = text.count("\n", 0, hit.start()) + 1
-        names = group(text, hit.end() - 1) if name == "{" else [name]
-        found += [(line, n) for n in names]
+        found += [(line, p) for p in tree(text, hit.start(2), base)[0]]
     return found
 
 
-def crossings(src, layers, modules):
-    """Every use of a layer above the file's own: {file: {module: first line}}.
+def owner(path, rank):
+    """What the module path `path` belongs to: its longest start that has a layer.
 
-    `modules` are the source folder's top-level modules: a root name that
-    isn't one (a macro, a re-export) is in no layer.
+    >>> rank = {"map": 0, "map::sketch": 1}
+    >>> owner("map::sketch::bake", rank), owner("map::art", rank), owner("needs_names", rank)
+    ('map::sketch', 'map', None)
     """
-    rest = next(i for i, layer in enumerate(layers) if layer["modules"] == "*")
-    rank = dict.fromkeys(modules, rest)
-    rank.update((m, i) for i, layer in enumerate(layers) if i != rest for m in layer["modules"])
+    names = path.split("::")
+    return next((start for k in range(len(names), 0, -1)
+                 if (start := "::".join(names[:k])) in rank), None)
+
+
+def crossings(src, rank, rest):
+    """Every use of a layer above the file's own: {file: {what it names: first line}}.
+
+    `rank` is each module's layer, and each split file's by its module
+    path. A root name that is no module (a macro, a re-export) is in no
+    layer, and `lib.rs` is in the lowest, `rest`.
+    """
     found = {}
     for root, _, files in os.walk(src):
         for f in sorted(files):
             if not f.endswith(".rs"):
                 continue
             path = os.path.relpath(os.path.join(root, f), src).replace(os.sep, "/")
-            own = rank.get(top(path), rest)
+            own = rank.get(owner(module(path), rank), rest)
             text = code(path, open(os.path.join(root, f), encoding="utf-8").read())
             for line, name in named(path, text):
-                if rank.get(name, -1) > own:
-                    found.setdefault(path, {}).setdefault(name, line)
+                what = owner(name, rank)
+                if what and rank[what] > own:
+                    found.setdefault(path, {}).setdefault(what, line)
     return found
 
 
@@ -200,16 +239,26 @@ def main():
         listed = tomllib.load(f)
     src, layers = listed["src"], listed["layer"]
     modules = {top(e) for e in os.listdir(src) if e != "lib.rs"}
-    rest = next(layer["name"] for layer in layers if layer["modules"] == "*")
-    home = dict.fromkeys(modules, rest)
-    for layer in layers:
-        for m in layer["modules"] if layer["name"] != rest else []:
+    rest = next(i for i, layer in enumerate(layers) if layer["modules"] == "*")
+    rank = dict.fromkeys(modules, rest)
+    for i, layer in enumerate(layers):
+        for m in layer["modules"] if i != rest else []:
             if m not in modules:
                 sys.exit(f"{LISTED}: {layer['name']} lists `{m}`, which is no module of {src}")
-            if home[m] != rest:
-                sys.exit(f"{LISTED}: `{m}` is in {home[m]} and in {layer['name']}")
-            home[m] = layer["name"]
-    found = crossings(src, layers, modules)
+            if rank[m] != rest:
+                sys.exit(f"{LISTED}: `{m}` is in {layers[rank[m]]['name']} and in {layer['name']}")
+            rank[m] = i
+    for i, layer in enumerate(layers):
+        for f in layer.get("files", []):
+            if not os.path.isfile(os.path.join(src, f)):
+                sys.exit(f"{LISTED}: {layer['name']} lists `{f}`, which is no file of {src}")
+            if rank.get(top(f), i) >= i:
+                sys.exit(f"{LISTED}: {layer['name']} lists `{f}`, whose module isn't in a layer below")
+            if module(f) in rank:
+                sys.exit(f"{LISTED}: `{f}` is listed twice, or is its module's own file")
+            rank[module(f)] = i
+    home = {name: layers[i]["name"] for name, i in rank.items()}
+    found = crossings(src, rank, rest)
     if args.list:
         print("[up]")
         for path in sorted(found):
@@ -221,7 +270,8 @@ def main():
     gone = [(path, m) for path, uses in sorted(allowed.items()) for m in uses
             if m not in found.get(path, {})]
     for path, line, m in new:
-        print(f"{src}/{path}:{line}: names `{m}` ({home[m]}), a layer above its own ({home[top(path)]})")
+        own = home.get(owner(module(path), rank), layers[rest]["name"])
+        print(f"{src}/{path}:{line}: names `{m}` ({home[m]}), a layer above its own ({own})")
     for path, m in gone:
         print(f"{LISTED}: {src}/{path} no longer names `{m}`: take it off the [up] list")
     if new:

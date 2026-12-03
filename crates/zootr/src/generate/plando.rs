@@ -472,7 +472,8 @@ mod tests {
             return;
         };
         let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let got = pins(&romfs, &crate::map::pins::floors(&romfs, game).unwrap()).unwrap();
+        let floors = crate::map::pins::dungeon_floors(&romfs, game).unwrap();
+        let got = pins(&romfs, &floors).unwrap();
         let json = serde_json::to_vec(&got).unwrap();
         let back: PlandoPins = serde_json::from_slice(&json).unwrap();
         assert_eq!(back, got, "the app's disk cache gives back what it kept");
