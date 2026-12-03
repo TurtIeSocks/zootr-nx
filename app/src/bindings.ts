@@ -200,8 +200,9 @@ export const commands = {
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	/**
-	 *  Teleport Link to a map placing check `hash`, then beside its
-	 *  placement: dev mode's "Warp here". Says what the game did.
+	 *  Teleport Link to a map placing check `hash`, then onto its placement
+	 *  (beside one with no body to stand on): dev mode's "Warp here". Says
+	 *  what the game did.
 	 */
 	devWarpCheck: (hash: string) => typedError<string, string>(__TAURI_INVOKE("dev_warp_check", { hash })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),

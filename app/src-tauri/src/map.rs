@@ -18,7 +18,8 @@ use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
-use zootr::warp::{self, Pose, Side};
+use zootr::warp::{self, Pose};
+use zootr_live::dev::stand::{self, Spot};
 use zootr_live::dev::{self, Place};
 use zootr_live::map::{sketch, with_plans};
 
@@ -279,8 +280,9 @@ pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
     .await
 }
 
-/// Teleport Link to a map placing check `hash`, then beside its
-/// placement: dev mode's "Warp here". Says what the game did.
+/// Teleport Link to a map placing check `hash`, then onto its placement
+/// (beside one with no body to stand on): dev mode's "Warp here". Says
+/// what the game did.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_warp_check(app: AppHandle, hash: String) -> Res<String> {
@@ -302,10 +304,28 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String) -> Res<String> 
         let (place, near) = arrival(&on, &places, game.child()?, |map| dev::spots(&romfs, map))?
             .with_context(|| format!("no exit arrives in a map placing {}", spot.name()))?;
         let near = near.to_string();
-        let went = game.teleport(&romfs, &place.to_string(), Some(&near), Side::Front, None)?;
+        let spot = landing(&romfs, &place.map, &near);
+        let game_dir = config.game.as_ref().context("Set the game dump first")?;
+        let went = game.teleport(
+            &romfs,
+            game_dir,
+            &place.to_string(),
+            Some(&near),
+            spot,
+            None,
+        )?;
         Ok(went.to_string())
     })
     .await
+}
+
+/// Where by placement `near` of `map` a check's warp lands: on its top
+/// face, or in front of one with no collision body to stand on.
+fn landing(romfs: &Romfs, map: &str, near: &str) -> Spot {
+    match stand::aim(romfs, map, near, Spot::Top) {
+        Ok(_) => Spot::Top,
+        Err(_) => Spot::default(),
+    }
 }
 
 /// A placement standing for a check: in which map, its hash, and where.

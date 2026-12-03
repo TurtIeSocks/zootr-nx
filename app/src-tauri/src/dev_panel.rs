@@ -141,8 +141,14 @@ pub(crate) async fn dev_link() -> Res<[f32; 3]> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_warp(actor: String, side: Side) -> Res<String> {
-    blocking(move || dev::stand::beside(&*dev_game()?, &romfs(&Config::load()?)?, &actor, side))
-        .await
+    blocking(move || {
+        let config = Config::load()?;
+        let game_dir = config.game.as_ref().context("Set the game dump first")?;
+        let spot = dev::stand::Spot::Side(side);
+        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &actor, spot)?;
+        Ok(warped.to_string())
+    })
+    .await
 }
 
 /// A live actor a placement made, for the panel's Live actors.

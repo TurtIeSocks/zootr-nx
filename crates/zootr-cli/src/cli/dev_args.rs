@@ -3,7 +3,6 @@
 
 use clap::Subcommand;
 
-use crate::warp::Side;
 use anyhow::Result;
 
 #[derive(Subcommand)]
@@ -33,9 +32,9 @@ pub(super) enum DevCommand {
         /// the one `probe actors` lists.
         #[arg(long, value_name = "ACTOR")]
         near: Option<String>,
-        /// Which side of the actor to land on.
+        /// Where by the actor to land, as `dev warp --side` lands.
         #[arg(long, value_enum, default_value_t)]
-        side: Side,
+        side: crate::dev::stand::Spot,
         /// Arrive as this age, whatever the map's age: child into an adult
         /// map tests a target that age has no map for.
         #[arg(long = "as", value_enum)]
