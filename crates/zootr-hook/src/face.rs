@@ -11,8 +11,13 @@ use core::f32::consts::{FRAC_PI_2, PI, TAU};
 pub const FRAMES: u32 = 15;
 /// How near the yaw counts as facing it: 2°.
 pub const CLOSE: f32 = 2.0 * PI / 180.0;
-/// The rate that turns a yaw difference in one frame at 60 fps.
-pub const RATE: f32 = 60.0;
+/// The rate written for a yaw difference: half of it in a frame at 60
+/// fps. A write turns Link by the rate times the frame's time, so the same
+/// rate turns him 2x as far at 30 fps and 2.5x on the Mac's profile
+/// (research/link-facing.md). Writing the whole difference would swing
+/// him past it and back for ever from 30 fps down. Half settles within
+/// [`FRAMES`] from 20 fps up (in one frame at 30).
+pub const RATE: f32 = 30.0;
 
 /// A turn under way, as the hook keeps it between Link's updates: the
 /// yaw in the mailbox, beside the updates left, and the actor in the list.
@@ -163,5 +168,22 @@ mod tests {
         let mut turn = Turn::to(LINK, 4.0);
         let rate = step(&mut turn, LINK, 0.0).unwrap();
         assert!((rate - (4.0 - TAU) * RATE).abs() < 1e-3, "{rate}");
+    }
+
+    /// Link turns by the rate times the frame's time: `gain` is that time
+    /// in 60ths of a second (1 at 60 fps, 2 at 30, 2.5 on the Mac, 3 at 20).
+    #[test]
+    fn a_turn_settles_within_its_frames_at_any_frame_rate() {
+        for gain in [0.8, 1.0, 2.0, 2.5, 3.0] {
+            let mut yaw = 0.0;
+            let mut turn = Turn::to(LINK, 3.1);
+            while let Some(rate) = step(&mut turn, LINK, yaw) {
+                yaw = wrap(yaw + rate / 60.0 * gain);
+            }
+            assert!(
+                wrap(3.1 - yaw).abs() <= CLOSE,
+                "gain {gain}: stopped at {yaw}"
+            );
+        }
     }
 }
