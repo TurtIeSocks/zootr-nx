@@ -1,0 +1,63 @@
+# Settled by game data and both references.
+
+[[check]]
+hash = 11582649900854566065
+name = "Dodongo's Cavern Upper Deku Shield Chest"
+needs = "(explosives or hammer) and (slingshot or bow or longshot or hover-boots)"
+why = "the end of the Far Bridge, on the upper level past the walkway's break: only the Far Bridge's ways reach it, and both references want a blast or the hammer there"
+guess = true
+evidence = [
+    "game data: the chest (room 13) stands at 43.0, 113.2, -8.7, on the upper level 7 m south of the Far Bridge's ledge, with Bomb Flower A 03 2675786713662170296 at 49.2, 113.9, -11.8 beside it; derive reads no floor within its reach",
+    "both references: End of Bridge Chest in Dodongos Cavern Far Bridge on can_blast_or_smash (Archipelago), Ship the same; the Far Bridge from Upper Lizalfos past the eye switch (Slingshot or Bow), or from the climb on the Hover Boots or the Longshot",
+    "not walked here: what the blast opens beside the chest is not read from game data",
+]
+
+[[check]]
+hash = 4234933260265093025
+name = "Dodongos Cavern 2F Blade Room Pot 1"
+needs = "slingshot or boomerang or bow or hover-boots or longshot"
+guess = true
+why = "the pot stands on a pillar top 5.8 m over the blade hall's floor and 4 m from the Far Bridge ledge: a thrown or shot item reaches it from below, or Link crosses to the ledge"
+evidence = [
+    "game data: Pot A 03 4234933260265093025 at 43.3, 116.6, -14.0 over Building Parts A 28 13419317125654316514 at 43.2, 110.7, -14.0; the nearest floors are the ledge's (wf 2511, y 115.2 at 43.1, -17.8) and the hall's (y 110.8)",
+    "Ship: Blade Pot 1 and 2 are Boomerang from the Entrance Side Bridge or Bomb Room Lower, or CanBreakPots in Bomb Room Upper (the ledge, on the Hover Boots or Longshot, or CanHitEyeTargets from the Second Slingshot Room)",
+    "Archipelago: Blade Room Pot 1 and 2 in Climb on can_use(Boomerang) or at('Dodongos Cavern Far Bridge', True)",
+    "not walked here: which of the four pots are the references' two, and whether a hookshot or an arrow from the hall breaks a pillar pot",
+]
+
+[[check]]
+hash = 3941834049759865192
+name = "Dodongos Cavern 2F Blade Room Pot 2"
+needs = "slingshot or boomerang or bow or hover-boots or longshot"
+guess = true
+why = "the pot stands on the cliff at the hall's north wall, on a floor the navmesh gives no room (wf 52214)"
+evidence = [
+    "game data: Pot A 03 3941834049759865192 at 49.0, 112.3, -20.4 by Cliff A 01 1548628072862426129 at 49.5, 111.7, -21.2; the only floor near is roomless wf 52214 (y 112.2, x 44.1 to 48.4, z -19.2 to -18.0)",
+    "Ship: Blade Pot 2 is Boomerang from Bomb Room Lower ('from the ledge leading to the slingshot loop'), or CanBreakPots in Bomb Room Upper",
+    "Archipelago: Blade Room Pot 2 in Climb on can_use(Boomerang) or at('Dodongos Cavern Far Bridge', True)",
+    "not walked here: whether wf 52214 is walkable from the hall",
+]
+
+[[check]]
+hash = 13297656785343605627
+name = "Dodongos Cavern 2F Blade Room Pot 3"
+needs = "slingshot or boomerang or bow or hover-boots or longshot"
+guess = true
+why = "the pot stands on a pillar top 5.8 m over the blade hall's floor, beside the Far Bridge ledge's edge"
+evidence = [
+    "game data: Pot A 03 13297656785343605627 at 48.5, 116.6, -16.3 over Building Parts A 28 9492687422711699303 at 48.5, 110.7, -16.3",
+    "Ship and Archipelago: as Pot 1 (the references' two blade pots are on Bomb Room Upper or Boomerang range)",
+    "not walked here: see Pot 1",
+]
+
+# No reference has a pot on the hall's south floor; the scorer pairs it to
+# Blade Room Pot 1 by name fallback. Settled by game data alone.
+[[check]]
+hash = 10636680471375736003
+name = "Dodongos Cavern 2F Blade Room Pot 4"
+needs = "always"
+why = "the pot stands on the blade hall's floor"
+evidence = [
+    "game data: Pot A 03 10636680471375736003 at 51.5, 110.8, -0.5, 0.1 m from the hall's floor (wf 291, y 109.1 to 111.9)",
+    "neither reference lists a pot on the hall's floor (Ship has Blade Pot 1 and 2 only, Archipelago Blade Room Pot 1 and 2)",
+]

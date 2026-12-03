@@ -1,0 +1,12 @@
+# Settled by game data.
+
+[[flag]]
+hash = 0x5ecb991c
+name = "Spirit Temple Room15 TBox On"
+needs = "zeldas-lullaby"
+at = "12.9,104.9,-48.2"
+why = "Zelda's Lullaby on the room's Triforce Point"
+evidence = [
+    "game data: event Sage Of Spirit Focus On Gimmick/Spirit Temple Level Room 15 Ocarina sets Spirit Temple Room15 TBox On; Triforce Point A 07 (4316994908457831678) at 12.9, 104.9, -48.2",
+    "both references: Zelda's Lullaby",
+]

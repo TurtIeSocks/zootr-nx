@@ -1,0 +1,21 @@
+# Settled by the hand rules, kept as they were.
+
+[[link]]
+from = "-0.2,98.5,-26.0"
+to = "-0.2,98.45,-32.0"
+needs = "zeldas-lullaby"
+via = "door"
+why = "Zelda's Lullaby opens Darunia's door from the city"
+evidence = [
+    "hand rule kept by the maintainer's word (2026-12-01): (child and zeldas-lullaby) or (adult and explosives)",
+]
+
+[[link]]
+from = "-0.2,98.45,-32.0"
+to = "-0.2,98.5,-26.0"
+needs = "always"
+via = "door"
+why = "the door opens from inside the chamber"
+evidence = [
+    "hand rule kept by the maintainer's word (2026-12-01): the chamber opens to the city from inside",
+]

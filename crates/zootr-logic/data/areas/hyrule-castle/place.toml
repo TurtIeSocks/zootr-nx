@@ -1,0 +1,5 @@
+name = "Hyrule Castle"
+derived = false
+
+[maps]
+"." = "hyrule-castle"

@@ -1,0 +1,66 @@
+# Settled by playtest.
+
+[[part]]
+key = "b"
+at = "-132.9,42.11,-52.8"
+why = "the far landing, across the river from the dock"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+    "Archipelago: Shadow Temple Beyond Boat is its own region, reached by the boat",
+]
+
+[[part]]
+key = "b"
+at = "-128.4,44.33,-38.8"
+why = "the far landing's ramp"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-150.3,42.25,-44.8"
+why = "the far landing's west floor"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-150.5,45.95,-42.8"
+why = "the far landing's west step"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-123.0,48.19,-31.9"
+why = "the far landing's ledge over room 22"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-156.4,52.55,-31.3"
+why = "the far landing's upper ledge"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-158.7,42.01,-42.8"
+why = "the far landing's doorway to room 18, behind the web"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]
+
+[[part]]
+key = "b"
+at = "-158.4,42.01,-45.4"
+why = "the far landing's doorway to room 18, behind the web"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) carries Link between them",
+]

@@ -1,0 +1,11 @@
+# Settled by playtest.
+
+[[link]]
+to = 8
+needs = "push"
+via = "walk"
+why = "the door on to above Gohma stands on the upper floor, up the pushed block"
+evidence = [
+    "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
+    "game data: the block (8166616304252972378) on the low floor at y 79.3; the shutter to above Gohma at -64.6, 82.3, 33.0",
+]

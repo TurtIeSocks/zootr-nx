@@ -1,0 +1,23 @@
+# Settled by a playtest and both references.
+
+[[flag]]
+hash = 0x7126a506
+name = "Inside Ganon Castle Dungeon Room08 Step Switch"
+needs = "(magic and bow and item:fire-arrows) or (longshot and (lens or hover-boots))"
+why = "the step switch that makes the gauntlets chest appear is on a lower ledge past the chest platform, which the references reach by Fire Arrows or the Longshot, then the Lens or Hover Boots"
+guess = true
+evidence = [
+    "game data: Step Switch A 01 11416148787841069828 at 63.6, 102.9, -110.3 on navmesh parts 78 and 1932 (y 103.1 and 102.9), joined to the chest platform (part 96) only through Glass Truth A 04 14610213252588439493 at 55.5, 103.9, -96.5; the gauntlets chest 17657623307936361670 waits on this flag, written by Room_08 Prefab 2137",
+    "Ship: the chest needs LATE_CHEST, from the lower switch on Fire Arrows, the Lens or Hover Boots, reached from the chest platform by Fire Arrows or the Longshot; the same as the hand rule in ganons-castle.toml. Archipelago has the chest at its Second Gap on Hover Boots or a fire source, after First Gap, with no switch",
+]
+
+[[flag]]
+hash = 0x2bd3636f
+name = "Inside Ganon Castle Dungeon Room08 Hummer Switch"
+needs = "hammer and (lens or (longshot and hover-boots)) and ((magic and bow and item:fire-arrows) or longshot)"
+why = "the rusted switch that opens the core's shutter takes the Megaton Hammer, on the far side of the chest platform"
+guess = true
+evidence = [
+    "game data: the flag's own name is the hammer switch (the typo 'Hummer', as room 6's confirmed 'Hmmer'); written only by Room_08 Prefab 4fac and read by Prefab e191 and Prefab 37ce; the core's shutter (Obj InsideGanonCastle SwitchShutter A 01 15970872372384393881 at 62.3, 105.4, -129.8) waits on it",
+    "both references: Archipelago's Shadow Trial Ending on the Hammer and (Lens or Longshot with Hover Boots); Ship: rusted switch on the Hammer after the Lens or Hover Boots, the end on the Lens or the Longshot. The chest-platform leg is Ship's (Fire Arrows or Longshot); Archipelago also wants Hover Boots or a fire source with a bare Longshot",
+]

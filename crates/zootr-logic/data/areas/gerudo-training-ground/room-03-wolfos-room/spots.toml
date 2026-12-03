@@ -1,0 +1,14 @@
+# Settled by game data.
+
+# The ledge to the statue room stands across a gap only a Lens shows a way over.
+[[part]]
+key = "b"
+at = "-29.2,105.98,-82.5"
+why = "the y 106 ledge at the statue room's west door, across a gap from the octagon floor (y 104)"
+evidence = ["logic explain: faces 1210 to 1212 are part 530, apart from the octagon (face 1301 ends at x -35.1, the ledge starts at x -34)"]
+
+[[part]]
+key = "b"
+at = "-25.9,105.98,-82.4"
+why = "the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on"
+evidence = ["logic explain: face at -25.9,105.98,-82.4 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 6126832166241244381, with walk arcs to the ledge and through the door"]

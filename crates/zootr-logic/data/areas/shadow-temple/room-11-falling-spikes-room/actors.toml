@@ -1,0 +1,12 @@
+# Settled by game data and both references.
+
+# The hidden block, pushed under the spike racks so they land on it: the
+# way up, which the upper pots and the key chest ask the Goron Bracelet for.
+[[pushable]]
+hash = 17736598613341920976
+moved = true
+why = "pushed under the first spike rack and on toward the second, so the racks land on it; the upper checks ask the Goron Bracelet for it"
+evidence = [
+    "the Shadow Temple walkthrough, line 223: use the Lens to find a block hidden in the wall; push it under the first spike rack and on toward the second so the falling racks land on the block instead of on you",
+    "game data: Obj MovableBox A 05 at 27.0, 56.4, 84.7 (room 11) links four answer anchors along z 92.2, from 20.8 to 4.4 on x",
+]

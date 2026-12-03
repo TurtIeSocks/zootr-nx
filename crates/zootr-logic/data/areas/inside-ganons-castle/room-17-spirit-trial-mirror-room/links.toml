@@ -1,0 +1,12 @@
+# Settled by both references, with the flag's own name.
+
+[[link]]
+to = 18
+needs = "flag:#7e05d77e and flag:#d02ce38b and bow"
+via = "walk"
+why = "the core's shutter opens on the solar switch; the references also take the Bombchu switch and the Bow to get there"
+guess = true
+evidence = [
+    "both references: the final room on the Bow and the Mirror Shield (Ship also Light Arrows under the Sunlight Arrows setting); Ship's after-switch half on Bombchus",
+    "no game data traced for the Bow, and none that this link waits on the Bombchu switch; baseline's link 17 to 18 waits on the solar switch only",
+]

@@ -1,63 +1,14 @@
-//! Room files loaded: each confirmed entry laid over its baseline entry,
-//! each rule parsed, each part and flag a file names checked.
+//! Room files loaded: at each leaf, your entries laid over its derived
+//! ones, each rule parsed, each part and flag a file names checked.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{
-    BEAN, Entry, Expr, Flag, Knowledge, LIVE, MAIN, Room, RoomFile, Spots, areas, folder, part_of,
-};
-use crate::entrances::DUNGEONS;
+use super::layer::{Found, lay_leaf};
+use super::tree::{self, Place, Tree};
+use super::{BEAN, Entry, Expr, MAIN, Room, RoomFile, Spots, areas, folder, part_of};
 use crate::rules::{parse, vocab};
-
-/// Which folder under `logic/` a room file sits in.
-#[derive(Clone, Copy)]
-enum Tier {
-    Baseline,
-    Confirmed,
-}
-
-/// Where a room file sits: its tier, its folder, its node, and its room
-/// number when the file name carries one.
-struct At {
-    tier: Tier,
-    folder: String,
-    node: String,
-    number: Option<u32>,
-}
-
-/// `tier/dungeon/room-NN-<name>.toml` (or `room-NN.toml`), or an area's
-/// `tier/area/map-<map>.toml`, whose number is in the file.
-fn path(path: &str) -> Result<At> {
-    let parts: Vec<&str> = path.split('/').collect();
-    let (tier, dir, file) = match parts[..] {
-        ["baseline", dir, file] => (Tier::Baseline, dir, file),
-        ["confirmed", dir, file] => (Tier::Confirmed, dir, file),
-        _ => bail!("not tier/dungeon/room-NN-<name>.toml"),
-    };
-    let at = |node: String, number| At {
-        tier,
-        folder: dir.to_owned(),
-        node,
-        number,
-    };
-    if file.starts_with("map-") {
-        let node = areas::node(dir, file)
-            .with_context(|| format!("no map `{file}` in an area `{dir}`"))?;
-        return Ok(at(node, None));
-    }
-    let node = (DUNGEONS.iter())
-        .map(|d| d.node.get())
-        .find(|n| folder(n) == dir)
-        .with_context(|| format!("no dungeon `{dir}`"))?;
-    let number = (file.strip_prefix("room-"))
-        .and_then(|f| f.strip_suffix(".toml"))
-        .and_then(|f| f.split('-').next())
-        .and_then(|n| n.parse().ok())
-        .context("not room-NN-<name>.toml")?;
-    Ok(at(node.to_owned(), Some(number)))
-}
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
     let mut seen = BTreeMap::new();
@@ -65,43 +16,6 @@ pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
         if let Some(other) = seen.insert(e.key(), e.origin()) {
             bail!("two entries for {}, at {other} and {}", e.key(), e.origin());
         }
-    }
-    Ok(())
-}
-
-/// Each confirmed entry in place of the baseline entry with its key, or
-/// of every baseline entry its key names loosely: a confirmed room link
-/// that names no part stands for the room's every link to that room by
-/// that way, whatever part each leaves from (room parts spec: confirmed
-/// names parts by spot).
-pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> Result<()> {
-    unique(&confirmed)?;
-    for mut c in confirmed {
-        c.settle()?;
-        let key = c.key();
-        let slots: Vec<usize> = match c.loose().as_ref() == Some(&key) {
-            true => (base.iter().enumerate())
-                .filter(|(_, b)| b.loose().as_ref() == Some(&key))
-                .map(|(i, _)| i)
-                .collect(),
-            false => base
-                .iter()
-                .position(|b| b.key() == key)
-                .into_iter()
-                .collect(),
-        };
-        let Some((&last, rest)) = slots.split_last() else {
-            bail!("{}: confirmed {key} has no baseline entry", c.origin());
-        };
-        for &i in rest {
-            let mut copy = c
-                .copy()
-                .context("one confirmed entry for two baseline entries")?;
-            copy.adopt(&base[i]);
-            base[i] = copy;
-        }
-        c.adopt(&base[last]);
-        base[last] = c;
     }
     Ok(())
 }
@@ -156,26 +70,6 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
     Ok(())
 }
 
-/// Knowledge only comes from playtests, so a confirmed file adds it.
-fn add(base: &mut Vec<Knowledge>, confirmed: Vec<Knowledge>) -> Result<()> {
-    for k in confirmed {
-        ensure!(
-            !k.evidence.is_empty(),
-            "{}: confirmed {} has no evidence",
-            k.origin,
-            k.key()
-        );
-        ensure!(
-            base.iter().all(|b| b.key() != k.key()),
-            "{}: two entries for {}",
-            k.origin,
-            k.key()
-        );
-        base.push(k);
-    }
-    Ok(())
-}
-
 pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     let mut expr = parse(needs)?;
     vocab::words(&mut expr)?;
@@ -183,7 +77,7 @@ pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
 }
 
 /// The flags `expr` names, by hash.
-fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
+pub(super) fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
     match expr {
         Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| flags_named(e, out)),
         Expr::Word(w) => out.extend(
@@ -195,7 +89,7 @@ fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
 
 /// Check `file`'s keys are unique and its knowledge well shaped, and parse
 /// each of its rules.
-fn parse_rules(file: &mut RoomFile) -> Result<()> {
+pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.link)?;
     unique(&file.spot_link)?;
     // A check may stand in several parts, once in each.
@@ -235,7 +129,7 @@ fn parse_rules(file: &mut RoomFile) -> Result<()> {
     Ok(())
 }
 
-/// Each `(node, what, hash)` a confirmed entry names: some flag entry in
+/// Each `(node, what, hash)` an entry of yours names: some flag entry in
 /// its dungeon, placed or not, sets it.
 fn check_named(
     rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>,
@@ -284,151 +178,77 @@ fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
     Ok(())
 }
 
-/// Every room, confirmed over baseline, each rule parsed.
-pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
+/// Every room, yours over derived, each rule parsed, and the places
+/// they're in. "Yours beats derived. Deeper beats shallower": at a leaf,
+/// each key holds the deepest of your entries from the leaf up to its
+/// place, else the leaf's derived entry (logic layout spec).
+pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<Place>)> {
+    let tree = Tree::read(files)?;
     let mut rooms: BTreeMap<(String, u32), (RoomFile, Spots)> = BTreeMap::new();
-    let mut folders: BTreeMap<String, String> = BTreeMap::new();
-    let mut confirmed = Vec::new();
-    for &(name, text) in files
-        .iter()
-        .filter(|(n, _)| !n.ends_with(crate::rules::kinds::FILE))
-    {
-        let at = || format!("logic/{name}");
-        let At {
-            tier,
-            folder,
-            node,
-            number,
-        } = path(name).with_context(at)?;
-        let mut file = RoomFile::read(name, text).with_context(at)?;
-        let number = number.unwrap_or(file.room);
-        ensure!(file.room == number, "{}: says room {}", at(), file.room);
+    let mut numbered = vec![];
+    for leaf in &tree.leaves {
+        let at = || leaf.path.clone();
+        let derived = tree.derived(&leaf.path);
+        ensure!(
+            derived.iter().any(|(_, _, kind)| *kind == "spots"),
+            "{}: no spots{}, which names the room",
+            leaf.path,
+            tree::DERIVED
+        );
+        let (top, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
+        ensure!(
+            top.name.is_some(),
+            "{}: its derived spots name no room",
+            leaf.path
+        );
         parse_rules(&mut file).with_context(at)?;
-        folders.insert(node.clone(), folder);
-        match tier {
-            Tier::Baseline => {
-                let spotted = !file.spot_link.is_empty()
-                    || !file.floor.is_empty()
-                    || !file.wall.is_empty()
-                    || file.flag.iter().any(|f| f.at.is_some());
-                ensure!(
-                    !spotted,
-                    "{}: a spot entry belongs in confirmed/, derive writes what it makes",
-                    at()
-                );
-                ensure!(
-                    file.pushable.is_empty(),
-                    "{}: a pushable belongs in confirmed/, recorded by hand",
-                    at()
-                );
-                let twice = rooms
-                    .insert((node, number), (file, Spots::default()))
-                    .is_some();
-                ensure!(!twice, "{}: a second file for room {number}", at());
-            }
-            Tier::Confirmed => {
-                ensure!(
-                    !file.hot,
-                    "{}: derive marks a hot room from the game's data, not a confirmed file",
-                    at()
-                );
-                confirmed.push((name, node, file));
-            }
-        }
+        let spotted = !file.spot_link.is_empty()
+            || !file.floor.is_empty()
+            || !file.wall.is_empty()
+            || file.flag.iter().any(|f| f.at.is_some());
+        ensure!(
+            !spotted,
+            "{}: a spot entry is yours, derive writes what it makes",
+            leaf.path
+        );
+        ensure!(
+            file.pushable.is_empty(),
+            "{}: a pushable is yours, recorded by hand",
+            leaf.path
+        );
+        let number = file.room;
+        let twice = (rooms.insert((leaf.node.clone(), number), (file, Spots::default()))).is_some();
+        ensure!(!twice, "{}: a second leaf for room {number}", leaf.path);
+        numbered.push((leaf, number));
     }
-    // Each flag a confirmed entry names, to check something sets it.
+    // Each flag an entry of yours names, to check something sets it.
     let mut named: Vec<(String, String, u32)> = vec![];
-    for (name, node, mut file) in confirmed {
-        let at = || format!("logic/{name}");
-        let (base, spots) = (rooms.get_mut(&(node.clone(), file.room)))
-            .with_context(|| format!("{}: no baseline room", at()))?;
-        let mut name_flags = |key: String, expr: &Expr| {
-            let mut out = vec![];
-            flags_named(expr, &mut out);
-            named.extend(
-                out.into_iter()
-                    .map(|h| (node.clone(), format!("{}: {key}", at()), h)),
-            );
-        };
-        for l in &file.link {
-            name_flags(l.key(), &l.expr);
-        }
-        for l in &file.spot_link {
-            name_flags(l.key(), &l.expr);
-        }
-        for c in &file.check {
-            name_flags(c.key(), &c.expr);
-        }
-        for f in &file.flag {
-            name_flags(f.key(), &f.expr);
-        }
-        let (placed, flags): (Vec<Flag>, Vec<Flag>) =
-            file.flag.into_iter().partition(|f| f.at.is_some());
-        file.flag = flags;
-        let lay = || -> Result<()> {
-            for mut l in std::mem::take(&mut file.spot_link) {
-                l.settle()?;
-                spots.link.push(l);
-            }
-            for mut f in placed {
-                f.settle()?;
-                spots.flag.push(f);
-            }
-            spots.floor.append(&mut file.floor);
-            for p in &file.part {
-                ensure!(
-                    !p.evidence.is_empty(),
-                    "{}: confirmed part {} has no evidence",
-                    p.origin,
-                    p.key
-                );
-            }
-            spots.part.append(&mut file.part);
-            for w in &file.wall {
-                ensure!(
-                    !w.evidence.is_empty(),
-                    "{}: confirmed wall from {} has no evidence",
-                    w.origin,
-                    w.from
-                );
-            }
-            spots.wall.append(&mut file.wall);
-            for p in std::mem::take(&mut file.pushable) {
-                ensure!(
-                    !p.evidence.is_empty(),
-                    "{}: pushable {} has no evidence",
-                    p.origin,
-                    p.hash
-                );
-                let twice = (base.pushable.iter()).any(|q| q.hash == p.hash);
-                ensure!(
-                    !twice,
-                    "{}: pushable {} is recorded twice",
-                    p.origin,
-                    p.hash
-                );
-                base.pushable.push(p);
-            }
-            overlay(&mut base.link, file.link)?;
-            file.check.iter_mut().for_each(|c| c.confirmed = true);
-            overlay(&mut base.check, file.check)?;
-            overlay(&mut base.flag, file.flag)?;
-            overlay(&mut base.bean, file.bean)?;
-            add(&mut base.knowledge, file.knowledge)?;
-            overlay(&mut base.exit, file.exit)?;
-            overlay(&mut base.arrival, file.arrival)
-        };
-        lay().with_context(at)?;
+    let mut found = Found::default();
+    for &(leaf, number) in &numbered {
+        let (base, spots) =
+            (rooms.get_mut(&(leaf.node.clone(), number))).context("a leaf's room")?;
+        lay_leaf(&tree, leaf, base, spots, &mut named, &mut found)?;
     }
+    found.check()?;
     super::heat::ask(&mut rooms)?;
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
     check_parts(&rooms)?;
+    let mut leaves: BTreeMap<(String, u32), (&str, &Place)> = BTreeMap::new();
+    for &(leaf, number) in &numbered {
+        let place = &tree.places[leaf.place];
+        leaves.insert((leaf.node.clone(), number), (leaf.path.as_str(), place));
+    }
     let rooms: Vec<Room> = (rooms.into_iter())
-        .map(|((node, _), (file, spots))| {
-            let folder = folders.get(&node).cloned().unwrap_or_default();
+        .map(|((node, n), (file, spots))| {
+            let (leaf, place) = leaves[&(node.clone(), n)];
+            let folder = match place.rooms {
+                Some(_) => folder(&node),
+                None => areas::area(&node),
+            };
             Room {
-                live: LIVE.contains(&folder.as_str()) || areas::LIVE.contains(&folder.as_str()),
+                live: place.derived,
+                leaf: leaf.to_owned(),
                 node,
                 folder,
                 file,
@@ -454,11 +274,11 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<Vec<Room>> {
             }
         }
     }
-    Ok(rooms)
+    Ok((rooms, tree.places))
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     /// A part key, as a file writes it.
     fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
@@ -476,24 +296,60 @@ mod tests {
     }
 
     use super::*;
+    use crate::entrances::DUNGEONS;
     use crate::known::map;
     use crate::rules::Book;
-    use crate::rules::rooms::{Point, Via, folder};
+    use crate::rules::data::pairs;
+    use crate::rules::rooms::tree::tests::split;
+    use crate::rules::rooms::{Knowledge, Point, Via, place_of};
 
     /// The hand rule files built in.
     fn hand() -> Vec<(&'static str, &'static str)> {
         crate::rules::files::hand(crate::rules::data::BUILT_IN).unwrap()
     }
 
-    fn deku() -> String {
-        folder(map::INSIDE_THE_DEKU_TREE.get())
+    /// The Deku Tree's place, its rooms made up.
+    fn deku_place() -> (String, String) {
+        let text = "name = \"Deku Tree\"\nderived = true\nrooms = \"deku-tree\"\n";
+        ("areas/deku-tree/place.toml".into(), text.into())
     }
 
-    fn at(tier: &str) -> String {
-        format!("{tier}/{}/room-04.toml", deku())
+    /// Room `n`'s leaf in the Deku Tree.
+    fn leaf(n: u32) -> String {
+        format!("areas/deku-tree/room-{n:02}")
     }
 
-    const BASE: &str = r#"
+    /// Room 4's derived files, from one whole room's text.
+    fn base(text: &str) -> Vec<(String, String)> {
+        split(&leaf(4), true, text)
+    }
+
+    /// Room 4's files of yours, from one whole room's text.
+    fn mine(text: &str) -> Vec<(String, String)> {
+        split(&leaf(4), false, text)
+    }
+
+    /// The Deku Tree's rooms from `sets` of files.
+    fn loaded(sets: &[Vec<(String, String)>]) -> Result<Vec<Room>> {
+        let mut files = vec![deku_place()];
+        files.extend(sets.concat());
+        load(&pairs(&files)).map(|(rooms, _)| rooms)
+    }
+
+    /// An area's place: its folder, whether it's derived, and its maps.
+    pub(in crate::rules::rooms) fn area_place(
+        folder: &str,
+        derived: bool,
+        maps: &[(&str, &str)],
+    ) -> (String, String) {
+        let mut text = format!("name = \"Fake\"\nderived = {derived}\n\n[maps]\n");
+        for (leaf, word) in maps {
+            text += &format!("{leaf:?} = {word:?}\n");
+        }
+        (format!("areas/{folder}/place.toml"), text)
+    }
+
+    pub(in crate::rules::rooms) const BASE: &str = r#"
         room = 4
         name = "Room04"
         [[link]]
@@ -526,8 +382,7 @@ mod tests {
             why = "web: Bomb 100"
             evidence = ["fake-trace"]
         "#;
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, BASE), (&conf, confirmed)]).unwrap();
+        let rooms = loaded(&[base(BASE), mine(confirmed)]).unwrap();
         let [room] = &rooms[..] else {
             panic!("{rooms:?}")
         };
@@ -577,7 +432,7 @@ mod tests {
 
     #[test]
     fn links_and_checks_name_parts() {
-        let rooms = load(&[(&at("baseline"), PARTS)]).unwrap();
+        let rooms = loaded(&[base(PARTS)]).unwrap();
         let file = &rooms[0].file;
         assert_eq!(file.parts(), BTreeSet::from([MAIN, k("b")]));
         let ends: Vec<_> = (file.link.iter())
@@ -598,10 +453,10 @@ mod tests {
     #[test]
     fn a_part_the_room_lacks_is_an_error() {
         let stray = PARTS.replace("part = \"b\"", "part = \"d\"");
-        let err = load(&[(&at("baseline"), &stray)]).unwrap_err();
+        let err = loaded(&[base(&stray)]).unwrap_err();
         assert!(format!("{err:#}").contains("part d"), "{err:#}");
         let twice = PARTS.replace("key = \"b\"", "key = \"a\"");
-        assert!(load(&[(&at("baseline"), &twice)]).is_err());
+        assert!(loaded(&[base(&twice)]).is_err());
     }
 
     /// A confirmed file names parts by spot, never by letter, so its room
@@ -619,8 +474,7 @@ mod tests {
             why = "a playtest"
             evidence = ["fake-playtest"]
         "#;
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, PARTS), (&conf, confirmed)]).unwrap();
+        let rooms = loaded(&[base(PARTS), mine(confirmed)]).unwrap();
         let out = &rooms[0].file.link[2];
         assert_eq!(
             (out.from, out.to_part, out.needs.as_str()),
@@ -630,7 +484,7 @@ mod tests {
         let two = format!(
             "{PARTS}\n[[link]]\nto = 0\nneeds = \"always\"\nvia = \"walk\"\nwhy = \"out the main door\"\n"
         );
-        let rooms = load(&[(&base, &two), (&conf, confirmed)]).unwrap();
+        let rooms = loaded(&[base(&two), mine(confirmed)]).unwrap();
         let outs: Vec<_> = (rooms[0].file.link.iter())
             .filter(|l| l.to == 0)
             .map(|l| (l.from, l.to_part, l.needs.as_str()))
@@ -642,7 +496,7 @@ mod tests {
     }
 
     #[test]
-    fn a_confirmed_entry_the_baseline_lacks_is_an_error() {
+    fn an_entry_of_yours_no_derived_entry_has_is_an_error() {
         let orphan = r#"
             room = 4
             name = "Room04"
@@ -653,9 +507,11 @@ mod tests {
             why = "gone"
             evidence = ["fake-trace"]
         "#;
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let err = load(&[(&base, BASE), (&conf, orphan)]).unwrap_err();
-        assert!(format!("{err:#}").contains("no baseline entry"), "{err:#}");
+        let err = loaded(&[base(BASE), mine(orphan)]).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("matches no derived entry"),
+            "{err:#}"
+        );
     }
 
     /// The maintainer's call (puzzle links spec): an entry no playtest
@@ -663,13 +519,12 @@ mod tests {
     #[test]
     fn a_confirmed_entry_without_evidence_is_a_guess() {
         let bare = BASE.replace("guess = true", "");
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, BASE), (&conf, &bare)]).unwrap();
+        let rooms = loaded(&[base(BASE), mine(&bare)]).unwrap();
         let file = &rooms[0].file;
         assert!(file.link[0].guess && file.check[0].guess && file.flag[0].guess);
         // An exit or arrival has nothing to guess: it still needs evidence.
         let spot = format!("{BASE}\n[[exit]]\nhash = 7\nname = \"Fake Exit\"\n");
-        let err = load(&[(&base, &spot), (&conf, &spot)]).unwrap_err();
+        let err = loaded(&[base(&spot), mine(&spot)]).unwrap_err();
         assert!(format!("{err:#}").contains("no evidence"), "{err:#}");
     }
 
@@ -701,9 +556,8 @@ mod tests {
     "#;
 
     #[test]
-    fn spot_entries_go_to_derive_not_over_the_baseline() {
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, BASE), (&conf, SPOTS)]).unwrap();
+    fn spot_entries_go_to_derive_not_over_the_derived_ones() {
+        let rooms = loaded(&[base(BASE), mine(SPOTS)]).unwrap();
         let room = &rooms[0];
         assert_eq!((room.file.link.len(), room.file.flag.len()), (1, 1));
         let [fall, ladder] = &room.spots.link[..] else {
@@ -715,21 +569,20 @@ mod tests {
         assert_eq!(room.spots.flag[0].at, Some(Point([1.0, 2.0, 3.0])));
         assert!(room.spots.flag[0].guess);
         assert_eq!(room.spots.floor[0].at, Point([4.0, 5.0, 6.0]));
-        let err = load(&[(&base, SPOTS)]).unwrap_err();
+        let err = loaded(&[base(SPOTS)]).unwrap_err();
         assert!(
-            format!("{err:#}").contains("belongs in confirmed"),
+            format!("{err:#}").contains("a spot entry is yours"),
             "{err:#}"
         );
     }
 
     #[test]
     fn a_spot_link_names_two_spots() {
-        let (base, conf) = (at("baseline"), at("confirmed"));
         let bad = |from: &str, to: &str| {
             let text = SPOTS
                 .replacen("from = \"-33.5,109.8,10.7\"", from, 1)
                 .replacen("to = \"-45,104.9,11\"", to, 1);
-            format!("{:#}", load(&[(&base, BASE), (&conf, &text)]).unwrap_err())
+            format!("{:#}", loaded(&[base(BASE), mine(&text)]).unwrap_err())
         };
         assert!(bad("", "to = \"1,2,3\"").contains("no `from`"));
         assert!(bad("from = \"1,2,3\"", "to = 0").contains("names a spot `to`"));
@@ -739,16 +592,15 @@ mod tests {
 
     #[test]
     fn a_confirmed_entry_names_only_flags_its_dungeon_sets() {
-        let (base, conf) = (at("baseline"), at("confirmed"));
         let unset = SPOTS.replace("flag:#1a2b3c4d", "flag:#0badf1a6");
-        let err = load(&[(&base, BASE), (&conf, &unset)]).unwrap_err();
+        let err = loaded(&[base(BASE), mine(&unset)]).unwrap_err();
         assert!(
             format!("{err:#}").contains("no [[flag]] in its dungeon sets"),
             "{err:#}"
         );
         // A flag a confirmed entry places counts as set.
         let placed = SPOTS.replace("flag:#1a2b3c4d", "flag:#5e5e5e5e");
-        load(&[(&base, BASE), (&conf, &placed)]).unwrap();
+        loaded(&[base(BASE), mine(&placed)]).unwrap();
     }
 
     #[test]
@@ -766,8 +618,7 @@ mod tests {
             why = "fake long jump"
             evidence = ["fake-trace"]
         "#;
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, BASE), (&conf, known)]).unwrap();
+        let rooms = loaded(&[base(BASE), mine(known)]).unwrap();
         let what: Vec<String> = rooms[0]
             .file
             .knowledge
@@ -776,10 +627,10 @@ mod tests {
             .collect();
         assert_eq!(what, ["check 1", "to 0 (jump)"]);
         let bare = known.replace("evidence = [\"fake-playtest\"]", "");
-        let err = load(&[(&base, BASE), (&conf, &bare)]).unwrap_err();
+        let err = loaded(&[base(BASE), mine(&bare)]).unwrap_err();
         assert!(format!("{err:#}").contains("no evidence"), "{err:#}");
         let both = known.replace("check = 1", "check = 1\nto = 0");
-        let err = load(&[(&base, BASE), (&conf, &both)]).unwrap_err();
+        let err = loaded(&[base(BASE), mine(&both)]).unwrap_err();
         assert!(format!("{err:#}").contains("or `check`"), "{err:#}");
     }
 
@@ -796,29 +647,43 @@ mod tests {
             why = "a fake block beside the fake path"
             evidence = ["fake-guide 12"]
         "#;
-        let (base, conf) = (at("baseline"), at("confirmed"));
-        let rooms = load(&[(&base, BASE), (&conf, pushed)]).unwrap();
+        let rooms = loaded(&[base(BASE), mine(pushed)]).unwrap();
         let p = &rooms[0].file.pushable;
         assert_eq!((p.len(), p[0].hash, p[0].moved), (1, 9, false));
         let bare = pushed.replace("evidence = [\"fake-guide 12\"]", "evidence = []");
-        let err = load(&[(&base, BASE), (&conf, &bare)]).unwrap_err();
+        let err = loaded(&[base(BASE), mine(&bare)]).unwrap_err();
         assert!(format!("{err:#}").contains("no evidence"), "{err:#}");
         let in_base = format!("{BASE}{}", &pushed[pushed.find("[[pushable]]").unwrap()..]);
-        let err = load(&[(&base, &in_base)]).unwrap_err();
+        let err = loaded(&[base(&in_base)]).unwrap_err();
         assert!(format!("{err:#}").contains("pushable"), "{err:#}");
     }
 
     #[test]
-    fn a_file_must_name_its_own_room_and_a_real_dungeon() {
-        let wrong = format!("baseline/{}/room-05.toml", deku());
-        assert!(load(&[(&wrong, BASE)]).is_err());
-        assert!(load(&[("baseline/fake-cave/room-04.toml", BASE)]).is_err());
+    fn a_room_is_numbered_by_its_folder_in_a_real_place() {
+        let wrong: Vec<(String, String)> = (base(BASE).into_iter())
+            .map(|(p, t)| match p.ends_with("spots.derived.toml") {
+                true => (p, format!("room = 5\n{t}")),
+                false => (p, t),
+            })
+            .collect();
+        let err = loaded(&[wrong]).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("the folder numbers a room"),
+            "{err:#}"
+        );
+        let fake = "name = \"Fake Cave\"\nderived = true\nrooms = \"fake-cave\"\n";
+        assert!(load(&[("areas/fake-cave/place.toml", fake)]).is_err());
+        let stray = split("areas/fake-cave/room-04", true, BASE);
+        let err = loaded(&[stray]).unwrap_err();
+        assert!(format!("{err:#}").contains("has no place.toml"), "{err:#}");
+        let odd = split("areas/deku-tree/hall-04", true, BASE);
+        assert!(loaded(&[odd]).is_err());
     }
 
-    /// Renaming a room keeps its confirmed entries: only NN keys a file.
+    /// Renaming a room keeps your entries beside it: only NN keys a room.
     #[test]
-    fn a_room_name_in_the_file_name_is_only_for_people() {
-        let named = format!("baseline/{}/room-04-fake-basement.toml", deku());
+    fn a_room_name_in_its_folder_is_only_for_people() {
+        let named = "areas/deku-tree/room-04-fake-basement";
         let confirmed = r#"
             room = 4
             name = "Room04"
@@ -829,52 +694,79 @@ mod tests {
             why = "web: Bomb 100"
             evidence = ["fake-trace"]
         "#;
-        let rooms = load(&[(&named, BASE), (&at("confirmed"), confirmed)]).unwrap();
-        assert_eq!(rooms[0].file.room, 4);
-        let twice = load(&[(&named, BASE), (&at("baseline"), BASE)]).unwrap_err();
-        assert!(format!("{twice:#}").contains("second file"), "{twice:#}");
+        let rooms = loaded(&[split(named, true, BASE), split(named, false, confirmed)]).unwrap();
+        assert_eq!((rooms[0].file.room, rooms[0].leaf.as_str()), (4, named));
+        assert_eq!(rooms[0].file.check[0].needs, "bombs");
+        let twice = loaded(&[split(named, true, BASE), base(BASE)]).unwrap_err();
+        assert!(format!("{twice:#}").contains("second leaf"), "{twice:#}");
     }
 
+    /// Every dungeon's place drives logic, as `LIVE` had it, and of the
+    /// areas the six it named.
     #[test]
-    fn every_dungeon_is_live_and_nothing_else() {
+    fn every_dungeon_is_derived_and_six_areas() {
         needs_names!();
-        let folders: Vec<String> = DUNGEONS.iter().map(|d| folder(d.node.get())).collect();
-        for live in LIVE {
-            assert!(
-                folders.iter().any(|f| f == live),
-                "LIVE `{live}` is no dungeon's folder: {folders:?}"
-            );
+        let book = Book::load().unwrap();
+        for d in &DUNGEONS {
+            let place = place_of(&book.places, d.node.get()).unwrap();
+            assert!(place.derived && place.rooms.is_some(), "{}", place.folder);
         }
-        // Every dungeon reads its room logic: a room file is no longer a
-        // hand rule's stand-in anywhere.
-        for f in &folders {
-            assert!(LIVE.contains(&f.as_str()), "`{f}` isn't LIVE");
-        }
+        let areas: Vec<&str> = (book.places.iter())
+            .filter(|p| p.derived && p.rooms.is_none())
+            .map(|p| p.folder.as_str())
+            .collect();
+        assert_eq!(
+            areas,
+            [
+                "death-mountain-trail",
+                "goron-city",
+                "kokiri-forest",
+                "lost-woods",
+                "market",
+                "sacred-forest-meadow"
+            ]
+        );
+        assert!(
+            book.rooms
+                .iter()
+                .all(|r| r.live == place_of(&book.places, &r.node).unwrap().derived)
+        );
     }
 
-    /// An area's map file is a room of its map, numbered in the file, and
-    /// waits for its area to go live: until then the hand rules stand.
+    /// An area's map is a room, numbered in its spots, and waits for its
+    /// place to be derived: until then the hand rules stand.
     #[test]
-    fn a_map_check_waits_for_its_area_to_go_live() {
+    fn a_map_check_waits_for_its_place_to_be_derived() {
         needs_names!();
         let child = map::DEATH_MOUNTAIN_CRATER_CHILD.get();
         let area = areas::area(child);
-        let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
-        let book = Book::from_parts(&hand(), &[(&at("baseline"), BASE)]).unwrap();
+        let place = area_place(
+            "death-mountain-crater",
+            false,
+            &[("map-child", "death-mountain-crater-child")],
+        );
+        let mut files = vec![place];
+        files.extend(split("areas/death-mountain-crater/map-child", true, BASE));
+        let book = Book::from_parts(&hand(), &pairs(&files)).unwrap();
         let room = &book.rooms[0];
         assert_eq!((room.node.as_str(), room.file.room), (child, 4));
-        assert!(!room.live, "Death Mountain Crater isn't live yet");
+        assert!(!room.live, "Death Mountain Crater isn't derived");
         let hand = Book::from_files(&hand()).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
             hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
         );
         assert!(book.with_live(&area).rooms[0].live);
-        // A confirmed file for the map names the baseline's room.
-        let other = BASE.replace("room = 4", "room = 5");
-        let err = load(&[(&at("baseline"), BASE), (&at("confirmed"), &other)]).unwrap_err();
-        assert!(format!("{err:#}").contains("no baseline room"), "{err:#}");
-        assert!(load(&[(&format!("baseline/{area}/map-fake-vale.toml"), BASE)]).is_err());
+        // Files of a map the place doesn't list sit in no leaf.
+        let mut stray = files.clone();
+        stray.extend(split("areas/death-mountain-crater/map-fake", false, BASE));
+        let err = load(&pairs(&stray)).unwrap_err();
+        assert!(format!("{err:#}").contains("no leaf"), "{err:#}");
+        // A map's spots name its number.
+        let unnumbered: Vec<(String, String)> = (files.iter().cloned())
+            .map(|(p, t)| (p, t.replace("room = 4\n", "")))
+            .collect();
+        assert!(load(&pairs(&unnumbered)).is_err());
     }
 
     /// A check both of an area's age maps place stands in each map's room,
@@ -888,7 +780,14 @@ mod tests {
             map::KOKIRI_FOREST_ADULT.get(),
         );
         let area = areas::area(child);
-        let at = |node: &str| format!("baseline/{area}/{}", areas::file(node));
+        let place = area_place(
+            "kokiri-forest",
+            false,
+            &[
+                ("map-child", "kokiri-forest-child"),
+                ("map-adult", "kokiri-forest-adult"),
+            ],
+        );
         let adult_room = BASE
             .replace("room = 4", "room = 3")
             .replace("to = 0", "to = 3")
@@ -896,12 +795,15 @@ mod tests {
                 "needs = \"slingshot\"\n        why = \"superset\"",
                 "needs = \"bow\"\n        why = \"superset\"",
             );
-        let files = [(at(child), BASE.to_owned()), (at(adult), adult_room)];
-        let files: Vec<(&str, &str)> = files
-            .iter()
-            .map(|(p, t)| (p.as_str(), t.as_str()))
-            .collect();
-        let book = Book::from_parts(&hand(), &files).unwrap().with_live(&area);
+        let mut files = vec![place];
+        files.extend(split("areas/kokiri-forest/map-child", true, BASE));
+        files.extend(split("areas/kokiri-forest/map-adult", true, &adult_room));
+        let book = (Book::from_parts(&hand(), &pairs(&files)).unwrap()).with_live(&area);
+        let nodes: Vec<&str> = book.rooms.iter().map(|r| r.node.as_str()).collect();
+        assert!(
+            nodes.contains(&child) && nodes.contains(&adult),
+            "{nodes:?}"
+        );
         let needs = book.check(1).unwrap().needs.to_string();
         assert!(
             needs.contains("adult") && needs.contains("child") && needs.contains("bow"),
@@ -909,11 +811,7 @@ mod tests {
         );
         let twice = (BASE.replace("hash = 0x1a2b3c4d", "hash = 0x1a2b3c4e"))
             .replace("room = 4", "room = 5");
-        let err = load(&[
-            (&format!("baseline/{}/room-04.toml", deku()), BASE),
-            (&format!("baseline/{}/room-05.toml", deku()), &twice),
-        ])
-        .unwrap_err();
+        let err = loaded(&[base(BASE), split(&leaf(5), true, &twice)]).unwrap_err();
         assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
     }
 
@@ -924,16 +822,25 @@ mod tests {
         needs_names!();
         let child = map::KOKIRI_FOREST_CHILD.get();
         let area = areas::area(child);
-        let at = |tier: &str| format!("{tier}/{area}/{}", areas::file(child));
+        let map = "areas/kokiri-forest/map-child";
+        let place = area_place(
+            "kokiri-forest",
+            false,
+            &[("map-child", "kokiri-forest-child")],
+        );
+        let with = |sets: &[Vec<(String, String)>]| {
+            let mut files = vec![place.clone()];
+            files.extend(sets.concat());
+            files
+        };
         let two = format!(
             "{PARTS}\n[[check]]\nhash = 1\nname = \"Fake Chest\"\nneeds = \"always\"\nwhy = \"from below\"\n"
         );
-        let rooms = load(&[(&at("baseline"), &two)]).unwrap();
+        let files = with(&[split(map, true, &two)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
         let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();
         assert_eq!(parts, [Some(k("b")), None]);
-        let book = Book::from_parts(&hand(), &[(&at("baseline"), &two)])
-            .unwrap()
-            .with_live(&area);
+        let book = (Book::from_parts(&hand(), &pairs(&files)).unwrap()).with_live(&area);
         assert_eq!(book.check(1).unwrap().needs.to_string(), "always");
         let confirmed = r#"
             room = 4
@@ -945,7 +852,8 @@ mod tests {
             why = "played"
             evidence = ["fake-trace"]
         "#;
-        let rooms = load(&[(&at("baseline"), &two), (&at("confirmed"), confirmed)]).unwrap();
+        let files = with(&[split(map, true, &two), split(map, false, confirmed)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
         let checks = &rooms[0].file.check;
         assert_eq!(checks.len(), 2);
         assert!(checks.iter().all(|c| c.needs == "bombs"), "{checks:?}");
@@ -957,12 +865,12 @@ mod tests {
     #[test]
     fn a_bean_ride_needs_its_soil_planted() {
         let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:77\"");
-        let err = load(&[(&at("baseline"), &ride)]).unwrap_err();
+        let err = loaded(&[base(&ride)]).unwrap_err();
         assert!(format!("{err:#}").contains("no [[bean]] plants"), "{err:#}");
         let planted = format!(
             "{ride}\n[[bean]]\nsoil = 77\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
         );
-        let rooms = load(&[(&at("baseline"), &planted)]).unwrap();
+        let rooms = loaded(&[base(&planted)]).unwrap();
         let bean = &rooms[0].file.bean[0];
         assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
         needs_names!();
@@ -983,7 +891,10 @@ mod tests {
             "needs = \"fake-word\"\n        why = \"superset\"",
         );
         // Words resolve in the book, which checks every room rule at load.
-        let book = |text: &str| Book::from_parts(&hand(), &[(&at("baseline"), text)]);
+        let book = |text: &str| {
+            let files = [vec![deku_place()], base(text)].concat();
+            Book::from_parts(&hand(), &pairs(&files))
+        };
         assert!(book(BASE).is_ok());
         assert!(book(&bad).is_err());
     }

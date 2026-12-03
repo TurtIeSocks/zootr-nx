@@ -1,0 +1,6 @@
+name = "Zora's Fountain"
+derived = false
+
+[maps]
+map-adult = "zora-fountain-adult"
+map-child = "zora-fountain-child"

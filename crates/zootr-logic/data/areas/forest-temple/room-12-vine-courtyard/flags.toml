@@ -1,0 +1,14 @@
+# Settled by game data and both references.
+
+[[flag]]
+hash = 0xeb6e7c9e
+name = "Forest Temple Room 12 Sewer Drained"
+needs = "always"
+at = "-31.9,113.93,-48.0"
+part = "c"
+why = "stepping on the ledge's switch plays the water-level drop and removes the sewer's water plane 4365440801167259198 (the plane's presence is the negated state the switch sets)"
+guess = true
+evidence = [
+    "game data: Step Switch A 01 3177608818043525067 first-on sets #eb6e7c9e; its graph then sets the courtyard water-level state, the negated presence flag of the dynamic water plane 4365440801167259198 (box x -43.9..28.2, z -46.9..-27.9, y 84.0..98.4 in world)",
+    "both references: the well chest and pots with the well drained (Ship: Drained Sewer, Archipelago: Well Chest at the High Balconies with no item)",
+]

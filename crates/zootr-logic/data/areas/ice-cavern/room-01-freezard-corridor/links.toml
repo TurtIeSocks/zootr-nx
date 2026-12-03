@@ -1,0 +1,10 @@
+# Settled by playtest.
+
+[[link]]
+to = 0
+needs = "always"
+via = "walk"
+why = "the way back is open: the red ice nearby holds pots, not the path"
+evidence = [
+    "playtest 2026-11-24, the maintainer: the entrance isn't blocked by red ice, a few pots are in it",
+]

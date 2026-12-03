@@ -1,0 +1,12 @@
+# Settled by game data and both references.
+
+# The pocket behind the east grate, the strip and the east door: the courtyard's
+# floor, shut off from the hall by the grate.
+[[part]]
+key = "b"
+at = "17.1,100.00,-17.7"
+why = "the pocket behind the east grate, the low strip and the east door into the courtyard, shut off from the hall's floor by the grate"
+evidence = [
+    "game data: Switch Shutter A 02 1930571476711309009 (16.2, 99.9, -16.2) stands between face 2147 (15.0, 100.0, -14.9) on the hall's floor and face 547 (17.1, 100.0, -17.7) on the pocket's floor, the only walk arc between the two walk floors",
+    "game data: the pocket's floor runs on through the east door (21.0, 100.0, -20.0) into room 14 on one walk floor",
+]

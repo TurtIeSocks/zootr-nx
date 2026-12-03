@@ -1,0 +1,14 @@
+# Settled by playtest.
+
+# The block Link pushes to the ladder's foot to climb to the dock: the
+# boat and everything past it ask push.
+[[pushable]]
+hash = 3873385058732997992
+moved = true
+why = "pushed to the foot of the ladder, the step up to the dock and the boat: the boat's link and the far landing's checks ask push"
+evidence = [
+    "the Shadow Temple walkthrough, line 319: push the block over to the foot of the ladder, climb up to the dock and board the ship moored there",
+    "the Shadow Temple walkthrough, line 473: in the boat room, push the block into the gap under the ladder, climb up",
+    "game data: Obj MovableBox A 05 at 106.5, 42.0, -43.6 (room 17) links its answer anchors 2277114657977879272 at 111.4, 42.0, -43.6 and 12122213309291200490 at 116.5, 41.8, -43.6",
+    "not read here: whether the before-boat pots on the scarecrow ledge over the dock need the dock (Pierre called from the floor), so they don't ask push",
+]

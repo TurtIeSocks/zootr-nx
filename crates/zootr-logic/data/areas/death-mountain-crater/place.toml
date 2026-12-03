@@ -1,0 +1,6 @@
+name = "Death Mountain Crater"
+derived = false
+
+[maps]
+map-adult = "death-mountain-crater-adult"
+map-child = "death-mountain-crater-child"

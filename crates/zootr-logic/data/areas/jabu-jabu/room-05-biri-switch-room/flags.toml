@@ -1,0 +1,13 @@
+# Settled by game data and both references.
+
+[[flag]]
+hash = 0x695a1137
+name = "Insidejabujabu Room5 Cleared"
+needs = "slingshot or bow or boomerang or longshot"
+why = "the switch over the boss corridor's door, 9.1 m up: the boomerang reaches it locked on, as the slingshot and the bow do"
+guess = true
+evidence = [
+    "game data: Switch Hit A 02 15394400859097041900 at 31.1, 111.8, -56.8 (room 5) sets it; derive cut the boomerang at its Range 10 less the margin, but its ExtendRange is 13",
+    "both references open the way to Barinade with the boomerang (Archipelago: Jabu Jabus Belly Before Boss to Boss Door on can_use(Boomerang), the slingshot, bow or hookshot only as the near boss ranged trick; Ship the same)",
+    "not walked here: the boomerang's lock-on range on this switch is read from its params, not a playtest",
+]

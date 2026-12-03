@@ -1,0 +1,14 @@
+# Settled by game data and both references.
+
+[[flag]]
+hash = 0x1e0ce831
+name = "Forest Temple Room02 Gold Eye Switch On"
+needs = "bow or slingshot"
+part = "a"
+why = "the step switch that opens the east grate lies behind the grate's bars: a shot from the hall's side presses it"
+guess = true
+evidence = [
+    "game data: Step Switch A 01 11962496060287777219 at 17.1, 100.0, -17.2, behind Switch Shutter A 02 1930571476711309009 (16.2, 99.9, -16.2); its first-on output starts the event that opens the grate",
+    "both references: Lobby to the NE courtyard on the Bow or Slingshot",
+    "playtest 2026-11-29 (Forest round 1): Link stops at the bars at 15.1, 100.0, -16.7; round 2: nine arrows from there, aim unsure, left the grate shut",
+]

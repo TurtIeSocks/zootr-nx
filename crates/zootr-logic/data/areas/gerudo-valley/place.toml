@@ -1,0 +1,6 @@
+name = "Gerudo Valley"
+derived = false
+
+[maps]
+map-adult = "gerudo-valley-adult"
+map-child = "gerudo-valley-child"

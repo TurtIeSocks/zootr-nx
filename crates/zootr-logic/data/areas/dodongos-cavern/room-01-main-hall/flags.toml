@@ -1,0 +1,18 @@
+# Settled by game data and both references.
+
+# The giant skull's mouth opens once both its eyes are blasted. Link
+# drops a bomb onto each from the ledge on the skull's head (the far
+# bridge's end).
+[[flag]]
+hash = 0x16cb45c3
+name = "Dodongo Cavern Opened Dodongo Mouth"
+needs = "explosives and (slingshot or bow or longshot or hover-boots)"
+at = "-1.4,116.12,-35.6"
+why = "a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
+evidence = [
+    "game data: the Dodongo head gimmick graph sets Dodongo Cavern Blasted Left Eye and Blasted Right Eye as each eye's cracked wall (Dodongo Cave Crack Wall A 02, 3.6 m either side of the skull at 109.4 m) is destroyed, and the open mouth reads Dodongo Cavern Opened Dodongo Mouth",
+    "game data: the eyes' cracked wall kind takes full damage from a bomb or the hammer, and stands 9.4 m over the hall's floor, out of the hammer's reach",
+    "both references light the eyes from the far bridge with explosives (Archipelago's has_explosives to Dodongos Cavern Before Boss, Ship's LOGIC_DC_EYES_LIT)",
+    "the skull's head is past the upper walkway's break (a 1.9 m level gap on the south bridge at -1.1, 116.1, -5.7 that derive joins as floor), so only the ways onto Archipelago's Dodongos Cavern Far Bridge (Ship's Bomb Room Upper) reach it",
+    "those ways: the eye switch gates (Slingshot or Bow) from Upper Lizalfos, or from the climb the Hover Boots or the Longshot",
+]

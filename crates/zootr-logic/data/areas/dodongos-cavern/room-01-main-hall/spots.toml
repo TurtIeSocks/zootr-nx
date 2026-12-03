@@ -1,0 +1,10 @@
+# Settled by game data and both references.
+
+# The upper walkway: reached from the top of the bomb staircase.
+[[part]]
+key = "b"
+at = "-1.1,116.1,-5.7"
+why = "the upper walkway round the hall, reached from the top of the bomb staircase (room 10's part b), past its broken stair"
+evidence = [
+    "game data: the walkway (y 113 to 116) and the top of the staircase (room 10, y 110.5) join the hall's floor only down the broken stair (Broken Stair A 01 900149935771582689 at -49.0, 98.7, -43.5) in derive's floors",
+]

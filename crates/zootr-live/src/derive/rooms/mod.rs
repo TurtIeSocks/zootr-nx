@@ -957,17 +957,28 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         true => BTreeSet::new(),
         false => heat::hot_rooms(romfs, &scope.node)?,
     };
+    let place_path = scope.place_path(&book.places);
+    let place = scope.place(&book.places);
+    let map_leaf = |map: &str| {
+        (place.and_then(|p| p.map_leaf(map)))
+            .unwrap_or_else(|| format!("{place_path}/map-{}", folder(map)))
+    };
     let (files, jumps) = room_files(
         &folder(&scope.node),
+        &place_path,
         &numbered,
         &maps,
+        map_leaf,
         &hot,
         traced,
         &placed,
     );
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
+        place: place_path,
         files,
+        // `each` sets it: whether a scope is written is its call.
+        written: false,
         faces,
         unplaced,
         floorless,

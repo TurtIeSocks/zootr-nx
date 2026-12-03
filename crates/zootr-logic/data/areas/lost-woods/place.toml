@@ -1,0 +1,6 @@
+name = "Lost Woods"
+derived = true
+
+[maps]
+map-adult = "lost-woods-adult"
+map-child = "lost-woods-child"

@@ -1,0 +1,12 @@
+# Settled by both references.
+
+# The red block upstairs, pushed toward the wall and then the rest of the
+# way: the path to the top floor (the climb to 9 asks the Goron Bracelet).
+[[pushable]]
+hash = 5967897558962041323
+moved = true
+why = "pushed toward the wall, then from the ledge the rest of the way until it locks in place: the path to the top floor (the climb to 9)"
+evidence = [
+    "the Forest Temple walkthrough, line 127: upstairs, push the red block toward the wall; then climb onto the large block below, jump to the ledge on the right, and push the red block the rest of the way until it locks into place; this gives you a path to the top floor",
+    "game data: Obj MovableBox A 05 at -57.5, 115.0, 1.7 (room 8) links its answer anchors 13101773972852688882 at -57.5, 115.0, 9.2 and 11849158426462701984 at -51.3, 114.8, 9.1",
+]

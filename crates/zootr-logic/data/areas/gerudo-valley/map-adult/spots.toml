@@ -1,0 +1,24 @@
+# The broken bridge, which the navmesh bakes whole.
+
+# The fortress side, past the big bridge.
+[[part]]
+key = "b"
+at = "-62.4,102.6,-6.5"
+why = "the fortress side, past the big bridge: the fortress's way in lands here"
+region = "gerudo-valley-fortress-side"
+evidence = [
+    "hand rules: the fortress side was its own region, where the fortress's way in lands, reached over the bridge by valley-crossing",
+    "game data: Start Pos Gerudo Valley From Gerudo Fortress stands at -62.4, 102.6, -6.5, west of the bridge (x -10.5 to 14.6)",
+]
+
+# The gap in the bridge, until the carpenters mend it.
+[[wall]]
+from = "2.0,96.0,-70.0"
+to = "2.0,96.0,70.0"
+tall = 8.0
+why = "the big bridge's broken span: the adult map places both the broken bridge (Obj Gerudo Valley Bridge A 01) and the mended one (A 02), and the navmesh bakes the mended deck"
+evidence = [
+    "game data: Obj Gerudo Valley Bridge A 01 and A 02 both stand at 0, 100, 0 in the adult map's static layer; A 01's collision hangs 16.6 m down, A 02 is a flat deck from x -8.4 to 12.9; the child map has only A 03",
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37): the span over the gorge is wrecked; Longshot the far remains, or jump the gap on Epona; the carpenters mend it once freed",
+    "both references: Archipelago's and Ship's crossing to the fortress side asks Epona, the Longshot or the carpenters freed",
+]

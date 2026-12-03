@@ -1,0 +1,28 @@
+# Settled by game data and both references.
+
+# The bottom of the courtyard's flooded well, which runs on under water to the
+# east courtyard's well (room 15).
+[[part]]
+key = "b"
+at = "-28.5,86.84,-42.2"
+why = "the floor of the west courtyard's flooded well, 12 m under the courtyard and under water, where the sewer runs east"
+evidence = [
+    "game data: walk floor 1166 (y 86.8 to 88, the navmesh marks it swum) under the water plane 4365440801167259198 at -29.0, 98.4, -37.1; climbs 3353681705757016538, 11115006134363743909 and 1544035643326433655 join it to the courtyard's floor at y 100",
+    "both references: the sewer under the courtyards on the Golden Scale or the Iron Boots",
+]
+
+# The upper ledge along the courtyard's west side, at y 107.
+[[part]]
+key = "d"
+at = "-49.70,107.00,-17.5"
+why = "the courtyard's upper ledge: the Floormaster room's door, the shutter to the lamp elevator room and the drops to the courtyard"
+evidence = ["game data: walk floor 1285 at y 107 (face 1365 at -49.7, 107.0, -17.5) holds the doors to rooms 21 and 22; derive joined it to the courtyard floor 7.9 m below as one part"]
+
+# The high ledge over the west courtyard that holds the well's drain switch.
+[[part]]
+key = "c"
+at = "-31.9,113.93,-48.0"
+why = "the high ledge over the west courtyard with the step switch that drains the sewer"
+evidence = [
+    "game data: Step Switch A 01 3177608818043525067 at -31.9, 113.9, -50.7 stands on walk floor 1124 (x -33.7 to -18.4, y 113.9, z -50.9 to -43.1); derive has a climb arc between it and the courtyard floor by ivy 11115006134363743909 (face 2795 at -32.1, 99.11, -45.3)",
+]

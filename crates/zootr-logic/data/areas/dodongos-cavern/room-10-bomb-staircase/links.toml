@@ -1,0 +1,11 @@
+# Settled by game data and both references.
+
+[[link]]
+to = "b"
+needs = "explosives or goron-bracelet or dins-fire"
+via = "walk"
+why = "up the broken stair, which drops only when the bomb flowers along it blow: a bomb, a lifted bomb flower, or Din's Fire sets them off"
+evidence = [
+    "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 links the eight Bomb Flower A 02 along the stair (-45.9, 103.7, -42.5 to -51.9) to Broken Stair A 01 7755736649088098775 (link Stairs)",
+    "both references: Dodongos Cavern Staircase Room to Dodongos Cavern Climb on explosives, the first strength upgrade or Din's Fire (Archipelago), Ship the same",
+]

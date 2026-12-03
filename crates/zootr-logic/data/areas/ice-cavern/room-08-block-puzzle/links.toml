@@ -1,0 +1,22 @@
+# Settled by playtest.
+
+# The way north climbs the pushed block: Ship's After Block Room asks the
+# Power Bracelet (or an adult trick), as do the nooks holding the puzzle's
+# silver rupees.
+[[link]]
+to = 9
+needs = "push"
+via = "walk"
+why = "the way on climbs the block Link pushes into place"
+evidence = [
+    "Ship: Ice Cavern After Block Room, Fire Nook and Ice Nook on the Power Bracelet, short of adult tricks",
+]
+
+[[link]]
+to = 9
+needs = "push"
+via = "jump"
+why = "the way on climbs the block Link pushes into place"
+evidence = [
+    "Ship: Ice Cavern After Block Room, Fire Nook and Ice Nook on the Power Bracelet, short of adult tricks",
+]

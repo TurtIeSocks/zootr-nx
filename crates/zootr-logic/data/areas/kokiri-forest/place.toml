@@ -1,0 +1,6 @@
+name = "Kokiri Forest"
+derived = true
+
+[maps]
+map-adult = "kokiri-forest-adult"
+map-child = "kokiri-forest-child"

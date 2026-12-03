@@ -1,0 +1,6 @@
+name = "Goron City"
+derived = true
+
+[maps]
+map-adult = "goron-city-adult"
+map-child = "goron-city-child"

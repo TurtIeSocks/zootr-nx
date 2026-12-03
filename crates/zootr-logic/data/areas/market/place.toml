@@ -1,0 +1,6 @@
+name = "Market"
+derived = true
+
+[maps]
+map-adult = "market-adult"
+map-child = "market-child"

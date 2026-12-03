@@ -1,0 +1,12 @@
+# Settled by game data.
+
+[[link]]
+to = 6
+needs = "flag:#1c7725f8"
+via = "walk"
+why = "both of room 7's doors lock from inside until the Beamos and the Dinolfos are beaten, the lava room's as well as the lobby's"
+evidence = [
+    "game data: room 7's graph (Room_07_Prefab_13f4) locks both switch shutters with lock set (#5 and #6) on their minus Z side until Room07 Defeat Enemy (#1c7725f8) or the treasure event; the lava door's minus Z shutter (Switch Shutter A 02 16695454554854948248, 44.4, 98.0, -17.6) faces room 7, beside Gerudo Switch Shutter A 04 9340986794564645500 (44.4, 98.0, -18.0)",
+    "derive gave the lobby door the flag but walked the lava door free: that shutter's room index is 6",
+    "both references: the lava room past the Beamos and the Dinolfos (Ship CanKillEnemy(RE_BEAMOS) and CanKillEnemy(RE_DINOLFOS); Archipelago here(has_explosives and ...))",
+]

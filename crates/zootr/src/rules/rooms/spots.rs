@@ -2,7 +2,7 @@
 //! how a room file writes them, and how its links split into room links
 //! and spot links.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use toml::Spanned;
 
@@ -16,10 +16,9 @@ use crate::rules::files::always;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct RawFile {
-    room: u32,
-    name: String,
-    #[serde(default)]
-    hot: bool,
+    room: Option<u32>,
+    name: Option<String>,
+    hot: Option<bool>,
     #[serde(default)]
     link: Vec<Spanned<RawLink>>,
     #[serde(default)]
@@ -136,23 +135,116 @@ struct RawLink {
     evidence: Vec<String>,
 }
 
+/// What a file says of its room itself, as plain keys at its top: only
+/// a spots file has them (logic layout spec).
+#[derive(Debug, Default)]
+pub(super) struct Top {
+    pub room: Option<u32>,
+    pub name: Option<String>,
+    pub hot: Option<bool>,
+}
+
+impl RawFile {
+    /// The tables it holds entries in.
+    fn tables(&self) -> Vec<&'static str> {
+        let held = [
+            ("link", self.link.is_empty()),
+            ("check", self.check.is_empty()),
+            ("flag", self.flag.is_empty()),
+            ("knowledge", self.knowledge.is_empty()),
+            ("exit", self.exit.is_empty()),
+            ("arrival", self.arrival.is_empty()),
+            ("floor", self.floor.is_empty()),
+            ("part", self.part.is_empty()),
+            ("wall", self.wall.is_empty()),
+            ("bean", self.bean.is_empty()),
+            ("pushable", self.pushable.is_empty()),
+        ];
+        (held.into_iter())
+            .filter(|(_, empty)| !empty)
+            .map(|(table, _)| table)
+            .collect()
+    }
+}
+
 impl TryFrom<RawFile> for RoomFile {
     type Error = anyhow::Error;
 
-    /// With no text to count lines in, every origin is blank.
+    /// A whole room in one text, as a test or a report writes it. With no
+    /// text to count lines in, every origin is blank.
     fn try_from(raw: RawFile) -> Result<Self> {
-        RoomFile::from_raw(raw, &Lines::default())
+        let room = raw.room.context("a room file names its `room`")?;
+        ensure!(raw.name.is_some(), "a room file names its room's `name`");
+        Ok(RoomFile::from_raw(raw, room, &Lines::default())?.1)
     }
 }
 
 impl RoomFile {
-    /// The room file at `path` in the data tree, each entry's origin set.
-    pub fn read(path: &str, text: &str) -> Result<Self> {
+    /// What the file at `path` holds of room `room`, each entry's origin
+    /// set, and the keys at its top. `kind` is the file's kind: it holds
+    /// that kind's tables alone, and only a spots file has top keys.
+    pub(super) fn piece(path: &str, text: &str, room: u32, kind: &str) -> Result<(Top, Self)> {
         let raw: RawFile = toml::from_str(text)?;
-        RoomFile::from_raw(raw, &Lines::new(path, text))
+        for table in raw.tables() {
+            let home = super::tree::kind_of(table);
+            ensure!(
+                home == Some(kind),
+                "[[{table}]] belongs in {}.toml, not {kind}",
+                home.unwrap_or("no")
+            );
+        }
+        let top = raw.room.is_some() || raw.name.is_some() || raw.hot.is_some();
+        ensure!(
+            !top || kind == "spots",
+            "a room's own keys (room, name, hot) go at the top of its spots"
+        );
+        RoomFile::from_raw(raw, room, &Lines::new(path, text))
     }
 
-    fn from_raw(raw: RawFile, lines: &Lines) -> Result<Self> {
+    /// The top of a spots file, before its room's number is known.
+    pub(super) fn top(text: &str) -> Result<Top> {
+        let raw: RawFile = toml::from_str(text)?;
+        Ok(Top {
+            room: raw.room,
+            name: raw.name,
+            hot: raw.hot,
+        })
+    }
+
+    /// `other`'s entries after its own, table by table.
+    pub(super) fn append(&mut self, other: RoomFile) {
+        let RoomFile {
+            room: _,
+            name: _,
+            hot: _,
+            link,
+            check,
+            flag,
+            knowledge,
+            exit,
+            arrival,
+            spot_link,
+            floor,
+            part,
+            wall,
+            bean,
+            pushable,
+        } = other;
+        self.link.extend(link);
+        self.check.extend(check);
+        self.flag.extend(flag);
+        self.knowledge.extend(knowledge);
+        self.exit.extend(exit);
+        self.arrival.extend(arrival);
+        self.spot_link.extend(spot_link);
+        self.floor.extend(floor);
+        self.part.extend(part);
+        self.wall.extend(wall);
+        self.bean.extend(bean);
+        self.pushable.extend(pushable);
+    }
+
+    fn from_raw(raw: RawFile, room: u32, lines: &Lines) -> Result<(Top, Self)> {
         let (mut link, mut spot_link) = (vec![], vec![]);
         for l in raw.link {
             let (l, origin) = lines.take(l);
@@ -176,7 +268,7 @@ impl RoomFile {
             match (from, to) {
                 (End::Part(None, from), End::Part(to, to_part)) => link.push(Link {
                     from,
-                    to: to.unwrap_or(raw.room),
+                    to: to.unwrap_or(room),
                     to_part,
                     needs,
                     via,
@@ -206,10 +298,15 @@ impl RoomFile {
                 }
             }
         }
-        Ok(RoomFile {
+        let top = Top {
             room: raw.room,
             name: raw.name,
             hot: raw.hot,
+        };
+        let file = RoomFile {
+            room,
+            name: top.name.clone().unwrap_or_default(),
+            hot: top.hot.unwrap_or(false),
             link,
             check: lines.place(raw.check),
             flag: lines.place(raw.flag),
@@ -222,7 +319,8 @@ impl RoomFile {
             wall: lines.place(raw.wall),
             bean: lines.place(raw.bean),
             pushable: lines.place(raw.pushable),
-        })
+        };
+        Ok((top, file))
     }
 }
 

@@ -1,0 +1,12 @@
+# Settled by both references.
+
+[[flag]]
+hash = 0x2662855d
+name = "Forest Temple Room08 Eye Switch Clear"
+needs = "slingshot or bow or boomerang"
+why = "the eye over the chest's pad turns the Hookshot off (its placement's isHitHookShot is false), so only a missile or the Boomerang trips it"
+guess = true
+evidence = [
+    "game data: eye switch 2027922184611737526 (-52.8, 119.5, 5.9) has isHitHookShot false; its graph sets #2662855d and drops the chest in",
+    "both references take the Bow or the Slingshot for this eye; the Boomerang is unproven",
+]

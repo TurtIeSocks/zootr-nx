@@ -1,0 +1,21 @@
+# Settled by playtest.
+
+[[check]]
+hash = 2540384747854371104
+name = "Deku Tree B1 Push Block Room Grass 1"
+needs = "always"
+why = "a grass tuft on the torch room's floor"
+evidence = [
+    "game data: Plant Grass A 01 Respawn at -48.0, 79.6, 37.7 (room index 7), on room 7's floor faces at y 79.56 to 79.74 (part 883)",
+    "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut (the torches gate the way on, not the grass)",
+]
+
+[[check]]
+hash = 16523077681389688437
+name = "Deku Tree B1 Push Block Room Grass 2"
+needs = "always"
+why = "a grass tuft on the torch room's floor"
+evidence = [
+    "game data: Plant Grass A 01 at -46.7, 79.6, 37.8 (room index 7), on room 7's floor at y 79.6 (part 883)",
+    "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut",
+]

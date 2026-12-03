@@ -1,0 +1,13 @@
+# Settled by game data and Ship.
+
+# The gold skulltula in the alcove the Song of Time block fills: once the
+# song clears the block, Link stands on the alcove's floor right under it.
+[[check]]
+hash = 8120267919866495114
+name = "Boulder Room Token"
+needs = "song-of-time and (melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire)"
+why = "1.5 m from the floor the Song of Time block stands on, within a blade's reach (2 m); derive leaves that floor out of the room's main part, behind the block, and measures 3.3 m to the main floor"
+evidence = [
+    "game data: Gold Skulltula 8120267919866495114 at 39.0, 104.2, -62.9; Song Of Time Block A 01 12526051389673761730 at 40.4, 102.8, -62.7; room 15's faces 1179, 1180 and 1182 (y 102.86, from 39.7, -62.7) lie under the block, reached from the main floor only through it (logic explain spirit-temple --at 39.0,104.2,-62.9)",
+    "Ship: Song of Time and CanKillEnemy(RE_GOLD_SKULLTULA) at its default (close) range, no fetching weapon; Archipelago: Song of Time with the room's switch (Bow, Hookshot or Bombchus)",
+]

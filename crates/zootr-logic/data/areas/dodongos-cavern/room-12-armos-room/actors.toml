@@ -1,0 +1,10 @@
+# Settled by the walkthrough and game data.
+
+[[pushable]]
+hash = 9458393255611077393
+moved = true
+why = "pushed aside off the ladder's foot, so Link climbs to the switch (the flag above)"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 187: push it aside, climb the ladder, and step on the switch",
+    "game data: its answer anchor 18345650682324563227 at -50.1, 111.4, -5.0",
+]

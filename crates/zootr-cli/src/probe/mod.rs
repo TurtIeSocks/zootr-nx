@@ -330,7 +330,7 @@ pub enum Probe {
     /// ride's length and stops, the checks near its path, and each stop's
     /// floor and the checks near it.
     Beans,
-    /// Each block, statue and grave Link pushes in a LIVE dungeon (or one,
+    /// Each block, statue and grave Link pushes in a derived dungeon (or one,
     /// by id), with its answer anchors, beside its room's links and checks.
     Pushables { dungeon: Option<String> },
     /// Map exits into or out of a node whose name contains this, any case:

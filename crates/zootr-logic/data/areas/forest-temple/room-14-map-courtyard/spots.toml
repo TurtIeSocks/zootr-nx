@@ -1,0 +1,20 @@
+# Settled by game data and both references.
+
+# The raised island that holds the Map Chest.
+[[part]]
+key = "c"
+at = "39.0,101.45,-35.1"
+why = "the raised island that holds the Map Chest, 2.4 m over the courtyard"
+evidence = [
+    "game data: Map Chest 3174893090599461927 at 38.8, 101.4, -35.7 stands on floors 225 and 223 (y 101.41 to 101.64); every navmesh arc leaves them downward",
+    "both references: the courtyard's raised island and the Map Room sit past the Hookshot or the upper balcony",
+]
+
+# The upper balcony: the Falling Ceiling Room's step switch, a door and the walk to room 24.
+[[part]]
+key = "d"
+at = "43.0,105.50,-40.9"
+why = "the upper balcony: the Falling Ceiling Room's step switch, a door at 42.3, 105.5, -40.0 and the walk on to room 24"
+evidence = [
+    "game data: floor 56 (x 39.8 to 62.2, y 104 to 105.5) carries Step Switch 15952851340812126071 at 51.2, 104.0, -37.2 and walks on to room 24 at 51.9, 104.06, -57.7; no navmesh arc rises to it from the courtyard (y 99)",
+]

@@ -7,7 +7,7 @@
 # is scanned too and holds no names.
 scanned = [
     { folder = "crates", extension = "rs" },
-    { folder = "crates/zootr/logic", extension = "toml" },
+    { folder = "crates/zootr-logic/data", extension = "toml" },
     { folder = "app/src", extension = "ts" },
     { folder = "app/src", extension = "tsx" },
 ]

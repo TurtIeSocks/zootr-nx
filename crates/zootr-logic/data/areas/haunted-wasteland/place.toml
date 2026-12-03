@@ -1,0 +1,6 @@
+name = "Haunted Wasteland"
+derived = false
+
+[maps]
+map-adult = "haunted-wasteland-adult"
+map-child = "haunted-wasteland-child"

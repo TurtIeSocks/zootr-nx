@@ -1,0 +1,13 @@
+# Settled by both references.
+
+# The far side of the net bridge: the navmesh lays the bridge down, so
+# derive walks across before its switch is hit.
+[[link]]
+to = 3
+needs = "child and (slingshot or boomerang)"
+via = "crawl"
+why = "over the net bridge, dropped by hitting its switch across the gap, then the crawlspace"
+evidence = [
+    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
+]

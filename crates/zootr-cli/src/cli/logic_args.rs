@@ -27,7 +27,7 @@ pub(super) enum LogicCommand {
         /// `child` or `adult`.
         #[arg(long, requires = "place", value_parser = era)]
         era: Option<Era>,
-        /// The rule files to edit: a worktree's `crates/zootr/logic`.
+        /// The rule files to edit: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
@@ -124,8 +124,8 @@ pub(super) enum LogicCommand {
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,
-    /// Write `logic/baseline/` from the game's data: never edited by hand,
-    /// `logic/confirmed/` overrides it.
+    /// Write the derived files from the game's data: never edited by hand,
+    /// each overridden by the file of yours of its kind.
     Derive {
         /// The object kinds: what each needs and does, `baseline/kinds.toml`.
         #[arg(long)]
@@ -143,7 +143,7 @@ pub(super) enum LogicCommand {
         /// How many overworld areas derive at once: a big one holds 5 GB.
         #[arg(long, default_value_t = 2)]
         at_once: usize,
-        /// The logic folder to write in: a worktree's `crates/zootr/logic`.
+        /// The logic folder to write in: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },

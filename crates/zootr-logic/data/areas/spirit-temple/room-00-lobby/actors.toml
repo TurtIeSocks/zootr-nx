@@ -1,0 +1,50 @@
+# Settled by a playtest and the walkthrough.
+
+# The silver block by the entrance stairs, pushed into the gap: the links
+# to room 13 past it already ask the Silver Gauntlets.
+[[pushable]]
+hash = 1069396631401100563
+moved = true
+why = "the silver block pushed into the gap ahead, the floor of the way to room 13; the links to 13 ask silver-gauntlets"
+evidence = [
+    "the Spirit Temple walkthrough, line 247: climb the entrance stairs and go right; use the Silver Gauntlets to push the huge silver block into the gap ahead",
+    "playtest 2026-12-02, a slot: adult Link in the Silver Gauntlets pushed it from the west onto its answer anchor 5936764203066463565 (23.9, 98.8, -22.0), where it fills the 1.8 m corridor to room 13; with the Power Bracelet alone, and as child, it did not move",
+]
+
+# The lobby's four Armos statues: Link gets the grab prompt but no grip.
+
+[[pushable]]
+hash = 10010090045825562154
+moved = false
+why = "an Armos statue that never moves: Link gets the grab prompt but no grip"
+evidence = [
+    "playtest 2026-12-02, a slot: the grab prompt shows but Link takes no hold; game data gives it a grab-move parameter that says it is no box",
+    "game data: Obj AmosStatue A 01 at 12.9, 100.2, 1.7 (room 0) links an answer anchor at its own spot",
+]
+
+[[pushable]]
+hash = 2811583621303573835
+moved = false
+why = "an Armos statue that never moves: Link gets the grab prompt but no grip"
+evidence = [
+    "playtest 2026-12-02, a slot: the grab prompt shows but Link takes no hold; game data gives it a grab-move parameter that says it is no box",
+    "game data: Obj AmosStatue A 01 at 12.9, 100.2, -1.6 (room 0) links an answer anchor at its own spot",
+]
+
+[[pushable]]
+hash = 16761672140964743321
+moved = false
+why = "an Armos statue that never moves: Link gets the grab prompt but no grip"
+evidence = [
+    "playtest 2026-12-02, a slot: the grab prompt shows but Link takes no hold; game data gives it a grab-move parameter that says it is no box",
+    "game data: Obj AmosStatue A 01 at -12.9, 100.2, -4.8 (room 0) links an answer anchor at its own spot",
+]
+
+[[pushable]]
+hash = 15845672923550864268
+moved = false
+why = "an Armos statue that never moves: Link gets the grab prompt but no grip"
+evidence = [
+    "playtest 2026-12-02, a slot: the grab prompt shows but Link takes no hold; game data gives it a grab-move parameter that says it is no box",
+    "game data: Obj AmosStatue A 01 at -12.9, 100.2, 1.7 (room 0) links an answer anchor at its own spot",
+]

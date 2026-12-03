@@ -1,0 +1,10 @@
+# Settled by game data.
+
+[[pushable]]
+hash = 4134211295195530777
+moved = true
+why = "pushed round on its base, it turns the sun ray onto the switches (the flags above)"
+evidence = [
+    "the Spirit Temple walkthrough, line 307: push it to turn it, and stop when the beam hits the one that opens the door",
+    "game data: Spirit Temple Capstan Mirror A 01 at 35.4, 119.2, -47.5 (room 18) carries a grab-move parameter and links no answer anchor: it turns in place",
+]

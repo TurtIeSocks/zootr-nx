@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 /// The data tree's folder in this checkout.
-pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/logic");
+pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../zootr-logic/data");
 
 /// Every data file, built in, by its path under [`LOGIC_DIR`]. `build.rs`
 /// walks the folder, so no hand-kept list.
@@ -21,7 +21,7 @@ pub fn built_in(path: &str) -> &'static str {
     (BUILT_IN.iter())
         .find(|(p, _)| *p == path)
         .map(|(_, text)| *text)
-        .unwrap_or_else(|| panic!("logic/{path} isn't built in"))
+        .unwrap_or_else(|| panic!("{path} isn't built in under the data root"))
 }
 
 /// Every data file under `dir` as it is on disk now, by its path there,

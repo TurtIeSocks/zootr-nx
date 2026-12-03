@@ -1,0 +1,56 @@
+# Settled by playtest.
+
+[[link]]
+to = 9
+needs = "always"
+via = "drop"
+why = "the hidden hole over the Basement drops Link through without the Lens"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
+    "game data: its pack is a GlassTruthDisappear object with a pass-through area",
+    "Ship bottom_of_the_well.cpp: the fall to the basement ooze needs nothing",
+]
+
+[[link]]
+to = 2
+needs = "child and zeldas-lullaby"
+via = "crawl"
+why = "the crawl hole to the north wing lies under the water Zelda's Lullaby drains"
+evidence = [
+    "game data: the crawl hole (Air Wall Crawl Hole 1071409222344474206 and 17610705661194824810, crawl anchor 14100558691657164121, 0.0, 98.8, -59.0) sits on floor at 98.8 m, which derive marks swum, under Well Water Plane A 03 (14538165406930147334, surface 101.4 m)",
+    "game data: the Triforce symbol (TriForce Point A 10, 4188361037485949024, 0.0, 101.8, -51.1) stands by it; event Bottom Of The Well Level Room 01 Ocarina runs Water Level Down, which sets Bottom Of The Well Room 01 Stop Water, deletes the Triforce point and fades the waterfalls (graph Bottom Of The Well Level Room 01 Prefab c8ac, which also drives four Ground Control Resident Move To actors; that they lower the water planes is inferred)",
+    "both references open this crawl only once the water is lowered by Zelda's Lullaby (Ship RR_BOTW_NEAR_BOSS_LOWER: LOGIC_BOTW_LOWERED_WATER and crawl; Archipelago Invisible Chest and Lens of Truth Chest: can_play(Zeldas Lullaby))",
+]
+
+[[link]]
+to = 7
+needs = "never"
+via = "swim"
+why = "cage bars close the Like Like cell to the main hall's water"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link swam from the ledge at 17.7, 100.0, -14.6 toward the cell floor at 21.8, 100.0, -17.1 and was stopped at 20.1, 99.0, -17.0, 1.7 m short, with bars to the north and a stone wall to the east",
+    "both references reach the Like Like cell only past the locked doors with the Lens (Archipelago: Bottom of the Well Behind Locked Doors; Ship: Bottom of the Well Locked Cage), the same as the derive's other way in, from room 6 with the Lens",
+]
+
+# The walk derive finds into the west inner room crosses a stone wall and
+# a 12.8 m drop it reads as a swim; three playtests found no way on foot.
+[[link]]
+to = 5
+needs = "lens"
+via = "walk"
+why = "the west inner room's locked door is reached over the pit's invisible path: no walk from the hall reaches it"
+evidence = [
+    "playtests rounds 6 to 8, a slot: from the hall Link stopped at -5.9, 100.2, -5.8 before a stone wall with a 12.8 m drop beside it, and at the west dead end (-13.3, 100.0, -23.4) behind a wall, 3.2 m from the lock; the planner's swim over Well Water Plane A 02 4655344047118288161 is that drop, never a surface",
+    "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
+    "not walked with the Lens either: round 8 with the Lens on met the same wall, and the four Well Glass Truth floors (A 05, A 07, A 10, A 11) read as no live actor there",
+]
+
+[[link]]
+to = 5
+needs = "lens"
+via = "climb"
+why = "the climb (Air Wall Climb Player 5884419986860465233 at -14.4, 97.3, -15.3) tops out at the west dead end, still behind the wall before the lock"
+evidence = [
+    "playtest round 7, a slot: after the climb Link stood at -13.3, 100.0, -23.4, 3.2 m from the lock behind a wall; a hand move west walked him off the mesh",
+    "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
+]

@@ -1,0 +1,14 @@
+# Settled by game data.
+
+# The red ice wall's faces are split off from both rooms (some 'room none'),
+# so derive finds no way from the Freezard Room to the Block Room.
+[[link]]
+from = "60.3,99.50,-22.5"
+to = "64.1,99.49,-20.8"
+needs = "blue-fire"
+via = "walk"
+why = "melt the red ice wall with the room's own blue fire, then on to the Block Room"
+evidence = [
+    "game data: Red Ice A 04 11193391832596447117 at 61.1, 99.5, -20.9; logic explain: room 5 faces 72, 1934, 1936 and room 6 faces 59, 61, 1930 lie either side of it with 'room none' faces 60 to 71 between, every edge through the ice and none crossing; Blue Fire A 01 14604086141143948350 burns in room 5 at 50.2, 100.0, -21.0",
+    "both references: the Water Trial Block Room on blue fire (Ship: Blue Fire Room to Block Room on BlueFire; Archipelago: Water Trial Ending on Blue Fire and Hammer)",
+]

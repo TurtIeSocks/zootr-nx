@@ -1,0 +1,13 @@
+# Settled by the walkthrough and game data.
+
+# The plain statue in front of the ladder is pushed aside; the switch at
+# the ladder's top opens the north door.
+[[flag]]
+hash = 0x03061f09
+name = "Dodongo Cavern Step Switch 02"
+needs = "push"
+why = "the switch stands at the top of the ladder, behind the statue Link pushes aside"
+evidence = [
+    "the Dodongo's Cavern walkthrough, line 187: the one in front of the ladder is an ordinary statue; push it aside, climb the ladder, and step on the switch to open the north door",
+    "game data: Obj AmosStatue A 01 9458393255611077393 at -49.0, 111.4, -5.5 (room 12) links its answer anchor 18345650682324563227 at -50.1, 111.4, -5.0",
+]

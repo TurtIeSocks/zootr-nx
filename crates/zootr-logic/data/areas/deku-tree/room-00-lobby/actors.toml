@@ -1,0 +1,9 @@
+# Settled by playtest.
+
+[[knowledge]]
+to = 4
+via = "climb"
+why = "a way into the basement without swimming exists: a Pro trick candidate, with no setting yet"
+evidence = [
+    "the maintainer, 2026-12-02: reaching the basement without swim is possible, even with swimming shuffled, but it's a future Pro trick",
+]

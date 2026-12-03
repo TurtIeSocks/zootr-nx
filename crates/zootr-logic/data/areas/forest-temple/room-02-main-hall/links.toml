@@ -1,0 +1,98 @@
+# Settled by game data and both references.
+
+[[link]]
+from = "0.1,100.00,-0.1"
+to = "0.1,59.45,-3.5"
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38"
+via = "ride"
+why = "ride the main hall's elevator down to the basement once the four poes are beaten"
+evidence = [
+    "game data: Forest Temple Elevator A 01 9015988562326766070 at 0.0, 100.0, -3.5 moves down 40.27 m (MoveDirection 0,-1,0) to 59.7 m, room 27's floor at 59.5 to 60.7 m; Enemy MiddleBoss Poe Meg 15753608770233591832 stands on it at 0.0, 100.1, -3.5; a twin (10582297697484807773) stands until Forest Temple Elevator Before Dm0010",
+    "both references: Lobby to Basement on Joelle, Beth, Amy and Meg (Ship LOGIC_FOREST_MEG; Archipelago Forest Temple Jo and Beth and Forest Temple Amy and Meg)",
+]
+
+# The hall's own floor reaches the courtyard only through the grate.
+[[link]]
+to = "b"
+needs = "never"
+via = "drop"
+why = "the hall's raised NE platform is walled on its east side: no step-off reaches the strip behind the grate"
+evidence = [
+    "playtest 2026-11-29 (Forest round 2): the platform at y 101.8 (x 2 to 9.6, z -28.3 to -19) stops Link against walls north, east and south of its east bay; its west and south sides are stairs back down to the hall",
+    "both references: the courtyard only past the grate",
+]
+
+[[link]]
+to = 14
+needs = "never"
+via = "walk"
+why = "as the drop to b: the hall's floor has no way into the courtyard but the grate"
+evidence = ["playtests 2026-11-29 (Forest rounds 1 and 2): `dev go` finds no route from the hall to room 14; the NE platform is walled"]
+
+[[link]]
+to = 14
+needs = "never"
+via = "drop"
+why = "as the drop to b"
+evidence = ["playtest 2026-11-29 (Forest round 2): the NE platform is walled on the courtyard's side"]
+
+[[link]]
+to = 14
+needs = "never"
+via = "jump"
+why = "as the drop to b"
+evidence = ["playtest 2026-11-29 (Forest round 2): the NE platform is walled on the courtyard's side"]
+
+[[link]]
+to = 14
+needs = "never"
+via = "hover"
+why = "as the drop to b"
+evidence = ["playtest 2026-11-29 (Forest round 2): the NE platform is walled on the courtyard's side"]
+
+# The never pins above name no part, so they cover the pocket's links too:
+# the pocket keeps its own way on into the courtyard.
+[[link]]
+from = "b"
+to = 14
+needs = "always"
+via = "walk"
+why = "the pocket behind the grate runs on through the east door into the courtyard on one floor"
+evidence = ["game data: the pocket's floor (face 547 at 17.1, 100.0, -17.7) and the courtyard strip past the east door (21.0, 100.0, -20.0) share walk floors with no shutter between them; derive walks it in 10 edges"]
+
+[[link]]
+from = "b"
+to = 14
+needs = "always"
+via = "drop"
+why = "the pocket's low strip steps down 1.3 m into the courtyard"
+evidence = ["game data: derive's drop of 1.3 to 1.4 m from the pocket's floor to the courtyard ground"]
+
+[[link]]
+from = "b"
+to = 14
+needs = "hover-boots"
+via = "hover"
+why = "a 3.5 m level gap from the pocket into the courtyard, within the Hover Boots' float"
+evidence = ["game data: derive's level gap of 3.5 m (limits.toml: running jump 2.7, Hover Boots 4.9)"]
+
+# Through the flooded sewer from the west courtyard's pool.
+[[link]]
+to = "b"
+needs = "never"
+via = "swim"
+why = "the main hall has no water to swim from: the sewer under the courtyards is entered from a courtyard, not the hall"
+evidence = [
+    "game data: the main hall's floor is y 100.0 with no water plane over it; the courtyards' planes 4365440801167259198 (-29.0, 98.4, -37.1) and 6526670197347426122 (34.2, 98.5, -40.1) lie outside the hall",
+    "both references reach the sewer from a courtyard (Ship: the sewer from the northwest and northeast courtyards' lower regions; Archipelago: the well from the courtyards' high balconies), never from the lobby",
+]
+
+[[link]]
+to = 14
+needs = "never"
+via = "swim"
+why = "as the swim to b: no water in the main hall"
+evidence = [
+    "game data: the main hall's floor is y 100.0 with no water plane over it; the courtyards' planes 4365440801167259198 (-29.0, 98.4, -37.1) and 6526670197347426122 (34.2, 98.5, -40.1) lie outside the hall",
+    "both references reach the sewer from a courtyard (Ship: the sewer from the northwest and northeast courtyards' lower regions; Archipelago: the well from the courtyards' high balconies), never from the lobby",
+]

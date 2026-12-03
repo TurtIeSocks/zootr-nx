@@ -1,0 +1,12 @@
+# Settled by game data.
+
+[[flag]]
+hash = 0xce91ac58
+name = "Inside Ganon Castle Dungeon Room12 Defeat Enemy"
+needs = "lens and hurt and damage"
+why = "the room's enemies are invisible: the Lens shows the Skulltula and the three Keese whose deaths set it"
+evidence = [
+    "game data: Enemy Skulltula Truth 2728970570046451540 (-40.6, 104.0, -21.0) and Enemy Keese Truth 13278425263127022303, 7784311683591261554, 8295711502225959716 in room 12: the Truth variants, seen through the Lens",
+    "playtest 2026-11-30 (Ganon round 1): once Link was in, the shutter he came through was shut behind him and the far door shut too, with #ce91ac58 false throughout; no enemy showed in frames without the Lens, and five of the six side chests opened while he was shut in",
+    "both references: the Invisible Enemies Chest on the Lens (Archipelago: logic_lens_castle or Lens; Ship: Lens and kill a Big Skulltula and three Keese)",
+]

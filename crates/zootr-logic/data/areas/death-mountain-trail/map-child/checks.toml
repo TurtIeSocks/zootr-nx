@@ -1,0 +1,17 @@
+# The trail's backbone, as the hand rules and both references have it,
+# until a playtest. Derive's navmesh breaks the trail into terraces 1 to
+# 3 m apart and leaves the climbing wall to the summit out.
+
+# The Skulltula behind the cracked wall on the lower trail: Link climbs
+# the wall to its token.
+[[check]]
+hash = 351345377871782696
+name = "DMT GS Near Kak"
+needs = "explosives or hammer"
+why = "the cracked wall breaks to explosives or the hammer; Link kills the Skulltula behind it and climbs the wall to its token, 3.6 m up"
+guess = true
+evidence = [
+    "guide (gold-skulltulas.md:273-277): bomb the odd-looking wall (an adult can also break it with the Megaton Hammer), kill the Skulltula behind it, then climb the wall to grab the token; either age, bombs",
+    "both references: Archipelago and Ship ask can_blast_or_smash and nothing more",
+    "game data: Wall Crack 1600448280623797586 stands in front; derive puts the token 3.6 m over the floor and asks the boomerang or the hookshot, not knowing the wall is climbed",
+]

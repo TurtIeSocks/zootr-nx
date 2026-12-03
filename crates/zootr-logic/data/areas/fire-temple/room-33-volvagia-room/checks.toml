@@ -1,0 +1,11 @@
+# Settled by game data and both references.
+
+[[check]]
+hash = 9478330070473364248
+name = "Heart container"
+needs = "hammer"
+why = "beating Volvagia drops it: the hammer strikes her when she surfaces"
+evidence = [
+    "the boss door's rule in exits.toml: hammer, goron-tunic, goron-bracelet and explosives",
+    "both references: Volvagia Boss Room needs can_use(Megaton Hammer) (Archipelago), Ship the same",
+]

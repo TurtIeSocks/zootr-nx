@@ -1,0 +1,11 @@
+# Settled by game data.
+
+[[flag]]
+hash = 0x03384d24
+name = "Inside Ganon Castle Dungeon Room13 Cleared"
+needs = "zeldas-lullaby"
+why = "Zelda's Lullaby on the Triforce mark beside the chest makes it appear"
+evidence = [
+    "game data: Tri Force Point A 12 11576969353481302077 at -52.2, 99.8, -22.4, beside the chest (TBox A 01 No Bake 4733634471038136588 at -52.2, 100.0, -25.5), and Event Proxy Request Actor 8606162768230986171 (-51.6, 101.6, -18.8) sets the flag",
+    "both references: the Light Trial Lullaby Chest on can_play(Zeldas Lullaby)",
+]

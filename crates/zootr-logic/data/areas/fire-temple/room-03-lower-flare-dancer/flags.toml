@@ -1,0 +1,21 @@
+# Settled by game data, a guide and Ship.
+
+# The Flare Dancer's fire has to come off before its core can be hit:
+# derive's kill rule took any weapon. Both flags are set by its death.
+[[flag]]
+hash = 0x09efdbb8
+name = "Gimmick Defeat Enemy Open Fire Temple 03"
+needs = "flare-dancer"
+why = "the Flare Dancer's death opens the room: its fire comes off to a hammer blow, the Hookshot or a bomb, then its core is hit"
+evidence = [
+    "local guide (thewayfinder, Fire Temple 9.4, line 343): pound the floor near it with the Megaton Hammer to knock its flames off, then slash the core; a chest appears when it falls",
+    "local guide (thewayfinder, Fire Temple 7.1, line 247): the upper Flare Dancer's fire comes off to the Hookshot or a bomb",
+    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER), which its Loop Flare Dancer's exits and chest ask: the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
+]
+
+[[flag]]
+hash = 0xbded4a86
+name = "Fire Temple Room03 Event Has Played"
+needs = "flare-dancer"
+why = "as the room's open flag: the Flare Dancer's death plays the event its chest waits on"
+evidence = ["as the room's open flag: derive found the Flare Dancer setting both"]

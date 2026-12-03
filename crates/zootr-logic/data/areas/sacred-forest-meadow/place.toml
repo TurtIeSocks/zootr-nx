@@ -1,0 +1,6 @@
+name = "Sacred Forest Meadow"
+derived = true
+
+[maps]
+map-adult = "sacred-forest-meadow-adult"
+map-child = "sacred-forest-meadow-child"

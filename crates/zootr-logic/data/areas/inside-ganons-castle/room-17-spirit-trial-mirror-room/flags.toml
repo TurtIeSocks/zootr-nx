@@ -1,0 +1,12 @@
+# Settled by both references, with the flag's own name.
+
+[[flag]]
+hash = 0xd02ce38b
+name = "Inside Ganon Castle Dungeon Room17 Hit Switch Bombchu"
+needs = "bombchus"
+why = "the switch is hit by a Bombchu, as the flag's name says"
+guess = true
+evidence = [
+    "game data: the flag's name is 'Hit Switch Bombchu'; Obj SwitchHit A 02 6129545652928979383 at -48.1, 105.1, 12.5 in room 17; written and read by Room_17 Prefab 7c6d",
+    "both references: the second room's far half on Bombchus (Archipelago has_bombchus; Ship BOMBCHU_5, a bow or slingshot only under its item-extension trick)",
+]

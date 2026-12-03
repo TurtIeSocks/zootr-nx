@@ -1,0 +1,11 @@
+# Settled by game data and both references.
+
+[[check]]
+hash = 14706322686481615109
+name = "Flying Tile Room Gold Skulltula"
+needs = "hammer"
+why = "the red boulder in front of it breaks to the hammer only (its kind), then a sword reaches it from the floor"
+evidence = [
+    "game data: the token (Enemy Skulltula Gold at 11.2, 101.5, -43.2) sits 1.5 m over the floor behind Obj BrokenRock A 02 10887294463827394248 at 11.2, 100.0, -42.5",
+    "both references: Ship, GS Boss Key Loop on CanKillEnemy at close range; Archipelago, True once in the loop (the loop needs the hammer)",
+]

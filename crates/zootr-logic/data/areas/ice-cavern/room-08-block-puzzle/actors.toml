@@ -1,0 +1,13 @@
+# Settled by playtest.
+
+# The ice block Link slides into place to climb to the rupees and, last,
+# to the exit (the links to 9 ask push).
+[[pushable]]
+hash = 12016193116493700167
+moved = true
+why = "slid by each push until it hits something; Link climbs it to the rupees and, in front of the exit, to the door (the links to 9)"
+evidence = [
+    "the Ice Cavern walkthrough, line 169: an ice block rests on the slick floor; each push sends it sliding until it hits something",
+    "the Ice Cavern walkthrough, line 193: with all five silver rupees collected, the exit opens; slide the block in front of it, climb up, and go through",
+    "game data: Obj SliderBox A 01 at -26.0, 100.0, -27.1 (room 8) carries a grab-move parameter and links no answer anchor: it slides wherever it's pushed",
+]

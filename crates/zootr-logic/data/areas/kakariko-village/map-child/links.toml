@@ -1,0 +1,15 @@
+# The child's village, until a playtest.
+
+# Off Impa's roof, where the summit owl lands, down into the pen behind
+# her house.
+[[link]]
+from = "-47.6,113.38,110.8"
+to = "-44.99,107.68,114.57"
+needs = "always"
+via = "drop"
+why = "from Impa's roof Link walks off its north edge and drops into the pen behind her house, where her ledge's heart piece sits; the navmesh has no arc from the roof"
+evidence = [
+    "play (playtest 2026-12-02, a slot): from the owl's landing on Impa's roof (-48.8, 115.4, 92.1) a child walked 4.9 m toward 12:00, dropped 0.9 m, then walked off the roof's north edge into the pen, and the heart piece's collected flag went from 0 to 1; the play measured that last drop at 10.8 m",
+    "logic explain: the roof's floor reaches its north edge at -47.6, 113.4, 110.8; the pen's floor, which holds the heart piece (-44.1, 108.0, 112.0), lies at 107.4 to 108.0 from z 110.8 north, with no arc from the roof",
+    "both references: Archipelago's Kak Impas House Back holds Kak Impas House Freestanding PoH for True, and Ship reaches it with no item (area-confidence)",
+]

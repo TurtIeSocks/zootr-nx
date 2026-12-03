@@ -1,0 +1,11 @@
+# Settled by both references.
+
+# The chest's pad is its own part: the navmesh has a hole between it and
+# the main floor, which derive reads as a Hover Boots gap.
+[[part]]
+key = "b"
+at = "-52.6,115.0,2.7"
+why = "the eye switch chest's pad, cut off from the main floor by a hole in the navmesh"
+evidence = [
+    "logic explain: the pad's walk floor 1432 holds the chest (15920957434854338961 at -52.83, 115.0, 4.23); no navmesh face lies at -52.6, 115.0, -2.2 between it and the main floor's walk floor 1426",
+]

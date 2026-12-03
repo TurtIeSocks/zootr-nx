@@ -1,0 +1,14 @@
+# Settled by playtest, game data and both references.
+
+# The switch chest stands in a ring of fire that goes out once the step
+# switch is pressed, and a hammer pillar sits on the switch.
+[[check]]
+hash = 4372363658229299619
+name = "Gerudo Training Ground Small Key Chest"
+needs = "hammer"
+why = "a ring of fire surrounds the chest until Step Switch A 04 is pressed, and a hammer slip pillar stands on the switch"
+evidence = [
+    "playtest 2026-11-29, a slot: with no hammer, Link stopped 1.2 m from Step Switch A 04 2583651231565417421 (52.2, 97.5, -86.0), blocked by Fire Temple Hammer Slip Pillar A 01 5658338164616786359 (51.8, 98.0, -86.0); one hammer swing removed the pillar, and the chest then stood with no fire",
+    "game data: Fire Wall A 01 4146386290712660933 stands at the chest's own spot (43.3, 98.4, -82.4), with the room's DisappearFire camera anchor beside it",
+    "both references gate the Hammer Room Switch Chest on the Megaton Hammer (Archipelago needs the Megaton Hammer; Ship needs it too, unless its fire rings trick is on)",
+]

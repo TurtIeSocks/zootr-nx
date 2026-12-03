@@ -1,0 +1,12 @@
+# Settled by game data and both references.
+
+# The pocket's chest is on the upper walkway's side of the crack.
+[[check]]
+hash = 7524527082521156886
+name = "Dodongo's Cavern Upper Deku Shield Chest"
+needs = "explosives or hammer"
+part = "b"
+why = "the chest stands in the pocket behind Wall Crack 17959350160153264456, reached from the upper walkway"
+evidence = [
+    "game data: Treasure Box A 06 7524527082521156886 at -20.8, 113.3, -36.5; Wall Crack 17959350160153264456 at -19.8, 113.3, -36.5 between it and the walkway (face 8703 at -17.0, 113.4, -35.7)",
+]

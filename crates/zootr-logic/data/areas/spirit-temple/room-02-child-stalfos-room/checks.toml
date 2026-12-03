@@ -1,0 +1,31 @@
+# Settled by both references.
+
+[[check]]
+hash = 5309180490719879013
+name = "Deku Shield"
+needs = "slingshot or boomerang"
+why = "past the net bridge, dropped by hitting its switch across the gap"
+evidence = [
+    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
+]
+
+[[check]]
+hash = 17242888119418843110
+name = "Spirit Temple 1F Child Bridge Flying Pot 1"
+needs = "slingshot or boomerang"
+why = "past the net bridge, beside the chest"
+evidence = [
+    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
+]
+
+[[check]]
+hash = 5214952873966346016
+name = "Spirit Temple 1F Child Bridge Flying Pot 2"
+needs = "slingshot or boomerang"
+why = "past the net bridge, beside the chest"
+evidence = [
+    "both references cross the child side's switch bridge only once its switch is hit from the near side (Ship: the switch bridge's south side to its north on the Boomerang, the Slingshot or the Bow; Archipelago: the Boomerang or the Slingshot)",
+    "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
+]

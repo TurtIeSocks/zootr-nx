@@ -1,0 +1,12 @@
+# Settled by playtest.
+
+[[check]]
+hash = 185722044654914961
+name = "Enemy Skulltula"
+needs = "hurt"
+why = "the Skulltula hanging over the lobby's top ledge drops a green rupee when killed"
+evidence = [
+    "game data: Enemy Skulltula at -3.3, 126.9, -9.8 (room index 0, Drop__DropActor Rupee Green), 5.5 m over the ledge at y 121.4 that holds the three lobby hearts",
+    "game data: the Enemy Skulltula kind is hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow and Fire; not by the Boomerang or the Hookshot",
+    "Ship: the Lobby 3F heart sits behind a big Skulltula (CanPassEnemy RE_BIG_SKULLTULA); Ship kills one with a sword, sticks, bombs, Din's Fire, the Slingshot or the Bow",
+]

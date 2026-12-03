@@ -543,6 +543,7 @@ mod tests {
         Room {
             node: "FakeTemple".into(),
             folder: "fake-temple".into(),
+            leaf: String::new(),
             file,
             live: false,
             spots,

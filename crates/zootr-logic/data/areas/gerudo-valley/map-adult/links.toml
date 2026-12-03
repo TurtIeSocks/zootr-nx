@@ -1,0 +1,23 @@
+# The broken bridge, which the navmesh bakes whole.
+
+[[link]]
+from = "12.3,97.94,0.1"
+to = "-7.0,98.04,0.3"
+needs = "valley-crossing"
+via = "jump"
+why = "over the broken span: the carpenters' mended one, Epona's jump or the Longshot to the far remains"
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
+    "hand rules: abilities.toml's valley-crossing",
+]
+
+[[link]]
+from = "-7.0,98.04,0.3"
+to = "12.3,97.94,0.1"
+needs = "valley-crossing"
+via = "jump"
+why = "back over the broken bridge, the same ways"
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
+    "hand rules: abilities.toml's valley-crossing",
+]

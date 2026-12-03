@@ -1,0 +1,11 @@
+# Settled by game data.
+
+[[check]]
+hash = 850464708089653824
+name = "Dodongo's Cavern Upper Business Scrub Seed Chest"
+needs = "flag:#ccf631b5"
+why = "the chest on its pedestal appears once both Lizalfos fall"
+evidence = [
+    "game data: probe gates --trace: chest 850464708089653824 (TBox A 01 No Bake at 92.5, 115.0, -50.3) is gated on Gimmick Defeat Enemy Open Dodongo Cave 02 holding both Enemy Middle Boss Lizalfos dead",
+    "no reference names it: a remake chest",
+]

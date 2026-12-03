@@ -1,6 +1,6 @@
 //! Object kinds: what each placed object and enemy needs and does, in
-//! `logic/baseline/kinds.toml` from `zootr logic derive --kinds`, with
-//! `logic/confirmed/kinds.toml` laid over it (room reach spec).
+//! `baseline/kinds.toml` from `zootr logic derive --kinds`, with
+//! `confirmed/kinds.toml` laid over it (room reach spec).
 
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -137,6 +137,15 @@ fn parse(path: &str, text: &str) -> Result<Vec<Kind>> {
     Ok(kinds)
 }
 
+/// The folders under the data root the kinds files sit in, until they
+/// move to `actors/`.
+const TIERS: [&str; 2] = ["baseline/", "confirmed/"];
+
+/// Whether the data file at `path` is a kinds file.
+pub(super) fn claims(path: &str) -> bool {
+    TIERS.iter().any(|t| path.strip_prefix(t) == Some(FILE))
+}
+
 /// The kinds, confirmed over baseline, from the room files' list.
 pub(super) fn load(files: &[(&str, &str)]) -> Result<Vec<Kind>> {
     let file = |tier: &str| {
@@ -144,7 +153,7 @@ pub(super) fn load(files: &[(&str, &str)]) -> Result<Vec<Kind>> {
         let text = files.iter().find(|(n, _)| *n == path).map(|(_, t)| *t);
         text.map(|t| (path, t))
     };
-    let [baseline, confirmed] = super::rooms::TIERS;
+    let [baseline, confirmed] = TIERS;
     let mut kinds = match file(baseline) {
         Some((path, t)) => parse(&path, t).with_context(|| format!("logic/{path}"))?,
         None => Vec::new(),

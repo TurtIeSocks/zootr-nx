@@ -1,0 +1,6 @@
+name = "Zora's River"
+derived = false
+
+[maps]
+map-adult = "zora-river-adult"
+map-child = "zora-river-child"

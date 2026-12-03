@@ -1,0 +1,15 @@
+# Settled by the walkthrough and game data.
+
+# The sun switch Link lights with the Mirror Shield, from the ceiling
+# mirror the cobra mirrors below send the sunlight up to.
+[[flag]]
+hash = 0x79d251c2
+name = "Spirit Temple Room32 TBox On"
+needs = "light and push"
+why = "the room's sun switch, lit from the ceiling mirror once the two cobra mirrors are turned to send the sunlight up to it"
+guess = true
+evidence = [
+    "the Spirit Temple walkthrough, lines 439 and 445: turn the cobra mirror statues so sunlight bounces up to the mirror on the ceiling, then stand beneath it and aim the light with the Mirror Shield at the sun face on the wall",
+    "game data: Solar Switch A 02 sets it, the room's only light rule",
+    "not read here: that this switch is the walkthrough's sun face, or whether sunlight reaches it without turning the mirrors",
+]

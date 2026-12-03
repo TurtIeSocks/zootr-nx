@@ -1,0 +1,59 @@
+# Settled by playtest.
+
+[[link]]
+to = 6
+needs = "always"
+via = "ride"
+why = "ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) up to the silver rupee room"
+evidence = [
+    "playtest 2026-11-29, a slot: from the boat room's floor Link walked onto the lift at its foot and rode it up into room 6 (72.5 m and rising)",
+    "game data: the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) names a rail and no switch, flag or link that starts it",
+]
+
+[[link]]
+to = 16
+needs = "always"
+via = "ride"
+why = "ride the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) up toward the Gibdo room"
+evidence = [
+    "playtest 2026-11-29, a slot: the lift ran on its own between 41.9 m (room 17) and 52.0 m (room 29) with adult Link on it",
+    "game data: the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) names a rail and no switch, flag or link that starts it",
+]
+
+[[link]]
+from = "131.1,46.4,-62.3"
+to = "-132.9,42.11,-52.8"
+needs = "zeldas-lullaby and push"
+via = "ride"
+why = "the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock; Link reaches the dock up the ladder, off the block he pushes to its foot"
+evidence = [
+    "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) is driven by graph Shadow Temple Level Room B3FB4F J Prefab 0d87, which sets Shadow Temple Room B3FB4FJ Departure after event Shadow Temple Gimmick Ocarina; Navi's hint anchor BoatOcarinaPoint (12755103746681393328) stands on the dock at 131.1, 46.4, -62.3; that the song is Zelda's Lullaby is from Archipelago, not read",
+    "Archipelago: Shadow Temple Boat to Beyond Boat, can_play(Zeldas Lullaby)",
+]
+
+[[link]]
+from = "b"
+to = 22
+needs = "explosives"
+via = "walk"
+why = "the far landing ends at a chasm; the bridge to the boss door (room 22) is the pillar that falls once a bomb breaks its base's crack (Shadow Temple Crack Wall A 02, 1525789127644913342)"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 6, a slot): a bomb set down 1.5 m from the crack broke it (one 4.5 m off did nothing); a scene played, both Tower Break flags turned on, and the pillar fell into a ramp north; Link climbed onto it at -126.8, 42.0, -40.5, walked to -126.8, 42.0, -15.4 and opened the door into room 22 (-138.6, 42.0, -4.9)",
+    "playtest 2026-11-30 (Shadow round 6): with the crack whole again (flags cleared, map reloaded), four Hammer swings from 1.5 m west of it broke nothing; game data lists the Hammer (`probe tools`), so it stays out until a playtest proves it",
+    "playtest 2026-11-30 (Shadow round 5, a slot): walking north from the landing (-138.7, 42.0, -41.0), Link fell at z about -31.5, 27.4 m, with boots off and again with the Hover Boots on; no bridge stands before the pillar falls (Fall Down Pillar A 01 Before 15426724811883544003 at -127.6, 43.1, -41.8, its fallen form 2305268276545686755 beside it)",
+    "playtest 2026-11-30 (Shadow round 5): about 8 proven arrows at the pillar's cracked base changed nothing",
+    "game data: the crack's death (graph Shadow Temple Level Room B3FB4F J Prefab 4b32, node 8) sets Room B3FB4FJ Tower Break Group 01 and 02 and plays the fall; `probe hurts` gives arrows, fire and the Hookshot 0 against it and `probe tools` reads explosives or hammer; no bomb flower stands within 25 m for the Bow to set off",
+    "Archipelago and Ship ask the Bow (the original's bomb flower); the remake has no bomb flower here",
+]
+
+[[link]]
+from = "b"
+to = 22
+needs = "explosives"
+via = "jump"
+why = "the chasm before the boss door: a jump falls short without the bridge the falling pillar makes"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 6, a slot): a bomb at the crack dropped the pillar into a ramp Link walked to the boss door; four Hammer swings broke nothing",
+    "playtest 2026-11-30 (Shadow round 5, a slot): Link fell into the chasm at z about -31.5 walking and with the Hover Boots on",
+    "game data: the bridge is the pillar its base's crack (explosives or hammer) drops",
+]

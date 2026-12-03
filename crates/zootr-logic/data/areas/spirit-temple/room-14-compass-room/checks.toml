@@ -1,0 +1,11 @@
+# Settled by game data.
+
+[[check]]
+hash = 15633505270333176438
+name = "Compass"
+needs = "hookshot and flag:#5ecb991c"
+why = "the chest's platform, reached by the Hookshot target in front of it"
+evidence = [
+    "game data: Hook Shot Target A 01 (7383882555181293158) at 13.0, 104.3, -61.8, in front of the chest (13.0, 104.8, -63.7)",
+    "both references: Hookshot and Zelda's Lullaby",
+]

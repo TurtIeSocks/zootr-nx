@@ -1,0 +1,7 @@
+name = "Kakariko Village"
+derived = false
+
+[maps]
+"map-adult/map-burned" = "kakariko-village-adult-alternative"
+"map-adult/map-healthy" = "kakariko-village-adult"
+map-child = "kakariko-village-child"

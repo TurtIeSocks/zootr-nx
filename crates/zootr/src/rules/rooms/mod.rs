@@ -1,15 +1,16 @@
-//! Room files: `logic/baseline/<dungeon>/room-NN-<name>.toml`, written by
-//! `zootr logic derive`, and `logic/confirmed/<dungeon>/room-NN-<name>.toml`,
-//! written from playtests. Only NN keys a file: the name is for people. An
-//! overworld area's map is one room, `<tier>/<area>/map-<map>.toml`. A
-//! confirmed entry replaces the baseline entry with its key, and one whose
-//! key the baseline lacks is an error (room reach spec). One without
-//! evidence is a guess.
+//! Room files, under `areas/<place>/` (logic layout spec, [`tree`]): a
+//! dungeon's rooms, `room-NN-<name>/`, and an overworld area's maps, one
+//! room each. Each leaf holds the files `zootr logic derive` writes,
+//! `<kind>.derived.toml`, and yours, `<kind>.toml`, written from playtests,
+//! beside it or in a folder above. Only NN keys a room: the name is for
+//! people. An entry of yours replaces the derived entry with its key, and
+//! one whose key no leaf below it derives is an error (room reach spec).
+//! One without evidence is a guess.
 //!
-//! A confirmed entry that names a spot on the floor (`from`, `to` or
+//! An entry of yours that names a spot on the floor (`from`, `to` or
 //! `at`) isn't laid over anything here: derive reads it, checks it
-//! against the level and writes what it makes into the baseline (puzzle
-//! links spec).
+//! against the level and writes what it makes into the derived files
+//! (puzzle links spec).
 
 use std::collections::BTreeSet;
 
@@ -23,11 +24,15 @@ use super::files::always;
 pub mod areas;
 pub mod gated;
 mod heat;
+mod layer;
 mod load;
 mod spots;
+pub mod tree;
 pub mod write;
-pub(super) use load::{load, overlay, rule, unique};
+pub(super) use layer::overlay;
+pub(super) use load::{load, rule, unique};
 pub use spots::{FloorClaim, Part, Point, SpotLink, Spots, Wall};
+pub use tree::{Place, place_of};
 
 /// The part of a room a file means when it names none: its largest
 /// (room parts spec).
@@ -70,12 +75,9 @@ impl<'de> Deserialize<'de> for Key {
     }
 }
 
-/// The folders under the data root room files and kinds sit in.
-pub const TIERS: [&str; 2] = ["baseline/", "confirmed/"];
-
 /// Whether the data file at `path` is a room file or a kinds file.
 pub fn claims(path: &str) -> bool {
-    TIERS.iter().any(|t| path.starts_with(t))
+    path.starts_with(tree::AREAS) || super::kinds::claims(path)
 }
 
 /// A room file. It reads through `spots::RawFile`, which holds the
@@ -229,7 +231,7 @@ pub struct Check {
     pub quest_gate_ok: Option<String>,
     /// The part of the room it stands in, when not [`MAIN`].
     pub part: Option<Key>,
-    /// Laid over the baseline from a confirmed file.
+    /// One of yours, laid over the derived entry.
     #[serde(skip)]
     pub confirmed: bool,
     #[serde(skip, default = "always")]
@@ -442,7 +444,7 @@ pub fn room_part(room: u32, part: Key) -> String {
     }
 }
 
-/// An entry a confirmed file can replace, by its key.
+/// An entry one of yours can replace, by its key.
 pub(super) trait Entry {
     fn key(&self) -> String;
     fn evidence(&self) -> &[String];
@@ -602,39 +604,22 @@ impl Entry for Knowledge {
     }
 }
 
-/// The dungeons whose room files drive logic, by folder. A dungeon joins
-/// once room places are in the solver and its pilot has settled its audit
-/// (room reach spec, build steps 4 and 6). Until then its room files are
-/// derived, loaded and checked, and logic keeps its hand rules. Their
-/// freshness tests are ignored until then (each derives a whole dungeon,
-/// minutes of CI for files no seed reads): a dungeon that joins takes the
-/// ignore off its own.
-pub const LIVE: &[&str] = &[
-    "inside-the-deku-tree",
-    "fire-temple",
-    "ice-cavern",
-    "bottom-of-the-well",
-    "dodongo-cavern",
-    "inside-jabu-jabu-belly",
-    "inside-ganon-castle",
-    "gerudo-training-ground",
-    "shadow-temple",
-    "spirit-temple",
-    "water-temple",
-    "forest-temple",
-];
-
-/// One room, its confirmed entries laid over its baseline.
+/// One room, your entries laid over its derived ones.
 #[derive(Debug)]
 pub struct Room {
     /// Its node in the world graph: the dungeon's, or the area map's.
     pub node: String,
-    /// Its folder under each tier: the dungeon's, or the area's.
+    /// Its derive scope's folder, the game's spelling: the dungeon's map
+    /// in kebab case ([`folder`]), or the area's ([`areas::area`]).
     pub folder: String,
+    /// Its leaf's folder under the data root:
+    /// `areas/dodongos-cavern/room-08-dodongo-torch-room`.
+    pub leaf: String,
     pub file: RoomFile,
-    /// Whether its dungeon is in [`LIVE`], or its area in [`areas::LIVE`].
+    /// Whether its place's derived files drive logic (`derived` in its
+    /// `place.toml`).
     pub live: bool,
-    /// Its confirmed entries that name a spot, for derive.
+    /// Its entries of yours that name a spot, for derive.
     pub spots: Spots,
 }
 
