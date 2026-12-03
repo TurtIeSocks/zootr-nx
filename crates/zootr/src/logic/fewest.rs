@@ -15,7 +15,7 @@ use super::*;
 use crate::rules::flag_hash;
 
 /// A rule with its item actors and flags as numbers.
-enum Rule {
+pub(super) enum Rule {
     Always,
     Never,
     Era(Era),
@@ -28,18 +28,18 @@ enum Rule {
 }
 
 /// Items still to find, by actor, with how many copies, sorted by actor.
-type Set = Vec<(u16, u32)>;
+pub(super) type Set = Vec<(u16, u32)>;
 
-fn size(s: &Set) -> u32 {
+pub(super) fn size(s: &Set) -> u32 {
     s.iter().map(|(_, n)| n).sum()
 }
 
-fn copies(s: &Set, a: u16) -> u32 {
+pub(super) fn copies(s: &Set, a: u16) -> u32 {
     s.binary_search_by_key(&a, |(b, _)| *b)
         .map_or(0, |i| s[i].1)
 }
 
-fn add(s: &mut Set, a: u16, n: u32) {
+pub(super) fn add(s: &mut Set, a: u16, n: u32) {
     match s.binary_search_by_key(&a, |(b, _)| *b) {
         Ok(i) => s[i].1 += n,
         Err(i) => s.insert(i, (a, n)),
@@ -47,7 +47,7 @@ fn add(s: &mut Set, a: u16, n: u32) {
 }
 
 /// Both sets at once: each actor's larger count.
-fn merge(a: &Set, b: &Set) -> Set {
+pub(super) fn merge(a: &Set, b: &Set) -> Set {
     let mut out = a.clone();
     for &(x, n) in b {
         let have = copies(&out, x);
@@ -65,14 +65,14 @@ fn smaller(new: &Set, old: &Option<Set>) -> bool {
 
 /// The world's rules, read once for counting.
 pub struct Fewest {
-    names: Vec<String>,
-    edges: Vec<Rule>,
-    sources: Vec<Rule>,
-    locations: Vec<Rule>,
+    pub(super) names: Vec<String>,
+    pub(super) edges: Vec<Rule>,
+    pub(super) sources: Vec<Rule>,
+    pub(super) locations: Vec<Rule>,
     /// The sources that set each flag, by its hash.
-    by_flag: HashMap<u32, Vec<usize>>,
+    pub(super) by_flag: HashMap<u32, Vec<usize>>,
     /// The sources that give each actor, by its number.
-    by_item: Vec<Vec<usize>>,
+    pub(super) by_item: Vec<Vec<usize>>,
 }
 
 impl Fewest {
@@ -118,19 +118,10 @@ impl Fewest {
         have: &Have,
         pool: &HashMap<&str, u32>,
     ) -> HashMap<u64, Vec<String>> {
-        let held = (self.names.iter())
-            .map(|n| have.items.get(n).copied().unwrap_or(0))
-            .collect();
-        let pool = (self.names.iter().enumerate())
-            .map(|(a, n)| match self.by_item[a].is_empty() {
-                true => u32::MAX,
-                false => pool.get(n.as_str()).copied().unwrap_or(0),
-            })
-            .collect();
         let mut run = Run {
             fewest: self,
-            held,
-            pool,
+            held: self.held(have),
+            pool: self.pool(pool),
             flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
             places: vec![None; world.places.len()],
             sources: vec![None; world.sources.len()],
@@ -156,6 +147,26 @@ impl Fewest {
                     std::iter::repeat_n(self.names[a as usize].clone(), n as usize)
                 });
                 (h, names.collect())
+            })
+            .collect()
+    }
+}
+
+impl Fewest {
+    /// Copies held, by actor.
+    pub(super) fn held(&self, have: &Have) -> Vec<u32> {
+        (self.names.iter())
+            .map(|n| have.items.get(n).copied().unwrap_or(0))
+            .collect()
+    }
+
+    /// Copies there are to find, by actor: `pool`'s for an item a source
+    /// gives too, else any number.
+    pub(super) fn pool(&self, pool: &HashMap<&str, u32>) -> Vec<u32> {
+        (self.names.iter().enumerate())
+            .map(|(a, n)| match self.by_item[a].is_empty() {
+                true => u32::MAX,
+                false => pool.get(n.as_str()).copied().unwrap_or(0),
             })
             .collect()
     }

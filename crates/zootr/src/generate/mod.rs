@@ -30,5 +30,5 @@ pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,
 };
 pub(crate) use seed::known_world;
-pub use seed::{generate, shuffle, time_seed};
+pub use seed::{generate, known_game, shuffle, time_seed};
 pub use write::write_mod;
