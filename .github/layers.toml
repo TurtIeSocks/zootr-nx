@@ -30,4 +30,3 @@ modules = [
 "ap/game.rs" = ["dev", "live"]
 "ledger.rs" = ["sweep"]
 "map/rooms.rs" = ["nav"]
-"tracker.rs" = ["live"]

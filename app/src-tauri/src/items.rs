@@ -137,7 +137,7 @@ impl Items {
             return;
         };
         if let Ok(mut items) = self.grid(app, &config) {
-            (items.as_mut().expect("just built")).fill(tracker::in_live(base), |h| base.scalar(h));
+            (items.as_mut().expect("just built")).fill(base.flags(), |h| base.scalar(h));
             drop(items);
             self.emit(app);
         }
