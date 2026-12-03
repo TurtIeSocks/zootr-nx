@@ -6,7 +6,7 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use zootr::config::TestSetup;
-use zootr::generate::{Extras, SeedArgs};
+use zootr::generate::{Drafts, Extras, SeedArgs};
 use zootr::settings::{self, Asked, Settings};
 use zootr::warp::Side;
 use zootr::world::Era;
@@ -196,23 +196,19 @@ impl Start {
         self.options().map(|args| args.new_game)
     }
 
-    /// The seed's settings and extras: what `asked` asks with the rest of
-    /// `[seed]`, and on a new file the setup's new-game parts, as
-    /// `--spawn`, `--give`, `--progress` and `--default` carry them.
-    /// Random colors and music are drawn from the seed's number, or 0
-    /// without one. A `[seed]` that can't be read adds nothing to
-    /// `asked`: [`Start::options`] refuses it first.
-    pub fn seed(&self, asked: &Asked) -> (Settings, Extras) {
-        self.seed_of(&SeedArgs {
-            new_game: asked.clone(),
-            ..self.options().unwrap_or_default()
-        })
-    }
-
-    /// [`Start::seed`] of options already read, without reading them again.
-    pub fn seed_of(&self, args: &SeedArgs) -> (Settings, Extras) {
-        let number = args.seed.unwrap_or_default();
-        let extras = args.styled(number).expect("options paint its colors");
+    /// The seed's settings and extras from its options `args`, and on a
+    /// new file the setup's new-game parts, as `--spawn`, `--give`,
+    /// `--progress` and `--default` carry them. The colors and music are
+    /// asked, not drawn: [`numbered`] draws them.
+    pub fn seed_of(&self, args: &SeedArgs) -> Result<(Settings, Extras)> {
+        let drafts = Drafts {
+            colors: args.draft()?,
+            audio: args.audio_draft()?,
+        };
+        let extras = Extras {
+            drafts,
+            ..args.extras()
+        };
         let rides = match self.save {
             Some(_) => Extras::default(),
             None => self.setup.test().extras(),
@@ -224,7 +220,7 @@ impl Start {
             progress: rides.progress,
             ..extras
         };
-        (args.settings(), extras)
+        Ok((args.settings(), extras))
     }
 
     /// What's applied once Link is in play: all of the setup on a kept
@@ -241,6 +237,15 @@ impl Start {
             },
         }
     }
+}
+
+/// The number a seed is built with, `seed` or else the clock's, and
+/// `extras` with their random colors and music drawn from it, as
+/// `shuffle` draws them.
+pub fn numbered(seed: Option<u64>, extras: &Extras) -> Result<(u64, Extras)> {
+    let number = seed.unwrap_or_else(zootr::generate::time_seed);
+    let drawn = extras.clone().styled(extras.drafts.clone(), number)?;
+    Ok((number, drawn))
 }
 
 impl Setup {
@@ -392,7 +397,7 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         let asked = start.asked().unwrap();
         let hammer = line(&format!("{STANDARD_LINE} --start megaton-hammer"));
         assert_eq!(asked.settings(), hammer.settings());
-        let (_, extras) = start.seed(&asked);
+        let (_, extras) = start.seed_of(&start.options().unwrap()).unwrap();
         assert_eq!(extras.spawn.as_deref(), Some("FakeTemple/FakeEntrance"));
         assert_eq!(extras.give, ["Item_FakeKey"]);
         assert_eq!(start.live(), TestSetup::default());
@@ -468,19 +473,19 @@ ask = "Is it the same?"
 minutes = 1
 "#;
         let start = Start::parse(text).unwrap();
-        let asked = start.asked().unwrap();
         let extras = Extras {
             defaults: shuffle.edits.clone(),
             ..Default::default()
         };
-        assert_eq!(start.seed(&asked), (shuffle.settings(), extras));
+        let seed = start.seed_of(&start.options().unwrap()).unwrap();
+        assert_eq!(seed, (shuffle.settings(), extras));
     }
 
     #[test]
     fn a_kept_save_takes_the_whole_setup_live() {
         let kept = format!("save = \"FakeSave\"\n{EXAMPLE}");
         let start = Start::parse(&kept).unwrap();
-        let (_, extras) = start.seed(&start.asked().unwrap());
+        let (_, extras) = start.seed_of(&start.options().unwrap()).unwrap();
         assert_eq!(extras, Extras::default());
         assert_eq!(start.live(), start.setup.test());
         let off = EXAMPLE.replace("age = \"adult\"", "switches = []");
@@ -548,7 +553,6 @@ track = ["market=vanilla"]
 "##;
         let text = EXAMPLE.replace("[seed]\n", options);
         let start = Start::parse(&text).unwrap();
-        let asked = start.asked().unwrap();
         let shuffle = shuffle(&format!(
             "{STANDARD_LINE} --start megaton-hammer --seed 7 \
             --place 7=Item_FakeHammer --field 7.Gyaml=FakeActor \
@@ -557,9 +561,32 @@ track = ["market=vanilla"]
             --track market=vanilla --spawn FakeTemple/FakeEntrance \
             --give Item_FakeKey"
         ));
-        let want = (shuffle.settings(), shuffle.styled(7).unwrap());
-        assert_eq!(start.seed(&asked), want);
-        assert_eq!(start.options().unwrap().seed, Some(7));
+        let options = start.options().unwrap();
+        let (settings, extras) = start.seed_of(&options).unwrap();
+        assert_eq!(settings, shuffle.settings());
+        let drawn = numbered(options.seed, &extras).unwrap();
+        assert_eq!(drawn, (7, shuffle.styled(7).unwrap()));
+    }
+
+    #[test]
+    fn random_colors_are_drawn_from_the_number_the_seed_is_built_with() {
+        let random = "[seed]\ncolor = [\"kokiri-tunic=random\"]\n";
+        let painted = |seed: &str| {
+            let text = EXAMPLE.replace("[seed]\n", &format!("{random}{seed}"));
+            let start = Start::parse(&text).unwrap();
+            let options = start.options().unwrap();
+            let (_, extras) = start.seed_of(&options).unwrap();
+            numbered(options.seed, &extras).unwrap()
+        };
+        let line = |n: u64| {
+            let line = format!("{STANDARD_LINE} --color kokiri-tunic=random --seed {n}");
+            shuffle(&line).styled(n).unwrap().colors
+        };
+        let (seven, extras) = painted("seed = 7\n");
+        assert_eq!((seven, extras.colors), (7, line(7)));
+        let (drawn, extras) = painted("");
+        assert_eq!(extras.colors, line(drawn), "drawn from {drawn}");
+        assert_ne!(extras.colors, line(0), "the colors of seed 0");
     }
 
     #[test]

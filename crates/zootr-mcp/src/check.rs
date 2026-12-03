@@ -16,7 +16,7 @@ use zootr::progress::Run;
 use zootr::settings::Settings;
 use zootr::world::Era;
 
-use crate::start::{Question, Start};
+use crate::start::{Question, Start, numbered};
 
 /// A start whose every name is real: what a run starts from.
 #[derive(Debug, Serialize)]
@@ -98,7 +98,7 @@ impl Checked {
         if !bad.is_empty() {
             bail!("start {} is refused:\n{}", start.name, bad.join("\n"));
         }
-        let (settings, extras) = start.seed_of(&options);
+        let (settings, extras) = start.seed_of(&options)?;
         Ok(Checked {
             name: start.name.clone(),
             note: start.note.clone(),
@@ -124,13 +124,13 @@ pub fn check(game: &Path, starts: &Path, name: &str) -> Result<(Checked, Placed)
         name: checked.name.clone(),
         note: checked.note.clone(),
     };
-    let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
+    let (seed, extras) = numbered(checked.seed, &checked.extras)?;
+    let settings = checked.settings.clone();
     let placed = generate::throwaway(|dir| {
         let out = Out::Folder {
             dir: dir.join("mod"),
             history: false,
         };
-        let seed = checked.seed.unwrap_or_else(generate::time_seed);
         let run = Run::silent().logging_in(&dir.join("logs"));
         generate::place(game, seed, settings, extras, label, out, run)
     })?;

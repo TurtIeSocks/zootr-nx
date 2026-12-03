@@ -21,7 +21,7 @@ use zootr::world::Era;
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
-use crate::start::Start;
+use crate::start::{Start, numbered};
 use crate::world::{Seeded, World};
 
 /// Which slots `start` waits for: any of the queue's.
@@ -108,9 +108,9 @@ impl World for Slot {
             name: checked.name.clone(),
             note: checked.note.clone(),
         };
-        let (settings, extras) = (checked.settings.clone(), checked.extras.clone());
+        let (seed, extras) = numbered(checked.seed, &checked.extras)?;
+        let settings = checked.settings.clone();
         let dump = Config::load()?.dump();
-        let seed = checked.seed.unwrap_or_else(generate::time_seed);
         let run = Run::silent();
         stopper(run.stopper());
         let out = Out::Targets;

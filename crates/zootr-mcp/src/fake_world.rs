@@ -209,7 +209,7 @@ guide = "fake guide, lines 1-2"
         let options = start
             .options()
             .map_err(|bad| anyhow::anyhow!(bad.join("\n")))?;
-        let (settings, extras) = start.seed_of(&options);
+        let (settings, extras) = start.seed_of(&options)?;
         Ok(Checked {
             name: start.name.clone(),
             note: start.note.clone(),
