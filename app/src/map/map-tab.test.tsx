@@ -7,10 +7,12 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import type { CheckKind } from "@/bindings";
 import { row } from "@/checks/fixture";
 import { state } from "@/map/fixture";
 import { MapTab } from "@/map/map-tab";
 import { useChecks } from "@/stores/checks";
+import { useConfig } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
 /** Link's age in the mocked game. */
@@ -44,6 +46,17 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: { needs: [], missing: [], ways_in: [] },
       }),
+    // Dev mode asks for every pinnable check. Nothing the seed didn't deal.
+    plandoPins: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { spots: [], pins: state().pins },
+      }),
+    gameOptions: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { places: [], spawns: [], items: [], names: [], quests: {} },
+      }),
   },
   events: {},
 }));
@@ -51,11 +64,15 @@ vi.mock("@/bindings", () => ({
 afterEach(() => {
   cleanup();
   useUi.setPath("checks.filter", "all");
+  useUi.setPath("mapDev", false);
+  useConfig.setPath("config.dev_tools", false);
   useUi.setPath("mapReveal", "all");
   useUi.setPath("mapAuto", true);
   useUi.setPath("map.follow", null);
   useUi.setPath("map.query", "");
   useUi.setPath("mapBackground", null);
+  useUi.setPath("mapPinSize", 1);
+  useUi.setPath("mapHiddenKinds", []);
   game.child = true;
 });
 
@@ -90,15 +107,41 @@ test("pins take the Checks tab's status colours", async () => {
 const settings = () =>
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
 
-test("a pin draws its check's kind, and the legend says what each icon is", async () => {
+/** A check of one `kind`, in logic, on Fake Field. */
+const ofKind = (hash: string, name: string, kind: CheckKind) =>
+  row(hash, "Fake Field", name, {
+    spot: { ...row(hash, "Fake Field", name).spot, kind },
+    status: "in_logic",
+  });
+
+/** Opens the map's layers. */
+const layers = () =>
+  fireEvent.click(screen.getByRole("button", { name: /^Check layers/ }));
+
+/** The radius of the disc a pin draws. */
+const disc = (name: string) =>
+  Number(
+    screen
+      .getByRole("button", { name })
+      .querySelector("circle")
+      ?.getAttribute("r"),
+  );
+
+/** The list beside the map. */
+const mapList = () =>
+  within(
+    within(screen.getByRole("region", { name: "Checks on the map" })).getByRole(
+      "list",
+      { name: "Here" },
+    ),
+  );
+
+test("a pin draws its check's kind, and the layers list says what each icon is", async () => {
   useChecks.setState({
     loaded: true,
     id: 7,
     rows: [
-      row("1", "Fake Field", "Near", {
-        spot: { ...row("1", "Fake Field", "Near").spot, kind: "pot" },
-        status: "in_logic",
-      }),
+      ofKind("1", "Near", "pot"),
       row("2", "Fake Field", "Far", { status: "in_logic" }),
     ],
   });
@@ -114,8 +157,102 @@ test("a pin draws its check's kind, and the legend says what each icon is", asyn
   settings();
   await screen.findByRole("switch", { name: "Found items" });
   expect(screen.queryByText("Gold Skulltula")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Map legend" }));
-  expect(await screen.findByText("Gold Skulltula")).toBeTruthy();
+  layers();
+  expect(
+    await screen.findByRole("checkbox", { name: "Gold Skulltula" }),
+  ).toBeTruthy();
+});
+
+test("the Size setting scales the check pins", async () => {
+  await open();
+  const near = () => disc("Near, Available");
+  const one = near();
+  settings();
+  const slider = await screen.findByRole("slider", { name: "Check size" });
+  // The map's own radius is 1, and the slider rests on it at the default.
+  expect(Number(slider.getAttribute("aria-valuemin"))).toBeLessThan(1);
+  expect(Number(slider.getAttribute("aria-valuemax"))).toBeGreaterThan(1);
+  expect(Number(slider.getAttribute("aria-valuenow"))).toBe(1);
+  for (let i = 0; i < 5; i++) fireEvent.keyDown(slider, { key: "ArrowRight" });
+  await waitFor(() => expect(near()).toBeCloseTo(one * 1.5, 6));
+  expect(screen.getByText("150%")).toBeTruthy();
+});
+
+test("a layer turned off takes its kind's pins and its list rows with it", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
+  );
+  expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
+  expect(mapList().queryByRole("button", { name: "Near" })).toBeNull();
+  expect(mapList().getByRole("button", { name: "Far" })).toBeTruthy();
+  expect(useUi.getState().mapHiddenKinds).toEqual(["pot"]);
+});
+
+test("a hidden kind still counts in its area's badge", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+  });
+  render(<MapTab />);
+  const badge = () =>
+    screen.getByRole("button", { name: "Fake Field" }).textContent;
+  expect(await badge()).toBe("2");
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
+  );
+  expect(badge()).toBe("2");
+});
+
+test("a layer stays off in dev mode", async () => {
+  useConfig.setPath("config.dev_tools", true);
+  useUi.setPath("mapDev", true);
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
+  );
+  expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
+});
+
+test("the layers button counts what's hidden, and Show all puts them back", async () => {
+  await open();
+  expect(screen.queryByRole("button", { name: /hidden/ })).toBeNull();
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Chest" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Check layers, 2 hidden" }),
+    ).toBeTruthy(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Check layers" })).toBeTruthy(),
+  );
+  expect(useUi.getState().mapHiddenKinds).toEqual([]);
 });
 
 test("the Map tab's filter is the Checks tab's", async () => {

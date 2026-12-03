@@ -170,6 +170,8 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapAuto: true,
     mapFound: true,
     mapBackground: null,
+    mapPinSize: 1,
+    mapHiddenKinds: [],
     warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");
@@ -192,14 +194,23 @@ test("a pop out sends only the shared keys any window sets", async () => {
   backendFile.label = "dev";
   try {
     await backend.setItem("ui", {
-      state: { ...useUi.getInitialState(), theme: "dark", warpSpot: "top" },
+      state: {
+        ...useUi.getInitialState(),
+        theme: "dark",
+        warpSpot: "top",
+        mapPinSize: 1.5,
+      },
       version: 0,
     });
   } finally {
     backendFile.label = "main";
   }
   const [own, shared] = backendFile.uiSave.mock.calls.at(-1) ?? [];
-  expect(shared).toEqual({ warpSpot: "top" });
+  expect(shared).toEqual({
+    warpSpot: "top",
+    mapPinSize: 1.5,
+    mapHiddenKinds: [],
+  });
   expect(own.state).not.toHaveProperty("warpSpot");
   expect(own.state).not.toHaveProperty("theme");
 });

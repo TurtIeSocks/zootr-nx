@@ -5,6 +5,10 @@ import { cn } from "@/lib/utils";
 /** A 4px track with a 14px thumb, filled up to the value. */
 function Slider({
   className,
+  // The thumb is what carries `role="slider"`, so the name the caller gives
+  // the slider goes on the thumb rather than the unlabelled track.
+  "aria-label": label,
+  "aria-labelledby": labelledby,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   return (
@@ -27,6 +31,8 @@ function Slider({
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         data-slot="slider-thumb"
+        aria-label={label}
+        aria-labelledby={labelledby}
         className="block size-3.5 cursor-pointer rounded-full bg-thumb shadow-sm outline-none ring-primary/40 transition-[box-shadow] duration-(--duration-fast) focus-visible:ring-4 data-[disabled]:cursor-not-allowed"
       />
     </SliderPrimitive.Root>

@@ -4,7 +4,7 @@ import { commands, type DevLogic } from "@/bindings";
 import { row } from "@/checks/fixture";
 import { DevContext, type DevView } from "@/map/dev-view";
 import { LogicBanner } from "@/map/logic-banner";
-import { MapLegend } from "@/map/map-legend";
+import { MapLayers } from "@/map/map-layers";
 import { CheckPin } from "@/map/pins";
 import { RULE_LOOKS } from "@/map/rule-looks";
 
@@ -59,14 +59,14 @@ test("in dev mode a pin's colour is where its rule comes from", () => {
   expect(off.getAttribute("class")).not.toContain(RULE_LOOKS.guess.className);
 });
 
-test("the legend names each rule colour in dev mode alone", () => {
+test("the layers name each rule colour in dev mode alone", () => {
   const legend = (on: boolean) => {
     render(
       <DevContext value={view(on)}>
-        <MapLegend />
+        <MapLayers />
       </DevContext>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Map legend" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check layers" }));
   };
   legend(false);
   expect(screen.queryByText("Rule (dev mode)")).toBeNull();

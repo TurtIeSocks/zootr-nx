@@ -137,6 +137,7 @@ export function MapView({
   const [missing, setMissing] = useState<string[]>([]);
   const dev = useDevView();
   const [background] = useUi.usePath("mapBackground");
+  const [pinSize] = useUi.usePath("mapPinSize");
   const area = areaOf(state, level);
   const { age } = level;
   const back = useMemo(
@@ -149,6 +150,9 @@ export function MapView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
   useEffect(() => setMissing([]), [level]);
   const r = box[2] / 110;
+  // Only the check pins ride the size setting, and the fan that spreads
+  // overlapping pins uses the radius they're drawn at.
+  const pin = r * pinSize;
   const byHash = useMemo(
     () => new Map(rows.map((r) => [r.spot.hash, r])),
     [rows],
@@ -160,7 +164,7 @@ export function MapView({
       const [x, z] = xz(p);
       return { hash: p.hash, x, z };
     }),
-    r,
+    pin,
   );
   const allByHash = useMemo(
     () => new Map(all.map((r) => [r.spot.hash, r])),
@@ -325,7 +329,7 @@ export function MapView({
                 row={row}
                 x={x}
                 z={z}
-                r={r}
+                r={pin}
                 picked={picked === p.hash}
                 onPick={onPick}
                 onHover={onHover}
