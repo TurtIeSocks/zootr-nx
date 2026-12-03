@@ -5,7 +5,7 @@ members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates
 [workspace.package]
 version = "0.23.0"
 edition = "2024"
-license = "MIT"
+license = "GPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]

@@ -167,4 +167,12 @@ rules for pull requests.
 
 ## Licence
 
-MIT. See `LICENSE`.
+GPL-3.0 or later. See `LICENSE`. Releases up to v0.23.0, and the
+nightlies before this change, were MIT and stay so.
+
+Two folders keep their own MIT licence:
+
+- `ap/znx/`, the Archipelago world, so it can go wherever Archipelago's
+  MIT code goes (`ap/znx/LICENSE`).
+- `crates/zbic/`, the decoding half of ruzstd, under ruzstd's licence
+  (`crates/zbic/LICENSE`).
