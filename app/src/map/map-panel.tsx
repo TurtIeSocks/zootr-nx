@@ -13,8 +13,10 @@ import {
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
+import { useMapDevKey } from "@/map/dev-mode";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
+import { MapDevButton } from "@/map/map-dev-button";
 import { MapLegend } from "@/map/map-legend";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
@@ -24,6 +26,7 @@ import { useCard } from "@/map/use-card";
 import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
 import { useChecks } from "@/stores/checks";
+import { useDevTools } from "@/stores/config";
 
 /** Props for {@link MapPanel}. */
 interface MapPanelProps {
@@ -56,6 +59,8 @@ export function MapPanel({
   const follow = useFollow(state, mode);
   const reveal = useReveal(state);
   const popping = useRequestState();
+  const devTools = useDevTools();
+  useMapDevKey(devTools);
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
@@ -121,6 +126,7 @@ export function MapPanel({
                 lost={reveal.lost}
               />
               <MapLegend />
+              {devTools && <MapDevButton />}
             </>
           }
         />

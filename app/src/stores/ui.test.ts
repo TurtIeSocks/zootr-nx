@@ -152,6 +152,8 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
+  // Each map window keeps its own dev mode.
+  expect(own.state.mapDev).toBe(false);
 
   backendFile.uiLoad.mockResolvedValue({
     status: "ok",

@@ -110,6 +110,9 @@ export interface Ui {
   mapAuto: boolean;
   /** A done pin shows what Link found there. */
   mapFound: boolean;
+  /** The map's dev mode: every check, whatever the seed, filter or reveal
+   * setting. Each map window keeps its own. */
+  mapDev: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -218,6 +221,7 @@ const INITIAL: Ui = {
   mapReveal: "all",
   mapAuto: true,
   mapFound: true,
+  mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
   play: { tab: null, history: "all" },
