@@ -1,0 +1,81 @@
+//! `zootr dev step`: move a quest to one of its steps.
+
+use std::fmt;
+
+use anyhow::Result;
+use serde::Serialize;
+
+use super::Dev;
+use crate::gamedata::GameData;
+use crate::live::Memory;
+use crate::steps;
+
+/// A quest moved to a step, with the hook's word for it.
+#[derive(Debug, Serialize)]
+pub struct Stepped {
+    pub done: &'static str,
+    pub challenge: String,
+    pub step: String,
+}
+
+impl fmt::Display for Stepped {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{} {}={}", self.done, self.challenge, self.step)
+    }
+}
+
+impl<M: Memory> Dev<M> {
+    /// Move quest `challenge` to `step`, once GameData says it is one of
+    /// its steps, and wait for the step's event to end.
+    pub fn stepped(&self, gd: &GameData, challenge: &str, step: &str) -> Result<Stepped> {
+        steps::check(gd, challenge, step)?;
+        let done = self.step(challenge, step)?;
+        Ok(Stepped {
+            done,
+            challenge: challenge.into(),
+            step: step.into(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dev::tests::hooked;
+    use crate::known::flow;
+
+    #[test]
+    fn a_step_says_what_the_hook_did() {
+        let stepped = Stepped {
+            done: "ran",
+            challenge: flow::GOTO_HYRULE_CASTLE.get().into(),
+            step: "Step01".into(),
+        };
+        assert_eq!(
+            stepped.to_string(),
+            format!("ran {}=Step01", flow::GOTO_HYRULE_CASTLE.get())
+        );
+    }
+
+    /// The fake game answers the request but has no event manager to wait
+    /// on, so only `Dev::step` fails, on its wait for the event.
+    #[test]
+    fn a_step_waits_for_its_event_through_dev_step() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let dev = hooked();
+        let err = dev
+            .stepped(&gd, flow::GOTO_HYRULE_CASTLE.get(), "Step01")
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("the request's event never ended"),
+            "{err:#}"
+        );
+        let err = dev
+            .stepped(&gd, flow::GOTO_HYRULE_CASTLE.get(), "FakeStep")
+            .unwrap_err();
+        assert!(err.to_string().contains("isn't a step"), "{err:#}");
+    }
+}

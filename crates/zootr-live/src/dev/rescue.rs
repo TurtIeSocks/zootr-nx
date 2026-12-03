@@ -4,12 +4,13 @@
 use std::fmt;
 
 use anyhow::Result;
+use serde::Serialize;
 use zootr_hook::rescue::{COUNT, FAILED, LAST, STAGE};
 
 use super::Dev;
 use crate::live::Memory;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Rescue {
     /// The hook's [`zootr_hook::rescue::Stage`], 0 when none runs.
     pub stage: u32,

@@ -402,6 +402,7 @@ mod mach;
 #[cfg(windows)]
 mod pipe;
 mod poll;
+mod setting;
 pub mod snap;
 pub mod swim;
 
@@ -411,6 +412,7 @@ pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 pub use crate::gamedata::hash;
 pub use lookup::{Places, bools, locate, read, set, value, value_with};
 pub use poll::{Baseline, Noise, Poll};
+pub use setting::{Failed, Set, set_named};
 
 #[cfg(test)]
 pub(crate) mod tests {

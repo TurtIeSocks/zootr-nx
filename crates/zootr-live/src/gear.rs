@@ -2,10 +2,12 @@
 //! Tunic to breathe there (without it he drowns in about 20 s). Put on and
 //! taken off from the menu, which also puts items on ZR.
 
+use std::fmt;
 use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
+use serde::Serialize;
 
 use crate::dev::Dev;
 use crate::gamedata::GameData;
@@ -138,15 +140,51 @@ pub fn equip<M: Memory, I: Input>(
     Ok(())
 }
 
-/// What [`equip`] of `item` came to: what ZR holds for a ZR item, which
-/// may not be `item` (the Hookshot's slot holds the Longshot once Link has
-/// it).
-pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<String> {
+/// What [`equip`] of `item` came to.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Equipped {
+    pub item: String,
+    /// What ZR holds, for a ZR item: it may not be `item` (the Hookshot's
+    /// slot holds the Longshot once Link has it).
+    pub zr: Option<String>,
+}
+
+impl fmt::Display for Equipped {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "equipped {}", self.item)?;
+        match &self.zr {
+            Some(zr) => write!(f, ": ZR holds {zr}"),
+            None => Ok(()),
+        }
+    }
+}
+
+/// What [`equip`] of `item` came to.
+pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Equipped> {
     let item = named(item);
-    Ok(match page(item) {
-        Page::Items => format!("equipped {item}: ZR holds {}", on_zr(dev, gd)?),
-        Page::Equipment => format!("equipped {item}"),
+    let zr = match page(item) {
+        Page::Items => Some(on_zr(dev, gd)?),
+        Page::Equipment => None,
+    };
+    Ok(Equipped {
+        item: item.into(),
+        zr,
     })
+}
+
+/// [`equip`] `item`, through the weapon ring's own put-on when it is a
+/// weapon, and say what came of it.
+pub fn equip_item<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+) -> Result<Equipped> {
+    match crate::dev::aim::weapon(item) {
+        Some(w) => crate::dev::aim::equip(dev, gd, input, w)?,
+        None => equip(dev, gd, input, item)?,
+    }
+    equipped(dev, gd, item)
 }
 
 /// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
@@ -235,6 +273,26 @@ mod tests {
         assert!(
             toggles(false, &(false, zora)).is_empty(),
             "the tunic stays on"
+        );
+    }
+
+    #[test]
+    fn equipped_says_what_zr_holds_for_a_zr_item_only() {
+        let zr_item = Equipped {
+            item: item::HOOKSHOT.get().into(),
+            zr: Some("Longshot".into()),
+        };
+        assert_eq!(
+            zr_item.to_string(),
+            format!("equipped {}: ZR holds Longshot", item::HOOKSHOT.get())
+        );
+        let gear = Equipped {
+            item: actor::WEAPON_SHIELD_DEKU.get().into(),
+            zr: None,
+        };
+        assert_eq!(
+            gear.to_string(),
+            format!("equipped {}", actor::WEAPON_SHIELD_DEKU.get())
         );
     }
 }

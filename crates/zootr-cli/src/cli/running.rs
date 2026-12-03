@@ -14,8 +14,7 @@ use crate::config::{Config, Target, TestSetup};
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
-use crate::tracker::Flag;
-use crate::{gamedata, live, recorder, steps, warp};
+use crate::{gamedata, live, recorder};
 
 /// Whether `hash`'s name contains `grep`, or there's no `grep`.
 pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
@@ -128,57 +127,23 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     Ok(())
 }
 
-/// The installed seed's gamedata, or the game's own when there's no target
-/// or the target has no seed installed.
-pub(super) fn installed_gamedata(romfs: &Romfs) -> Result<gamedata::GameData> {
-    let installed = Config::load()
-        .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(gamedata::PATH)))
-        .and_then(|file| Ok(std::fs::read(file)?));
-    match installed {
-        Ok(raw) => gamedata::GameData::parse(&romfs.dicts().decompress(gamedata::PATH, &raw)?),
-        Err(_) => gamedata::GameData::load(romfs),
-    }
-}
-
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
-    use live::Memory;
-    let gd = installed_gamedata(romfs)?;
-    let info = gd.info(name)?;
-    if value == "?" {
-        if !info.choices.is_empty() {
-            println!("{name} takes one of: {}", info.choices.join(", "));
+    match live::set_named(romfs, name, value, attach) {
+        Ok(set) => println!("{}", said(&set, false)?),
+        Err(failed) => {
+            // What was learned before the failure still prints.
+            let lines = said(&failed.set, false)?;
+            if !lines.is_empty() {
+                println!("{lines}");
+            }
+            return Err(failed.source);
         }
-        if let Some(default) = &info.default {
-            println!("default: {default}");
-        }
-    } else {
-        info.check(name, value)?;
-    }
-    let hash = live::hash(name)?;
-    let game = attach(value != "?")?;
-    let located = live::locate(&game, game.global(), hash);
-    // An array or a binary isn't held inline: read it whole instead.
-    if let (Err(_), "?") = (&located, value) {
-        println!("{name}: {}", live::read(&game, &gd, game.global(), hash)?);
-        return Ok(());
-    }
-    let (kind, at, len) = located?;
-    let show = |label: &str| -> Result<()> {
-        let both = game.read(at, len * 2)?;
-        println!("{label}: {:02x?} saved {:02x?}", &both[..len], &both[len..]);
-        Ok(())
-    };
-    println!("{name} is a {kind} at {at:#x}");
-    show("was")?;
-    if value != "?" {
-        game.set(hash, value)?;
-        show("now")?;
     }
     Ok(())
 }
 
 pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()> {
-    use crate::dev::{self, Dev, Place, Request};
+    use crate::dev::{self, Dev};
     let reads = matches!(
         cmd,
         DevCommand::State
@@ -192,14 +157,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     );
     let game = Dev::new(attach(!reads)?)?;
     let said = match cmd {
-        DevCommand::State => {
-            let s = game.state()?;
-            let age = if s.child { "child" } else { "adult" };
-            let busy = [(s.loading, ", loading"), (s.event, ", event playing")];
-            let busy: String = busy.iter().filter(|b| b.0).map(|b| b.1).collect();
-            let rescue = game.rescue()?.map(|r| format!("\n{r}")).unwrap_or_default();
-            format!("{} as {age}{busy}{rescue}", s.map)
-        }
+        DevCommand::State => said(&game.stated()?, false)?,
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Where { json } => said(&bounds::read(&game, romfs, game_path)?, json)?,
         DevCommand::Teleport {
@@ -208,24 +166,15 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             side,
             age,
         } => {
-            let place = Place::parse(&place)?;
-            dev::known(&place, &dev::places(romfs)?)?;
-            let at = (near.as_deref())
-                .map(|actor| warp::spot(romfs, &place.map, actor, side))
-                .transpose()?;
-            let went = game.go_as(&place, age.map(|a| a == crate::world::Era::Child))?;
-            match near.zip(at) {
-                Some((actor, at)) => {
-                    game.land(&place.map)?;
-                    let warped = game.warp(at)?;
-                    format!("{went}, then {warped} beside {actor}")
-                }
-                None => went.into(),
-            }
+            let teleported = game.teleport(romfs, &place, near.as_deref(), side, age)?;
+            said(&teleported, false)?
         }
         DevCommand::Warp { actor, side } => {
             let warped = dev::stand::warp(&game, romfs, game_path, &actor, side)?;
-            bounds::after(&game, romfs, game_path, warped, false, false)
+            said(
+                &bounds::after(&game, romfs, game_path, warped, false),
+                false,
+            )?
         }
         DevCommand::Around { radius, all, json } => {
             said(&crate::around::read(&game, romfs, radius, all)?, json)?
@@ -260,11 +209,11 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             // No route from where he stands: say where that is, in bounds
             // or not.
             let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
-            bounds::after(&game, romfs, game_path, said(&gone, json)?, json, stuck)
+            said(&bounds::after(&game, romfs, game_path, gone, stuck), json)?
         }
         DevCommand::Move { hour, secs, json } => {
             let moved = shove::moved(&game, &mut input()?, romfs, game_path, hour, secs)?;
-            bounds::after(&game, romfs, game_path, said(&moved, json)?, json, false)
+            said(&bounds::after(&game, romfs, game_path, moved, false), json)?
         }
         DevCommand::Trace {
             steps,
@@ -328,16 +277,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
         }
         DevCommand::Equip { item } => {
             let gd = recorder::gamedata(romfs)?;
-            match dev::aim::weapon(&item) {
-                Some(w) => dev::aim::equip(&game, &gd, &mut input()?, w)?,
-                None => crate::gear::equip(&game, &gd, &mut input()?, &item)?,
-            }
-            crate::gear::equipped(&game, &gd, &item)?
+            let equipped = crate::gear::equip_item(&game, &gd, &mut input()?, &item)?;
+            said(&equipped, false)?
         }
         DevCommand::Face { target } => {
-            let (faced, off) = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
-            let word = if faced { "facing" } else { "not facing" };
-            format!("{word} {target}, {off:.1} m off")
+            let faced = act::faced(&game, &mut input()?, romfs, game_path, &target)?;
+            said(&faced, false)?
         }
         DevCommand::Aim { target, item, json } => {
             let gd = recorder::gamedata(romfs)?;
@@ -411,24 +356,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         )?,
         DevCommand::Switches { on, off } => {
-            if off || !on.is_empty() {
-                game.set_switches(dev::Switches {
-                    health: on.contains(&Switch::Health),
-                    magic: on.contains(&Switch::Magic),
-                    resources: on.contains(&Switch::Resources),
-                })?;
-            }
-            let s = game.switches()?;
-            let held = [
-                ("health", s.health),
-                ("magic", s.magic),
-                ("resources", s.resources),
-            ];
-            let on: Vec<_> = held.iter().filter(|(_, on)| *on).map(|(n, _)| *n).collect();
-            match on.is_empty() {
-                true => "no switches on".into(),
-                false => format!("on: {}", on.join(", ")),
-            }
+            let set = (off || !on.is_empty()).then(|| dev::Switches {
+                health: on.contains(&Switch::Health),
+                magic: on.contains(&Switch::Magic),
+                resources: on.contains(&Switch::Resources),
+            });
+            said(&game.switched(set)?, false)?
         }
         DevCommand::Notice {
             item,
@@ -494,8 +427,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             0 => "sent".into(),
             n => format!("sent, after {n} still waiting"),
         },
-        DevCommand::Age => game.switch_age(romfs, &dev::places(romfs)?)?,
-        DevCommand::Time { hour } => game.ask(&Request::Time(hour))?.into(),
+        DevCommand::Age => said(&game.switch_age(romfs, &dev::places(romfs)?)?, false)?,
+        DevCommand::Time { hour } => said(&game.set_time(hour)?, false)?,
         DevCommand::Redirect {
             map,
             spot,
@@ -504,9 +437,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             after,
         } => game.redirect([&map, &spot, &event], secs, after)?,
         DevCommand::Step { challenge, step } => {
-            steps::check(&recorder::gamedata(romfs)?, &challenge, &step)?;
-            let done = game.ask(&Request::Step(challenge.clone(), step.clone()))?;
-            format!("{done} {challenge}={step}")
+            let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
+            said(&stepped, false)?
         }
         DevCommand::Play { event } => match game.play(&event)? {
             true => format!("played {event}"),
@@ -530,24 +462,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 .collect::<Vec<_>>()
                 .join("\n")
         }
-        DevCommand::Checked { hash } => {
-            let gd = installed_gamedata(romfs)?;
-            let history = crate::history::History::load()?;
-            let spots = match history.installed().id.map(|id| history.report(id)) {
-                Some(report) => report?.spots,
-                None => Vec::new(),
-            };
-            match crate::ledger::seed_flag(romfs, &gd, &spots, hash)? {
-                None => "no flag".into(),
-                // A pickup's Bool exists only in a seed that shuffles it.
-                Some(Flag::Bool(h)) if gd.entry(h).is_none() => "no flag in this seed".into(),
-                Some(Flag::Bool(h)) => (game.game().get(&gd, h)? == "true").to_string(),
-                Some(Flag::Key(k)) => {
-                    let g = game.game();
-                    live::keys(g, g.global())?.contains(&k).to_string()
-                }
-            }
-        }
+        DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
             let goals = game.goals(&recorder::gamedata(romfs)?, &setup);
@@ -799,30 +714,6 @@ fn bytes(text: &str) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game;
-    use crate::known::flag;
-
-    #[test]
-    fn set_refuses_a_bad_enum_or_bool_before_looking_for_the_game() {
-        let Some(romfs) = game::dev_dump() else {
-            return;
-        };
-        for (name, value, valid) in [
-            (
-                crate::steps::saved(crate::known::flow::GOTO_HYRULE_CASTLE).as_str(),
-                "Step1",
-                format!("{}, Ready, Step01", flag::NOT_READY).as_str(),
-            ),
-            (flag::HYRULE_FIELD_ARRIVE_ENTRANCE, "yes", "true, false"),
-        ] {
-            let said = set(&romfs, name, value).unwrap_err().to_string();
-            assert!(
-                said.contains(format!("{value} isn't a value of {name}").as_str()),
-                "{said}"
-            );
-            assert!(said.contains(valid), "{said}");
-        }
-    }
 
     #[test]
     fn a_needle_is_hex_or_text() {

@@ -48,6 +48,13 @@ impl Era {
     }
 }
 
+impl From<bool> for Era {
+    /// The age of a `child` flag.
+    fn from(child: bool) -> Self {
+        if child { Era::Child } else { Era::Adult }
+    }
+}
+
 impl fmt::Display for Era {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str(match self {

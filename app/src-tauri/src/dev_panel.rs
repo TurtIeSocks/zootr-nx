@@ -211,7 +211,8 @@ pub(crate) async fn dev_age(app: AppHandle) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
         let places = app.state::<Places>().get(&config)?;
-        dev_game()?.switch_age(&romfs(&config)?, &places)
+        let aged = dev_game()?.switch_age(&romfs(&config)?, &places)?;
+        Ok(aged.to_string())
     })
     .await
 }

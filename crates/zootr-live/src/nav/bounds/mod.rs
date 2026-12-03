@@ -515,38 +515,41 @@ fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
     }
 }
 
-/// `said`, a command's answer, with the verdict on where Link stands
-/// after it when that isn't in bounds, or `always`: a line, or `where`
-/// in its JSON object. A failed read is said, not an error: the command
-/// already ran.
-pub fn after<M: Memory>(
+/// A command's answer, with the verdict on where Link stands after it
+/// when that isn't in bounds, or the command asked for it.
+#[derive(Serialize)]
+pub struct Followed<T> {
+    #[serde(flatten)]
+    pub report: T,
+    #[serde(rename = "where", skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<Verdict>,
+}
+
+impl<T: fmt::Display> fmt::Display for Followed<T> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", self.report)?;
+        match &self.verdict {
+            Some(verdict) => write!(f, "\n{verdict}"),
+            None => Ok(()),
+        }
+    }
+}
+
+/// `report` with the verdict after it when that isn't in bounds, or
+/// `always`. A failed read is said, not an error: the command already ran.
+pub fn after<M: Memory, T>(
     dev: &Dev<M>,
     romfs: &Romfs,
     game: &Path,
-    said: String,
-    json: bool,
+    report: T,
     always: bool,
-) -> String {
+) -> Followed<T> {
     let verdict = match read(dev, romfs, game) {
-        Ok(w) if w.verdict.is_in() && !always => return said,
-        Ok(w) => w.verdict,
-        Err(e) => Verdict::Unknown(format!("where: {e:#}")),
+        Ok(w) if w.verdict.is_in() && !always => None,
+        Ok(w) => Some(w.verdict),
+        Err(e) => Some(Verdict::Unknown(format!("where: {e:#}"))),
     };
-    appended(said, &verdict, json)
-}
-
-/// `verdict` appended to `said`, as [`after`] says it.
-fn appended(said: String, verdict: &Verdict, json: bool) -> String {
-    let object = (json.then(|| serde_json::from_str::<serde_json::Value>(&said).ok()))
-        .flatten()
-        .filter(serde_json::Value::is_object);
-    match (object, serde_json::to_value(verdict)) {
-        (Some(mut o), Ok(v)) => {
-            o["where"] = v;
-            o.to_string()
-        }
-        _ => format!("{said}\n{verdict}"),
-    }
+    Followed { report, verdict }
 }
 
 #[cfg(test)]
@@ -562,13 +565,111 @@ mod tests {
             serde_json::to_string(&out).unwrap(),
             r#"{"verdict":"out_of_bounds","why":"in the abyss"}"#
         );
+    }
+
+    fn gone() -> super::super::went::Gone {
+        use super::super::went::{Done, Gone, Reason, Went};
+        Gone {
+            went: Went {
+                result: Done::GaveUp,
+                reason: Some(Reason::NoRoute),
+                secs: 3.1,
+                legs: 2,
+                left: Some(4.5),
+            },
+            used: None,
+        }
+    }
+
+    fn moved() -> super::super::shove::Moved {
+        use super::super::shove::{Contact, Moved};
+        Moved {
+            hour: 3,
+            secs: 1.5,
+            expected: 4.0,
+            moved: 0.1,
+            contact: Contact::Free,
+            link: [1.0, 2.0, 3.0],
+            on_mesh: true,
+            there: None,
+        }
+    }
+
+    const GONE_TEXT: &str = "gave up (no route), 3.1 s, 2 legs, 4.5 m left";
+    const MOVED_TEXT: &str =
+        "3:00 for 1.5 s: free, moved 0.1 of 4.0 m, now at 1.0,2.0,3.0, on the mesh";
+    /// Each answer's JSON as the old route printed it with a verdict:
+    /// parsed back, so with sorted keys.
+    const GONE_OLD: &str =
+        r#"{"left":4.5,"legs":2,"reason":"no route","result":"gave up","secs":3.1,"where":WHERE}"#;
+    const MOVED_OLD: &str = r#"{"expected":4.0,"hour":3,"link":[1.0,2.0,3.0],"moved":0.1,"on_mesh":true,"secs":1.5,"there":null,"verdict":"free","where":WHERE}"#;
+
+    fn followed<T>(report: T, verdict: Option<Verdict>) -> Followed<T> {
+        Followed { report, verdict }
+    }
+
+    /// `report` after each verdict, as text and as JSON, and the JSON the
+    /// old route printed, with its `WHERE` filled in.
+    fn check<T: Serialize + fmt::Display>(
+        make: impl Fn() -> T,
+        text: &str,
+        old: &str,
+        json: [&str; 3],
+    ) {
+        let verdicts = [
+            (Verdict::InBounds, "in bounds", r#"{"verdict":"in_bounds"}"#),
+            (
+                Verdict::OutOfBounds("in the abyss".into()),
+                "out of bounds (in the abyss)",
+                r#"{"verdict":"out_of_bounds","why":"in the abyss"}"#,
+            ),
+            (
+                Verdict::Unknown("where: no game".into()),
+                "unknown (where: no game)",
+                r#"{"verdict":"unknown","why":"where: no game"}"#,
+            ),
+        ];
+        for ((verdict, line, tag), json) in verdicts.into_iter().zip(json) {
+            let answer = followed(make(), Some(verdict));
+            assert_eq!(answer.to_string(), format!("{text}\n{line}"));
+            let printed = serde_json::to_string(&answer).unwrap();
+            assert_eq!(printed, json);
+            let old: serde_json::Value = serde_json::from_str(&old.replace("WHERE", tag)).unwrap();
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&printed).unwrap(),
+                old
+            );
+        }
+        // With no verdict to show, the answer alone, byte for byte.
+        let alone = followed(make(), None);
+        assert_eq!(alone.to_string(), text);
         assert_eq!(
-            appended("moved".into(), &out, false),
-            "moved\nout of bounds (in the abyss)"
+            serde_json::to_string(&alone).unwrap(),
+            serde_json::to_string(&make()).unwrap()
         );
-        assert_eq!(
-            appended(r#"{"legs":2}"#.into(), &out, true),
-            r#"{"legs":2,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#
+    }
+
+    #[test]
+    fn a_walk_and_a_push_take_the_verdict_after_them_in_text_and_json() {
+        check(
+            gone,
+            GONE_TEXT,
+            GONE_OLD,
+            [
+                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"in_bounds"}}"#,
+                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#,
+                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"unknown","why":"where: no game"}}"#,
+            ],
+        );
+        check(
+            moved,
+            MOVED_TEXT,
+            MOVED_OLD,
+            [
+                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"in_bounds"}}"#,
+                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#,
+                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"unknown","why":"where: no game"}}"#,
+            ],
         );
     }
 

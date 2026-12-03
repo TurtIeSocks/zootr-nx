@@ -4,12 +4,10 @@
 //! update (see `zootr_hook::Mailbox`). The state, set and an actor's hide are plain reads and
 //! writes through [`live`].
 
-use std::collections::BTreeSet;
 use std::mem::offset_of;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, switches, traps};
 
@@ -20,8 +18,11 @@ use crate::known::{Name, field, flag, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
+pub mod aged;
 pub mod aim;
 pub mod body;
+pub mod checked;
+pub mod clock;
 pub mod collect;
 pub mod evidence;
 pub mod fight;
@@ -31,11 +32,14 @@ pub mod moves;
 pub mod ocarina;
 mod place;
 pub mod push;
+pub mod quest;
 mod redirect;
 mod rescue;
 mod setup;
 mod slay;
 pub mod stand;
+pub mod status;
+pub mod teleport;
 
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
@@ -522,34 +526,6 @@ impl<M: Memory> Dev<M> {
         Ok(done)
     }
 
-    /// Switch age. On a map with an other-age twin, land where
-    /// [`other_age`] says: the arrival point nearest Link. A spot no exit
-    /// arrives at is refused: the game would sit on a black screen. On one
-    /// without (a dungeon, an interior), swap where Link stands. Says
-    /// what it did, in words.
-    pub fn switch_age(&self, romfs: &Romfs, places: &BTreeSet<Place>) -> Result<String> {
-        let State { map, child, .. } = self.state()?;
-        let spots = match twin(&map, child) {
-            Some(twin) => spots(romfs, &twin)?,
-            None => {
-                let was = self.link()?;
-                let done = self.ask(&Request::AgeHere)?;
-                let moved = distance(was, self.link()?);
-                let age = if self.state()?.child {
-                    "child"
-                } else {
-                    "adult"
-                };
-                return Ok(format!("{done}: {age}, moved {moved:.2} m"));
-            }
-        };
-        let place = other_age(&map, child, places, self.link()?, &spots)
-            .with_context(|| format!("no arrival point listed for {map}'s other age"))?;
-        known(&place, places)?;
-        let done = self.ask(&Request::Age(place.clone()))?;
-        Ok(format!("{done}, to {place}"))
-    }
-
     /// Give Link `count` of an item, as `zootr give` does: the game's own
     /// grant once, then the count written over its stock.
     /// A dungeon key given in its dungeon is also counted there, as a
@@ -718,10 +694,11 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Run quest `challenge`'s `step` through the quest system, and wait
-    /// for its event to end.
-    pub fn step(&self, challenge: &str, step: &str) -> Result<()> {
-        self.ask(&Request::Step(challenge.into(), step.into()))?;
-        self.settle()
+    /// for its event to end. The hook's word for it.
+    pub fn step(&self, challenge: &str, step: &str) -> Result<&'static str> {
+        let done = self.ask(&Request::Step(challenge.into(), step.into()))?;
+        self.settle()?;
+        Ok(done)
     }
 }
 
@@ -775,7 +752,7 @@ mod tests {
 
     /// A mailbox the fake hook answers once `asked` is written, noting
     /// each write's field.
-    struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
+    pub(super) struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
 
     impl Memory for Hook {
         fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
@@ -794,6 +771,18 @@ mod tests {
                     .write(self.1 + offset_of!(Mailbox, answered) as u64, data)?;
             }
             Ok(())
+        }
+    }
+
+    /// A dev whose hook answers every request, over a fake game.
+    pub(super) fn hooked() -> Dev<Hook> {
+        let main = 0x10_0000;
+        let mail = main + u64::from(MAILBOX);
+        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        Dev {
+            game: Hook(fake, mail, Default::default()),
+            global: main + u64::from(patch::OFFSETS.got.gamedata),
+            main,
         }
     }
 

@@ -5,11 +5,13 @@
 //! its top face, `below` on the floor under it, refused when it rests on
 //! that floor.
 
+use std::fmt;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use clap::ValueEnum;
 use ounce_formats::Romfs;
+use serde::Serialize;
 
 use super::Dev;
 use super::body::{self, Body};
@@ -29,7 +31,7 @@ const HEADROOM: f32 = 1.0;
 const DOWN: f32 = 200.0;
 
 /// Which side of a thing Link lands on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum, Serialize)]
 pub enum Spot {
     #[default]
     Front,
@@ -80,18 +82,53 @@ pub fn below(at: [f32; 3], body: Body, floor: Option<f32>) -> Result<[f32; 3]> {
     Ok([at[0], floor + LIFT, at[2]])
 }
 
+/// Where a warp to a placed actor landed, and whether it read the actor's
+/// live position or its placement.
+#[derive(Serialize)]
+pub struct Placed {
+    pub spot: Spot,
+    pub live: bool,
+}
+
+/// What a warp did: the hook's word for it, and where Link landed.
+#[derive(Serialize)]
+pub struct Warped {
+    pub done: &'static str,
+    pub target: String,
+    /// `None` for a warp onto a spot `x,y,z`.
+    pub placed: Option<Placed>,
+}
+
+impl fmt::Display for Warped {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let Self { done, target, .. } = self;
+        match &self.placed {
+            None => write!(f, "{done} beside {target}"),
+            Some(Placed { spot, live }) => {
+                let from = if *live { "live" } else { "placed" };
+                let said = format!("{done} {spot:?} of {target} (where it stands {from})");
+                f.write_str(&said.to_lowercase())
+            }
+        }
+    }
+}
+
 /// Warp Link to `spot` of `target`, a placement hash or actor name of the
-/// map he's in, or onto `target` read as a spot `x,y,z`, saying what it
-/// did.
+/// map he's in, or onto `target` read as a spot `x,y,z`.
 pub fn warp<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
     game: &Path,
     target: &str,
     spot: Spot,
-) -> Result<String> {
+) -> Result<Warped> {
     if let Some(at) = warp::point(target) {
-        return Ok(format!("{} beside {target}", dev.warp(at)?));
+        let done = dev.warp(at)?;
+        return Ok(Warped {
+            done,
+            target: target.into(),
+            placed: None,
+        });
     }
     let map = dev.state()?.map;
     let hash = target.parse::<u64>().ok();
@@ -122,12 +159,14 @@ pub fn warp<M: Memory>(
             below(pose.at, body, floor).with_context(|| format!("below {target}"))?
         }
     };
-    let from = if live.is_some() { "live" } else { "placed" };
-    Ok(format!(
-        "{} {spot:?} of {target} (where it stands {from})",
-        dev.warp(at)?
-    )
-    .to_lowercase())
+    Ok(Warped {
+        done: dev.warp(at)?,
+        target: target.into(),
+        placed: Some(Placed {
+            spot,
+            live: live.is_some(),
+        }),
+    })
 }
 
 /// Warp Link to `side` of `actor` in the map he's in, or to `actor` read
@@ -180,5 +219,32 @@ mod tests {
         let err = below([0.0, 0.0, 0.0], BLOCK, Some(0.0)).unwrap_err();
         assert!(err.to_string().contains("solid"), "{err}");
         assert!(below([0.0, 5.0, 0.0], platform, None).is_err());
+    }
+
+    #[test]
+    fn a_warp_says_where_it_landed_in_lowercase_words() {
+        let by_spot = Warped {
+            done: "warped",
+            target: "1,2,3".into(),
+            placed: None,
+        };
+        assert_eq!(by_spot.to_string(), "warped beside 1,2,3");
+        let by_actor = |spot, live| {
+            let placed = Some(Placed { spot, live });
+            let target = "FakeBlock".into();
+            Warped {
+                done: "warped",
+                target,
+                placed,
+            }
+        };
+        assert_eq!(
+            by_actor(Spot::Front, true).to_string(),
+            "warped front of fakeblock (where it stands live)"
+        );
+        assert_eq!(
+            by_actor(Spot::Below, false).to_string(),
+            "warped below of fakeblock (where it stands placed)"
+        );
     }
 }

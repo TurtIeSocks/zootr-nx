@@ -149,6 +149,18 @@ impl GameData {
         Ok(crate::flags::Survey::load(romfs, &flows)?.gamedata)
     }
 
+    /// The installed seed's GameData, or the game's own when there's no
+    /// target or the target has no seed installed.
+    pub fn installed(romfs: &Romfs) -> Result<Self> {
+        let installed = crate::config::Config::load()
+            .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(PATH)))
+            .and_then(|file| Ok(std::fs::read(file)?));
+        match installed {
+            Ok(raw) => Self::parse(&romfs.dicts().decompress(PATH, &raw)?),
+            Err(_) => Self::load(romfs),
+        }
+    }
+
     /// GameData from its decompressed file.
     pub fn parse(data: &[u8]) -> Result<Self> {
         let doc = BymlDoc::parse(data).context(PATH)?;
