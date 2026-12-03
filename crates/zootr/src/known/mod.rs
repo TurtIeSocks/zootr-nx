@@ -474,15 +474,15 @@ mod tests {
             return;
         }
         let kinds = [
-            ("actor", include_str!("known/actor.rs")),
-            ("field", include_str!("known/field.rs")),
-            ("flag", include_str!("known/flag.rs")),
-            ("flow", include_str!("known/flow.rs")),
-            ("item", include_str!("known/item.rs")),
-            ("map", include_str!("known/map.rs")),
-            ("menu", include_str!("known/menu.rs")),
-            ("scene", include_str!("known/scene.rs")),
-            ("texture", include_str!("known/texture.rs")),
+            ("actor", include_str!("actor.rs")),
+            ("field", include_str!("field.rs")),
+            ("flag", include_str!("flag.rs")),
+            ("flow", include_str!("flow.rs")),
+            ("item", include_str!("item.rs")),
+            ("map", include_str!("map.rs")),
+            ("menu", include_str!("menu.rs")),
+            ("scene", include_str!("scene.rs")),
+            ("texture", include_str!("texture.rs")),
         ];
         // Names the tables can't hold. Animation names, read by `probe
         // heights` from model archives that stay in the .nup: the extracted

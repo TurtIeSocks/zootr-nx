@@ -100,7 +100,7 @@ pub(crate) const FILE: &str = "silver-rupees.toml";
 
 /// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
 pub static PUZZLES: LazyLock<Vec<Puzzle>> = LazyLock::new(|| {
-    load(include_str!("../logic/silver-rupees.toml")).expect("logic/silver-rupees.toml")
+    load(include_str!("../../logic/silver-rupees.toml")).expect("logic/silver-rupees.toml")
 });
 
 fn load(text: &str) -> Result<Vec<Puzzle>> {

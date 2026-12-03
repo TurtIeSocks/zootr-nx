@@ -4,7 +4,7 @@
 # playtest list.
 
 # Every scrub also wants `stun-scrub`, added for all of them in
-# `logic.rs`: a rule here says only what reaching it takes.
+# `logic/mod.rs`: a rule here says only what reaching it takes.
 
 # By the bridge to the field.
 [[check]]

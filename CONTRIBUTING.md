@@ -76,7 +76,7 @@ Run all of it before every commit. CI runs the same commands.
 
 ```sh
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets -- -D warnings -D clippy::self_named_module_files
 cargo test --workspace --lib --bins --tests
 ```
 

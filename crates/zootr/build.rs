@@ -82,7 +82,7 @@ fn main() {
 
 /// Builds the hook against `build`'s offsets into `OUT_DIR/name`: links it
 /// once to measure, packs it, links it into its rooms, and writes each
-/// room's bytes and `rooms.rs`, which lists them for `patch.rs`.
+/// room's bytes and `rooms.rs`, which lists them for `patch/mod.rs`.
 fn hook_for(name: &str, cfg: Option<&str>, build: &Build, src: &Path) {
     let out = out_dir().join(name);
     std::fs::create_dir_all(&out).unwrap();

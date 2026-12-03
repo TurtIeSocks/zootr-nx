@@ -220,7 +220,7 @@ mod tests {
     /// The hook asks the pouch for the Bronze Scale by this name.
     #[test]
     fn the_hook_asks_for_it_by_name() {
-        let hook = include_str!("../../zootr-hook/src/game/swim.rs");
+        let hook = include_str!("../../../zootr-hook/src/game/swim.rs");
         assert!(hook.contains(&format!("b\"{NAME}\\0\"")));
     }
 
