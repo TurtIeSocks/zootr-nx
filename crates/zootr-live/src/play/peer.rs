@@ -33,6 +33,7 @@ pub(super) fn end(pid: u32) -> Result<()> {
 #[cfg(target_os = "linux")]
 mod linux {
     use std::os::fd::AsRawFd;
+    use std::os::unix::fs::MetadataExt;
     use std::path::Path;
     use std::time::{Duration, Instant};
 
@@ -84,16 +85,27 @@ mod linux {
             std::io::Error::last_os_error()
         );
         ensure!(cred.pid > 0, "no process listens on {}", socket.display());
-        // SAFETY: getuid only reads this process's user.
-        let me = unsafe { libc::getuid() };
         ensure!(
-            cred.uid == me,
-            "process {} listening on {} runs as user {}, not {me}",
+            owned(cred.uid),
+            "process {} listening on {} runs as user {}, not {}",
             cred.pid,
             socket.display(),
-            cred.uid
+            cred.uid,
+            me()
         );
         Ok(cred.pid as u32)
+    }
+
+    /// This process's user.
+    fn me() -> u32 {
+        // SAFETY: getuid only reads this process's user.
+        unsafe { libc::getuid() }
+    }
+
+    /// Whether `uid` is this process's user: no other user's process is
+    /// ended, whatever this one may read or signal.
+    fn owned(uid: u32) -> bool {
+        uid == me()
     }
 
     /// Refuses unless process `pid` holds the socket listening on `socket`:
@@ -111,14 +123,16 @@ mod linux {
     }
 
     /// The one process of this user holding the socket listening on
-    /// `socket`. Only its open descriptors are read: no name, command line
-    /// or pid file.
+    /// `socket`. Only its owner and open descriptors are read: no name,
+    /// command line or pid file.
     fn holder(socket: &Path) -> Result<u32> {
         let inodes = listening(socket)?;
         let procs = std::fs::read_dir("/proc").context("reading /proc")?;
-        // Another user's descriptors can't be read, so it is skipped.
+        let mine =
+            |pid: &u32| std::fs::metadata(format!("/proc/{pid}")).is_ok_and(|m| owned(m.uid()));
         let pids: Vec<u32> = (procs.flatten())
             .filter_map(|p| p.file_name().to_str()?.parse().ok())
+            .filter(mine)
             .filter(|&pid| held(pid, &inodes).unwrap_or(false))
             .collect();
         match pids[..] {
