@@ -10,7 +10,7 @@ use super::{Game, Memory, hash, locate, read};
 use crate::gamedata::GameData;
 
 /// A value held inline, as its bytes and the saved copy after them.
-#[derive(Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Bytes {
     pub value: Vec<u8>,
     pub saved: Vec<u8>,
@@ -23,56 +23,76 @@ impl fmt::Display for Bytes {
 }
 
 /// What the game holds of the value.
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub enum Held {
     /// An array or a binary isn't held inline: read whole.
     Whole(String),
     Inline {
         kind: &'static str,
         at: u64,
-        was: Bytes,
+        /// Not yet read, when the read failed.
+        was: Option<Bytes>,
         /// After the write, when there was one.
         now: Option<Bytes>,
     },
 }
 
 /// A value looked up, or set.
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Set {
     pub name: String,
     /// What it takes, when it was asked about.
     pub choices: Vec<String>,
     /// What a new game starts it at, when it was asked about.
     pub default: Option<String>,
-    pub held: Held,
+    /// `None` until the game was read.
+    pub held: Option<Held>,
 }
 
 impl fmt::Display for Set {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let name = &self.name;
+        let mut lines = Vec::new();
         if !self.choices.is_empty() {
-            writeln!(f, "{name} takes one of: {}", self.choices.join(", "))?;
+            lines.push(format!("{name} takes one of: {}", self.choices.join(", ")));
         }
         if let Some(default) = &self.default {
-            writeln!(f, "default: {default}")?;
+            lines.push(format!("default: {default}"));
         }
         match &self.held {
-            Held::Whole(text) => write!(f, "{name}: {text}"),
-            Held::Inline { kind, at, was, now } => {
-                write!(f, "{name} is a {kind} at {at:#x}\nwas: {was}")?;
-                match now {
-                    Some(now) => write!(f, "\nnow: {now}"),
-                    None => Ok(()),
-                }
+            None => {}
+            Some(Held::Whole(text)) => lines.push(format!("{name}: {text}")),
+            Some(Held::Inline { kind, at, was, now }) => {
+                lines.push(format!("{name} is a {kind} at {at:#x}"));
+                lines.extend(was.iter().map(|was| format!("was: {was}")));
+                lines.extend(now.iter().map(|now| format!("now: {now}")));
             }
         }
+        write!(f, "{}", lines.join("\n"))
     }
 }
+
+/// A set that failed, with what it had learned by then: the lines the
+/// command line prints before the error.
+#[derive(Debug)]
+pub struct Failed {
+    pub set: Set,
+    why: String,
+}
+
+impl fmt::Display for Failed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.why)
+    }
+}
+
+impl std::error::Error for Failed {}
 
 /// Set `name` to `value` in the running game, or with `?` look it up:
 /// what it takes, its default and what the game holds. `attach` gives the
 /// game (its argument says whether it will be written), and is called
-/// only once `value` has passed GameData's check.
+/// only once `value` has passed GameData's check. A failure after that
+/// is a [`Failed`], carrying what was learned before it.
 pub fn set_named(
     romfs: &Romfs,
     name: &str,
@@ -90,38 +110,61 @@ pub fn set_named(
         }
     };
     let hash = hash(name)?;
-    let game = attach(!asking)?;
-    let located = locate(&game, game.global(), hash);
-    let set = |held| Set {
+    let mut set = Set {
         name: name.into(),
-        choices: choices.clone(),
-        default: default.clone(),
-        held,
+        choices,
+        default,
+        held: None,
     };
+    let done =
+        attach(!asking).and_then(|game| apply(&game, game.global(), &gd, hash, value, &mut set));
+    match done {
+        Ok(()) => Ok(set),
+        Err(e) => Err(anyhow::Error::new(Failed {
+            set,
+            why: format!("{e:#}"),
+        })),
+    }
+}
+
+/// [`set_named`]'s work on the game's memory, noting in `set` what it
+/// finds as it goes.
+fn apply(
+    mem: &impl Memory,
+    global: u64,
+    gd: &GameData,
+    hash: u32,
+    value: &str,
+    set: &mut Set,
+) -> Result<()> {
+    let asking = value == "?";
+    let located = locate(mem, global, hash);
     if let (Err(_), true) = (&located, asking) {
-        return Ok(set(Held::Whole(read(&game, &gd, game.global(), hash)?)));
+        set.held = Some(Held::Whole(read(mem, gd, global, hash)?));
+        return Ok(());
     }
     let (kind, at, len) = located?;
+    let mut note = |was, now| set.held = Some(Held::Inline { kind, at, was, now });
     let seen = || -> Result<Bytes> {
-        let both = game.read(at, len * 2)?;
+        let both = mem.read(at, len * 2)?;
         Ok(Bytes {
             value: both[..len].to_vec(),
             saved: both[len..].to_vec(),
         })
     };
+    note(None, None);
     let was = seen()?;
-    let now = match asking {
-        true => None,
-        false => {
-            game.set(hash, value)?;
-            Some(seen()?)
-        }
-    };
-    Ok(set(Held::Inline { kind, at, was, now }))
+    note(Some(was.clone()), None);
+    if !asking {
+        super::set(mem, global, hash, value)?;
+        note(Some(was), Some(seen()?));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::{Fake, hash, ints};
     use super::*;
     use crate::game;
     use crate::known::flag;
@@ -151,16 +194,16 @@ mod tests {
         }
     }
 
-    fn inline(now: Option<Bytes>) -> Held {
-        Held::Inline {
+    fn inline(now: Option<Bytes>) -> Option<Held> {
+        Some(Held::Inline {
             kind: "Int",
             at: 0x7f00_1000,
-            was: Bytes {
+            was: Some(Bytes {
                 value: vec![0x0f, 0x01],
                 saved: vec![0x00, 0xa0],
-            },
+            }),
             now,
-        }
+        })
     }
 
     #[test]
@@ -197,8 +240,97 @@ mod tests {
             name: "FakeList".into(),
             choices: Vec::new(),
             default: None,
-            held: Held::Whole("[1, 2]".into()),
+            held: Some(Held::Whole("[1, 2]".into())),
         };
         assert_eq!(whole.to_string(), "FakeList: [1, 2]");
+        let nothing = Set {
+            held: None,
+            ..whole
+        };
+        assert_eq!(nothing.to_string(), "");
+    }
+
+    /// Memory over an Int that can fail a write, and fail every read
+    /// after one.
+    struct Flaky(Fake, bool, std::cell::Cell<bool>);
+
+    impl Memory for Flaky {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            anyhow::ensure!(!self.2.get(), "the game went away");
+            self.0.read(at, len)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            anyhow::ensure!(!self.1, "the write was refused");
+            self.0.write(at, data)?;
+            self.2.set(true);
+            Ok(())
+        }
+    }
+
+    fn lookup(value: &str, mem: &impl Memory) -> (Result<()>, Set) {
+        let mut set = Set {
+            name: "FakeCount".into(),
+            choices: vec!["a".into()],
+            default: Some("0".into()),
+            held: None,
+        };
+        let done = apply(
+            mem,
+            0x1000,
+            &GameData::default(),
+            hash(2, 1),
+            value,
+            &mut set,
+        );
+        (done, set)
+    }
+
+    #[test]
+    fn a_lookup_the_game_cannot_answer_keeps_what_it_takes_and_its_default() {
+        let (done, set) = lookup("?", &Fake::new(Vec::new()));
+        assert!(done.is_err());
+        assert_eq!(set.to_string(), "FakeCount takes one of: a\ndefault: 0");
+    }
+
+    #[test]
+    fn a_failed_write_keeps_where_the_value_is_and_what_it_was() {
+        let (done, set) = lookup("9", &Flaky(ints([5, 7]), true, Default::default()));
+        assert_eq!(done.unwrap_err().to_string(), "the write was refused");
+        let lines = set.to_string();
+        assert!(lines.contains("FakeCount is a Int at 0x10044"), "{lines}");
+        assert!(
+            lines.ends_with("was: [07, 00, 00, 00] saved [00, 00, 00, 00]"),
+            "{lines}"
+        );
+    }
+
+    #[test]
+    fn a_failed_read_after_the_write_keeps_the_same() {
+        let (done, set) = lookup("9", &Flaky(ints([5, 7]), false, Default::default()));
+        assert_eq!(done.unwrap_err().to_string(), "the game went away");
+        let lines = set.to_string();
+        assert!(lines.contains("is a Int at"), "{lines}");
+        assert!(lines.contains("was: [07, 00, 00, 00]"), "{lines}");
+        assert!(!lines.contains("now:"), "{lines}");
+    }
+
+    #[test]
+    fn a_whole_set_failure_is_an_error_that_carries_the_set() {
+        let set = Set {
+            name: "FakeCount".into(),
+            choices: Vec::new(),
+            default: Some("0".into()),
+            held: None,
+        };
+        let err = anyhow::Error::new(Failed {
+            set,
+            why: "no game".into(),
+        });
+        assert_eq!(err.to_string(), "no game");
+        assert_eq!(
+            err.downcast_ref::<Failed>().unwrap().set.to_string(),
+            "default: 0"
+        );
     }
 }
