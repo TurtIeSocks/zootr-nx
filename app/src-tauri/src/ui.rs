@@ -1,7 +1,8 @@
 //! `ui.json`, the windows' view state, beside `config.json`. The frontend
 //! owns its shape: each window's part is kept as given under the window's
-//! label, and `shared` holds what every window shows but only the main one
-//! sets, such as the theme. The CLI never reads it.
+//! label, and `shared` holds what every window shows: the main window sets
+//! all of it (the theme), a pop out only the keys it sends (the warp spot,
+//! which the frontend lets any window set). The CLI never reads it.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -18,7 +19,7 @@ use crate::{Res, text};
 
 /// The part every window reads.
 const SHARED: &str = "shared";
-/// The only window that writes the shared part.
+/// The window that writes the whole shared part.
 const MAIN: &str = "main";
 
 /// Held while `ui.json` is read and rewritten, so windows saving at once
@@ -33,7 +34,7 @@ pub(crate) struct UiParts {
     shared: Option<Value>,
 }
 
-/// The shared part changed, so the pop outs follow the main window.
+/// The shared part changed, so every window follows it.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct UiShared(Value);
 
@@ -67,14 +68,25 @@ fn load(path: &Path, label: &str) -> anyhow::Result<UiParts> {
     })
 }
 
-/// Rewrites `label`'s part, and the shared part when `label` is the main
-/// window. True when the shared part changed.
-fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<bool> {
+/// Rewrites `label`'s part, and the shared part: the whole of it from the
+/// main window, only the keys a pop out sends from one. True when the
+/// shared part changed, with the shared part as it now stands.
+fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<Option<Value>> {
     let mut parts = read(path)?;
     parts.insert(label.to_owned(), own);
-    let changed = label == MAIN && parts.get(SHARED) != Some(&shared);
+    let was = parts.get(SHARED).cloned();
+    let now = match (label == MAIN, &was, shared) {
+        (true, _, shared) => shared,
+        (false, Some(Value::Object(was)), Value::Object(sent)) => {
+            let mut now = was.clone();
+            now.extend(sent);
+            Value::Object(now)
+        }
+        (false, _, sent) => sent,
+    };
+    let changed = was.as_ref() != Some(&now);
     if changed {
-        parts.insert(SHARED.to_owned(), shared);
+        parts.insert(SHARED.to_owned(), now.clone());
     }
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -85,7 +97,7 @@ fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<b
     std::fs::write(&part, serde_json::to_vec_pretty(&parts)?)
         .with_context(|| format!("writing {}", part.display()))?;
     std::fs::rename(&part, path).with_context(|| format!("writing {}", path.display()))?;
-    Ok(changed)
+    Ok(changed.then_some(now))
 }
 
 /// The calling window's part of `ui.json`, and the shared part.
@@ -96,7 +108,8 @@ pub(crate) fn ui_load(window: Window, file: State<UiFile>) -> Res<UiParts> {
     load(&path().map_err(text)?, window.label()).map_err(text)
 }
 
-/// Saves the calling window's part. Only the main window's `shared` is kept.
+/// Saves the calling window's part and its share of the shared part, and
+/// tells every window when the shared part changed.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn ui_save(
@@ -107,8 +120,8 @@ pub(crate) fn ui_save(
     shared: Value,
 ) -> Res<()> {
     let _held = file.0.lock().unwrap();
-    if save(&path().map_err(text)?, window.label(), own, shared.clone()).map_err(text)? {
-        let _ = UiShared(shared).emit(&app);
+    if let Some(now) = save(&path().map_err(text)?, window.label(), own, shared).map_err(text)? {
+        let _ = UiShared(now).emit(&app);
     }
     Ok(())
 }
@@ -137,14 +150,26 @@ mod tests {
     }
 
     #[test]
-    fn only_the_main_window_sets_the_shared_part() {
+    fn the_main_window_sets_the_shared_part_and_a_pop_out_its_keys() {
         let dir = scratch("shared");
         let path = dir.join("ui.json");
-        let dark = json!({"theme": "dark"});
-        assert!(save(&path, MAIN, json!({}), dark.clone()).unwrap());
-        assert!(!save(&path, MAIN, json!({}), dark.clone()).unwrap());
-        assert!(!save(&path, "tracker", json!({}), json!({"theme": "light"})).unwrap());
-        assert_eq!(load(&path, "tracker").unwrap().shared, Some(dark));
+        let dark = json!({"theme": "dark", "warpSpot": "auto"});
+        assert_eq!(
+            save(&path, MAIN, json!({}), dark.clone()).unwrap(),
+            Some(dark.clone())
+        );
+        assert_eq!(save(&path, MAIN, json!({}), dark.clone()).unwrap(), None);
+        // A pop out sends only the keys any window sets: the rest stand.
+        let top = json!({"theme": "dark", "warpSpot": "top"});
+        assert_eq!(
+            save(&path, "dev", json!({}), json!({"warpSpot": "top"})).unwrap(),
+            Some(top.clone())
+        );
+        assert_eq!(
+            save(&path, "dev", json!({}), json!({"warpSpot": "top"})).unwrap(),
+            None
+        );
+        assert_eq!(load(&path, "tracker").unwrap().shared, Some(top));
     }
 
     #[test]

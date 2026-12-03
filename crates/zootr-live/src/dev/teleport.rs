@@ -82,6 +82,7 @@ mod tests {
                 placed: Some(stand::Placed {
                     spot: Spot::Top,
                     live: true,
+                    auto: None,
                 }),
             }),
         };

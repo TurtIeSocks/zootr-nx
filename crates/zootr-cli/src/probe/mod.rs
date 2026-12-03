@@ -39,6 +39,7 @@ mod shapes;
 mod silver;
 mod text;
 mod uvs;
+mod warp_spots;
 mod water;
 
 use actors::print_actors;
@@ -529,6 +530,8 @@ pub enum Probe {
     Map(map::Probe),
     #[command(flatten)]
     Guard(guard::Probe),
+    #[command(flatten)]
+    WarpSpots(warp_spots::Probe),
     /// A draft names file for one area (`logic/names/`): each check the
     /// world has a location for, by room and position, its current name on
     /// the line, and its rule's name and comment, room and vanilla item as
@@ -730,6 +733,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         }
         Probe::Map(p) => map::run(romfs, game, p),
         Probe::Guard(p) => guard::run(p),
+        Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),

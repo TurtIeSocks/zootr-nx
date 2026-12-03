@@ -133,16 +133,36 @@ test("Actors in Map lists the map's actors, and search narrows them", async () =
   expect(within(list).getByText("Field_000")).toBeTruthy();
 });
 
-test("a click on an actor warps to the picked side", async () => {
+test("a click on an actor warps to the picked spot, Auto until a pick, which the lead opens", async () => {
   await renderReady();
   fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));
   const npc = await screen.findByRole("button", { name: "Npc_A" });
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
   fireEvent.click(npc);
-  expect(devWarp).toHaveBeenCalledWith("1", "back");
+  expect(devWarp).toHaveBeenLastCalledWith("1", "auto");
   expect((await screen.findByRole("status")).textContent).toBe(
     "warped beside 1",
   );
+  // The lead only shows the spot: its click opens the menu, and a pick
+  // there warps nowhere.
+  fireEvent.click(screen.getByRole("button", { name: "Side: Auto" }));
+  const menu = await screen.findByRole("menu");
+  const items = within(menu).getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual([
+    "AutoWhere Link can use it, else the first spot in bounds",
+    "FrontIn front of it, the side it opens from",
+    "BackBehind it",
+    "LeftOn its left",
+    "RightOn its right",
+    "TopOn its top face",
+    "BelowOn the floor under it",
+  ]);
+  const calls = devWarp.mock.calls.length;
+  fireEvent.click(within(menu).getByRole("menuitem", { name: /^Back/ }));
+  expect(devWarp).toHaveBeenCalledTimes(calls);
+  expect(screen.getByRole("button", { name: "Side: Back" })).toBeTruthy();
+  fireEvent.click(npc);
+  expect(devWarp).toHaveBeenLastCalledWith("1", "back");
+  useUi.setPath("warpSpot", "auto");
 });
 
 test("without a map Actors in map waits for one", async () => {

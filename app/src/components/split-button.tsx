@@ -1,5 +1,5 @@
 import { ChevronDownIcon, type LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ButtonGroup,
@@ -36,6 +36,9 @@ interface SplitButtonProps {
   variant?: ComponentProps<typeof Button>["variant"];
   /** Shown in place of the lead's icon: a spinner while it runs. */
   icon?: ReactNode;
+  /** The lead opens the menu instead of acting: it only shows the pick,
+   * and something else acts on it. */
+  opens?: boolean;
 }
 
 /** A button doing `lead`, and a chevron beside it opening every option. */
@@ -45,20 +48,22 @@ export function SplitButton({
   more,
   variant,
   icon,
+  opens,
 }: SplitButtonProps) {
+  const [open, setOpen] = useState(false);
   return (
     <ButtonGroup>
       <WhyButton
         variant={variant}
         why={lead.why}
         onWhy={lead.onWhy}
-        onClick={lead.act}
+        onClick={opens ? () => setOpen(true) : lead.act}
       >
         {icon ?? <lead.icon />}
         {lead.label}
       </WhyButton>
       <ButtonGroupSeparator />
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button variant={variant} className="w-8 px-0" aria-label={more}>
             <ChevronDownIcon />

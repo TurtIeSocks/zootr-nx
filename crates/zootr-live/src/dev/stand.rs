@@ -3,7 +3,8 @@
 //! placement) and clear of its collision body: a front warp at the fixed
 //! 2 m shoved a Ganon's Castle statue 1.15 m (2026-12-02). `top` lands on
 //! its top face, `below` on the floor under it, refused when it rests on
-//! that floor.
+//! that floor. `auto`, the default, tries the spot `use` stands at, then
+//! those, and lands on the first that `dev where` judges in bounds.
 
 use std::fmt;
 use std::path::Path;
@@ -14,13 +15,15 @@ use anyhow::{Context, Result, bail};
 use clap::ValueEnum;
 use clap::builder::PossibleValue;
 use ounce_formats::Romfs;
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::Dev;
 use super::body::{self, Body};
 use super::evidence;
 use crate::live::Memory;
-use crate::nav::Level;
+use crate::nav::bounds::{Sight, Verdict};
+use crate::nav::shape::Solid;
+use crate::nav::{Level, act, clear, kinds};
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 /// How far past its body a side warp lands, in m.
@@ -34,10 +37,14 @@ const HEADROOM: f32 = 1.0;
 const DOWN: f32 = 200.0;
 
 /// Where Link lands by a thing: one of [`Side`]'s four round it, its top
-/// face, or the floor under it. The four sides are `Side`'s alone: only
-/// `top` and `below` need the thing's body, which a placement can't give.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// face, the floor under it, or the first of those that passes ([`choose`]).
+/// The four sides are `Side`'s alone: only `top` and `below` need the
+/// thing's body, which a placement can't give.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Spot {
+    /// Where Link can use it, else the first spot in bounds.
+    #[default]
+    Auto,
     Side(Side),
     /// On its top face.
     Top,
@@ -45,16 +52,11 @@ pub enum Spot {
     Below,
 }
 
-impl Default for Spot {
-    fn default() -> Self {
-        Spot::Side(Side::default())
-    }
-}
-
-/// Every spot, `Side`'s first.
+/// Every spot: `auto`, `Side`'s four, then `top` and `below`.
 static SPOTS: LazyLock<Vec<Spot>> = LazyLock::new(|| {
     let sides = Side::value_variants().iter().map(|&s| Spot::Side(s));
-    sides.chain([Spot::Top, Spot::Below]).collect()
+    let spots = std::iter::once(Spot::Auto).chain(sides);
+    spots.chain([Spot::Top, Spot::Below]).collect()
 });
 
 impl ValueEnum for Spot {
@@ -64,6 +66,10 @@ impl ValueEnum for Spot {
 
     fn to_possible_value(&self) -> Option<PossibleValue> {
         match self {
+            Spot::Auto => Some(
+                PossibleValue::new("auto")
+                    .help("Where Link can use it, else the first spot in bounds"),
+            ),
             Spot::Side(side) => side.to_possible_value(),
             Spot::Top => Some(PossibleValue::new("top").help("On its top face")),
             Spot::Below => Some(PossibleValue::new("below").help("On the floor under it")),
@@ -81,6 +87,7 @@ impl Spot {
     /// How a warp says it: `front of`, `on top of`, `below`.
     fn words(self) -> String {
         match self {
+            Spot::Auto => "beside".into(),
             Spot::Side(_) => format!("{} of", self.name()),
             Spot::Top => "on top of".into(),
             Spot::Below => "below".into(),
@@ -97,6 +104,48 @@ impl fmt::Display for Spot {
 impl Serialize for Spot {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&self.name())
+    }
+}
+
+/// A [`Spot`] by its word, as the app names it: `Spot` crosses to the app
+/// as this union (`Spot` there is the generator's).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "lowercase")]
+pub enum WarpSpot {
+    Auto,
+    Front,
+    Back,
+    Left,
+    Right,
+    Top,
+    Below,
+}
+
+impl From<WarpSpot> for Spot {
+    fn from(word: WarpSpot) -> Self {
+        match word {
+            WarpSpot::Auto => Spot::Auto,
+            WarpSpot::Front => Spot::Side(Side::Front),
+            WarpSpot::Back => Spot::Side(Side::Back),
+            WarpSpot::Left => Spot::Side(Side::Left),
+            WarpSpot::Right => Spot::Side(Side::Right),
+            WarpSpot::Top => Spot::Top,
+            WarpSpot::Below => Spot::Below,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Spot {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        WarpSpot::deserialize(d).map(Spot::from)
+    }
+}
+
+#[cfg(feature = "specta")]
+impl specta::Type for Spot {
+    fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
+        <WarpSpot as specta::Type>::definition(types)
     }
 }
 
@@ -125,12 +174,191 @@ pub fn below(at: [f32; 3], body: Body, floor: Option<f32>) -> Result<[f32; 3]> {
     Ok([at[0], floor + LIFT, at[2]])
 }
 
-/// Where a warp to a placed actor landed, and whether it read the actor's
-/// live position or its placement.
+/// Where Link lands at `spot` of `name` standing at `pose`, unchecked: a
+/// side as it faces ([`warp::facing`]), so a big chest's front is the side
+/// it opens from. `floor` finds the floor under a spot, for `below`.
+fn asked(
+    name: &str,
+    pose: &Pose,
+    spot: Spot,
+    body: Option<Body>,
+    floor: impl FnOnce([f32; 3]) -> Result<Option<f32>>,
+) -> Result<[f32; 3]> {
+    Ok(match (spot, body) {
+        (Spot::Side(side), body) => warp::landing_at(&warp::facing(name, pose), side, ahead(body)),
+        (Spot::Top, Some(body)) => top(pose.at, body),
+        (Spot::Below, Some(body)) => {
+            let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
+            below(pose.at, body, floor(under)?)?
+        }
+        (Spot::Auto, _) => unreachable!("auto is chosen, not asked"),
+        (_, None) => unreachable!("aim refuses top and below without a body"),
+    })
+}
+
+/// A spot [`choose`] tries: one `use` stands at, by its side, or one a
+/// warp lands at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Try {
+    Use(Side),
+    At(Spot),
+}
+
+impl Try {
+    /// The spot a warp lands at for it.
+    pub fn spot(self) -> Spot {
+        match self {
+            Try::Use(side) => Spot::Side(side),
+            Try::At(spot) => spot,
+        }
+    }
+}
+
+impl fmt::Display for Try {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Try::Use(side) => write!(f, "use {}", Spot::Side(*side)),
+            Try::At(spot) => write!(f, "{spot}"),
+        }
+    }
+}
+
+impl Serialize for Try {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+/// A spot [`choose`] passed over: where, when it has one, and why.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Failed {
+    pub tried: Try,
+    pub at: Option<[f32; 3]>,
+    pub why: String,
+}
+
+impl fmt::Display for Failed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let at = self.at.map_or("-".into(), crate::checks::xyz);
+        let tried = self.tried.to_string();
+        write!(f, "{tried:<11} {at:<20} {}", self.why)
+    }
+}
+
+/// The spot [`choose`] picked, and the ones before it that failed.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Chosen {
+    pub tried: Try,
+    pub at: [f32; 3],
+    pub passed: Vec<Failed>,
+}
+
+/// No spot [`choose`] tried passed: each one, and why.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Refused {
+    pub target: String,
+    pub failed: Vec<Failed>,
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "no spot by {} passes:", self.target)?;
+        for failed in &self.failed {
+            write!(f, "\n  {failed}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// Where `auto` lands Link by `placed`, standing at `at`, with collision
+/// `body`, on the level `sight` judges: the first spot that passes of the
+/// spots `use` stands at, front first (for a thing it faces or breaks),
+/// its top, its four sides clear of its body, then the floor under it. A
+/// spot passes when `dev where` doesn't judge it out of bounds, it isn't
+/// inside another placed solid, and a use spot has floor at the thing's
+/// level ([`act::footed`]).
+pub fn choose(
+    sight: &Sight,
+    placed: &Placement,
+    at: [f32; 3],
+    body: Option<Body>,
+) -> Result<Chosen, Refused> {
+    let graph = sight.graph();
+    let pose = Pose { at, ..placed.pose };
+    let thing = Placement {
+        pose,
+        ..placed.clone()
+    };
+    let mut spots: Vec<(Try, Result<[f32; 3], String>)> = vec![];
+    let act = kinds::kind_of(&placed.name).and_then(|k| k.act);
+    for (side, p) in act.map_or(vec![], |a| act::use_spots(&thing, a, Side::Front, &[])) {
+        spots.push((Try::Use(side), Ok(p)));
+    }
+    if let Some(body) = body {
+        spots.push((Try::At(Spot::Top), Ok(top(at, body))));
+    }
+    let faced = warp::facing(&placed.name, &pose);
+    for side in warp::sides_from(Side::Front) {
+        let p = warp::landing_at(&faced, side, ahead(body));
+        spots.push((Try::At(Spot::Side(side)), Ok(p)));
+    }
+    if let Some(body) = body {
+        let under = [at[0], at[1] + body.min[1] - 0.05, at[2]];
+        let floor = (graph.floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
+        let p = below(at, body, floor).map_err(|e| e.to_string());
+        spots.push((Try::At(Spot::Below), p));
+    }
+    let own = |s: &Solid| {
+        s.hash.is_some() && s.hash == placed.hash
+            || s.name == placed.name && s.holds([at[0], at[2]])
+    };
+    // Each spot is judged where Link's feet are asked for, under the lift
+    // every warp adds: he lands over it and drops onto it.
+    let why = |tried: Try, p: [f32; 3]| {
+        let feet = [p[0], p[1] - LIFT, p[2]];
+        let verdict = sight.at(feet).verdict;
+        if let Verdict::OutOfBounds(_) = verdict {
+            return Some(verdict.to_string());
+        }
+        if let Some(s) = clear::standing_in(graph, feet, own) {
+            let hash = s.hash.map(|h| format!(" {h}")).unwrap_or_default();
+            return Some(format!("inside {}{hash}", s.name));
+        }
+        let footed = !matches!(tried, Try::Use(_)) || act::footed(graph, at[1], p);
+        (!footed).then(|| "no floor at its level".into())
+    };
+    let mut failed = vec![];
+    for (tried, p) in spots {
+        let (at, why) = match p {
+            Ok(p) => match why(tried, p) {
+                None => {
+                    let passed = failed;
+                    return Ok(Chosen {
+                        tried,
+                        at: p,
+                        passed,
+                    });
+                }
+                Some(why) => (Some(p), why),
+            },
+            Err(why) => (None, why),
+        };
+        failed.push(Failed { tried, at, why });
+    }
+    let target = placed.hash.map_or(placed.name.clone(), |h| h.to_string());
+    Err(Refused { target, failed })
+}
+
+/// Where a warp to a placed actor landed, whether it read the actor's
+/// live position or its placement, and for `auto`, what it chose.
 #[derive(Serialize)]
 pub struct Placed {
     pub spot: Spot,
     pub live: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto: Option<Chosen>,
 }
 
 /// What a warp did: the hook's word for it, and where Link landed.
@@ -147,10 +375,17 @@ impl fmt::Display for Warped {
         let Self { done, target, .. } = self;
         match &self.placed {
             None => write!(f, "{done} beside {target}"),
-            Some(Placed { spot, live }) => {
+            Some(Placed { spot, live, auto }) => {
                 let from = if *live { "live" } else { "placed" };
-                let spot = spot.words();
-                write!(f, "{done} {spot} {target} (where it stands {from})")
+                let words = spot.words();
+                write!(f, "{done} {words} {target} (where it stands {from})")?;
+                if let Some(Chosen { tried, passed, .. }) = auto {
+                    write!(f, ", auto's first to pass: {tried}")?;
+                    for failed in passed {
+                        write!(f, "\n  {failed}")?;
+                    }
+                }
+                Ok(())
             }
         }
     }
@@ -178,7 +413,7 @@ pub fn aim(romfs: &Romfs, map: &str, target: &str, spot: Spot) -> Result<Aim> {
             format!("{target} isn't placed in {map}. `zootr probe actors` lists placed actors")
         })?;
     let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
-    if body.is_none() && !matches!(spot, Spot::Side(_)) {
+    if body.is_none() && matches!(spot, Spot::Top | Spot::Below) {
         bail!("{} has no collision shape to land {spot} of", placed.name);
     }
     Ok(Aim {
@@ -209,23 +444,30 @@ impl Aim {
             at: live.unwrap_or(placed.pose.at),
             ..placed.pose
         };
-        let at = match (spot, body) {
-            (Spot::Side(side), body) => warp::landing_at(&pose, side, ahead(body)),
-            (Spot::Top, Some(body)) => top(pose.at, body),
-            (Spot::Below, Some(body)) => {
-                let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
-                let level = Level::read(dev, romfs, game)?;
-                let floor = (level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
-                below(pose.at, body, floor).with_context(|| format!("below {target}"))?
+        let (at, auto) = match spot {
+            Spot::Auto => {
+                let level = Level::read(dev, romfs, game)?.with_floors(romfs, &[])?;
+                let sight = Sight::physical(romfs, &level)?;
+                let chosen = choose(&sight, &placed, pose.at, body)?;
+                (chosen.at, Some(chosen))
             }
-            (_, None) => unreachable!("aim refuses top and below without a body"),
+            asked_for => {
+                let floor = |under| {
+                    let level = Level::read(dev, romfs, game)?;
+                    Ok((level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]))
+                };
+                let at = asked(&placed.name, &pose, asked_for, body, floor)
+                    .with_context(|| format!("{} {target}", asked_for.words()))?;
+                (at, None)
+            }
         };
         Ok(Warped {
             done: dev.warp(at)?,
             target,
             placed: Some(Placed {
-                spot,
+                spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
                 live: live.is_some(),
+                auto,
             }),
         })
     }
@@ -254,6 +496,9 @@ pub fn warp<M: Memory>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::actor;
+    use crate::nav::fixture::{mesh, placed, quad, turned};
+    use crate::nav::kinds::Act;
 
     const BLOCK: Body = Body {
         min: [-0.75, 0.0, -0.75],
@@ -302,7 +547,11 @@ mod tests {
         };
         assert_eq!(by_spot.to_string(), "warped beside 1,2,3");
         let by_actor = |spot, live| {
-            let placed = Some(Placed { spot, live });
+            let placed = Some(Placed {
+                spot,
+                live,
+                auto: None,
+            });
             let target = "FakeBlock".into();
             Warped {
                 done: "warped",
@@ -311,7 +560,7 @@ mod tests {
             }
         };
         assert_eq!(
-            by_actor(Spot::default(), true).to_string(),
+            by_actor(Spot::Side(Side::Front), true).to_string(),
             "warped front of FakeBlock (where it stands live)"
         );
         assert_eq!(
@@ -322,15 +571,207 @@ mod tests {
             by_actor(Spot::Below, false).to_string(),
             "warped below FakeBlock (where it stands placed)"
         );
+        let failed = Failed {
+            tried: Try::Use(Side::Front),
+            at: Some([1.0, 2.0, 3.0]),
+            why: "inside FakePot 9".into(),
+        };
+        let auto = Chosen {
+            tried: Try::Use(Side::Left),
+            at: [0.0; 3],
+            passed: vec![failed],
+        };
+        let warped = Warped {
+            done: "warped",
+            target: "FakeChest".into(),
+            placed: Some(Placed {
+                spot: auto.tried.spot(),
+                live: true,
+                auto: Some(auto),
+            }),
+        };
+        assert_eq!(
+            warped.to_string(),
+            "warped left of FakeChest (where it stands live), auto's first to pass: use left\n  \
+             use front   1.0,2.0,3.0          inside FakePot 9"
+        );
     }
 
     #[test]
-    fn spots_are_sides_four_then_top_and_below_by_their_words() {
+    fn a_side_is_by_its_facing_so_a_big_chest_s_front_is_where_it_opens() {
+        needs_names!();
+        let pose = Pose {
+            at: [0.0; 3],
+            rotate: [0.0, 0.7, 0.0],
+            scale: [1.0; 3],
+        };
+        let no_floor = |_| -> Result<Option<f32>> { unreachable!("a side reads no floor") };
+        let front = Spot::Side(Side::Front);
+        let small = asked(actor::OBJ_T_BOX_A_01, &pose, front, None, no_floor).unwrap();
+        assert_eq!(small, warp::landing_at(&pose, Side::Front, AHEAD));
+        let big = asked(actor::OBJ_T_BOX_A_02, &pose, front, None, no_floor).unwrap();
+        let faced = warp::facing(actor::OBJ_T_BOX_A_02, &pose);
+        assert_eq!(big, warp::landing_at(&faced, Side::Front, AHEAD));
+        assert_ne!(big, small);
+    }
+
+    /// A small chest's body, made up: a metre wide, 0.8 m deep and high.
+    const CHEST: Body = Body {
+        min: [-0.5, 0.0, -0.4],
+        max: [0.5, 0.8, 0.4],
+    };
+
+    /// A footprint from (`x0`, `z0`) to (`x1`, `z1`), from the floor to
+    /// `high`.
+    fn solid(name: &str, hash: u64, [x0, z0, x1, z1]: [f32; 4], high: f32) -> Solid {
+        Solid {
+            name: name.into(),
+            hash: Some(hash),
+            ring: vec![[x0, z0], [x1, z0], [x1, z1], [x0, z1]],
+            low: 0.0,
+            high,
+        }
+    }
+
+    /// Where `auto` lands by `thing` on floor `rings`, among `solids`.
+    fn chosen(
+        thing: &Placement,
+        rings: &[Vec<[f32; 3]>],
+        solids: Vec<Solid>,
+        body: Option<Body>,
+    ) -> Result<Chosen, Refused> {
+        let mut level = Level::new("FakeMap", mesh(rings), vec![thing.clone()]);
+        level.solids = solids;
+        choose(&Sight::bare(&level), thing, thing.pose.at, body)
+    }
+
+    #[test]
+    fn auto_lands_a_chest_at_its_use_spot_on_the_side_it_opens_from() {
+        needs_names!();
+        let floor = [quad(-4.0, -4.0, 4.0, 4.0, 0.0)];
+        let chest = placed(actor::OBJ_T_BOX_A_01, Some(1), [0.0; 3]);
+        let got = chosen(&chest, &floor, vec![], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Front));
+        // 0.8 m in front, where `use` presses A, and the warp's lift over it.
+        assert_eq!(got.at, [0.0, LIFT, 0.8]);
+        assert!(got.passed.is_empty(), "{:?}", got.passed);
+        // A big chest opens from the other side of its pose's front.
+        let big = turned(actor::OBJ_T_BOX_A_02, Some(2), [0.0; 3], [0.0, 0.7, 0.0]);
+        let got = chosen(&big, &floor, vec![], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Front));
+        let Some(Act::Face { stand }) = kinds::kind_of(&big.name).and_then(|k| k.act) else {
+            panic!("a big chest is faced");
+        };
+        let faced = warp::facing(&big.name, &big.pose);
+        assert_eq!(got.at, warp::landing_at(&faced, Side::Front, stand));
+        assert_ne!(got.at, warp::landing_at(&big.pose, Side::Front, stand));
+        // Placed a little over the floor, Link lands there and drops: his
+        // spot is judged at his feet, not at the warp's lift over them.
+        let raised = placed(actor::OBJ_T_BOX_A_01, Some(3), [0.0, 0.4, 0.0]);
+        let got = chosen(&raised, &floor, vec![], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Front));
+    }
+
+    #[test]
+    fn auto_lands_by_a_chest_over_a_void_on_the_first_side_with_floor() {
+        needs_names!();
+        // Floor up to 0.4 m past the chest's middle, so its front (+Z) and
+        // its left (+X) hang over nothing, and its right has floor.
+        let floor = [quad(-4.0, -4.0, 0.4, 0.4, 0.0)];
+        let chest = placed(actor::OBJ_T_BOX_A_01, Some(1), [0.0; 3]);
+        let got = chosen(&chest, &floor, vec![], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Right));
+        assert_eq!(got.at, [-0.8, LIFT, 0.0]);
+        let passed: Vec<Try> = got.passed.iter().map(|f| f.tried).collect();
+        assert_eq!(passed, [Try::Use(Side::Front), Try::Use(Side::Left)]);
+        for failed in &got.passed {
+            assert_eq!(failed.why, "out of bounds (nothing under him)");
+        }
+    }
+
+    #[test]
+    fn auto_skips_a_use_spot_inside_a_pot() {
+        needs_names!();
+        let floor = [quad(-4.0, -4.0, 4.0, 4.0, 0.0)];
+        let chest = placed(actor::OBJ_T_BOX_A_01, Some(1), [0.0; 3]);
+        // A pot on the chest's front spot, and the chest's own footprint,
+        // which its use spots stand within Link's girth of.
+        let pot = solid("FakePot", 9, [-0.2, 0.6, 0.2, 1.0], 0.6);
+        let own = solid(actor::OBJ_T_BOX_A_01, 1, [-0.5, -0.4, 0.5, 0.4], 0.8);
+        let got = chosen(&chest, &floor, vec![pot, own], Some(CHEST)).unwrap();
+        assert_eq!(got.tried, Try::Use(Side::Left));
+        assert_eq!(got.passed.len(), 1);
+        assert_eq!(got.passed[0].why, "inside FakePot 9");
+    }
+
+    #[test]
+    fn auto_starts_at_the_top_of_a_thing_use_doesnt_know() {
+        // The floor, and the block's top face, which the map holds as floor.
+        let floor = [
+            quad(-4.0, -4.0, 4.0, 4.0, 0.0),
+            quad(-0.75, -0.75, 0.75, 0.75, 1.5),
+        ];
+        let block = placed("FakeBlock", Some(3), [0.0; 3]);
+        let got = chosen(&block, &floor, vec![], Some(BLOCK)).unwrap();
+        assert_eq!(got.tried, Try::At(Spot::Top));
+        assert_eq!(got.at, top([0.0; 3], BLOCK));
+    }
+
+    #[test]
+    fn auto_refuses_when_nothing_passes_and_says_why_each_failed() {
+        needs_names!();
+        let chest = placed(actor::OBJ_T_BOX_A_01, Some(77), [0.0; 3]);
+        let refused = chosen(&chest, &[], vec![], Some(CHEST)).unwrap_err();
+        let tried: Vec<String> = refused.failed.iter().map(|f| f.tried.to_string()).collect();
+        assert_eq!(
+            tried,
+            [
+                "use front",
+                "use left",
+                "use right",
+                "use back",
+                "top",
+                "front",
+                "left",
+                "right",
+                "back",
+                "below"
+            ]
+        );
+        let said = refused.to_string();
+        assert!(
+            said.starts_with("no spot by 77 passes:\n  use front "),
+            "{said}"
+        );
+        assert_eq!(said.matches("out of bounds (nothing under him)").count(), 9);
+        assert!(
+            said.ends_with("below       -                    no floor under it"),
+            "{said}"
+        );
+        // Asked for, its front lands there all the same.
+        let pose = chest.pose;
+        let front = Spot::Side(Side::Front);
+        let no_floor = |_| -> Result<Option<f32>> { unreachable!("a side reads no floor") };
+        let at = asked(&chest.name, &pose, front, Some(CHEST), no_floor).unwrap();
+        assert_eq!(at, warp::landing_at(&pose, Side::Front, ahead(Some(CHEST))));
+    }
+
+    #[test]
+    fn spots_are_auto_then_sides_four_then_top_and_below_by_their_words() {
         let names: Vec<String> = Spot::value_variants().iter().map(|s| s.name()).collect();
-        assert_eq!(names, ["front", "back", "left", "right", "top", "below"]);
+        assert_eq!(
+            names,
+            ["auto", "front", "back", "left", "right", "top", "below"]
+        );
+        assert_eq!(Spot::default(), Spot::Auto);
         assert_eq!(Spot::from_str("top", false), Ok(Spot::Top));
         assert_eq!(Spot::from_str("left", false), Ok(Spot::Side(Side::Left)));
         let json = serde_json::to_string(&Spot::Side(Side::Back)).unwrap();
         assert_eq!(json, "\"back\"");
+        // The app's words are the command line's, each read back as itself.
+        for &spot in Spot::value_variants() {
+            let json = serde_json::to_string(&spot).unwrap();
+            assert_eq!(serde_json::from_str::<Spot>(&json).unwrap(), spot);
+        }
     }
 }

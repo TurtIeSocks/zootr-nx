@@ -200,11 +200,10 @@ export const commands = {
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	/**
-	 *  Teleport Link to a map placing check `hash`, then onto its placement
-	 *  (beside one with no body to stand on): dev mode's "Warp here". Says
-	 *  what the game did.
+	 *  Teleport Link to a map placing check `hash`, then to `spot` by its
+	 *  placement: dev mode's "Warp here". Says what the game did.
 	 */
-	devWarpCheck: (hash: string) => typedError<string, string>(__TAURI_INVOKE("dev_warp_check", { hash })),
+	devWarpCheck: (hash: string, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_check", { hash, spot })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -222,8 +221,8 @@ export const commands = {
 	devTeleport: (place: string) => typedError<string, string>(__TAURI_INVOKE("dev_teleport", { place })),
 	/**  Every placement `map` has, for the panel's warp. */
 	devActors: (map: string) => typedError<DevActor[], string>(__TAURI_INVOKE("dev_actors", { map })),
-	/**  Warp Link to `side` of a placed actor of the map he's in. */
-	devWarp: (actor: string, side: Side) => typedError<string, string>(__TAURI_INVOKE("dev_warp", { actor, side })),
+	/**  Warp Link to `spot` of a placed actor of the map he's in. */
+	devWarp: (actor: string, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp", { actor, spot })),
 	/**  The live actors placements made, nearest Link first. */
 	devNearby: () => typedError<DevNear[], string>(__TAURI_INVOKE("dev_nearby")),
 	/**  Where Link stands, for sorting the map's placements by distance. */
@@ -259,7 +258,10 @@ export const commands = {
 	devGoals: () => typedError<{ [key in string]: Goal[] }, string>(__TAURI_INVOKE("dev_goals")),
 	/**  The calling window's part of `ui.json`, and the shared part. */
 	uiLoad: () => typedError<UiParts, string>(__TAURI_INVOKE("ui_load")),
-	/**  Saves the calling window's part. Only the main window's `shared` is kept. */
+	/**
+	 *  Saves the calling window's part and its share of the shared part, and
+	 *  tells every window when the shared part changed.
+	 */
 	uiSave: (own: Value, shared: Value) => typedError<null, string>(__TAURI_INVOKE("ui_save", { own, shared })),
 };
 
@@ -1995,7 +1997,7 @@ export type UiParts = {
 	shared: Value | null,
 };
 
-/**  The shared part changed, so the pop outs follow the main window. */
+/**  The shared part changed, so every window follows it. */
 export type UiShared = Value;
 
 /**  Seeds this build can't read, kept for the build that can. */
@@ -2026,6 +2028,12 @@ export type View = {
 
 /**  Link arrived in a map the installed seed's timeline hadn't just had. */
 export type VisitEvent = string;
+
+/**
+ *  A [`Spot`] by its word, as the app names it: `Spot` crosses to the app
+ *  as this union (`Spot` there is the generator's).
+ */
+export type WarpSpot = "auto" | "front" | "back" | "left" | "right" | "top" | "below";
 
 /**  A hand exit into an area, or (no `from`) what being inside it needs. */
 export type WayIn = {

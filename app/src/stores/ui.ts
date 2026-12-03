@@ -12,8 +12,8 @@ import {
   events,
   type FlagQuery,
   type Level,
-  type Side,
   type Value,
+  type WarpSpot,
 } from "@/bindings";
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
@@ -110,6 +110,9 @@ export interface Ui {
   mapAuto: boolean;
   /** A done pin shows what Link found there. */
   mapFound: boolean;
+  /** The spot by a thing every warp to one lands at: the map's Warp
+   * here's and the dev panel's actors'. Any window sets it. */
+  warpSpot: WarpSpot;
   /** The map's dev mode: every check, whatever the seed, filter or reveal
    * setting. Each map window keeps its own. */
   mapDev: boolean;
@@ -169,12 +172,11 @@ export interface Ui {
     tab: DevTab;
     /** The window floats over the game. */
     pinned: boolean;
-    /** Warp's tab, each tab's search, and the side to warp to. */
+    /** Warp's tab and each tab's search. */
     teleport: {
       tab: "places" | "actors";
       places: string;
       actors: string;
-      side: Side;
     };
     /** Give's item and how many. */
     give: { item: string; count: number };
@@ -221,6 +223,7 @@ const INITIAL: Ui = {
   mapReveal: "all",
   mapAuto: true,
   mapFound: true,
+  warpSpot: "auto",
   mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
@@ -247,7 +250,7 @@ const INITIAL: Ui = {
   dev: {
     tab: "warp",
     pinned: true,
-    teleport: { tab: "places", places: "", actors: "", side: "front" },
+    teleport: { tab: "places", places: "", actors: "" },
     give: { item: "", count: 1 },
     set: { name: "" },
     quest: { challenge: "", step: "" },
@@ -262,6 +265,9 @@ const INITIAL: Ui = {
 /** How the Plando page shows its pins. */
 export type PlandoView = "table" | "map";
 
+/** The main window's label, the one that sets every shared key. */
+const MAIN = "main";
+
 /** Keys the main window sets for every window. */
 const SHARED = [
   "theme",
@@ -269,7 +275,12 @@ const SHARED = [
   "mapReveal",
   "mapAuto",
   "mapFound",
+  "warpSpot",
 ] as const satisfies (keyof Ui)[];
+
+/** The shared keys any window sets, not only the main one: a pick in a
+ * pop out leads in every window. */
+const ANY_WINDOW = ["warpSpot"] as const satisfies (typeof SHARED)[number][];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
 type Upgrade = (saved: Record<string, unknown>) => Record<string, unknown>;
@@ -277,6 +288,15 @@ const UPGRADES: Upgrade[] = [
   // Settings checklists started closed, kept by `open`. Every section now
   // starts open, kept by `closed`.
   (saved) => ({ ...saved, settings: { closed: [] } }),
+  // Warp's side was one of four, `front` unpicked. One spot, `auto` first,
+  // now serves the map's Warp here too (`warpSpot`), and the old
+  // `front` was never a pick against `auto`, so it goes.
+  (saved) => {
+    const dev = saved.dev;
+    if (!isObject(dev) || !isObject(dev.teleport)) return saved;
+    const { side: _, ...teleport } = dev.teleport;
+    return { ...saved, dev: { ...dev, teleport } };
+  },
 ];
 
 type Saved = StorageValue<Ui>;
@@ -333,8 +353,9 @@ export const backend: PersistStorage<Ui> = {
   setItem: async (_, { state, version }) => {
     const own: Record<string, unknown> = { ...state };
     const shared: Record<string, unknown> = {};
+    const sets = getCurrentWindow().label === MAIN ? SHARED : ANY_WINDOW;
     for (const key of SHARED) {
-      shared[key] = state[key];
+      if ((sets as readonly string[]).includes(key)) shared[key] = state[key];
       delete own[key];
     }
     await call(

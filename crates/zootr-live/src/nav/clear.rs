@@ -9,7 +9,7 @@
 use super::flat_unit;
 use super::graph::{Graph, Via, dist};
 use super::route::Waypoint;
-use super::shape::inside;
+use super::shape::{Solid, inside};
 
 /// How much wider than Link's girth a way round a solid passes its
 /// corners, in m.
@@ -119,6 +119,21 @@ fn on_mesh(graph: &Graph, a: [f32; 3], b: [f32; 3]) -> bool {
         let p: [f32; 3] = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t);
         graph.floor(p, LEDGE).is_some()
     })
+}
+
+/// The placed solid Link with his feet at `feet` stands inside: its
+/// footprint grown by his girth holds him, at a height he can neither step
+/// over nor pass under. None that `skip` leaves out (the thing he's by).
+pub fn standing_in<'s>(
+    graph: &Graph<'s>,
+    feet: [f32; 3],
+    skip: impl Fn(&Solid) -> bool,
+) -> Option<&'s Solid> {
+    let girth = graph.mesh.erosion;
+    (graph.solids.iter())
+        .filter(|s| s.high > feet[1] + STEP_OVER && s.low < feet[1] + TALL)
+        .filter(|s| !skip(s))
+        .find(|s| inside(&grown(&s.ring, girth), flat(feet)))
 }
 
 /// The route's waypoints, each walked leg that crosses a solid gone round

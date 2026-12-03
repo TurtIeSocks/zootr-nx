@@ -47,8 +47,12 @@ pub(super) enum DevCommand {
     Warp {
         #[arg(allow_hyphen_values = true)]
         actor: String,
-        /// Which side of the actor to land on: `top` is on its top face,
-        /// `below` the floor under it (refused when it rests there).
+        /// Where by the actor to land. `auto` tries the spot `use` stands
+        /// at, its top, its sides clear of it, then the floor under it, and
+        /// lands on the first `dev where` judges in bounds, clear of other
+        /// solids, or refuses with each one's reason. An asked spot lands
+        /// unchecked: `top` is on its top face, `below` the floor under it
+        /// (refused when it rests there).
         #[arg(long, value_enum, default_value_t)]
         side: crate::dev::stand::Spot,
     },

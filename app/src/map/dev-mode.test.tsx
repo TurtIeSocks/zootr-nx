@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { row } from "@/checks/fixture";
+import { TeleportSpot } from "@/dev/map-actors";
 import { state } from "@/map/fixture";
 import { MapTab } from "@/map/map-tab";
 import { useChecks } from "@/stores/checks";
@@ -16,7 +17,7 @@ import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
-/** The warps asked for: to a check by hash, to a place. */
+/** The warps asked for: to a check by hash and spot, to a place. */
 const warps = vi.hoisted(() => ({
   checks: [] as string[],
   places: [] as string[],
@@ -33,8 +34,8 @@ vi.mock("@/bindings", async () => {
   const ok = (data: unknown) => Promise.resolve({ status: "ok", data });
   return {
     commands: {
-      devWarpCheck: (hash: string) => {
-        warps.checks.push(hash);
+      devWarpCheck: (hash: string, spot: string) => {
+        warps.checks.push(`${hash} ${spot}`);
         return ok("sent, then warped beside it");
       },
       devTeleport: (place: string) => {
@@ -88,6 +89,7 @@ afterEach(() => {
   useUi.setPath("checks.filter", "all");
   useUi.setPath("checks.spoilers", false);
   useUi.setPath("mapReveal", "all");
+  useUi.setPath("warpSpot", "auto");
   useConfig.setPath("config.dev_tools", false);
   useMap.setState({ state: state() });
   warps.checks = [];
@@ -212,23 +214,71 @@ test("with no seed, dev mode shows every check with no status", async () => {
   expect(within(card).getByText(/No seed is installed/)).toBeTruthy();
 });
 
+/** Near's card in dev mode. */
+async function nearCard() {
+  await open(true);
+  await field();
+  act(() => useUi.setPath("mapDev", true));
+  fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
+  return screen.findByRole("dialog", { name: "Check detail" });
+}
+
+/** Picks `spot` from the open spot menu. */
+async function pick(spot: string) {
+  const menu = await screen.findByRole("menu");
+  fireEvent.click(
+    within(menu).getByRole("menuitem", { name: new RegExp(`^${spot}`) }),
+  );
+}
+
 test("a check's card warps there in dev mode, and a check off the map has no warp", async () => {
   await open(true);
   await field();
   fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
   let card = await screen.findByRole("dialog", { name: "Check detail" });
-  expect(within(card).queryByRole("button", { name: "Warp here" })).toBeNull();
+  expect(within(card).queryByRole("button", { name: /^Warp here/ })).toBeNull();
   act(() => useUi.setPath("mapDev", true));
   card = await screen.findByRole("dialog", { name: "Check detail" });
   fireEvent.click(
-    await within(card).findByRole("button", { name: "Warp here" }),
+    await within(card).findByRole("button", { name: /^Warp here/ }),
   );
   await within(card).findByText("sent, then warped beside it");
-  expect(warps.checks).toEqual(["1"]);
+  expect(warps.checks).toEqual(["1 auto"]);
   fireEvent.click(screen.getByRole("button", { name: "Gift" }));
   card = await screen.findByRole("dialog", { name: "Check detail" });
   await within(card).findByText(/didn't deal this check/);
-  expect(within(card).queryByRole("button", { name: "Warp here" })).toBeNull();
+  expect(within(card).queryByRole("button", { name: /^Warp here/ })).toBeNull();
+});
+
+test("Warp here leads with Auto, and a spot picked from its menu warps there and leads", async () => {
+  const card = await nearCard();
+  fireEvent.click(
+    await within(card).findByRole("button", { name: "Warp here · Auto" }),
+  );
+  await waitFor(() => expect(warps.checks).toEqual(["1 auto"]));
+  fireEvent.pointerDown(
+    within(card).getByRole("button", { name: "Where by it to land" }),
+    { button: 0, ctrlKey: false },
+  );
+  await pick("Top");
+  await waitFor(() => expect(warps.checks).toEqual(["1 auto", "1 top"]));
+  const lead = await screen.findByRole("button", { name: "Warp here · Top" });
+  fireEvent.click(lead);
+  await waitFor(() =>
+    expect(warps.checks).toEqual(["1 auto", "1 top", "1 top"]),
+  );
+});
+
+test("a spot picked in the dev panel leads the map's Warp here too", async () => {
+  render(<TeleportSpot />);
+  fireEvent.click(screen.getByRole("button", { name: "Side: Auto" }));
+  await pick("Left");
+  expect(screen.getByRole("button", { name: "Side: Left" })).toBeTruthy();
+  const card = await nearCard();
+  fireEvent.click(
+    await within(card).findByRole("button", { name: "Warp here · Left" }),
+  );
+  await waitFor(() => expect(warps.checks).toEqual(["1 left"]));
 });
 
 test("in dev mode an area on the world map warps to its first arrival, or any other", async () => {

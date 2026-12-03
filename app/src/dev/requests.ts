@@ -31,10 +31,10 @@ export const warpTo = (spot: Spot) =>
     return said;
   });
 
-/** Warps Link beside a placement, on the side picked in Warp. */
+/** Warps Link by a placement, to the spot picked in Warp. */
 export const warpBeside = (actor: string, hash: string) =>
   send("warp", `warp beside ${actor}`, () =>
-    call(commands.devWarp(hash, useUi.getPath("dev.teleport.side"))),
+    call(commands.devWarp(hash, useUi.getPath("warpSpot"))),
   );
 
 /** Gives Link `count` of `item`. One that works heads Give's recents. */

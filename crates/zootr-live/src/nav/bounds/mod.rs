@@ -295,45 +295,73 @@ pub fn level(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Level
 impl<'l> Sight<'l> {
     /// `level` judged against `book`'s room files with Link holding
     /// `have`.
-    pub(crate) fn of(romfs: &Romfs, level: &'l Level, book: &Book, have: &Have) -> Result<Self> {
-        let graph = level.graph();
+    pub fn of(romfs: &Romfs, level: &'l Level, book: &Book, have: &Have) -> Result<Self> {
+        let mut sight = Self::physical(romfs, level)?;
         let rooms = rooms_on(book, &level.map);
         let area = rooms.iter().find(|r| r.node == level.map);
         let numbered = match area {
             Some(_) => Default::default(),
             None => crate::warp::rooms_in(romfs, &level.map)?,
         };
-        let seeds = seeds(&graph, level, &rooms, &numbered);
-        let parts = parts::label(&graph, &seeds, area.map(|r| r.file.room));
+        let seeds = seeds(&sight.graph, level, &rooms, &numbered);
+        sight.parts = parts::label(&sight.graph, &seeds, area.map(|r| r.file.room));
         let era = if level.child { Era::Child } else { Era::Adult };
-        let logic = match rooms.is_empty() {
-            true => None,
-            false => {
-                let ctx = Ctx::for_checks();
-                let mut every = parts::every_item(book, &ctx, &rooms)?;
-                for (item, n) in &have.items {
-                    *every.items.entry(item.clone()).or_default() += n;
-                }
-                Some(Logic {
-                    held: parts::reached(book, &ctx, &rooms, have, era)?,
-                    every: parts::reached(book, &ctx, &rooms, &every, era)?,
-                })
+        if !rooms.is_empty() {
+            let ctx = Ctx::for_checks();
+            let mut every = parts::every_item(book, &ctx, &rooms)?;
+            for (item, n) in &have.items {
+                *every.items.entry(item.clone()).or_default() += n;
             }
-        };
+            sight.logic = Some(Logic {
+                held: parts::reached(book, &ctx, &rooms, have, era)?,
+                every: parts::reached(book, &ctx, &rooms, &every, era)?,
+            });
+        }
+        Ok(sight)
+    }
+
+    /// `level` judged by its floors, walls, abysses and obstacles alone,
+    /// with no room files: as a warp lands, where logic reaching a spot or
+    /// not doesn't keep Link from standing there.
+    pub fn physical(romfs: &Romfs, level: &'l Level) -> Result<Self> {
         let abysses = (level.placed.iter())
             .filter(|p| p.name == ABYSS.get())
             .map(|p| solid(&ABYSS_BOX, p))
             .collect();
-        let obstacles = solids_by(romfs, &level.placed, obstacle)?;
         Ok(Self {
             level,
-            obstacles,
+            obstacles: solids_by(romfs, &level.placed, obstacle)?,
             round: Round::of(&level.walls),
-            graph,
-            parts,
-            logic,
+            graph: level.graph(),
+            parts: vec![],
+            logic: None,
             abysses,
         })
+    }
+
+    /// `level` with no room files, abyss or obstacle, as a test judges a
+    /// made-up level.
+    #[cfg(test)]
+    pub(crate) fn bare(level: &'l Level) -> Self {
+        Self {
+            level,
+            graph: level.graph(),
+            round: Round::of(&level.walls),
+            parts: vec![],
+            logic: None,
+            abysses: vec![],
+            obstacles: vec![],
+        }
+    }
+
+    /// The level it judges.
+    pub fn level(&self) -> &'l Level {
+        self.level
+    }
+
+    /// Its level's graph.
+    pub fn graph(&self) -> &Graph<'l> {
+        &self.graph
     }
 
     /// The highest collision floor under `p`, within reach of his feet.
