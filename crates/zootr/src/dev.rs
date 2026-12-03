@@ -44,15 +44,9 @@ use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
 
-/// Marks an error that came after a give reached Link: it counts as given.
-#[derive(Debug)]
-pub struct Landed;
-
-impl std::fmt::Display for Landed {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "the give landed")
-    }
-}
+// The mark on an error that came after a give reached Link, which is the
+// AP client's to read.
+pub use crate::ap::client::Landed;
 
 /// The arrival event a teleport plays. Some areas may want their own.
 const ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;

@@ -15,7 +15,7 @@ use archipelago_rs::{self as ap, ClientStatus, ConnectionOptions, ConnectionStat
 use ounce_formats::Romfs;
 
 use super::death::{Death, Deaths, Done};
-pub use super::game::{Game, Installed, Live, installed};
+pub use super::game::{Game, Installed, Landed, Live, installed};
 use super::ids::Ids;
 use super::notice::Notices;
 use super::room_state::Watch;
@@ -23,7 +23,6 @@ pub use super::room_state::{Elsewhere, RoomHint, RoomHints};
 use super::seed::Dealt;
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
-use crate::dev::Landed;
 
 /// The seed's AP ids: each free check's location, each item's actor.
 /// And whether the slot plays DeathLink, and the world that wrote it.
