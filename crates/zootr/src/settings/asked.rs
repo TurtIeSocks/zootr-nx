@@ -63,7 +63,9 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
         let on = on.with_context(|| format!("{id} is true or false, not {value}"))?;
         let new = settings::renamed_as(id, on).or_else(|| settings::renamed(id));
         let new = new.expect("an old toggle has a new form");
-        eprintln!("--setting {id} is now {new}");
+        if !QUIET.get() {
+            eprintln!("--setting {id} is now {new}");
+        }
         return Ok((id.to_owned(), on.into()));
     }
     let schema = settings::schema();
@@ -194,12 +196,19 @@ pub fn read_options<T: clap::Args + clap::FromArgMatches>(
             Err(e) => bad.push(said(&e)),
         }
     }
-    match bad.is_empty() {
-        true => Line::<T>::try_parse_from(line)
-            .map(|l| l.asked)
-            .map_err(|e| vec![said(&e)]),
-        false => Err(bad),
+    if !bad.is_empty() {
+        return Err(bad);
     }
+    QUIET.set(true);
+    let read = Line::<T>::try_parse_from(line);
+    QUIET.set(false);
+    read.map(|l| l.asked).map_err(|e| vec![said(&e)])
+}
+
+thread_local! {
+    /// Set while [`read_options`] reads its options a second time, so a
+    /// note is said once.
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// A line of nothing but these flags.

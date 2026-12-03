@@ -146,6 +146,14 @@ impl Start {
             !start.questions.is_empty(),
             "a start asks at least one [[question]]"
         );
+        ensure!(start.minutes > 0, "a start's box is at least a minute");
+        for question in &start.questions {
+            ensure!(
+                question.minutes > 0,
+                "question {:?} takes at least a minute",
+                question.ask
+            );
+        }
         Ok(start)
     }
 
@@ -490,6 +498,13 @@ minutes = 1
         assert!(refused(&no_note).contains("note"));
         let no_question = &EXAMPLE[..EXAMPLE.find("[[question]]").unwrap()];
         assert!(refused(no_question).contains("[[question]]"));
+    }
+
+    #[test]
+    fn a_box_or_a_question_of_no_minutes_is_refused() {
+        assert!(refused(&format!("box = 0\n{EXAMPLE}")).contains("box"));
+        let none = EXAMPLE.replace("minutes = 20", "minutes = 0");
+        assert!(refused(&none).contains("at least a minute"));
     }
 
     #[test]

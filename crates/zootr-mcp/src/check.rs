@@ -6,15 +6,15 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
-use zootr::config::TestSetup;
+use zootr::config::{Config, TestSetup};
 use zootr::dev::Switches;
 use zootr::gamedata::GameData;
 use zootr::generate::{self, Extras, Out, Placed};
 use zootr::history::Label;
+use zootr::kept;
 use zootr::progress::Run;
 use zootr::settings::Settings;
 use zootr::world::Era;
-use zootr::{game, kept};
 
 use crate::start::{Question, Start};
 
@@ -45,13 +45,15 @@ impl Checked {
     /// `start`, each name in it found in the dump at `game`. Refuses with
     /// every bad name at once, each offered the real names nearest it.
     pub fn new(game: &Path, start: &Start) -> Result<Checked> {
-        let romfs = game::prepare(game, None, &Run::silent())?;
-        let gd = GameData::named(&romfs)?;
         let mut bad = Vec::new();
         let options = start.options().unwrap_or_else(|e| {
             bad.extend(e);
             Default::default()
         });
+        // The names of the build the seed is made from.
+        let config = Config::load()?;
+        let (romfs, _) = config.seed_romfs(game, options.release, &Run::silent())?;
+        let gd = GameData::named(&romfs)?;
         let asked = &options.new_game;
         let save = start.save.as_deref();
         let save_ok = match save.map(kept::path) {
@@ -177,8 +179,19 @@ impl fmt::Display for Checked {
 }
 
 /// `value` as one line of JSON.
+/// `value` as JSON, without the fields it leaves unset: null, false, an
+/// empty list or an empty object.
 fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
-    serde_json::to_string(value).map_err(|_| fmt::Error)
+    let mut value = serde_json::to_value(value).map_err(|_| fmt::Error)?;
+    if let serde_json::Value::Object(fields) = &mut value {
+        fields.retain(|_, v| match v {
+            serde_json::Value::Null | serde_json::Value::Bool(false) => false,
+            serde_json::Value::Array(list) => !list.is_empty(),
+            serde_json::Value::Object(map) => !map.is_empty(),
+            _ => true,
+        });
+    }
+    serde_json::to_string(&value).map_err(|_| fmt::Error)
 }
 
 #[cfg(test)]
@@ -226,6 +239,15 @@ yes = ["{goal}=0"]
         for real in [spot.as_str(), hookshot, rupees] {
             assert!(said.contains(real), "{real} isn't offered: {said}");
         }
+    }
+
+    #[test]
+    fn what_is_applied_in_play_shows_only_what_is_set() {
+        let live = TestSetup {
+            hour: Some(7),
+            ..Default::default()
+        };
+        assert_eq!(json(&live).unwrap(), r#"{"hour":7}"#);
     }
 
     /// The lines `text` is refused with, one per bad name.
