@@ -10,7 +10,7 @@ use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
     ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot,
-    clock::WORLD_CLOCK, fnv, play_event,
+    clock::WORLD_CLOCK, fnv, play_event, rotation,
 };
 
 type Malloc = unsafe extern "C" fn(usize) -> usize;
@@ -23,6 +23,7 @@ type Get = unsafe extern "C" fn(usize, *mut u64, u32) -> u32;
 type SetBool = unsafe extern "C" fn(usize, u32, u32);
 type SetTime = unsafe extern "C" fn(usize, u32);
 type MoveTo = unsafe extern "C" fn(usize, *const f32);
+type TurnTo = unsafe extern "C" fn(usize, *const [f32; 9]);
 
 /// GameData name hashes.
 pub(super) const CHILD: u32 = 0xcea2_20d3;
@@ -455,8 +456,8 @@ unsafe fn pick<'a>(main: usize, mail: &'a Mailbox, picked: &'a mut [u8; NAME]) -
 }
 
 /// A warp: Link's character controller moved to `at`, the way the game
-/// moves him itself, then turned to `yaw` over the next updates. Not
-/// during an event, which holds him.
+/// moves him itself, then turned to `facing` if it has one. Not during an
+/// event, which holds him.
 unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
     if let Err(busy) = unsafe { idle(main, o) } {
         return busy;
@@ -470,8 +471,12 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
     unsafe {
         let move_to: MoveTo = func(main, o.move_to);
         move_to(controller, point.as_ptr());
+        // After the move, which it keeps.
+        if let Some(turn) = rotation(mail.facing) {
+            let turn_to: TurnTo = func(main, o.turn_to);
+            turn_to(controller, &turn);
+        }
     }
-    super::face::start(main, mail, actor);
     Outcome::Done
 }
 

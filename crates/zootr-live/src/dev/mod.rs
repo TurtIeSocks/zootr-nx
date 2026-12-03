@@ -451,8 +451,11 @@ impl<M: Memory> Dev<M> {
                 field(offset_of!(Mailbox, at)),
                 at.map(f32::to_le_bytes).concat(),
             ));
-            let yaw = yaw.unwrap_or(f32::NAN).to_le_bytes();
-            writes.push((field(offset_of!(Mailbox, yaw)), yaw.to_vec()));
+            let facing = yaw.map_or([f32::NAN; 2], |y| [y.sin(), y.cos()]);
+            writes.push((
+                field(offset_of!(Mailbox, facing)),
+                facing.map(f32::to_le_bytes).concat(),
+            ));
         }
         let words = [ask as u32, hour].map(u32::to_le_bytes).concat();
         writes.push((field(offset_of!(Mailbox, ask)), words));

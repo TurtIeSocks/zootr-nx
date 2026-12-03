@@ -61,6 +61,8 @@ mod tests {
     use zootr_hook::{MAILBOX, Mailbox, Outcome};
 
     use super::*;
+    use core::f32::consts::FRAC_PI_2;
+
     use crate::dev::floats;
     use crate::dev::tests::hooked;
 
@@ -90,19 +92,24 @@ mod tests {
     }
 
     #[test]
-    fn a_warp_sends_its_yaw_and_nan_for_none() {
+    fn a_warp_sends_its_facing_and_nan_for_none() {
         let dev = hooked();
         let mail = dev.main + u64::from(MAILBOX);
         let read = |field: usize, n| dev.game.read(mail + field as u64, n).unwrap();
         let at = [1.0, 2.0, 3.0];
         assert_eq!(
-            dev.send(&Request::Warp(at, Some(0.5))).unwrap(),
+            dev.send(&Request::Warp(at, Some(FRAC_PI_2))).unwrap(),
             Outcome::Done
         );
         assert_eq!(floats::<3>(&read(offset_of!(Mailbox, at), 12)), at);
-        assert_eq!(floats::<1>(&read(offset_of!(Mailbox, yaw), 4)), [0.5]);
+        let [x, z] = floats::<2>(&read(offset_of!(Mailbox, facing), 8));
+        assert!((x - 1.0).abs() < 1e-6 && z.abs() < 1e-6, "{x} {z}");
         dev.send(&Request::Warp(at, None)).unwrap();
-        assert!(floats::<1>(&read(offset_of!(Mailbox, yaw), 4))[0].is_nan());
+        assert!(
+            floats::<2>(&read(offset_of!(Mailbox, facing), 8))
+                .iter()
+                .all(|f| f.is_nan())
+        );
     }
 
     #[test]

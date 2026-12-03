@@ -138,6 +138,10 @@ pub struct Funcs {
     pub set_time: u32,
     /// Moves a character controller to a point.
     pub move_to: u32,
+    /// Turns a character controller to a rotation, the slot after
+    /// `move_to`'s in its vtable (`+0x110`, `+0xe8`): the game's one-shot
+    /// rotation change.
+    pub turn_to: u32,
     /// Sets the speed and direction Player asks the controller for.
     pub run_setter: u32,
     /// Sets an Items page cell's actor, and a cell button's unfocus and
@@ -358,9 +362,6 @@ pub struct Got {
     pub world: u32,
     /// The pointer to the pouch menu.
     pub pouch_menu: u32,
-    /// The pointer to the physics manager, which holds the physics worlds
-    /// Link's motion record is in.
-    pub physics: u32,
 }
 
 /// Globals in bss.
@@ -396,10 +397,9 @@ pub struct Vtables {
     /// The player actor's vtable, and its movement component's.
     pub player: u32,
     pub movement: u32,
-    /// The vtable of Link's character controller, which holds `move_to`.
+    /// The vtable of Link's character controller, which holds `move_to` and
+    /// `turn_to`.
     pub controller: u32,
-    /// The vtable of the controller's physics body.
-    pub body: u32,
     /// A Life component's, which the host reads.
     pub life: u32,
 }
@@ -609,6 +609,7 @@ offsets! {
     player_vtable = vtables.player,
     move_vtable = vtables.movement,
     move_to = funcs.move_to,
+    turn_to = funcs.turn_to,
     controller_vtable = vtables.controller,
     run_setter = funcs.run_setter,
     items_built = entries.items_built,
@@ -653,8 +654,6 @@ offsets! {
     screens = bss.screens,
     challenges = bss.challenges,
     messages = bss.messages,
-    physics = got.physics,
-    body_vtable = vtables.body,
 }
 
 mod v65536;
@@ -707,6 +706,7 @@ pub const V131072: Build = Build {
         get_u64: 0x57_a380,
         set_time: 0x345_22d0,
         move_to: 0x6b_2530,
+        turn_to: 0x6b_8910,
         run_setter: 0x93_52f0,
         cell_set: 0xa7_3060,
         unfocus: 0xab_5080,
@@ -805,7 +805,6 @@ pub const V131072: Build = Build {
         // also has a clock-like object at +0x510, and nothing reads that one.
         world: 0x4c7_e898,
         pouch_menu: 0x4c7_e0d0,
-        physics: 0x4c7_df00,
     },
     bss: Bss {
         manager: 0x4e7_8e28,
@@ -822,7 +821,6 @@ pub const V131072: Build = Build {
         player: 0x4b2_5e18,
         movement: 0x4b4_c460,
         controller: 0x4c3_4f10,
-        body: 0x4c3_4658,
         life: 0x4b4_86a0,
     },
     regions: Regions {
