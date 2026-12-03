@@ -10,3 +10,4 @@ pub mod plan;
 pub mod regions;
 pub mod rooms;
 pub mod sketch;
+pub mod with_plans;

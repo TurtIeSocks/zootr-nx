@@ -20,6 +20,11 @@ modules = [
   "live", "play", "dev", "nav", "derive", "sweep",
   "around", "look", "timeline", "gear", "recorder",
 ]
+# The upper half of a module that splits: the files of a module below that
+# belong to this layer. They stay in its folder until the move, then go
+# with the layer and keep the module's name there, beside a re-export of
+# the half that stays. Nothing below the line names them.
+files = ["map/plan.rs", "map/rooms.rs", "map/sketch.rs", "map/with_plans.rs"]
 
 # The uses that cross a line today: a file, and the modules above its own
 # layer that its code outside tests names. This list only shrinks. The
@@ -29,4 +34,3 @@ modules = [
 "ap/bench_live.rs" = ["dev", "live", "play", "recorder"]
 "ap/game.rs" = ["dev", "live"]
 "ledger.rs" = ["sweep"]
-"map/rooms.rs" = ["nav"]

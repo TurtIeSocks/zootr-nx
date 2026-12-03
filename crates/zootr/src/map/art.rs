@@ -267,9 +267,12 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
         .collect()
 }
 
+/// What marks a floor plan picture, beside the game's `_Main` and `_Back`.
+pub(super) const PLAN: &str = "_Plan";
+
 /// A floor's layers, bottom to top. Not `_Grad`: a mask of the floor's
 /// glows, black where it has none, which drawn over the floor hides it.
-const KINDS: [&str; 3] = ["_Back", "_Main", super::sketch::KIND];
+const KINDS: [&str; 3] = ["_Back", "_Main", PLAN];
 
 /// `B2` is -2, `1F` is 1.
 pub fn level(label: &str) -> Option<i32> {
@@ -295,8 +298,13 @@ pub fn label(level: i32) -> String {
 }
 
 /// Every map picture as a PNG in the dump's own cache folder, named by
-/// picture, written once per dump.
-pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
+/// picture, written once per dump. `plans` adds the floor plan pictures,
+/// which the game has none of, before the folder counts as written.
+pub fn baked(
+    romfs: &Romfs,
+    game: &Path,
+    plans: impl FnOnce(&Path) -> Result<()>,
+) -> Result<PathBuf> {
     let dir = crate::game::cached(game, "maps")?;
     if dir.join(DONE).exists() {
         return Ok(dir);
@@ -325,7 +333,7 @@ pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
         }
         Ok(())
     })?;
-    super::sketch::bake(romfs, game, &dir)?;
+    plans(&dir)?;
     fs::write(dir.join(DONE), "")?;
     Ok(dir)
 }

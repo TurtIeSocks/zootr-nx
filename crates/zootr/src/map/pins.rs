@@ -70,12 +70,7 @@ pub struct FrontDoor {
 /// child and an adult map share a hash). A check no map file places stands
 /// in for another placement: a silver rupee's where its rupee does, a gift
 /// where its giver does. A dungeon check takes its floor from its name,
-/// else from its height.
-pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
-    pins_on(romfs, &floors(romfs, game)?, spots)
-}
-
-/// [`pins`] on the dungeon `floors` the caller already read.
+/// else from its height on the `floors` the caller already read.
 pub fn pins_on(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
@@ -231,7 +226,7 @@ impl Floors {
 
 /// Each dungeon map's floors, from `MapParam`: floor `i` is level
 /// `MinFloor + i`, where 0 is 1F and -1 is B1.
-pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
+pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
     let found = crate::game::search(game, MAP_PARAM)?;
     let (path, data) = (found.iter())
         .find(|(p, _)| !p.starts_with(DLC))
@@ -274,7 +269,6 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
             },
         );
     }
-    out.extend(super::sketch::floors(romfs, game)?);
     Ok(out)
 }
 
@@ -349,8 +343,8 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        let floors = floors(&romfs, game).unwrap();
-        let pins = pins(&romfs, game, &every_check(&romfs).unwrap()).unwrap();
+        let floors = dungeon_floors(&romfs, game).unwrap();
+        let pins = pins_on(&romfs, &floors, &every_check(&romfs).unwrap()).unwrap();
         let mut pictures: Vec<String> = Vec::new();
         crate::game::unpacked_where(
             &romfs,
@@ -381,7 +375,7 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        let stones = stones(&romfs, &floors(&romfs, game).unwrap()).unwrap();
+        let stones = stones(&romfs, &dungeon_floors(&romfs, game).unwrap()).unwrap();
         let names: BTreeSet<&str> = stones.iter().map(|s| s.name.as_str()).collect();
         let hinted: Vec<String> = crate::hints::names(&romfs).unwrap();
         assert_eq!(names, hinted.iter().map(String::as_str).collect());
@@ -423,7 +417,8 @@ mod tests {
                 ..Spot::default()
             })
             .collect();
-        let pinned: std::collections::HashSet<u64> = (pins(&romfs, game, &checks).unwrap())
+        let floors = dungeon_floors(&romfs, game).unwrap();
+        let pinned: std::collections::HashSet<u64> = (pins_on(&romfs, &floors, &checks).unwrap())
             .into_iter()
             .map(|p| p.hash)
             .collect();
@@ -441,8 +436,8 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let regions = super::super::regions::Regions::all(&romfs).unwrap();
-        let links =
-            super::super::links::links(&romfs, &floors(&romfs, game).unwrap(), &regions).unwrap();
+        let floors = dungeon_floors(&romfs, game).unwrap();
+        let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
         let doors = doors(&links);
         // The Deku Tree's door stands in both ages' Kokiri Forest.
         use crate::known::map;

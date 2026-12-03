@@ -156,7 +156,7 @@ mod tests {
             return;
         };
         let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = super::super::pins::floors(&romfs, game).unwrap();
+        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
         let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         use crate::known::map;
         let lands = |from: &str, to: &str| -> Vec<&str> {
@@ -195,7 +195,7 @@ mod tests {
         };
         use crate::known::map;
         let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let floors = super::super::pins::floors(&romfs, game).unwrap();
+        let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
         let links = links(&romfs, &floors, &Regions::all(&romfs).unwrap()).unwrap();
         let to = |m: &str| {
             let mut v: Vec<&str> = (links.iter())

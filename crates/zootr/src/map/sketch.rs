@@ -8,7 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, Texture};
 
-use super::art::{Area, label};
+use super::art::{Area, PLAN, label};
 use super::pins::Floors;
 use super::plan::{Plan, plan};
 
@@ -21,9 +21,6 @@ pub const MAPS: [&str; 5] = [
     "GerudoThiefStage",
     "WolfosStage",
 ];
-
-/// What marks a floor plan picture, beside the game's `_Main` and `_Back`.
-pub(super) const KIND: &str = "_Plan";
 
 /// A plan picture's long side, in px: the game's own map pictures' width.
 const LONG: usize = 2000;
@@ -220,7 +217,7 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
 pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
     for s in sketches(romfs, game)? {
         for storey in 0..s.storeys() {
-            let name = format!("{}_{}{KIND}", s.plan.map, Sketch::label(storey));
+            let name = format!("{}_{}{PLAN}", s.plan.map, Sketch::label(storey));
             let png = crate::sprites::png(&s.picture(name.clone(), storey))?;
             std::fs::write(dir.join(format!("{name}.png")), png)?;
         }
@@ -255,8 +252,8 @@ mod tests {
         let mut areas = super::super::art::areas(&romfs, game).unwrap();
         areas.extend(super::areas(&romfs, game).unwrap());
         let spots = super::super::pins::every_check(&romfs).unwrap();
-        let mut undrawn: Vec<String> = (super::super::pins::pins(&romfs, game, &spots).unwrap())
-            .into_iter()
+        let pins = super::super::with_plans::pins(&romfs, game, &spots).unwrap();
+        let mut undrawn: Vec<String> = (pins.into_iter())
             .map(|p| p.map)
             .filter(|m| !areas.iter().any(|a| a.maps.contains(&Some(m.clone()))))
             .filter(|m| !super::super::pins::LEFT_OUT.contains(&m.as_str()))

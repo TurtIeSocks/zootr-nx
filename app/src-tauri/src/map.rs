@@ -16,7 +16,7 @@ use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
-use zootr::map::sketch;
+use zootr::map::{sketch, with_plans};
 
 use crate::baked::{Bake, Baked, kept};
 use crate::{Res, blocking, icon_dump, romfs};
@@ -30,7 +30,7 @@ pub(crate) struct MapPictures;
 
 impl Bake for MapPictures {
     fn bake(romfs: &Romfs, game: &Path) -> anyhow::Result<PathBuf> {
-        art::baked(romfs, game)
+        with_plans::baked(romfs, game)
     }
 }
 
@@ -157,7 +157,7 @@ impl Dump {
             })
             .filter(|(_, f)| !f.is_empty())
             .collect();
-        let heights = pins::floors(&romfs, game)?;
+        let heights = with_plans::floors(&romfs, game)?;
         let regions = Regions::all(&romfs)?;
         let links = zootr::map::links::links(&romfs, &heights, &regions)?;
         Ok(Dump {
