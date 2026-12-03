@@ -6,9 +6,11 @@ use std::sync::LazyLock;
 use anyhow::{Result, ensure};
 use serde::Deserialize;
 
-/// The file in `logic/`, and its text.
+/// The file in the data tree, and its text.
 pub const FILE: &str = "limits.toml";
-const TEXT: &str = include_str!("../../../zootr/logic/limits.toml");
+fn text() -> &'static str {
+    crate::rules::data::built_in(FILE)
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -222,8 +224,7 @@ impl Limits {
 
 /// The limits, read once.
 pub fn limits() -> &'static Limits {
-    static LIMITS: LazyLock<Limits> =
-        LazyLock::new(|| Limits::parse(TEXT).expect("logic/limits.toml"));
+    static LIMITS: LazyLock<Limits> = LazyLock::new(|| Limits::parse(text()).expect(FILE));
     &LIMITS
 }
 
@@ -237,7 +238,7 @@ mod tests {
             limits().drop() >= 4.65,
             "a child lands a measured 4.65 m drop"
         );
-        let mut l = Limits::parse(TEXT).unwrap();
+        let mut l = Limits::parse(text()).unwrap();
         for (child, adult) in [(1.0, 2.0), (2.0, 1.0)] {
             (l.child.step_up.value, l.adult.step_up.value) = (child, adult);
             assert_eq!(l.step_up(), 1.0, "child {child}, adult {adult}");
@@ -247,7 +248,7 @@ mod tests {
     #[test]
     fn an_edge_jump_no_further_than_the_level_jump_is_refused() {
         // A Windows checkout ends lines with CRLF.
-        let text = TEXT.replace("\r\n", "\n");
+        let text = text().replace("\r\n", "\n");
         let short = text.replacen("value = 5.2\ndrop = 4.65", "value = 3.0\ndrop = 4.65", 1);
         assert_ne!(short, text);
         assert!(
@@ -298,7 +299,7 @@ mod tests {
         assert_eq!(l.hand(false, Holder::BigChest), None);
         // A hand reach needs its evidence like any limit. A Windows
         // checkout ends lines with CRLF.
-        let text = TEXT.replace("\r\n", "\n");
+        let text = text().replace("\r\n", "\n");
         let bare = text.replacen(
             "evidence = [\n    \"measured: Kakariko pot, +90, 180 and -90 degrees: shown 1.04, 1.05, 1.10 (run-pot-child2)\",\n]",
             "evidence = []",
@@ -310,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_limit_without_evidence_is_refused() {
-        let bare = TEXT.replacen(
+        let bare = text().replacen(
             "evidence = [\"static: StartJumpClamberHeight 0.99\"]",
             "evidence = []",
             1,

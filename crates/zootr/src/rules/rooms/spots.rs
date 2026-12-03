@@ -4,9 +4,11 @@
 
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
+use toml::Spanned;
 
 use super::{Check, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
 use crate::rules::Expr;
+use crate::rules::data::{Lines, Origin, debug_but_origin, placed};
 use crate::rules::files::always;
 
 /// A room file as written, before its links split into room links and
@@ -19,33 +21,45 @@ pub(super) struct RawFile {
     #[serde(default)]
     hot: bool,
     #[serde(default)]
-    link: Vec<RawLink>,
+    link: Vec<Spanned<RawLink>>,
     #[serde(default)]
-    check: Vec<Check>,
+    check: Vec<Spanned<Check>>,
     #[serde(default)]
-    flag: Vec<Flag>,
+    flag: Vec<Spanned<Flag>>,
     #[serde(default)]
-    knowledge: Vec<Knowledge>,
+    knowledge: Vec<Spanned<Knowledge>>,
     #[serde(default)]
-    exit: Vec<Spot>,
+    exit: Vec<Spanned<Spot>>,
     #[serde(default)]
-    arrival: Vec<Spot>,
+    arrival: Vec<Spanned<Spot>>,
     #[serde(default)]
-    floor: Vec<FloorClaim>,
+    floor: Vec<Spanned<FloorClaim>>,
     #[serde(default)]
-    part: Vec<Part>,
+    part: Vec<Spanned<Part>>,
     #[serde(default)]
-    wall: Vec<Wall>,
+    wall: Vec<Spanned<Wall>>,
     #[serde(default)]
-    bean: Vec<super::Bean>,
+    bean: Vec<Spanned<super::Bean>>,
     #[serde(default)]
-    pushable: Vec<super::Pushable>,
+    pushable: Vec<Spanned<super::Pushable>>,
 }
+
+placed!(
+    Check,
+    Flag,
+    Knowledge,
+    Spot,
+    FloorClaim,
+    Part,
+    Wall,
+    super::Bean,
+    super::Pushable
+);
 
 /// One part of a room past its main one (room parts spec, parts by
 /// hand): the floor Link walks both ways from `at`. A confirmed file
 /// names it; derive writes it into the baseline.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
     pub key: super::Key,
@@ -57,7 +71,17 @@ pub struct Part {
     pub region: Option<String>,
     #[serde(default)]
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Part {
+    key,
+    at,
+    why,
+    region,
+    evidence
+});
 
 /// A link's `to` as written: a room, or text parsed after (a spot, a
 /// part of this room, or a room and part), since an untagged enum drops
@@ -115,9 +139,23 @@ struct RawLink {
 impl TryFrom<RawFile> for RoomFile {
     type Error = anyhow::Error;
 
+    /// With no text to count lines in, every origin is blank.
     fn try_from(raw: RawFile) -> Result<Self> {
+        RoomFile::from_raw(raw, &Lines::default())
+    }
+}
+
+impl RoomFile {
+    /// The room file at `path` in the data tree, each entry's origin set.
+    pub fn read(path: &str, text: &str) -> Result<Self> {
+        let raw: RawFile = toml::from_str(text)?;
+        RoomFile::from_raw(raw, &Lines::new(path, text))
+    }
+
+    fn from_raw(raw: RawFile, lines: &Lines) -> Result<Self> {
         let (mut link, mut spot_link) = (vec![], vec![]);
         for l in raw.link {
+            let (l, origin) = lines.take(l);
             let RawLink {
                 from,
                 to,
@@ -146,6 +184,7 @@ impl TryFrom<RawFile> for RoomFile {
                     guess,
                     evidence,
                     expr: always(),
+                    origin,
                 }),
                 (End::Part(Some(n), _), _) => {
                     bail!("a link's `from` is a part of its own room, not room {n}")
@@ -159,6 +198,7 @@ impl TryFrom<RawFile> for RoomFile {
                     guess,
                     evidence,
                     expr: always(),
+                    origin,
                 }),
                 (End::Part(..), End::Spot(to)) => bail!("link to {to} names no `from` spot"),
                 (End::Spot(from), End::Part(..)) => {
@@ -171,17 +211,17 @@ impl TryFrom<RawFile> for RoomFile {
             name: raw.name,
             hot: raw.hot,
             link,
-            check: raw.check,
-            flag: raw.flag,
-            knowledge: raw.knowledge,
-            exit: raw.exit,
-            arrival: raw.arrival,
+            check: lines.place(raw.check),
+            flag: lines.place(raw.flag),
+            knowledge: lines.place(raw.knowledge),
+            exit: lines.place(raw.exit),
+            arrival: lines.place(raw.arrival),
             spot_link,
-            floor: raw.floor,
-            part: raw.part,
-            wall: raw.wall,
-            bean: raw.bean,
-            pushable: raw.pushable,
+            floor: lines.place(raw.floor),
+            part: lines.place(raw.part),
+            wall: lines.place(raw.wall),
+            bean: lines.place(raw.bean),
+            pushable: lines.place(raw.pushable),
         })
     }
 }
@@ -221,7 +261,6 @@ impl std::fmt::Display for Point {
 }
 
 /// A link between two spots, the first in this file's room.
-#[derive(Debug)]
 pub struct SpotLink {
     pub from: Point,
     pub to: Point,
@@ -231,21 +270,37 @@ pub struct SpotLink {
     pub guess: bool,
     pub evidence: Vec<String>,
     pub expr: Expr,
+    pub origin: Origin,
 }
 
+debug_but_origin!(SpotLink {
+    from,
+    to,
+    needs,
+    via,
+    why,
+    guess,
+    evidence,
+    expr
+});
+
 /// Floor walk-joined to `at` that no room had joins this file's room.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FloorClaim {
     pub at: Point,
     pub why: String,
     #[serde(default)]
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(FloorClaim { at, why, evidence });
 
 /// A wall the collision misses, from `from` to `to` (confirmed walls
 /// spec): no walk or step crosses it.
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Wall {
     pub from: Point,
@@ -256,7 +311,17 @@ pub struct Wall {
     pub why: String,
     #[serde(default)]
     pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(Wall {
+    from,
+    to,
+    tall,
+    why,
+    evidence
+});
 
 fn wall_tall() -> f32 {
     2.0
@@ -272,6 +337,9 @@ impl Entry for SpotLink {
     }
     fn evidence(&self) -> &[String] {
         &self.evidence
+    }
+    fn origin(&self) -> &Origin {
+        &self.origin
     }
 }
 

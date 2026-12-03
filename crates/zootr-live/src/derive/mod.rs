@@ -234,7 +234,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let committed = include_str!("../../../zootr/logic/baseline/kinds.toml");
+        let committed = crate::rules::data::built_in(&format!("baseline/{FILE}"));
         assert!(
             kinds_text(&romfs).unwrap().text == committed,
             "baseline/kinds.toml is stale: run `zootr logic derive --kinds`"

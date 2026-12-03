@@ -60,6 +60,7 @@ struct Entry {
 }
 
 /// One silver rupee puzzle: a counter and the five rupees it links.
+#[derive(Debug)]
 pub struct Puzzle {
     /// Its dungeon's map, a Banc folder.
     pub map: &'static str,
@@ -94,14 +95,12 @@ pub const MAPS: [(&Name, &str); 6] = [
     (map::INSIDE_GANON_CASTLE, "inside-ganon-castle"),
 ];
 
-/// The table's file in `logic/`, built in here rather than with the rules.
-#[cfg(test)]
+/// The table's file in the data tree.
 pub(crate) const FILE: &str = "silver-rupees.toml";
 
 /// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
-pub static PUZZLES: LazyLock<Vec<Puzzle>> = LazyLock::new(|| {
-    load(include_str!("../../logic/silver-rupees.toml")).expect("logic/silver-rupees.toml")
-});
+pub static PUZZLES: LazyLock<Vec<Puzzle>> =
+    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
 
 fn load(text: &str) -> Result<Vec<Puzzle>> {
     let table: Table = toml::from_str(text)?;

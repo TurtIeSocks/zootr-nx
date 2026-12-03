@@ -12,6 +12,7 @@ use crate::world::Era;
 
 pub mod audit;
 mod ctx;
+pub mod data;
 mod expand;
 mod files;
 mod item;
@@ -21,6 +22,8 @@ mod lang;
 pub mod quest_gates;
 pub mod rooms;
 mod set;
+#[cfg(test)]
+mod snapshot;
 pub mod vocab;
 mod words;
 
@@ -28,7 +31,8 @@ pub use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
 pub use ctx::Ctx;
-pub use files::{ExitRule, LOGIC_DIR, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
+pub use data::{LOGIC_DIR, Origin};
+pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
 pub use words::{Term, Words};
 
@@ -52,6 +56,15 @@ pub struct CheckEntry {
     pub room: bool,
     /// Why the quest gate audit may pass a gate the rule names no word for.
     pub quest_gate_ok: Option<String>,
+    /// Its `[[check]]`: the hand rule's, or the live room file's.
+    pub origin: Origin,
+}
+
+/// Where the entries kept in plain maps came from, by their keys.
+#[derive(Default)]
+struct Origins {
+    abilities: BTreeMap<String, Origin>,
+    keepers: BTreeMap<u32, Origin>,
 }
 
 /// Every rule file, parsed and checked.
@@ -68,6 +81,7 @@ pub struct Book {
     pub rides: Vec<RideRule>,
     /// What each flag a shopkeeper stands on needs, by its hash.
     keepers: BTreeMap<u32, Expr>,
+    origins: Origins,
     toggles: BTreeSet<String>,
     /// The room files, confirmed over baseline.
     pub rooms: Vec<rooms::Room>,
@@ -125,7 +139,8 @@ impl Book {
     /// `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {
         let wanted = format!("hash = {hash}");
-        for (_, text) in files::FILES {
+        let hand = files::hand(data::BUILT_IN).unwrap_or_default();
+        for (_, text) in hand {
             let lines: Vec<&str> = text.lines().collect();
             let Some(at) = lines.iter().position(|l| l.trim() == wanted) else {
                 continue;
@@ -137,6 +152,16 @@ impl Book {
             return out;
         }
         Vec::new()
+    }
+
+    /// Where an ability word is written.
+    pub fn ability_origin(&self, word: &str) -> Option<&Origin> {
+        self.origins.abilities.get(word)
+    }
+
+    /// Where the rule for the flag a shopkeeper stands on is written.
+    pub fn keeper_origin(&self, flag: u32) -> Option<&Origin> {
+        self.origins.keepers.get(&flag)
     }
 
     /// The hand-written rule for a check, if it has one.

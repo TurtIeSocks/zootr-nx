@@ -87,7 +87,7 @@ mod tests {
         let scope = Scope::of(&romfs, id).unwrap();
         let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let folder = format!("baseline/{}/", folder(&scope.node));
-        let committed: Vec<(String, String)> = (rooms::FILES.iter())
+        let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
             .filter(|(path, _)| path.starts_with(&folder))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
             .collect();

@@ -7,118 +7,53 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 
+use toml::Spanned;
+
+use super::data::{self, Lines, Origin, debug_but_origin};
 use super::{Book, CheckEntry, Ctx, Expr, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
-/// The rule and room files' folder in this checkout.
-pub const LOGIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/logic");
-
 pub(super) const ABILITIES: &str = "abilities.toml";
 
-/// Every rule file, by name. A test keeps this in step with `logic/`.
-pub(super) const FILES: &[(&str, &str)] = &[
-    (ABILITIES, include_str!("../../logic/abilities.toml")),
-    ("exits.toml", include_str!("../../logic/exits.toml")),
-    ("gifts.toml", include_str!("../../logic/gifts.toml")),
-    (
-        "bottom-of-the-well.toml",
-        include_str!("../../logic/bottom-of-the-well.toml"),
-    ),
-    ("deku-tree.toml", include_str!("../../logic/deku-tree.toml")),
-    (
-        "kokiri-forest.toml",
-        include_str!("../../logic/kokiri-forest.toml"),
-    ),
-    (
-        "hyrule-field.toml",
-        include_str!("../../logic/hyrule-field.toml"),
-    ),
-    (
-        "lost-woods.toml",
-        include_str!("../../logic/lost-woods.toml"),
-    ),
-    (
-        "gerudo-valley.toml",
-        include_str!("../../logic/gerudo-valley.toml"),
-    ),
-    (
-        "death-mountain-crater.toml",
-        include_str!("../../logic/death-mountain-crater.toml"),
-    ),
-    (
-        "haunted-wasteland.toml",
-        include_str!("../../logic/haunted-wasteland.toml"),
-    ),
-    (
-        "death-mountain-trail.toml",
-        include_str!("../../logic/death-mountain-trail.toml"),
-    ),
-    (
-        "zora-domain.toml",
-        include_str!("../../logic/zora-domain.toml"),
-    ),
-    (
-        "zora-river.toml",
-        include_str!("../../logic/zora-river.toml"),
-    ),
-    (
-        "gerudo-fortress.toml",
-        include_str!("../../logic/gerudo-fortress.toml"),
-    ),
-    (
-        "desert-colossus.toml",
-        include_str!("../../logic/desert-colossus.toml"),
-    ),
-    ("vanilla.toml", include_str!("../../logic/vanilla.toml")),
-    ("shops.toml", include_str!("../../logic/shops.toml")),
-    ("bosses.toml", include_str!("../../logic/bosses.toml")),
-    ("cows.toml", include_str!("../../logic/cows.toml")),
-    ("fish.toml", include_str!("../../logic/fish.toml")),
-    ("beans.toml", include_str!("../../logic/beans.toml")),
-    (
-        "goron-city.toml",
-        include_str!("../../logic/goron-city.toml"),
-    ),
-    ("graveyard.toml", include_str!("../../logic/graveyard.toml")),
-    (
-        "water-temple.toml",
-        include_str!("../../logic/water-temple.toml"),
-    ),
-    (
-        "spirit-temple.toml",
-        include_str!("../../logic/spirit-temple.toml"),
-    ),
-    (
-        "ganons-castle.toml",
-        include_str!("../../logic/ganons-castle.toml"),
-    ),
-    ("grottos.toml", include_str!("../../logic/grottos.toml")),
-    (
-        "forest-temple.toml",
-        include_str!("../../logic/forest-temple.toml"),
-    ),
-    (
-        "shadow-temple.toml",
-        include_str!("../../logic/shadow-temple.toml"),
-    ),
-    (
-        "fire-temple.toml",
-        include_str!("../../logic/fire-temple.toml"),
-    ),
-    (
-        "ice-cavern.toml",
-        include_str!("../../logic/ice-cavern.toml"),
-    ),
-    (
-        "gerudo-training-ground.toml",
-        include_str!("../../logic/gerudo-training-ground.toml"),
-    ),
-    ("jabu-jabu.toml", include_str!("../../logic/jabu-jabu.toml")),
-    (
-        "dodongos-cavern.toml",
-        include_str!("../../logic/dodongos-cavern.toml"),
-    ),
+/// The hand rule files, by path under the data root, in the order they
+/// load.
+pub(super) const HAND: &[&str] = &[
+    ABILITIES,
+    "exits.toml",
+    "gifts.toml",
+    "bottom-of-the-well.toml",
+    "deku-tree.toml",
+    "kokiri-forest.toml",
+    "hyrule-field.toml",
+    "lost-woods.toml",
+    "gerudo-valley.toml",
+    "death-mountain-crater.toml",
+    "haunted-wasteland.toml",
+    "death-mountain-trail.toml",
+    "zora-domain.toml",
+    "zora-river.toml",
+    "gerudo-fortress.toml",
+    "desert-colossus.toml",
+    "vanilla.toml",
+    "shops.toml",
+    "bosses.toml",
+    "cows.toml",
+    "fish.toml",
+    "beans.toml",
+    "goron-city.toml",
+    "graveyard.toml",
+    "water-temple.toml",
+    "spirit-temple.toml",
+    "ganons-castle.toml",
+    "grottos.toml",
+    "forest-temple.toml",
+    "shadow-temple.toml",
+    "fire-temple.toml",
+    "ice-cavern.toml",
+    "gerudo-training-ground.toml",
+    "jabu-jabu.toml",
+    "dodongos-cavern.toml",
 ];
 
 /// Any rule file but `abilities.toml`.
@@ -126,21 +61,21 @@ pub(super) const FILES: &[(&str, &str)] = &[
 #[serde(deny_unknown_fields)]
 struct RuleFile {
     #[serde(default)]
-    check: Vec<CheckRule>,
+    check: Vec<Spanned<CheckRule>>,
     #[serde(default)]
-    exit: Vec<ExitRule>,
+    exit: Vec<Spanned<ExitRule>>,
     #[serde(default)]
-    source: Vec<SourceRule>,
+    source: Vec<Spanned<SourceRule>>,
     #[serde(default)]
-    alternative: Vec<PlaceRule>,
+    alternative: Vec<Spanned<PlaceRule>>,
     #[serde(default)]
-    inside: Vec<PlaceRule>,
+    inside: Vec<Spanned<PlaceRule>>,
     #[serde(default)]
-    keeper: Vec<KeeperRule>,
+    keeper: Vec<Spanned<KeeperRule>>,
     #[serde(default)]
-    region: Vec<RegionRule>,
+    region: Vec<Spanned<RawRegion>>,
     #[serde(default)]
-    ride: Vec<RideRule>,
+    ride: Vec<Spanned<RideRule>>,
 }
 
 /// What a shopkeeper there only by a flag needs: logic can't read the
@@ -191,7 +126,18 @@ pub struct ExitRule {
     pub quest_gate_ok: Option<String>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(ExitRule {
+    from,
+    to,
+    added,
+    needs,
+    quest_gate_ok,
+    expr
+});
 
 /// A way between two maps that no exit in the game's data takes, like an
 /// owl's flight: from a map, or a region of it, to one of another map's
@@ -208,7 +154,18 @@ pub struct RideRule {
     pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(RideRule {
+    from,
+    region,
+    to,
+    lands,
+    needs,
+    expr
+});
 
 /// A rule about one place: what makes the game load its `_Alternative`
 /// copy (the game's own gate is a flag logic can't evaluate), or what a
@@ -220,15 +177,17 @@ pub struct PlaceRule {
     pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(PlaceRule { place, needs, expr });
 
 /// A part of an overworld map an obstacle cuts off from another of its
 /// arrival points (total entrance shuffle spec, "Overworld regions"). The
 /// rest of the map is its own region, named after the map: a `[[region]]`
 /// with the map's name gives it links, and it lands every arrival no other
 /// region claims.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RegionRule {
     pub name: String,
     /// The map's place word without its era, like `gerudo-valley`: the
@@ -238,10 +197,28 @@ pub struct RegionRule {
     /// `gerudo-valley-from-gerudo-fortress`. An exit placed beside one
     /// leaves from here too: the data names each arrival after the exit
     /// beside it.
-    #[serde(default)]
     pub arrivals: Vec<String>,
-    #[serde(default)]
     pub link: Vec<RegionLink>,
+    pub origin: Origin,
+}
+
+debug_but_origin!(RegionRule {
+    name,
+    map,
+    arrivals,
+    link
+});
+
+/// A `[[region]]` as written, its links spanned.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawRegion {
+    name: String,
+    map: String,
+    #[serde(default)]
+    arrivals: Vec<String>,
+    #[serde(default)]
+    link: Vec<Spanned<RegionLink>>,
 }
 
 /// A way from a region to another of its map's, or to the map's own.
@@ -252,7 +229,11 @@ pub struct RegionLink {
     pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(RegionLink { to, needs, expr });
 
 /// Where Link gets an item that isn't shuffled yet.
 #[derive(Deserialize)]
@@ -267,7 +248,19 @@ pub struct SourceRule {
     needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
 }
+
+debug_but_origin!(SourceRule {
+    name,
+    place,
+    era,
+    region,
+    item,
+    needs,
+    expr
+});
 
 pub(super) fn always() -> Expr {
     Expr::Word(super::ALWAYS.into())
@@ -277,8 +270,8 @@ pub(super) fn always() -> Expr {
 /// `bombchus`.
 pub fn settings_read() -> BTreeSet<String> {
     let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
-    FILES
-        .iter()
+    (hand(data::BUILT_IN).expect("every hand file is built in"))
+        .into_iter()
         .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
         .filter_map(|w| w.strip_prefix("setting:"))
         .map(|w| w.split_once('=').map_or(w, |(id, _)| id))
@@ -287,17 +280,36 @@ pub fn settings_read() -> BTreeSet<String> {
         .collect()
 }
 
+/// The hand rule files in `tree`, in [`HAND`]'s order. Each must be
+/// there.
+pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a str)>> {
+    (HAND.iter())
+        .map(|&name| {
+            (tree.iter().copied())
+                .find(|(path, _)| *path == name)
+                .with_context(|| format!("no logic/{name}"))
+        })
+        .collect()
+}
+
 impl Book {
+    /// The book from the data built in.
     pub fn load() -> Result<Self> {
-        Self::from_parts(FILES, rooms::FILES)
+        Self::from_tree(data::BUILT_IN)
     }
 
-    /// The book from the rule and room files under `dir` as they are on
-    /// disk now (a worktree's edits), not the ones built in.
+    /// The book from the data under `dir` as it is on disk now (a
+    /// worktree's edits), not the one built in.
     pub fn load_from(dir: &Path) -> Result<Self> {
-        let rules = super::set::rule_files(dir)?;
-        let rooms = rooms::write::room_files(dir)?;
-        Self::from_parts(&pairs(&rules), &pairs(&rooms))
+        Self::from_tree(&data::pairs(&data::read(dir)?))
+    }
+
+    /// The book from a data tree, each file by its path in it.
+    pub(super) fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
+        let rooms: Vec<(&str, &str)> = (tree.iter().copied())
+            .filter(|(path, _)| rooms::claims(path))
+            .collect();
+        Self::from_parts(&hand(tree)?, &rooms)
     }
 
     pub(crate) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
@@ -317,6 +329,7 @@ impl Book {
             regions: Vec::new(),
             rides: Vec::new(),
             keepers: BTreeMap::new(),
+            origins: super::Origins::default(),
             toggles: settings::toggles(),
             rooms: Vec::new(),
             kinds: Vec::new(),
@@ -372,6 +385,7 @@ impl Book {
                 optional: true,
                 room: true,
                 quest_gate_ok: check.quest_gate_ok.clone(),
+                origin: check.origin.clone(),
             };
             entries.push((hash, entry));
         }
@@ -394,94 +408,130 @@ impl Book {
     }
 
     fn add(&mut self, name: &str, text: &str) -> Result<()> {
+        let lines = Lines::new(name, text);
+        let need = |needs: &str, origin: &Origin| -> Result<Expr> {
+            let mut expr = parse(needs).with_context(|| origin.to_string())?;
+            vocab::words(&mut expr).with_context(|| origin.to_string())?;
+            Ok(expr)
+        };
         if name == ABILITIES {
-            let table: BTreeMap<String, String> = toml::from_str(text)?;
-            for (word, rule) in table {
-                let mut expr = parse(&rule)?;
-                vocab::words(&mut expr)?;
-                self.abilities.insert(word, expr);
+            let table: BTreeMap<String, Spanned<String>> = toml::from_str(text)?;
+            for (word, spanned) in table {
+                let (needs, origin) = lines.take(spanned);
+                self.abilities.insert(word.clone(), need(&needs, &origin)?);
+                self.origins.abilities.insert(word, origin);
             }
             return Ok(());
         }
         let file: RuleFile = toml::from_str(text)?;
-        for rule in file.check {
+        for spanned in file.check {
+            let (rule, origin) = lines.take(spanned);
             let place = match (rule.place, rule.era) {
-                (Some(place), Some(era)) => Some((vocab::node(&place)?, era)),
+                (Some(place), Some(era)) => Some((
+                    vocab::node(&place).with_context(|| origin.to_string())?,
+                    era,
+                )),
                 (None, None) => None,
                 _ => bail!(
-                    "check {} needs both a place and an era, or neither",
+                    "{origin}: check {} needs both a place and an era, or neither",
                     rule.hash
                 ),
             };
-            let mut needs = parse(&rule.needs)?;
-            vocab::words(&mut needs)?;
             let entry = CheckEntry {
                 name: rule.name,
-                needs,
+                needs: need(&rule.needs, &origin)?,
                 place,
                 region: rule.region,
                 optional: rule.setting.is_some(),
                 room: false,
                 quest_gate_ok: rule.quest_gate_ok,
+                origin,
             };
-            ensure!(
-                self.checks.insert(rule.hash, entry).is_none(),
-                "check {} has two rules",
-                rule.hash
-            );
+            let origin = entry.origin.clone();
+            if let Some(other) = self.checks.insert(rule.hash, entry) {
+                bail!(
+                    "check {} has two rules, at {} and {origin}",
+                    rule.hash,
+                    other.origin
+                );
+            }
         }
-        for mut exit in file.exit {
-            exit.from = vocab::node(&exit.from)?;
-            exit.to = vocab::node(&exit.to)?;
-            exit.expr = parse(&exit.needs)?;
-            vocab::words(&mut exit.expr)?;
+        for spanned in file.exit {
+            let (mut exit, origin) = lines.take(spanned);
+            let node = |word: &str| vocab::node(word).with_context(|| origin.to_string());
+            exit.from = node(&exit.from)?;
+            exit.to = node(&exit.to)?;
+            exit.expr = need(&exit.needs, &origin)?;
+            exit.origin = origin;
             self.exits.push(exit);
         }
-        for mut ride in file.ride {
-            ride.from = vocab::node(&ride.from)?;
-            ride.to = vocab::node(&ride.to)?;
-            ride.expr = parse(&ride.needs)?;
-            vocab::words(&mut ride.expr)?;
+        for spanned in file.ride {
+            let (mut ride, origin) = lines.take(spanned);
+            let node = |word: &str| vocab::node(word).with_context(|| origin.to_string());
+            ride.from = node(&ride.from)?;
+            ride.to = node(&ride.to)?;
+            ride.expr = need(&ride.needs, &origin)?;
+            ride.origin = origin;
             self.rides.push(ride);
         }
         for (rules, list, kind) in [
             (file.alternative, &mut self.alternatives, "alternative"),
             (file.inside, &mut self.insides, "inside"),
         ] {
-            for mut rule in rules {
-                rule.place = vocab::node(&rule.place)?;
-                rule.expr = parse(&rule.needs)?;
-                vocab::words(&mut rule.expr)?;
-                ensure!(
-                    !list.iter().any(|a| a.place == rule.place),
-                    "{} has two {kind} rules",
-                    rule.place
-                );
-                list.push(rule);
+            for spanned in rules {
+                let (mut place, origin) = lines.take(spanned);
+                place.place = vocab::node(&place.place).with_context(|| origin.to_string())?;
+                place.expr = need(&place.needs, &origin)?;
+                if let Some(other) = list.iter().find(|a| a.place == place.place) {
+                    bail!(
+                        "{} has two {kind} rules, at {} and {origin}",
+                        place.place,
+                        other.origin
+                    );
+                }
+                place.origin = origin;
+                list.push(place);
             }
         }
-        for mut source in file.source {
-            source.place = vocab::node(&source.place)?;
-            source.item = vocab::id(&source.item)?;
-            source.expr = parse(&source.needs)?;
-            vocab::words(&mut source.expr)?;
+        for spanned in file.source {
+            let (mut source, origin) = lines.take(spanned);
+            source.place = vocab::node(&source.place).with_context(|| origin.to_string())?;
+            source.item = vocab::id(&source.item).with_context(|| origin.to_string())?;
+            source.expr = need(&source.needs, &origin)?;
+            source.origin = origin;
             self.sources.push(source);
         }
-        for mut region in file.region {
-            for link in &mut region.link {
-                link.expr = parse(&link.needs)?;
-                vocab::words(&mut link.expr)?;
+        for spanned in file.region {
+            let (raw, origin) = lines.take(spanned);
+            let mut link = Vec::new();
+            for spanned in raw.link {
+                let (mut l, origin) = lines.take(spanned);
+                l.expr = need(&l.needs, &origin)?;
+                l.origin = origin;
+                link.push(l);
             }
-            self.regions.push(region);
+            self.regions.push(RegionRule {
+                name: raw.name,
+                map: raw.map,
+                arrivals: raw.arrivals,
+                link,
+                origin,
+            });
         }
-        for keeper in file.keeper {
+        for spanned in file.keeper {
+            let (keeper, origin) = lines.take(spanned);
             let hash = (keeper.flag.strip_prefix('#'))
                 .and_then(|h| u32::from_str_radix(h, 16).ok())
-                .with_context(|| format!("keeper flag {} isn't a #hash", keeper.flag))?;
-            let mut needs = parse(&keeper.needs)?;
-            vocab::words(&mut needs)?;
-            let twice = self.keepers.insert(hash, needs).is_some();
-            ensure!(!twice, "keeper flag {} has two rules", keeper.flag);
+                .with_context(|| format!("{origin}: keeper flag {} isn't a #hash", keeper.flag))?;
+            let needs = need(&keeper.needs, &origin)?;
+            if let Some(other) = self.origins.keepers.get(&hash) {
+                bail!(
+                    "keeper flag {} has two rules, at {other} and {origin}",
+                    keeper.flag
+                );
+            }
+            self.keepers.insert(hash, needs);
+            self.origins.keepers.insert(hash, origin);
         }
         Ok(())
     }
@@ -489,50 +539,54 @@ impl Book {
     /// Resolves every rule once, so an unknown word or a loop fails at load.
     fn validate(&self) -> Result<()> {
         let ctx = Ctx::for_checks();
+        let none = Origin::default();
         for (word, expr) in &self.abilities {
+            let origin = self.origins.abilities.get(word).unwrap_or(&none);
             self.need(expr, &ctx)
-                .with_context(|| format!("ability `{word}`"))?;
+                .with_context(|| format!("{origin}: ability `{word}`"))?;
         }
         for (hash, entry) in &self.checks {
             self.need(&entry.needs, &ctx)
-                .with_context(|| format!("check {hash}"))?;
+                .with_context(|| format!("{}: check {hash}", entry.origin))?;
         }
         for kind in &self.kinds {
             self.need(&kind.expr, &ctx)
-                .with_context(|| format!("kind {}", kind.name))?;
+                .with_context(|| format!("{}: kind {}", kind.origin, kind.name))?;
         }
         for room in &self.rooms {
-            let flags = room.file.flag.iter().map(|f| (&f.expr, f.name.as_str()));
-            let links = room.file.link.iter().map(|l| (&l.expr, "a link"));
-            let checks = room.file.check.iter().map(|c| (&c.expr, c.name.as_str()));
-            for (expr, what) in flags.chain(links).chain(checks) {
-                self.need(expr, &ctx)
-                    .with_context(|| format!("room {} of {}: {what}", room.file.room, room.node))?;
+            let flags = (room.file.flag.iter()).map(|f| (&f.expr, f.name.as_str(), &f.origin));
+            let links = (room.file.link.iter()).map(|l| (&l.expr, "a link", &l.origin));
+            let checks = (room.file.check.iter()).map(|c| (&c.expr, c.name.as_str(), &c.origin));
+            for (expr, what, origin) in flags.chain(links).chain(checks) {
+                self.need(expr, &ctx).with_context(|| {
+                    format!("{origin}: room {} of {}: {what}", room.file.room, room.node)
+                })?;
             }
         }
         for exit in &self.exits {
             self.need(&exit.expr, &ctx)
-                .with_context(|| format!("exit {} to {}", exit.from, exit.to))?;
+                .with_context(|| format!("{}: exit {} to {}", exit.origin, exit.from, exit.to))?;
         }
         for ride in &self.rides {
             self.need(&ride.expr, &ctx)
-                .with_context(|| format!("ride {} to {}", ride.from, ride.to))?;
+                .with_context(|| format!("{}: ride {} to {}", ride.origin, ride.from, ride.to))?;
         }
         for alt in &self.alternatives {
             self.need(&alt.expr, &ctx)
-                .with_context(|| format!("alternative to {}", alt.place))?;
+                .with_context(|| format!("{}: alternative to {}", alt.origin, alt.place))?;
         }
         for inside in &self.insides {
             self.need(&inside.expr, &ctx)
-                .with_context(|| format!("inside {}", inside.place))?;
+                .with_context(|| format!("{}: inside {}", inside.origin, inside.place))?;
         }
         for source in &self.sources {
             self.need(&source.expr, &ctx)
-                .with_context(|| format!("source {}", source.name))?;
+                .with_context(|| format!("{}: source {}", source.origin, source.name))?;
         }
         for (hash, expr) in &self.keepers {
+            let origin = self.origins.keepers.get(hash).unwrap_or(&none);
             self.need(expr, &ctx)
-                .with_context(|| format!("keeper flag #{hash:08x}"))?;
+                .with_context(|| format!("{origin}: keeper flag #{hash:08x}"))?;
         }
         self.validate_regions(&ctx)
     }
@@ -544,12 +598,14 @@ impl Book {
         for region in &self.regions {
             ensure!(
                 region.name != region.map || region.arrivals.is_empty(),
-                "{}'s own region lists arrivals, but it takes every one no other region does",
+                "{}: {}'s own region lists arrivals, but it takes every one no other region does",
+                region.origin,
                 region.map
             );
             ensure!(
                 names.insert(&region.name),
-                "two regions named {}",
+                "{}: two regions named {}",
+                region.origin,
                 region.name
             );
         }
@@ -562,20 +618,23 @@ impl Book {
                 let to = map_of(&link.to).unwrap_or(&link.to);
                 ensure!(
                     to == region.map && link.to != region.name,
-                    "region {} links to {}, not another region of {}",
+                    "{}: region {} links to {}, not another region of {}",
+                    link.origin,
                     region.name,
                     link.to,
                     region.map
                 );
-                self.need(&link.expr, ctx)
-                    .with_context(|| format!("region {} to {}", region.name, link.to))?;
+                self.need(&link.expr, ctx).with_context(|| {
+                    format!("{}: region {} to {}", link.origin, region.name, link.to)
+                })?;
             }
         }
         for (hash, entry) in &self.checks {
             if let Some(region) = &entry.region {
                 ensure!(
                     map_of(region).is_some(),
-                    "check {hash}'s region {region} has no [[region]]"
+                    "{}: check {hash}'s region {region} has no [[region]]",
+                    entry.origin
                 );
             }
         }
@@ -583,20 +642,14 @@ impl Book {
             if let Some(region) = &source.region {
                 ensure!(
                     map_of(region).is_some(),
-                    "source {}'s region {region} has no [[region]]",
+                    "{}: source {}'s region {region} has no [[region]]",
+                    source.origin,
                     source.name
                 );
             }
         }
         Ok(())
     }
-}
-
-/// Borrowed `(name, text)` pairs, as the loaders take them.
-pub(super) fn pairs<N: AsRef<str>>(files: &[(N, String)]) -> Vec<(&str, &str)> {
-    (files.iter())
-        .map(|(n, t)| (n.as_ref(), t.as_str()))
-        .collect()
 }
 
 #[cfg(test)]
@@ -613,7 +666,9 @@ mod tests {
         assert!(Book::from_files(&[written]).is_err());
         let twice = "[[check]]\nhash = 1\nname = \"x\"\nneeds = \"child\"\n";
         let ok = (ABILITIES, "");
-        assert!(Book::from_files(&[ok, ("A.toml", twice), ("B.toml", twice)]).is_err());
+        let err = Book::from_files(&[ok, ("A.toml", twice), ("B.toml", twice)]).err();
+        let err = format!("{:#}", err.unwrap());
+        assert!(err.contains("at A.toml:1 and B.toml:1"), "{err}");
         assert!(Book::from_files(&[ok, ("A.toml", "[[check]]\nhash = 1\n")]).is_err());
         assert!(Book::from_files(&[ok, ("A.toml", twice)]).is_ok());
         let inside = "[[inside]]\nplace = \"deku-tree\"\nneeds = \"child\"\n";
@@ -657,25 +712,59 @@ mod tests {
         assert!(read.iter().all(known), "{read:?}");
     }
 
+    /// Each entry's origin is the line its table starts on, in the file
+    /// it came from.
     #[test]
-    fn every_file_in_logic_is_built_in() {
-        let dir = LOGIC_DIR;
-        let on_disk: BTreeSet<String> = std::fs::read_dir(dir)
-            .unwrap()
-            .map(|e| e.unwrap())
-            // The room folders, which build.rs lists whole.
-            .filter(|e| !e.file_type().unwrap().is_dir())
-            .map(|e| e.file_name().into_string().unwrap())
-            .collect();
-        let mut built: BTreeSet<String> = FILES.iter().map(|f| f.0.to_owned()).collect();
-        built.insert(crate::key_rooms::FILE.into());
-        built.insert(crate::impossible::FILE.into());
-        built.insert(crate::impossible::GAPS_FILE.into());
-        // Two the crate above builds in: `nav`'s limits, and the names
-        // `derive` gives its room files.
-        built.insert("limits.toml".into());
-        built.insert("room-names.toml".into());
-        built.insert(crate::silver::FILE.into());
-        assert_eq!(on_disk, built);
+    fn every_entry_knows_where_it_is_written() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let line = |o: &Origin| -> &str {
+            let text = data::built_in(&o.path);
+            let at = usize::try_from(o.line).unwrap();
+            text.lines().nth(at - 1).unwrap_or_default().trim()
+        };
+        let mut tables: Vec<(&Origin, &str)> = vec![];
+        tables.extend(book.checks.values().map(|c| (&c.origin, "[[check]]")));
+        tables.extend(book.exits.iter().map(|e| (&e.origin, "[[exit]]")));
+        tables.extend(book.rides.iter().map(|e| (&e.origin, "[[ride]]")));
+        tables.extend(book.insides.iter().map(|e| (&e.origin, "[[inside]]")));
+        tables.extend(
+            book.alternatives
+                .iter()
+                .map(|e| (&e.origin, "[[alternative]]")),
+        );
+        tables.extend(book.sources.iter().map(|e| (&e.origin, "[[source]]")));
+        tables.extend(book.regions.iter().map(|e| (&e.origin, "[[region]]")));
+        let links = book.regions.iter().flat_map(|r| &r.link);
+        tables.extend(links.map(|e| (&e.origin, "[[region.link]]")));
+        tables.extend(book.kinds.iter().map(|e| (&e.origin, "[[kind]]")));
+        tables.extend(book.origins.keepers.values().map(|o| (o, "[[keeper]]")));
+        for room in &book.rooms {
+            let (f, s) = (&room.file, &room.spots);
+            tables.extend(f.link.iter().map(|e| (&e.origin, "[[link]]")));
+            tables.extend(f.check.iter().map(|e| (&e.origin, "[[check]]")));
+            tables.extend(f.flag.iter().map(|e| (&e.origin, "[[flag]]")));
+            tables.extend(f.bean.iter().map(|e| (&e.origin, "[[bean]]")));
+            tables.extend(f.exit.iter().map(|e| (&e.origin, "[[exit]]")));
+            tables.extend(f.arrival.iter().map(|e| (&e.origin, "[[arrival]]")));
+            tables.extend(f.part.iter().map(|e| (&e.origin, "[[part]]")));
+            tables.extend(f.knowledge.iter().map(|e| (&e.origin, "[[knowledge]]")));
+            tables.extend(f.pushable.iter().map(|e| (&e.origin, "[[pushable]]")));
+            tables.extend(s.link.iter().map(|e| (&e.origin, "[[link]]")));
+            tables.extend(s.flag.iter().map(|e| (&e.origin, "[[flag]]")));
+            tables.extend(s.floor.iter().map(|e| (&e.origin, "[[floor]]")));
+            tables.extend(s.part.iter().map(|e| (&e.origin, "[[part]]")));
+            tables.extend(s.wall.iter().map(|e| (&e.origin, "[[wall]]")));
+        }
+        assert!(tables.len() > 5000, "{}", tables.len());
+        for (origin, table) in tables {
+            assert_eq!(line(origin), table, "{origin}");
+        }
+        for (word, origin) in &book.origins.abilities {
+            assert!(line(origin).starts_with(&format!("{word} = ")), "{origin}");
+        }
+        // A live room's check stands for the hand rule, from its room file.
+        let room = book.checks.values().find(|c| c.room).unwrap();
+        assert!(rooms::claims(&room.origin.path), "{}", room.origin);
     }
 }

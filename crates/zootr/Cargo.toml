@@ -44,6 +44,7 @@ ounce-formats = { workspace = true, features = ["fixture"] }
 yaxpeax-arch.workspace = true
 yaxpeax-arm.workspace = true
 scratch.workspace = true
+sha2.workspace = true
 
 [features]
 # The test helpers the crates above use in their own tests
