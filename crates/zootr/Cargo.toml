@@ -31,6 +31,10 @@ rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs
 # GPL-2.0, test-only: the hook's unicorn tests (feature `emu`), never in a release.
 unicorn-engine = { version = "2.1.5", optional = true }
 
+# Connects to a game's socket without waiting for ever.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
+
 [build-dependencies]
 zootr-hook.workspace = true
 

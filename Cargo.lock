@@ -6382,6 +6382,7 @@ dependencies = [
  "flate2",
  "gltf",
  "jiff",
+ "libc",
  "log",
  "memchr",
  "nup-format",

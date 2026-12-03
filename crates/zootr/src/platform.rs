@@ -182,10 +182,93 @@ pub fn running(app: &Path) -> bool {
 }
 
 /// Whether something answers on the control socket at `path`: a target's
-/// game, once it listens.
+/// game, once it listens, or is there with its queue full.
 #[cfg(unix)]
 pub fn listening(path: &Path) -> bool {
-    std::os::unix::net::UnixStream::connect(path).is_ok()
+    reach::connect(path).map_or_else(|e| reach::full(&e), |_| true)
+}
+
+/// Connecting to a control socket within a short time. On Linux a blocking
+/// connect to a socket whose queue is full waits for ever, and a frozen game
+/// takes no connection, so its queue fills.
+#[cfg(unix)]
+pub mod reach {
+    use std::io;
+    use std::os::unix::net::UnixStream;
+    use std::path::Path;
+
+    /// Whether a connect failed because the game's queue stayed full: a game
+    /// is there and isn't taking connections.
+    pub fn full(e: &io::Error) -> bool {
+        e.kind() == io::ErrorKind::WouldBlock
+    }
+
+    /// Elsewhere a full queue refuses at once.
+    #[cfg(not(target_os = "linux"))]
+    pub fn connect(path: &Path) -> io::Result<UnixStream> {
+        UnixStream::connect(path)
+    }
+
+    /// A connection to `path`, or [`full`] once its queue stays full for
+    /// [`CONNECT`]: a game that takes connections does so in milliseconds.
+    #[cfg(target_os = "linux")]
+    pub fn connect(path: &Path) -> io::Result<UnixStream> {
+        use std::os::fd::{FromRawFd, OwnedFd};
+        use std::os::unix::ffi::OsStrExt;
+        use std::time::Instant;
+
+        // SAFETY: an all-zero sockaddr_un is a valid empty address.
+        let mut addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+        addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
+        let bytes = path.as_os_str().as_bytes();
+        if bytes.len() >= addr.sun_path.len() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("{} is too long for a socket", path.display()),
+            ));
+        }
+        for (to, from) in addr.sun_path.iter_mut().zip(bytes) {
+            *to = *from as libc::c_char;
+        }
+        let len = (std::mem::offset_of!(libc::sockaddr_un, sun_path) + bytes.len() + 1)
+            as libc::socklen_t;
+        let start = Instant::now();
+        loop {
+            // SAFETY: socket takes no pointers, and a returned fd is ours alone.
+            let fd = unsafe {
+                libc::socket(
+                    libc::AF_UNIX,
+                    libc::SOCK_STREAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
+                    0,
+                )
+            };
+            if fd < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: `fd` was just opened and nothing else owns it.
+            let socket = unsafe { OwnedFd::from_raw_fd(fd) };
+            // SAFETY: `addr` is a sockaddr_un and `len` the part of it filled.
+            let got = unsafe { libc::connect(fd, (&raw const addr).cast(), len) };
+            if got == 0 {
+                let stream = UnixStream::from(socket);
+                stream.set_nonblocking(false)?;
+                return Ok(stream);
+            }
+            let e = io::Error::last_os_error();
+            if !full(&e) || start.elapsed() >= CONNECT {
+                return Err(e);
+            }
+            std::thread::sleep(TRY);
+        }
+    }
+
+    /// How long a connect waits for room in the game's queue.
+    #[cfg(target_os = "linux")]
+    pub const CONNECT: std::time::Duration = std::time::Duration::from_millis(500);
+
+    /// How long between tries while the queue is full.
+    #[cfg(target_os = "linux")]
+    const TRY: std::time::Duration = std::time::Duration::from_millis(20);
 }
 
 /// Whether something answers on the control pipe at `path`: a target's

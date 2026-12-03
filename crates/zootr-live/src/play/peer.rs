@@ -50,7 +50,7 @@ mod linux {
     /// credentials of a connection to it. Refused unless it runs as this
     /// process's user.
     pub(in super::super) fn peer(socket: &Path) -> Result<u32> {
-        let stream = std::os::unix::net::UnixStream::connect(socket)
+        let stream = crate::platform::reach::connect(socket)
             .with_context(|| format!("connecting to {}", socket.display()))?;
         let mut cred = libc::ucred {
             pid: 0,
@@ -190,7 +190,7 @@ mod linux {
 
         #[test]
         fn the_peer_and_holder_of_a_socket_is_the_child_listening_on_it() {
-            let (listening, socket) = kids::frozen("zootr-peer");
+            let (listening, socket) = kids::frozen("zootr-peer", 64);
             assert_eq!(peer(&socket).unwrap(), listening.id());
             holds(listening.id(), &socket).unwrap();
             let idle = kids::sleeping();
@@ -233,10 +233,10 @@ mod linux {
 /// Child processes for the tests, each ended and reaped when dropped,
 /// whether its test passed or failed.
 #[cfg(all(test, target_os = "linux"))]
-pub(super) mod kids {
+pub(crate) mod kids {
+    use std::io::{BufRead, BufReader};
     use std::path::PathBuf;
-    use std::process::{Child, Command};
-    use std::time::{Duration, Instant};
+    use std::process::{Child, Command, Stdio};
 
     /// A child of the test, and the socket it listens on, if any.
     pub struct Kid {
@@ -257,31 +257,34 @@ pub(super) mod kids {
         }
     }
 
-    /// A game that listens on a socket of its own and never answers: it
-    /// takes no connection, as a stopped game doesn't.
-    pub fn frozen(name: &str) -> (Kid, PathBuf) {
+    /// A game that listens on a socket of its own, with room for `queue`
+    /// waiting connections, and never answers: it takes no connection, as a
+    /// stopped game doesn't. Seen to listen without a connect of its own.
+    pub fn frozen(name: &str, queue: u32) -> (Kid, PathBuf) {
         let socket = scratch::short(name);
         let _ = std::fs::remove_file(&socket);
         let script = "import socket, sys, time\n\
             s = socket.socket(socket.AF_UNIX)\n\
             s.bind(sys.argv[1])\n\
-            s.listen(64)\n\
+            s.listen(int(sys.argv[2]))\n\
+            print('listening', flush=True)\n\
             time.sleep(600)\n";
-        let child = Command::new("python3")
+        let mut child = Command::new("python3")
             .args(["-c", script])
             .arg(&*socket)
+            .arg(queue.to_string())
+            .stdout(Stdio::piped())
             .spawn()
             .unwrap();
+        let said = child.stdout.take().unwrap();
         let path = socket.to_path_buf();
         let kid = Kid {
             child,
             _socket: Some(socket),
         };
-        let start = Instant::now();
-        while !crate::live::Bridge::listening(&path) {
-            assert!(start.elapsed() < Duration::from_secs(10), "never listened");
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        let mut line = String::new();
+        BufReader::new(said).read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "listening");
         (kid, path)
     }
 
