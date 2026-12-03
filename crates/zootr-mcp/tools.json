@@ -1,0 +1,10 @@
+[
+  {
+    "name": "state",
+    "description": "What the game is doing: Link's map and age, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  }
+]
