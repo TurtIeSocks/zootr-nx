@@ -9,7 +9,7 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::{Config, Target};
-use zootr::warp::{self, Side};
+use zootr::warp;
 use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
 use zootr_live::live::{self, Memory};
@@ -137,14 +137,13 @@ pub(crate) async fn dev_link() -> Res<[f32; 3]> {
     blocking(|| dev_game()?.link()).await
 }
 
-/// Warp Link to `side` of a placed actor of the map he's in.
+/// Warp Link to `spot` of a placed actor of the map he's in.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_warp(actor: String, side: Side) -> Res<String> {
+pub(crate) async fn dev_warp(actor: String, spot: dev::stand::Spot) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
         let game_dir = config.game.as_ref().context("Set the game dump first")?;
-        let spot = dev::stand::Spot::Side(side);
         let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &actor, spot)?;
         Ok(warped.to_string())
     })

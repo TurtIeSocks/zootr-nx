@@ -82,6 +82,24 @@ test("a branch saved before a field existed gets that field's default", async ()
   expect(ui.getPath("section")).toBe("settings");
 });
 
+test("Warp's old side goes, and every warp starts at auto", async () => {
+  const storage = memory();
+  storage.setItem("ui", {
+    state: {
+      dev: { teleport: { tab: "actors", side: "back" } },
+    } as never,
+    version: 1,
+  });
+  const ui = createUi(storage);
+  await ui.persist.rehydrate();
+  expect(ui.getPath("dev.teleport")).toEqual({
+    tab: "actors",
+    places: "",
+    actors: "",
+  });
+  expect(ui.getPath("dev.warp.spot")).toBe("auto");
+});
+
 test("the old localStorage keys are taken only when nothing is saved", async () => {
   localStorage.setItem("theme", "dark");
   localStorage.setItem("live-columns", JSON.stringify({ name: 300 }));
@@ -161,7 +179,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(await backend.getItem("ui")).toEqual({
     state: { theme: "light" },
-    version: 1,
+    version: 2,
   });
 });
 

@@ -15,7 +15,7 @@ use anyhow::{Context, Result, bail};
 use clap::ValueEnum;
 use clap::builder::PossibleValue;
 use ounce_formats::Romfs;
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::Dev;
 use super::body::{self, Body};
@@ -110,6 +110,48 @@ impl fmt::Display for Spot {
 impl Serialize for Spot {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&self.name())
+    }
+}
+
+/// A [`Spot`] by its word, as the app names it: `Spot` crosses to the app
+/// as this union (`Spot` there is the generator's).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "lowercase")]
+pub enum WarpSpot {
+    Auto,
+    Front,
+    Back,
+    Left,
+    Right,
+    Top,
+    Below,
+}
+
+impl From<WarpSpot> for Spot {
+    fn from(word: WarpSpot) -> Self {
+        match word {
+            WarpSpot::Auto => Spot::Auto,
+            WarpSpot::Front => Spot::Side(Side::Front),
+            WarpSpot::Back => Spot::Side(Side::Back),
+            WarpSpot::Left => Spot::Side(Side::Left),
+            WarpSpot::Right => Spot::Side(Side::Right),
+            WarpSpot::Top => Spot::Top,
+            WarpSpot::Below => Spot::Below,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Spot {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        WarpSpot::deserialize(d).map(Spot::from)
+    }
+}
+
+#[cfg(feature = "specta")]
+impl specta::Type for Spot {
+    fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
+        <WarpSpot as specta::Type>::definition(types)
     }
 }
 
@@ -732,5 +774,10 @@ mod tests {
         assert_eq!(Spot::from_str("left", false), Ok(Spot::Side(Side::Left)));
         let json = serde_json::to_string(&Spot::Side(Side::Back)).unwrap();
         assert_eq!(json, "\"back\"");
+        // The app's words are the command line's, each read back as itself.
+        for &spot in Spot::value_variants() {
+            let json = serde_json::to_string(&spot).unwrap();
+            assert_eq!(serde_json::from_str::<Spot>(&json).unwrap(), spot);
+        }
     }
 }

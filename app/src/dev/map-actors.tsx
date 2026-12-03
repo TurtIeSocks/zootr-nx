@@ -1,8 +1,7 @@
-import { Star } from "lucide-react";
+import { MapPin, Star } from "lucide-react";
 import type { PropsWithChildren, ReactNode } from "react";
 import { SearchInput } from "@/components/search-input";
-import { Label } from "@/components/ui/label";
-import { Segmented } from "@/components/ui/segmented";
+import { SpotSplit } from "@/components/spot-split";
 import { GroupHead } from "@/dev/dev-card";
 import { warpBeside } from "@/dev/requests";
 import { distance, sortRows, useLinkPos } from "@/dev/sort";
@@ -12,7 +11,6 @@ import { useStars } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
 import { type ActorRow, useActors } from "@/dev/use-actors";
 import { named } from "@/dev/use-live-actors";
-import { SIDES } from "@/lib/sides";
 import { cn } from "@/lib/utils";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
@@ -66,8 +64,8 @@ export function MapGate({ children }: PropsWithChildren) {
 }
 
 /** The map's placements, searched and sorted, the starred ones on top, a
- * click warping Link beside one on the side picked in Warp. Warp's list
- * (`list="warp"`) also picks that side. */
+ * click warping Link to the spot picked by one. Warp's list
+ * (`list="warp"`) also picks that spot. */
 export function MapActors({ list }: { list: "warp" | "all" }) {
   const [query, setQuery] = useUi.usePath("dev.teleport.actors");
   const [map] = useDev.usePath("game.state.map");
@@ -84,27 +82,18 @@ export function MapActors({ list }: { list: "warp" | "all" }) {
         />
         <SortToggle list={list} />
       </div>
-      {list === "warp" && <TeleportSides />}
+      {list === "warp" && <TeleportSpot />}
       <ActorLists list={list} map={map} />
     </>
   );
 }
 
-/** The side of the actor Link warps to. */
-function TeleportSides() {
-  const [side, setSide] = useUi.usePath("dev.teleport.side");
-
+/** The spot by an actor Link warps to. A row's click warps, so the lead
+ * only shows the spot, and opens the menu. */
+export function TeleportSpot() {
   return (
     <div className="flex items-center gap-2">
-      <Label id="warp-side" className="text-xs">
-        Side
-      </Label>
-      <Segmented
-        aria-labelledby="warp-side"
-        options={SIDES}
-        value={side}
-        onValueChange={(id) => setSide(id)}
-      />
+      <SpotSplit label={(spot) => `Side: ${spot}`} icon={MapPin} />
     </div>
   );
 }
@@ -163,7 +152,7 @@ function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
   );
 }
 
-/** A placement: a click warps Link beside it on the side picked in Warp,
+/** A placement: a click warps Link to the spot picked in Warp by it,
  * its tag telling it from its actor's other placements. Its star, shown on
  * hover or once starred, stars it. */
 function ActorRowView({ row: { placed, tag, distance } }: { row: Shown }) {

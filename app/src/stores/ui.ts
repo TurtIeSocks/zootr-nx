@@ -12,8 +12,8 @@ import {
   events,
   type FlagQuery,
   type Level,
-  type Side,
   type Value,
+  type WarpSpot,
 } from "@/bindings";
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
@@ -169,13 +169,15 @@ export interface Ui {
     tab: DevTab;
     /** The window floats over the game. */
     pinned: boolean;
-    /** Warp's tab, each tab's search, and the side to warp to. */
+    /** Warp's tab and each tab's search. */
     teleport: {
       tab: "places" | "actors";
       places: string;
       actors: string;
-      side: Side;
     };
+    /** The spot by a thing every warp to one lands at: the map's Warp
+     * here's and Warp's actors'. */
+    warp: { spot: WarpSpot };
     /** Give's item and how many. */
     give: { item: string; count: number };
     /** The GameData name picked in Set. */
@@ -247,7 +249,8 @@ const INITIAL: Ui = {
   dev: {
     tab: "warp",
     pinned: true,
-    teleport: { tab: "places", places: "", actors: "", side: "front" },
+    teleport: { tab: "places", places: "", actors: "" },
+    warp: { spot: "auto" },
     give: { item: "", count: 1 },
     set: { name: "" },
     quest: { challenge: "", step: "" },
@@ -277,6 +280,15 @@ const UPGRADES: Upgrade[] = [
   // Settings checklists started closed, kept by `open`. Every section now
   // starts open, kept by `closed`.
   (saved) => ({ ...saved, settings: { closed: [] } }),
+  // Warp's side was one of four, `front` unpicked. One spot, `auto` first,
+  // now serves the map's Warp here too (`dev.warp.spot`), and the old
+  // `front` was never a pick against `auto`, so it goes.
+  (saved) => {
+    const dev = saved.dev;
+    if (!isObject(dev) || !isObject(dev.teleport)) return saved;
+    const { side: _, ...teleport } = dev.teleport;
+    return { ...saved, dev: { ...dev, teleport } };
+  },
 ];
 
 type Saved = StorageValue<Ui>;

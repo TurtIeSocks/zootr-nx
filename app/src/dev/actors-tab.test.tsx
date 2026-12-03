@@ -318,15 +318,15 @@ test("a read the game answered before a show can't undo it", async () => {
   expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("false");
 });
 
-test("a row's Warp beside warps to it on the side picked in Warp", async () => {
+test("a row's Warp beside warps to it at the spot picked in Warp", async () => {
   render(liveActors);
   await within(await list()).findByText("Obj_FakeRock");
   fireEvent.click(
     screen.getByRole("button", { name: "Warp beside Land_FakeIvy #2" }),
   );
-  expect(devWarp).toHaveBeenCalledWith("3", "front");
+  expect(devWarp).toHaveBeenCalledWith("3", "auto");
   expect((await screen.findByRole("status")).textContent).toBe(
-    "warped beside 3 front",
+    "warped beside 3 auto",
   );
 });
 
