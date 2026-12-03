@@ -169,7 +169,7 @@ impl Runner {
     /// `finish`, on the line: the game quit, then the turn given back.
     pub fn finish(&self, line: &mut Option<crate::frame::Run>) -> Said {
         if !self.record().joined {
-            return Said::refused("no run", "nothing to finish: call start first");
+            return crate::frame::no_run();
         }
         *line = None;
         match self.end(End::Finish, true) {

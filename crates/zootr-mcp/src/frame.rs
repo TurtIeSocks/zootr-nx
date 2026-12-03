@@ -100,6 +100,8 @@ fn panicked(panic: &(dyn Any + Send)) -> String {
 /// The line calls wait in, and the run they share.
 pub struct Frame {
     line: Arc<Mutex<Option<Run>>>,
+    /// The deadline the run on the line reads by.
+    deadline: Deadline,
     stop: watch::Sender<bool>,
     /// Why every call is refused from now on, once the run is over.
     over: std::sync::Mutex<Option<Said>>,
@@ -109,6 +111,7 @@ impl Default for Frame {
     fn default() -> Self {
         Self {
             line: Arc::default(),
+            deadline: Deadline::default(),
             stop: watch::Sender::new(false),
             over: std::sync::Mutex::default(),
         }
@@ -135,9 +138,19 @@ impl Drop for Turn {
 }
 
 impl Frame {
-    /// Hold `run`, in place of any run before it.
-    pub async fn hold(&self, run: Run) {
+    /// Hold `run`, in place of any run before it. For tests.
+    #[cfg(test)]
+    pub async fn hold(&self, mut run: Run) {
+        run.deadline = self.deadline.clone();
         *self.line.lock().await = Some(run);
+    }
+
+    /// A run reached by `reach`, reading by the line's deadline.
+    pub(crate) fn run(&self, reach: Reach) -> Run {
+        Run {
+            deadline: self.deadline.clone(),
+            ..Run::new(reach)
+        }
     }
 
     /// End every call now and from now on.
@@ -203,8 +216,7 @@ impl Frame {
         tokio::pin!(ended);
         let mut turn = self.turn(ended.as_mut()).await?;
         let Some(run) = turn.0.as_mut() else {
-            let why = "this server holds no run yet: call start first";
-            return Err(Said::refused("no game", why).into());
+            return Err(no_run().into());
         };
         let deadline = run.deadline.clone();
         deadline.within(budget);
@@ -232,9 +244,9 @@ impl Frame {
 
     /// `work` on the line on a worker thread, after the calls that came
     /// before it, with no budget: a wait for the queue, or a bake, ends
-    /// when it ends. Meanwhile `notes` runs. `cancelled` or a stop answers
-    /// `left()`, run off the runtime, while the work runs on to its end,
-    /// holding the line till then.
+    /// when it ends. Meanwhile `notes` runs. `cancelled` or a stop ends
+    /// the read the work is in and answers `left()`, run off the runtime,
+    /// while the work runs on to its end, holding the line till then.
     pub async fn alone(
         &self,
         tool: &'static str,
@@ -258,11 +270,19 @@ impl Frame {
             Err(said) => return *said,
         };
         tokio::pin!(answered, notes);
-        tokio::select! {
-            biased;
-            answer = &mut answered => answer.map_or_else(|_| crashed(tool), |(_, said)| said),
-            () = &mut ended => off(left).await.unwrap_or_else(|| crashed(tool)),
-            () = &mut notes => std::future::pending().await,
+        let mut noting = true;
+        loop {
+            tokio::select! {
+                biased;
+                answer = &mut answered => {
+                    return answer.map_or_else(|_| crashed(tool), |(_, said)| said);
+                }
+                () = &mut ended => {
+                    self.deadline.now();
+                    return off(left).await.unwrap_or_else(|| crashed(tool));
+                }
+                () = &mut notes, if noting => noting = false,
+            }
         }
     }
 }
@@ -297,6 +317,11 @@ pub(crate) async fn off<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'st
         let _ = done.send(work());
     });
     finished.await.ok()
+}
+
+/// The answer to a call that needs a run before any start.
+pub(crate) fn no_run() -> Said {
+    Said::refused("no run", "this server holds no run yet: call start first")
 }
 
 /// A worker that ended without an answer.
@@ -334,6 +359,54 @@ mod tests {
         frame
             .call("state", budget, std::future::pending(), verb)
             .await
+    }
+
+    /// `alone` on `frame`, its work one read of the game within `LONG`,
+    /// cancelled when `cancel` fires, its notes `notes`.
+    fn reading(
+        frame: &Arc<Frame>,
+        cancel: oneshot::Receiver<()>,
+        notes: impl Future<Output = ()> + Send + 'static,
+    ) -> JoinHandle<Said> {
+        let frame = frame.clone();
+        tokio::spawn(async move {
+            let work = |line: &mut Option<Run>| {
+                let run = line.as_mut().expect("held");
+                let read = run.within(LONG, || "tried a read".into(), |game| game.stated());
+                read.map_or_else(|said| *said, |_| Said::done("read", "the fake game read"))
+            };
+            let cancelled = async {
+                let _ = cancel.await;
+            };
+            let left = || Said::gave_up("cancelled", "the fake call left");
+            frame.alone("start", cancelled, notes, work, left).await
+        })
+    }
+
+    #[tokio::test]
+    async fn a_cancel_ends_the_read_an_alone_call_is_in() {
+        let (frame, fakes) = held([Act::Hangs]).await;
+        let (cancel, cancelled) = oneshot::channel();
+        let alone = reading(&frame, cancelled, std::future::pending());
+        fakes.entered().await;
+        let began = Instant::now();
+        cancel.send(()).unwrap();
+        assert_eq!(alone.await.unwrap().outcome, "cancelled");
+        child(&frame, SHORT).await.unwrap();
+        assert!(
+            began.elapsed() < MARGIN,
+            "the line was held {:?}",
+            began.elapsed()
+        );
+    }
+
+    #[tokio::test]
+    async fn notes_that_end_leave_the_alone_call_to_answer() {
+        let (frame, _) = held([]).await;
+        let (_cancel, cancelled) = oneshot::channel();
+        let alone = reading(&frame, cancelled, async {});
+        let said = tokio::time::timeout(MARGIN, alone).await;
+        assert_eq!(said.expect("it answered").unwrap().outcome, "read");
     }
 
     #[tokio::test]

@@ -50,7 +50,8 @@ impl Server {
         }
     }
 
-    /// Hold `run`, in place of any run before it.
+    /// Hold `run`, in place of any run before it. For tests.
+    #[cfg(test)]
     pub async fn hold(&self, run: Run) {
         self.frame.hold(run).await;
     }
@@ -94,6 +95,7 @@ impl Server {
         Parameters(Named { name }): Parameters<Named>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
+        self.runner.asked();
         let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
         let work = move |line: &mut Option<Run>| runner.start(&name, line);

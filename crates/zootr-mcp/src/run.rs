@@ -128,6 +128,12 @@ impl Runner {
         }
     }
 
+    /// A start was asked for: what a cancel gave up is wanted again. Before
+    /// its work waits for the line, so a cancel after it isn't lost.
+    pub fn asked(&self) {
+        self.record().given_up = false;
+    }
+
     /// `start NAME`, from the first step not done, on the line.
     pub fn start(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
         self.record().idle = None;
@@ -137,7 +143,6 @@ impl Runner {
     }
 
     fn starting(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
-        self.record().given_up = false;
         if let Some(checked) = &self.record().checked
             && checked.name != name
         {
@@ -344,7 +349,7 @@ impl Runner {
                 return Err(failed(error).into());
             }
         }
-        *line = Some(Run::new(self.world.reach().map_err(failed)?));
+        *line = Some(self.frame.run(self.world.reach().map_err(failed)?));
         self.next(Step::Setup);
         Ok(())
     }
@@ -495,6 +500,7 @@ mod tests {
     use tokio::sync::oneshot;
 
     use super::*;
+    use crate::fake::{Act, Fakes};
     use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, served};
 
     const SENSE: Duration = Duration::from_secs(10);
@@ -672,6 +678,113 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn finish_and_state_before_any_start_say_the_same() {
+        let (server, _) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let finish = call(&client, "finish", json!({})).await;
+        let state = call(&client, "state", json!({})).await;
+        assert_eq!(finish["outcome"], "no run", "{finish}");
+        assert_eq!(
+            (&finish["outcome"], &finish["why"]),
+            (&state["outcome"], &state["why"])
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_clock_starts_once_link_is_in_play_not_at_the_join() {
+        let times = Times {
+            minute: Duration::from_millis(200),
+            ..QUICK
+        };
+        let (server, world) = served(SENSE, times);
+        let (client, ..) = client(server, pending()).await;
+        let started = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", named("fake-run")).await }
+        });
+        world.seen("wait").await;
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        world.grant();
+        let said = started.await.unwrap();
+        assert_eq!(said["kind"], "done", "{said}");
+        assert_eq!(said["clock"], json!({ "run": 0, "question": 0 }), "{said}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_start_with_no_progress_token_answers() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (ours, theirs) = tokio::io::duplex(64 * 1024);
+        let (reader, writer) = tokio::io::split(theirs);
+        let _serving = tokio::spawn(crate::serve(server, reader, writer, pending(), drop));
+        let (read, mut write) = tokio::io::split(ours);
+        let info = json!({ "name": "fake-client", "version": "0" });
+        let begin =
+            json!({ "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": info });
+        let start = json!({ "name": "start", "arguments": named("fake-run") });
+        let sent = [
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": begin }),
+            json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+            json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": start }),
+        ];
+        for message in sent {
+            write
+                .write_all(format!("{message}\n").as_bytes())
+                .await
+                .unwrap();
+        }
+        let mut lines = BufReader::new(read).lines();
+        let answer = loop {
+            let line = tokio::time::timeout(SENSE, lines.next_line()).await;
+            let line = line.expect("an answer within the sense").unwrap().unwrap();
+            let message: Value = serde_json::from_str(&line).unwrap();
+            if message["id"] == 2 {
+                break message;
+            }
+        };
+        assert_eq!(
+            answer["result"]["structuredContent"]["kind"], "done",
+            "{answer}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_start_behind_a_verb_that_never_returns_waits_and_an_end_lets_both_go() {
+        let (server, world) = served(Duration::from_secs(600), QUICK);
+        world.grant();
+        let (run, fakes) = Fakes::run([Act::Waits]);
+        server.hold(run).await;
+        let (client, ..) = client(server.clone(), pending()).await;
+        let state = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "state", json!({})).await }
+        });
+        fakes.entered().await;
+        let start = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", named("fake-run")).await }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!start.is_finished() && !state.is_finished());
+        assert!(
+            world.log().is_empty(),
+            "start began before its turn: {:?}",
+            world.log()
+        );
+        let ended = tokio::time::timeout(SENSE, server.end(crate::Ended::Closed)).await;
+        ended.expect("the end waited").unwrap();
+        let said = tokio::time::timeout(SENSE, start).await.unwrap().unwrap();
+        assert_eq!(said["outcome"], "stopped", "{said}");
+        assert!(world.log().is_empty(), "{:?}", world.log());
+        let read = tokio::time::timeout(SENSE, state).await;
+        read.expect("the stuck verb was let go").unwrap();
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_hold_that_cant_be_kept_frees_the_turn_and_the_next_start_joins_again() {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
@@ -753,6 +866,7 @@ mod tests {
     /// `start` on `runner`'s frame, cancelled when `cancel` fires.
     fn start(runner: &Arc<Runner>, cancel: oneshot::Receiver<()>) -> tokio::task::JoinHandle<Said> {
         let runner = runner.clone();
+        runner.asked();
         tokio::spawn(async move {
             let cancelled = async {
                 let _ = cancel.await;
