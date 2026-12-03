@@ -47,14 +47,56 @@ pub fn encode(kind: &str, text: &str, width: usize) -> Result<Vec<u8>> {
     let kind = element(kind);
     let bytes: Vec<u8> = match kind {
         "Bool" => {
-            let on = match text {
-                "true" | "1" => 1u32,
-                "false" | "0" => 0,
-                _ => bail!("{text} isn't true or false"),
-            };
+            let on = on(text)?;
             ensure!(matches!(width, 1 | 4), "a Bool isn't {width} bytes");
             return Ok(on.to_le_bytes()[..width].to_vec());
         }
+        k if k.starts_with("WString") => {
+            let units: Vec<u16> = text.encode_utf16().collect();
+            ensure!(units.len() * 2 < width, "{text} is too long for a {kind}");
+            let mut out: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
+            out.resize(width, 0);
+            return Ok(out);
+        }
+        k if k.starts_with("String") => {
+            ensure!(text.len() < width, "{text} is too long for a {kind}");
+            let mut out = text.as_bytes().to_vec();
+            out.resize(width, 0);
+            return Ok(out);
+        }
+        _ => fixed(kind, text)?,
+    };
+    ensure!(
+        bytes.len() == width,
+        "a {kind} is {} bytes, not {width}",
+        bytes.len()
+    );
+    Ok(bytes)
+}
+
+/// Refuses `text` no `kind` element reads as, whatever its width: what
+/// [`encode`] would refuse but for a text's length.
+pub fn readable(kind: &str, text: &str) -> Result<()> {
+    match element(kind) {
+        "Bool" => on(text).map(drop),
+        k if k.starts_with("String") || k.starts_with("WString") => Ok(()),
+        k => fixed(k, text).map(drop),
+    }
+}
+
+/// A Bool's `text` as its word.
+fn on(text: &str) -> Result<u32> {
+    match text {
+        "true" | "1" => Ok(1),
+        "false" | "0" => Ok(0),
+        _ => bail!("{text} isn't true or false"),
+    }
+}
+
+/// `text` as one element of a `kind` whose width is its own: a number,
+/// an Enum value's name or comma-separated floats.
+fn fixed(kind: &str, text: &str) -> Result<Vec<u8>> {
+    Ok(match kind {
         "Int" => text.parse::<i32>()?.to_le_bytes().into(),
         "UInt" => text.parse::<u32>()?.to_le_bytes().into(),
         "Float" => text.parse::<f32>()?.to_le_bytes().into(),
@@ -71,27 +113,8 @@ pub fn encode(kind: &str, text: &str, width: usize) -> Result<Vec<u8>> {
             ensure!(parts.len() == want, "a {kind} takes {want} numbers");
             parts.iter().flat_map(|f| f.to_le_bytes()).collect()
         }
-        k if k.starts_with("WString") => {
-            let units: Vec<u16> = text.encode_utf16().collect();
-            ensure!(units.len() * 2 < width, "{text} is too long for a {kind}");
-            let mut out: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
-            out.resize(width, 0);
-            return Ok(out);
-        }
-        k if k.starts_with("String") => {
-            ensure!(text.len() < width, "{text} is too long for a {kind}");
-            let mut out = text.as_bytes().to_vec();
-            out.resize(width, 0);
-            return Ok(out);
-        }
         _ => bail!("{kind} isn't writable"),
-    };
-    ensure!(
-        bytes.len() == width,
-        "a {kind} is {} bytes, not {width}",
-        bytes.len()
-    );
-    Ok(bytes)
+    })
 }
 
 /// One element's bytes as text [`encode`] takes back. Types it can't
@@ -193,6 +216,22 @@ mod tests {
         assert!(encode("Vector3", "0", 12).is_err());
         assert!(encode("Int", "1", 8).is_err());
         assert!(encode("Binary", "1", 4).is_err());
+    }
+
+    #[test]
+    fn a_value_reads_as_its_type_whatever_its_width() {
+        for (kind, good, bad) in [
+            ("Int", "-3", "abc"),
+            ("UInt64", "3", "-3"),
+            ("Bool", "1", "yes"),
+            ("Vector3", "1,2,3", "1,2"),
+            ("FloatArray", "0.5", "half"),
+        ] {
+            assert!(readable(kind, good).is_ok(), "{kind} {good}");
+            assert!(readable(kind, bad).is_err(), "{kind} {bad}");
+        }
+        assert!(readable("String64", "any text at all").is_ok());
+        assert!(readable("Binary", "1").is_err());
     }
 
     #[test]

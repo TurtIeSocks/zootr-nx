@@ -89,14 +89,16 @@ pub struct Info {
 }
 
 impl Info {
-    /// Refuses `value` for `name` when it isn't one of the choices.
+    /// Refuses `value` for `name` when it isn't one of the choices, or
+    /// doesn't read as the value's type.
     pub fn check(&self, name: &str, value: &str) -> Result<()> {
         ensure!(
             self.choices.is_empty() || self.choices.iter().any(|c| c == value),
             "{value} isn't a value of {name}, which takes one of: {}",
             self.choices.join(", ")
         );
-        Ok(())
+        value::readable(&self.kind, value)
+            .with_context(|| format!("{value} isn't a value of {name} ({})", self.kind))
     }
 }
 

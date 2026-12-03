@@ -213,6 +213,31 @@ yes = ["{goal}=0"]
     }
 
     #[test]
+    fn a_value_its_entry_cant_hold_is_refused_as_a_default_and_as_a_goal() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let rupees = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
+        let text = start(&adult_start(), item::HOOKSHOT.get(), rupees)
+            .replace(
+                "[setup]\n",
+                &format!("[setup]\ndefaults = [\"{rupees}=abc\"]\n"),
+            )
+            .replace("=0\"]", "=notanumber\"]");
+        let start = Start::parse(&text).unwrap();
+        let said = format!(
+            "{:#}",
+            Checked::new(Path::new(DEV_DUMP), &start).unwrap_err()
+        );
+        let refused = format!("isn't a value of {rupees} (Int)");
+        assert_eq!(said.matches(&refused).count(), 2, "{said}");
+        assert!(
+            said.contains("abc") && said.contains("notanumber"),
+            "{said}"
+        );
+    }
+
+    #[test]
     fn a_good_start_builds_its_seed_and_prints_its_questions() {
         if zootr::game::dev_dump().is_none() {
             return;

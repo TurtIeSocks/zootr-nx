@@ -250,8 +250,8 @@ pub fn refusals(
             .map(|e| format!("{e:#}"))
     }));
     let named = |line: &String| -> Result<()> {
-        let (name, _) = name_value(line)?;
-        gd.lookup(name).map(drop)
+        let (name, value) = name_value(line)?;
+        gd.lookup(name)?.check(name, value)
     };
     let goals = setup
         .goals
