@@ -1,0 +1,164 @@
+//! `shuffle`'s options that make the seed, and the settings and extras
+//! they ask for.
+
+use std::path::PathBuf;
+
+use anyhow::Result;
+
+use super::{Drafts, Extras};
+use crate::settings::{Asked, Settings};
+use crate::{audio, checks, colors, savefile};
+
+/// What a seed is made of, as `shuffle` asks for it.
+#[derive(Clone, Debug, Default, clap::Args)]
+pub struct SeedArgs {
+    /// Same seed, same shuffle. Random when omitted.
+    #[arg(long)]
+    pub seed: Option<u64>,
+    /// Plando: put an item in a chest, by its hash from `census` or a
+    /// spoiler. The rest are shuffled around it. With progressive items
+    /// on, a line's id (`Rando_Progressive_Hookshot`) or any of its levels
+    /// pins the line. Repeatable.
+    #[arg(long, value_name = "HASH=ITEM", value_parser = placement)]
+    pub place: Vec<(u64, String)>,
+    /// Set one placement field by hand for a test, e.g.
+    /// `HASH.Gyaml=ACTOR` or
+    /// `HASH.Dynamic.Drop__DropActor=ITEM`, or `+=` to raise a
+    /// number: `HASH.Translate.1+=0.2` lifts it 0.2. Repeatable.
+    #[arg(long, value_name = "HASH.PATH=VALUE", value_parser = field)]
+    pub field: Vec<String>,
+    /// Shuffle nothing: only `--place` changes chests. For the harness:
+    /// every check keeps its own item.
+    #[arg(long)]
+    pub vanilla: bool,
+    /// A mod: a folder of files in romfs layout (or holding a `romfs/`;
+    /// `model import` writes one), laid over the seed. Repeat it to stack
+    /// mods, the first on top: where two change the same file or line,
+    /// the first wins. The seed wins over every mod.
+    #[arg(long, value_name = "DIR")]
+    pub overlay: Vec<PathBuf>,
+    /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
+    /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
+    /// plus `@start` where two share their maps) or a dungeon's id for its
+    /// front door: `deku-tree=fire-temple` leads the Deku Tree's door into
+    /// the Fire Temple. Both must be shuffled. The rest are rolled.
+    /// Repeatable.
+    #[arg(long, value_name = "EXIT=TARGET")]
+    pub door: Vec<String>,
+    /// Start a new game here instead of Link's house, as `MAP/SPOT` from
+    /// `spawns`, adult on an `_Adult` map. For setting up a test.
+    #[arg(long, value_name = "MAP/SPOT")]
+    pub spawn: Option<String>,
+    /// Hand a new game this pouch item, by actor from `items`. Chests keep
+    /// theirs. A line's id (`Rando_Progressive_Hookshot`) hands its next
+    /// level each time it repeats. Repeatable.
+    #[arg(long, value_name = "ITEM")]
+    pub give: Vec<String>,
+    /// Move a quest on in a new game's opening, as `CHALLENGE=STEP` like
+    /// `SageOfSpirit=Step02`. Run in order. Repeatable.
+    #[arg(long, value_name = "CHALLENGE=STEP")]
+    pub progress: Vec<String>,
+    /// Make the seed for this build of the game, reading that package of
+    /// the dump: for a dump that holds both. Without it, the dump's own:
+    /// the 1.1.1 update if it has one, else the base. 1.0.0 is
+    /// experimental and not verified in game.
+    #[arg(long, value_name = "BUILD")]
+    pub release: Option<crate::game::Release>,
+    /// Paint a palette (`colors list` names them) as `ID=#rrggbb`, or
+    /// `ID=random` for a color drawn from the seed. `ID=#rrggbb,#rrggbb`
+    /// gives each slot its own. Repeatable.
+    #[arg(long, value_name = "ID=COLOR", value_parser = colors::parse_arg)]
+    pub color: Vec<(String, colors::Pick)>,
+    /// A set of colors, as JSON: palette id to `"random"` or
+    /// `{"hex": "#rrggbb"}`, as the app keeps one. `--color` wins over it.
+    #[arg(long, value_name = "FILE")]
+    pub colors: Option<PathBuf>,
+    /// Shuffle a pool of music (`audio list` shows them) as
+    /// `POOL=shuffle`, `POOL=random` or `POOL=vanilla`. Repeatable.
+    #[arg(long, value_name = "POOL=MODE", value_parser = audio::parse_pool)]
+    pub audio: Vec<(audio::Pool, audio::PoolMode)>,
+    /// Give one track another's song as `SLOT=SONG`, both track ids, or
+    /// keep it as `SLOT=vanilla` whatever its pool does. Repeatable.
+    #[arg(long, value_name = "SLOT=SONG", value_parser = audio::parse_track)]
+    pub track: Vec<(String, String)>,
+    /// A set of music choices, as JSON, as the app keeps one: `{"pools":
+    /// {"area": "shuffle"}, "tracks": {"market": "vanilla"}}`. `--audio`
+    /// and `--track` win over it.
+    #[arg(long, value_name = "FILE")]
+    pub audio_set: Option<PathBuf>,
+    #[command(flatten)]
+    pub new_game: Asked,
+}
+
+fn field(arg: &str) -> Result<String> {
+    checks::parse_field(arg)?;
+    Ok(arg.to_owned())
+}
+
+fn placement(arg: &str) -> Result<(u64, String)> {
+    let (hash, item) = savefile::split(arg)?;
+    Ok((hash.parse()?, item.to_owned()))
+}
+
+impl SeedArgs {
+    pub fn settings(&self) -> Settings {
+        self.new_game.settings()
+    }
+
+    /// The music asked for, not dealt yet: the file's, then each `--audio`
+    /// and `--track`.
+    pub fn audio_draft(&self) -> Result<audio::Draft> {
+        let mut draft = match &self.audio_set {
+            None => audio::Draft::default(),
+            Some(file) => {
+                let text = std::fs::read_to_string(file)?;
+                serde_json::from_str(&text)
+                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
+            }
+        };
+        draft.pools.extend(self.audio.iter().copied());
+        draft.tracks.extend(self.track.iter().cloned());
+        Ok(draft)
+    }
+
+    /// The colors asked for, Random not drawn yet: the file's, then each
+    /// `--color`.
+    pub fn draft(&self) -> Result<colors::Draft> {
+        let mut draft = match &self.colors {
+            None => colors::Draft::new(),
+            Some(file) => {
+                let text = std::fs::read_to_string(file)?;
+                serde_json::from_str(&text)
+                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
+            }
+        };
+        draft.extend(self.color.iter().cloned());
+        Ok(draft)
+    }
+
+    pub fn extras(&self) -> Extras {
+        Extras {
+            defaults: self.new_game.edits.clone(),
+            place: self.place.iter().cloned().collect(),
+            spawn: self.spawn.clone(),
+            give: crate::progressive::leveled(&self.give),
+            progress: self.progress.clone(),
+            fields: self.field.clone(),
+            doors: self.door.clone(),
+            release: self.release,
+            vanilla: self.vanilla,
+            overlays: self.overlay.clone(),
+            ..Default::default()
+        }
+    }
+
+    /// The extras for the seed numbered `seed`, painted and scored as the
+    /// colors and music ask.
+    pub fn styled(&self, seed: u64) -> Result<Extras> {
+        let drafts = Drafts {
+            colors: self.draft()?,
+            audio: self.audio_draft()?,
+        };
+        self.extras().styled(drafts, seed)
+    }
+}

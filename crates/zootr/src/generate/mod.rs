@@ -5,6 +5,7 @@
 //! targets in `install`, and one seed built and put where it goes in
 //! `place`.
 
+mod args;
 mod extras;
 mod install;
 pub mod kind;
@@ -18,6 +19,7 @@ mod write;
 #[cfg(test)]
 pub(crate) mod tests;
 
+pub use args::SeedArgs;
 pub use extras::{Drafts, Extras};
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
