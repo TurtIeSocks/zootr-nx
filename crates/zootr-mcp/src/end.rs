@@ -115,10 +115,16 @@ impl Runner {
         };
         let mut finished = Finished::default();
         if booted {
-            let quit = (self.world.input()).and_then(|mut input| match process {
-                Some(process) => input.quit_known(process),
-                None => input.quit(),
-            });
+            let game = self.record().game.clone().unwrap_or_default();
+            let quit = match process {
+                Some(process) => {
+                    (self.world.input()).and_then(|mut input| input.quit_known(process))
+                }
+                None => Err(anyhow::anyhow!(
+                    "slot {game}: the game this run launched never opened its socket, so it \
+                     can't be found to quit"
+                )),
+            };
             match quit {
                 Ok(closed) => finished.closed = Some(closed),
                 Err(e) => finished.unclosed = Some(format!("{e:#}")),
@@ -162,15 +168,17 @@ impl Runner {
         }
     }
 
-    /// The line once free: at once, or after a bake whatever it takes, or
-    /// after `within` for anything else. `None` once it's given up on.
+    /// The line once free: at once, or after a bake or a boot whatever it
+    /// takes (a boot is bounded by its own limit), or after `within` for
+    /// anything else. `None` once it's given up on.
     fn wait_line(&self, within: Duration) -> Option<crate::frame::Turn> {
         let start = Instant::now();
         loop {
             if let Some(turn) = self.frame.free() {
                 return Some(turn);
             }
-            if self.record().step != Step::Bake && start.elapsed() >= within {
+            let step = self.record().step;
+            if ![Step::Bake, Step::Boot].contains(&step) && start.elapsed() >= within {
                 return None;
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -389,6 +397,35 @@ mod tests {
         assert_eq!(ending(&world), [FULL, "free"]);
         assert!(!world.is_up());
         world.release("setup");
+        starting.abort();
+    }
+
+    #[tokio::test]
+    async fn an_end_during_the_boot_waits_for_it_then_quits_its_game_before_the_free() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold("booting");
+        let (client, _, serving) = client(server, pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("boot").await;
+        client.cancel().await.unwrap();
+        // Past the line's time: anything but a bake or a boot is given up on by now.
+        tokio::time::sleep(QUICK.line * 2).await;
+        assert!(
+            !world
+                .log()
+                .iter()
+                .any(|s| s == "free" || s.starts_with("quit")),
+            "{:?}",
+            world.log()
+        );
+        world.release("booting");
+        serving.await.unwrap().unwrap();
+        assert_eq!(ending(&world), [FULL, "free"]);
+        assert!(!world.is_up());
         starting.abort();
     }
 

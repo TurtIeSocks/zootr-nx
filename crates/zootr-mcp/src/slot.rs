@@ -11,13 +11,14 @@ use zootr::dev::Dev;
 use zootr::dev::status::Stated;
 use zootr::generate::{self, Out};
 use zootr::history::Label;
-use zootr::live::{self, Bridge, Deadline, Game};
+use zootr::live::{Bridge, Deadline, Game};
 use zootr::nav::bounds::{self, Where};
-use zootr::play::{self, Input, boot};
+use zootr::play::boot::{self, Unbooted};
+use zootr::play::{self, Input, Launch};
 use zootr::progress::Run;
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
-use zootr::{game, gifts, kept, recorder, warp};
+use zootr::{game, recorder, warp};
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
@@ -128,20 +129,28 @@ impl World for Slot {
         boot::built(&Config::load()?.target()?)
     }
 
-    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>) -> Result<()> {
-        turn::hold(&self.session)?;
-        let target = Config::load()?.target()?;
-        let (from, name) = match save {
-            Some(name) => (boot::Start::Save(kept::path(name)?), name),
-            None => (boot::Start::New, "new"),
+    fn boot(
+        &self,
+        input: &mut Box<dyn Input>,
+        save: Option<&str>,
+    ) -> Result<Option<u32>, Unbooted> {
+        let target = (|| {
+            let target = Config::load()?.target()?;
+            ensure!(
+                target.bridge.is_some(),
+                "{} has no bridge to reach its game by",
+                target.name
+            );
+            Ok(target)
+        })();
+        let target = target.map_err(Unbooted::Refused)?;
+        let launch = match save {
+            Some(name) => Launch::Kept(name.into()),
+            None => Launch::New,
         };
-        let folder = boot::prepare(&from, name)?;
-        boot::boot(input, &target, Some(&folder), boot::LIMIT)?;
-        let game = Game::attach(&target)?;
-        for flag in gifts::BOTTLE_TUTORIAL_DONE {
-            game.set(live::hash(flag)?, "true")?;
-        }
-        Ok(())
+        let held = || turn::hold(&self.session);
+        let booted = boot::held(input, &target, &launch, held, false, boot::LIMIT)?;
+        Ok(booted.process)
     }
 
     fn setup(&self, checked: &Checked) -> Result<Vec<String>> {

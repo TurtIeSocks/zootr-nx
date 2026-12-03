@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use zootr::play::Input;
+use zootr::play::boot::Unbooted;
 
 use crate::check::Checked;
 use crate::frame::Reach;
@@ -41,8 +42,10 @@ pub trait World: Send + Sync + 'static {
     /// Rebuild the game when the installed hook needs it.
     fn bake(&self) -> Result<()>;
 
-    /// Start the game on the kept save `save`, or a new file, into play.
-    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>) -> Result<()>;
+    /// Start the game on the kept save `save`, or a new file, into play,
+    /// on the slot this run holds. The process serving it, once read.
+    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>)
+    -> Result<Option<u32>, Unbooted>;
 
     /// Switch on `checked`'s switches, then apply its age and the setup
     /// applied live. What it did.

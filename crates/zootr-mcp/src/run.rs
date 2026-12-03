@@ -8,7 +8,10 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 use zootr::nav::bounds::Where;
 
+use zootr::play::boot::Unbooted;
+
 use crate::check::Checked;
+use crate::end::End;
 use crate::frame::{Frame, Run};
 use crate::said::{Clock, Said};
 use crate::world::{Times, World};
@@ -54,9 +57,9 @@ pub(crate) struct Record {
     pub joined: bool,
     pub game: Option<String>,
     seed: Option<u64>,
-    /// This run launched a game.
+    /// This run launched a game, which is its own to quit.
     pub booted: bool,
-    /// The process serving it, read at the boot.
+    /// The process serving it, read once its socket had one.
     pub process: Option<u32>,
     setup: Vec<String>,
     /// `start`'s answer once Link is in play.
@@ -182,22 +185,27 @@ impl Runner {
         std::thread::spawn(move || {
             // Nothing is sent: the channel only closes, once the turn is lost.
             let _ = kept.recv();
-            let _ = runner.end(crate::end::End::Lost, false);
+            let _ = runner.end(End::Lost, false);
         });
         let up = self.world.input().map(|input| input.running());
         match up {
             Ok(false) => Ok(()),
-            Ok(true) => {
-                let ended = self.end(crate::end::End::GameUp(game.clone()), true);
-                let turn = ended.map_or_else(|said| said.why, |finished| finished.to_string());
-                let why = format!(
-                    "slot {game} already has a game up, and this run didn't boot it, so it \
-                     wasn't touched: {turn}"
-                );
-                Err(Said::gave_up("a game is up", why).into())
-            }
+            Ok(true) => Err(self.game_up()),
             Err(e) => Err(failed(&format!("reaching slot {game}"), e).into()),
         }
+    }
+
+    /// The run ended, as the granted slot has a game up this run didn't
+    /// launch: its turn freed, the game untouched.
+    fn game_up(&self) -> Box<Said> {
+        let game = self.record().game.clone().unwrap_or_default();
+        let ended = self.end(End::GameUp(game.clone()), true);
+        let turn = ended.map_or_else(|said| said.why, |finished| finished.to_string());
+        let why = format!(
+            "slot {game} already has a game up, and this run didn't boot it, so it \
+             wasn't touched: {turn}"
+        );
+        Said::gave_up("a game is up", why).into()
     }
 
     fn seed(&self) -> Stepped {
@@ -219,23 +227,32 @@ impl Runner {
     fn boot(&self, line: &mut Option<Run>) -> Stepped {
         let failed = |e: anyhow::Error| Said::gave_up("failed", format!("booting: {e:#}"));
         let mut input = self.world.input().map_err(failed)?;
-        // A game up after a boot that failed is this run's own.
-        if self.record().booted && input.running() {
-            input.quit().map_err(failed)?;
+        if input.running() {
+            // Only a game this run launched, its process still serving it, is quit.
+            if let Some(process) = self.record().process {
+                input.quit_known(process).map_err(failed)?;
+            }
+            if input.running() {
+                return Err(self.game_up());
+            }
         }
         {
             let mut record = self.record();
             if record.stopping {
                 return Err(cancelled(Step::Boot).into());
             }
-            record.booted = true;
+            (record.booted, record.process) = (false, None);
         }
         let save = self.checked().save.clone();
-        let booted = self.world.boot(&mut input, save.as_deref());
-        if input.running() {
-            self.record().process = input.process().ok().flatten();
+        match self.world.boot(&mut input, save.as_deref()) {
+            Ok(process) => (self.record().booted, self.record().process) = (true, process),
+            Err(Unbooted::Refused(_)) if input.running() => return Err(self.game_up()),
+            Err(Unbooted::Refused(e)) => return Err(failed(e).into()),
+            Err(Unbooted::Failed { error, process }) => {
+                (self.record().booted, self.record().process) = (true, process);
+                return Err(failed(error).into());
+            }
         }
-        booted.map_err(failed)?;
         *line = Some(Run::new(self.world.reach().map_err(failed)?));
         self.next(Step::Setup);
         Ok(())
@@ -274,7 +291,7 @@ impl Runner {
         let stop = self.times.minute * self.checked().minutes + self.times.past;
         std::thread::spawn(move || {
             std::thread::sleep(stop);
-            let _ = runner.end(crate::end::End::HardStop, false);
+            let _ = runner.end(End::HardStop, false);
         });
         answer
     }
@@ -506,6 +523,36 @@ mod tests {
         assert_eq!(again["kind"], "refused", "{again}");
         client.cancel().await.unwrap();
         assert!(!world.log().iter().any(|s| s.starts_with("quit")));
+    }
+
+    #[tokio::test]
+    async fn a_game_up_after_the_grant_and_before_the_boot_is_never_quit() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold("bake");
+        let (client, ..) = client(server, pending()).await;
+        let started = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", named("fake-run")).await }
+        });
+        world.seen("bake").await;
+        world.up();
+        world.release("bake");
+        let said = started.await.unwrap();
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("a game is up"))
+        );
+        let again = call(&client, "start", named("fake-run")).await;
+        assert_eq!(again["kind"], "refused", "{again}");
+        client.cancel().await.unwrap();
+        assert!(world.is_up(), "the other game stays up");
+        assert!(
+            !world.log().iter().any(|s| s.starts_with("quit")),
+            "{:?}",
+            world.log()
+        );
+        assert_eq!(world.log().iter().filter(|s| *s == "free").count(), 1);
     }
 
     #[tokio::test]

@@ -8,7 +8,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
+use zootr::play::boot::Unbooted;
 use zootr::play::{Closed, Input};
 
 use crate::check::Checked;
@@ -236,9 +237,22 @@ guide = "fake guide, lines 1-2"
         Ok(())
     }
 
-    fn boot(&self, input: &mut Box<dyn Input>, save: Option<&str>) -> Result<()> {
+    fn boot(
+        &self,
+        input: &mut Box<dyn Input>,
+        save: Option<&str>,
+    ) -> Result<Option<u32>, Unbooted> {
         self.step("boot");
-        input.launch(save.map(Path::new))?;
+        if input.running() {
+            return Err(Unbooted::Refused(anyhow::anyhow!(
+                "the fake game is already running"
+            )));
+        }
+        input
+            .launch(save.map(Path::new))
+            .map_err(Unbooted::Refused)?;
+        let process = input.process().ok().flatten();
+        self.held("booting");
         let failing = self.with(|s| {
             let failing = s.failing;
             s.failing = failing.saturating_sub(1);
@@ -246,9 +260,10 @@ guide = "fake guide, lines 1-2"
         });
         if failing > 0 {
             self.with(|s| s.up = false);
-            bail!("the fake game quit before play");
+            let error = anyhow::anyhow!("the fake game quit before play");
+            return Err(Unbooted::Failed { error, process });
         }
-        Ok(())
+        Ok(process)
     }
 
     fn setup(&self, _: &Checked) -> Result<Vec<String>> {
