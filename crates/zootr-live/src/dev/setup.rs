@@ -225,30 +225,36 @@ fn jobs(
 /// A refusal for each line of `setup` Apply couldn't run or that names
 /// what the dump `romfs` doesn't have, with the real names nearest it:
 /// its values, items, quest steps, spawn, the actor it lands near, and
-/// its goals. `map` is where Link stands, for a setup with no spawn.
+/// its goals, each bad name once. The spawn is a live teleport when
+/// `teleport`, else a new game's. `map` is where Link stands, for a setup
+/// with no spawn.
 pub fn refusals(
     romfs: &Romfs,
     gd: &GameData,
     setup: &TestSetup,
+    teleport: bool,
     map: impl FnOnce() -> Result<String>,
 ) -> Vec<String> {
     let mut bad = Vec::new();
-    let near = near(romfs, setup, map).unwrap_or_else(|e| {
+    let spawn = (setup.spawn.as_deref()).map(|spawn| arrives(romfs, spawn, teleport));
+    let spawn_ok = !matches!(spawn, Some(Err(_)));
+    bad.extend(spawn.and_then(Result::err).map(|e| format!("{e:#}")));
+    // Beside a spawn that isn't one, no spot can be looked for.
+    let looked = TestSetup {
+        near: setup.near.clone().filter(|_| spawn_ok),
+        ..setup.clone()
+    };
+    let near = near(romfs, &looked, map).unwrap_or_else(|e| {
         bad.push(format!("{e:#}"));
         None
     });
     let checked = TestSetup {
+        spawn: None,
         near: near.and(setup.near.clone()),
         ..setup.clone()
     };
     let steps = |challenge: &str, step: &str| steps::check(gd, challenge, step);
     bad.extend(jobs(&checked, near, steps, |actor| plan_give(gd, actor, 1)).1);
-    let spawn = setup.spawn.as_deref().filter(|s| Place::parse(s).is_ok());
-    bad.extend(spawn.and_then(|s| {
-        crate::spawn::check(romfs, s)
-            .err()
-            .map(|e| format!("{e:#}"))
-    }));
     let named = |line: &String| -> Result<()> {
         let (name, value) = name_value(line)?;
         gd.info(name)?.check(name, value)
@@ -287,6 +293,16 @@ pub fn near(
             let near = nearest::offer(actor, placed.iter().map(|p| p.name.as_str()));
             anyhow::anyhow!("{e}{near}")
         })
+}
+
+/// Fails unless `spawn` is a place Link can be sent: by `dev teleport`'s
+/// list when `teleport`, else by a new game's.
+fn arrives(romfs: &Romfs, spawn: &str, teleport: bool) -> Result<()> {
+    let place = Place::parse(spawn)?;
+    match teleport {
+        true => super::known(&place, &super::places(romfs)?),
+        false => crate::spawn::check(romfs, spawn),
+    }
 }
 
 /// What applying a test setup did.

@@ -54,16 +54,26 @@ impl Checked {
         });
         let asked = &options.new_game;
         let save = start.save.as_deref();
-        if let Some(Err(e)) = save.map(kept::path) {
-            bad.push(format!("{e:#}"));
-        }
+        let save_ok = match save.map(kept::path) {
+            Some(Err(e)) => {
+                bad.push(format!("{e:#}"));
+                false
+            }
+            _ => true,
+        };
         // The seed's values and the questions' goals are checked with the
         // setup's own.
         let test = start.setup.test();
         let goals = start.questions.iter().flat_map(|q| q.yes.clone());
+        // Without its save, no map is known to look beside.
+        let near = test
+            .near
+            .clone()
+            .filter(|_| save_ok || test.spawn.is_some());
         let setup = TestSetup {
             defaults: [test.defaults.clone(), asked.edits.clone()].concat(),
             goals: goals.collect(),
+            near,
             ..test
         };
         let map = || -> Result<String> {
@@ -72,7 +82,13 @@ impl Checked {
             let map = kept.map(|(_, k)| k.map).filter(|m| !m.is_empty());
             map.with_context(|| format!("kept save {name} names no map, so near needs a spawn"))
         };
-        bad.extend(zootr::dev::refusals(&romfs, &gd, &setup, map));
+        bad.extend(zootr::dev::refusals(
+            &romfs,
+            &gd,
+            &setup,
+            save.is_some(),
+            map,
+        ));
         let switches = Switches::named(&start.setup.switches()).unwrap_or_else(|e| {
             bad.push(format!("{e:#}"));
             Switches::default()
@@ -168,7 +184,7 @@ fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
 #[cfg(test)]
 mod tests {
     use zootr::game::DEV_DUMP;
-    use zootr::known::{flag, item};
+    use zootr::known::{flag, flow, item};
     use zootr::spawn::adult_start;
 
     use super::*;
@@ -210,6 +226,82 @@ yes = ["{goal}=0"]
         for real in [spot.as_str(), hookshot, rupees] {
             assert!(said.contains(real), "{real} isn't offered: {said}");
         }
+    }
+
+    /// The lines `text` is refused with, one per bad name.
+    fn refused(text: &str) -> Vec<String> {
+        let start = Start::parse(text).unwrap();
+        let said = Checked::new(Path::new(DEV_DUMP), &start).unwrap_err();
+        format!("{said:#}")
+            .lines()
+            .skip(1)
+            .map(str::to_owned)
+            .collect()
+    }
+
+    #[test]
+    fn a_bad_spawn_is_refused_once_by_the_list_its_path_uses() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let near = |spawn: &str| {
+            start(
+                spawn,
+                item::HOOKSHOT.get(),
+                flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+            )
+            .replace("[setup]\n", "[setup]\nnear = \"FakeActor\"\n")
+        };
+        let unread = refused(&near("FakeMap"));
+        assert_eq!(unread.len(), 1, "{unread:#?}");
+        assert!(unread[0].contains("MAP/SPOT"), "{unread:#?}");
+        let new_file = refused(&near("FakeMap/FakeSpot"));
+        assert_eq!(new_file.len(), 1, "{new_file:#?}");
+        assert!(new_file[0].contains("never sends Link"), "{new_file:#?}");
+        let kept = refused(&format!(
+            "save = \"FakeSave\"\n{}",
+            near("FakeMap/FakeSpot")
+        ));
+        assert_eq!(kept.len(), 2, "{kept:#?}");
+        assert!(kept[0].contains("no kept save FakeSave"), "{kept:#?}");
+        assert!(kept[1].contains("isn't an arrival point"), "{kept:#?}");
+    }
+
+    #[test]
+    fn a_missing_save_is_one_refusal_even_with_a_near() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let text = start(
+            "",
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        )
+        .replace("spawn = \"\"\n", "near = \"FakeActor\"\n");
+        let said = refused(&format!("save = \"FakeSave\"\n{text}"));
+        assert_eq!(said.len(), 1, "{said:#?}");
+        assert!(said[0].contains("no kept save FakeSave"), "{said:#?}");
+    }
+
+    #[test]
+    fn a_misspelled_quest_is_offered_the_nearest() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let quest = flow::SAGE_OF_SPIRIT.to_string();
+        let typo = &quest[..quest.len() - 1];
+        let text = start(
+            &adult_start(),
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        )
+        .replace(
+            "[setup]\n",
+            &format!("[setup]\nprogress = [\"{typo}=Step02\"]\n"),
+        );
+        let said = refused(&text);
+        assert_eq!(said.len(), 1, "{said:#?}");
+        assert!(said[0].contains(&format!("Nearest: {quest}")), "{said:#?}");
     }
 
     #[test]

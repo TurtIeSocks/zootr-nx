@@ -68,7 +68,10 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
     }
     let schema = settings::schema();
     let def = schema.iter().find(|def| def.id == id);
-    let def = def.with_context(|| format!("no setting is called {id}"))?;
+    let def = def.with_context(|| {
+        let near = crate::nearest::offer(id, schema.iter().map(|def| def.id.as_str()));
+        format!("no setting is called {id}{near}")
+    })?;
     match &def.kind {
         settings::Kind::Toggle { .. } => {
             let on = match value {
@@ -246,6 +249,12 @@ mod tests {
         assert_eq!(asked.skips, ["owl"]);
         assert_eq!(asked.edits, ["FakeFlag=1"]);
         assert!(!read(&[("keep-intro", "false")]).unwrap().keep_intro);
+    }
+
+    #[test]
+    fn an_unknown_setting_is_offered_the_nearest() {
+        let said = setting("chest=false").unwrap_err().to_string();
+        assert!(said.contains("chest. Nearest: chests"), "{said}");
     }
 
     #[test]
