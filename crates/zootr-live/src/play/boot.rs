@@ -77,15 +77,38 @@ pub enum Unbooted {
     },
 }
 
-impl std::fmt::Display for Unbooted {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+impl Unbooted {
+    fn error(&self) -> &anyhow::Error {
         match self {
-            Unbooted::Refused(error) | Unbooted::Failed { error, .. } => write!(f, "{error:#}"),
+            Unbooted::Refused(error) | Unbooted::Failed { error, .. } => error,
         }
     }
 }
 
-impl std::error::Error for Unbooted {}
+impl std::fmt::Display for Unbooted {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}", self.error())
+    }
+}
+
+impl std::error::Error for Unbooted {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        self.error().chain().nth(1)
+    }
+}
+
+/// A boot sorted by its launch: a failure in `launch`, up to and with the
+/// launch, refuses it; one in `play` fails it, with the process read so far.
+pub fn sorted<T: ?Sized, R>(
+    on: &mut T,
+    launch: impl FnOnce(&mut T) -> Result<R>,
+    play: impl FnOnce(&mut T, &mut Option<u32>) -> Result<()>,
+) -> Result<(R, Option<u32>), Unbooted> {
+    let launched = launch(on).map_err(Unbooted::Refused)?;
+    let mut process = None;
+    play(on, &mut process).map_err(|error| Unbooted::Failed { error, process })?;
+    Ok((launched, process))
+}
 
 /// Start the game on `launch` from a run folder of its own, once `held`
 /// says this run holds the slot, into play. Once Link is in play the
@@ -98,18 +121,23 @@ pub fn held(
     tutorial: bool,
     limit: Duration,
 ) -> Result<Booted, Unbooted> {
-    held().map_err(Unbooted::Refused)?;
-    let (from, name) = match launch {
-        Launch::Kept(name) => (
-            Start::Save(kept::path(name).map_err(Unbooted::Refused)?),
-            name.as_str(),
-        ),
-        Launch::New => (Start::New, "new"),
+    let launch = |input: &mut _| {
+        held()?;
+        let (from, name) = match launch {
+            Launch::Kept(name) => (Start::Save(kept::path(name)?), name.as_str()),
+            Launch::New => (Start::New, "new"),
+        };
+        let save = prepare(&from, name)?;
+        launched(input, target, Some(&save))?;
+        Ok(save)
     };
-    let save = prepare(&from, name).map_err(Unbooted::Refused)?;
-    let mut process = None;
-    launched(input, target, Some(&save), limit, &mut process)?;
-    let marked = || -> Result<()> {
+    let play = |input: &mut _, process: &mut _| {
+        into_play(
+            input,
+            |since| by_memory(target, since),
+            (limit, LOOK),
+            process,
+        )?;
         if !tutorial {
             let game = Game::attach(target)?;
             for flag in gifts::BOTTLE_TUTORIAL_DONE {
@@ -118,7 +146,7 @@ pub fn held(
         }
         Ok(())
     };
-    marked().map_err(|error| Unbooted::Failed { error, process })?;
+    let (save, process) = sorted(input, launch, play)?;
     Ok(Booted { save, process })
 }
 
@@ -131,31 +159,31 @@ pub fn boot(
     save: Option<&Path>,
     limit: Duration,
 ) -> Result<()> {
-    Ok(launched(input, target, save, limit, &mut None)?)
+    started(input, target, save, limit)?;
+    Ok(())
 }
 
-/// [`boot`], `process` read as soon as the game's socket has one.
-fn launched(
+/// [`boot`], sorted by its launch.
+fn started(
     input: &mut impl Input,
     target: &Target,
     save: Option<&Path>,
     limit: Duration,
-    process: &mut Option<u32>,
-) -> Result<(), Unbooted> {
-    let ready = || -> Result<()> {
-        ensure!(
-            !input.running(),
-            "the game is already running, and it may be the maintainer's"
-        );
-        built(target)
-    };
-    ready().map_err(Unbooted::Refused)?;
-    launch(input, target, save).map_err(Unbooted::Refused)?;
+) -> Result<((), Option<u32>), Unbooted> {
+    let launch = |input: &mut _| launched(input, target, save);
     let look = |since| by_memory(target, since);
-    into_play(input, look, (limit, LOOK), process).map_err(|error| Unbooted::Failed {
-        error,
-        process: *process,
-    })
+    let play = |input: &mut _, process: &mut _| into_play(input, look, (limit, LOOK), process);
+    sorted(input, launch, play)
+}
+
+/// Launch the game on `save` once none is running and it's built.
+fn launched(input: &mut impl Input, target: &Target, save: Option<&Path>) -> Result<()> {
+    ensure!(
+        !input.running(),
+        "the game is already running, and it may be the maintainer's"
+    );
+    built(target)?;
+    launch(input, target, save)
 }
 
 /// Launch the game on `save`.
@@ -467,12 +495,28 @@ mod tests {
             up: Cell::new(u32::MAX),
             ..Fake::default()
         };
-        let unbooted = launched(&mut game, &target, None, QUICK.0, &mut None);
+        let unbooted = started(&mut game, &target, None, QUICK.0);
         assert!(
             matches!(unbooted, Err(Unbooted::Refused(_))),
             "{unbooted:?}"
         );
         assert_eq!(game.launches, 0);
+    }
+
+    #[test]
+    fn an_unbooted_boot_says_each_cause_on_a_line_of_its_own() {
+        let error = anyhow!("FakeCause").context("FakeTop");
+        let said = format!("{:?}", anyhow::Error::from(Unbooted::Refused(error)));
+        assert!(
+            said.starts_with("FakeTop\n\nCaused by:\n    FakeCause"),
+            "{said}"
+        );
+        let error = anyhow!("FakeCause").context("FakeTop");
+        let said = anyhow::Error::from(Unbooted::Failed {
+            error,
+            process: None,
+        });
+        assert_eq!(format!("{said:#}"), "FakeTop: FakeCause");
     }
 
     #[test]
@@ -491,7 +535,7 @@ mod tests {
             pid: Some(4242),
             ..Fake::default()
         };
-        let unbooted = launched(&mut game, &target, None, QUICK.0, &mut None);
+        let unbooted = started(&mut game, &target, None, QUICK.0);
         let Err(Unbooted::Failed { process, .. }) = unbooted else {
             panic!("not a failure after the launch: {unbooted:?}");
         };
