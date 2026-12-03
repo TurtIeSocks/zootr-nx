@@ -5,7 +5,8 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -18,6 +19,7 @@ use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
 use crate::dev::Dev;
 use crate::entrances::DUNGEONS;
+use crate::gamedata::GameData;
 use crate::known::{Name, actor, flag};
 use crate::live::Memory;
 use crate::rules::rooms::{MAIN, Room, part_of, room_part, spot};
@@ -472,7 +474,7 @@ impl<'l> Sight<'l> {
 
 /// What Link holds in the running game, as logic counts items: each actor
 /// of the inventory grid whose held value is set, and the tiers below it.
-fn held<M: Memory>(dev: &Dev<M>, gd: &crate::gamedata::GameData) -> Result<Have> {
+fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Have> {
     let key = crate::inventory::held_key(gd)?;
     let mut have = Have::default();
     for h in crate::inventory::held() {
@@ -489,13 +491,50 @@ fn held<M: Memory>(dev: &Dev<M>, gd: &crate::gamedata::GameData) -> Result<Have>
 
 /// `dev where`: the verdict on where Link stands in the running game.
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where> {
-    let at = settled(dev)?;
-    let state = dev.state()?;
-    let gd = crate::gamedata::GameData::load(romfs)?;
-    let have = held(dev, &gd)?;
-    let level = level(romfs, game, &state.map, state.child)?;
-    let book = Book::load()?;
-    Ok(Sight::of(romfs, &level, &book, &have)?.at(at))
+    Reader::new(romfs.clone(), game)?.read(dev)
+}
+
+/// The verdict's game files read once, and the level of the map Link
+/// was last on, kept while he stays there: reading it is most of a verdict.
+pub struct Reader {
+    romfs: Romfs,
+    game: PathBuf,
+    gd: GameData,
+    book: Book,
+    level: Mutex<Option<(String, bool, Level)>>,
+}
+
+impl Reader {
+    pub fn new(romfs: Romfs, game: &Path) -> Result<Self> {
+        Ok(Self {
+            gd: GameData::load(&romfs)?,
+            book: Book::load()?,
+            romfs,
+            game: game.to_owned(),
+            level: Mutex::default(),
+        })
+    }
+
+    /// [`read`], with what it read before.
+    pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
+        let at = settled(dev)?;
+        let state = dev.state()?;
+        let have = held(dev, &self.gd)?;
+        self.judged(&state.map, state.child, &have, at)
+    }
+
+    fn judged(&self, map: &str, child: bool, have: &Have, at: [f32; 3]) -> Result<Where> {
+        let mut kept = self.level.lock().unwrap_or_else(|e| e.into_inner());
+        if !kept
+            .as_ref()
+            .is_some_and(|(m, c, _)| m == map && *c == child)
+        {
+            let read = level(&self.romfs, &self.game, map, child)?;
+            *kept = Some((map.to_owned(), child, read));
+        }
+        let (.., level) = kept.as_ref().expect("kept above");
+        Ok(Sight::of(&self.romfs, level, &self.book, have)?.at(at))
+    }
 }
 
 /// Where Link stands once he's still: a warp sets him down over the
