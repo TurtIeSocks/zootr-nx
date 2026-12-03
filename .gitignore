@@ -32,5 +32,7 @@ re/
 /CLAUDE.md
 /AGENTS.md
 /targets/
+# Hand rules for the maintainer to review, kept out of the tree.
+/.review/
 # Python, from the Archipelago world's tests
 __pycache__/

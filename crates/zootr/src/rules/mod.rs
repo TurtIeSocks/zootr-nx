@@ -90,8 +90,6 @@ pub struct Book {
     pub places: Vec<rooms::Place>,
     /// The object kinds, yours over derived, from `actors/`.
     pub kinds: Vec<kinds::Kind>,
-    /// The hand rules room files took the place of, for the audit.
-    pub hand: BTreeMap<u64, CheckEntry>,
 }
 
 impl Book {
@@ -138,12 +136,13 @@ impl Book {
             .filter(|n| !n.is_empty())
     }
 
-    /// The comment above a check's entry in its rule file, line by line,
-    /// `#` kept: where it is and how its rule was read.
+    /// The comment above a check's entry in its place's checks file of
+    /// yours, line by line, `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {
         let wanted = format!("hash = {hash}");
-        let hand = files::hand(data::BUILT_IN).unwrap_or_default();
-        for (_, text) in hand {
+        let yours = (data::BUILT_IN.iter())
+            .filter(|(p, _)| p.starts_with(rooms::tree::AREAS) && p.ends_with("/checks.toml"));
+        for (_, text) in yours {
             let lines: Vec<&str> = text.lines().collect();
             let Some(at) = lines.iter().position(|l| l.trim() == wanted) else {
                 continue;
