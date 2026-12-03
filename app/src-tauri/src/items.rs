@@ -10,7 +10,7 @@ use tauri_specta::Event as _;
 use zootr::config::Config;
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
-use zootr::inventory::{self, Cell, Inventory, TrackerOptions};
+use zootr::inventory::{self, Cell, Inventory, Section, TrackerOptions};
 use zootr::savefile::{self, Change};
 use zootr::tracker::{self, Flag};
 use zootr_live::live::Baseline;
@@ -170,4 +170,57 @@ pub(crate) async fn items_options(app: AppHandle, options: TrackerOptions) -> Re
         Ok(())
     })
     .await
+}
+
+/// The window OBS captures: the whole grid, from `tauri.conf.json`.
+const TRACKER: &str = "tracker";
+/// A section's own window starts with this, so `section-Masks` is Masks.
+const SECTION: &str = "section-";
+
+/// The label of a section's own window.
+pub(crate) fn section_label(section: Section) -> String {
+    format!("{SECTION}{section:?}")
+}
+
+/// Opens the items pop out: the whole grid, or one section on its own.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn items_pop_out(app: AppHandle, section: Option<Section>) -> Res<()> {
+    match section {
+        None => crate::pop_out(&app, TRACKER),
+        Some(section) => pop_out_section(&app, section),
+    }
+}
+
+/// Opens a section's window, built from the tracker's `tauri.conf.json`
+/// entry with only its label changed, or brings it forward. It starts
+/// hidden, and the window shows itself once it's back where it last sat, so
+/// it never lands at the tracker's spot and jumps.
+fn pop_out_section(app: &AppHandle, section: Section) -> Res<()> {
+    let label = section_label(section);
+    if let Some(window) = app.get_webview_window(&label) {
+        return window.set_focus().map_err(|e| e.to_string());
+    }
+    let mut config = crate::window_config(app, TRACKER)?.clone();
+    config.label = label;
+    config.visible = false;
+    tauri::WebviewWindowBuilder::from_config(app, &config)
+        .and_then(|b| b.build())
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_section_gets_a_label_of_its_own() {
+        assert_eq!(section_label(Section::Stones), "section-Stones");
+        for section in Section::ALL {
+            let label = section_label(section);
+            assert!(label.starts_with(SECTION), "{label}");
+            assert!(!label.contains(' '), "{label}");
+        }
+    }
 }

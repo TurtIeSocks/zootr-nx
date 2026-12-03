@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { DevWindow } from "@/dev/dev-window";
+import { sectionOf } from "@/items/layout";
+import { SectionWindow } from "@/items/section-window";
 import { TrackerWindow } from "@/items/tracker-window";
 import { applyTheme, followSystem } from "@/lib/theme";
 import { MapWindow } from "@/map/map-window";
@@ -17,6 +19,18 @@ const WINDOWS: Record<string, ReactNode> = {
   dev: <DevWindow />,
 };
 
+/** What this window shows: a tracker section on its own, one of the pop
+ * outs, or the app. */
+const shown = (): ReactNode => {
+  const label = getCurrentWindow().label;
+  const section = sectionOf(label);
+  return section ? (
+    <SectionWindow section={section} />
+  ) : (
+    (WINDOWS[label] ?? <App />)
+  );
+};
+
 const root = document.getElementById("root");
 // The first render waits for the saved view, so no tab shows its defaults
 // first. A view that fails to load starts from the defaults.
@@ -28,9 +42,7 @@ init()
     if (root) {
       createRoot(root).render(
         <StrictMode>
-          <ErrorBoundary label="This window">
-            {WINDOWS[getCurrentWindow().label] ?? <App />}
-          </ErrorBoundary>
+          <ErrorBoundary label="This window">{shown()}</ErrorBoundary>
         </StrictMode>,
       );
     }

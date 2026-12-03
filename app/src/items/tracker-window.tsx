@@ -1,5 +1,6 @@
-import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
+import { frameFor } from "@/items/fit-window";
 import { ItemsGrid } from "@/items/items-grid";
 import { init, useItems } from "@/stores/items";
 
@@ -22,10 +23,7 @@ export function TrackerWindow() {
     const el = grid.current;
     if (!ready || !el) return;
     const fit = new ResizeObserver(() => {
-      const { width, height } = el.getBoundingClientRect();
-      getCurrentWindow().setSize(
-        new LogicalSize(Math.ceil(width), Math.ceil(height)),
-      );
+      void frameFor(el).then((size) => getCurrentWindow().setSize(size));
     });
     fit.observe(el);
     return () => fit.disconnect();

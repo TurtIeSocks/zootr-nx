@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Cell, ItemsState, TrackerOptions } from "@/bindings";
+import type { Cell, ItemsState, Section, TrackerOptions } from "@/bindings";
 import { ItemsView } from "@/items/items-view";
 import { TrackerWindow } from "@/items/tracker-window";
 import { init, stop, useItems } from "@/stores/items";
@@ -70,6 +70,15 @@ const itemsOptions = vi.fn((_o: TrackerOptions) =>
   Promise.resolve({ status: "ok", data: null }),
 );
 
+/** What each pop out was asked for: a section, or null for the whole grid. */
+const itemsPopOut = vi.fn((_section: Section | null) =>
+  Promise.resolve(
+    backend.popOutFail
+      ? { status: "error", error: backend.popOutFail }
+      : { status: "ok", data: null },
+  ),
+);
+
 vi.mock("@/bindings", () => ({
   TRACKER_COLUMNS: 10,
   TRACKER_MAX_GAP: 24,
@@ -89,20 +98,24 @@ vi.mock("@/bindings", () => ({
           : { status: "ok", data: backend.state },
       ),
     itemsOptions: (o: TrackerOptions) => itemsOptions(o),
-    itemsPopOut: () =>
-      Promise.resolve(
-        backend.popOutFail
-          ? { status: "error", error: backend.popOutFail }
-          : { status: "ok", data: null },
-      ),
+    itemsPopOut: (section: Section | null) => itemsPopOut(section),
     itemsIcons: () => backend.build(),
   },
 }));
 
 const setSize = vi.fn();
 vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({ setSize }),
-  LogicalSize: class {},
+  getCurrentWindow: () => ({
+    setSize,
+    scaleFactor: () => Promise.resolve(1),
+    outerSize: () => Promise.resolve({ width: 332, height: 128 }),
+  }),
+  PhysicalSize: class {
+    constructor(
+      public width: number,
+      public height: number,
+    ) {}
+  },
 }));
 
 globalThis.ResizeObserver = class {
@@ -130,6 +143,8 @@ afterEach(() => {
   backend.listeners = [];
   backend.popOutFail = undefined;
   backend.loadFail = undefined;
+  itemsOptions.mockClear();
+  itemsPopOut.mockClear();
 });
 
 test("opening the tab loads again after a failed load at startup", async () => {
@@ -483,4 +498,14 @@ test("says why the tracker couldn't pop out", async () => {
   showItems();
   fireEvent.click(await screen.findByRole("button", { name: "Pop Out" }));
   expect(await screen.findByText("No window")).toBeTruthy();
+});
+
+test("each pop out says what it opens: the grid, or one section", async () => {
+  showItems();
+  await screen.findByRole("region", { name: "Upgrades" });
+  press("Pop Out");
+  press("Pop out Upgrades");
+  await waitFor(() =>
+    expect(itemsPopOut.mock.calls.map(([s]) => s)).toEqual([null, "Upgrades"]),
+  );
 });
