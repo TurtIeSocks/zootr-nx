@@ -25,12 +25,12 @@ mod hops;
 mod walls;
 
 /// The highest ledge Link gets onto from below, in m, from
-/// `logic/limits.toml`.
+/// `player/limits.toml`.
 pub fn step_up() -> f32 {
     limits().step_up()
 }
 /// A drop is a border with mesh past it at least `DROP_MIN` below, and at
-/// most the drop limit in `logic/limits.toml`.
+/// most the drop limit in `player/limits.toml`.
 pub(super) const DROP_MIN: f32 = 0.5;
 /// A step up starts at this height.
 pub(super) const STEP_MIN: f32 = 0.5;

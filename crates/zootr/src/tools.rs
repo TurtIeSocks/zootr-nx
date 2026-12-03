@@ -1,5 +1,5 @@
 //! The tool table: what each obstacle needs, as a rule sentence in the
-//! words of `abilities.toml`. The actor pack decides where it says
+//! words of `player/abilities.toml`. The actor pack decides where it says
 //! anything, the actor's name where it doesn't.
 
 use std::collections::HashMap;
@@ -343,7 +343,7 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
 }
 
 /// Every attack Link has, the way an enemy's damage table lists them:
-/// the `damage` word's rule (`logic/abilities.toml`).
+/// the `damage` word's rule (`player/abilities.toml`).
 const ATTACKS: [&str; 8] = [
     "melee",
     "explosives",

@@ -1,4 +1,5 @@
-# Settled by playtest and game data. Overrides baseline/ by key.
+# Settled by playtest and game data. Overrides by key the derived kind,
+# in whichever group derive filed it.
 
 [[kind]]
 hash = 0x559a3c3a
@@ -45,36 +46,6 @@ why = "the broken stair between the stair room's floors, lowered by setting off 
 evidence = [
     "game data: the room's two floors meet only at the broken stair (-49.0, 98.7 to 103.7, -43.5), with sixteen bomb flowers (Bomb Flower A 02) along it at x -52.1 and -45.9, y 103.7",
     "both references climb the stair room only with explosives, a strength upgrade or Din's Fire (Archipelago: Staircase Room to Climb; Ship: Stairs Lower to Upper)",
-]
-
-[[kind]]
-hash = 0xe3387be4
-name = "Enemy Beamos"
-uses = "explosives or mirror-shield"
-sets = "defeat"
-why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
-evidence = [
-    "playtest 2026-11-30, Gerudo Training Ground (a slot): the Master Sword, about ten arrows and the Hookshot left the Dinolfos room's Beamos unhurt; the third thrown bomb killed it",
-    "playtest 2026-11-30, Spirit Temple (a slot): about eight arrows left the spike wall hall's Beamos at life 2 of 2; a bomb took it to 0",
-    "the maintainer, 2026-11-30: a Beamos also dies to its own laser reflected off the Mirror Shield, and explosives and the reflection are the only two ways",
-    "both references: Ship kills a Beamos with explosives only (CanKillEnemy, RE_BEAMOS); Archipelago gates its Beamos rooms on has_explosives",
-    "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
-]
-
-[[kind]]
-hash = 0x613fde19
-name = "Enemy Beamos For High Place"
-uses = "explosives or mirror-shield"
-sets = "defeat"
-guess = true
-why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
-evidence = [
-    "playtest 2026-11-30, Gerudo Training Ground (a slot): the Master Sword, about ten arrows and the Hookshot left the Dinolfos room's Beamos unhurt; the third thrown bomb killed it",
-    "playtest 2026-11-30, Spirit Temple (a slot): about eight arrows left the spike wall hall's Beamos at life 2 of 2; a bomb took it to 0",
-    "the maintainer, 2026-11-30: a Beamos also dies to its own laser reflected off the Mirror Shield, and explosives and the reflection are the only two ways",
-    "both references: Ship kills a Beamos with explosives only (CanKillEnemy, RE_BEAMOS); Archipelago gates its Beamos rooms on has_explosives",
-    "the high-place variant shares the Beamos's damage table and wasn't hit in either playtest: guess",
-    "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
 ]
 
 [[kind]]

@@ -1,25 +1,45 @@
-//! How far Link reaches, from `logic/limits.toml`: each value measured or
-//! read from his own parameters, with the evidence for it.
+//! How far Link reaches, from `player/limits.toml` (his body) and
+//! `player/arsenal.toml` (his gear's ranges): each value measured or read
+//! from his own parameters, with the evidence for it.
 
 use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
 use serde::Deserialize;
 
-/// The file in the data tree, and its text.
-pub const FILE: &str = "limits.toml";
+/// The files in the data tree, and their text.
+pub const FILE: &str = "player/limits.toml";
+pub const ARSENAL: &str = "player/arsenal.toml";
 fn text() -> &'static str {
     crate::rules::data::built_in(FILE)
 }
+fn arsenal() -> &'static str {
+    crate::rules::data::built_in(ARSENAL)
+}
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub struct Limits {
     /// The share of a limit glitchless logic counts.
     pub margin: f32,
     pub child: Reach,
     pub adult: Reach,
     pub range: Range,
+}
+
+/// What [`FILE`] holds: Link's body.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Body {
+    margin: f32,
+    child: Reach,
+    adult: Reach,
+}
+
+/// What [`ARSENAL`] holds: his gear.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Arsenal {
+    range: Range,
 }
 
 /// How far each weapon reaches from Link, keyed by its ability word.
@@ -114,8 +134,19 @@ pub struct Limit {
 }
 
 impl Limits {
-    fn parse(text: &str) -> Result<Self> {
-        let limits: Limits = toml::from_str(text)?;
+    fn parse(text: &str, arsenal: &str) -> Result<Self> {
+        let Body {
+            margin,
+            child,
+            adult,
+        } = toml::from_str(text)?;
+        let Arsenal { range } = toml::from_str(arsenal)?;
+        let limits = Limits {
+            margin,
+            child,
+            adult,
+            range,
+        };
         ensure!(
             (0.0..=1.0).contains(&limits.margin),
             "margin {} isn't a share",
@@ -224,7 +255,8 @@ impl Limits {
 
 /// The limits, read once.
 pub fn limits() -> &'static Limits {
-    static LIMITS: LazyLock<Limits> = LazyLock::new(|| Limits::parse(text()).expect(FILE));
+    static LIMITS: LazyLock<Limits> =
+        LazyLock::new(|| Limits::parse(text(), arsenal()).expect(FILE));
     &LIMITS
 }
 
@@ -238,7 +270,7 @@ mod tests {
             limits().drop() >= 4.65,
             "a child lands a measured 4.65 m drop"
         );
-        let mut l = Limits::parse(text()).unwrap();
+        let mut l = Limits::parse(text(), arsenal()).unwrap();
         for (child, adult) in [(1.0, 2.0), (2.0, 1.0)] {
             (l.child.step_up.value, l.adult.step_up.value) = (child, adult);
             assert_eq!(l.step_up(), 1.0, "child {child}, adult {adult}");
@@ -252,14 +284,14 @@ mod tests {
         let short = text.replacen("value = 5.2\ndrop = 4.65", "value = 3.0\ndrop = 4.65", 1);
         assert_ne!(short, text);
         assert!(
-            Limits::parse(&short)
+            Limits::parse(&short, arsenal())
                 .unwrap_err()
                 .to_string()
                 .contains("no further")
         );
         let flat = text.replacen("value = 5.2\ndrop = 4.65", "value = 5.2\ndrop = 0.0", 1);
         assert!(
-            Limits::parse(&flat)
+            Limits::parse(&flat, arsenal())
                 .unwrap_err()
                 .to_string()
                 .contains("no drop")
@@ -306,7 +338,7 @@ mod tests {
             1,
         );
         assert_ne!(bare, text);
-        assert!(Limits::parse(&bare).is_err());
+        assert!(Limits::parse(&bare, arsenal()).is_err());
     }
 
     #[test]
@@ -317,7 +349,7 @@ mod tests {
             1,
         );
         assert!(
-            Limits::parse(&bare)
+            Limits::parse(&bare, arsenal())
                 .unwrap_err()
                 .to_string()
                 .contains("no evidence")

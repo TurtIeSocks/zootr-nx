@@ -13,7 +13,7 @@ use crate::warp::Placement;
 
 /// The widest level gap a room spreads across, in m: a short hop over a
 /// crack or a ledge's lip, well inside any jump. For labelling only, never a
-/// reach claim (`limits.toml` holds those).
+/// reach claim (`player/limits.toml` holds those).
 const GAP: f32 = 2.0;
 
 /// A distance the heap can order.

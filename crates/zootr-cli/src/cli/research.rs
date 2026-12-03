@@ -640,7 +640,7 @@ fn derive(
         let (count, guesses) = crate::derive::kinds(romfs, dir)?;
         println!(
             "{count} kinds, {guesses} guesses: {}",
-            dir.join("baseline/kinds.toml").display()
+            dir.join(crate::rules::kinds::DIR).display()
         );
     }
     if scopes.is_empty() {

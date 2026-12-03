@@ -137,6 +137,11 @@ owners() {
     areas/*/*) rest=areas/$(cut -d/ -f2 <<< "$rest") ;;
   esac
   needle=${rest##*/}
+  # An actor group's file is named by its group, which a checks file
+  # shares: its folder names it.
+  case $rest in
+    actors/*) needle=actors/ ;;
+  esac
   while :; do
     [ -n "${named[$needle]+set}" ] || named[$needle]=$(grep -rlF -e "$needle" "${sources[@]}")
     if [ -n "${named[$needle]}" ]; then

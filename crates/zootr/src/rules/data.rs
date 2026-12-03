@@ -177,7 +177,10 @@ mod tests {
             .collect();
         let built: Vec<&str> = BUILT_IN.iter().map(|(p, _)| *p).collect();
         assert_eq!(disk, built);
-        assert!(built.contains(&"baseline/kinds.toml") && built.contains(&"abilities.toml"));
+        assert!(
+            built.contains(&"actors/enemies.derived.toml")
+                && built.contains(&"player/abilities.toml")
+        );
     }
 
     /// The walk can't miss a file, so the one thing left to keep in step
@@ -187,8 +190,9 @@ mod tests {
         let claimed = |p: &str| {
             super::super::files::HAND.contains(&p)
                 || super::super::rooms::claims(p)
-                // The crate above reads `nav`'s limits.
-                || p == "limits.toml"
+                // The crate above reads `nav`'s limits and ranges.
+                || p == "player/limits.toml"
+                || p == "player/arsenal.toml"
         };
         let stray: BTreeSet<&str> = (BUILT_IN.iter())
             .map(|(p, _)| *p)
@@ -202,13 +206,13 @@ mod tests {
         let dir = scratch::dir("zootr-data-walk");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(read(&dir).is_err());
-        std::fs::create_dir_all(dir.join("baseline")).unwrap();
+        std::fs::create_dir_all(dir.join("actors")).unwrap();
         std::fs::write(dir.join("notes.txt"), "not data").unwrap();
         assert!(read(&dir).unwrap().is_empty());
-        std::fs::write(dir.join("baseline/a.toml"), "x = 1").unwrap();
+        std::fs::write(dir.join("actors/a.toml"), "x = 1").unwrap();
         let got = read(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(got, [("baseline/a.toml".to_owned(), "x = 1".to_owned())]);
+        assert_eq!(got, [("actors/a.toml".to_owned(), "x = 1".to_owned())]);
     }
 
     #[test]
