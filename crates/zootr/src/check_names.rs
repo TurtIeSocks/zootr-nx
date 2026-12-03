@@ -181,10 +181,14 @@ const PREFIXES: &[(&str, &[&str])] = &[
 
 /// `hash`'s name, if its region has been named.
 pub fn of(hash: u64) -> Option<&'static str> {
+    all().get(&hash).map(String::as_str)
+}
+
+/// Every check's name, by hash.
+pub(crate) fn all() -> &'static BTreeMap<u64, String> {
     static NAMES: OnceLock<BTreeMap<u64, String>> = OnceLock::new();
     // The tests parse every file, so this never fails in a build.
-    let names = NAMES.get_or_init(|| parse(FILES).expect("logic/names"));
-    names.get(&hash).map(String::as_str)
+    NAMES.get_or_init(|| parse(FILES).expect("logic/names"))
 }
 
 /// The prefixes a name in `area` (its Archipelago name) may start with.

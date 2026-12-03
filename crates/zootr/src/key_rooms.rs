@@ -20,7 +20,7 @@ struct Table {
     dungeon: Vec<Dungeon>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Dungeon {
     name: String,
@@ -33,14 +33,14 @@ struct Dungeon {
     checks: Vec<Check>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Room {
     room: u32,
     keys: u32,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Check {
     hash: u64,
@@ -54,6 +54,12 @@ pub(crate) const FILE: &str = "keys.toml";
 /// Each tabled dungeon, by its number in [`keys::DUNGEONS`].
 static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
     LazyLock::new(|| load(include_str!("../logic/keys.toml")).expect("logic/keys.toml"));
+
+/// The table as loaded, for the logic snapshot.
+#[cfg(test)]
+pub(crate) fn snapshot() -> String {
+    format!("{:?}", *TABLED)
+}
 
 fn load(text: &str) -> Result<Vec<(usize, Dungeon)>> {
     let table: Table = toml::from_str(text)?;

@@ -177,7 +177,7 @@ struct CheckRule {
 
 /// What an exit between two maps needs. One the game's data doesn't have,
 /// like a boss door, says it's `added`.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExitRule {
     pub from: String,
@@ -196,7 +196,7 @@ pub struct ExitRule {
 /// A way between two maps that no exit in the game's data takes, like an
 /// owl's flight: from a map, or a region of it, to one of another map's
 /// arrival points.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RideRule {
     pub from: String,
@@ -213,7 +213,7 @@ pub struct RideRule {
 /// A rule about one place: what makes the game load its `_Alternative`
 /// copy (the game's own gate is a flag logic can't evaluate), or what a
 /// dungeon needs inside.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceRule {
     pub place: String,
@@ -227,7 +227,7 @@ pub struct PlaceRule {
 /// rest of the map is its own region, named after the map: a `[[region]]`
 /// with the map's name gives it links, and it lands every arrival no other
 /// region claims.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegionRule {
     pub name: String,
@@ -245,7 +245,7 @@ pub struct RegionRule {
 }
 
 /// A way from a region to another of its map's, or to the map's own.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegionLink {
     pub to: String,
@@ -255,7 +255,7 @@ pub struct RegionLink {
 }
 
 /// Where Link gets an item that isn't shuffled yet.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRule {
     pub name: String,

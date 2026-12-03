@@ -21,6 +21,8 @@ mod lang;
 pub mod quest_gates;
 pub mod rooms;
 mod set;
+#[cfg(test)]
+mod snapshot;
 pub mod vocab;
 mod words;
 

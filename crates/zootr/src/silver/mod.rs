@@ -60,6 +60,7 @@ struct Entry {
 }
 
 /// One silver rupee puzzle: a counter and the five rupees it links.
+#[derive(Debug)]
 pub struct Puzzle {
     /// Its dungeon's map, a Banc folder.
     pub map: &'static str,

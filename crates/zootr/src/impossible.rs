@@ -19,7 +19,7 @@ struct Table {
 }
 
 /// One listed check.
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
     hash: u64,
@@ -97,7 +97,7 @@ struct Gaps {
 
 /// One unreached check logic should reach: a gap still to fix.
 #[cfg(test)]
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Gap {
     hash: u64,
@@ -117,6 +117,13 @@ fn load_gaps(text: &str) -> Result<Vec<Gap>> {
         ensure!(!g.why.trim().is_empty(), "{} gives no why", g.name);
     }
     Ok(table.check)
+}
+
+/// The list and the known gaps as loaded, for the logic snapshot.
+#[cfg(test)]
+pub(crate) fn snapshot() -> (String, String) {
+    let gaps = load_gaps(include_str!("../logic/gaps.toml")).expect("logic/gaps.toml");
+    (format!("{:?}", *LISTED), format!("{gaps:?}"))
 }
 
 /// Whether the check `hash` is listed as impossible.
