@@ -150,9 +150,10 @@ impl specta::Type for Spot {
 }
 
 /// How far from a thing's middle a side warp lands: clear of its `body`'s
-/// farthest corner, and never nearer than [`AHEAD`].
+/// farthest corner, or [`AHEAD`] for a thing with none. A small thing
+/// (a sign, a pot) lands Link within A's reach of it, nearer than `AHEAD`.
 pub fn ahead(body: Option<Body>) -> f32 {
-    body.map_or(AHEAD, |b| (b.reach() + CLEAR).max(AHEAD))
+    body.map_or(AHEAD, |b| b.reach() + CLEAR)
 }
 
 /// Where a `top` warp lands: over the middle of its top face.
@@ -533,9 +534,11 @@ mod tests {
     };
 
     #[test]
-    fn a_side_lands_clear_of_its_body_and_never_nearer_than_before() {
+    fn a_side_lands_clear_of_its_body_or_ahead_with_none() {
         assert_eq!(ahead(None), AHEAD);
-        assert_eq!(ahead(Some(BLOCK)), AHEAD);
+        let block = ahead(Some(BLOCK));
+        assert!((block - (2.0 * 0.75f32 * 0.75).sqrt() - CLEAR).abs() < 1e-5);
+        assert!(block < AHEAD, "a small thing lands within reach: {block}");
         let statue = Body {
             min: [-2.0, 0.0, -2.0],
             max: [2.0, 6.0, 2.0],
