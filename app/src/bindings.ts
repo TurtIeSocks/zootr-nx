@@ -258,7 +258,10 @@ export const commands = {
 	devGoals: () => typedError<{ [key in string]: Goal[] }, string>(__TAURI_INVOKE("dev_goals")),
 	/**  The calling window's part of `ui.json`, and the shared part. */
 	uiLoad: () => typedError<UiParts, string>(__TAURI_INVOKE("ui_load")),
-	/**  Saves the calling window's part. Only the main window's `shared` is kept. */
+	/**
+	 *  Saves the calling window's part and its share of the shared part, and
+	 *  tells every window when the shared part changed.
+	 */
 	uiSave: (own: Value, shared: Value) => typedError<null, string>(__TAURI_INVOKE("ui_save", { own, shared })),
 };
 
@@ -1994,7 +1997,7 @@ export type UiParts = {
 	shared: Value | null,
 };
 
-/**  The shared part changed, so the pop outs follow the main window. */
+/**  The shared part changed, so every window follows it. */
 export type UiShared = Value;
 
 /**  Seeds this build can't read, kept for the build that can. */

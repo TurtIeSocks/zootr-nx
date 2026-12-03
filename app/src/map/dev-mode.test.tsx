@@ -89,7 +89,7 @@ afterEach(() => {
   useUi.setPath("checks.filter", "all");
   useUi.setPath("checks.spoilers", false);
   useUi.setPath("mapReveal", "all");
-  useUi.setPath("dev.warp.spot", "auto");
+  useUi.setPath("warpSpot", "auto");
   useConfig.setPath("config.dev_tools", false);
   useMap.setState({ state: state() });
   warps.checks = [];

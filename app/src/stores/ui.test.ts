@@ -14,6 +14,7 @@ const backendFile = vi.hoisted(() => ({
   uiLoad: vi.fn(),
   uiSave: vi.fn(),
   shared: undefined as ((e: { payload: unknown }) => void) | undefined,
+  label: "main",
   onClose: undefined as (() => Promise<void>) | undefined,
 }));
 
@@ -31,6 +32,7 @@ vi.mock("@/bindings", () => ({
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
+    label: backendFile.label,
     onCloseRequested: async (f: () => Promise<void>) => {
       backendFile.onClose = f;
       return () => {};
@@ -97,7 +99,7 @@ test("Warp's old side goes, and every warp starts at auto", async () => {
     places: "",
     actors: "",
   });
-  expect(ui.getPath("dev.warp.spot")).toBe("auto");
+  expect(ui.getState().warpSpot).toBe("auto");
 });
 
 test("the old localStorage keys are taken only when nothing is saved", async () => {
@@ -167,6 +169,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapReveal: "all",
     mapAuto: true,
     mapFound: true,
+    warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
@@ -181,6 +184,23 @@ test("the backend keeps the theme in the shared part and lays it over the window
     state: { theme: "light" },
     version: 2,
   });
+});
+
+test("a pop out sends only the shared keys any window sets", async () => {
+  backendFile.uiSave.mockResolvedValue({ status: "ok", data: null });
+  backendFile.label = "dev";
+  try {
+    await backend.setItem("ui", {
+      state: { ...useUi.getInitialState(), theme: "dark", warpSpot: "top" },
+      version: 0,
+    });
+  } finally {
+    backendFile.label = "main";
+  }
+  const [own, shared] = backendFile.uiSave.mock.calls.at(-1) ?? [];
+  expect(shared).toEqual({ warpSpot: "top" });
+  expect(own.state).not.toHaveProperty("warpSpot");
+  expect(own.state).not.toHaveProperty("theme");
 });
 
 test("init drops the old keys, saves what it took, and follows the shared part", async () => {

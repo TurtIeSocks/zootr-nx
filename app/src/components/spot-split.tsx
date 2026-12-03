@@ -43,7 +43,7 @@ interface SpotSplitProps {
  * one picked last leads, `Auto` until the first pick. One remembered spot
  * for every warp that shows this. */
 export function SpotSplit({ label, icon, warp, why = false }: SpotSplitProps) {
-  const [spot, setSpot] = useUi.usePath("dev.warp.spot");
+  const [spot, setSpot] = useUi.usePath("warpSpot");
   const option = (s: SpotOption): SplitOption => ({
     icon: ICONS[s.id],
     label: s.label,

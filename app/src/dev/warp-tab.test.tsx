@@ -162,7 +162,7 @@ test("a click on an actor warps to the picked spot, Auto until a pick, which the
   expect(screen.getByRole("button", { name: "Side: Back" })).toBeTruthy();
   fireEvent.click(npc);
   expect(devWarp).toHaveBeenLastCalledWith("1", "back");
-  useUi.setPath("dev.warp.spot", "auto");
+  useUi.setPath("warpSpot", "auto");
 });
 
 test("without a map Actors in map waits for one", async () => {
