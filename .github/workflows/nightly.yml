@@ -10,6 +10,10 @@ name: Nightly
 # live until this one is complete. Publishing renames its tag to `nightly`.
 # That leaves latest.json valid: tauri-action writes each URL by asset id,
 # not by tag.
+#
+# Beside the build, the dump runner sweeps main: every dump test, then the
+# slow tier (dump.yml). Publishing needs both, so a nightly never goes out
+# over a red test.
 
 on:
   schedule:
@@ -104,11 +108,50 @@ jobs:
       version: ${{ needs.prep.outputs.version }}
     secrets: inherit
 
-  # Only once every build passed. Otherwise last night's stays live, and
-  # the draft waits for a rerun of the failed job.
+  # Every dump test on main, on the self-hosted runner that holds the dump.
+  # A cron can't start a job there (the runner refuses `schedule`, so a
+  # fork's schedule never runs on it), and this run's jobs are a cron's. So
+  # this sends dump.yml a dispatch and waits for that run. It sweeps main as
+  # it is then, which is this build's commit unless a merge just landed.
+  sweep:
+    name: Sweep the dump tests
+    needs: prep
+    if: needs.prep.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the sweep
+        id: start
+        run: |
+          # A minute back, for a clock that runs ahead of GitHub's.
+          since=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run dump.yml --ref main -f sweep=true
+          # The dispatch answers before its run exists.
+          for _ in $(seq 30); do
+            run=$(gh run list --workflow dump.yml --event workflow_dispatch --branch main \
+              --created ">=$since" --json databaseId --jq '.[-1].databaseId // empty' || true)
+            [ -n "$run" ] && break
+            sleep 10
+          done
+          [ -n "$run" ] || { echo "the sweep's run never showed up"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "the sweep is $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+
+      - name: Wait for it
+        env:
+          RUN: ${{ steps.start.outputs.run }}
+        run: gh run watch "$RUN" --exit-status --interval 60 > /dev/null
+
+  # Only once every build and the sweep passed. Otherwise last night's
+  # stays live, and the draft waits for a rerun of the failed job.
   publish:
     name: Publish
-    needs: [prep, release]
+    needs: [prep, release, sweep]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
