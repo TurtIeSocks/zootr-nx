@@ -76,8 +76,10 @@ jobs:
       - name: cargo fmt
         run: cargo fmt --check
 
+      # A module with files of its own is `name/mod.rs`, never `name.rs`
+      # beside `name/`: the second lint says so.
       - name: cargo clippy
-        run: cargo clippy --all-targets ${{ matrix.emu }} -- -D warnings
+        run: cargo clippy --all-targets ${{ matrix.emu }} -- -D warnings -D clippy::self_named_module_files
 
       # A PR tests on Linux alone. On macOS and Windows the test step was
       # minutes of build for seconds of tests, and main's run after the

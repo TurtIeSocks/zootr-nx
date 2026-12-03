@@ -1,5 +1,5 @@
 //! Upgrade lines. A chest holding any level of a line gives the next level
-//! Link doesn't have, decided in the game by the hook (see `patch.rs`).
+//! Link doesn't have, decided in the game by the hook (see `patch/mod.rs`).
 //! A gift asks the pouch in its own flow instead (`gifts/levels.rs`).
 //!
 //! Some levels stay out: the first wallet is never an item. The smallest

@@ -11,7 +11,10 @@ use super::image::{Image, Window};
 /// The hook's files that name field offsets, by their path under its
 /// `src`.
 const SOURCES: &[(&str, &str)] = &[
-    ("game.rs", include_str!("../../../zootr-hook/src/game.rs")),
+    (
+        "game/mod.rs",
+        include_str!("../../../zootr-hook/src/game/mod.rs"),
+    ),
     (
         "game/arrows.rs",
         include_str!("../../../zootr-hook/src/game/arrows.rs"),

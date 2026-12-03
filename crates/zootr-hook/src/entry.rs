@@ -1,5 +1,5 @@
 //! Where each hook entry sits in the hook's branch table, as an offset
-//! from its start (`CAVE`): one `b` a word, in the order `game.rs` lays
+//! from its start (`CAVE`): one `b` a word, in the order `game/mod.rs` lays
 //! them out under `entries:`. The patch points each call site and hooked
 //! function at one of these. A test holds them to that layout.
 
@@ -82,7 +82,7 @@ pub const SONG_GUIDES: u32 = 168;
 mod tests {
     use super::*;
 
-    /// Each entry's branch target in `game.rs`, and its offset here.
+    /// Each entry's branch target in `game/mod.rs`, and its offset here.
     const ENTRIES: [(&str, u32); 43] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor", DROP_ACTOR),
@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn each_entry_is_where_the_branch_table_puts_it() {
-        let asm = include_str!("game.rs");
+        let asm = include_str!("game/mod.rs");
         let table = asm.split("\"entries:\",").nth(1).unwrap();
         let table = table.split("\"entries_end:\",").next().unwrap();
         let targets: Vec<&str> = table

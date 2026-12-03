@@ -14,7 +14,7 @@ use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
 use core::sync::atomic::Ordering::Relaxed;
 
-// The tab's entries, which the entries table in `game.rs` branches to.
+// The tab's entries, which the entries table in `game/mod.rs` branches to.
 global_asm!(
     // In place of the preset map's `cmp w1, #0x13` (the preset is in w21
     // too, the overlay in x19): the tab's preset

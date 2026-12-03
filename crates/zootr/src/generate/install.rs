@@ -624,7 +624,7 @@ mod tests {
         ),
         ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),
         (
-            "crates/zootr/src/sweep/night.rs",
+            "crates/zootr/src/sweep/night/mod.rs",
             "roll, which install and throwaway take",
         ),
         ("app/src-tauri/src/generating.rs", "install or throwaway"),

@@ -662,7 +662,7 @@ mod tests {
         assert!(POSES.windows(2).all(|w| w[0].0 < w[1].0));
         assert!(PLANKS.windows(2).all(|w| w[0].0 < w[1].0));
         assert!(MODELS.iter().all(|(.., p)| !p.is_empty()));
-        let text = include_str!("heights/table.rs");
+        let text = include_str!("table.rs");
         assert!(text.starts_with("//! Written by `zootr probe heights`"));
     }
 }

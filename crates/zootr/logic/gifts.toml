@@ -1,5 +1,5 @@
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
-# its id in `gifts.rs`.
+# its id in `gifts/mod.rs`.
 
 # On the bridge out of the forest, past the Kokiri who blocks it.
 [[check]]
