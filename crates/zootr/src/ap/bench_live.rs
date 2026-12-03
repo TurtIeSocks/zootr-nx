@@ -14,6 +14,7 @@ use ounce_formats::Romfs;
 
 use super::bench::{PASSES, Sample};
 use super::client::{self, Book, Game, Note};
+use super::live::{Installed, installed};
 use super::room::{Console, Room, SLOTS};
 use super::timing;
 use crate::live;
@@ -47,7 +48,7 @@ pub fn live(
     input: &mut dyn Input,
 ) -> Result<Vec<Sample>> {
     let gd = Arc::new(crate::recorder::gamedata(romfs)?);
-    let client::Installed { book, mut game, .. } = client::installed(romfs, gd.clone(), client)?;
+    let Installed { book, mut game, .. } = installed(romfs, gd.clone(), client)?;
     let pass = (0..PASSES)
         .map(|_| {
             let start = Instant::now();

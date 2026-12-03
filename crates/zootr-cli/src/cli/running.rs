@@ -99,7 +99,7 @@ pub(super) fn ap_connect(
     use crate::ap::client::{self, Room};
     let mut timings = timings.map(std::fs::File::create).transpose()?;
     let gd = recorder::gamedata(romfs)?;
-    let mut client = client::installed(romfs, gd.into(), attach(true)?)?;
+    let mut client = crate::ap::live::installed(romfs, gd.into(), attach(true)?)?;
     let room = Room {
         server,
         slot: slot.unwrap_or(client.slot),

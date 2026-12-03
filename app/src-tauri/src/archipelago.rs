@@ -198,7 +198,7 @@ pub(crate) async fn ap_connect(
         let config = Config::load()?;
         let gd = handle.state::<Live>().gamedata(&config)?;
         let target = live::Game::attach(&config.target()?)?;
-        client::installed(&romfs(&config)?, gd, target)
+        zootr::ap::live::installed(&romfs(&config)?, gd, target)
     })
     .await?;
     let (send, stop) = channel();

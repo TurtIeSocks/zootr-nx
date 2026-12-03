@@ -15,7 +15,7 @@ use archipelago_rs::{self as ap, ClientStatus, ConnectionOptions, ConnectionStat
 use ounce_formats::Romfs;
 
 use super::death::{Death, Deaths, Done};
-pub use super::game::{Game, Installed, Landed, Live, installed};
+pub use super::game::{Game, Landed};
 use super::ids::Ids;
 use super::notice::Notices;
 use super::room_state::Watch;
