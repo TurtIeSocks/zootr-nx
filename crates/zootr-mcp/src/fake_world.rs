@@ -48,6 +48,8 @@ struct State {
     refuses: Option<&'static str>,
     /// The seed fails to build.
     seed_fails: bool,
+    /// Keepers whose thread still runs.
+    keepers: u32,
 }
 
 /// What the fake queue says to a renewal.
@@ -98,10 +100,10 @@ impl FakeWorld {
         self.with(|s| s.log.clone())
     }
 
-    /// Wait until the log holds `what`.
-    pub async fn seen(&self, what: &str) {
+    /// Wait until `done` holds of the world, which says `what`.
+    async fn until(&self, what: &str, done: impl Fn(&State) -> bool) {
         let start = std::time::Instant::now();
-        while !self.log().iter().any(|l| l == what) {
+        while !self.with(|s| done(s)) {
             assert!(
                 start.elapsed() < Duration::from_secs(10),
                 "no {what} in {:?}",
@@ -109,6 +111,16 @@ impl FakeWorld {
             );
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
+    }
+
+    /// Wait until the log holds `what`.
+    pub async fn seen(&self, what: &str) {
+        self.until(what, |s| s.log.iter().any(|l| l == what)).await;
+    }
+
+    /// Wait until no keeper's thread runs, so no renewal comes after.
+    pub async fn unkept(&self) {
+        self.until("keeper's end", |s| s.keepers == 0).await;
     }
 
     /// Grant the slot to whoever waits.
@@ -194,6 +206,15 @@ impl FakeWorld {
                 .wait_while(state, |s| s.held.contains(step))
                 .unwrap(),
         );
+    }
+}
+
+/// The world as a keeper's thread holds it, counted until dropped.
+struct Keeping(FakeWorld);
+
+impl Drop for Keeping {
+    fn drop(&mut self) {
+        self.0.with(|s| s.keepers -= 1);
     }
 }
 
@@ -283,15 +304,16 @@ guide = "fake guide, lines 1-2"
             !self.with(|s| s.no_keep),
             "the fake queue can't hold {game}"
         );
-        let world = self.clone();
-        let renew = move || match world.with(|s| {
+        self.with(|s| s.keepers += 1);
+        let keeping = Keeping(self.clone());
+        let renew = move || match keeping.0.with(|s| {
             s.renewed += 1;
             s.renewal
         }) {
             Renewal::Held => Renewed::Held,
             Renewal::Unreached => Renewed::Unreached(anyhow::anyhow!("the fake queue is down")),
             Renewal::Refused => {
-                world.did("lost");
+                keeping.0.did("lost");
                 Renewed::Refused(anyhow::anyhow!("FakeOther holds FakeSlot"))
             }
         };

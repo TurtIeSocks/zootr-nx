@@ -289,9 +289,7 @@ mod tests {
         assert_eq!(said["evidence"]["freed"], true);
         assert_eq!(ending(&world), [FULL, "free"]);
         assert!(!world.is_up());
-        let renewed = world.renewed();
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(world.renewed(), renewed, "renewed after the end");
+        world.unkept().await;
         for tool in ["finish", "start", "state"] {
             let args = match tool {
                 "start" => json!({ "name": "fake-run" }),
@@ -398,11 +396,7 @@ mod tests {
         world.panicking_quit();
         let crashed = server.end(Ended::Interrupted).await.unwrap_err();
         assert_eq!(crashed.outcome, "the tool crashed", "{crashed}");
-        // A renewal already under way when the keeper stopped may still land.
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        let renewed = world.renewed();
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(world.renewed(), renewed, "the keeper stopped all the same");
+        world.unkept().await;
         let again = server.end(Ended::Closed).await.unwrap_err();
         assert_eq!(again.outcome, "stopped", "{again}");
         assert!(again.why.ends_with("SIGINT"), "{again}");
@@ -637,14 +631,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_hold_kept_once_an_end_is_under_way_is_never_renewed() {
+    async fn a_hold_kept_once_an_end_is_under_way_stops_being_renewed() {
         let (server, world, starting) = held_at("keep", "keep FakeSlot").await;
         let ended = server.end(Ended::Closed).await.unwrap();
         assert!(ended.freed, "{ended}");
         world.release("keep");
         assert_eq!(starting.await.unwrap()["outcome"], "stopped");
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        assert_eq!(world.renewed(), 0, "{:?}", world.log());
+        world.unkept().await;
     }
 
     fn quits(world: &FakeWorld) -> Vec<String> {
