@@ -112,7 +112,9 @@ impl Native {
             Err(e) if e.is::<OutOfTime>() => Err(e),
             Err(e) => match peer::peer(&self.socket) {
                 Ok(pid) => self.end(pid),
-                Err(_) => Err(e),
+                // A game that went just as the time ran out took its socket.
+                Err(_) if !self.running() => Ok(Closed::Asked),
+                Err(why) => Err(why.context(e.to_string())),
             },
         }
     }

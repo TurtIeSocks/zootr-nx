@@ -1,7 +1,8 @@
 //! The commands that drive the target's game: `zootr boot` starts it,
-//! `quit` quits it, `play` runs a script on it, `look` asks a vision model about its
-//! frame, `photo` shoots each check, `sweep` runs a night of rounds and
-//! `drill` the harness ladder, and the sweep and drill reports.
+//! `quit` quits it, `play` runs a script on it, `look` asks a vision
+//! model about its frame, `photo` shoots each check, `sweep` runs a night
+//! of rounds and `drill` the harness ladder, and the sweep and drill
+//! reports.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
