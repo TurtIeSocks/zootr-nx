@@ -268,9 +268,16 @@ fn taken(key: &str) -> Result<(), String> {
     }
 }
 
-/// `over` laid on `base`: a list joins its own, anything else replaces it.
+/// `over` laid on `base`: an option that takes a list joins its own, a
+/// single value as a list of one, and anything else replaces it.
 fn join(base: &mut toml::Table, over: toml::Table) {
+    let lists = settings::list_names::<SeedArgs>();
     for (key, value) in over {
+        let value = match value {
+            toml::Value::Array(_) => value,
+            one if lists.contains(&key) => toml::Value::Array(vec![one]),
+            one => one,
+        };
         match (base.get_mut(&key), value) {
             (Some(toml::Value::Array(list)), toml::Value::Array(more)) => list.extend(more),
             (_, value) => {
@@ -402,6 +409,20 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         let want = STANDARD_LINE.replace("randomizer", "vanilla-plus");
         let want = line(&format!(
             "{want} --preset open-waterfall --start megaton-hammer"
+        ));
+        assert_eq!(asked.presets, want.presets);
+        assert_eq!(asked.settings(), want.settings());
+    }
+
+    #[test]
+    fn a_single_value_for_a_list_joins_it() {
+        let over = EXAMPLE.replace(
+            "[seed]\nstart = [\"megaton-hammer\"]\n",
+            "[seed]\nstart = \"bombs=20\"\npreset = \"open-waterfall\"\n",
+        );
+        let asked = Start::parse(&over).unwrap().asked().unwrap();
+        let want = line(&format!(
+            "{STANDARD_LINE} --preset open-waterfall --start bombs=20"
         ));
         assert_eq!(asked.presets, want.presets);
         assert_eq!(asked.settings(), want.settings());

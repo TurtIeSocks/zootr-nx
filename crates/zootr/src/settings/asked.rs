@@ -146,9 +146,20 @@ impl Asked {
 
 /// The long names of `T`'s flags.
 pub fn option_names<T: clap::Args>() -> Vec<String> {
+    longs::<T>(|_| true)
+}
+
+/// The long names of `T`'s flags that can repeat.
+pub fn list_names<T: clap::Args>() -> Vec<String> {
+    longs::<T>(|arg| matches!(arg.get_action(), clap::ArgAction::Append))
+}
+
+fn longs<T: clap::Args>(keep: impl Fn(&clap::Arg) -> bool) -> Vec<String> {
     let command = Line::<T>::command();
-    let longs = command.get_arguments().filter_map(|a| a.get_long());
-    longs.map(str::to_owned).collect()
+    let args = command.get_arguments().filter(|a| keep(a));
+    args.filter_map(|a| a.get_long())
+        .map(str::to_owned)
+        .collect()
 }
 
 /// What `options` ask of `T`'s flags, each a flag's long name and a value

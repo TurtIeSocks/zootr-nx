@@ -21,7 +21,7 @@ mod layout;
 mod new_game;
 mod schema;
 mod upgrade;
-pub use asked::{Asked, favorite, option_names, read_options, setting};
+pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, Scrubs,
