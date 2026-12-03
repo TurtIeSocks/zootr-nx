@@ -2,6 +2,7 @@
 //! placement in the map's banc files.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
@@ -334,16 +335,28 @@ fn mirrored(actor: &str) -> bool {
         .any(|big| actor.contains(big.trim_start_matches("Obj_")))
 }
 
+/// Actors whose model is used from its back: the plain signboard, whose
+/// writing faces its `-z`. Read on the Mac, 2026-12-03: the Kokiri Forest
+/// exit sign and the Know-It-All Brothers' house sign read from the back,
+/// and from the front showed nothing or "There's no writing on this side".
+/// The Kokiri signboards (Mido's) read from the front, as most actors do.
+fn backwards(actor: &str) -> bool {
+    actor::OBJ_SIGN_BOARD_A_01 == actor
+}
+
 /// `pose` as `actor` faces by it: turned the other way round for a
-/// [`mirrored`] model.
+/// [`mirrored`] model, and a half turn for a [`backwards`] one, so its
+/// front is the side Link uses it from.
 pub fn facing(actor: &str, pose: &Pose) -> Pose {
     let [x, y, z] = pose.rotate;
-    match mirrored(actor) {
-        true => Pose {
-            rotate: [x, -y, z],
-            ..*pose
-        },
-        false => *pose,
+    let y = match (mirrored(actor), backwards(actor)) {
+        (true, _) => -y,
+        (_, true) => y + PI,
+        _ => y,
+    };
+    Pose {
+        rotate: [x, y, z],
+        ..*pose
     }
 }
 
@@ -386,7 +399,7 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 #[cfg(test)]
 mod tests {
     use crate::known::{actor, field, flag, flow, map};
-    use std::f32::consts::{FRAC_PI_2, PI};
+    use std::f32::consts::FRAC_PI_2;
 
     use super::*;
     use crate::game::dev_dump;
@@ -527,6 +540,20 @@ mod tests {
             ..pose
         };
         assert_eq!(facing(actor::OBJ_T_BOX_A_02, &ahead), ahead);
+    }
+
+    #[test]
+    fn a_signboard_is_read_from_its_back() {
+        needs_names!();
+        let pose = Pose {
+            at: [1.0, 2.0, 3.0],
+            rotate: [0.0; 3],
+            scale: [1.0; 3],
+        };
+        let sign = landing(&facing(actor::OBJ_SIGN_BOARD_A_01, &pose), Side::Front);
+        assert!(near_enough(sign, [1.0, 2.5, 1.0]), "{sign:?}");
+        let chest = landing(&facing(actor::OBJ_T_BOX_A_01, &pose), Side::Front);
+        assert!(near_enough(chest, [1.0, 2.5, 5.0]), "{chest:?}");
     }
 
     #[test]
