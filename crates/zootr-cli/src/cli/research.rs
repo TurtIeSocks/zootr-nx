@@ -607,7 +607,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 place: place.zip(era),
             };
             let new = || {
-                let ledger = crate::ledger::build(romfs)?;
+                let ledger = crate::sweep::ledger::build(romfs)?;
                 let row = (ledger.rows.into_iter())
                     .find(|r| r.hash == hash)
                     .with_context(|| format!("no check {hash} in the ledger"))?;
