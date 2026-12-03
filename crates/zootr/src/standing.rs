@@ -430,7 +430,7 @@ mod tests {
     /// The Gold Skulltula above Gohma's room: the Slingshot and a bomb bag.
     const DEKU_GOHMA_GS: u64 = 17501688996789643983;
     /// Gerudo Valley's rock past the big bridge in the child's map, listed
-    /// impossible (`logic/impossible.toml`).
+    /// impossible (its `[[check]]`).
     const CHILD_ROCK: u64 = 239101719535991464;
 
     /// Link starts with the Kokiri Sword, as test seeds do.

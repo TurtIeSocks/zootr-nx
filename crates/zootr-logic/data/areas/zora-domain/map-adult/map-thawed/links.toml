@@ -1,0 +1,4 @@
+# Zora's Domain thaws once the Water sage is done.
+[[alternative]]
+place = "zora-domain-adult"
+needs = "beat:morpha"

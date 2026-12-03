@@ -1,0 +1,145 @@
+# The spinning pot's heart piece, dealt with the freestanding setting
+# (`goron_pot.rs`). A bomb or bombchu, or a bomb flower, lights it. Din's
+# Fire and a lit Deku Stick are untested.
+[[check]]
+hash = 14691060592470890818
+name = "Spinning pot heart piece"
+needs = "child and (explosives or goron-bracelet)"
+setting = "freestanding"
+
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Darunia dances to Saria's Song in his room.
+[[check]]
+hash = 17308229828817913695
+name = "Darunia"
+place = "goron-city-child"
+era = "child"
+needs = "sarias-song"
+region = "goron-city-darunias-chamber"
+
+# Link the Goron, stopped with a bomb as he rolls, or with a bomb flower
+# dropped from the floor above (the maintainer's play, 2026-12-01; the bow
+# only helps the timing). His damage table doesn't rate arrows.
+[[check]]
+hash = 13001102097072792655
+name = "Link the Goron"
+place = "goron-city-adult"
+era = "adult"
+needs = "explosives or goron-bracelet"
+
+# The rolling Goron as a child, stopped with a bomb.
+[[check]]
+hash = 2241127569139982769
+name = "Rolling Goron"
+place = "goron-city-child"
+era = "child"
+needs = "explosives"
+
+# People who sell one thing, dealt only with merchants on. Medigoron's wall
+# in Goron City needs a blast. The Giant's Knife costs 200 rupees, which
+# every wallet holds (`wallet`).
+[[check]]
+hash = 16722769607033707959
+name = "Medigoron"
+place = "goron-city-adult"
+era = "adult"
+needs = "wallet and (explosives or hammer)"
+setting = "merchants"
+
+# Goron City's child map holds silver rocks in the boulder maze that the
+# adult's map doesn't: each is its own check, with no adult copy. Lifting
+# one takes the Silver Gauntlets, which only an adult wears
+# (`silver-gauntlets`), so no age can lift a child-map copy while the word
+# says adult. Letting a child wear them opens all 18 with no code change.
+
+[[check]]
+hash = 38670353231231228
+name = "Goron City Child Silver Rock 1"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 545076192133350996
+name = "Goron City Child Silver Rock 2"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 1916559377689826651
+name = "Goron City Child Silver Rock 3"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 2422338022893952129
+name = "Goron City Child Silver Rock 4"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 6498511388530733920
+name = "Goron City Child Silver Rock 5"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 6785494683290852906
+name = "Goron City Child Silver Rock 6"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 7556337954071136043
+name = "Goron City Child Silver Rock 7"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 10821248355098448742
+name = "Goron City Child Silver Rock 8"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 11305720140610233108
+name = "Goron City Child Silver Rock 9"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 11484764291747851444
+name = "Goron City Child Silver Rock 10"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 11492358040392662459
+name = "Goron City Child Silver Rock 11"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 11637168303145778371
+name = "Goron City Child Silver Rock 12"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 12491554049947605427
+name = "Goron City Child Silver Rock 13"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 12963031563960909618
+name = "Goron City Child Silver Rock 14"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 14579027738236428127
+name = "Goron City Child Silver Rock 15"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 15781396066988928273
+name = "Goron City Child Silver Rock 16"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 16175312741172529423
+name = "Goron City Child Silver Rock 17"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+
+[[check]]
+hash = 17416500912328700779
+name = "Goron City Child Silver Rock 18"
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."

@@ -1,0 +1,60 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# On the bridge out of the forest, past the Kokiri who blocks it.
+[[check]]
+hash = 129299066248871900
+name = "Saria's gift"
+place = "kokiri-forest-child"
+era = "child"
+needs = "setting:open-forest or beat:gohma"
+
+# A Kokiri kid's Blue Rupee, once Link has broken the eight rocks around
+# him. A child lifts them or blasts them.
+[[check]]
+hash = 11131560251710515452
+name = "Kokiri rock clearing"
+place = "kokiri-forest-child"
+era = "child"
+needs = "small-rock"
+setting = "npc-gifts"
+
+# Another Kokiri kid's Blue Rupee, for clearing his yard's grass. It can
+# be pulled up by hand as well as cut.
+[[check]]
+hash = 17867878524448700795
+name = "Kokiri yard weeding"
+place = "kokiri-forest-child"
+era = "child"
+needs = "always"
+quest-gate-ok = "the seed keeps his talk on the weeding until he pays (gifts/weeding.rs)"
+setting = "npc-gifts"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+# It stands in Link's house once he holds the horse race record, which
+# takes Epona.
+[[check]]
+hash = 11142894434822030727
+name = "Link's house cow"
+needs = "eponas-song"
+setting = "cows"
+
+# Kokiri Forest's corner past the bridge, in either age's map.
+
+[[check]]
+hash = 4349272251343787229
+name = "West ledge chest"
+impossible = "A ledge 9 m over a corner an invisible wall closes, with no floor near it: the scenery twin of the Lost Woods ledge chest. Its soil is scenery too, and the forest's own bean ride lands far east. Playtests with both ages found no way on (confirmed never)."
+
+[[check]]
+hash = 182031956235860994
+name = "KF Deku Scrub Near Bridge"
+gap = "Logic holding every item never reaches its place in Kokiri Forest."
+
+[[check]]
+hash = 9623998892552467148
+name = "Kokiri Forest Child Gold Skulltula 1"
+gap = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."

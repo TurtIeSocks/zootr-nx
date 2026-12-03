@@ -1,0 +1,49 @@
+# Zelda and Impa ride out over the drawbridge once the quest has counted
+# the three stones, then Zelda's gift and song wait in the moat. Open or
+# Closed, this is the only way to them, and the Closed door opens only
+# after it.
+[[source]]
+name = "Moat scene"
+place = "hyrule-field-child"
+era = "child"
+item = "event:moat-scene"
+needs = "(setting:met-zelda or event:met-zelda) and beat:gohma and beat:king-dodongo and beat:barinade"
+
+# Malon at Lon Lon Ranch.
+[[source]]
+name = "Epona's Song"
+place = "hyrule-field-child"
+era = "child"
+item = "item:eponas-song"
+needs = "ocarina"
+
+[[source]]
+name = "Song of Time"
+place = "hyrule-field-child"
+era = "child"
+item = "item:song-of-time"
+needs = "ocarina and event:moat-scene"
+
+# Bonooru at Lake Hylia.
+[[source]]
+name = "Scarecrow's Song"
+place = "hyrule-field-adult"
+era = "adult"
+item = "item:scarecrows-song"
+needs = "ocarina"
+
+# Shooting the sun at Lake Hylia, once the lake is full again.
+[[source]]
+name = "Fire Arrows"
+place = "hyrule-field-adult"
+era = "adult"
+item = "item:fire-arrows"
+needs = "bow and beat:morpha"
+
+# At the bottom of Lake Hylia.
+[[source]]
+name = "Ruto's Letter"
+place = "hyrule-field-child"
+era = "child"
+item = "item:rutos-letter"
+needs = "silver-scale"

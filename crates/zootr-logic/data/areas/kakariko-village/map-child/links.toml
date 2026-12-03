@@ -13,3 +13,14 @@ evidence = [
     "logic explain: the roof's floor reaches its north edge at -47.6, 113.4, 110.8; the pen's floor, which holds the heart piece (-44.1, 108.0, 112.0), lies at 107.4 to 108.0 from z 110.8 north, with no arc from the roof",
     "both references: Archipelago's Kak Impas House Back holds Kak Impas House Freestanding PoH for True, and Ship reaches it with no item (area-confidence)",
 ]
+
+# Kaepora Gaebora on the summit flies the child down to Impa's roof. His
+# talk offers the ride only once Link holds Din's Fire: it asks the item's
+# get flag, which no flow sets, so only Link getting the item does. Skip
+# Kaepora Gaebora takes his rides away.
+[[ride]]
+from = "death-mountain-trail-child"
+region = "death-mountain-trail-summit"
+to = "kakariko-village-child"
+lands = "from-mountain-trail"
+needs = "item:dins-fire and setting:skip-owl=off"

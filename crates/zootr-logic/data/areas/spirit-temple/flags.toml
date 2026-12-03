@@ -1,0 +1,19 @@
+# Boss defeats. The world reads the quest steps a boss sets, never the
+# reward Link holds, so gates name these. They're never shuffled.
+
+[[source]]
+name = "Beat Twinrova"
+place = "twinrova-room"
+era = "adult"
+item = "beat:twinrova"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Spirit Medallion"
+place = "twinrova-room"
+era = "adult"
+item = "item:spirit-medallion"
+needs = "always"

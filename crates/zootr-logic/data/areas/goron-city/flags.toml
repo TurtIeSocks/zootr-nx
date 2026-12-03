@@ -1,0 +1,15 @@
+[[source]]
+name = "Goron Bracelet"
+place = "goron-city-child"
+era = "child"
+region = "goron-city-darunias-chamber"
+item = "item:goron-bracelet"
+needs = "sarias-song"
+
+# Link the Goron, stopped.
+[[source]]
+name = "Goron Tunic"
+place = "goron-city-adult"
+era = "adult"
+item = "item:goron-tunic-pickup"
+needs = "explosives"

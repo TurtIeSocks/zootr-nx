@@ -1,0 +1,38 @@
+# The pedestal's Master Sword, the first time adult Link wakes in the
+# Temple of Time. A dealt pedestal check takes its place.
+[[source]]
+name = "Master Sword"
+place = "market-adult"
+era = "adult"
+item = "item:master-sword"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Light Medallion"
+place = "market-adult"
+era = "adult"
+item = "item:light-medallion"
+needs = "always"
+
+[[source]]
+name = "Prelude of Light"
+place = "market-adult"
+era = "adult"
+item = "item:prelude-of-light"
+needs = "beat:phantom-ganon"
+
+[[source]]
+name = "Light Arrows"
+place = "market-adult"
+era = "adult"
+item = "item:light-arrows"
+needs = "beat:bongo-bongo and beat:twinrova"
+
+# The Bombchu Shop's keeper comes once the Goron's Ruby quest is complete,
+# which beating King Dodongo does on the way out of Dodongo's Cavern.
+[[keeper]]
+flag = "#93064625"
+needs = "beat:king-dodongo"

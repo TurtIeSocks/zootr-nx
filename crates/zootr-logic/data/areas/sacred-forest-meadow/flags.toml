@@ -1,0 +1,14 @@
+# Saria waits in the meadow once Link has met Zelda.
+[[source]]
+name = "Saria's Song"
+place = "sacred-forest-meadow-child"
+era = "child"
+item = "item:sarias-song"
+needs = "zeldas-lullaby"
+
+[[source]]
+name = "Minuet of Forest"
+place = "sacred-forest-meadow-adult"
+era = "adult"
+item = "item:minuet-of-forest"
+needs = "always"

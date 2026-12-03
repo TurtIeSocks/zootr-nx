@@ -1,7 +1,16 @@
 //! How many small keys a dungeon check needs, room by room (EIE row 2).
-//! `logic/keys.toml` counts them for the worst order Link could spend
-//! keys in. A dungeon it leaves out asks for all its keys at every check,
-//! which keeps them out of their own dungeon: debt the ledger counts.
+//! Each dungeon's `place.toml` counts them in its `[keys]`, by the room its
+//! placement names (`DefaultDungeonRoomIndex`), with keys dealt as copies.
+//!
+//! Each count is the worst order Link could spend keys in: a lock needs 1
+//! plus every other lock he can open without passing it, since he may have
+//! spent keys there first. A room needs the smallest count over the ways
+//! in, taking the largest lock along each way. `keys` is every room the
+//! dungeon doesn't list, `rooms` the rooms it does, and `checks` the
+//! checks whose count isn't their room's.
+//!
+//! A dungeon with no `[keys]` asks for all its keys at every check, which
+//! keeps them out of their own dungeon: debt the ledger counts.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -13,16 +22,20 @@ use crate::checks::ItemCheck;
 use crate::keys;
 use crate::names::pretty;
 use crate::names::slug;
+use crate::rules::rooms::tree::{AREAS, PLACE};
+use crate::rules::vocab;
 
+/// What this module reads of a `place.toml`.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Table {
-    dungeon: Vec<Dungeon>,
+struct Place {
+    keys: Option<Dungeon>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Dungeon {
+    /// Its map's pretty name as a slug, from [`keys::DUNGEONS`].
+    #[serde(skip)]
     name: String,
     /// Every room it doesn't list.
     keys: u32,
@@ -47,27 +60,35 @@ struct Check {
     keys: u32,
 }
 
-/// The table's file in the data tree.
-pub(crate) const FILE: &str = "keys.toml";
-
 /// Each tabled dungeon, by its number in [`keys::DUNGEONS`].
 static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
-    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
+    LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the dungeons' [keys]"));
 
-/// The table as loaded, for the logic snapshot.
+/// The table as loaded, for the logic snapshot, by dungeon number: where
+/// a dungeon's counts are written means nothing.
 #[cfg(test)]
 pub(crate) fn snapshot() -> String {
-    format!("{:?}", *TABLED)
+    let mut tabled: Vec<&(usize, Dungeon)> = TABLED.iter().collect();
+    tabled.sort_by_key(|(n, _)| *n);
+    format!("{tabled:?}")
 }
 
-fn load(text: &str) -> Result<Vec<(usize, Dungeon)>> {
-    let table: Table = toml::from_str(text)?;
+/// The `[keys]` of each place's `place.toml` in `tree`, the data tree.
+fn load(tree: &[(&str, &str)]) -> Result<Vec<(usize, Dungeon)>> {
     let mut out: Vec<(usize, Dungeon)> = Vec::new();
-    for d in table.dungeon {
-        let n = (keys::DUNGEONS.iter())
-            .position(|k| slug(&pretty(k.name.get())) == d.name)
-            .with_context(|| format!("no dungeon with keys is called {}", d.name))?
-            + 1;
+    for (path, text) in tree {
+        let Some(folder) =
+            (path.strip_prefix(AREAS)).and_then(|p| p.strip_suffix(&format!("/{PLACE}")))
+        else {
+            continue;
+        };
+        let place: Place = toml::from_str(text).with_context(|| path.to_string())?;
+        let Some(mut d) = place.keys else { continue };
+        let n = vocab::node(folder)
+            .ok()
+            .and_then(|node| keys::dungeon_in(&node))
+            .with_context(|| format!("{path}: no dungeon with keys is {folder}"))?;
+        d.name = slug(&pretty(keys::dungeon(n).name.get()));
         ensure!(out.iter().all(|(m, _)| *m != n), "{} twice", d.name);
         let all = keys::copies_of(n);
         for (i, r) in d.rooms.iter().enumerate() {
@@ -186,10 +207,17 @@ mod tests {
     fn the_table_names_dungeons_with_keys_and_counts_no_more_than_they_have() {
         needs_names!();
         assert!(!TABLED.is_empty());
-        let bad = "[[dungeon]]\nname = \"bottom-of-the-well\"\nkeys = 3\n";
-        assert!(load(bad).is_err());
-        let unknown = "[[dungeon]]\nname = \"fake-temple\"\nkeys = 0\n";
-        assert!(load(unknown).is_err());
+        let bad = "[keys]\nkeys = 3\n";
+        assert!(load(&[("areas/bottom-of-the-well/place.toml", bad)]).is_err());
+        let unknown = "[keys]\nkeys = 0\n";
+        assert!(load(&[("areas/fake-temple/place.toml", unknown)]).is_err());
+        let ok = "name = \"x\"\n[keys]\nkeys = 0\n";
+        assert_eq!(
+            load(&[("areas/bottom-of-the-well/place.toml", ok)])
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[test]

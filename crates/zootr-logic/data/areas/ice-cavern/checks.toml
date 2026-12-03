@@ -1,0 +1,13 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 1221457217093522685
+name = "Sheik in the Ice Cavern"
+place = "ice-cavern"
+era = "adult"
+needs = "blue-fire"

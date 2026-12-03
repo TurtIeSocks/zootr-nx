@@ -4,7 +4,7 @@
 //! step, which is how vanilla keeps Link out until he's done Ice Cavern. A
 //! seed that deals the Hookshot before that leaves the mouth walled while
 //! logic already promises it to `iron-boots and zora-tunic and hookshot`
-//! (`logic/exits.toml`), so the temple can't be opened at all: the shutter
+//! (`areas/water-temple/links.toml`), so the temple can't be opened at all: the shutter
 //! behind the wall opens only on the chain demo, and the demo needs the switch
 //! Link hooks, which he can't reach through the wall (issue #560).
 //!

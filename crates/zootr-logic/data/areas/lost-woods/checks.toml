@@ -1,0 +1,70 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# NPC gifts, dealt only with the setting on.
+
+# The Skull Kid on the stump, for Saria's Song.
+[[check]]
+hash = 7968474297316728619
+name = "Skull Kid"
+place = "lost-woods-child"
+era = "child"
+needs = "sarias-song"
+
+# The Skull Kids' ocarina memory game.
+[[check]]
+hash = 13557807086646791370
+name = "Skull Kid's Memory Game"
+place = "lost-woods-child"
+era = "child"
+needs = "ocarina"
+
+# The Lost Woods target needs a slingshot. The Deku Theater asks Link to wear
+# the masks the shop lends, and each gives the Medium stick or nut bag.
+[[check]]
+hash = 9411228621880230151
+name = "Target"
+place = "lost-woods-child"
+era = "child"
+needs = "slingshot"
+
+[[check]]
+hash = 10902337446962469519
+name = "Deku Theater: Skull Mask"
+place = "lost-woods-child"
+era = "child"
+needs = "skull-mask"
+
+[[check]]
+hash = 4353811140173259339
+name = "Deku Theater: Mask of Truth"
+place = "lost-woods-child"
+era = "child"
+needs = "mask-of-truth"
+
+# Grog at the Lost Woods stump, shown Cojiro.
+[[check]]
+hash = 4830705234802295701
+name = "Grog: Cojiro"
+place = "lost-woods-adult"
+era = "adult"
+needs = "item:cojiro"
+
+# Fado at Grog's stump, shown the Odd Powder. Cojiro held keeps Grog there
+# instead, and he takes it first.
+[[check]]
+hash = 10103296210716215394
+name = "Fado: Odd Powder"
+place = "lost-woods-adult"
+era = "adult"
+needs = "item:odd-powder"
+
+[[check]]
+hash = 9333354743976439033
+name = "Lost Wood Child Gold Skulltula 1"
+gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+[[check]]
+hash = 17796658857969527112
+name = "Lost Wood Child Gold Skulltula 2"
+gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."

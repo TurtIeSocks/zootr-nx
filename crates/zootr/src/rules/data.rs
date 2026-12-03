@@ -185,10 +185,6 @@ mod tests {
                 || super::super::rooms::claims(p)
                 || crate::check_names::claims(p)
                 || [
-                    crate::key_rooms::FILE,
-                    crate::silver::FILE,
-                    crate::impossible::FILE,
-                    crate::impossible::GAPS_FILE,
                     // Two the crate above reads: `nav`'s limits, and the
                     // names `derive` gives its room files.
                     "limits.toml",

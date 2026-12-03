@@ -1,0 +1,124 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Richard's owner in the back alley, at night.
+[[check]]
+hash = 11342286987436207867
+name = "Richard's Owner"
+place = "market-child"
+era = "child"
+needs = "always"
+
+# The Poe collector's bottle, for the Big Poes' points. The rule is the
+# Big Poes' in Ship of Harkinian.
+[[check]]
+hash = 7975754981590731986
+name = "Poe collector"
+place = "market-adult"
+era = "adult"
+needs = "bottle and bow and eponas-song"
+
+# The Poe collector's Gold Rupee, for the tenth Big Poe's 1000 points. The
+# bottle is the one he takes it in, so the rule is the bottle's.
+[[check]]
+hash = 18439654067606795684
+name = "Poe collector: 1000 points"
+place = "market-adult"
+era = "adult"
+needs = "bottle and bow and eponas-song"
+
+# The potion shop's free bottle, handed over to a child.
+[[check]]
+hash = 7148370261830864548
+name = "Potion shop bottle"
+place = "market-child"
+era = "child"
+needs = "always"
+
+# Rauru, after the Master Sword. Dealt only with the Door of Time closed,
+# since the open door skips his scene.
+[[check]]
+hash = 15795527451931683735
+name = "Rauru"
+place = "market-adult"
+era = "adult"
+needs = "always"
+
+# The Master Sword pedestal, dealt with Master Sword shuffle: the first
+# pull, which wakes Link adult in the Temple of Time.
+[[check]]
+hash = 6465850391777915933
+name = "Master Sword pedestal"
+place = "market-adult"
+era = "adult"
+needs = "always"
+quest-gate-ok = "market-adult is reached only through the Door of Time, whose exit promises Step06"
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 15019753598795808613
+name = "Sheik at the Temple of Time"
+place = "market-adult"
+era = "adult"
+needs = "beat:phantom-ganon"
+
+# Zelda in the Temple of Time, after the last two temples. It needs what
+# its vanilla source does.
+[[check]]
+hash = 13737156624680648007
+name = "Light Arrows"
+place = "market-adult"
+era = "adult"
+needs = "beat:bongo-bongo and beat:twinrova"
+
+# The Beggar buys a bottled bug, fish or Blue Fire, in the Market as a
+# child or in Kakariko as an adult. A child fills a bottle with a bug from
+# under a rock or a fish from a pond.
+[[check]]
+hash = 15081304055420735295
+name = "Beggar"
+place = "market-child"
+era = "child"
+needs = "bottle"
+
+# The third prize comes only after the first two, each a win. The alley
+# opens once the Goron's Ruby quest is complete (its flow asks it before a
+# game, as the Bombchu Shop's keeper does) and lends its own ten Bombchus:
+# no Bombchus or Bomb Bag asked.
+[[check]]
+hash = 9935389509796719985
+name = "Bombchu bowling: first prize"
+place = "market-child"
+era = "child"
+needs = "beat:king-dodongo and wallet"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+
+# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
+# that open them are only in logic with Gold Skulltulas shuffled.
+
+[[check]]
+hash = 8748954161277078873
+name = "Bombchu bowling: second prize"
+place = "market-child"
+era = "child"
+needs = "beat:king-dodongo and wallet"
+
+[[check]]
+hash = 8052831843135618910
+name = "Bombchu bowling: third prize"
+place = "market-child"
+era = "child"
+needs = "beat:king-dodongo and wallet"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+
+# The Market gallery lends its own slingshot. The Kakariko one needs Link's
+# bow, and its reward a perfect score.
+[[check]]
+hash = 12555045194845838033
+name = "Market shooting gallery"
+place = "market-child"
+era = "child"
+needs = "wallet"

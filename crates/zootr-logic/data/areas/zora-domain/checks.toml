@@ -1,0 +1,31 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# King Zora, thawed with blue fire. Once Morpha falls the domain thaws on
+# its own, the King sends Link to the shop, and the shopkeeper hands over
+# the gift instead.
+[[check]]
+hash = 1482054428421877865
+name = "King Zora"
+place = "zora-domain-adult"
+era = "adult"
+needs = "blue-fire or beat:morpha"
+
+# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
+# that open them are only in logic with Gold Skulltulas shuffled.
+
+[[check]]
+hash = 7640046613117969341
+name = "Diving game"
+place = "zora-domain-child"
+era = "child"
+needs = "wallet and swim"
+
+# King Zora, thawed, shown the Prescription. Frozen, he can't be shown
+# anything.
+[[check]]
+hash = 1822814056923789762
+name = "King Zora: Prescription"
+place = "zora-domain-adult"
+era = "adult"
+needs = "item:prescription and (blue-fire or beat:morpha)"

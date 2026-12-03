@@ -1,0 +1,55 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The Great Fairies, each behind a wall and Zelda's Lullaby. Their gifts
+# and the bracelet match their vanilla sources, which these replace.
+
+[[check]]
+hash = 10198943489153675532
+name = "Great Fairy of Din"
+place = "death-mountain-trail-child"
+era = "child"
+needs = "explosives and zeldas-lullaby"
+
+# Biggoron's sword, for the Claim Check, at the summit.
+[[check]]
+hash = 17580352713807808478
+name = "Biggoron"
+place = "death-mountain-trail-adult"
+era = "adult"
+needs = "item:claim-check"
+region = "death-mountain-trail-summit"
+
+# Biggoron at the summit, shown the Broken Sword.
+[[check]]
+hash = 1215836471142643217
+name = "Biggoron: Broken Sword"
+place = "death-mountain-trail-adult"
+era = "adult"
+needs = "item:broken-sword"
+region = "death-mountain-trail-summit"
+
+# Biggoron at the summit, shown the Eye Drops.
+[[check]]
+hash = 8480443483483791996
+name = "Biggoron: Eye Drops"
+place = "death-mountain-trail-adult"
+era = "adult"
+needs = "item:eye-drops"
+region = "death-mountain-trail-summit"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+# In the grotto on the trail, behind a rock a blast or a hammer breaks.
+[[check]]
+hash = 6253945510651149508
+name = "Grotto cow"
+needs = "eponas-song and (explosives or hammer)"
+setting = "cows"
+
+[[check]]
+hash = 17425319789138387506
+name = "Death Mountain Trail Child Gold Skulltula"
+gap = "Only the child gets it, from the bean patch in Death Mountain Trail, and its need asks for the patch's planted-bean flag, which logic never sets."

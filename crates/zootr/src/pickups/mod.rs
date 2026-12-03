@@ -214,7 +214,8 @@ pub const LOOSE_KEYS: Kind = Kind {
 };
 
 /// The Fire Arrows at Lake Hylia, a pickup a logic module spawns after the
-/// sun is shot. `logic/gifts.toml` puts them past the bow and Morpha.
+/// sun is shot. `areas/hyrule-field/checks.toml` puts them past the bow and
+/// Morpha.
 pub const FIRE_ARROWS: Kind = Kind {
     actors: &[actor::OBJ_ARROW_FIRE],
     item: Some(item::ARROW_FIRE),
@@ -224,8 +225,8 @@ pub const FIRE_ARROWS: Kind = Kind {
 };
 
 /// Ruto's letter at the bottom of Lake Hylia, spawned by a logic module until
-/// the challenge for the Water stone is set. `logic/gifts.toml` puts it past
-/// the Silver Scale.
+/// the challenge for the Water stone is set. `areas/hyrule-field/checks.toml`
+/// puts it past the Silver Scale.
 pub const RUTOS_LETTER: Kind = Kind {
     actors: &[actor::OBJ_BOTTLE_LETTER],
     item: Some(item::BOTTLE_LETTER),
@@ -237,7 +238,7 @@ pub const RUTOS_LETTER: Kind = Kind {
 /// Rupees, Recovery Hearts and the other pickups lying in the open, each
 /// its own pickup, taken once as the game has it (`NoRespawn`): the three
 /// hearts under the Deku Tree's water, and the Deku Nut, Seed and Stick on
-/// child Lake Hylia's bed, which `logic/hyrule-field.toml` puts past the
+/// child Lake Hylia's bed, which `areas/hyrule-field/checks.toml` puts past the
 /// Silver Scale. The loose items setting deals them. A Deku Tree scrub's
 /// heart and rupee aren't among them ([`crate::scrub_drops`]).
 pub const LOOSE: Kind = Kind {

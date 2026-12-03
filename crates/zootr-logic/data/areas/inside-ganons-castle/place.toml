@@ -1,3 +1,54 @@
 name = "Ganon's Castle"
 derived = true
 rooms = "inside-ganons-castle"
+
+# One lock, in the Light Trial, between the Lens of Truth chest's room
+# (13) and the silver rupee room (14), which leads on to room 15. Rooms
+# 12 and 13 open off the hub (room 1). Ship's Light Trial has a second
+# lock before the Triforce room, ours doesn't.
+[keys]
+keys = 0
+rooms = [
+    { room = 14, keys = 1 },
+    { room = 15, keys = 1 },
+]
+
+# Each trial's core (its barrier, the Sage, two pots) is a room past its
+# puzzle's door, so the trial's checks and its cleared event are behind
+# the rupees.
+
+# 14. The shutter between the Forest Trial's Fan Room (3) and its core
+# (4), which opens off the Fan Room alone.
+[[silver-puzzle]]
+counter = 16682450164085901568
+name = "Forest Trial Fan Room"
+rooms = [4]
+checks = []
+
+# 15. The shutter between the Fire Trial's lava room (10) and its core
+# (11). The core's platform opens off the lava room by that door alone:
+# the room files' unflagged drop and step into 11 run over the lava under
+# the core, not round the door.
+[[silver-puzzle]]
+counter = 2325832285843758386
+name = "Fire Trial Room"
+rooms = [11]
+checks = []
+
+# 16. The shutter between the Light Trial's Boulder Room (14) and its core
+# (15). The core opens off room 14 alone, which itself is past the trial's
+# locked door (its `[keys]`).
+[[silver-puzzle]]
+counter = 17875820752556747042
+name = "Light Trial Boulder Room"
+rooms = [15]
+checks = []
+
+# 17. The shutter between the Spirit Trial's Armos Room (16) and its Mirror
+# Room (17). The Mirror Room (its chest) and the core past its sun switch
+# (18) open by that door alone.
+[[silver-puzzle]]
+counter = 1049310672076278794
+name = "Spirit Trial Armos Room"
+rooms = [17, 18]
+checks = []

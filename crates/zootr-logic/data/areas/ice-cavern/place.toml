@@ -1,3 +1,26 @@
 name = "Ice Cavern"
 derived = true
 rooms = "ice-cavern"
+
+# 02. The ice gate on the hub's north side, between the Spinning Blade
+# Room (3) and the Map Room (5). The Map Room opens off the hub alone, so
+# its chest, its pots and its blue fire are behind the rupees.
+[[silver-puzzle]]
+counter = 12613027945768783129
+name = "Spinning Blade Room"
+rooms = [5]
+checks = []
+
+# 03. The ice gate on the Block Puzzle's (8) north side, into the Freezard
+# Hall (9). Past it the Iron Boots Room (10, the White Wolfos's chest and
+# Sheik) and the back exit (11) open only from there. Should the back exit
+# also let Link in from outside, these rooms ask for the rupees all the
+# same: more than they need, never less. Sheik's song is a gift with no
+# placement, so it's listed by hash.
+[[silver-puzzle]]
+counter = 9589276576518015200
+name = "Block Puzzle"
+rooms = [9, 10, 11]
+checks = [
+    1221457217093522685, # Ice Cavern Sheik in Ice Cavern
+]

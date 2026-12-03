@@ -1,3 +1,65 @@
 name = "Gerudo Training Ground"
 derived = true
 rooms = "gerudo-training-ground"
+
+# Nine locks, all inside the central maze (room 8), met one after another
+# on its single path, so each maze chest counts the locks before it, as in
+# Ship's route: the first path chest 4, the second 6, the third 7, the
+# Ice Arrows chest 9. The two key chests high above the maze are the
+# hidden ceiling chest (3) and the one by the scarecrow (0), and which is
+# which is a guess, so both count 3. The maze's right side counts 0: its
+# rule takes the lava room's way with the Song of Time, the vanilla way
+# to the ninth key. The other six key chests (rooms 1, 4, 5, 7, 9, 10)
+# lie behind no lock.
+[keys]
+keys = 0
+checks = [
+    { hash = 10696620323243142689, keys = 4 },
+    { hash = 8186301369655588602, keys = 6 },
+    { hash = 10743352138513225188, keys = 7 },
+    { hash = 1941083939696166170, keys = 9 },
+    { hash = 4320448574091221496, keys = 3 },
+    { hash = 9911316961118170383, keys = 3 },
+]
+
+# The Boulder Room (2) lies between the Stalfos Room (1) and the Wolfos
+# Room (3) and holds two counters, with two sets of five rupees on the same
+# spots. Which set appears depends on the door Link came in by, and its
+# counter stands on the far door: the rupees open the way on through. Both
+# rooms beyond open other ways (1 off the entrance, 3 from the Statue
+# Room), so neither puzzle has rooms of its own.
+
+# 10. The set that appears coming in from the Stalfos Room. Its counter
+# stands on the lattice into the Wolfos Room (3).
+[[silver-puzzle]]
+counter = 12823581757598790153
+name = "Boulder Room Wolfos Door"
+rooms = []
+checks = []
+
+# 11. The set that appears coming in from the Wolfos Room. Its counter
+# stands on the lattice into the Stalfos Room (1).
+[[silver-puzzle]]
+counter = 6357240931969779658
+name = "Boulder Room Stalfos Door"
+rooms = []
+checks = []
+
+# 12. No door: the rupees under the water make the chest by the counter
+# appear, and the puzzle's unlock scene shows it. The room itself is behind
+# the Lava Room's puzzle (13).
+[[silver-puzzle]]
+counter = 1360086147602188847
+name = "Underwater Room"
+rooms = []
+checks = [
+    3717705376223508790, # Gerudo Training Ground Underwater Silver Rupee Chest
+]
+
+# 13. The shutter between the Lava Room (6) and the Underwater Room (9).
+# Room 9 opens off the Lava Room alone.
+[[silver-puzzle]]
+counter = 17737439470550412326
+name = "Lava Room"
+rooms = [9]
+checks = []

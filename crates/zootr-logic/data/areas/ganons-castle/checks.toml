@@ -1,0 +1,10 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Past the pillar outside Ganon's Castle.
+[[check]]
+hash = 10465703333688921274
+name = "Great Fairy of Courage"
+place = "ganons-castle"
+era = "adult"
+needs = "gold-gauntlets and zeldas-lullaby"

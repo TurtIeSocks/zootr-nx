@@ -1,0 +1,38 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The frogs give their heart piece the first time they hear the Song of
+# Storms, whatever else they've heard. Their ocarina game opens once
+# they've heard all six songs. They sit upriver, past the boulders at its
+# mouth (links.toml).
+[[check]]
+hash = 11346219189188191312
+name = "Frogs' Songs"
+place = "zora-river-child"
+era = "child"
+needs = "song-of-storms"
+
+# NPC gifts, dealt only with the setting on.
+
+[[check]]
+hash = 5229953148841764865
+name = "Frogs' Ocarina Game"
+place = "zora-river-child"
+era = "child"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+
+# The bean seller's first sale, at Merchant Price (10 rupees vanilla),
+# dealt with Beans shuffled. He's sold out after it. He sits upriver,
+# past the boulders at its mouth (links.toml).
+[[check]]
+hash = 2613616008539497854
+name = "Bean seller"
+place = "zora-river-child"
+era = "child"
+needs = "wallet"
+setting = "beans=shuffled"
+
+[[check]]
+hash = 12370559827741970774
+name = "Zora River Child Gold Skulltula"
+gap = "Only the child gets it, from the bean patch in Zora River, and its need asks for the patch's planted-bean flag, which logic never sets."

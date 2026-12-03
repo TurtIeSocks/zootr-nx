@@ -1,0 +1,549 @@
+# Hyrule Field. Rules from the original game, on the playtest list.
+
+# The grotto left of the castle drawbridge, under a rock a blast or a
+# hammer opens. Its crates lie at the bottom of the pond: Iron Boots
+# sink Link to them and a roll breaks them.
+[[check]]
+hash = 4293238463102171135
+name = "Grotto pond crate, child"
+needs = "(explosives or hammer) and iron-boots"
+setting = "crates"
+gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 13505816572168486267
+name = "Grotto pond crate 2, child"
+needs = "(explosives or hammer) and iron-boots"
+setting = "crates"
+gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 4706627579492125828
+name = "Grotto pond crate"
+needs = "(explosives or hammer) and iron-boots"
+setting = "crates"
+
+[[check]]
+hash = 13942975907881711341
+name = "Grotto pond crate 2"
+needs = "(explosives or hammer) and iron-boots"
+setting = "crates"
+
+# Child Lake Hylia's south islet, with the gossip stone: water all round
+# it, so Link swims there.
+[[check]]
+hash = 10016740363687289194
+name = "LH South Islet Child Grass 1"
+needs = "swim"
+setting = "grass"
+
+[[check]]
+hash = 4947234326749173851
+name = "LH South Islet Child Grass 2"
+needs = "swim"
+setting = "grass"
+
+[[check]]
+hash = 1804603571840151022
+name = "LH South Islet Child Grass 3"
+needs = "swim"
+setting = "grass"
+
+# Child Lake Hylia's bed, about 5 m under the water: a Deku Nut, Seed and
+# Stick lying together. Link dives to them with the Silver Scale, and
+# can't without one (live, 2026-11-24).
+[[check]]
+hash = 9807262312429560898
+name = "Lake bed Deku Nut"
+needs = "silver-scale"
+setting = "loose-items"
+
+[[check]]
+hash = 9602474208541439570
+name = "Lake bed Deku Seed"
+needs = "silver-scale"
+setting = "loose-items"
+
+[[check]]
+hash = 8980892284071798868
+name = "Lake bed Deku Stick"
+needs = "silver-scale"
+setting = "loose-items"
+
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# At the castle moat, in its scene.
+[[check]]
+hash = 16028206441208456211
+name = "Zelda's gift"
+place = "hyrule-field-child"
+era = "child"
+needs = "event:moat-scene"
+
+# The lab's dive is the original's Gold Scale depth.
+[[check]]
+hash = 10888561858771484232
+name = "Lake Scientist"
+place = "hyrule-field-child"
+era = "child"
+needs = "item:silver-scale*2"
+
+# Pickups lying where only a seed's way reaches them, dealt with the NPC
+# gifts. Each is where its vanilla source is and needs what it does.
+
+# Lake Hylia's Fire Arrows, once the sun is shot.
+[[check]]
+hash = 4598657944866228526
+name = "Fire Arrows"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "bow and beat:morpha"
+setting = "npc-gifts"
+
+# Ruto's letter, at the bottom of the lake.
+[[check]]
+hash = 474136620438465634
+name = "Ruto's letter"
+place = "hyrule-field-child"
+era = "child"
+needs = "silver-scale"
+setting = "npc-gifts"
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 5955961334009237089
+name = "Malon"
+place = "hyrule-field-child"
+era = "child"
+needs = "ocarina"
+
+# Zelda's song, granted straight after her gift with no lesson, so it
+# needs what her gift does and no ocarina.
+[[check]]
+hash = 3701241424386675305
+name = "Zelda's song"
+place = "hyrule-field-child"
+era = "child"
+needs = "event:moat-scene"
+
+# Minigame prizes, each played for rupees (`wallet`). The fishing pond is
+# off the lake, which the game counts as Hyrule Field, and rents its rod.
+[[check]]
+hash = 12611601700011014094
+name = "Fishing as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "wallet and swim"
+
+# A child swims to the pond's island. An adult finds the lake drained and
+# the pond out of reach until Morpha fills it again (then he swims), or a
+# scarecrow or a bean leaf lifts him there.
+[[check]]
+hash = 11485802066891699092
+name = "Fishing as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
+
+# The owner's hat, snagged with the rented rod and handed back: the adult
+# pond, as fishing as an adult.
+[[check]]
+hash = 7260098176190407628
+name = "Fisherman's Hat"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
+
+# Talon's cucco game, in the ranch the game counts as Hyrule Field. He
+# runs it only once the cucco has woken him in the castle courtyard, or
+# Met Zelda starts him woken.
+[[check]]
+hash = 14014730143884270499
+name = "Talon's cuccos"
+place = "hyrule-field-child"
+era = "child"
+needs = "courtyard and wallet and lift"
+
+# The Lake Scientist, shown the Eyeball Frog.
+[[check]]
+hash = 18434302011375146275
+name = "Lake Scientist: Eyeball Frog"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "item:eyeball-frog"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+# In the field's grotto, behind a rock, then a web a lit stick or fire
+# burns.
+[[check]]
+hash = 4825657261695689152
+name = "Grotto cow"
+needs = "eponas-song and (explosives or hammer) and (sticks or fire)"
+setting = "cows"
+
+# The two in Lon Lon Ranch's stable.
+[[check]]
+hash = 5665703420335364217
+name = "Lon Lon Ranch stable cow 1"
+needs = "eponas-song"
+setting = "cows"
+
+[[check]]
+hash = 2139721051512122393
+name = "Lon Lon Ranch stable cow 2"
+needs = "eponas-song"
+setting = "cows"
+
+# Pond fish, dealt with the `fishsanity` setting: each fish's own check,
+# given once Link lands it, kept or let go. The pond rents its rod, as for
+# the size prizes in `gifts.toml`, and shares their reach: a child swims
+# to the pond.
+
+[[check]]
+hash = 10598036637103536466
+name = "Pond bass 1 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 12218461814816056917
+name = "Pond bass 2 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 9680935340883329033
+name = "Pond bass 3 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3723289593533406627
+name = "Pond bass 4 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 5980897310822794933
+name = "Pond bass 5 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 11793526326282856097
+name = "Pond bass 6 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 13099525217858483460
+name = "Pond bass 7 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 15350144413570318692
+name = "Pond bass 8 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 17672971410500298489
+name = "Pond bass 9 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 7322810405405572825
+name = "Pond bass 10 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3236599216732925001
+name = "Pond bass 11 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 14610050819921403611
+name = "Pond bass 12 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 1411199418264280974
+name = "Pond bass 13 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 9472176188894355155
+name = "Pond bass 14 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 3029921333965718206
+name = "Pond bass 15 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 2090705363487407105
+name = "Pond bass 16 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 171746584132136027
+name = "Pond bass 17 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+[[check]]
+hash = 12471229430663829063
+name = "Pond bass 18 as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+# The loach waits out of the water until a size prize is won, at either
+# age, then swims whenever the rod is rented. Each age's prize has this
+# rule's reach, so the rule stays the bass's.
+[[check]]
+hash = 12041320460575263016
+name = "Pond loach as a child"
+place = "hyrule-field-child"
+era = "child"
+needs = "swim"
+setting = "fishsanity"
+
+# A child swims to the pond's island. An adult finds the lake drained and
+# the pond out of reach until Morpha fills it again (then he swims), or a
+# scarecrow or a bean leaf lifts him there.
+[[check]]
+hash = 7322812891640492164
+name = "Pond bass 1 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 4828873808826516569
+name = "Pond bass 2 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6258218002288995029
+name = "Pond bass 3 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 15640998978875021947
+name = "Pond bass 4 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 9940421576974296309
+name = "Pond bass 5 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 3834540611676829817
+name = "Pond bass 6 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6299671825422494898
+name = "Pond bass 7 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 555236794414539850
+name = "Pond bass 8 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 1717013273825676477
+name = "Pond bass 9 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 11176787457915583761
+name = "Pond bass 10 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14729183375041251990
+name = "Pond bass 11 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 2463833198194348899
+name = "Pond bass 12 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14784622666302151020
+name = "Pond bass 13 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 6766654778942866179
+name = "Pond bass 14 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14019267051586583676
+name = "Pond bass 15 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 14104869542520685225
+name = "Pond bass 16 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 16923428983238068819
+name = "Pond bass 17 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 4864092691823942823
+name = "Pond bass 18 as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+[[check]]
+hash = 3860756709800260690
+name = "Pond loach as an adult"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+setting = "fishsanity"
+
+# Checks a magic bean's ride reaches, with any other way up. A bean
+# planted as a child grows for the adult, so each wants an adult. The
+# leaves floating on water nearby are no rides (`tools.rs`): the ride
+# grows from the soil each check here stands above.
+
+# On the lake laboratory's roof, 25 m over the lake's soil. A scarecrow
+# gives the hookshot a point to reach it.
+[[check]]
+hash = 13469300937852836203
+name = "Lake laboratory roof heart piece"
+needs = "adult and (magic-beans or scarecrow)"
+setting = "freestanding"
+
+# Hidden grottos whose chest a logic graph gates. Each grotto hides under
+# a cover the obstacle table doesn't read: a rock, or a patch of grass
+# the Song of Storms clears. Inside, the chest appears once Link clears
+# the room, so each rule names the cover and what clears the room.
+# Their enemies fall to whatever their damage tables take (`hurt`), and
+# only explosives beat a Beamos (here also its laser off the Mirror
+# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
+
+# Hyrule Field, north-east: under storm grass, two ReDeads.
+[[check]]
+hash = 5755485285664292988
+name = "Northeast Purple Rupee"
+needs = "song-of-storms and hurt"
+
+[[check]]
+hash = 7014193622407727514
+name = "Hyrule Field Child Gold Skulltula"
+gap = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."

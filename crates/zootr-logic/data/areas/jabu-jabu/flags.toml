@@ -1,0 +1,19 @@
+# Boss defeats. The world reads the quest steps a boss sets, never the
+# reward Link holds, so gates name these. They're never shuffled.
+
+[[source]]
+name = "Beat Barinade"
+place = "barinade-room"
+era = "child"
+item = "beat:barinade"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Zora Sapphire"
+place = "barinade-room"
+era = "child"
+item = "item:zora-sapphire"
+needs = "always"

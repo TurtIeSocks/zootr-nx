@@ -1,0 +1,14 @@
+[[source]]
+name = "Silver Scale"
+place = "zora-domain-child"
+era = "child"
+item = "item:silver-scale"
+needs = "always"
+
+# King Zora, thawed.
+[[source]]
+name = "Zora Tunic"
+place = "zora-domain-adult"
+era = "adult"
+item = "item:zora-tunic-pickup"
+needs = "blue-fire"

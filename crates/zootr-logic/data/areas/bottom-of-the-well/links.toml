@@ -1,0 +1,16 @@
+# The windmill drains the well, and only child Link fits inside.
+[[exit]]
+from = "kakariko-village-child"
+to = "bottom-of-the-well"
+needs = "song-of-storms"
+
+[[exit]]
+from = "kakariko-village/map-adult"
+to = "bottom-of-the-well"
+needs = "child"
+
+# Only a child fits the well's crawl hole: Kakariko's exits to it need
+# child from both eras.
+[[inside]]
+place = "bottom-of-the-well"
+needs = "child"

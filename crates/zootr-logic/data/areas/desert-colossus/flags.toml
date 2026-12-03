@@ -1,0 +1,6 @@
+[[source]]
+name = "Requiem of Spirit"
+place = "desert-colossus-adult"
+era = "adult"
+item = "item:requiem-of-spirit"
+needs = "always"

@@ -8,36 +8,6 @@
 # city, child Link opens his door with Zelda's Lullaby and adult Link by
 # stopping the rolling Goron with explosives or a bomb flower.
 
-[[region]]
-name = "goron-city-woods-tunnel"
-map = "goron-city"
-arrivals = ["goron-city-lost-wood-side-before"]
-
-[[region.link]]
-to = "goron-city"
-needs = "explosives or hammer"
-
-[[region]]
-name = "goron-city-darunias-chamber"
-map = "goron-city"
-arrivals = ["goron-city-crater-side"]
-
-[[region.link]]
-to = "goron-city"
-needs = "always"
-
-[[region]]
-name = "goron-city"
-map = "goron-city"
-
-[[region.link]]
-to = "goron-city-woods-tunnel"
-needs = "explosives or hammer"
-
-[[region.link]]
-to = "goron-city-darunias-chamber"
-needs = "(child and zeldas-lullaby) or (adult and explosives)"
-
 # The pots by Darunia, in his chamber. A pot breaks to anything.
 [[check]]
 hash = 10324626920382966851
@@ -59,12 +29,3 @@ name = "GC Darunia Pot 3"
 needs = "always"
 region = "goron-city-darunias-chamber"
 setting = "pots"
-
-# The spinning pot's heart piece, dealt with the freestanding setting
-# (`goron_pot.rs`). A bomb or bombchu, or a bomb flower, lights it. Din's
-# Fire and a lit Deku Stick are untested.
-[[check]]
-hash = 14691060592470890818
-name = "Spinning pot heart piece"
-needs = "child and (explosives or goron-bracelet)"
-setting = "freestanding"

@@ -1,0 +1,12 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Dungeon rewards, dealt only with the setting on. Each is at its boss's
+# stage, where the vanilla reward source it replaces is.
+
+[[check]]
+hash = 7976713952680358969
+name = "Queen Gohma"
+place = "gohma-room"
+era = "child"
+needs = "always"

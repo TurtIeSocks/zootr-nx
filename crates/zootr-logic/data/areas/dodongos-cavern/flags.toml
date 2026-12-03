@@ -1,0 +1,19 @@
+# Boss defeats. The world reads the quest steps a boss sets, never the
+# reward Link holds, so gates name these. They're never shuffled.
+
+[[source]]
+name = "Beat KingDodongo"
+place = "king-dodongo-room"
+era = "child"
+item = "beat:king-dodongo"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Goron Ruby"
+place = "king-dodongo-room"
+era = "child"
+item = "item:goron-ruby"
+needs = "always"

@@ -1,0 +1,337 @@
+# The Hyrule Field side, by the small log bridge: the child's Skulltula
+# under it and each age's rocks.
+[[check]]
+hash = 15265071047503310220
+name = "GV GS Small Bridge"
+needs = "always"
+setting = "gold-skulltulas"
+
+[[check]]
+hash = 6693656883402690485
+name = "GV Near Small Bridge Child Rock 1"
+needs = "always"
+setting = "rocks"
+
+[[check]]
+hash = 11208975108919442439
+name = "GV Near Small Bridge Child Rock 2"
+needs = "always"
+setting = "rocks"
+
+[[check]]
+hash = 14087790011470090944
+name = "GV Near Small Bridge Child Rock 3"
+needs = "always"
+setting = "rocks"
+
+[[check]]
+hash = 11999890871333516817
+name = "GV Near Small Bridge Adult Rock 1"
+needs = "always"
+setting = "rocks"
+
+[[check]]
+hash = 3887186300719322791
+name = "GV Near Small Bridge Adult Rock 2"
+needs = "always"
+setting = "rocks"
+
+[[check]]
+hash = 161402875664343852
+name = "GV Near Small Bridge Adult Rock 3"
+needs = "always"
+setting = "rocks"
+
+# The cracked boulder on the field side of the big bridge.
+[[check]]
+hash = 437500486740655632
+name = "GV Boulder"
+needs = "always"
+setting = "rocks"
+
+# Down by the river, a jump off the bridge: the child's soft soil
+# Skulltula and the heart piece behind the waterfall.
+[[check]]
+hash = 8326970197618554626
+name = "GV GS Bean Patch"
+needs = "always"
+setting = "gold-skulltulas"
+gap = "Only the child gets it, from the bean patch in Gerudo Valley, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+[[check]]
+hash = 16129198288828948135
+name = "GV Waterfall Freestanding PoH"
+needs = "always"
+setting = "freestanding"
+
+# The ledge across the river, below the bridge. Child Link glides to it
+# with the cucco, which only his map has. Adult Link takes the Longshot,
+# as in the original game.
+[[check]]
+hash = 15856256242099990922
+name = "GV Cucco Ledge Chest"
+needs = "child or longshot"
+
+# The Octorok Grotto, under the silver rock on the ledge below the bridge.
+[[check]]
+hash = 6463521162691873710
+name = "GV Octorok Grotto Chest"
+needs = "silver-gauntlets"
+
+# The fortress side. A rock at the bridge's far end.
+[[check]]
+hash = 239101719535991464
+name = "GV Near Bridge Child Rock"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+impossible = "A child-map rock at the big bridge's far end. Child Link never crosses the bridge: a guard turns him back, and only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 4664881360046400269
+name = "GV Near Bridge Adult Rock"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+# The chest behind the red boulders, which the Hammer breaks.
+[[check]]
+hash = 13612880783193811229
+name = "GV Chest"
+needs = "hammer"
+region = "gerudo-valley-fortress-side"
+
+# The red boulders by the pillar and around the chest. Their kind adds
+# the Hammer.
+[[check]]
+hash = 235030242296092194
+name = "GV Near Pillar Red Boulder 1"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 16329060730828157520
+name = "GV Near Pillar Red Boulder 2"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 7623590182732686599
+name = "GV Near Pillar Red Boulder 3"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 1260877297084261540
+name = "GV Near Pillar Red Boulder 4"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 16340216739483509937
+name = "GV Near Pillar Red Boulder 5"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 13220487356418123141
+name = "GV Near Chest Red Boulder 1"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 6933130136085028789
+name = "GV Near Chest Red Boulder 2"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 11101586527269648394
+name = "GV Near Chest Red Boulder 3"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+# The adult's Skulltulas, up the rock pillar and behind the tent.
+[[check]]
+hash = 11535915511003753934
+name = "GV GS Pillar"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "gold-skulltulas"
+
+[[check]]
+hash = 13584527502619061465
+name = "GV GS Behind Tent"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "gold-skulltulas"
+
+# Each age's rocks beside the tent.
+[[check]]
+hash = 2810966902921961370
+name = "GV Near Tent Child Rock 1"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 5968807343188866308
+name = "GV Near Tent Child Rock 2"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 8621559146002641352
+name = "GV Near Tent Child Rock 3"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 13616202327675692596
+name = "GV Near Tent Adult Rock 1"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 12925874919748100001
+name = "GV Near Tent Adult Rock 2"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+[[check]]
+hash = 10113245881984180973
+name = "GV Near Tent Adult Rock 3"
+needs = "always"
+region = "gerudo-valley-fortress-side"
+setting = "rocks"
+
+# The Storms Grotto by the tent: the Song of Storms clears its cover.
+# Its invisible chests want the Lens.
+[[check]]
+hash = 17750686910716887133
+name = "GV Storms Grotto Chest"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+
+[[check]]
+hash = 6205043616869463865
+name = "GV Storms Grotto Child Invisible Chest"
+needs = "song-of-storms and lens"
+region = "gerudo-valley-fortress-side"
+impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 18413589940135955604
+name = "GV Storms Grotto Adult Invisible Chest"
+needs = "song-of-storms and lens"
+region = "gerudo-valley-fortress-side"
+
+[[check]]
+hash = 9231973890535833762
+name = "GV Storms Grotto Child Pot 1"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 13179280208744162657
+name = "GV Storms Grotto Child Pot 2"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 946934829814115422
+name = "GV Storms Grotto Child Pot 3"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 14928885472468269852
+name = "GV Storms Grotto Child Pot 4"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
+
+[[check]]
+hash = 6896071498853277403
+name = "GV Storms Grotto Adult Pot 1"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+
+[[check]]
+hash = 3407692112799570510
+name = "GV Storms Grotto Adult Pot 2"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+
+[[check]]
+hash = 15334540056586068351
+name = "GV Storms Grotto Adult Pot 3"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+
+[[check]]
+hash = 10851977283896645114
+name = "GV Storms Grotto Adult Pot 4"
+needs = "song-of-storms"
+region = "gerudo-valley-fortress-side"
+setting = "pots"
+
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The carpenter boss, past the valley's bridge, shown the Poacher's Saw.
+[[check]]
+hash = 7003280842759835681
+name = "Carpenter boss: Poacher's Saw"
+place = "gerudo-valley-adult"
+era = "adult"
+needs = "item:poachers-saw"
+region = "gerudo-valley-fortress-side"
+
+# The running man's Purple Rupee, for Link's first win, dealt only with
+# running-race on. He stands in Gerudo Valley and offers the race once all
+# four carpenters are freed, when the valley bridge is fixed. Crossing the
+# gap any other way frees no one, so the bridge rule isn't enough. Winning asks for no item until a real run is timed against his
+# 2:18.
+[[check]]
+hash = 11582029116926037889
+name = "Running man's race"
+place = "gerudo-valley-adult"
+era = "adult"
+needs = "event:carpenters-freed"
+setting = "running-race"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+[[check]]
+hash = 9796879244811108931
+name = "Cow"
+needs = "eponas-song"
+setting = "cows"

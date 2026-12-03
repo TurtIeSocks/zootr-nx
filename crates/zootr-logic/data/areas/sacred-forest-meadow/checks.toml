@@ -1,0 +1,20 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 3350061319058231770
+name = "Saria in the Meadow"
+place = "sacred-forest-meadow-child"
+era = "child"
+needs = "setting:met-zelda or event:met-zelda"
+
+[[check]]
+hash = 4233716466148257051
+name = "Sheik in the Meadow"
+place = "sacred-forest-meadow-adult"
+era = "adult"
+needs = "always"

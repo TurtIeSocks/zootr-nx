@@ -1,0 +1,22 @@
+# The windmill.
+[[source]]
+name = "Song of Storms"
+place = "kakariko-village-adult"
+era = "adult"
+item = "item:song-of-storms"
+needs = "ocarina"
+
+[[source]]
+name = "Nocturne of Shadow"
+place = "kakariko-village-adult"
+era = "adult"
+item = "item:nocturne-of-shadow"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+
+# Anju's cuccos, carried back to her pen.
+[[source]]
+name = "Bottle"
+place = "kakariko-village-child"
+era = "child"
+item = "item:bottle"
+needs = "lift"

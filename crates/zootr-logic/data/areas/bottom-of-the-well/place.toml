@@ -1,3 +1,25 @@
 name = "Bottom of the Well"
 derived = true
 rooms = "bottom-of-the-well"
+
+# Two locks, both off the hall (room 1), each into one of the two inner
+# rooms of the hall's central block: room 5 west, room 4 east, a Gold
+# Skulltula in each. Either may take the first key. Ship's well has a
+# third lock, ours doesn't.
+[keys]
+keys = 0
+rooms = [
+    { room = 4, keys = 2 },
+    { room = 5, keys = 2 },
+]
+
+# 01. The shutter between the basement (9) and the stairs (10). The five
+# rupees lie around the basement's central pillar. The stairs lead up to
+# the main hall (1), but that shutter opens only from the stairs' side, so
+# the stairs and their four pots are behind the rupees. The door is also
+# the basement's only way out once Link drops in.
+[[silver-puzzle]]
+counter = 16625183292448018016
+name = "Basement"
+rooms = [10]
+checks = []

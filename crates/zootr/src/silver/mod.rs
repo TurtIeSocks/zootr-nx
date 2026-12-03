@@ -8,6 +8,7 @@
 //! counter, which deletes itself finding nothing alive. Each check is a
 //! copy of the rupee at its spot.
 
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -37,16 +38,10 @@ const MARK: &str = "RandoSilverMark";
 const NEED: &str = "Rando_Need_";
 const COUNT: &str = "Rando_Silver_";
 
+/// What this module reads of a dungeon's `place.toml`: its puzzles.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Table {
-    dungeon: Vec<Dungeon>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Dungeon {
-    name: String,
+struct Place {
+    #[serde(default, rename = "silver-puzzle")]
     puzzle: Vec<Entry>,
 }
 
@@ -83,36 +78,76 @@ impl Puzzle {
     }
 }
 
-/// The maps with silver rupee puzzles, each with the name the table
-/// calls it by (its pretty name as a slug), spelled out so the table
-/// loads without the game's names.
-pub const MAPS: [(&Name, &str); 6] = [
-    (map::BOTTOM_OF_THE_WELL, "bottom-of-the-well"),
-    (map::ICE_CAVERN, "ice-cavern"),
-    (map::SHADOW_TEMPLE, "shadow-temple"),
-    (map::SPIRIT_TEMPLE, "spirit-temple"),
-    (map::GERUDO_TRAINING_GROUND, "gerudo-training-ground"),
-    (map::INSIDE_GANON_CASTLE, "inside-ganon-castle"),
+/// The maps with silver rupee puzzles, in the order that numbers their
+/// puzzles: each with the name its rule atoms take (its pretty name as a
+/// slug) and its place's folder under `areas/`, spelled out so the
+/// puzzles load without the game's names.
+pub const MAPS: [(&Name, &str, &str); 6] = [
+    (
+        map::BOTTOM_OF_THE_WELL,
+        "bottom-of-the-well",
+        "bottom-of-the-well",
+    ),
+    (map::ICE_CAVERN, "ice-cavern", "ice-cavern"),
+    (map::SHADOW_TEMPLE, "shadow-temple", "shadow-temple"),
+    (map::SPIRIT_TEMPLE, "spirit-temple", "spirit-temple"),
+    (
+        map::GERUDO_TRAINING_GROUND,
+        "gerudo-training-ground",
+        "gerudo-training-ground",
+    ),
+    (
+        map::INSIDE_GANON_CASTLE,
+        "inside-ganon-castle",
+        "inside-ganons-castle",
+    ),
 ];
 
-/// The table's file in the data tree.
-pub(crate) const FILE: &str = "silver-rupees.toml";
-
-/// Every puzzle, in `logic/silver-rupees.toml`'s order, which numbers them.
+/// Every puzzle, one per counter, 17 in all: each dungeon's in
+/// [`MAPS`]' order, and in a dungeon in its `place.toml`'s order. A
+/// puzzle's number NN (01 to 17) is its place in that order, so moving one
+/// renumbers its item.
+///
+/// A `[[silver-puzzle]]`'s `counter` is the counter's placement hash: its
+/// 5 rupees are the counter's links, read from the map rather than
+/// written. Its `rooms` are the rooms behind its door Link can reach no
+/// other way: every check there, and every exit placed there, needs all 5
+/// rupees. A room behind two puzzles is listed under both. Its `checks`
+/// are checks behind it outside those rooms, by placement hash: a chest
+/// the puzzle makes appear, a gift with no placement, a check in another
+/// map past an exit. Every counter stands at its door, so the door is the
+/// shutter, gate or net at the counter's own spot. A puzzle that opens
+/// only a way round (a shortcut) has no rooms and no checks: what lies
+/// past it opens another way too.
 pub static PUZZLES: LazyLock<Vec<Puzzle>> =
-    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
+    LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the dungeons' [[silver-puzzle]]"));
 
-fn load(text: &str) -> Result<Vec<Puzzle>> {
-    let table: Table = toml::from_str(text)?;
+/// The puzzles of each map's place in `tree`, the data tree. Puzzles in
+/// any other place are refused.
+fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
+    let mut places = BTreeMap::new();
+    for (path, text) in tree {
+        let Some(folder) =
+            (path.strip_prefix("areas/")).and_then(|p| p.strip_suffix("/place.toml"))
+        else {
+            continue;
+        };
+        let place: Place = toml::from_str(text).with_context(|| path.to_string())?;
+        if !place.puzzle.is_empty() {
+            ensure!(
+                MAPS.iter().any(|(.., f)| *f == folder),
+                "{path}: no map with silver rupees is {folder}"
+            );
+            places.insert(folder, place.puzzle);
+        }
+    }
     let mut out: Vec<Puzzle> = Vec::new();
-    for d in table.dungeon {
-        let map = (MAPS.iter().find(|(_, name)| *name == d.name))
-            .map(|(m, _)| m.get())
-            .with_context(|| format!("no map with silver rupees is called {}", d.name))?;
-        for e in d.puzzle {
+    for (m, name, folder) in MAPS {
+        let map = m.get();
+        for e in places.remove(folder).unwrap_or_default() {
             let puzzle = Puzzle {
                 map,
-                slug: format!("{}-{}", d.name, slug(&e.name)),
+                slug: format!("{name}-{}", slug(&e.name)),
                 name: e.name,
                 counter: e.counter,
                 rooms: e.rooms,
@@ -293,7 +328,7 @@ pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
 /// copy's.
 pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
     let mut out = Vec::new();
-    for map in MAPS.iter().map(|(m, _)| m.get()) {
+    for map in MAPS.iter().map(|(m, ..)| m.get()) {
         let doc = load_banc(romfs, &static_banc(map))?;
         let list = crate::checks::actors(&doc.root)?;
         out.extend(
@@ -433,7 +468,7 @@ mod tests {
     #[test]
     fn each_map_goes_by_its_pretty_name() {
         needs_names!();
-        for (m, name) in MAPS {
+        for (m, name, _) in MAPS {
             assert_eq!(slug(&pretty(m.get())), name);
         }
     }
@@ -481,17 +516,21 @@ mod tests {
 
     #[test]
     fn a_dungeon_or_counter_the_table_cant_place_is_refused() {
-        let entry = |dungeon: &str, counter: u64| {
+        let entry = |counter: u64| {
             format!(
-                "[[dungeon]]\nname = \"{dungeon}\"\n[[dungeon.puzzle]]\nname = \"Fake Room\"\ncounter = {counter}\nrooms = []\nchecks = []\n"
+                "[[silver-puzzle]]\nname = \"Fake Room\"\ncounter = {counter}\nrooms = []\nchecks = []\n"
             )
         };
-        assert!(load(&entry("fake-temple", 1)).is_err());
-        assert!(load(&(entry("ice-cavern", 1).repeat(2))).is_err());
+        let at = |folder: &str, text: &str| load(&[(&format!("areas/{folder}/place.toml"), text)]);
+        assert!(at("fake-temple", &entry(1)).is_err());
+        assert!(at("ice-cavern", &entry(1).repeat(2)).is_err());
         assert_eq!(
-            load(&entry("ice-cavern", 1)).unwrap()[0].slug,
+            at("ice-cavern", &entry(1)).unwrap()[0].slug,
             "ice-cavern-fake-room"
         );
+        // The castle's folder isn't its puzzles' slug.
+        let castle = at("inside-ganons-castle", &entry(1)).unwrap();
+        assert_eq!(castle[0].slug, "inside-ganon-castle-fake-room");
     }
 
     #[test]

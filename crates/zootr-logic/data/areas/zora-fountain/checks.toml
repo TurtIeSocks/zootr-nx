@@ -1,0 +1,27 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The Great Fairies, each behind a wall and Zelda's Lullaby. Their gifts
+# and the bracelet match their vanilla sources, which these replace.
+
+[[check]]
+hash = 3291474312194526326
+name = "Great Fairy of Farore"
+place = "zora-fountain-child"
+era = "child"
+needs = "explosives and zeldas-lullaby"
+
+[[check]]
+hash = 4117475603241592218
+name = "Zora Fountain Child Silver Rock 1"
+gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 7870652284690645781
+name = "Zora Fountain Child Silver Rock 2"
+gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 17232595302518493540
+name = "Zora Fountain Child Silver Rock 3"
+gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."

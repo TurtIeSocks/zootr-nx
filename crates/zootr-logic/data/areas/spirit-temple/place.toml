@@ -1,3 +1,101 @@
 name = "Spirit Temple"
 derived = true
 rooms = "spirit-temple"
+
+# Five locks, five keys, one map both ages share. Keys are shared too, so
+# a key spent on one side can leave the other short.
+#   A (-33.6, 106.0, -55.3): the child side's first lock, room 5 to the
+#     foot of the climb, which we count as room 6. Ship's child boxes to
+#     sun-on-floor exit.
+#   B (33.6, 104.8, -39.5): the adult side's first lock, room 13 to room
+#     17, then the mirror room (18). Ship's adult hub to 1F mirror exit.
+#   C (-55.8, 132.1, 8.4): room 10 (sun block hall) to room 11 (right Iron
+#     Knuckle), then the right hand (12). Ship's skulltula stairs to child
+#     throne exit, 3 keys either way.
+#   E (18.0, 129.1, -39.4): the statue hall (7) to room 20, then 21 to 26
+#     (armos, red rupees, left Iron Knuckle, left hand, key alcove). Ship's
+#     statue room adult to pot stairs exit, 4 keys.
+#   F (29.3, 130.0, -17.5): room 21 to the moving wall room (27), then 28
+#     to 31 (boss key, mirrors, topmost chest). Ship's beamos pits to big
+#     wall exit, 5 keys.
+# All five match Ship's locked exits. The boss door (room 7 to 32) takes
+# the boss key, so it is left out. Rooms 32 and 33 follow Ship's way to
+# the boss door, which needs the 4F mirrors behind F.
+#
+# Ship counts the shared rooms by age: the child only reaches a shared
+# check for certain with all 5 keys (the adult may have spent 4 on B, C,
+# E and F), the adult with 3 (the child can only have spent A and C). A
+# check either age can make needs only 1 or 2, and one room can hold both
+# kinds, so one count per room cannot say it. Each room here takes its
+# adult-only check's 3 if it has one (statue hall 7: the hand key chest
+# and the west ledge skulltula; mirror room 18; alcove 19), else 2 where
+# every check takes either age (rooms 6, 8, 9, 10: Ship asks 1 key with
+# explosives, 2 without). The child-only 5 never binds a check in our
+# file. The right hand (12) takes Ship's 5, which it asks unless Link
+# holds the Longshot: one count can't follow that, and no key lies there.
+#
+# Check, from 0 keys: the child torch key (room 4) and the boulder room
+# key (room 16) sit behind no lock, 2 keys. The sun block ledge key (room
+# 9, 2) makes 3, the statue hand key (room 7, 3) makes 4, the key alcove
+# (room 26, 4) makes 5. All five are taken.
+[keys]
+keys = 0
+rooms = [
+    { room = 6, keys = 2 },
+    { room = 7, keys = 3 },
+    { room = 8, keys = 2 },
+    { room = 9, keys = 2 },
+    { room = 10, keys = 2 },
+    { room = 11, keys = 3 },
+    { room = 12, keys = 5 },
+    { room = 17, keys = 1 },
+    { room = 18, keys = 3 },
+    { room = 19, keys = 3 },
+    { room = 20, keys = 4 },
+    { room = 21, keys = 4 },
+    { room = 22, keys = 4 },
+    { room = 23, keys = 4 },
+    { room = 24, keys = 4 },
+    { room = 25, keys = 4 },
+    { room = 26, keys = 4 },
+    { room = 27, keys = 5 },
+    { room = 28, keys = 5 },
+    { room = 29, keys = 5 },
+    { room = 30, keys = 5 },
+    { room = 31, keys = 5 },
+    { room = 32, keys = 5 },
+    { room = 33, keys = 5 },
+]
+
+# 07. The child's hall (4): the rupees drop a net at its metal fence for
+# the climb up to the Statue Hall (7) floor. The Statue Hall opens other
+# ways too (the crawlspace's climb and bombable wall, 5 to 6 to 7, and the
+# adult side), so the net is a shortcut with nothing of its own behind it.
+# What the net is for is read from where it hangs, not seen live.
+[[silver-puzzle]]
+counter = 5291099432473101177
+name = "Silver Rupee Hall"
+rooms = []
+checks = []
+
+# 08. The large shutter between the Sun Block Room (9) and the hall past it
+# (10). Behind it, in a line: the hall (10, its Gold Skulltula and two
+# pots), the locked door to the right Iron Knuckle (11), and the right hand
+# (12), whose exit leads out to the Silver Gauntlets chest on the
+# Colossus's hand. That chest lies in the Colossus's map, so it's listed by
+# hash.
+[[silver-puzzle]]
+counter = 17521946004381847443
+name = "Sun Block Room"
+rooms = [10, 11, 12]
+checks = [
+    2490063409521505179, # Spirit Temple Silver Gauntlets Chest
+]
+
+# 09. The shutter between the Boulder Room (15) and the Like Like Key Room
+# (16). Room 16 and its key chest open off the Boulder Room alone.
+[[silver-puzzle]]
+counter = 10267692997410785041
+name = "Boulder Room"
+rooms = [16]
+checks = []
