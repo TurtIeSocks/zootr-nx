@@ -58,9 +58,10 @@ fn folder(name: &str) -> Result<PathBuf> {
     Ok(library()?.join(name))
 }
 
-/// Whether `name` can name a kept save: one word, not hidden.
-fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.')
+/// Whether `name` can name a file in a folder of its own: one word, not
+/// hidden, and no path that reaches out of the folder.
+pub fn plain(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
 }
 
 /// Keep the save folder `from` as `name`: every slot, or only `slot`

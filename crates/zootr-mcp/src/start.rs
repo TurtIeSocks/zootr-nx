@@ -121,6 +121,10 @@ pub struct Question {
 impl Start {
     /// The start `dir/NAME.toml`.
     pub fn read(dir: &Path, name: &str) -> Result<Start> {
+        ensure!(
+            zootr::kept::plain(name),
+            "a start's name is one plain word, not {name:?}"
+        );
         let path = dir.join(format!("{name}.toml"));
         let read = || -> Result<Start> {
             let start = Self::parse(&std::fs::read_to_string(&path)?)?;
@@ -469,6 +473,15 @@ minutes = 1
         assert_eq!(start.live(), start.setup.test());
         let off = EXAMPLE.replace("age = \"adult\"", "switches = []");
         assert!(Start::parse(&off).unwrap().setup.switches().is_empty());
+    }
+
+    #[test]
+    fn a_start_is_read_only_from_its_own_folder() {
+        let dir = Path::new("fake-starts");
+        for name in ["../fake", "/fake", "fake/start", ".fake", "C:fake", ""] {
+            let said = format!("{:#}", Start::read(dir, name).unwrap_err());
+            assert!(said.contains("one plain word"), "{name}: {said}");
+        }
     }
 
     #[test]
