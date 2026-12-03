@@ -178,8 +178,8 @@ impl World for Slot {
         let socket =
             (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
         let dump = config.dump();
-        let romfs = game::prepare(&dump, None, &Run::silent())?;
-        let placed = move |dev: &Dev| bounds::read(dev, &romfs, &dump);
+        let reader = bounds::Reader::new(game::prepare(&dump, None, &Run::silent())?, &dump)?;
+        let placed = move |dev: &Dev| reader.read(dev);
         let placed: Placer = std::sync::Arc::new(placed);
         Ok(Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
