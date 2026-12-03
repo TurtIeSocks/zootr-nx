@@ -597,7 +597,6 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             let wanted = |name: &str| {
                 prefix.is_empty() || prefix.iter().any(|p| name.starts_with(p.as_str()))
             };
-            game.deadline().within(live::SENSE);
             for actor in live::actors::actors(&game, main)? {
                 if !wanted(&actor.name) {
                     continue;

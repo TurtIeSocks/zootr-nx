@@ -4,8 +4,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// How long a verb that only reads the game gets.
-pub const SENSE: Duration = Duration::from_secs(10);
 /// What a verb with a budget of its own gets on top of it.
 pub const GRACE: Duration = Duration::from_secs(5);
 
