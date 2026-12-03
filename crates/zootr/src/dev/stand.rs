@@ -130,6 +130,16 @@ pub fn warp<M: Memory>(
     .to_lowercase())
 }
 
+/// Warp Link to `side` of `actor` in the map he's in, or to `actor` read
+/// as a spot `x,y,z`, saying what it did.
+pub fn beside<M: Memory>(game: &Dev<M>, romfs: &Romfs, actor: &str, side: Side) -> Result<String> {
+    let at = match warp::point(actor) {
+        Some(at) => at,
+        None => warp::spot(romfs, &game.state()?.map, actor, side)?,
+    };
+    Ok(format!("{} beside {actor}", game.warp(at)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

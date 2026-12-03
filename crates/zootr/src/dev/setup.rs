@@ -2,13 +2,14 @@
 //! makes, the goals it checks and the values and grants it reads.
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::Romfs;
 use serde::Serialize;
 
 use super::{Dev, Place, Request};
 use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{inventory, keys, starting, steps};
+use crate::{inventory, keys, starting, steps, warp};
 
 impl<M: Memory> Dev<M> {
     /// Apply a saved test setup: its values, its items, its quest steps
@@ -195,6 +196,23 @@ pub(super) fn plan(
         jobs.push(Job::Near(actor.clone(), at));
     }
     Ok(jobs)
+}
+
+/// Where a test setup's `near` and `side` put Link: in its spawn's map,
+/// else the map `now` reads. `None` without a `near`.
+pub fn near(
+    romfs: &Romfs,
+    setup: &TestSetup,
+    now: impl FnOnce() -> Result<String>,
+) -> Result<Option<[f32; 3]>> {
+    let Some(actor) = &setup.near else {
+        return Ok(None);
+    };
+    let map = match &setup.spawn {
+        Some(spawn) => Place::parse(spawn)?.map,
+        None => now()?,
+    };
+    warp::spot(romfs, &map, actor, setup.side.unwrap_or_default()).map(Some)
 }
 
 /// What applying a test setup did.

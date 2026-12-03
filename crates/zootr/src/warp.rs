@@ -9,10 +9,7 @@ use ounce_formats::{Byml, Romfs};
 use serde::{Deserialize, Serialize};
 
 use crate::checks::{GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3};
-use crate::config::TestSetup;
-use crate::dev::{Dev, Place};
 use crate::known::{Name, actor, field, flow};
-use crate::live::Memory;
 use crate::world::{Presence, presence_of};
 
 /// How far from the actor, and above where it stands, Link lands.
@@ -377,16 +374,6 @@ pub fn spot(romfs: &Romfs, map: &str, actor: &str, side: Side) -> Result<[f32; 3
     Ok(landing(placed(&found, map, actor)?, side))
 }
 
-/// Warp Link to `side` of `actor` in the map he's in, or to `actor` read
-/// as a spot `x,y,z`, saying what it did.
-pub fn beside<M: Memory>(game: &Dev<M>, romfs: &Romfs, actor: &str, side: Side) -> Result<String> {
-    let at = match point(actor) {
-        Some(at) => at,
-        None => spot(romfs, &game.state()?.map, actor, side)?,
-    };
-    Ok(format!("{} beside {actor}", game.warp(at)?))
-}
-
 /// `x,y,z` as a spot.
 pub fn point(text: &str) -> Option<[f32; 3]> {
     let parts: Vec<f32> = text
@@ -394,23 +381,6 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
         .map(|p| p.trim().parse().ok())
         .collect::<Option<_>>()?;
     parts.try_into().ok()
-}
-
-/// Where a test setup's `near` and `side` put Link: in its spawn's map,
-/// else the map `now` reads. `None` without a `near`.
-pub fn near(
-    romfs: &Romfs,
-    setup: &TestSetup,
-    now: impl FnOnce() -> Result<String>,
-) -> Result<Option<[f32; 3]>> {
-    let Some(actor) = &setup.near else {
-        return Ok(None);
-    };
-    let map = match &setup.spawn {
-        Some(spawn) => Place::parse(spawn)?.map,
-        None => now()?,
-    };
-    spot(romfs, &map, actor, setup.side.unwrap_or_default()).map(Some)
 }
 
 #[cfg(test)]
