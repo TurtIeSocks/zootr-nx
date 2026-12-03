@@ -12,8 +12,8 @@ use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
-use zootr_live::dev::Dev;
 use zootr_live::dev::status::Stated;
+use zootr_live::dev::{Dev, State};
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
@@ -22,6 +22,7 @@ use zootr_live::play::{self, Input, Launch};
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::start::{Start, numbered};
+use crate::timings::part;
 use crate::world::{Seeded, World};
 
 /// Which slots `start` waits for: any of the queue's.
@@ -180,34 +181,47 @@ impl World for Slot {
             (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
         let dump = config.dump();
         let reader = bounds::Reader::new(game::prepare(&dump, None, &Run::silent())?, &dump)?;
-        let placed = move |dev: &Dev| reader.read(dev);
-        let placed: Placer = std::sync::Arc::new(placed);
+        let reader = std::sync::Arc::new(reader);
         Ok(Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
             let dev = Dev::new(Game::over(bridge)?)?;
             Ok(Box::new(Live {
                 dev,
-                placed: placed.clone(),
+                reader: reader.clone(),
             }) as Box<dyn Play>)
         }))
     }
 }
 
-/// Reads where Link stands, with the game files that takes.
-type Placer = std::sync::Arc<dyn Fn(&Dev) -> Result<Where> + Send + Sync>;
-
-/// The slot's game as the tools reach it.
+/// The slot's game as the tools reach it, with the game files where Link
+/// stands is judged by.
 struct Live {
     dev: Dev,
-    placed: Placer,
+    reader: std::sync::Arc<bounds::Reader>,
 }
 
 impl Play for Live {
     fn stated(&mut self) -> Result<Stated> {
-        self.dev.stated()
+        Ok(Stated {
+            state: part("state", || self.dev.state())?,
+            rescue: part("rescue", || self.dev.rescue())?,
+        })
     }
 
-    fn placed(&mut self) -> Result<Where> {
-        (self.placed)(&self.dev)
+    fn placed(&mut self, state: Option<&State>) -> Result<Where> {
+        let (dev, reader) = (&self.dev, &self.reader);
+        let at = part("settle", || bounds::settled(dev))?;
+        let read;
+        let state = match state {
+            Some(state) => state,
+            None => {
+                read = part("state", || dev.state())?;
+                &read
+            }
+        };
+        let have = part("held", || reader.have(dev))?;
+        part("verdict", || {
+            reader.judged(&state.map, state.child, &have, at)
+        })
     }
 }

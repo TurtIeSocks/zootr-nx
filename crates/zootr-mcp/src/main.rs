@@ -26,6 +26,9 @@ enum Command {
         /// The session the run holds its turn as.
         #[arg(long, value_name = "NAME")]
         session: String,
+        /// Log each call's milliseconds, and its parts', on standard error.
+        #[arg(long)]
+        timings: bool,
     },
     /// Check the start `DIR/NAME.toml` before a player is spent on it:
     /// every name in it, and its seed built where nothing plays it. Prints
@@ -40,7 +43,16 @@ enum Command {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Serve { starts, session } => served(starts, session),
+        Command::Serve {
+            starts,
+            session,
+            timings,
+        } => {
+            if timings {
+                zootr_mcp::timings::on();
+            }
+            served(starts, session)
+        }
         Command::Check { name, starts } => {
             let game = zootr::config::Config::load()?.dump();
             let (checked, placed) = zootr_mcp::check(&game, &starts, &name)?;

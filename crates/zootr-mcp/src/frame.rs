@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
+use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::{self, Deadline};
 use zootr_live::nav::bounds::Where;
@@ -24,8 +25,8 @@ pub trait Play: Send {
     fn stated(&mut self) -> Result<Stated>;
 
     /// Where Link stands, and whether that's in bounds, as `zootr dev
-    /// where` reads it.
-    fn placed(&mut self) -> Result<Where>;
+    /// where` reads it: on the map and age `state` read, when given.
+    fn placed(&mut self, state: Option<&State>) -> Result<Where>;
 }
 
 /// Opens a connection to the run's game whose waits end at the deadline

@@ -164,15 +164,15 @@ impl Runner {
                 }
                 record.step
             };
-            let done = match step {
+            let done = crate::timings::part(step, || match step {
                 Step::Read => self.read(name),
                 Step::Queue => self.queue(),
                 Step::Seed => self.seed(),
                 Step::Bake => self.bake(),
                 Step::Boot => self.boot(line),
                 Step::Setup => self.setup(),
-                Step::Play => return self.playing(line),
-            };
+                Step::Play => Err(self.playing(line).into()),
+            });
             if let Err(said) = done {
                 return *said;
             }
@@ -392,7 +392,7 @@ impl Runner {
             return Said::gave_up("failed", "the game's connection is gone: call start again");
         };
         let tried = || "tried start's read of where Link stands".to_owned();
-        let placed = match run.within(self.sense, tried, |game| game.placed()) {
+        let placed = match run.within(self.sense, tried, |game| game.placed(None)) {
             Ok(placed) => placed,
             Err(said) => return *said,
         };

@@ -11,6 +11,7 @@ use zootr_live::play::Closed;
 use crate::run::{Runner, Step};
 use crate::said::Said;
 use crate::stream::Ended;
+use crate::timings::part;
 
 /// What ended the run.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,7 +128,7 @@ impl Runner {
         }
         drop(leaving);
         let mut turn = (!holding)
-            .then(|| self.wait_line(self.times.line))
+            .then(|| part("line", || self.wait_line(self.times.line)))
             .flatten();
         let (booted, process, joined) = {
             let record = self.record();
@@ -139,9 +140,9 @@ impl Runner {
         if booted {
             let game = self.record().game.clone().unwrap_or_default();
             let quit = match process {
-                Some(process) => {
+                Some(process) => part("quit", || {
                     (self.world.input()).and_then(|mut input| input.quit_known(process))
-                }
+                }),
                 None => Err(anyhow::anyhow!(
                     "slot {game}: the game this run launched never opened its socket, so it \
                      can't be found to quit"
@@ -166,7 +167,7 @@ impl Runner {
             (true, _, Some(_)) => Some(
                 "a slot whose game may be up isn't given to another: it lapses by itself".into(),
             ),
-            (true, ..) => match self.world.free() {
+            (true, ..) => match part("free", || self.world.free()) {
                 Ok(()) => None,
                 Err(e) => Some(format!("{e:#}")),
             },

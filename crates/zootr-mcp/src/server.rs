@@ -98,7 +98,9 @@ impl Server {
         self.runner.asked();
         let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
-        let work = move |line: &mut Option<Run>| runner.start(&name, line);
+        let work = move |line: &mut Option<Run>| {
+            crate::timings::call("start", || runner.start(&name, line))
+        };
         let left = move || left.left();
         let said = (self.frame)
             .alone("start", context.ct.cancelled(), notes, work, left)
@@ -111,7 +113,8 @@ impl Server {
     )]
     async fn finish(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let runner = self.runner.clone();
-        let work = move |line: &mut Option<Run>| runner.finish(line);
+        let work =
+            move |line: &mut Option<Run>| crate::timings::call("finish", || runner.finish(line));
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
             .alone(
@@ -131,12 +134,14 @@ impl Server {
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let cancelled = context.ct.cancelled();
         let verb = |game: &mut dyn crate::frame::Play| {
-            let stated = game.stated()?;
-            let placed = match game.placed() {
-                Err(e) if live::is_final(&e) => return Err(e),
-                placed => placed,
-            };
-            Ok((stated, placed))
+            crate::timings::call("state", || {
+                let stated = game.stated()?;
+                let placed = match game.placed(Some(&stated.state)) {
+                    Err(e) if live::is_final(&e) => return Err(e),
+                    placed => placed,
+                };
+                Ok((stated, placed))
+            })
         };
         let read = (self.frame)
             .call("state", self.sense, cancelled, verb)
@@ -183,6 +188,7 @@ fn read(stated: Stated, placed: anyhow::Result<Where>) -> Said {
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+    use std::sync::atomic::Ordering;
 
     use rmcp::model::{CallToolRequest, CallToolRequestParams, ClientRequest, ServerResult};
     use rmcp::serve_client;
@@ -223,7 +229,8 @@ mod tests {
     #[tokio::test]
     async fn a_client_lists_the_tools_and_reads_the_state_of_a_fake_game() {
         let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
-        server.hold(Fakes::run([]).0).await;
+        let (run, fakes) = Fakes::run([]);
+        server.hold(run).await;
         let client = client(server).await;
         let info = client.peer_info().unwrap();
         assert_eq!(info.server_info.as_ref().unwrap().name, "zootr");
@@ -236,6 +243,11 @@ mod tests {
         let link =
             json!({ "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "part": null, "age": "child" });
         assert_eq!(said["link"], link);
+        assert_eq!(
+            fakes.states.load(Ordering::SeqCst),
+            1,
+            "the state read once"
+        );
         client.cancel().await.unwrap();
     }
 

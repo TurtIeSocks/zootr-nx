@@ -34,6 +34,8 @@ pub struct Fakes {
     pub reached: Arc<AtomicUsize>,
     /// Calls begun.
     pub called: Arc<AtomicUsize>,
+    /// Times the state was read, by a call or for where Link stands.
+    pub states: Arc<AtomicUsize>,
     busy: Arc<AtomicBool>,
     released: Arc<AtomicBool>,
     enters: mpsc::UnboundedSender<usize>,
@@ -48,6 +50,7 @@ impl Fakes {
             script: Arc::new(Mutex::new(acts.into_iter().collect())),
             reached: Arc::default(),
             called: Arc::default(),
+            states: Arc::default(),
             busy: Arc::default(),
             released: Arc::default(),
             enters,
@@ -109,7 +112,10 @@ impl Fake {
 }
 
 impl Play for Fake {
-    fn placed(&mut self) -> Result<Where> {
+    fn placed(&mut self, state: Option<&State>) -> Result<Where> {
+        if state.is_none() {
+            self.fakes.states.fetch_add(1, Ordering::SeqCst);
+        }
         Ok(Where {
             map: "FakeHill_Child".into(),
             at: "1.0,2.0,3.0".into(),
@@ -128,6 +134,7 @@ impl Play for Fake {
         assert!(!busy, "two calls at once");
         let _busy = Busy(&fakes.busy);
         let call = fakes.called.fetch_add(1, Ordering::SeqCst);
+        fakes.states.fetch_add(1, Ordering::SeqCst);
         let _ = fakes.enters.send(call);
         let act = fakes.script.lock().unwrap().pop_front();
         std::thread::sleep(Duration::from_millis(50));
