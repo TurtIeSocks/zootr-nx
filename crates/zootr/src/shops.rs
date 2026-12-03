@@ -20,10 +20,9 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
-use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3};
+use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
-use crate::nav::graph::dist;
 use crate::per_dump::PerDump;
 
 use crate::heights;

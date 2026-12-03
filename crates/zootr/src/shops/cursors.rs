@@ -78,7 +78,7 @@ mod tests {
                 a.pos
             );
             for b in &slots[i + 1..] {
-                let d = crate::nav::graph::dist(a.pos, b.pos);
+                let d = crate::checks::dist(a.pos, b.pos);
                 let (a, b) = (a.holder(), b.holder());
                 assert!(d > CURSOR_REACH, "{a} and {b} are {d:.2} m apart");
             }
