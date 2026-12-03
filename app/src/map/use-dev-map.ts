@@ -3,6 +3,7 @@ import { commands, type MapState, type PlandoPins } from "@/bindings";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { useLoad } from "@/lib/use-load";
+import { useDevLogic } from "@/map/dev-logic";
 import { useMapDev } from "@/map/dev-mode";
 import { type DevView, devMap } from "@/map/dev-view";
 import { useChecks } from "@/stores/checks";
@@ -12,9 +13,10 @@ const loadPins = (on: boolean): Promise<PlandoPins | null> =>
   on ? call(commands.plandoPins()) : Promise.resolve(null);
 
 /** The map, rows and doors to draw: the seed's, or in dev mode every
- * pinnable check's, the seed's doors seen through. Until every check is
- * in, or if it can't be read, dev mode draws the seed's and says why, as
- * it does a warp that failed. */
+ * pinnable check's, the seed's doors seen through, with the logic their
+ * pins and cards show. Until every check is in, or if it can't be read,
+ * dev mode draws the seed's and says why, as it does a warp that failed
+ * or logic it couldn't read. */
 export function useDevMap(state: MapState) {
   const on = useMapDev();
   const [rows] = useChecks.usePath("rows");
@@ -23,11 +25,13 @@ export function useDevMap(state: MapState) {
   const pins = on && every.status === "ok" ? every.data : null;
   const failed = on && every.status === "error" ? every.error : undefined;
   const warping = useRequestState();
+  const { logic, failed: unread, reload } = useDevLogic(on);
   const drawn = useMemo(() => {
     const pinned = (s: MapState) => new Set(s.pins.map((p) => p.hash));
+    const more = { warping, logic, reload };
     if (!pins) {
       const view: DevView = { on, undealt: new Set(), pinned: pinned(state) };
-      return { state, all: rows, doors, view: { ...view, warping } };
+      return { state, all: rows, doors, view: { ...view, ...more } };
     }
     const dev = devMap(state, rows, doors, pins);
     const view = { on, undealt: dev.undealt, pinned: pinned(dev.state) };
@@ -35,8 +39,8 @@ export function useDevMap(state: MapState) {
       state: dev.state,
       all: dev.rows,
       doors: dev.doors,
-      view: { ...view, warping },
+      view: { ...view, ...more },
     };
-  }, [on, pins, state, rows, doors, warping]);
-  return { ...drawn, error: failed ?? warping.error };
+  }, [on, pins, state, rows, doors, warping, logic, reload]);
+  return { ...drawn, error: failed ?? unread ?? warping.error };
 }

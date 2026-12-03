@@ -84,3 +84,23 @@ test("the update check switch saves its inverse", async () => {
     }),
   );
 });
+
+test("the editor command shows with developer tools and saves on Enter", async () => {
+  const setConfig = vi
+    .spyOn(commands, "setConfig")
+    .mockResolvedValue({ status: "ok", data: [] });
+  useConfig.setPath("config", full({}));
+  render(<AppSettings />);
+  expect(screen.queryByLabelText("Editor Command")).toBeNull();
+  const config = full({ dev_tools: true });
+  act(() => useConfig.setPath("config", config));
+  const field = screen.getByLabelText("Editor Command") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: " zed {path}:{line} " } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  await vi.waitFor(() =>
+    expect(setConfig).toHaveBeenCalledWith({
+      ...config,
+      editor: "zed {path}:{line}",
+    }),
+  );
+});

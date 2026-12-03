@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -8,7 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { FullConfig } from "@/lib/config";
 import { useRequestState } from "@/lib/request";
-import { APP_FIELDS, type AppField } from "@/settings/app-fields";
+import { APP_FIELDS, type AppField, EDITOR_FIELD } from "@/settings/app-fields";
 import { GameDump } from "@/settings/game-dump";
 import { ModsList } from "@/settings/mods-list";
 import { Row } from "@/settings/row";
@@ -32,6 +34,7 @@ export function AppSettings() {
       <GameAssets />
       <UpdateCheck />
       <DevTools />
+      <EditorCommand />
     </>
   );
 }
@@ -97,6 +100,39 @@ function DevTools() {
       checked={checked}
       change={(on) => ({ dev_tools: on })}
     />
+  );
+}
+
+/** The command the map's dev mode opens a logic file with, saved when the
+ * field loses focus or on Enter. Shown with developer tools on. */
+function EditorCommand() {
+  const [devTools] = useConfig.usePath("config.dev_tools");
+  const [saved] = useConfig.usePath("config.editor");
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = useRequestState();
+  if (!devTools) return null;
+  const commit = () => {
+    if (draft === null || draft === saved) return setDraft(null);
+    save.run(async () => {
+      await saveConfig({ editor: draft.trim() });
+      setDraft(null);
+    });
+  };
+  return (
+    <SettingsSection>
+      <Row {...EDITOR_FIELD} under={<InlineError error={save.error} />}>
+        <Input
+          id={EDITOR_FIELD.id}
+          className="w-64 font-mono text-xs"
+          placeholder="code -g {path}:{line}"
+          value={draft ?? saved}
+          disabled={save.busy}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === "Enter" && commit()}
+        />
+      </Row>
+    </SettingsSection>
   );
 }
 

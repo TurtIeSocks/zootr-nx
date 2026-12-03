@@ -399,6 +399,20 @@ pub fn reveal(path: &Path) -> Result<()> {
     }
 }
 
+/// Opens `path` in the system's default app for its kind, as
+/// [`reveal`] shows it: Explorer, `open` or `xdg-open`.
+pub fn open_file(path: &Path) -> Result<()> {
+    if cfg!(windows) {
+        // Explorer exits 1 even when it works.
+        Command::new("explorer").arg(path).spawn()?;
+        return Ok(());
+    }
+    match cfg!(target_os = "macos") {
+        true => succeeded(Command::new("open").arg(path)),
+        false => succeeded(command("xdg-open").arg(path)),
+    }
+}
+
 fn succeeded(command: &mut Command) -> Result<()> {
     let status = command.status()?;
     if !status.success() {
