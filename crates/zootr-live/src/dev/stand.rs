@@ -35,6 +35,9 @@ const LIFT: f32 = 0.5;
 const HEADROOM: f32 = 1.0;
 /// How far down the floor under a thing is looked for, in m.
 const DOWN: f32 = 200.0;
+/// How far a side warp drops to the floor under it and still lands beside
+/// the thing, in m: past it, Link falls away from it.
+const DROP: f32 = 2.0;
 
 /// Where Link lands by a thing: one of [`Side`]'s four round it, its top
 /// face, the floor under it, or the first of those that passes ([`choose`]).
@@ -316,8 +319,12 @@ pub fn choose(
         spots.push((Try::At(Spot::Top), Ok(top(at, body))));
     }
     let faced = warp::facing(&placed.name, &pose);
+    // A side of a thing hung on a wall is over the floor, where Link drops
+    // to: it's judged there, under the warp's lift.
     for side in warp::sides_from(Side::Front) {
         let p = warp::landing_at(&faced, side, ahead(body));
+        let p = (graph.floor_under(p, DROP + LIFT, |_| true))
+            .map_or(p, |s| [p[0], s.at[1] + LIFT, p[2]]);
         spots.push((Try::At(Spot::Side(side)), Ok(p)));
     }
     if let Some(body) = body {
@@ -816,6 +823,21 @@ mod tests {
         let got = chosen(&block, &floor, vec![], Some(BLOCK)).unwrap();
         assert_eq!(got.tried, Try::At(Spot::Top));
         assert_eq!(got.at, top([0.0; 3], BLOCK));
+    }
+
+    #[test]
+    fn auto_drops_a_side_onto_the_floor_under_a_thing_on_a_wall() {
+        // A thing hung 1 m up a wall: its sides at its height are over the
+        // floor, where Link lands and drops to.
+        let floor = [quad(-4.0, -4.0, 4.0, 4.0, 0.0)];
+        let spider = placed("FakeSpider", Some(5), [0.0, 1.0, 0.0]);
+        let got = chosen(&spider, &floor, vec![], None).unwrap();
+        assert_eq!(got.tried, Try::At(Spot::Side(Side::Front)));
+        let side = warp::landing_at(&spider.pose, Side::Front, AHEAD);
+        assert_eq!(got.at, [side[0], LIFT, side[2]]);
+        // One high up: its floor is a fall away from it, not beside it.
+        let high = placed("FakeSpider", Some(6), [0.0, 5.0, 0.0]);
+        assert!(chosen(&high, &floor, vec![], None).is_err());
     }
 
     #[test]
