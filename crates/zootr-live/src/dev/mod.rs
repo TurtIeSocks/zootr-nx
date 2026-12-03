@@ -39,6 +39,7 @@ mod setup;
 mod slay;
 pub mod stand;
 pub mod status;
+pub use status::Switch;
 pub mod teleport;
 
 pub use hide::Near;

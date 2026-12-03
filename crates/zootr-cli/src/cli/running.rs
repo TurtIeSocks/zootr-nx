@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::dev_args::{DevCommand, MemCommand, Switch};
+use super::dev_args::{DevCommand, MemCommand};
 use crate::config::{Config, Target, TestSetup};
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
@@ -356,11 +356,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         )?,
         DevCommand::Switches { on, off } => {
-            let set = (off || !on.is_empty()).then(|| dev::Switches {
-                health: on.contains(&Switch::Health),
-                magic: on.contains(&Switch::Magic),
-                resources: on.contains(&Switch::Resources),
-            });
+            let set = (off || !on.is_empty()).then(|| dev::Switches::of(&on));
             said(&game.switched(set)?, false)?
         }
         DevCommand::Notice {

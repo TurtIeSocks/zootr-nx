@@ -4,6 +4,7 @@
 use std::fmt;
 
 use anyhow::{Result, ensure};
+use clap::ValueEnum;
 use serde::Serialize;
 
 use super::rescue::Rescue;
@@ -41,35 +42,58 @@ impl fmt::Display for Stated {
     }
 }
 
-/// The switches' names, in [`Switches::BITS`]' order.
-const NAMES: [&str; 3] = ["health", "magic", "resources"];
+/// A dev switch `dev switches` names.
+#[derive(Clone, Copy, Debug, PartialEq, clap::ValueEnum)]
+pub enum Switch {
+    Health,
+    Magic,
+    Resources,
+}
+
+impl Switch {
+    fn name(self) -> String {
+        let value = self.to_possible_value().expect("no switch is skipped");
+        value.get_name().to_owned()
+    }
+}
+
+/// Every switch's name.
+fn names() -> Vec<String> {
+    Switch::value_variants().iter().map(|s| s.name()).collect()
+}
 
 impl Switches {
+    /// The switches `on` names on and the rest off.
+    pub fn of(on: &[Switch]) -> Self {
+        Self {
+            health: on.contains(&Switch::Health),
+            magic: on.contains(&Switch::Magic),
+            resources: on.contains(&Switch::Resources),
+        }
+    }
+
     /// The switches `names` names on and the rest off. Refuses every name
     /// that isn't a switch's at once.
     pub fn named(names: &[String]) -> Result<Self> {
-        let bit = |name: &String| {
-            NAMES
-                .iter()
-                .position(|n| n == name)
-                .map(|at| Self::BITS[at])
-        };
-        let bad: Vec<_> = names.iter().filter(|n| bit(n).is_none()).cloned().collect();
+        let read = |name: &String| Switch::from_str(name, false).ok();
+        let bad: Vec<_> = names
+            .iter()
+            .filter(|n| read(n).is_none())
+            .cloned()
+            .collect();
         ensure!(
             bad.is_empty(),
             "no switch is called {}: there's {}",
             bad.join(", "),
-            NAMES.join(", ")
+            self::names().join(", ")
         );
-        Ok(Self::from_word(
-            names.iter().filter_map(bit).fold(0, |w, b| w | b),
-        ))
+        Ok(Self::of(&names.iter().filter_map(read).collect::<Vec<_>>()))
     }
 }
 
 impl fmt::Display for Switches {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let held = NAMES
+        let held = names()
             .into_iter()
             .zip([self.health, self.magic, self.resources]);
         let on: Vec<_> = held.filter(|(_, on)| *on).map(|(n, _)| n).collect();

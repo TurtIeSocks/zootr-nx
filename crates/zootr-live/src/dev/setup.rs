@@ -251,7 +251,7 @@ pub fn refusals(
     }));
     let named = |line: &String| -> Result<()> {
         let (name, value) = name_value(line)?;
-        gd.lookup(name)?.check(name, value)
+        gd.info(name)?.check(name, value)
     };
     let goals = setup
         .goals

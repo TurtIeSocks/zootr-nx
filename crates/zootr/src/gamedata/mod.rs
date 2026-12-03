@@ -304,13 +304,20 @@ impl GameData {
     }
 
     /// The type, choices and default of `name`, a GameData name or a `0x`
-    /// hash.
+    /// hash. Refuses one with no entry, a name offered the names nearest it.
     pub fn info(&self, name: &str) -> Result<Info> {
         let hash = hash(name)?;
-        let (kind, entry) = self
-            .entries
-            .get(&hash)
-            .with_context(|| format!("{} has no entry named or hashed {name}", flag::GAME_DATA))?;
+        let (kind, entry) = self.entries.get(&hash).with_context(|| {
+            let hashed = hash != murmur3(name.as_bytes());
+            let near = match hashed {
+                true => String::new(),
+                false => crate::nearest::offer(name, self.names()),
+            };
+            format!(
+                "{} has no entry named or hashed {name}{near}",
+                flag::GAME_DATA
+            )
+        })?;
         let map = entry.as_map()?;
         let choices = match kind.as_str() {
             "Bool" => vec!["true".into(), "false".into()],
@@ -346,17 +353,6 @@ impl GameData {
             choices,
             default: default.filter(|_| !kind.ends_with("Array") && kind != "Binary"),
         })
-    }
-
-    /// [`GameData::info`], offering the names nearest `name` when it has
-    /// no entry by that name.
-    pub fn lookup(&self, name: &str) -> Result<Info> {
-        let hash = hash(name)?;
-        if !self.entries.contains_key(&hash) {
-            let near = crate::nearest::offer(name, self.names());
-            bail!("{} has no entry named {name}{near}", flag::GAME_DATA);
-        }
-        self.info(name)
     }
 
     /// The entry for `hash`, if GameData has one.
@@ -653,11 +649,8 @@ mod tests {
         let gd = GameData::named(&romfs).unwrap();
         let name = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
         let typo = &name[..name.len() - 1];
-        let said = gd.lookup(typo).unwrap_err().to_string();
-        assert!(
-            said.contains(". Nearest: ") && said.contains(name),
-            "{said}"
-        );
-        assert_eq!(gd.lookup(name).unwrap(), gd.info(name).unwrap());
+        let said = gd.info(typo).unwrap_err().to_string();
+        let words = format!("has no entry named or hashed {typo}. Nearest: ");
+        assert!(said.contains(&words) && said.contains(name), "{said}");
     }
 }
