@@ -179,9 +179,8 @@ impl fmt::Display for Checked {
     }
 }
 
-/// `value` as one line of JSON.
-/// `value` as JSON, without the fields it leaves unset: null, false, an
-/// empty list or an empty object.
+/// `value` as one line of JSON, without the fields it leaves unset: null,
+/// false, an empty list or an empty object.
 fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
     let mut value = serde_json::to_value(value).map_err(|_| fmt::Error)?;
     if let serde_json::Value::Object(fields) = &mut value {

@@ -21,6 +21,9 @@ preset = ["open-forest", "kakariko-gate"]
 start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina", "boomerang"]
 "#;
 
+/// Why a `[seed]` can't name a file.
+const A_FILE: &str = "names a file, and a start travels alone to another machine";
+
 /// `shuffle`'s options a `[seed]` can't take, and why.
 const NOT_SEED: [(&str, &str); 12] = [
     ("spawn", "goes in [setup]"),
@@ -32,18 +35,9 @@ const NOT_SEED: [(&str, &str); 12] = [
     ("history", "is the server's to decide"),
     ("no-install", "is the server's to decide"),
     ("again", "is the server's to decide"),
-    (
-        "overlay",
-        "names a file, and a start travels alone to another machine",
-    ),
-    (
-        "colors",
-        "names a file, and a start travels alone to another machine",
-    ),
-    (
-        "audio-set",
-        "names a file, and a start travels alone to another machine",
-    ),
+    ("overlay", A_FILE),
+    ("colors", A_FILE),
+    ("audio-set", A_FILE),
 ];
 
 /// The dev switches a setup holds on when it names none.
@@ -479,6 +473,18 @@ minutes = 1
         };
         let seed = start.seed_of(&start.options().unwrap()).unwrap();
         assert_eq!(seed, (shuffle.settings(), extras));
+    }
+
+    #[test]
+    fn none_in_a_starts_start_list_drops_nothing_as_on_the_command_line() {
+        let none = EXAMPLE.replace("[\"megaton-hammer\"]", "[\"none\", \"megaton-hammer\"]");
+        let asked = Start::parse(&none).unwrap().asked().unwrap();
+        let hammer = line(&format!("{STANDARD_LINE} --start megaton-hammer"));
+        let with_none = line(&format!(
+            "{STANDARD_LINE} --start none --start megaton-hammer"
+        ));
+        assert_eq!(asked.settings(), with_none.settings());
+        assert_eq!(asked.settings(), hammer.settings());
     }
 
     #[test]
