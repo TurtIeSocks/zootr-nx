@@ -10,7 +10,7 @@ use super::{End, Run, StepEvent, Stopped, line};
 use crate::config::Target;
 use crate::generate::Extras;
 use crate::settings::Settings;
-use crate::{config, game, recorder, share};
+use crate::{config, game, logging, share};
 
 /// What a seed is generated from, for its log.
 pub struct About<'a> {
@@ -60,14 +60,14 @@ impl Run {
     /// This run, also logged to a new `generate-<time>.log` beside the live
     /// logs. A log that can't be opened is left out.
     pub fn logged(self, about: &About) -> Run {
-        match recorder::logs() {
+        match logging::logs() {
             Ok(dir) => self.logged_in(&dir, about, config::home().as_deref()),
             Err(_) => self,
         }
     }
 
     fn logged_in(mut self, dir: &Path, about: &About, home: Option<&Path>) -> Run {
-        let Ok((path, file)) = recorder::open(dir, "generate") else {
+        let Ok((path, file)) = logging::open(dir, "generate") else {
             return self;
         };
         let home = home.map(|h| h.to_string_lossy().into_owned());
