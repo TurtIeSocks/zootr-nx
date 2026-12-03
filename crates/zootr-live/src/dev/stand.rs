@@ -125,6 +125,27 @@ pub fn below(at: [f32; 3], body: Body, floor: Option<f32>) -> Result<[f32; 3]> {
     Ok([at[0], floor + LIFT, at[2]])
 }
 
+/// Where Link lands at `spot` of `name` standing at `pose`, unchecked: a
+/// side as it faces ([`warp::facing`]), so a big chest's front is the side
+/// it opens from. `floor` finds the floor under a spot, for `below`.
+fn asked(
+    name: &str,
+    pose: &Pose,
+    spot: Spot,
+    body: Option<Body>,
+    floor: impl FnOnce([f32; 3]) -> Result<Option<f32>>,
+) -> Result<[f32; 3]> {
+    Ok(match (spot, body) {
+        (Spot::Side(side), body) => warp::landing_at(&warp::facing(name, pose), side, ahead(body)),
+        (Spot::Top, Some(body)) => top(pose.at, body),
+        (Spot::Below, Some(body)) => {
+            let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
+            below(pose.at, body, floor(under)?)?
+        }
+        (_, None) => unreachable!("aim refuses top and below without a body"),
+    })
+}
+
 /// Where a warp to a placed actor landed, and whether it read the actor's
 /// live position or its placement.
 #[derive(Serialize)]
@@ -209,17 +230,12 @@ impl Aim {
             at: live.unwrap_or(placed.pose.at),
             ..placed.pose
         };
-        let at = match (spot, body) {
-            (Spot::Side(side), body) => warp::landing_at(&pose, side, ahead(body)),
-            (Spot::Top, Some(body)) => top(pose.at, body),
-            (Spot::Below, Some(body)) => {
-                let under = [pose.at[0], pose.at[1] + body.min[1] - 0.05, pose.at[2]];
-                let level = Level::read(dev, romfs, game)?;
-                let floor = (level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]);
-                below(pose.at, body, floor).with_context(|| format!("below {target}"))?
-            }
-            (_, None) => unreachable!("aim refuses top and below without a body"),
+        let floor = |under| {
+            let level = Level::read(dev, romfs, game)?;
+            Ok((level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]))
         };
+        let at = asked(&placed.name, &pose, spot, body, floor)
+            .with_context(|| format!("{} {target}", spot.words()))?;
         Ok(Warped {
             done: dev.warp(at)?,
             target,
@@ -254,6 +270,7 @@ pub fn warp<M: Memory>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::actor;
 
     const BLOCK: Body = Body {
         min: [-0.75, 0.0, -0.75],
@@ -322,6 +339,24 @@ mod tests {
             by_actor(Spot::Below, false).to_string(),
             "warped below FakeBlock (where it stands placed)"
         );
+    }
+
+    #[test]
+    fn a_side_is_by_its_facing_so_a_big_chest_s_front_is_where_it_opens() {
+        needs_names!();
+        let pose = Pose {
+            at: [0.0; 3],
+            rotate: [0.0, 0.7, 0.0],
+            scale: [1.0; 3],
+        };
+        let no_floor = |_| -> Result<Option<f32>> { unreachable!("a side reads no floor") };
+        let front = Spot::Side(Side::Front);
+        let small = asked(actor::OBJ_T_BOX_A_01, &pose, front, None, no_floor).unwrap();
+        assert_eq!(small, warp::landing_at(&pose, Side::Front, AHEAD));
+        let big = asked(actor::OBJ_T_BOX_A_02, &pose, front, None, no_floor).unwrap();
+        let faced = warp::facing(actor::OBJ_T_BOX_A_02, &pose);
+        assert_eq!(big, warp::landing_at(&faced, Side::Front, AHEAD));
+        assert_ne!(big, small);
     }
 
     #[test]
