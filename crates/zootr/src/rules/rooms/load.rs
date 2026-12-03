@@ -889,9 +889,8 @@ pub(super) mod tests {
             files.extend(sets.concat());
             files
         };
-        let two = format!(
-            "{PARTS}\n[[check]]\nhash = 1\nneeds = \"always\"\nwhy = \"from below\"\n"
-        );
+        let two =
+            format!("{PARTS}\n[[check]]\nhash = 1\nneeds = \"always\"\nwhy = \"from below\"\n");
         let files = with(&[split(map, true, &two)]);
         let (rooms, _) = load(&pairs(&files)).unwrap();
         let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();

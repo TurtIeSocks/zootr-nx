@@ -229,9 +229,7 @@ mod tests {
                 ("map-adult", "kokiri-forest-adult"),
             ],
         );
-        let child = format!(
-            "{BASE}\n[[check]]\nhash = 2\nneeds = \"always\"\nwhy = \"x\"\n"
-        );
+        let child = format!("{BASE}\n[[check]]\nhash = 2\nneeds = \"always\"\nwhy = \"x\"\n");
         let adult = BASE
             .replace("room = 4", "room = 3")
             .replace("to = 0", "to = 3");
