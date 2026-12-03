@@ -50,7 +50,7 @@ mod linux {
     /// credentials of a connection to it. Refused unless it runs as this
     /// process's user.
     pub(in super::super) fn peer(socket: &Path) -> Result<u32> {
-        let stream = crate::platform::reach::connect(socket)
+        let stream = crate::platform::reach::connect(socket, crate::platform::reach::CONNECT)
             .with_context(|| format!("connecting to {}", socket.display()))?;
         let mut cred = libc::ucred {
             pid: 0,

@@ -185,7 +185,7 @@ pub fn running(app: &Path) -> bool {
 /// game, once it listens, or is there with its queue full.
 #[cfg(unix)]
 pub fn listening(path: &Path) -> bool {
-    reach::connect(path).map_or_else(|e| reach::full(&e), |_| true)
+    reach::connect(path, std::time::Duration::ZERO).map_or_else(|e| reach::full(&e), |_| true)
 }
 
 /// Connecting to a control socket within a short time. On Linux a blocking
@@ -196,6 +196,10 @@ pub mod reach {
     use std::io;
     use std::os::unix::net::UnixStream;
     use std::path::Path;
+    use std::time::Duration;
+
+    /// How long a connect waits for room in the game's queue.
+    pub const CONNECT: Duration = Duration::from_millis(500);
 
     /// Whether a connect failed because the game's queue stayed full: a game
     /// is there and isn't taking connections.
@@ -205,14 +209,14 @@ pub mod reach {
 
     /// Elsewhere a full queue refuses at once.
     #[cfg(not(target_os = "linux"))]
-    pub fn connect(path: &Path) -> io::Result<UnixStream> {
+    pub fn connect(path: &Path, _wait: Duration) -> io::Result<UnixStream> {
         UnixStream::connect(path)
     }
 
     /// A connection to `path`, or [`full`] once its queue stays full for
-    /// [`CONNECT`]: a game that takes connections does so in milliseconds.
+    /// `wait`: a game that takes connections does so in milliseconds.
     #[cfg(target_os = "linux")]
-    pub fn connect(path: &Path) -> io::Result<UnixStream> {
+    pub fn connect(path: &Path, wait: Duration) -> io::Result<UnixStream> {
         use std::os::fd::{FromRawFd, OwnedFd};
         use std::os::unix::ffi::OsStrExt;
         use std::time::Instant;
@@ -255,20 +259,16 @@ pub mod reach {
                 return Ok(stream);
             }
             let e = io::Error::last_os_error();
-            if !full(&e) || start.elapsed() >= CONNECT {
+            if !full(&e) || start.elapsed() >= wait {
                 return Err(e);
             }
             std::thread::sleep(TRY);
         }
     }
 
-    /// How long a connect waits for room in the game's queue.
-    #[cfg(target_os = "linux")]
-    pub const CONNECT: std::time::Duration = std::time::Duration::from_millis(500);
-
     /// How long between tries while the queue is full.
     #[cfg(target_os = "linux")]
-    const TRY: std::time::Duration = std::time::Duration::from_millis(20);
+    const TRY: Duration = Duration::from_millis(20);
 }
 
 /// Whether something answers on the control pipe at `path`: a target's

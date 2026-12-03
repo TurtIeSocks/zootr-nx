@@ -90,7 +90,7 @@ struct Conn {
 
 impl Bridge {
     pub fn connect(path: &Path) -> Result<Self> {
-        let out = open(path).map_err(|e| {
+        let out = open(path, CONNECT).map_err(|e| {
             let what = if full(&e) { FULL } else { NOT_LISTENING };
             anyhow::Error::new(e).context(format!("{what} on {}", path.display()))
         })?;
@@ -365,13 +365,17 @@ fn is_timeout(e: &std::io::Error) -> bool {
 type Stream = std::os::unix::net::UnixStream;
 
 #[cfg(unix)]
-use crate::platform::reach::{connect as open, full};
+use crate::platform::reach::{CONNECT, connect as open, full};
 
 #[cfg(windows)]
 type Stream = super::pipe::Pipe;
 
+/// How long a connect waits for room: a pipe never waits.
 #[cfg(windows)]
-fn open(path: &Path) -> std::io::Result<Stream> {
+const CONNECT: Duration = Duration::ZERO;
+
+#[cfg(windows)]
+fn open(path: &Path, _wait: Duration) -> std::io::Result<Stream> {
     Stream::connect(path)
 }
 
@@ -813,7 +817,7 @@ mod tests {
         let mut held = Vec::new();
         let full = loop {
             let start = Instant::now();
-            match connect(&socket) {
+            match connect(&socket, CONNECT) {
                 Ok(stream) => held.push(stream),
                 Err(e) => break (e, start.elapsed()),
             }
@@ -826,7 +830,9 @@ mod tests {
         assert!(start.elapsed() < CONNECT * 2, "{:?}", start.elapsed());
         assert!(err.contains("isn't taking connections"), "{err}");
         assert!(!err.contains("no game is listening"), "{err}");
+        let start = Instant::now();
         assert!(Bridge::listening(&socket));
+        assert!(start.elapsed() < CONNECT / 2, "{:?}", start.elapsed());
         let gone = socket.with_extension("gone");
         assert!(!Bridge::listening(&gone));
     }
