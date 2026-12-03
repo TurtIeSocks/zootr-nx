@@ -7,7 +7,6 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use zootr::config::{Config, TestSetup};
-use zootr::dev::Switches;
 use zootr::gamedata::GameData;
 use zootr::generate::{self, Extras, Out, Placed};
 use zootr::history::Label;
@@ -15,6 +14,7 @@ use zootr::kept;
 use zootr::progress::Run;
 use zootr::settings::Settings;
 use zootr::world::Era;
+use zootr_live::dev::Switches;
 
 use crate::start::{Question, Start, numbered};
 
@@ -84,7 +84,7 @@ impl Checked {
             let map = kept.map(|(_, k)| k.map).filter(|m| !m.is_empty());
             map.with_context(|| format!("kept save {name} names no map, so near needs a spawn"))
         };
-        bad.extend(zootr::dev::refusals(
+        bad.extend(zootr_live::dev::refusals(
             &romfs,
             &gd,
             &setup,
@@ -393,7 +393,7 @@ yes = ["{goal}=0"]
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
         let logs = || {
-            let dir = zootr::recorder::logs().unwrap();
+            let dir = zootr::logging::logs().unwrap();
             let read = std::fs::read_dir(dir).into_iter().flatten().flatten();
             let mut names: Vec<_> = read.map(|e| e.file_name()).collect();
             names.sort();

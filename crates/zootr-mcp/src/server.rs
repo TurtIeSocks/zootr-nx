@@ -9,11 +9,11 @@ use rmcp::service::{Peer, RequestContext, RoleServer};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::Deserialize;
 use serde_json::json;
-use zootr::dev::State;
-use zootr::dev::status::Stated;
-use zootr::live;
-use zootr::nav::bounds::{Verdict, Where};
 use zootr::world::Era;
+use zootr_live::dev::State;
+use zootr_live::dev::status::Stated;
+use zootr_live::live;
+use zootr_live::nav::bounds::{Verdict, Where};
 
 use crate::end::{End, Finished};
 use crate::frame::{Frame, Run, off};
@@ -188,7 +188,7 @@ mod tests {
     use rmcp::serve_client;
     use rmcp::service::{PeerRequestOptions, RoleClient, RunningService};
     use serde_json::Value;
-    use zootr::dev::Switches;
+    use zootr_live::dev::Switches;
 
     use super::*;
     use crate::fake::{Act, Fakes};
@@ -321,7 +321,7 @@ mod tests {
             map: "FakeHill_Child".into(),
             at: "1.0,2.0,3.0".into(),
             child: false,
-            under: zootr::nav::bounds::Under::Nothing,
+            under: zootr_live::nav::bounds::Under::Nothing,
             part: Some("12b".into()),
             reach: None,
             abyss: None,

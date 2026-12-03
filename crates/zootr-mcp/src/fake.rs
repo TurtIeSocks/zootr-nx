@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use anyhow::{Result, bail};
 use tokio::sync::mpsc;
-use zootr::dev::status::Stated;
-use zootr::dev::{State, Switches};
-use zootr::live::Deadline;
+use zootr_live::dev::status::Stated;
+use zootr_live::dev::{State, Switches};
+use zootr_live::live::Deadline;
 
-use zootr::nav::bounds::{Under, Verdict, Where};
+use zootr_live::nav::bounds::{Under, Verdict, Where};
 
 use crate::frame::{Play, Reach, Run};
 

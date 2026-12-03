@@ -5,7 +5,7 @@ use std::fmt;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use zootr::play::Closed;
+use zootr_live::play::Closed;
 
 use crate::run::{Runner, Step};
 use crate::said::Said;

@@ -9,9 +9,9 @@ use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
-use zootr::dev::status::Stated;
-use zootr::live::{self, Deadline};
-use zootr::nav::bounds::Where;
+use zootr_live::dev::status::Stated;
+use zootr_live::live::{self, Deadline};
+use zootr_live::nav::bounds::Where;
 
 use crate::said::Said;
 

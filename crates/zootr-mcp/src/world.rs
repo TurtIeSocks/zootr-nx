@@ -4,10 +4,10 @@
 use std::time::Duration;
 
 use anyhow::Result;
-use zootr::play::Input;
-use zootr::play::boot::Unbooted;
 use zootr::progress::Stopper;
 use zootr::turn::held::Kept;
+use zootr_live::play::Input;
+use zootr_live::play::boot::Unbooted;
 
 use crate::check::Checked;
 use crate::frame::Reach;

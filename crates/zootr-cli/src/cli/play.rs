@@ -17,6 +17,7 @@ use crate::dev::Dev;
 use crate::history::History;
 use crate::live::{self, Game};
 use crate::play::{self, Launch, Report, Run, Script, boot};
+use crate::recorder;
 use crate::sweep::drills::{self, Skill};
 use crate::sweep::gauntlet::{self, Gauntlet};
 use crate::sweep::judge::{Judge, ModelJudge};
@@ -26,7 +27,6 @@ use crate::sweep::report;
 use crate::sweep::resume::Yielding;
 use crate::turn;
 use crate::vision::Vision;
-use crate::recorder;
 
 /// How long the game gets to start and load.
 const LAUNCH: Duration = Duration::from_secs(180);

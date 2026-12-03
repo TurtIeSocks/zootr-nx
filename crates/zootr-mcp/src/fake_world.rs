@@ -8,10 +8,10 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use zootr::play::boot::Unbooted;
-use zootr::play::{Closed, Input};
 use zootr::progress::Stopper;
 use zootr::turn::held::{self, Kept, Renewed};
+use zootr_live::play::boot::Unbooted;
+use zootr_live::play::{Closed, Input};
 
 use crate::check::Checked;
 use crate::fake::Fakes;
@@ -219,7 +219,7 @@ guide = "fake guide, lines 1-2"
             save: start.save.clone(),
             live: start.live(),
             age: start.setup.age,
-            switches: zootr::dev::Switches::named(&start.setup.switches())?,
+            switches: zootr_live::dev::Switches::named(&start.setup.switches())?,
             questions: start.questions.clone(),
             minutes: start.minutes,
         })
