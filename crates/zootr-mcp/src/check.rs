@@ -98,7 +98,7 @@ impl Checked {
         if !bad.is_empty() {
             bail!("start {} is refused:\n{}", start.name, bad.join("\n"));
         }
-        let (settings, extras) = start.seed(asked);
+        let (settings, extras) = start.seed_of(&options);
         Ok(Checked {
             name: start.name.clone(),
             note: start.note.clone(),

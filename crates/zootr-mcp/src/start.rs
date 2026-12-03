@@ -203,10 +203,14 @@ impl Start {
     /// without one. A `[seed]` that can't be read adds nothing to
     /// `asked`: [`Start::options`] refuses it first.
     pub fn seed(&self, asked: &Asked) -> (Settings, Extras) {
-        let args = SeedArgs {
+        self.seed_of(&SeedArgs {
             new_game: asked.clone(),
             ..self.options().unwrap_or_default()
-        };
+        })
+    }
+
+    /// [`Start::seed`] of options already read, without reading them again.
+    pub fn seed_of(&self, args: &SeedArgs) -> (Settings, Extras) {
         let number = args.seed.unwrap_or_default();
         let extras = args.styled(number).expect("options paint its colors");
         let rides = match self.save {
