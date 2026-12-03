@@ -14,7 +14,6 @@ use ounce_formats::Romfs;
 use crate::checks::{self, ItemCheck};
 use crate::dev::{body, stand};
 use crate::nav::bounds::{self, Sight};
-use crate::rules::{Book, Have};
 use crate::warp;
 
 #[derive(Subcommand)]
@@ -45,7 +44,6 @@ fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<Ite
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
     let Probe::WarpSpots { area } = probe;
     let givers = crate::map::givers::givers(romfs)?;
-    let book = Book::load()?;
     let (mut count, mut none) = (0, 0);
     for (area, checks) in by_area(romfs, area.as_deref())? {
         for (map, poses) in warp::poses_in(romfs, &area)? {
@@ -61,7 +59,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
                 continue;
             }
             let level = bounds::level(romfs, game, &map, map.ends_with(warp::CHILD))?;
-            let sight = Sight::of(romfs, &level, &book, &Have::default())?;
+            let sight = Sight::physical(romfs, &level)?;
             for (check, hash) in here {
                 let placed = level.placement(hash)?;
                 let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);

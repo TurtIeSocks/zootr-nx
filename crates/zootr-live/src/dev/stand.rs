@@ -24,7 +24,6 @@ use crate::live::Memory;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::shape::Solid;
 use crate::nav::{Level, act, clear, kinds};
-use crate::rules::{Book, Have};
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 /// How far past its body a side warp lands, in m.
@@ -453,7 +452,7 @@ impl Aim {
         let (at, auto) = match spot {
             Spot::Auto => {
                 let level = Level::read(dev, romfs, game)?.with_floors(romfs, &[])?;
-                let sight = Sight::of(romfs, &level, &Book::load()?, &Have::default())?;
+                let sight = Sight::physical(romfs, &level)?;
                 let chosen = choose(&sight, &placed, pose.at, body)?;
                 (chosen.at, Some(chosen))
             }
