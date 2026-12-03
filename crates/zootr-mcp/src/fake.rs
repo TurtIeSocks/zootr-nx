@@ -24,6 +24,8 @@ pub enum Act {
     /// Answers once [`Fakes::release`] lets it go, or is out of time.
     Waits,
     Panics,
+    /// Answers once [`Fakes::release`] lets it go, whatever its deadline.
+    Stuck,
 }
 
 /// The fake games one run reaches, and what they saw.
@@ -144,6 +146,11 @@ impl Play for Fake {
             Some(Act::Hangs) => self.wait(|| false)?,
             Some(Act::Waits) => self.wait(|| fakes.released.load(Ordering::SeqCst))?,
             Some(Act::Panics) => panic!("the fake game panicked"),
+            Some(Act::Stuck) => {
+                while !fakes.released.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            }
         }
         let state = State {
             map: "FakeHill_Child".into(),

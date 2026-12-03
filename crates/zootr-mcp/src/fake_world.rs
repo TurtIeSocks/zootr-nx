@@ -46,6 +46,8 @@ struct State {
     unrecorded: bool,
     /// Why no run starts here.
     refuses: Option<&'static str>,
+    /// The seed fails to build.
+    seed_fails: bool,
 }
 
 /// What the fake queue says to a renewal.
@@ -160,6 +162,11 @@ impl FakeWorld {
     /// Whether the hold can't be kept.
     pub fn failing_keep(&self, failing: bool) {
         self.with(|s| s.no_keep = failing);
+    }
+
+    /// Every seed fails to build.
+    pub fn failing_seed(&self) {
+        self.with(|s| s.seed_fails = true);
     }
 
     /// No run starts here, for `why`.
@@ -300,6 +307,7 @@ guide = "fake guide, lines 1-2"
         let run = zootr::progress::Run::silent();
         stopper(run.stopper());
         self.step("seed");
+        ensure!(!self.with(|s| s.seed_fails), "the fake seed didn't build");
         // Where the real build checks for a stop, last, before it installs.
         if let Err(e) = run.check() {
             self.did("stopped");

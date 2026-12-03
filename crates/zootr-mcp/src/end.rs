@@ -225,6 +225,7 @@ mod tests {
     use serde_json::{Value, json};
     use tokio::sync::oneshot;
 
+    use crate::fake::{Act, Fakes};
     use crate::fake_world::{Client, FakeWorld, QUICK, Renewal, call, client, served};
     use crate::stream::Ended;
     use crate::world::Times;
@@ -625,6 +626,106 @@ mod tests {
         assert_eq!(starting.await.unwrap()["outcome"], "stopped");
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(world.renewed(), 0, "{:?}", world.log());
+    }
+
+    fn quits(world: &FakeWorld) -> Vec<String> {
+        let log = world.log();
+        log.into_iter().filter(|s| s.starts_with("quit")).collect()
+    }
+
+    #[tokio::test]
+    async fn an_end_during_the_bake_starts_no_boot() {
+        let (server, world, starting) = held_at("bake", "bake").await;
+        let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        tokio::time::sleep(QUICK.line * 2).await;
+        world.release("bake");
+        assert!(ending.await.unwrap().unwrap().freed);
+        let said = starting.await.unwrap();
+        assert_eq!(said["outcome"], "stopped", "{said}");
+        let log = world.log();
+        assert!(!log.contains(&"boot".into()), "{log:?}");
+    }
+
+    #[tokio::test]
+    async fn a_boot_refused_before_its_launch_quits_nothing_and_frees_the_turn() {
+        let (_, world, starting) = held_at("boot", "boot").await;
+        world.up();
+        world.release("boot");
+        let said = starting.await.unwrap();
+        assert_eq!(said["outcome"], "a game is up", "{said}");
+        world.seen("free").await;
+        let log = world.log();
+        assert_eq!(log.iter().filter(|s| *s == "free").count(), 1, "{log:?}");
+        assert_eq!(quits(&world), Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn no_end_quits_another_holder_s_game() {
+        let idle = Times {
+            past: Duration::from_millis(200),
+            ..QUICK
+        };
+        for (end, times) in [
+            ("finish", QUICK),
+            ("closed", QUICK),
+            ("lost", QUICK),
+            ("idle", idle),
+        ] {
+            let (server, world) = served(SENSE, times);
+            world.grant();
+            world.failing_seed();
+            let (client, ..) = client(server.clone(), pending()).await;
+            let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+            assert_eq!(said["outcome"], "failed", "{said}");
+            world.up();
+            match end {
+                "finish" => {
+                    let said = call(&client, "finish", json!({})).await;
+                    assert_eq!(said["outcome"], "finished", "{said}");
+                }
+                "closed" => assert!(server.end(Ended::Closed).await.unwrap().freed),
+                "lost" => {
+                    world.lose();
+                    world.seen("lost").await;
+                    // The keeper's watcher ends the run as soon as it hears.
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    let over = server.end(Ended::Closed).await.unwrap_err();
+                    assert_eq!(over.outcome, "turn lost", "{over}");
+                }
+                _ => world.seen("free").await,
+            }
+            assert_eq!(quits(&world), Vec::<String>::new(), "{end}");
+            assert!(world.is_up(), "{end}");
+            client.cancel().await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn start_behind_a_stuck_verb_answers_stopped_while_the_verb_is_stuck() {
+        let (server, _) = served(SENSE, QUICK);
+        let (run, fakes) = Fakes::run([Act::Stuck]);
+        server.hold(run).await;
+        let (client, ..) = client(server.clone(), pending()).await;
+        let state = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "state", json!({})).await }
+        });
+        fakes.entered().await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        tokio::time::sleep(QUICK.line).await;
+        let _ = server.end(Ended::Closed).await;
+        let said = tokio::time::timeout(Duration::from_secs(2), starting).await;
+        let said = said
+            .expect("start answered while the verb was stuck")
+            .unwrap();
+        assert_eq!(said["outcome"], "stopped", "{said}");
+        assert!(!state.is_finished(), "the verb is still stuck");
+        fakes.release();
+        state.await.unwrap();
+        client.cancel().await.unwrap();
     }
 
     #[tokio::test]
