@@ -716,6 +716,7 @@ mod tests {
     /// it came from.
     #[test]
     fn every_entry_knows_where_it_is_written() {
+        needs_names!();
         let book = Book::load().unwrap();
         let line = |o: &Origin| -> &str {
             let text = data::built_in(&o.path);
