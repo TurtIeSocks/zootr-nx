@@ -40,21 +40,16 @@ const DOWN: f32 = 200.0;
 /// face, the floor under it, or the first of those that passes ([`choose`]).
 /// The four sides are `Side`'s alone: only `top` and `below` need the
 /// thing's body, which a placement can't give.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Spot {
     /// Where Link can use it, else the first spot in bounds.
+    #[default]
     Auto,
     Side(Side),
     /// On its top face.
     Top,
     /// On the floor under it.
     Below,
-}
-
-impl Default for Spot {
-    fn default() -> Self {
-        Spot::Auto
-    }
 }
 
 /// Every spot: `auto`, `Side`'s four, then `top` and `below`.
