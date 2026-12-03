@@ -5,7 +5,6 @@
 //! rail, slowing at each destination anchor it links: the stops.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Romfs};
@@ -244,23 +243,6 @@ fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
 
 /// How far from a stop a check counts as within reach of it, in m.
 pub const NEAR: f32 = 6.0;
-/// How far out from a stop Link steps off onto a floor, flat, in m.
-const STEP_OFF: f32 = 3.0;
-/// How far below and above a stop that floor may lie, in m.
-const DROP: f32 = 3.0;
-const RISE: f32 = 1.0;
-
-/// Where Link can get off at a stop: the floor nearest it, and the checks
-/// within [`NEAR`].
-#[derive(Clone, Debug)]
-pub struct Landing {
-    pub stop: Stop,
-    /// The floor point nearest the stop within [`STEP_OFF`], between
-    /// [`DROP`] below and [`RISE`] above it.
-    pub floor: Option<[f32; 3]>,
-    pub checks: Vec<Near>,
-}
-
 /// A check placed near a stop.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Near {
@@ -321,45 +303,6 @@ fn near_by(all: &[(u64, String, [f32; 3])], far: impl Fn([f32; 3]) -> f32) -> Ve
         .collect();
     out.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     out
-}
-
-/// Each stop of `ride`, in `map`, with its floor and the checks near it.
-/// `all` holds the map's checks ([`checks_in`]).
-pub fn landings(
-    romfs: &Romfs,
-    game: &Path,
-    map: &str,
-    ride: &Ride,
-    all: &[(u64, String, [f32; 3])],
-) -> Result<Vec<Landing>> {
-    let placed = crate::warp::placements_in(romfs, map)?;
-    let walls = crate::nav::mesh::walls(romfs, game, map, &placed)?;
-    let solid: Vec<_> = walls.solid.iter().filter(|w| w.ridable).collect();
-    let floor = |at: [f32; 3]| {
-        let mut best: Option<(f32, [f32; 3])> = None;
-        let steps = (STEP_OFF / 0.5) as i32;
-        for (dx, dz) in (-steps..=steps).flat_map(|i| (-steps..=steps).map(move |j| (i, j))) {
-            let (x, z) = (at[0] + dx as f32 * 0.5, at[2] + dz as f32 * 0.5);
-            let flat = (x - at[0]).hypot(z - at[2]);
-            if flat > STEP_OFF {
-                continue;
-            }
-            for y in solid.iter().flat_map(|w| w.floors_at(x, z)) {
-                let fits = y >= at[1] - DROP && y <= at[1] + RISE;
-                if fits && best.is_none_or(|(d, _)| flat < d) {
-                    best = Some((flat, [x, y, z]));
-                }
-            }
-        }
-        best.map(|b| b.1)
-    };
-    Ok((ride.stops.iter())
-        .map(|s| Landing {
-            stop: s.clone(),
-            floor: floor(s.anchor.at),
-            checks: near(all, s.anchor.at),
-        })
-        .collect())
 }
 
 #[cfg(test)]
@@ -453,37 +396,5 @@ mod tests {
         };
         assert!(reaches("DesertColossus", "Colossus Freestanding PoH"));
         assert!(reaches("LostWood", "LW GS Above Theater"));
-    }
-
-    #[test]
-    fn the_colossus_ride_lands_on_the_heart_piece_ledge() {
-        let Some(romfs) = dev_dump() else { return };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let soils = soils(&romfs).unwrap();
-        let [colossus] = &by_area(&soils, "DesertColossus")[..] else {
-            panic!("one colossus soil");
-        };
-        let ride = colossus.ride.as_ref().unwrap();
-        let every = every_check(&romfs).unwrap();
-        let all = checks_in(&romfs, &every, &colossus.adult.map).unwrap();
-        let landings = landings(&romfs, game, &colossus.adult.map, ride, &all).unwrap();
-        let ledge = (landings.iter())
-            .find(|l| {
-                l.checks
-                    .iter()
-                    .any(|c| c.name == "Colossus Freestanding PoH")
-            })
-            .unwrap();
-        let floor = ledge.floor.expect("a floor by the heart piece's stop");
-        let heart = ledge
-            .checks
-            .iter()
-            .find(|c| c.name == "Colossus Freestanding PoH")
-            .unwrap();
-        assert!(
-            (floor[1] - heart.at[1]).abs() < 1.5,
-            "{floor:?} {:?}",
-            heart.at
-        );
     }
 }
