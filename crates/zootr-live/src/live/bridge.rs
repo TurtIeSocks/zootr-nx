@@ -814,17 +814,11 @@ mod tests {
         use crate::play::peer::kids;
 
         let (_frozen, socket) = kids::frozen("zootr-reach-full", 0);
-        let mut held = Vec::new();
-        let full = loop {
-            let start = Instant::now();
-            match connect(&socket, CONNECT) {
-                Ok(stream) => held.push(stream),
-                Err(e) => break (e, start.elapsed()),
-            }
-            assert!(held.len() < 8, "the queue never filled");
-        };
-        assert!(super::full(&full.0), "{}", full.0);
-        assert!(full.1 < CONNECT * 2, "{:?}", full.1);
+        let _queued = kids::fill(&socket);
+        let start = Instant::now();
+        let e = connect(&socket, CONNECT).unwrap_err();
+        assert!(full(&e), "{e}");
+        assert!(start.elapsed() < CONNECT * 2, "{:?}", start.elapsed());
         let start = Instant::now();
         let err = format!("{:#}", Bridge::connect(&socket).err().unwrap());
         assert!(start.elapsed() < CONNECT * 2, "{:?}", start.elapsed());

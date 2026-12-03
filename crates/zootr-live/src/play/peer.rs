@@ -1,6 +1,7 @@
 //! The process that called listen on a game's socket, and ending it: for a
 //! game that stays up after it was asked to quit. Found from the socket's
-//! peer credentials only, never by a process's name. Linux only.
+//! peer credentials, or by the socket it holds, never by a process's name.
+//! Linux only.
 
 #[cfg(not(target_os = "linux"))]
 use std::path::Path;
@@ -35,7 +36,9 @@ mod linux {
     use std::path::Path;
     use std::time::{Duration, Instant};
 
-    use anyhow::{Context, Result, ensure};
+    use anyhow::{Context, Result, bail, ensure};
+
+    use crate::platform::reach;
 
     /// How long a process gets to go after the polite signal.
     const POLITE: Duration = Duration::from_secs(5);
@@ -48,10 +51,15 @@ mod linux {
 
     /// The process that called listen on `socket`, read from the peer
     /// credentials of a connection to it. Refused unless it runs as this
-    /// process's user.
+    /// process's user. A queue too full to connect is passed to [`holder`].
     pub(in super::super) fn peer(socket: &Path) -> Result<u32> {
-        let stream = crate::platform::reach::connect(socket, crate::platform::reach::CONNECT)
-            .with_context(|| format!("connecting to {}", socket.display()))?;
+        let stream = match reach::connect(socket, reach::CONNECT) {
+            Ok(stream) => stream,
+            Err(e) if reach::full(&e) => return holder(socket),
+            Err(e) => {
+                return Err(e).with_context(|| format!("connecting to {}", socket.display()));
+            }
+        };
         let mut cred = libc::ucred {
             pid: 0,
             uid: 0,
@@ -90,6 +98,43 @@ mod linux {
     /// Refuses unless process `pid` holds the socket listening on `socket`:
     /// that socket's inode, from `/proc/net/unix`, is among its open files.
     pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<()> {
+        let inodes = listening(socket)?;
+        let fds = format!("/proc/{pid}/fd");
+        let held = held(pid, &inodes).with_context(|| format!("reading {fds}"))?;
+        ensure!(
+            held,
+            "process {pid} doesn't hold the socket listening on {}",
+            socket.display()
+        );
+        Ok(())
+    }
+
+    /// The one process of this user holding the socket listening on
+    /// `socket`. Only its open descriptors are read: no name, command line
+    /// or pid file.
+    fn holder(socket: &Path) -> Result<u32> {
+        let inodes = listening(socket)?;
+        let procs = std::fs::read_dir("/proc").context("reading /proc")?;
+        // Another user's descriptors can't be read, so it is skipped.
+        let pids: Vec<u32> = (procs.flatten())
+            .filter_map(|p| p.file_name().to_str()?.parse().ok())
+            .filter(|&pid| held(pid, &inodes).unwrap_or(false))
+            .collect();
+        match pids[..] {
+            [pid] => Ok(pid),
+            [] => bail!(
+                "no process of this user holds the socket listening on {}",
+                socket.display()
+            ),
+            _ => bail!(
+                "processes {pids:?} all hold the socket listening on {}",
+                socket.display()
+            ),
+        }
+    }
+
+    /// The inodes of the sockets listening on `socket`, at least one.
+    fn listening(socket: &Path) -> Result<Vec<u64>> {
         let table = std::fs::read_to_string("/proc/net/unix")
             .context("reading the listening sockets in /proc/net/unix")?;
         let inodes = listeners(&table, socket);
@@ -98,17 +143,15 @@ mod linux {
             "no socket listens on {} in /proc/net/unix",
             socket.display()
         );
-        let fds = format!("/proc/{pid}/fd");
-        let open = std::fs::read_dir(&fds).with_context(|| format!("reading {fds}"))?;
-        let held = (open.flatten())
+        Ok(inodes)
+    }
+
+    /// Whether process `pid` has one of `inodes` among its open files.
+    fn held(pid: u32, inodes: &[u64]) -> std::io::Result<bool> {
+        let open = std::fs::read_dir(format!("/proc/{pid}/fd"))?;
+        Ok((open.flatten())
             .filter_map(|fd| std::fs::read_link(fd.path()).ok())
-            .any(|link| (inodes.iter()).any(|i| link == Path::new(&format!("socket:[{i}]"))));
-        ensure!(
-            held,
-            "process {pid} doesn't hold the socket listening on {}",
-            socket.display()
-        );
-        Ok(())
+            .any(|link| (inodes.iter()).any(|i| link == Path::new(&format!("socket:[{i}]")))))
     }
 
     /// The inodes of the sockets in `table` (`/proc/net/unix`) listening on
@@ -246,12 +289,16 @@ mod linux {
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod kids {
     use std::io::{BufRead, BufReader};
-    use std::path::PathBuf;
-    use std::process::{Child, Command, Stdio};
+    use std::os::unix::net::UnixStream;
+    use std::path::{Path, PathBuf};
+    use std::process::{Child, ChildStdout, Command, Stdio};
+    use std::time::Duration;
 
-    /// A child of the test, and the socket it listens on, if any.
+    /// A child of the test, any process it forked, and the socket it
+    /// listens on, if any.
     pub struct Kid {
         pub child: Child,
+        pub forked: Option<u32>,
         _socket: Option<scratch::Scratch>,
     }
 
@@ -263,6 +310,10 @@ pub(crate) mod kids {
 
     impl Drop for Kid {
         fn drop(&mut self) {
+            if let Some(pid) = self.forked {
+                // SAFETY: kill only signals the process this kid forked.
+                unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
+            }
             let _ = self.child.kill();
             let _ = self.child.wait();
         }
@@ -272,7 +323,34 @@ pub(crate) mod kids {
     /// waiting connections, and never answers: it takes no connection, as a
     /// stopped game doesn't.
     pub fn frozen(name: &str, queue: u32) -> (Kid, PathBuf) {
-        listening(name, queue, "time.sleep(600)\n")
+        let (kid, path, _) = listening(name, queue, "time.sleep(600)\n");
+        (kid, path)
+    }
+
+    /// A frozen game with a queue of 0 that forked once it listened: two
+    /// processes hold its socket.
+    pub fn forked(name: &str) -> (Kid, PathBuf) {
+        let then = "if os.fork() == 0:\n\
+            \x20   print(os.getpid(), flush=True)\n\
+            time.sleep(600)\n";
+        let (mut kid, path, mut said) = listening(name, 0, then);
+        let mut line = String::new();
+        said.read_line(&mut line).unwrap();
+        kid.forked = Some(line.trim().parse().unwrap());
+        (kid, path)
+    }
+
+    /// Connections to `socket` until its queue is full, kept open.
+    pub fn fill(socket: &Path) -> Vec<UnixStream> {
+        let mut held = Vec::new();
+        loop {
+            match crate::platform::reach::connect(socket, Duration::ZERO) {
+                Ok(stream) => held.push(stream),
+                Err(e) if crate::platform::reach::full(&e) => return held,
+                Err(e) => panic!("{e}"),
+            }
+            assert!(held.len() < 8, "the queue never filled");
+        }
     }
 
     /// A game that refuses every request and stays up.
@@ -283,16 +361,18 @@ pub(crate) mod kids {
             \x20       no = {'id': json.loads(line)['id'], 'ok': False, 'error': 'refused', 'message': 'FakeNo'}\n\
             \x20       c.sendall((json.dumps(no) + '\\n').encode())\n\
             \x20   c.close()\n";
-        listening(name, 64, serve)
+        let (kid, path, _) = listening(name, 64, serve);
+        (kid, path)
     }
 
     /// A python3 child listening on `name` with room for `queue`, then
-    /// running `then`. Seen to listen without a connect of its own.
-    fn listening(name: &str, queue: u32, then: &str) -> (Kid, PathBuf) {
+    /// running `then`, and what it says after. Seen to listen without a
+    /// connect of its own.
+    fn listening(name: &str, queue: u32, then: &str) -> (Kid, PathBuf, BufReader<ChildStdout>) {
         let socket = scratch::short(name);
         let _ = std::fs::remove_file(&socket);
         let script = format!(
-            "import json, socket, sys, time\n\
+            "import json, os, socket, sys, time\n\
             s = socket.socket(socket.AF_UNIX)\n\
             s.bind(sys.argv[1])\n\
             s.listen(int(sys.argv[2]))\n\
@@ -310,18 +390,21 @@ pub(crate) mod kids {
         let path = socket.to_path_buf();
         let kid = Kid {
             child,
+            forked: None,
             _socket: Some(socket),
         };
+        let mut said = BufReader::new(said);
         let mut line = String::new();
-        BufReader::new(said).read_line(&mut line).unwrap();
+        said.read_line(&mut line).unwrap();
         assert_eq!(line.trim(), "listening");
-        (kid, path)
+        (kid, path, said)
     }
 
     /// A child that holds nothing and sleeps.
     pub fn sleeping() -> Kid {
         Kid {
             child: Command::new("sleep").arg("600").spawn().unwrap(),
+            forked: None,
             _socket: None,
         }
     }

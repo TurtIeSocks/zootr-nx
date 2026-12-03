@@ -372,6 +372,38 @@ mod tests {
         assert!(!game.running());
     }
 
+    /// Its queue is full before the quit starts, so the quit finds it by
+    /// the socket it holds.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_frozen_game_with_its_queue_full_is_ended() {
+        let (mut frozen, socket) = super::peer::kids::frozen("zootr-native-full", 0);
+        let _queued = super::peer::kids::fill(&socket);
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        assert_eq!(closed, Closed::Ended);
+        assert!(frozen.child.try_wait().unwrap().is_some(), "ended");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_socket_two_processes_hold_ends_neither() {
+        let (mut both, socket) = super::peer::kids::forked("zootr-native-two");
+        let _queued = super::peer::kids::fill(&socket);
+        let (one, two) = (both.id(), both.forked.unwrap());
+        let mut game = Native::new("/none".into(), vec![], vec![], socket.clone());
+        let err = format!(
+            "{:#}",
+            game.quitting(Duration::from_millis(300)).unwrap_err()
+        );
+        assert!(err.contains(&one.to_string()), "{err}");
+        assert!(err.contains(&two.to_string()), "{err}");
+        assert!(both.child.try_wait().unwrap().is_none(), "still up");
+        super::peer::holds(two, &socket).unwrap();
+        super::peer::end(two).unwrap();
+        super::peer::end(one).unwrap();
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn a_quit_past_its_deadline_is_out_of_time_and_ends_nothing() {
