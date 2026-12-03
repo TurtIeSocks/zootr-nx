@@ -66,10 +66,9 @@ pub struct Times {
     pub minute: Duration,
     /// Past the box, with no `finish`, before the server finishes the run.
     pub past: Duration,
-    /// What an end gives a call still on the line, short of a bake.
+    /// What an end gives a call still on the line, short of a bake or a
+    /// boot.
     pub line: Duration,
-    /// The line's time on SIGINT, which the client follows with a kill.
-    pub brief: Duration,
 }
 
 impl Default for Times {
@@ -79,7 +78,6 @@ impl Default for Times {
             minute: Duration::from_secs(60),
             past: Duration::from_secs(10 * 60),
             line: Duration::from_secs(5),
-            brief: Duration::from_millis(200),
         }
     }
 }

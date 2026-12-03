@@ -55,12 +55,6 @@ impl End {
         };
         Said::refused(outcome, why)
     }
-
-    /// Whether the end must fit the short time the client leaves before
-    /// it kills the server.
-    fn brief(&self) -> bool {
-        *self == End::Served(Ended::Interrupted)
-    }
 }
 
 /// How a run ended: what became of its game and of its turn.
@@ -93,7 +87,7 @@ impl fmt::Display for Finished {
 
 impl Runner {
     /// End the run, once, whatever ended it: every call ended, the line
-    /// waited for (a bake to its end, anything else for a short time),
+    /// waited for (a bake or a boot to its end, anything else for a time),
     /// the game this run booted quit, then the turn given back unless it
     /// was lost or the game may still be up. `holding` when the caller
     /// has the line. A run ended before says why.
@@ -102,6 +96,8 @@ impl Runner {
         if *ended {
             return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
         }
+        // Set first: an end that panics part way never runs again.
+        *ended = true;
         self.frame.close(why.over());
         // The caller on the line answers for itself.
         if !holding {
@@ -120,12 +116,9 @@ impl Runner {
             let _ = self.world.free();
         }
         drop(leaving);
-        let times = self.times;
-        let line = match why.brief() {
-            true => times.brief,
-            false => times.line,
-        };
-        let mut turn = (!holding).then(|| self.wait_line(line)).flatten();
+        let mut turn = (!holding)
+            .then(|| self.wait_line(self.times.line))
+            .flatten();
         let (booted, process, joined) = {
             let record = self.record();
             (record.booted, record.process, record.joined)
@@ -169,7 +162,7 @@ impl Runner {
             },
         };
         finished.freed = joined && finished.kept.is_none();
-        *ended = true;
+        drop(ended);
         Ok(finished)
     }
 
@@ -369,6 +362,23 @@ mod tests {
         }
         assert_eq!(ending(&world), [FULL, "free"]);
         client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_end_that_panics_part_way_never_runs_again() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server.clone(), pending()).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        world.panicking_quit();
+        let crashed = server.end(Ended::Interrupted).await.unwrap_err();
+        assert_eq!(crashed.outcome, "the tool crashed", "{crashed}");
+        let again = server.end(Ended::Closed).await.unwrap_err();
+        assert_eq!(again.outcome, "stopped", "{again}");
+        assert!(again.why.ends_with("SIGINT"), "{again}");
+        client.cancel().await.unwrap();
+        assert_eq!(ending(&world), [FULL], "one quit, and no free after it");
     }
 
     #[tokio::test]

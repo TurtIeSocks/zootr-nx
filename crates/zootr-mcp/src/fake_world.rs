@@ -40,6 +40,8 @@ struct State {
     no_keep: bool,
     /// How many renewals the queue was asked.
     renewed: u32,
+    /// The quit panics.
+    quit_panics: bool,
 }
 
 /// What the fake queue says to a renewal.
@@ -64,7 +66,6 @@ pub const QUICK: Times = Times {
     minute: Duration::from_secs(60),
     past: Duration::from_secs(600),
     line: Duration::from_millis(300),
-    brief: Duration::from_millis(200),
 };
 
 impl FakeWorld {
@@ -135,6 +136,11 @@ impl FakeWorld {
     /// What the queue says to each renewal from now on.
     pub fn renewals(&self, renewal: Renewal) {
         self.with(|s| s.renewal = renewal);
+    }
+
+    /// The next quit panics part way.
+    pub fn panicking_quit(&self) {
+        self.with(|s| s.quit_panics = true);
     }
 
     /// How many renewals the queue was asked.
@@ -359,6 +365,7 @@ impl Input for FakeWorld {
     fn quit_known(&mut self, process: u32) -> Result<Closed> {
         self.did(format!("quit {process}"));
         self.held("quit");
+        assert!(!self.with(|s| s.quit_panics), "the fake quit panicked");
         Ok(match self.with(|s| std::mem::take(&mut s.up)) {
             true => Closed::Asked,
             false => Closed::Already,
