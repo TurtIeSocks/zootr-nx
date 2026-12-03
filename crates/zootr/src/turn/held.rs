@@ -8,7 +8,6 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
 
-use super::{Ask, here, unreachable};
 use crate::config::Config;
 
 /// How often a kept hold is renewed: well inside the lease.
@@ -40,25 +39,10 @@ impl Renewed {
 
 /// Renew `session`'s hold with the queue.
 pub fn renewed(session: &str) -> Renewed {
-    let turn = match Config::load() {
-        Ok(config) => config.turn,
-        Err(e) => return Renewed::Unreached(e),
-    };
-    if !turn.remote() {
-        return Renewed::Refused(anyhow!("no turn queue is set: set turn.url in the config"));
-    }
-    let ask = Ask::Renew {
-        session: session.into(),
-        here: turn.here.clone(),
-        look: false,
-    };
-    match turn.ask(ask) {
-        Ok(held) => match here(&turn, session, held.game.as_deref()) {
-            Ok(()) => Renewed::Held,
-            Err(e) => Renewed::Refused(e),
-        },
-        Err(e) if unreachable(&e) => Renewed::Unreached(e),
-        Err(e) => Renewed::Refused(e),
+    match Config::load() {
+        Ok(config) if config.turn.remote() => super::renewal(&config.turn, session, false),
+        Ok(_) => Renewed::Refused(anyhow!("no turn queue is set: set turn.url in the config")),
+        Err(e) => Renewed::Unreached(e),
     }
 }
 

@@ -20,6 +20,7 @@ pub mod remote;
 pub mod serve;
 pub mod sweep;
 
+use held::Renewed;
 pub use remote::{Ask, TurnConfig};
 
 /// Names the Claude session running a command, for every command that
@@ -111,17 +112,31 @@ fn checked(session: &str, look: bool) -> Result<()> {
     );
     let turn = Config::load()?.turn;
     if turn.remote() {
-        match turn.ask(Ask::Renew {
-            session: session.into(),
-            here: turn.here.clone(),
-            look,
-        }) {
-            Ok(held) => return here(&turn, session, held.game.as_deref()),
-            Err(e) if !unreachable(&e) => return Err(e),
-            Err(e) => eprintln!("{e:#}: going by the local turn"),
+        match renewal(&turn, session, look) {
+            Renewed::Held => return Ok(()),
+            Renewed::Refused(e) => return Err(e),
+            Renewed::Unreached(e) => eprintln!("{e:#}: going by the local turn"),
         }
     }
     Turn::load()?.ensure_held(session)
+}
+
+/// What the queue `turn` says to `session`'s hold of this machine's game,
+/// renewing it unless `look`.
+fn renewal(turn: &TurnConfig, session: &str, look: bool) -> Renewed {
+    let ask = Ask::Renew {
+        session: session.into(),
+        here: turn.here.clone(),
+        look,
+    };
+    match turn.ask(ask) {
+        Ok(held) => match here(turn, session, held.game.as_deref()) {
+            Ok(()) => Renewed::Held,
+            Err(e) => Renewed::Refused(e),
+        },
+        Err(e) if unreachable(&e) => Renewed::Unreached(e),
+        Err(e) => Renewed::Refused(e),
+    }
 }
 
 /// For a run that touches the game long after it starts: renews
@@ -158,12 +173,21 @@ pub fn harness(
     Ok(keeping(every, move || checked(&session, false)))
 }
 
+/// [`held::keep`] for a run that stops on any failed renewal: the
+/// returned channel closes once one fails.
 fn keeping(
     every: std::time::Duration,
-    renew: impl FnMut() -> Result<()> + Send + 'static,
+    mut renew: impl FnMut() -> Result<()> + Send + 'static,
 ) -> std::sync::mpsc::Receiver<()> {
     let (keep, stop) = std::sync::mpsc::channel();
-    std::thread::spawn(move || renewing(every, renew, keep));
+    let renew = move || renew().map_or_else(Renewed::Refused, |()| Renewed::Held);
+    let kept = held::keep(every, every, std::time::Duration::ZERO, renew);
+    std::thread::spawn(move || {
+        if let Ok(why) = kept.lost.recv() {
+            eprintln!("{why}: stopping");
+        }
+        drop((keep, kept.stop));
+    });
     stop
 }
 
@@ -173,22 +197,6 @@ pub fn lost(stop: &std::sync::mpsc::Receiver<()>) -> bool {
         stop.try_recv(),
         Err(std::sync::mpsc::TryRecvError::Disconnected)
     )
-}
-
-/// Renews every `every` until a renewal is refused, then drops `keep`.
-fn renewing(
-    every: std::time::Duration,
-    mut renew: impl FnMut() -> Result<()>,
-    keep: std::sync::mpsc::Sender<()>,
-) {
-    loop {
-        std::thread::sleep(every);
-        if let Err(e) = renew() {
-            eprintln!("{e:#}: stopping");
-            drop(keep);
-            return;
-        }
-    }
 }
 
 /// How often [`plays`] looks at the game, and how long it waits for the
@@ -390,19 +398,17 @@ mod tests {
 
     #[test]
     fn a_kept_run_stops_once_a_renewal_is_refused() {
-        let (keep, stop) = std::sync::mpsc::channel();
-        let mut tries = 0;
-        renewing(
-            std::time::Duration::ZERO,
-            || {
-                tries += 1;
-                ensure!(tries < 3, "the maintainer took mac");
-                Ok(())
-            },
-            keep,
-        );
-        assert_eq!(tries, 3);
-        assert!(stop.recv().is_err(), "the run's channel closed");
+        let tries = std::sync::Arc::new(std::sync::Mutex::new(0));
+        let counted = tries.clone();
+        let stop = keeping(std::time::Duration::from_millis(1), move || {
+            let mut tries = counted.lock().unwrap();
+            *tries += 1;
+            ensure!(*tries < 3, "FakeOther took the game");
+            Ok(())
+        });
+        let closed = stop.recv_timeout(std::time::Duration::from_secs(5));
+        assert_eq!(closed, Err(std::sync::mpsc::RecvTimeoutError::Disconnected));
+        assert_eq!(*tries.lock().unwrap(), 3);
     }
 
     #[test]
