@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Romfs, Texture};
 use serde::{Deserialize, Serialize};
 
-use crate::nav::dump_file;
+use crate::game::dump_file;
 use crate::standins::float;
 
 /// Where the map pictures live in the dump.

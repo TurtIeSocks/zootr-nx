@@ -485,6 +485,16 @@ pub fn search(path: &Path, pattern: &str) -> Result<Vec<(String, Vec<u8>)>> {
     Ok(found)
 }
 
+/// The one file in the dump whose path contains `path`, decompressed, or
+/// `None` without one.
+pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8>>> {
+    match &search(game, path)?[..] {
+        [] => Ok(None),
+        [(path, data)] => romfs.dicts().decompress(path, data).map(Some),
+        found => bail!("{} files match {path}", found.len()),
+    }
+}
+
 /// [`search`], handing each file to `f` as it's read instead of keeping
 /// them all.
 pub fn each(

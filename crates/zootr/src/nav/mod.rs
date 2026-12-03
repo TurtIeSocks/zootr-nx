@@ -8,6 +8,8 @@ use anyhow::{Context, Result};
 use ounce_formats::{NavMesh, Romfs};
 
 use crate::dev::Dev;
+// One file of the dump by a piece of its path, which lives with the dump.
+pub use crate::game::dump_file;
 use crate::known::field;
 use crate::live::Memory;
 use crate::warp::{self, Placement, Side};
@@ -118,16 +120,6 @@ pub fn flat_dir(a: [f32; 3], b: [f32; 3]) -> [f32; 2] {
 /// comes in tiles instead (Hyrule Field's, [`stitch`]).
 pub fn navmesh_file(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Vec<u8>>> {
     dump_file(romfs, game, &format!("Phive/{}/{map}.", field::NAV_MESH))
-}
-
-/// The one file in the dump whose path contains `path`, decompressed, or
-/// `None` without one.
-pub fn dump_file(romfs: &Romfs, game: &Path, path: &str) -> Result<Option<Vec<u8>>> {
-    match &crate::game::search(game, path)?[..] {
-        [] => Ok(None),
-        [(path, data)] => romfs.dicts().decompress(path, data).map(Some),
-        found => anyhow::bail!("{} files match {path}", found.len()),
-    }
 }
 
 /// A map's navmesh, its tiles stitched for a tiled map. A map with
