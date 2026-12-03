@@ -145,12 +145,16 @@ pub(crate) use placed;
 
 /// `Debug` as `derive` writes it, less the `origin` field: where an
 /// entry is kept isn't what it says. Every other field is named, in
-/// order, so a new one can't be left out.
+/// order, so a new one can't be left out. Fields after `but` are left out
+/// too.
 macro_rules! debug_but_origin {
     ($ty:ident { $($field:ident),* $(,)? }) => {
+        $crate::rules::data::debug_but_origin!($ty { $($field),* } but {});
+    };
+    ($ty:ident { $($field:ident),* $(,)? } but { $($skip:ident),* }) => {
         impl std::fmt::Debug for $ty {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                let $ty { origin: _, $($field),* } = self;
+                let $ty { origin: _, $($skip: _,)* $($field),* } = self;
                 f.debug_struct(stringify!($ty))
                     $(.field(stringify!($field), $field))*
                     .finish()

@@ -240,9 +240,9 @@ pub struct Check {
     pub origin: Origin,
 }
 
+// Its name is what players see (`check_names`), not what the entry says.
 debug_but_origin!(Check {
     hash,
-    name,
     needs,
     why,
     guess,
@@ -251,7 +251,7 @@ debug_but_origin!(Check {
     part,
     confirmed,
     expr
-});
+} but { name });
 
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
 #[derive(Deserialize)]
