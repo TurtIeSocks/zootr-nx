@@ -6,8 +6,8 @@
 # game text, so it stays in /logs on the runner's host.
 #
 #   dump-suite.sh        after every merge: the tests this merge owes
-#   dump-suite.sh sweep  once a day: every test, then the slow tier
-#   dump-suite.sh due    prints true when the sweep is due, else false
+#   dump-suite.sh sweep  every night, for the nightly release: every
+#                        test, then the slow tier
 #
 # A merge doesn't owe every test. The dump never changes, so a test's
 # answer moves only when code does, and the time sits in few tests: the
@@ -27,9 +27,6 @@ mode=${1:-}
 # The slow tier's tests, by the last part of their names. Each returns at
 # once without ZOOTR_NIGHTLY.
 slow=(each_pair_of_options_keeps_its_seeds_rows)
-# When the sweep last passed: this file's time, which a green one sets.
-# On the cache mount, so it outlives the job.
-stamp=/cache/daily.ok
 # Each test's seconds at the last sweep: package, test, seconds.
 times=/cache/test-times.tsv
 # Every source file's hash at the last green run. What differs from it
@@ -55,20 +52,8 @@ always=(
 
 case $mode in
   "" | sweep) ;;
-  due)
-    # Once a day: due when the last green one is over 20 hours old, so the
-    # hour of a day's first merge can drift. A lost file makes it run once
-    # more, and a red one leaves the file alone, so the next run tries
-    # again.
-    if [ -n "$(find "$stamp" -mmin -1200 2> /dev/null)" ]; then
-      echo false
-    else
-      echo true
-    fi
-    exit 0
-    ;;
   *)
-    echo "usage: dump-suite.sh [sweep|due]" >&2
+    echo "usage: dump-suite.sh [sweep]" >&2
     exit 2
     ;;
 esac
@@ -392,6 +377,5 @@ if [ "$mode" = sweep ]; then
   lib zootr
   mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
   pass "the slow tier" "${picked[@]}"
-  [ "$red" -eq 0 ] && touch "$stamp"
 fi
 finish

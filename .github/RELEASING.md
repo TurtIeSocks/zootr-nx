@@ -125,6 +125,12 @@ as one rolling prerelease, tagged `nightly`. Nothing to do by hand.
   publish the draft as `nightly`. A failed night leaves last night's live
   and the draft waiting: rerun the failed job, or let the next night
   replace it.
+- Beside the build, its `Sweep the dump tests` job starts the dump
+  tests' sweep on main (`dump.yml` with `sweep`: every dump test, then
+  the slow tier) and waits for it. Publishing needs it green, so a red
+  test or a dump runner that is down means no nightly that night. The
+  sweep's own red run opens the `main-red` issue that names the tests.
+  Rerunning the job starts a new sweep.
 - Nightlies leave out the bundles that refuse a prerelease version:
   the MSI on Windows (WiX wants a number) and the `.rpm` on Linux (rpm
   allows no `-`). Windows gets NSIS, Linux the AppImage and `.deb`.

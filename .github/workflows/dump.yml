@@ -1,9 +1,12 @@
 name: Dump tests
 # After every merge to main, one chain on the self-hosted dump runner,
 # which holds the game dump: a fresh export of the AP world, then the
-# tests this merge owes (dump-suite.sh picks them), then once a day the
-# sweep: every test, and the tests too slow for every merge.
-# A PR runs only the name guards there (ci.yml).
+# tests this merge owes (dump-suite.sh picks them). A PR runs only the
+# name guards there (ci.yml).
+#
+# Every night the nightly release asks for the sweep instead (nightly.yml,
+# a dispatch with `sweep`): every test, then the tests too slow for every
+# merge. A red sweep publishes no nightly.
 #
 # A run is never cancelled. With cancel-in-progress off, GitHub lets the
 # running one finish and keeps only the newest one waiting, so a burst of
@@ -11,19 +14,30 @@ name: Dump tests
 # ran in ci.yml, the next merge cancelled it: three runs in four.
 #
 # The chain's jobs run one after another, so it never puts two heavy jobs
-# on the box at once. Two at once is what got them killed for memory.
+# on the box at once. Two at once is what got them killed for memory. The
+# sweep waits in a queue of its own, so a merge can't take its place in
+# the chain's, and the build folder's lock (dump-build.sh) keeps it and a
+# merge's job apart on the box: the later one waits, which is why each
+# job's time limit has room for the other.
 #
-# Never a fork's code: only a push to main and a dispatch by hand start it.
+# Never a fork's code: only a push to main and a dispatch start it. A cron
+# can't (the runner refuses `schedule`), which is why the nightly sends a
+# dispatch.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sweep:
+        description: The sweep (every test, then the slow tier) in place of a merge's chain
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: dump
+  group: ${{ inputs.sweep && 'dump-sweep' || 'dump' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,19 +48,11 @@ jobs:
   export:
     name: Export the AP world
     # A dispatch from another branch does nothing: the chain is main's.
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
     runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 30
-    outputs:
-      daily: ${{ steps.daily.outputs.due }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Read here, on the box, where the file that says so is: an `if` on
-      # the `daily` job can only read another job's output.
-      - name: Is the sweep due?
-        id: daily
-        run: echo "due=$(.github/scripts/dump-suite.sh due)" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/dump-toolchain
 
@@ -139,7 +145,7 @@ jobs:
     needs: export
     if: ${{ !cancelled() && needs.export.result != 'skipped' }}
     runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 60
+    timeout-minutes: 120
     outputs:
       failed: ${{ steps.tests.outputs.failed }}
     steps:
@@ -151,21 +157,17 @@ jobs:
         id: tests
         run: .github/scripts/dump-suite.sh
 
-  # Once a day, every test (a merge's run leaves the slow ones whose
-  # module didn't change), timed for the runs after it, then the tests
-  # too slow for every merge: each pair of options against the seeds
-  # table. A cron can't start a job there (the runner refuses
-  # `schedule`), and a second run beside a merge's would put two heavy
-  # jobs on the box, so the chain carries it: after the suite, when the
-  # last green one is over 20 hours old. A day with no merge runs
-  # nothing: main's tree didn't change.
-  daily:
+  # The sweep, alone in its run: every test (a merge's run leaves the slow
+  # ones whose module didn't change), timed for the merges after it, then
+  # the tests too slow for every merge: each pair of options against the
+  # seeds table. The nightly release starts it and publishes only when it
+  # passes. A night with nothing new starts none: main's tree didn't
+  # change.
+  sweep:
     name: Sweep
-    needs: [export, suite]
-    # Whatever the suite did: its tests aren't these.
-    if: ${{ !cancelled() && needs.export.outputs.daily == 'true' }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.sweep }}
     runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 90
+    timeout-minutes: 150
     outputs:
       failed: ${{ steps.tests.outputs.failed }}
     steps:
@@ -181,11 +183,11 @@ jobs:
   # later one is green (main-red.sh). Nobody watches main's runs, and a red
   # one used to sit there until someone looked. On a hosted runner, which
   # has gh. Two issues at most: one for the export and the suite, one for
-  # the sweep, which a merge's run mostly skips.
+  # the sweep, which runs alone.
   report:
     name: Red main issue
-    needs: [export, pr, suite, daily]
-    if: ${{ always() && needs.export.result != 'skipped' }}
+    needs: [export, pr, suite, sweep]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -214,6 +216,6 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.daily.result }}
-          TESTS: ${{ needs.daily.outputs.failed }}
+          RESULT: ${{ needs.sweep.result }}
+          TESTS: ${{ needs.sweep.outputs.failed }}
         run: .github/scripts/main-red.sh "Dump tests, daily" "$RESULT" '^Sweep$' "$TESTS"
