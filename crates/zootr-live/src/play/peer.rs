@@ -329,12 +329,29 @@ mod linux {
         }
 
         #[test]
+        fn a_socket_nobody_listens_on_has_no_holder() {
+            let (frozen, socket) = kids::frozen("zootr-peer-none", 0);
+            drop(frozen);
+            let err = format!("{:#}", holder(&socket).unwrap_err());
+            assert!(err.contains("no socket listens"), "{err}");
+            let never = socket.with_extension("never");
+            let err = format!("{:#}", holder(&never).unwrap_err());
+            assert!(err.contains("no socket listens"), "{err}");
+        }
+
+        #[test]
+        fn another_user_is_never_this_one() {
+            assert!(owned(me()));
+            assert!(!owned(me() + 1));
+        }
+
+        #[test]
         fn a_child_ended_and_not_yet_reaped_counts_as_gone() {
-            let mut kid = kids::sleeping();
+            let kid = kids::sleeping();
             let start = Instant::now();
             end(kid.id()).unwrap();
             assert!(start.elapsed() < POLITE, "{:?}", start.elapsed());
-            assert!(kid.child.try_wait().unwrap().is_some(), "dead, now reaped");
+            assert!(kid.gone(), "dead, not yet reaped");
             assert!(end(std::process::id()).is_err(), "never this process");
         }
 
@@ -353,31 +370,51 @@ mod linux {
 pub(crate) mod kids {
     use std::io::{BufRead, BufReader};
     use std::os::unix::net::UnixStream;
+    use std::os::unix::process::CommandExt;
     use std::path::{Path, PathBuf};
     use std::process::{Child, ChildStdout, Command, Stdio};
     use std::time::Duration;
 
-    /// A child of the test, any process it forked, and the socket it
-    /// listens on, if any.
+    /// A child of the test leading a process group of its own, the pid of
+    /// any process it forked, and the socket it listens on, if any. It is
+    /// reaped only when dropped, so its group's id stays its own till then.
     pub struct Kid {
-        pub child: Child,
+        child: Child,
         pub forked: Option<u32>,
         _socket: Option<scratch::Scratch>,
     }
 
     impl Kid {
+        fn new(command: &mut Command, socket: Option<scratch::Scratch>) -> Self {
+            Self {
+                child: command.process_group(0).spawn().unwrap(),
+                forked: None,
+                _socket: socket,
+            }
+        }
+
         pub fn id(&self) -> u32 {
             self.child.id()
+        }
+
+        /// Whether the child has exited, read without reaping it.
+        pub fn gone(&self) -> bool {
+            // SAFETY: an all-zero siginfo_t is valid, and waitid fills it.
+            let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+            let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+            // SAFETY: `info` is a siginfo_t, and the pid is this kid's child.
+            let got = unsafe { libc::waitid(libc::P_PID, self.id(), &raw mut info, flags) };
+            assert_eq!(got, 0, "{}", std::io::Error::last_os_error());
+            // SAFETY: waitid filled `info`, and si_pid is 0 when nothing exited.
+            let pid = unsafe { info.si_pid() };
+            pid != 0
         }
     }
 
     impl Drop for Kid {
         fn drop(&mut self) {
-            if let Some(pid) = self.forked {
-                // SAFETY: kill only signals the process this kid forked.
-                unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
-            }
-            let _ = self.child.kill();
+            // SAFETY: the group is this unreaped child's, so its id is still ours.
+            unsafe { libc::kill(-(self.id() as libc::pid_t), libc::SIGKILL) };
             let _ = self.child.wait();
         }
     }
@@ -442,21 +479,14 @@ pub(crate) mod kids {
             print('listening', flush=True)\n\
             {then}"
         );
-        let mut child = Command::new("python3")
-            .args(["-c", &script])
-            .arg(&*socket)
-            .arg(queue.to_string())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let said = child.stdout.take().unwrap();
         let path = socket.to_path_buf();
-        let kid = Kid {
-            child,
-            forked: None,
-            _socket: Some(socket),
-        };
-        let mut said = BufReader::new(said);
+        let mut python = Command::new("python3");
+        python
+            .args(["-c", &script])
+            .arg(&path)
+            .arg(queue.to_string());
+        let mut kid = Kid::new(python.stdout(Stdio::piped()), Some(socket));
+        let mut said = BufReader::new(kid.child.stdout.take().unwrap());
         let mut line = String::new();
         said.read_line(&mut line).unwrap();
         assert_eq!(line.trim(), "listening");
@@ -465,10 +495,6 @@ pub(crate) mod kids {
 
     /// A child that holds nothing and sleeps.
     pub fn sleeping() -> Kid {
-        Kid {
-            child: Command::new("sleep").arg("600").spawn().unwrap(),
-            forked: None,
-            _socket: None,
-        }
+        Kid::new(Command::new("sleep").arg("600"), None)
     }
 }
