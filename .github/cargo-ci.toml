@@ -28,6 +28,9 @@ opt-level = 0
 [profile.dev.package.zootr-live]
 opt-level = 0
 
+[profile.dev.package.zootr-mcp]
+opt-level = 0
+
 [profile.dev.package.ounce-formats]
 opt-level = 0
 

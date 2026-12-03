@@ -1,0 +1,29 @@
+[package]
+name = "zootr-mcp"
+version.workspace = true
+description = "The MCP server player agents drive the game through"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "zootr-mcp"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zootr.workspace = true
+rmcp = { version = "3.12.1", features = ["server", "transport-io"] }
+tokio = { version = "1", features = ["fs", "io-std", "macros", "rt", "signal", "sync"] }
+
+# Points standard output at standard error, so only the protocol reaches it.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+[dev-dependencies]
+rmcp = { version = "3.12.1", features = ["client", "server", "transport-io"] }
+tokio = { version = "1", features = ["io-util", "time"] }
