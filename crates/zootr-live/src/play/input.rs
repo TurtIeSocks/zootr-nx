@@ -141,6 +141,18 @@ pub trait Input {
         Ok(Closed::Already)
     }
 
+    /// The process serving the game, read now, so a later quit needn't
+    /// find it then. `None` when this input can't tell.
+    fn process(&self) -> Result<Option<u32>> {
+        Ok(None)
+    }
+
+    /// [`Input::quit`] of the game `process` serves (read before by
+    /// [`Input::process`]): nothing is asked or ended once it serves no more.
+    fn quit_known(&mut self, _process: u32) -> Result<Closed> {
+        self.quit()
+    }
+
     /// How far a start has got, `None` when this input can't tell and the
     /// game's memory must.
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -196,6 +208,14 @@ impl<I: Input + ?Sized> Input for Box<I> {
 
     fn quit(&mut self) -> Result<Closed> {
         (**self).quit()
+    }
+
+    fn process(&self) -> Result<Option<u32>> {
+        (**self).process()
+    }
+
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        (**self).quit_known(process)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {

@@ -27,6 +27,7 @@ const EXIT_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
     PartialOrd,
     Ord,
     Hash,
+    serde::Serialize,
     serde::Deserialize,
     clap::ValueEnum,
 )]

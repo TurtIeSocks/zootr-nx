@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::dev_args::{DevCommand, MemCommand, Switch};
+use super::dev_args::{DevCommand, MemCommand};
 use crate::config::{Config, Target, TestSetup};
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
@@ -356,11 +356,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         )?,
         DevCommand::Switches { on, off } => {
-            let set = (off || !on.is_empty()).then(|| dev::Switches {
-                health: on.contains(&Switch::Health),
-                magic: on.contains(&Switch::Magic),
-                resources: on.contains(&Switch::Resources),
-            });
+            let set = (off || !on.is_empty()).then(|| dev::Switches::of(&on));
             said(&game.switched(set)?, false)?
         }
         DevCommand::Notice {
@@ -428,7 +424,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             0 => "sent".into(),
             n => format!("sent, after {n} still waiting"),
         },
-        DevCommand::Age => said(&game.switch_age(romfs, &dev::places(romfs)?)?, false)?,
+        DevCommand::Age => said(&game.switch_age_in(romfs)?, false)?,
         DevCommand::Time { hour } => said(&game.set_time(hour)?, false)?,
         DevCommand::Redirect {
             map,
@@ -449,9 +445,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             ),
         },
         DevCommand::Apply { name } => {
-            let setup = saved_test(&name)?;
-            let near = crate::dev::near(romfs, &setup, || Ok(game.state()?.map))?;
-            let applied = game.apply(&recorder::gamedata(romfs)?, &setup, near)?;
+            let applied = game.apply_in(romfs, &saved_test(&name)?)?;
             let held = applied
                 .held
                 .iter()

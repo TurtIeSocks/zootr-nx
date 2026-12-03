@@ -3,7 +3,8 @@
 
 use std::fmt;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
+use clap::ValueEnum;
 use serde::Serialize;
 
 use super::rescue::Rescue;
@@ -41,14 +42,61 @@ impl fmt::Display for Stated {
     }
 }
 
+/// A dev switch `dev switches` names.
+#[derive(Clone, Copy, Debug, PartialEq, clap::ValueEnum)]
+pub enum Switch {
+    Health,
+    Magic,
+    Resources,
+}
+
+impl Switch {
+    fn name(self) -> String {
+        let value = self.to_possible_value().expect("no switch is skipped");
+        value.get_name().to_owned()
+    }
+}
+
+/// Every switch's name.
+fn names() -> Vec<String> {
+    Switch::value_variants().iter().map(|s| s.name()).collect()
+}
+
+impl Switches {
+    /// The switches `on` names on and the rest off.
+    pub fn of(on: &[Switch]) -> Self {
+        Self {
+            health: on.contains(&Switch::Health),
+            magic: on.contains(&Switch::Magic),
+            resources: on.contains(&Switch::Resources),
+        }
+    }
+
+    /// The switches `names` names on and the rest off. Refuses every name
+    /// that isn't a switch's at once.
+    pub fn named(names: &[String]) -> Result<Self> {
+        let read = |name: &String| Switch::from_str(name, false).ok();
+        let bad: Vec<_> = names
+            .iter()
+            .filter(|n| read(n).is_none())
+            .cloned()
+            .collect();
+        ensure!(
+            bad.is_empty(),
+            "no switch is called {}: there's {}",
+            bad.join(", "),
+            self::names().join(", ")
+        );
+        Ok(Self::of(&names.iter().filter_map(read).collect::<Vec<_>>()))
+    }
+}
+
 impl fmt::Display for Switches {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let held = [
-            ("health", self.health),
-            ("magic", self.magic),
-            ("resources", self.resources),
-        ];
-        let on: Vec<_> = held.iter().filter(|(_, on)| *on).map(|(n, _)| *n).collect();
+        let held = names()
+            .into_iter()
+            .zip([self.health, self.magic, self.resources]);
+        let on: Vec<_> = held.filter(|(_, on)| *on).map(|(n, _)| n).collect();
         match on.is_empty() {
             true => write!(f, "no switches on"),
             false => write!(f, "on: {}", on.join(", ")),
@@ -135,5 +183,17 @@ mod tests {
         assert_eq!(some.to_string(), "on: health, resources");
         let all = Switches::from_word(7);
         assert_eq!(all.to_string(), "on: health, magic, resources");
+    }
+
+    #[test]
+    fn switches_are_named_as_they_show() {
+        let named = |names: &[&str]| {
+            Switches::named(&names.iter().map(|n| n.to_string()).collect::<Vec<_>>())
+        };
+        let some = named(&["resources", "health"]).unwrap();
+        assert_eq!(some.to_string(), "on: health, resources");
+        assert_eq!(named(&[]).unwrap(), Switches::default());
+        let bad = named(&["helth", "magic", "ammo"]).unwrap_err().to_string();
+        assert!(bad.starts_with("no switch is called helth, ammo"), "{bad}");
     }
 }

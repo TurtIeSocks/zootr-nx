@@ -422,13 +422,7 @@ pub(super) enum DevCommand {
     Checked { hash: u64 },
 }
 
-/// A dev switch `dev switches` names.
-#[derive(Clone, Copy, Debug, PartialEq, clap::ValueEnum)]
-pub enum Switch {
-    Health,
-    Magic,
-    Resources,
-}
+pub use crate::dev::Switch;
 
 #[derive(Subcommand)]
 pub enum MemCommand {

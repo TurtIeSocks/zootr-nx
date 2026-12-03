@@ -1,0 +1,238 @@
+//! The real world: the turn queue, the slot it grants, and the game on
+//! it, through the library the command line uses.
+
+use std::path::PathBuf;
+
+use anyhow::{Context, Result, ensure};
+use zootr::config::Config;
+use zootr::game;
+use zootr::generate::{self, Out};
+use zootr::history::Label;
+use zootr::progress::{Run, Stopper};
+use zootr::turn::held::{self, Kept};
+use zootr::turn::{self, Ask};
+use zootr::world::Era;
+use zootr_live::dev::status::Stated;
+use zootr_live::dev::{Dev, State};
+use zootr_live::live::{Bridge, Deadline, Game};
+use zootr_live::nav::bounds::{self, Where};
+use zootr_live::play::boot::{self, Unbooted};
+use zootr_live::play::{self, Input, Launch};
+
+use crate::check::Checked;
+use crate::frame::{Play, Reach};
+use crate::start::{Start, numbered};
+use crate::timings::part;
+use crate::world::{Seeded, World};
+
+/// Which slots `start` waits for: any of the queue's.
+const SLOTS: &str = "other";
+
+/// Why a run starts on Linux alone.
+const OFF_LINUX: &str = "a run starts on Linux only: elsewhere the server can't read the process \
+     serving the slot's game, so it can't be sure which game it would quit";
+
+/// The real world for session `session`, its starts in `starts`.
+pub struct Slot {
+    starts: PathBuf,
+    session: String,
+}
+
+impl Slot {
+    pub fn new(starts: PathBuf, session: String) -> Self {
+        Self { starts, session }
+    }
+}
+
+/// The queue, refused without one.
+fn queue() -> Result<turn::TurnConfig> {
+    let turn = Config::load()?.turn;
+    ensure!(
+        turn.remote(),
+        "a run takes its slot from the turn queue: set turn.url in the config"
+    );
+    Ok(turn)
+}
+
+impl Slot {
+    /// Whether this run holds the slot, as the queue says.
+    fn held(&self) -> Result<()> {
+        held::renewed(&self.session).held()
+    }
+}
+
+impl World for Slot {
+    fn refuses(&self) -> Option<&'static str> {
+        (!cfg!(target_os = "linux")).then_some(OFF_LINUX)
+    }
+
+    fn read(&self, name: &str) -> Result<Checked> {
+        let dump = Config::load()?.dump();
+        Checked::new(&dump, &Start::read(&self.starts, name)?)
+    }
+
+    fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {
+        let joined = queue()?.ask(Ask::Join {
+            session: self.session.clone(),
+            note: note.into(),
+            urgent: false,
+            both: false,
+            on: Some(on.unwrap_or(SLOTS).into()),
+            patch: None,
+        })?;
+        Ok(joined.place.unwrap_or_default())
+    }
+
+    fn wait(&self) -> Result<String> {
+        let session = self.session.clone();
+        let granted = queue()?.ask(Ask::Wait { session })?;
+        granted.game.context("the queue granted no game")
+    }
+
+    fn place(&self) -> Result<Option<usize>> {
+        let status = queue()?.ask(Ask::Status)?;
+        let waiting = status.queue.unwrap_or_default().waiting;
+        Ok((waiting.iter())
+            .position(|w| w.session == self.session)
+            .map(|at| at + 1))
+    }
+
+    fn free(&self) -> Result<()> {
+        turn::free(&self.session)
+    }
+
+    fn keep(&self, game: &str) -> Result<Kept> {
+        turn::name_game(game)?;
+        Ok(held::queued(self.session.clone()))
+    }
+
+    fn input(&self) -> Result<Box<dyn Input>> {
+        let config = Config::load()?;
+        play::input(&config.target()?, config.game.as_deref())
+    }
+
+    fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
+        self.held()?;
+        let label = Label {
+            name: checked.name.clone(),
+            note: checked.note.clone(),
+        };
+        let (seed, extras) = numbered(checked.seed, &checked.extras)?;
+        let settings = checked.settings.clone();
+        let dump = Config::load()?.dump();
+        let run = Run::silent();
+        stopper(run.stopper());
+        let out = Out::Targets;
+        let (placed, mut warnings) =
+            generate::place_warned(&dump, seed, settings, extras, label, out, run)?;
+        ensure!(
+            placed.installed,
+            "seed {seed} was built but not installed{}",
+            (placed.running).map_or(String::new(), |t| format!(": {t} has a game up"))
+        );
+        warnings.extend((placed.unrecorded).map(|e| format!("not in the history: {e:#}")));
+        Ok(Seeded {
+            number: placed.seed,
+            warnings,
+        })
+    }
+
+    fn bake(&self) -> Result<()> {
+        self.held()?;
+        boot::built(&Config::load()?.target()?)
+    }
+
+    fn boot(
+        &self,
+        input: &mut Box<dyn Input>,
+        save: Option<&str>,
+    ) -> Result<Option<u32>, Unbooted> {
+        let target = (|| {
+            let target = Config::load()?.target()?;
+            ensure!(
+                target.bridge.is_some(),
+                "{} has no bridge to reach its game by",
+                target.name
+            );
+            Ok(target)
+        })();
+        let target = target.map_err(Unbooted::Refused)?;
+        let launch = match save {
+            Some(name) => Launch::Kept(name.into()),
+            None => Launch::New,
+        };
+        let held = || self.held();
+        let booted = boot::held(input, &target, &launch, held, false, boot::LIMIT)?;
+        Ok(booted.process)
+    }
+
+    fn setup(&self, checked: &Checked) -> Result<Vec<String>> {
+        let config = Config::load()?;
+        let romfs = game::prepare(&config.dump(), None, &Run::silent())?;
+        let dev = Dev::new(Game::attach(&config.target()?)?)?;
+        let switches = dev.switched(Some(checked.switches))?;
+        let mut done = vec![format!("switches: {switches}")];
+        if let Some(age) = checked.age
+            && Era::from(dev.state()?.child) != age
+        {
+            done.push(dev.switch_age_in(&romfs)?.to_string());
+        }
+        if !checked.live.is_empty() {
+            done.extend(dev.apply_in(&romfs, &checked.live)?.done);
+        }
+        Ok(done)
+    }
+
+    fn reach(&self) -> Result<Reach> {
+        let config = Config::load()?;
+        let socket =
+            (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
+        let dump = config.dump();
+        let reader = bounds::Reader::new(game::prepare(&dump, None, &Run::silent())?, &dump)?;
+        let reader = std::sync::Arc::new(reader);
+        Ok(Box::new(move |deadline: &Deadline| {
+            let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
+            let dev = Dev::new(Game::over(bridge)?)?;
+            Ok(Box::new(Live {
+                dev,
+                reader: reader.clone(),
+            }) as Box<dyn Play>)
+        }))
+    }
+}
+
+/// The slot's game as the tools reach it, with the game files where Link
+/// stands is judged by.
+struct Live {
+    dev: Dev,
+    reader: std::sync::Arc<bounds::Reader>,
+}
+
+impl Play for Live {
+    fn stated(&mut self) -> Result<Stated> {
+        Ok(Stated {
+            state: part("state", || self.dev.state())?,
+            rescue: part("rescue", || self.dev.rescue())?,
+        })
+    }
+
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        part("settle", || bounds::settled(&self.dev))
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        let (dev, reader) = (&self.dev, &self.reader);
+        let read;
+        let state = match state {
+            Some(state) => state,
+            None => {
+                read = part("state", || dev.state())?;
+                &read
+            }
+        };
+        let have = part("held", || reader.have(dev))?;
+        part("verdict", || {
+            reader.judged(&state.map, state.child, &have, at)
+        })
+    }
+}

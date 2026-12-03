@@ -298,15 +298,33 @@ fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, 
 /// are known: one request over a bridge. A hash the game doesn't hold as a
 /// Bool reads false.
 pub fn bools(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<bool>> {
-    let flag = |row: &'static Row, entry| match row.3 {
-        Inline(at, _) if row.1 == "Bool" => Some((entry + at as u64, 1)),
+    nonzero_of(mem, global, hashes, |row| row.1 == "Bool")
+}
+
+/// Whether each value in `hashes` held inline, of any type, is other than
+/// zero: [`bools`] for Ints and the rest too. A hash the game doesn't hold
+/// inline reads false.
+pub fn nonzero(mem: &impl Memory, global: u64, hashes: &[u32]) -> Result<Vec<bool>> {
+    nonzero_of(mem, global, hashes, |_| true)
+}
+
+/// Whether each of `hashes` held inline in a row `kept` keeps is other
+/// than zero, in one read once their places are known.
+fn nonzero_of(
+    mem: &impl Memory,
+    global: u64,
+    hashes: &[u32],
+    kept: impl Fn(&Row) -> bool,
+) -> Result<Vec<bool>> {
+    let value = |row: &'static Row, entry| match row.3 {
+        Inline(at, len) if kept(row) => Some((entry + at as u64, len)),
         _ => None,
     };
-    let (got, _) = read_checked(mem, global, hashes, flag, &[])?;
+    let (got, _) = read_checked(mem, global, hashes, value, &[])?;
     Ok((got.into_iter())
         .map(|g| {
             g.and_then(|(_, _, b)| b)
-                .is_some_and(|b| b.first().is_some_and(|&b| b != 0))
+                .is_some_and(|b| b.iter().any(|&b| b != 0))
         })
         .collect())
 }
@@ -454,6 +472,22 @@ mod tests {
         // the manager, the Bool and Int tables' entries): no map again,
         // even for the hash the game doesn't hold.
         assert_eq!(mem.reads(), [Many(4 + 3)]);
+    }
+
+    #[test]
+    fn nonzero_reads_every_value_of_any_type_in_one_request() {
+        let on = |b: u8| entry(0, &[(0x16, &[b])]);
+        let int = |n: u32| entry(2, &[(0x1c, &n.to_le_bytes())]);
+        let mem = kept(game(
+            &[(0, vec![on(1), on(0)]), (2, vec![int(0), int(256)])],
+            &[],
+        ));
+        let hashes = [hash(0, 0), hash(0, 1), hash(2, 0), hash(2, 1), 0xdead];
+        let want = [true, false, false, true, false];
+        assert_eq!(nonzero(&mem, 0x1000, &hashes).unwrap(), want);
+        mem.reads();
+        assert_eq!(nonzero(&mem, 0x1000, &hashes).unwrap(), want);
+        assert_eq!(mem.reads(), [Many(4 + 4)]);
     }
 
     #[test]

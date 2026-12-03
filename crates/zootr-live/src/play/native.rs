@@ -92,12 +92,18 @@ impl Native {
 
     /// Ask the game to quit and wait for it to go, `within` for both. One
     /// still up after, whether it answered, refused or never answered the
-    /// ask, has the process listening on its socket ended. Out of time
-    /// from the deadline ends nothing.
-    fn quitting(&mut self, within: Duration) -> Result<Closed> {
+    /// ask, has the process listening on its socket ended: `process` when
+    /// it was read before, and then only while it holds the socket, the ask
+    /// included. Out of time from the deadline ends nothing.
+    fn quitting(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
         let start = Instant::now();
+        if let Some(pid) = process
+            && peer::holds(pid, &self.socket).is_err()
+        {
+            return Ok(Closed::Already);
+        }
         // Read first: once a frozen game's queue is full no connect gets through.
-        let pid = peer::peer(&self.socket);
+        let pid = process.map_or_else(|| peer::peer(&self.socket), Ok);
         if pid.is_err() && !self.running() {
             return Ok(Closed::Already);
         }
@@ -203,7 +209,15 @@ impl Input for Native {
     }
 
     fn quit(&mut self) -> Result<Closed> {
-        self.quitting(QUIT)
+        self.quitting(None, QUIT)
+    }
+
+    fn process(&self) -> Result<Option<u32>> {
+        peer::peer(&self.socket).map(Some)
+    }
+
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        self.quitting(Some(process), QUIT)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -351,7 +365,7 @@ mod tests {
     fn a_quit_the_game_refuses_goes_on_to_end_it() {
         let (stays, socket) = super::peer::kids::refusing("zootr-native-stay");
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
-        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
         assert!(stays.gone(), "ended");
     }
@@ -363,7 +377,7 @@ mod tests {
     fn a_game_that_never_answers_the_quit_is_ended() {
         let (frozen, socket) = super::peer::kids::frozen("zootr-native-frozen", 0);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
-        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
         assert!(frozen.gone(), "ended");
         assert!(!game.running());
@@ -377,9 +391,38 @@ mod tests {
         let (frozen, socket) = super::peer::kids::frozen("zootr-native-full", 0);
         let _queued = super::peer::kids::fill(&socket);
         let mut game = Native::new("/none".into(), vec![], vec![], socket);
-        let closed = game.quitting(Duration::from_millis(300)).unwrap();
+        let closed = game.quitting(None, Duration::from_millis(300)).unwrap();
         assert_eq!(closed, Closed::Ended);
         assert!(frozen.gone(), "ended");
+    }
+
+    /// Its process read while it still answered, the quit ends it within
+    /// the time it was given.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_game_whose_process_was_read_before_is_ended_within_the_time_given() {
+        let (frozen, socket) = super::peer::kids::frozen("zootr-native-read", 64);
+        let mut game = Native::new("/none".into(), vec![], vec![], socket);
+        let process = game.process().unwrap();
+        assert_eq!(process, Some(frozen.id()));
+        let start = Instant::now();
+        let closed = game.quitting(process, Duration::from_millis(300));
+        assert_eq!(closed.unwrap(), Closed::Ended);
+        assert!(start.elapsed() < QUIT, "{:?}", start.elapsed());
+        assert!(frozen.gone(), "ended");
+    }
+
+    /// A process read before that no longer serves the game: the game now
+    /// on its socket is another's, so it is neither asked nor ended.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_stale_process_and_another_game_on_the_socket_send_no_ask() {
+        let (mut game, sent, _socket) = fake("zootr-native-moved");
+        let idle = super::peer::kids::sleeping();
+        assert_eq!(game.quit_known(idle.id()).unwrap(), Closed::Already);
+        assert!(sent.try_recv().is_err(), "an ask was sent");
+        assert!(game.running(), "the other game stays up");
+        assert!(!idle.gone(), "still up");
     }
 
     #[cfg(target_os = "linux")]
@@ -391,7 +434,7 @@ mod tests {
         let mut game = Native::new("/none".into(), vec![], vec![], socket.clone());
         let err = format!(
             "{:#}",
-            game.quitting(Duration::from_millis(300)).unwrap_err()
+            game.quitting(None, Duration::from_millis(300)).unwrap_err()
         );
         let mut pids = [one, two];
         pids.sort_unstable();

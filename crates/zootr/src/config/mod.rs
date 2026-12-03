@@ -212,6 +212,11 @@ impl Config {
         }
     }
 
+    /// The game dump: [`Config::game`], else `dump/oot.nup`.
+    pub fn dump(&self) -> PathBuf {
+        (self.game.clone()).unwrap_or_else(|| "dump/oot.nup".into())
+    }
+
     pub fn path() -> Result<PathBuf> {
         if let Some(p) = std::env::var_os(ENV) {
             return Ok(p.into());

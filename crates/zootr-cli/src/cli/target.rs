@@ -48,16 +48,6 @@ fn named<'a>(config: &'a Config, name: &str) -> Result<&'a Target> {
     }
 }
 
-/// Each target's build status line on stderr, for a game whose build hasn't
-/// seen the hook patch just installed.
-pub(super) fn warn_builds(targets: &[Target]) {
-    for t in targets {
-        if let Some(text) = build::status(t).and_then(|s| s.text(&t.name)) {
-            eprintln!("{text}");
-        }
-    }
-}
-
 /// The file's text, or stdin's for `-`.
 fn read(file: &Path) -> Result<String> {
     if file == Path::new("-") {

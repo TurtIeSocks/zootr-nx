@@ -1,0 +1,421 @@
+//! `zootr-mcp check`: a start read, each name in it found in the dump, and
+//! its seed built where nothing plays it.
+
+use std::fmt;
+use std::path::Path;
+
+use anyhow::{Context, Result, bail};
+use serde::Serialize;
+use zootr::config::{Config, TestSetup};
+use zootr::gamedata::GameData;
+use zootr::generate::{self, Extras, Out, Placed};
+use zootr::history::Label;
+use zootr::kept;
+use zootr::progress::Run;
+use zootr::settings::Settings;
+use zootr::world::Era;
+use zootr_live::dev::Switches;
+
+use crate::start::{Question, Start, numbered};
+
+/// A start whose every name is real: what a run starts from.
+#[derive(Debug, Serialize)]
+pub struct Checked {
+    pub name: String,
+    pub note: String,
+    /// The seed's number, when the start names one.
+    pub seed: Option<u64>,
+    /// The seed's settings, as resolved.
+    pub settings: Settings,
+    /// The seed's extras, the setup's new-game parts among them on a new
+    /// file.
+    pub extras: Extras,
+    /// A kept save's name. A new file without one.
+    pub save: Option<String>,
+    /// What's applied once Link is in play.
+    pub live: TestSetup,
+    pub age: Option<Era>,
+    pub switches: Switches,
+    pub questions: Vec<Question>,
+    /// The run's minutes.
+    pub minutes: u32,
+}
+
+impl Checked {
+    /// `start`, each name in it found in the dump at `game`. Refuses with
+    /// every bad name at once, each offered the real names nearest it.
+    pub fn new(game: &Path, start: &Start) -> Result<Checked> {
+        let mut bad = Vec::new();
+        let options = start.options().unwrap_or_else(|e| {
+            bad.extend(e);
+            Default::default()
+        });
+        // The names of the build the seed is made from.
+        let config = Config::load()?;
+        let (romfs, _) = config.seed_romfs(game, options.release, &Run::silent())?;
+        let gd = GameData::named(&romfs)?;
+        let asked = &options.new_game;
+        let save = start.save.as_deref();
+        let save_ok = match save.map(kept::path) {
+            Some(Err(e)) => {
+                bad.push(format!("{e:#}"));
+                false
+            }
+            _ => true,
+        };
+        // The seed's values and the questions' goals are checked with the
+        // setup's own.
+        let test = start.setup.test();
+        let goals = start.questions.iter().flat_map(|q| q.yes.clone());
+        // Without its save, no map is known to look beside.
+        let near = test
+            .near
+            .clone()
+            .filter(|_| save_ok || test.spawn.is_some());
+        let setup = TestSetup {
+            defaults: [test.defaults.clone(), asked.edits.clone()].concat(),
+            goals: goals.collect(),
+            near,
+            ..test
+        };
+        let map = || -> Result<String> {
+            let name = save.context("on a new file, near needs a spawn to name its map")?;
+            let kept = kept::list()?.into_iter().find(|(n, _)| n == name);
+            let map = kept.map(|(_, k)| k.map).filter(|m| !m.is_empty());
+            map.with_context(|| format!("kept save {name} names no map, so near needs a spawn"))
+        };
+        bad.extend(zootr_live::dev::refusals(
+            &romfs,
+            &gd,
+            &setup,
+            save.is_some(),
+            map,
+        ));
+        let switches = Switches::named(&start.setup.switches()).unwrap_or_else(|e| {
+            bad.push(format!("{e:#}"));
+            Switches::default()
+        });
+        if !bad.is_empty() {
+            bail!("start {} is refused:\n{}", start.name, bad.join("\n"));
+        }
+        let (settings, extras) = start.seed_of(&options)?;
+        Ok(Checked {
+            name: start.name.clone(),
+            note: start.note.clone(),
+            seed: options.seed,
+            settings,
+            extras,
+            save: start.save.clone(),
+            live: start.live(),
+            age: start.setup.age,
+            switches,
+            questions: start.questions.clone(),
+            minutes: start.minutes,
+        })
+    }
+}
+
+/// Read the start `starts/NAME.toml`, check it against the dump at
+/// `game`, and build its seed into a folder gone after: no slot, game or
+/// turn is touched, and the history isn't written.
+pub fn check(game: &Path, starts: &Path, name: &str) -> Result<(Checked, Placed)> {
+    let checked = Checked::new(game, &Start::read(starts, name)?)?;
+    let label = Label {
+        name: checked.name.clone(),
+        note: checked.note.clone(),
+    };
+    let (seed, extras) = numbered(checked.seed, &checked.extras)?;
+    let settings = checked.settings.clone();
+    let placed = generate::throwaway(|dir| {
+        let out = Out::Folder {
+            dir: dir.join("mod"),
+            history: false,
+        };
+        let run = Run::silent().logging_in(&dir.join("logs"));
+        generate::place(game, seed, settings, extras, label, out, run)
+    })?;
+    Ok((checked, placed))
+}
+
+impl fmt::Display for Checked {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        writeln!(f, "{}: {}", self.name, self.note)?;
+        let settings = (self.settings.iter())
+            .map(|(id, v)| format!("{id}={}", v.as_str().map_or(v.to_string(), str::to_owned)));
+        if let Some(number) = self.seed {
+            writeln!(f, "seed number: {number}")?;
+        }
+        writeln!(f, "seed: {}", settings.collect::<Vec<_>>().join(", "))?;
+        if !self.extras.is_empty() {
+            writeln!(f, "seed extras: {}", json(&self.extras)?)?;
+        }
+        match &self.save {
+            Some(save) => writeln!(f, "save: {save}")?,
+            None => writeln!(f, "save: a new file")?,
+        }
+        if !self.live.is_empty() {
+            writeln!(f, "applied in play: {}", json(&self.live)?)?;
+        }
+        if let Some(age) = self.age {
+            writeln!(f, "age: {age}")?;
+        }
+        writeln!(f, "switches: {}", self.switches)?;
+        for (n, question) in self.questions.iter().enumerate() {
+            let Question {
+                ask,
+                minutes,
+                yes,
+                guide,
+            } = question;
+            writeln!(f, "question {} ({minutes} min): {ask}", n + 1)?;
+            if !yes.is_empty() {
+                writeln!(f, "  yes: {}", yes.join(", "))?;
+            }
+            if !guide.is_empty() {
+                writeln!(f, "  guide: {guide}")?;
+            }
+        }
+        write!(f, "box: {} min", self.minutes)
+    }
+}
+
+/// `value` as one line of JSON, without the fields it leaves unset: null,
+/// false, an empty list or an empty object.
+fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
+    let mut value = serde_json::to_value(value).map_err(|_| fmt::Error)?;
+    if let serde_json::Value::Object(fields) = &mut value {
+        fields.retain(|_, v| match v {
+            serde_json::Value::Null | serde_json::Value::Bool(false) => false,
+            serde_json::Value::Array(list) => !list.is_empty(),
+            serde_json::Value::Object(map) => !map.is_empty(),
+            _ => true,
+        });
+    }
+    serde_json::to_string(&value).map_err(|_| fmt::Error)
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr::game::DEV_DUMP;
+    use zootr::known::{flag, flow, item};
+    use zootr::spawn::adult_start;
+
+    use super::*;
+
+    /// A start with a spawn, an item and a goal, its names as given.
+    fn start(spawn: &str, give: &str, goal: &str) -> String {
+        format!(
+            r#"
+note = "a fake test of the check"
+[setup]
+spawn = "{spawn}"
+give = ["{give}"]
+[[question]]
+ask = "Does the fake hookshot reach?"
+minutes = 5
+yes = ["{goal}=0"]
+"#
+        )
+    }
+
+    #[test]
+    fn a_start_with_bad_names_is_refused_once_naming_each_with_the_nearest() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let (spot, hookshot, rupees) = (
+            adult_start(),
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        );
+        let cut = |name: &str| name[..name.len() - 1].to_owned();
+        let text = start(&cut(&spot), &cut(hookshot), &cut(rupees));
+        let start = Start::parse(&text).unwrap();
+        let said = format!(
+            "{:#}",
+            Checked::new(Path::new(DEV_DUMP), &start).unwrap_err()
+        );
+        assert_eq!(said.matches(". Nearest: ").count(), 3, "{said}");
+        for real in [spot.as_str(), hookshot, rupees] {
+            assert!(said.contains(real), "{real} isn't offered: {said}");
+        }
+    }
+
+    #[test]
+    fn what_is_applied_in_play_shows_only_what_is_set() {
+        let live = TestSetup {
+            hour: Some(7),
+            ..Default::default()
+        };
+        assert_eq!(json(&live).unwrap(), r#"{"hour":7}"#);
+    }
+
+    /// The lines `text` is refused with, one per bad name.
+    fn refused(text: &str) -> Vec<String> {
+        let start = Start::parse(text).unwrap();
+        let said = Checked::new(Path::new(DEV_DUMP), &start).unwrap_err();
+        format!("{said:#}")
+            .lines()
+            .skip(1)
+            .map(str::to_owned)
+            .collect()
+    }
+
+    #[test]
+    fn a_bad_spawn_is_refused_once_by_the_list_its_path_uses() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let near = |spawn: &str| {
+            start(
+                spawn,
+                item::HOOKSHOT.get(),
+                flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+            )
+            .replace("[setup]\n", "[setup]\nnear = \"FakeActor\"\n")
+        };
+        let unread = refused(&near("FakeMap"));
+        assert_eq!(unread.len(), 1, "{unread:#?}");
+        assert!(unread[0].contains("MAP/SPOT"), "{unread:#?}");
+        let new_file = refused(&near("FakeMap/FakeSpot"));
+        assert_eq!(new_file.len(), 1, "{new_file:#?}");
+        assert!(new_file[0].contains("never sends Link"), "{new_file:#?}");
+        let kept = refused(&format!(
+            "save = \"FakeSave\"\n{}",
+            near("FakeMap/FakeSpot")
+        ));
+        assert_eq!(kept.len(), 2, "{kept:#?}");
+        assert!(kept[0].contains("no kept save FakeSave"), "{kept:#?}");
+        assert!(kept[1].contains("isn't an arrival point"), "{kept:#?}");
+    }
+
+    #[test]
+    fn a_missing_save_is_one_refusal_even_with_a_near() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let text = start(
+            "",
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        )
+        .replace("spawn = \"\"\n", "near = \"FakeActor\"\n");
+        let said = refused(&format!("save = \"FakeSave\"\n{text}"));
+        assert_eq!(said.len(), 1, "{said:#?}");
+        assert!(said[0].contains("no kept save FakeSave"), "{said:#?}");
+    }
+
+    #[test]
+    fn each_part_of_the_setup_is_checked() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let quest = flow::SAGE_OF_SPIRIT.to_string();
+        let good = start(
+            &adult_start(),
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        );
+        for (line, says) in [
+            (format!("progress = [\"{quest}=FakeStep\"]"), "isn't a step"),
+            ("near = \"FakeActor\"".to_owned(), "FakeActor"),
+            (
+                "switches = [\"fake\"]".to_owned(),
+                "no switch is called fake",
+            ),
+            ("hour = 24".to_owned(), "0 to 23"),
+        ] {
+            let text = good.replace("[setup]\n", &format!("[setup]\n{line}\n"));
+            let said = refused(&text);
+            assert_eq!(said.len(), 1, "{line}: {said:#?}");
+            assert!(said[0].contains(says), "{line}: {said:#?}");
+        }
+    }
+
+    #[test]
+    fn a_misspelled_quest_is_offered_the_nearest() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let quest = flow::SAGE_OF_SPIRIT.to_string();
+        let typo = &quest[..quest.len() - 1];
+        let text = start(
+            &adult_start(),
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        )
+        .replace(
+            "[setup]\n",
+            &format!("[setup]\nprogress = [\"{typo}=Step02\"]\n"),
+        );
+        let said = refused(&text);
+        assert_eq!(said.len(), 1, "{said:#?}");
+        assert!(said[0].contains(&format!("Nearest: {quest}")), "{said:#?}");
+    }
+
+    #[test]
+    fn a_value_its_entry_cant_hold_is_refused_as_a_default_and_as_a_goal() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let rupees = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
+        let text = start(&adult_start(), item::HOOKSHOT.get(), rupees)
+            .replace(
+                "[setup]\n",
+                &format!("[setup]\ndefaults = [\"{rupees}=abc\"]\n"),
+            )
+            .replace("=0\"]", "=notanumber\"]");
+        let start = Start::parse(&text).unwrap();
+        let said = format!(
+            "{:#}",
+            Checked::new(Path::new(DEV_DUMP), &start).unwrap_err()
+        );
+        let refused = format!("isn't a value of {rupees} (Int)");
+        assert_eq!(said.matches(&refused).count(), 2, "{said}");
+        assert!(
+            said.contains("abc") && said.contains("notanumber"),
+            "{said}"
+        );
+    }
+
+    #[test]
+    fn a_good_start_builds_its_seed_and_prints_its_questions() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let spot = adult_start();
+        let text = start(
+            &spot,
+            item::HOOKSHOT.get(),
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
+        );
+        let dir = std::env::temp_dir().join(format!("zootr-mcp-check-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
+        let logs = || {
+            let dir = zootr::logging::logs().unwrap();
+            let read = std::fs::read_dir(dir).into_iter().flatten().flatten();
+            let mut names: Vec<_> = read.map(|e| e.file_name()).collect();
+            names.sort();
+            names
+        };
+        let before = logs();
+        let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach");
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(
+            logs(),
+            before,
+            "the check's build logged among the real ones"
+        );
+        let (checked, placed) = checked.unwrap();
+        let said = checked.to_string();
+        assert!(
+            said.contains("question 1 (5 min): Does the fake hookshot reach?"),
+            "{said}"
+        );
+        assert!(said.contains("save: a new file") && said.contains("box: 60 min"));
+        assert_eq!(checked.extras.spawn.as_deref(), Some(spot.as_str()));
+        assert!(placed.chests > 0, "{placed:?}");
+        assert!(!placed.installed && placed.history.is_none());
+    }
+}

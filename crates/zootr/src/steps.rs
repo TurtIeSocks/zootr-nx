@@ -75,9 +75,11 @@ pub fn parse(line: &str) -> Result<(String, String)> {
 /// Whether `challenge` is a quest in the game and `step` one of its steps.
 pub fn check(gd: &GameData, challenge: &str, step: &str) -> Result<()> {
     let name = saved(challenge);
-    let steps = gd
-        .enum_values(&name)
-        .with_context(|| format!("{challenge} isn't a quest: the game has no {name}"))?;
+    let steps = gd.enum_values(&name).with_context(|| {
+        let quests = quests(gd);
+        let near = crate::nearest::offer(challenge, quests.keys().map(String::as_str));
+        format!("{challenge} isn't a quest: the game has no {name}{near}")
+    })?;
     ensure!(
         steps.iter().any(|s| s == step),
         "{step} isn't a step of {challenge}. Its steps are {}",

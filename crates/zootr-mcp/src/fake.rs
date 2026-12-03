@@ -1,0 +1,191 @@
+//! A game for the tests: it answers, fails, hangs until its deadline,
+//! waits to be let go, or panics, call by call as its script says.
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use anyhow::{Result, bail};
+use tokio::sync::mpsc;
+use zootr_live::dev::status::Stated;
+use zootr_live::dev::{State, Switches};
+use zootr_live::live::Deadline;
+
+use zootr_live::nav::bounds::{Under, Verdict, Where};
+
+use crate::frame::{Play, Reach, Run};
+
+/// What the fake game does on a call. Past its script, it answers.
+#[derive(Clone, Copy)]
+pub enum Act {
+    Fails,
+    Hangs,
+    /// Answers once [`Fakes::release`] lets it go, or is out of time.
+    Waits,
+    Panics,
+    /// Answers once [`Fakes::release`] lets it go, whatever its deadline.
+    Stuck,
+}
+
+/// The fake games one run reaches, and what they saw.
+#[derive(Clone)]
+pub struct Fakes {
+    script: Arc<Mutex<VecDeque<Act>>>,
+    /// Connections opened.
+    pub reached: Arc<AtomicUsize>,
+    /// Calls begun.
+    pub called: Arc<AtomicUsize>,
+    /// Times the state was read, by a call or for where Link stands.
+    pub states: Arc<AtomicUsize>,
+    /// The map Link is on.
+    map: Arc<Mutex<String>>,
+    /// The map Link's settle ends on, once.
+    moves_to: Arc<Mutex<Option<String>>>,
+    busy: Arc<AtomicBool>,
+    released: Arc<AtomicBool>,
+    enters: mpsc::UnboundedSender<usize>,
+    entered: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<usize>>>,
+}
+
+impl Fakes {
+    /// A run whose game does `acts`, one a call.
+    pub fn run(acts: impl IntoIterator<Item = Act>) -> (Run, Fakes) {
+        let (enters, entered) = mpsc::unbounded_channel();
+        let fakes = Fakes {
+            script: Arc::new(Mutex::new(acts.into_iter().collect())),
+            reached: Arc::default(),
+            called: Arc::default(),
+            states: Arc::default(),
+            map: Arc::new(Mutex::new("FakeHill_Child".into())),
+            moves_to: Arc::default(),
+            busy: Arc::default(),
+            released: Arc::default(),
+            enters,
+            entered: Arc::new(tokio::sync::Mutex::new(entered)),
+        };
+        (Run::new(fakes.reach()), fakes)
+    }
+
+    /// How a run reaches these games.
+    pub fn reach(&self) -> Reach {
+        let reach = self.clone();
+        Box::new(move |deadline: &Deadline| {
+            reach.reached.fetch_add(1, Ordering::SeqCst);
+            Ok(Box::new(Fake {
+                fakes: reach.clone(),
+                deadline: deadline.clone(),
+            }) as Box<dyn Play>)
+        })
+    }
+
+    /// Wait for the next call to enter the game, and say which it was
+    /// (the first is 0).
+    pub async fn entered(&self) -> usize {
+        let mut entered = self.entered.lock().await;
+        let next = tokio::time::timeout(Duration::from_secs(10), entered.recv());
+        let next = next.await.expect("no call entered the game within 10 s");
+        next.unwrap()
+    }
+
+    /// Link's next settle ends on `map`.
+    pub fn moving_to(&self, map: &str) {
+        *self.moves_to.lock().unwrap() = Some(map.into());
+    }
+
+    /// Let a call that [`Act::Waits`] answer.
+    pub fn release(&self) {
+        self.released.store(true, Ordering::SeqCst);
+    }
+}
+
+struct Fake {
+    fakes: Fakes,
+    deadline: Deadline,
+}
+
+/// Marks the game busy until dropped, a panic's unwind included.
+struct Busy<'a>(&'a AtomicBool);
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+impl Fake {
+    /// Until `released`, or out of time.
+    fn wait(&self, released: impl Fn() -> bool) -> Result<()> {
+        while !released() {
+            self.deadline.left()?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        Ok(())
+    }
+}
+
+impl Play for Fake {
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
+            *self.fakes.map.lock().unwrap() = map;
+        }
+        Ok([1.0, 2.0, 3.0])
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        let fakes = &self.fakes;
+        let (map, child) = match state {
+            Some(state) => (state.map.clone(), state.child),
+            None => {
+                fakes.states.fetch_add(1, Ordering::SeqCst);
+                let map = fakes.map.lock().unwrap().clone();
+                (map, fakes.called.load(Ordering::SeqCst) <= 1)
+            }
+        };
+        Ok(Where {
+            map,
+            at: format!("{:.1},{:.1},{:.1}", at[0], at[1], at[2]),
+            child,
+            under: Under::Navmesh,
+            part: None,
+            reach: None,
+            abyss: None,
+            verdict: Verdict::InBounds,
+        })
+    }
+
+    fn stated(&mut self) -> Result<Stated> {
+        let fakes = &self.fakes;
+        let busy = fakes.busy.swap(true, Ordering::SeqCst);
+        assert!(!busy, "two calls at once");
+        let _busy = Busy(&fakes.busy);
+        let call = fakes.called.fetch_add(1, Ordering::SeqCst);
+        fakes.states.fetch_add(1, Ordering::SeqCst);
+        let _ = fakes.enters.send(call);
+        let act = fakes.script.lock().unwrap().pop_front();
+        std::thread::sleep(Duration::from_millis(50));
+        match act {
+            None => {}
+            Some(Act::Fails) => bail!("the fake game failed"),
+            Some(Act::Hangs) => self.wait(|| false)?,
+            Some(Act::Waits) => self.wait(|| fakes.released.load(Ordering::SeqCst))?,
+            Some(Act::Panics) => panic!("the fake game panicked"),
+            Some(Act::Stuck) => {
+                while !fakes.released.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            }
+        }
+        let state = State {
+            map: fakes.map.lock().unwrap().clone(),
+            child: call == 0,
+            loading: false,
+            event: true,
+            switches: Switches::default(),
+        };
+        Ok(Stated {
+            state,
+            rescue: None,
+        })
+    }
+}

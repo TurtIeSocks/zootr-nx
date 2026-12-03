@@ -1,0 +1,35 @@
+[
+  {
+    "name": "finish",
+    "description": "End the run: quit the game it booted, then give the slot back. Nothing works after it.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "start",
+    "description": "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes and the run's box. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "name": {
+          "description": "The start to run: NAME, for NAME.toml in the server's starts folder.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "state",
+    "description": "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  }
+]

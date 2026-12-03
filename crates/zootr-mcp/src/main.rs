@@ -1,0 +1,135 @@
+use std::io::Write;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use anyhow::{Result, anyhow};
+use clap::{Parser, Subcommand};
+use zootr_mcp::{Ended, SENSE, Server, Slot, Times, serve};
+
+/// The MCP server player agents drive the game through.
+#[derive(Parser)]
+#[command(name = "zootr-mcp", version)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Serve the play tools over standard input and output, for one run
+    /// of session `NAME` on a start from `DIR`.
+    Serve {
+        /// The folder of start files.
+        #[arg(long, value_name = "DIR")]
+        starts: PathBuf,
+        /// The session the run holds its turn as.
+        #[arg(long, value_name = "NAME")]
+        session: String,
+        /// Log each call's milliseconds, and its parts', on standard error.
+        #[arg(long)]
+        timings: bool,
+    },
+    /// Check the start `DIR/NAME.toml` before a player is spent on it:
+    /// every name in it, and its seed built where nothing plays it. Prints
+    /// the start back, or every bad name with the real ones nearest it.
+    Check {
+        name: String,
+        /// The folder of start files.
+        #[arg(long, value_name = "DIR")]
+        starts: PathBuf,
+    },
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().command {
+        Command::Serve {
+            starts,
+            session,
+            timings,
+        } => {
+            if timings {
+                zootr_mcp::timings::on();
+            }
+            served(starts, session)
+        }
+        Command::Check { name, starts } => {
+            let game = zootr::config::Config::load()?.dump();
+            let (checked, placed) = zootr_mcp::check(&game, &starts, &name)?;
+            println!("{checked}");
+            let (seed, chests, changed) = (placed.seed, placed.chests, placed.changed);
+            println!("seed {seed} builds: {chests} chests, {changed} changed");
+            Ok(())
+        }
+    }
+}
+
+fn served(starts: PathBuf, session: String) -> Result<()> {
+    zootr::turn::name_session(&session)?;
+    let world = Arc::new(Slot::new(starts, session));
+    #[cfg(unix)]
+    let writer = zootr_mcp::stream::protocol_out()?;
+    #[cfg(not(unix))]
+    let writer = tokio::io::stdout();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    // A panic, in the cleanup or anywhere, still ends at the exit below.
+    let ended = catch_unwind(AssertUnwindSafe(|| {
+        runtime.block_on(async {
+            let signal = signal()?;
+            serve(
+                Server::new(SENSE, world, Times::default()),
+                tokio::io::stdin(),
+                writer,
+                signal,
+                cleanup,
+            )
+            .await
+        })
+    }));
+    // A worker stuck on the game, or the read of standard input, can't hold
+    // the exit.
+    runtime.shutdown_background();
+    ended.map_err(|_| anyhow!("the server crashed"))?.map(drop)
+}
+
+/// The first SIGINT, SIGTERM or SIGHUP. Once caught, each stays caught,
+/// so one that comes while the run ends doesn't end the process.
+#[cfg(unix)]
+fn signal() -> std::io::Result<impl Future<Output = Ended>> {
+    use tokio::signal::unix::{SignalKind, signal};
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut hangup = signal(SignalKind::hangup())?;
+    Ok(async move {
+        tokio::select! {
+            _ = interrupt.recv() => Ended::Interrupted,
+            _ = terminate.recv() => Ended::Terminated,
+            _ = hangup.recv() => Ended::HungUp,
+        }
+    })
+}
+
+/// The first Ctrl-C.
+#[cfg(not(unix))]
+fn signal() -> std::io::Result<impl Future<Output = Ended>> {
+    Ok(async {
+        if tokio::signal::ctrl_c().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+        Ended::Interrupted
+    })
+}
+
+/// What every end of serving runs, once.
+fn cleanup(why: Ended) {
+    // Standard output is standard error by now, so this is also the stray
+    // print the stream test watches stay off the protocol.
+    // A write that fails is dropped: standard error goes when the
+    // connection it was served over does.
+    #[cfg(unix)]
+    let _ = writeln!(std::io::stdout(), "zootr-mcp stopped: {why}");
+    #[cfg(not(unix))]
+    let _ = writeln!(std::io::stderr(), "zootr-mcp stopped: {why}");
+}

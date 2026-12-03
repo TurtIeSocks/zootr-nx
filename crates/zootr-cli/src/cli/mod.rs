@@ -56,9 +56,7 @@ pub fn run() -> Result<()> {
     let path = || -> Result<PathBuf> {
         Ok(match cli.game.clone() {
             Some(p) => p,
-            None => Config::load()?
-                .game
-                .unwrap_or_else(|| "dump/oot.nup".into()),
+            None => Config::load()?.dump(),
         })
     };
     // The dump's files, and the dump, for the commands that read them.

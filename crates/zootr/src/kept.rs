@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 
@@ -42,10 +42,11 @@ pub fn library() -> Result<PathBuf> {
 /// The kept save `name`, which must exist.
 pub fn path(name: &str) -> Result<PathBuf> {
     let path = folder(name)?;
-    ensure!(
-        path.is_dir(),
-        "no kept save {name}: `zootr save kept` lists them"
-    );
+    if !path.is_dir() {
+        let kept = list()?;
+        let near = crate::nearest::offer(name, kept.iter().map(|(k, _)| k.as_str()));
+        bail!("no kept save {name}: `zootr save kept` lists them{near}");
+    }
     Ok(path)
 }
 
@@ -57,9 +58,10 @@ fn folder(name: &str) -> Result<PathBuf> {
     Ok(library()?.join(name))
 }
 
-/// Whether `name` can name a kept save: one word, not hidden.
-fn plain(name: &str) -> bool {
-    !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.')
+/// Whether `name` can name a file in a folder of its own: one word, not
+/// hidden, and no path that reaches out of the folder.
+pub fn plain(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.')
 }
 
 /// Keep the save folder `from` as `name`: every slot, or only `slot`

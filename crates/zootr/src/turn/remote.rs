@@ -47,11 +47,15 @@ pub struct ServeConfig {
     pub check_memory: bool,
 }
 
+/// Seconds a hold lasts with no game command, unless the service sets
+/// its own.
+pub const LEASE: i64 = 15 * 60;
+
 impl Default for ServeConfig {
     fn default() -> Self {
         Self {
             listen: String::new(),
-            lease: 15 * 60,
+            lease: LEASE,
             yield_cap: 7 * 60,
             state: PathBuf::new(),
             check_memory: true,

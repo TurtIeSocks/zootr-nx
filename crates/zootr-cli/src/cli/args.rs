@@ -3,16 +3,14 @@
 
 use std::path::PathBuf;
 
-use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 
 use super::dev_args::{DevCommand, MemCommand};
 use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
-use crate::settings::Settings;
 use crate::sweep::drills::Skill;
 use crate::vision::{Api, Effort};
-use crate::{checks, generate, presets, savefile};
+use crate::{generate, presets};
 
 pub(super) use super::new_game::NewGame;
 pub(crate) use super::new_game::{favorite, setting};
@@ -546,82 +544,8 @@ pub(super) enum ApCommand {
 
 #[derive(clap::Args)]
 pub(super) struct Shuffle {
-    /// Same seed, same shuffle. Random when omitted.
-    #[arg(long)]
-    pub(super) seed: Option<u64>,
-    /// Plando: put an item in a chest, by its hash from `census` or a
-    /// spoiler. The rest are shuffled around it. With progressive items
-    /// on, a line's id (`Rando_Progressive_Hookshot`) or any of its levels
-    /// pins the line. Repeatable.
-    #[arg(long, value_name = "HASH=ITEM", value_parser = placement)]
-    place: Vec<(u64, String)>,
-    /// Set one placement field by hand for a test, e.g.
-    /// `HASH.Gyaml=ACTOR` or
-    /// `HASH.Dynamic.Drop__DropActor=ITEM`, or `+=` to raise a
-    /// number: `HASH.Translate.1+=0.2` lifts it 0.2. Repeatable.
-    #[arg(long, value_name = "HASH.PATH=VALUE", value_parser = field)]
-    field: Vec<String>,
-    /// Shuffle nothing: only `--place` changes chests. For the harness:
-    /// every check keeps its own item.
-    #[arg(long)]
-    vanilla: bool,
-    /// A mod: a folder of files in romfs layout (or holding a `romfs/`;
-    /// `model import` writes one), laid over the seed. Repeat it to stack
-    /// mods, the first on top: where two change the same file or line,
-    /// the first wins. The seed wins over every mod.
-    #[arg(long, value_name = "DIR")]
-    overlay: Vec<PathBuf>,
-    /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
-    /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
-    /// plus `@start` where two share their maps) or a dungeon's id for its
-    /// front door: `deku-tree=fire-temple` leads the Deku Tree's door into
-    /// the Fire Temple. Both must be shuffled. The rest are rolled.
-    /// Repeatable.
-    #[arg(long, value_name = "EXIT=TARGET")]
-    door: Vec<String>,
-    /// Start a new game here instead of Link's house, as `MAP/SPOT` from
-    /// `spawns`, adult on an `_Adult` map. For setting up a test.
-    #[arg(long, value_name = "MAP/SPOT")]
-    spawn: Option<String>,
-    /// Hand a new game this pouch item, by actor from `items`. Chests keep
-    /// theirs. A line's id (`Rando_Progressive_Hookshot`) hands its next
-    /// level each time it repeats. Repeatable.
-    #[arg(long, value_name = "ITEM")]
-    give: Vec<String>,
-    /// Move a quest on in a new game's opening, as `CHALLENGE=STEP` like
-    /// `SageOfSpirit=Step02`. Run in order. Repeatable.
-    #[arg(long, value_name = "CHALLENGE=STEP")]
-    progress: Vec<String>,
-    /// Make the seed for this build of the game, reading that package of
-    /// the dump: for a dump that holds both. Without it, the dump's own:
-    /// the 1.1.1 update if it has one, else the base. 1.0.0 is
-    /// experimental and not verified in game.
-    #[arg(long, value_name = "BUILD")]
-    release: Option<crate::game::Release>,
-    /// Paint a palette (`colors list` names them) as `ID=#rrggbb`, or
-    /// `ID=random` for a color drawn from the seed. `ID=#rrggbb,#rrggbb`
-    /// gives each slot its own. Repeatable.
-    #[arg(long, value_name = "ID=COLOR", value_parser = crate::colors::parse_arg)]
-    color: Vec<(String, crate::colors::Pick)>,
-    /// A set of colors, as JSON: palette id to `"random"` or
-    /// `{"hex": "#rrggbb"}`, as the app keeps one. `--color` wins over it.
-    #[arg(long, value_name = "FILE")]
-    colors: Option<PathBuf>,
-    /// Shuffle a pool of music (`audio list` shows them) as
-    /// `POOL=shuffle`, `POOL=random` or `POOL=vanilla`. Repeatable.
-    #[arg(long, value_name = "POOL=MODE", value_parser = crate::audio::parse_pool)]
-    audio: Vec<(crate::audio::Pool, crate::audio::PoolMode)>,
-    /// Give one track another's song as `SLOT=SONG`, both track ids, or
-    /// keep it as `SLOT=vanilla` whatever its pool does. Repeatable.
-    #[arg(long, value_name = "SLOT=SONG", value_parser = crate::audio::parse_track)]
-    track: Vec<(String, String)>,
-    /// A set of music choices, as JSON, as the app keeps one: `{"pools":
-    /// {"area": "shuffle"}, "tracks": {"market": "vanilla"}}`. `--audio`
-    /// and `--track` win over it.
-    #[arg(long, value_name = "FILE")]
-    audio_set: Option<PathBuf>,
     #[command(flatten)]
-    new_game: NewGame,
+    pub(super) asked: generate::SeedArgs,
     /// Then the next N seed numbers too, one after another in this same
     /// process, as the app makes its seeds: for timing a seed once the
     /// process has read the dump.
@@ -761,16 +685,6 @@ pub(super) enum SaveCommand {
     },
 }
 
-fn field(arg: &str) -> Result<String> {
-    checks::parse_field(arg)?;
-    Ok(arg.to_owned())
-}
-
-fn placement(arg: &str) -> Result<(u64, String)> {
-    let (hash, item) = savefile::split(arg)?;
-    Ok((hash.parse()?, item.to_owned()))
-}
-
 #[derive(Clone, clap::Args)]
 pub(super) struct ModDir {
     /// Write only this mod folder, instead of installing to every target.
@@ -800,64 +714,11 @@ impl Install {
     }
 }
 
-impl Shuffle {
-    pub(super) fn settings(&self) -> Settings {
-        self.new_game.settings()
-    }
-
-    /// The colors asked for, Random not drawn yet: the file's, then each
-    /// `--color`.
-    /// The music asked for, not dealt yet: the file's, then each `--audio`
-    /// and `--track`.
-    pub(super) fn audio_draft(&self) -> anyhow::Result<crate::audio::Draft> {
-        let mut draft = match &self.audio_set {
-            None => crate::audio::Draft::default(),
-            Some(file) => {
-                let text = std::fs::read_to_string(file)?;
-                serde_json::from_str(&text)
-                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
-            }
-        };
-        draft.pools.extend(self.audio.iter().copied());
-        draft.tracks.extend(self.track.iter().cloned());
-        Ok(draft)
-    }
-
-    pub(super) fn draft(&self) -> anyhow::Result<crate::colors::Draft> {
-        let mut draft = match &self.colors {
-            None => crate::colors::Draft::new(),
-            Some(file) => {
-                let text = std::fs::read_to_string(file)?;
-                serde_json::from_str(&text)
-                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
-            }
-        };
-        draft.extend(self.color.iter().cloned());
-        Ok(draft)
-    }
-
-    pub(super) fn extras(&self) -> generate::Extras {
-        generate::Extras {
-            defaults: self.new_game.edits.clone(),
-            place: self.place.iter().cloned().collect(),
-            spawn: self.spawn.clone(),
-            give: crate::progressive::leveled(&self.give),
-            progress: self.progress.clone(),
-            fields: self.field.clone(),
-            doors: self.door.clone(),
-            release: self.release,
-            vanilla: self.vanilla,
-            overlays: self.overlay.clone(),
-            ..Default::default()
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
-    use crate::settings;
+    use crate::settings::{self, Settings};
     use crate::starting;
 
     #[test]
@@ -867,7 +728,7 @@ mod tests {
             let Command::Shuffle(s) = Cli::try_parse_from(args).unwrap().command else {
                 panic!()
             };
-            s.new_game.settings().get(starting::SETTING).cloned()
+            s.asked.new_game.settings().get(starting::SETTING).cloned()
         };
         assert_eq!(start(&[]), None);
         assert_eq!(start(&["--start", "none"]), Some(serde_json::json!({})));
@@ -905,7 +766,7 @@ mod tests {
             panic!()
         };
         assert_eq!(
-            s.new_game.settings(),
+            s.asked.new_game.settings(),
             Settings::from([
                 ("kakariko-gate".into(), true.into()),
                 (
@@ -919,14 +780,14 @@ mod tests {
             ])
         );
         assert_eq!(
-            s.new_game.resolve().unwrap().defaults.last().unwrap(),
+            s.asked.new_game.resolve().unwrap().defaults.last().unwrap(),
             "A=1"
         );
         assert_eq!(
-            s.spawn.as_deref(),
+            s.asked.spawn.as_deref(),
             Some(format!("{}/{}", flow::BOTTOM_OF_THE_WELL, field::WELL_KAKARIKO_SIDE).as_str())
         );
-        assert_eq!(s.give, [item::GLASS_TRUTH, item::FAIRY_BLESS_MP]);
+        assert_eq!(s.asked.give, [item::GLASS_TRUTH, item::FAIRY_BLESS_MP]);
         let bad = Cli::try_parse_from(["zootr", "shuffle", "--start", "hookshoot"]);
         assert!(bad.is_err());
     }
