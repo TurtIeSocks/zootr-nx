@@ -54,10 +54,13 @@ pub(crate) const FILE: &str = "keys.toml";
 static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
     LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
 
-/// The table as loaded, for the logic snapshot.
+/// The table as loaded, for the logic snapshot, by dungeon number: where
+/// a dungeon's counts are written means nothing.
 #[cfg(test)]
 pub(crate) fn snapshot() -> String {
-    format!("{:?}", *TABLED)
+    let mut tabled: Vec<&(usize, Dungeon)> = TABLED.iter().collect();
+    tabled.sort_by_key(|(n, _)| *n);
+    format!("{tabled:?}")
 }
 
 fn load(text: &str) -> Result<Vec<(usize, Dungeon)>> {

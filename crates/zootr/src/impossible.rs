@@ -117,11 +117,17 @@ fn load_gaps(text: &str) -> Result<Vec<Gap>> {
     Ok(table.check)
 }
 
-/// The list and the known gaps as loaded, for the logic snapshot.
+/// The list and the known gaps as loaded, for the logic snapshot: each
+/// check's hash and why, by hash. Where an entry is written means nothing,
+/// and its name is the names file's.
 #[cfg(test)]
 pub(crate) fn snapshot() -> (String, String) {
     let gaps = load_gaps(crate::rules::data::built_in(GAPS_FILE)).expect(GAPS_FILE);
-    (format!("{:?}", *LISTED), format!("{gaps:?}"))
+    let mut listed: Vec<(u64, &str)> = LISTED.iter().map(|e| (e.hash, e.reason.as_str())).collect();
+    let mut gaps: Vec<(u64, &str)> = gaps.iter().map(|g| (g.hash, g.why.as_str())).collect();
+    listed.sort();
+    gaps.sort();
+    (format!("{listed:?}"), format!("{gaps:?}"))
 }
 
 /// Whether the check `hash` is listed as impossible.
