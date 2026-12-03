@@ -138,6 +138,4 @@ writing a scratch test.
 
 A contribution comes in under the licence of the folder it lands in:
 GPL-3.0 or later, except `ap/znx/` (MIT) and `crates/zbic/` (MIT, as
-ruzstd's). Code read in another project for how it works (Ship of
-Harkinian, a GPL mod) is never copied in: its facts are fine, its code
-isn't.
+ruzstd's).
