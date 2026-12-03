@@ -303,10 +303,10 @@ fn report(name: &str, rooms: &[Room], packed: &[Packed]) {
     }
 }
 
-/// Lists every data file under `logic/` with its text, for
+/// Lists every data file under `crates/zootr-logic/data/` with its text, for
 /// `rules::data`: every loader takes its files from this one list.
 fn logic_files() {
-    let logic = manifest_dir().join("logic");
+    let logic = manifest_dir().join("../zootr-logic/data");
     println!("cargo:rerun-if-changed={}", logic.display());
     let mut files = Vec::new();
     collect(&logic, &mut files);

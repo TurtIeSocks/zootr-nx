@@ -27,7 +27,7 @@ pub(super) enum LogicCommand {
         /// `child` or `adult`.
         #[arg(long, requires = "place", value_parser = era)]
         era: Option<Era>,
-        /// The rule files to edit: a worktree's `crates/zootr/logic`.
+        /// The rule files to edit: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
@@ -143,7 +143,7 @@ pub(super) enum LogicCommand {
         /// How many overworld areas derive at once: a big one holds 5 GB.
         #[arg(long, default_value_t = 2)]
         at_once: usize,
-        /// The logic folder to write in: a worktree's `crates/zootr/logic`.
+        /// The logic folder to write in: a worktree's `crates/zootr-logic/data`.
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },

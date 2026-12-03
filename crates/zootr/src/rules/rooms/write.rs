@@ -246,7 +246,7 @@ fn append(text: &str, table: &str, lines: &[String]) -> String {
 /// The logic folder copied to a scratch one.
 #[cfg(any(test, feature = "fixture"))]
 pub fn scratch(tag: &str) -> scratch::Scratch {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("logic");
+    let src = Path::new(data::LOGIC_DIR);
     let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
     let _ = fs::remove_dir_all(&dir);
     for (name, text) in data::read(&src).unwrap() {
@@ -357,19 +357,15 @@ mod tests {
     }
 
     fn confirmed_path(room: &super::super::Room) -> String {
-        let base = room_files(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("logic")
-                .as_path(),
-        )
-        .unwrap()
-        .into_iter()
-        .map(|(p, _)| p)
-        .find(|p| {
-            p.starts_with(&format!("baseline/{}/", folder(&room.node)))
-                && number(p) == Some(room.file.room)
-        })
-        .unwrap();
+        let base = room_files(Path::new(data::LOGIC_DIR))
+            .unwrap()
+            .into_iter()
+            .map(|(p, _)| p)
+            .find(|p| {
+                p.starts_with(&format!("baseline/{}/", folder(&room.node)))
+                    && number(p) == Some(room.file.room)
+            })
+            .unwrap();
         base.replacen("baseline/", "confirmed/", 1)
     }
 
