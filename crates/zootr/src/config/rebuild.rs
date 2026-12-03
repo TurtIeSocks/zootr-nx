@@ -61,7 +61,7 @@ impl Target {
         let shared = (all.iter()).any(|o| {
             o.name != self.name && o.bridge == self.bridge && o.manifest() != self.manifest()
         });
-        crate::live::Bridge::listening(socket)
+        crate::platform::listening(socket)
             && match (shared, self.build_folder()) {
                 (true, Some(folder)) => crate::platform::inside(proc, &folder).unwrap_or(true),
                 _ => true,
