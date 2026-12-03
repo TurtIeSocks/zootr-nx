@@ -1,0 +1,19 @@
+# Boss defeats. The world reads the quest steps a boss sets, never the
+# reward Link holds, so gates name these. They're never shuffled.
+
+[[source]]
+name = "Beat Volvagia"
+place = "volvagia-room"
+era = "adult"
+item = "beat:volvagia"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Fire Medallion"
+place = "volvagia-room"
+era = "adult"
+item = "item:fire-medallion"
+needs = "always"

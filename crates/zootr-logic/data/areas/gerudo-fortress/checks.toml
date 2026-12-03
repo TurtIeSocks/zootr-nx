@@ -1,0 +1,39 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Once the fourth carpenter is free: every jailed cell open, which
+# `carpenters::logic` adds per cell, mode and key mode.
+[[check]]
+hash = 18277160726242923509
+name = "Gerudo membership card"
+place = "gerudo-fortress-adult"
+era = "adult"
+needs = "always"
+
+# Gerudos let only members ride the course, on Epona.
+[[check]]
+hash = 9443244066451772166
+name = "Horseback archery"
+place = "gerudo-fortress-adult"
+era = "adult"
+needs = "bow and epona and item:gerudo-card"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+
+# The quiver comes with the second win, as the heart does with the first.
+[[check]]
+hash = 14512106089570646515
+name = "Horseback archery: quiver"
+place = "gerudo-fortress-adult"
+era = "adult"
+needs = "bow and epona and item:gerudo-card"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+[[check]]
+hash = 11341244778524449886
+name = "Cow"
+needs = "eponas-song"
+setting = "cows"

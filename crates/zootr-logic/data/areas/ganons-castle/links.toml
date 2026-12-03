@@ -1,0 +1,7 @@
+# The rainbow bridge, by the Rainbow Bridge setting. Vanilla arms it with
+# Zelda's Light Arrows scene, so it needs what the Light Arrows check does.
+# Six Medallions needs all six. Open stands from the start.
+[[exit]]
+from = "market-adult"
+to = "ganons-castle"
+needs = "setting:rainbow-bridge=open or (setting:rainbow-bridge=six-medallions and item:forest-medallion and item:fire-medallion and item:water-medallion and item:shadow-medallion and item:spirit-medallion and item:light-medallion) or (setting:rainbow-bridge=vanilla and beat:bongo-bongo and beat:twinrova)"

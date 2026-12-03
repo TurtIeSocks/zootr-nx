@@ -1,0 +1,7 @@
+# The bean seller, upriver past the boulders at its mouth (links.toml).
+[[source]]
+name = "Magic Beans"
+place = "zora-river-child"
+era = "child"
+item = "item:magic-bean"
+needs = "wallet"

@@ -10,9 +10,11 @@ use crate::world::Era;
 /// `zootr logic`: what it does with the rule and room files.
 #[derive(Subcommand)]
 pub(super) enum LogicCommand {
-    /// Set one check's name, need or place in the rule files, keeping
-    /// comments and order. A check with no entry gets one in its area's
-    /// file. Refused, with nothing written, unless every file still loads.
+    /// Set one check's name, need or place in its hand rule, where the
+    /// rules say it's written, keeping comments and order. A check with no
+    /// hand rule gets one in its place's `checks.toml`; one a live room
+    /// rules is refused (`room-set`). Refused, with nothing written,
+    /// unless every file still loads.
     Set {
         hash: u64,
         /// Shown in place of the generated name.
@@ -72,7 +74,7 @@ pub(super) enum LogicCommand {
     /// longer reaches, and parts he can't leave. Takes room files or a
     /// saved `logic derive` report of an area not yet live.
     Gated { files: Vec<PathBuf> },
-    /// Set what a hand exit needs (`exits.toml`). Refused, with nothing
+    /// Set what a hand exit needs (`[[exit]]`). Refused, with nothing
     /// written, unless every file still loads.
     SetExit {
         /// Its `from` place, like `sacred-forest-meadow-adult`.

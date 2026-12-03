@@ -305,7 +305,28 @@ pub(super) mod tests {
 
     /// The hand rule files built in.
     fn hand() -> Vec<(&'static str, &'static str)> {
-        crate::rules::files::hand(crate::rules::data::BUILT_IN).unwrap()
+        static HAND: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
+            crate::rules::files::hand_files(crate::rules::data::BUILT_IN).unwrap()
+        });
+        crate::rules::data::pairs(&HAND)
+    }
+
+    /// `files` and the built-in room files of every place they leave out,
+    /// whose maps the hand rules' folder exits name.
+    fn placed(files: &[(String, String)]) -> Vec<(&str, &str)> {
+        static ROOMS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
+            let real = |hash| crate::check_names::of(hash).is_some();
+            (crate::rules::halves::split(crate::rules::data::BUILT_IN, real).unwrap()).rooms
+        });
+        let folder = |p: &str| p.split('/').nth(1).unwrap_or_default().to_owned();
+        let given: Vec<String> = files.iter().map(|(p, _)| folder(p)).collect();
+        let mut out = pairs(files);
+        out.extend(
+            pairs(&ROOMS)
+                .into_iter()
+                .filter(|(p, _)| !given.contains(&folder(p))),
+        );
+        out
     }
 
     /// The Deku Tree's place, its rooms made up.
@@ -747,16 +768,17 @@ pub(super) mod tests {
         );
         let mut files = vec![place];
         files.extend(split("areas/death-mountain-crater/map-child", true, BASE));
-        let book = Book::from_parts(&hand(), &pairs(&files)).unwrap();
-        let room = &book.rooms[0];
-        assert_eq!((room.node.as_str(), room.file.room), (child, 4));
-        assert!(!room.live, "Death Mountain Crater isn't derived");
-        let hand = Book::from_files(&hand()).unwrap();
+        let book = Book::from_parts(&hand(), &placed(&files)).unwrap();
+        let ours = |book: &Book| book.rooms.iter().find(|r| r.node == child).unwrap().live;
+        let room = book.rooms.iter().find(|r| r.node == child).unwrap();
+        assert_eq!(room.file.room, 4);
+        assert!(!ours(&book), "Death Mountain Crater isn't derived");
+        let hand = Book::from_parts(&hand(), &placed(&[])).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
             hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),
         );
-        assert!(book.with_live(&area).rooms[0].live);
+        assert!(ours(&book.with_live(&area)));
         // Files of a map the place doesn't list sit in no leaf.
         let mut stray = files.clone();
         stray.extend(split("areas/death-mountain-crater/map-fake", false, BASE));
@@ -798,7 +820,7 @@ pub(super) mod tests {
         let mut files = vec![place];
         files.extend(split("areas/kokiri-forest/map-child", true, BASE));
         files.extend(split("areas/kokiri-forest/map-adult", true, &adult_room));
-        let book = (Book::from_parts(&hand(), &pairs(&files)).unwrap()).with_live(&area);
+        let book = (Book::from_parts(&hand(), &placed(&files)).unwrap()).with_live(&area);
         let nodes: Vec<&str> = book.rooms.iter().map(|r| r.node.as_str()).collect();
         assert!(
             nodes.contains(&child) && nodes.contains(&adult),
@@ -840,7 +862,7 @@ pub(super) mod tests {
         let (rooms, _) = load(&pairs(&files)).unwrap();
         let parts: Vec<_> = rooms[0].file.check.iter().map(|c| c.part).collect();
         assert_eq!(parts, [Some(k("b")), None]);
-        let book = (Book::from_parts(&hand(), &pairs(&files)).unwrap()).with_live(&area);
+        let book = (Book::from_parts(&hand(), &placed(&files)).unwrap()).with_live(&area);
         assert_eq!(book.check(1).unwrap().needs.to_string(), "always");
         let confirmed = r#"
             room = 4
@@ -874,7 +896,7 @@ pub(super) mod tests {
         let bean = &rooms[0].file.bean[0];
         assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
         needs_names!();
-        let book = Book::from_files(&hand()).unwrap();
+        let book = Book::from_parts(&hand(), &placed(&[])).unwrap();
         let ctx = crate::rules::Ctx::for_checks();
         assert_eq!(
             book.resolve("bean:77", &ctx).unwrap(),
@@ -893,7 +915,7 @@ pub(super) mod tests {
         // Words resolve in the book, which checks every room rule at load.
         let book = |text: &str| {
             let files = [vec![deku_place()], base(text)].concat();
-            Book::from_parts(&hand(), &pairs(&files))
+            Book::from_parts(&hand(), &placed(&files))
         };
         assert!(book(BASE).is_ok());
         assert!(book(&bad).is_err());

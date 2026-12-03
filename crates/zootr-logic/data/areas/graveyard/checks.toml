@@ -1,0 +1,60 @@
+# Under a grave Link pulls, at either age. The maintainer checked it on
+# vanilla (2026-11-18): nothing else is needed but the pull.
+[[check]]
+hash = 9622128545943056087
+name = "South Piece of Heart (big)"
+needs = "push"
+
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 9279441469018472147
+name = "Royal Family's Tomb"
+place = "graveyard-child"
+era = "child"
+needs = "zeldas-lullaby"
+
+# Dampe's dig at night, a lottery of 10 rupees a go (`wallet`). The piece's Bool
+# stops it coming up twice, so enough digs always get it.
+[[check]]
+hash = 17953588650051017776
+name = "Dampe's dig"
+place = "graveyard-child"
+era = "child"
+needs = "wallet"
+
+# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
+# that open them are only in logic with Gold Skulltulas shuffled.
+
+[[check]]
+hash = 16041366920820397198
+name = "Dampe's race: first prize"
+needs = "adult and push"
+
+[[check]]
+hash = 5534919361313859554
+name = "Dampe's race: second prize"
+needs = "adult and push"
+
+# Checks a magic bean's ride reaches, with any other way up. A bean
+# planted as a child grows for the adult, so each wants an adult. The
+# leaves floating on water nearby are no rides (`tools.rs`): the ride
+# grows from the soil each check here stands above.
+
+# On the ledge over the graveyard's soil, 5 m up. The Longshot reaches
+# it too.
+[[check]]
+hash = 2157466067026784951
+name = "Ledge heart piece"
+needs = "adult and (magic-beans or longshot)"
+setting = "freestanding"
+
+[[check]]
+hash = 16798263777516949500
+name = "Graveyard Child Gold Skulltula"
+gap = "Only the child gets it, from the bean patch in Graveyard, and its need asks for the patch's planted-bean flag, which logic never sets."

@@ -1,6 +1,7 @@
 //! `zootr logic set`: one check's entry in the rule files, edited line by
 //! line so comments and order stay. `toml_edit` refuses hashes above
-//! `i64::MAX`, which most check hashes are.
+//! `i64::MAX`, which most check hashes are. An entry is found by where the
+//! loaded [`Book`] says it's written.
 
 use std::fs;
 use std::ops::Range;
@@ -8,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::{Book, data, files};
+use super::{Book, data, vocab};
 use crate::world::Era;
 
 /// What `logic set` changes. `None` leaves a field as it is.
@@ -19,63 +20,87 @@ pub struct Edit {
     pub place: Option<(String, Era)>,
 }
 
-/// Where a check goes when its area has no file of its own.
-const FALLBACK: &str = "vanilla.toml";
-
 /// Sets a check's fields in the rule files under `dir`, then loads every
-/// file as the game would and writes only if that works. A check with no
-/// entry gets one in its area's file; `new` names its area and generated
-/// name, read only then. Returns the file written.
+/// file as the game would and writes only if that works. The entry edited
+/// is the check's hand rule, or the one a live room took the place of. A
+/// check with no hand rule gets one in its place's root `checks.toml`;
+/// `new` names its area and generated name, read only then. A check a live
+/// room rules is refused: its rule is the room's. Returns the file
+/// written.
 pub fn set(
     dir: &Path,
     hash: u64,
     edit: &Edit,
     new: impl FnOnce() -> Result<(String, String)>,
 ) -> Result<PathBuf> {
-    let mut files = rule_files(dir)?;
-    let at = match files
-        .iter()
-        .position(|(_, text)| check(text, hash).is_some())
-    {
-        Some(at) => {
-            files[at].1 = update(&files[at].1, hash, edit);
+    let mut tree = data::read(dir)?;
+    let book = Book::from_tree(&data::pairs(&tree)).context("the rules don't load as they are")?;
+    let hand = match book.check(hash) {
+        Some(e) if e.room => book.hand.get(&hash),
+        found => found,
+    };
+    let at = match (hand, book.check(hash)) {
+        (Some(entry), _) => {
+            let at = file_at(&tree, &entry.origin.path)?;
+            let range = entry_at(&tree[at].1, "[[check]]", entry.origin.line)
+                .with_context(|| format!("no [[check]] at {}", entry.origin))?;
+            tree[at].1 = set_in(&tree[at].1, range, fields(edit));
             at
         }
-        None => {
+        (None, Some(e)) => anyhow::bail!(
+            "check {hash} is ruled by its room at {}: set it there with `logic room-set`",
+            e.origin
+        ),
+        (None, None) => {
             let (area, name) = new()?;
-            let own = area_file(&area);
-            let at = (files.iter().position(|(n, _)| *n == own))
-                .or_else(|| files.iter().position(|(n, _)| n == FALLBACK))
-                .context("no rule file to add the check to")?;
-            files[at].1 = append(&files[at].1, hash, &name, edit);
+            let path = place_file(&book, &area)?;
+            let at = match tree.iter().position(|(p, _)| *p == path) {
+                Some(at) => at,
+                None => {
+                    tree.push((path, String::new()));
+                    tree.len() - 1
+                }
+            };
+            tree[at].1 = append(&tree[at].1, hash, &name, edit);
             at
         }
     };
-    write_checked(dir, &files, at)
+    write_checked(dir, &tree, at)
 }
 
-/// Writes file `at` of the edited `files` under `dir`, only if every file
+/// The root `checks.toml` of the place whose maps hold `area`, a map's
+/// node, or whose folder is its name.
+fn place_file(book: &Book, area: &str) -> Result<String> {
+    let folder = super::rooms::folder(area);
+    let place = (book.places.iter())
+        .find(|p| p.holds(area))
+        .or_else(|| book.places.iter().find(|p| p.folder == folder))
+        .with_context(|| format!("no place holds {area}: add its rule by hand"))?;
+    Ok(format!("{}/checks.toml", place.path()))
+}
+
+/// Which of `tree`'s files is at `path`.
+fn file_at(tree: &[(String, String)], path: &str) -> Result<usize> {
+    (tree.iter().position(|(p, _)| p == path)).with_context(|| format!("no {path}"))
+}
+
+/// The lines of the `table` entry whose table line is line `line`, from
+/// 1, of `text`.
+fn entry_at(text: &str, table: &str, line: u32) -> Option<Range<usize>> {
+    let start = usize::try_from(line).ok()?.checked_sub(1)?;
+    entries(text, table).find(|r| r.start == start)
+}
+
+/// Writes file `at` of the edited `tree` under `dir`, only if every file
 /// still loads. Returns its path.
-fn write_checked(dir: &Path, files: &[(String, String)], at: usize) -> Result<PathBuf> {
-    Book::from_files(&data::pairs(files))
-        .context("the edited rules don't load, nothing written")?;
-    let path = dir.join(&files[at].0);
-    fs::write(&path, &files[at].1)?;
+fn write_checked(dir: &Path, tree: &[(String, String)], at: usize) -> Result<PathBuf> {
+    Book::from_tree(&data::pairs(tree)).context("the edited rules don't load, nothing written")?;
+    let path = dir.join(&tree[at].0);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&path, &tree[at].1)?;
     Ok(path)
-}
-
-/// The hand rule files under `dir`, as they are on disk.
-pub(super) fn rule_files(dir: &Path) -> Result<Vec<(String, String)>> {
-    let tree = data::read(dir)?;
-    let hand = files::hand(&data::pairs(&tree))?;
-    Ok((hand.into_iter())
-        .map(|(name, text)| (name.to_owned(), text.to_owned()))
-        .collect())
-}
-
-/// The lines of `hash`'s `[[check]]` entry.
-fn check(text: &str, hash: u64) -> Option<Range<usize>> {
-    block(text, "[[check]]", &format!("hash = {hash}"))
 }
 
 /// The lines of the `table` entry whose line after the table line is
@@ -111,33 +136,53 @@ pub enum Way {
 }
 
 impl Way {
-    /// Its entry's lines in `text`.
-    fn find(&self, text: &str) -> Option<Range<usize>> {
-        let lines: Vec<&str> = text.lines().collect();
-        let has = |r: &Range<usize>, key: &str, value: &str| {
-            lines[r.clone()].contains(&format!("{key} = {}", quote(value)).as_str())
-        };
-        match self {
+    /// Where its entry is written in `book`, its places named by their
+    /// words.
+    fn origin<'a>(&self, book: &'a Book) -> Result<&'a data::Origin> {
+        let found = match self {
             Way::Exit { from, to } => {
-                entries(text, "[[exit]]").find(|r| has(r, "from", from) && has(r, "to", to))
+                let (from, to) = (vocab::node(from)?, vocab::node(to)?);
+                (book.exits.iter())
+                    .find(|e| e.from == from && e.to == to)
+                    .map(|e| &e.origin)
             }
-            Way::Inside { place } => entries(text, "[[inside]]").find(|r| has(r, "place", place)),
+            Way::Inside { place } => {
+                let place = vocab::node(place)?;
+                (book.insides.iter())
+                    .find(|e| e.place == place)
+                    .map(|e| &e.origin)
+            }
+        };
+        found.context("no such exit or inside rule")
+    }
+
+    fn table(&self) -> &'static str {
+        match self {
+            Way::Exit { .. } => "[[exit]]",
+            Way::Inside { .. } => "[[inside]]",
         }
     }
 }
 
 /// Sets a hand exit's or inside rule's need in the rule files under
 /// `dir`, then writes only if every file still loads. Returns the file.
+/// An exit written once for every map under a folder is set for them all.
 pub fn set_way(dir: &Path, way: &Way, needs: &str) -> Result<PathBuf> {
-    let mut files = rule_files(dir)?;
-    let (at, range) = (files.iter().enumerate())
-        .find_map(|(i, (_, text))| way.find(text).map(|r| (i, r)))
-        .context("no such exit or inside rule")?;
-    let text = &files[at].1;
+    let mut tree = data::read(dir)?;
+    let book = Book::from_tree(&data::pairs(&tree)).context("the rules don't load as they are")?;
+    let origin = way.origin(&book)?;
+    let at = file_at(&tree, &origin.path)?;
+    let range = entry_at(&tree[at].1, way.table(), origin.line)
+        .with_context(|| format!("no {} at {origin}", way.table()))?;
+    tree[at].1 = set_in(&tree[at].1, range, vec![("needs", quote(needs))]);
+    write_checked(dir, &tree, at)
+}
+
+/// `text` with `fields` set in the entry at `range`.
+fn set_in(text: &str, range: Range<usize>, fields: Vec<(&str, String)>) -> String {
     let mut lines: Vec<String> = text.lines().map(String::from).collect();
-    set_lines(&mut lines, range, vec![("needs", quote(needs))]);
-    files[at].1 = lines.join("\n") + if text.ends_with('\n') { "\n" } else { "" };
-    write_checked(dir, &files, at)
+    set_lines(&mut lines, range, fields);
+    lines.join("\n") + if text.ends_with('\n') { "\n" } else { "" }
 }
 
 /// Each `key = value` set in `range`: replaced where its line is, added
@@ -177,17 +222,6 @@ pub fn quote(s: &str) -> String {
     toml::Value::String(s.to_owned()).to_string()
 }
 
-/// `text` with `hash`'s fields replaced where it has them, added at the
-/// end of its entry where it doesn't.
-fn update(text: &str, hash: u64, edit: &Edit) -> String {
-    let mut lines: Vec<String> = text.lines().map(String::from).collect();
-    let Some(range) = check(text, hash) else {
-        return text.to_owned();
-    };
-    set_lines(&mut lines, range, fields(edit));
-    lines.join("\n") + if text.ends_with('\n') { "\n" } else { "" }
-}
-
 /// `text` with a new entry for `hash` at the end. A rule needs a name and
 /// a need: `name` and `always` unless the edit gives them.
 fn append(text: &str, hash: u64, name: &str, edit: &Edit) -> String {
@@ -196,21 +230,26 @@ fn append(text: &str, hash: u64, name: &str, edit: &Edit) -> String {
         needs: Some(edit.needs.clone().unwrap_or_else(|| "always".to_owned())),
         place: edit.place.clone(),
     };
-    let mut out = format!("{}\n\n[[check]]\nhash = {hash}\n", text.trim_end());
+    let mut out = match text.trim_end() {
+        "" => String::new(),
+        text => format!("{text}\n\n"),
+    };
+    out += &format!("[[check]]\nhash = {hash}\n");
     for (key, value) in fields(&edit) {
         out += &format!("{key} = {value}\n");
     }
     out
 }
 
-/// `BottomOfTheWell` is in `bottom-of-the-well.toml`.
-fn area_file(area: &str) -> String {
-    format!("{}.toml", super::rooms::folder(area))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::rooms::tree::AREAS;
+
+    /// The lines of `hash`'s `[[check]]` entry.
+    fn check(text: &str, hash: u64) -> Option<Range<usize>> {
+        block(text, "[[check]]", &format!("hash = {hash}"))
+    }
 
     const FILE: &str = "# Fake Hill.\n\n# By the gate.\n[[check]]\nhash = 18000000000000000001\nname = \"Gate chest\"\nneeds = \"always\"\n\n[[check]]\nhash = 7\nname = \"Hill pot\"\nneeds = \"child\"\n";
 
@@ -221,7 +260,8 @@ mod tests {
             place: Some(("fake-hill".into(), Era::Adult)),
             ..Default::default()
         };
-        let got = update(FILE, 18000000000000000001, &edit);
+        let at = entry_at(FILE, "[[check]]", 4).unwrap();
+        let got = set_in(FILE, at, fields(&edit));
         assert_eq!(
             got,
             FILE.replace(
@@ -233,7 +273,13 @@ mod tests {
             name: Some("Hill \"pot\"".into()),
             ..Default::default()
         };
-        assert!(update(FILE, 7, &named).ends_with("name = 'Hill \"pot\"'\nneeds = \"child\"\n"));
+        let pot = check(FILE, 7).unwrap();
+        assert_eq!(entry_at(FILE, "[[check]]", 9), Some(pot.clone()));
+        let got = set_in(FILE, pot, fields(&named));
+        assert!(got.ends_with("name = 'Hill \"pot\"'\nneeds = \"child\"\n"));
+        // Only a table line at the line given.
+        assert_eq!(entry_at(FILE, "[[check]]", 5), None);
+        assert_eq!(entry_at(FILE, "[[exit]]", 4), None);
     }
 
     #[test]
@@ -244,73 +290,108 @@ mod tests {
         };
         let got = append(FILE, 9, "Fake Hill Rock", &edit);
         assert!(got.starts_with(FILE));
-        assert!(
-            got.ends_with(
-                "\n\n[[check]]\nhash = 9\nname = \"Fake Hill Rock\"\nneeds = \"child\"\n"
-            )
-        );
+        let entry = "[[check]]\nhash = 9\nname = \"Fake Hill Rock\"\nneeds = \"child\"\n";
+        assert!(got.ends_with(&format!("\n\n{entry}")));
         assert!(check(&got, 9).is_some());
         assert_eq!(check(FILE, 9), None);
+        // A new file starts with it.
+        assert_eq!(append("", 9, "Fake Hill Rock", &edit), entry);
     }
 
     #[test]
-    fn a_way_in_finds_its_entry_by_both_ends() {
-        let text = "[[exit]]\nfrom = \"a\"\nto = \"b\"\nneeds = \"x\"\n\n[[exit]]\nfrom = \"a\"\nto = \"c\"\n\n[[inside]]\nplace = \"c\"\nneeds = \"adult\"\n";
-        let exit = |to: &str| Way::Exit {
-            from: "a".into(),
-            to: to.into(),
-        };
-        assert_eq!(exit("b").find(text), Some(0..4));
-        assert_eq!(exit("c").find(text), Some(5..8));
-        assert_eq!(exit("d").find(text), None);
-        let inside = Way::Inside { place: "c".into() };
-        assert_eq!(inside.find(text), Some(9..12));
-        let mut lines: Vec<String> = text.lines().map(String::from).collect();
-        set_lines(&mut lines, 5..8, vec![("needs", quote("bow"))]);
-        assert_eq!(lines[8], "needs = \"bow\"");
+    fn a_new_check_goes_to_its_place_s_root_file() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let well = crate::known::flow::BOTTOM_OF_THE_WELL.get();
+        assert_eq!(
+            place_file(&book, well).unwrap(),
+            "areas/bottom-of-the-well/checks.toml"
+        );
+        assert!(place_file(&book, "FakeField").is_err());
     }
 
-    #[test]
-    fn an_area_names_its_file() {
-        assert_eq!(area_file("BottomOfTheWell"), "bottom-of-the-well.toml");
-        assert_eq!(area_file("KokiriForest"), "kokiri-forest.toml");
+    /// The data tree built in, written under a scratch dir.
+    fn scratch_tree(name: &str) -> scratch::Scratch {
+        let dir = scratch::dir(name);
+        for (path, text) in data::BUILT_IN {
+            let path = dir.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        dir
     }
 
     #[test]
     fn a_need_that_doesnt_parse_is_refused_and_nothing_written() {
         needs_names!();
-        let dir = scratch::dir("zootr-logic-set");
-        fs::create_dir_all(&dir).unwrap();
-        let hand = files::hand(data::BUILT_IN).unwrap();
-        for (name, text) in &hand {
-            fs::write(dir.join(name), text).unwrap();
-        }
-        let (name, text) = (hand.iter())
-            .find(|(_, t)| t.contains("[[check]]\nhash = "))
+        let dir = scratch_tree("zootr-logic-set");
+        let book = Book::load().unwrap();
+        // A hand rule moved into a place's files.
+        let (hash, entry) = (book.checks())
+            .find(|(_, e)| !e.room && e.origin.path.starts_with(AREAS))
             .unwrap();
-        let hash: u64 = text
-            .split("[[check]]\nhash = ")
-            .nth(1)
-            .unwrap()
-            .lines()
-            .next()
-            .unwrap()
-            .parse()
-            .unwrap();
+        let path = dir.join(&entry.origin.path);
+        let text = fs::read_to_string(&path).unwrap();
         let bad = Edit {
             needs: Some("child and (".into()),
             ..Default::default()
         };
         let none = || unreachable!("the check has an entry");
         assert!(set(&dir, hash, &bad, none).is_err());
-        assert_eq!(fs::read_to_string(dir.join(name)).unwrap(), *text);
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
         let good = Edit {
             needs: Some("always".into()),
             ..Default::default()
         };
-        assert_eq!(set(&dir, hash, &good, none).unwrap(), dir.join(name));
-        let written = fs::read_to_string(dir.join(name)).unwrap();
+        assert_eq!(set(&dir, hash, &good, none).unwrap(), path);
+        let written = fs::read_to_string(&path).unwrap();
         assert_eq!(written.lines().count(), text.lines().count());
-        fs::remove_dir_all(&dir).unwrap();
+        let line = usize::try_from(entry.origin.line).unwrap();
+        assert_eq!(
+            written.lines().nth(line),
+            Some(format!("hash = {hash}").as_str())
+        );
+        // A check a live room rules with no hand rule behind it is the room's.
+        if let Some((room, _)) = (book.checks()).find(|(h, e)| e.room && !book.hand.contains_key(h))
+        {
+            let err = set(&dir, room, &good, none).unwrap_err().to_string();
+            assert!(err.contains("room-set"), "{err}");
+        }
+    }
+
+    #[test]
+    fn an_exit_is_set_where_it_is_written() {
+        needs_names!();
+        let dir = scratch_tree("zootr-logic-set-exit");
+        let book = Book::load().unwrap();
+        // One written for a folder: set once, through either map.
+        let exit = (book.exits.iter())
+            .find(|e| {
+                fs::read_to_string(dir.join(&e.origin.path))
+                    .unwrap()
+                    .lines()
+                    .nth(usize::try_from(e.origin.line).unwrap())
+                    .is_some_and(|l| l.starts_with("from = ") && l.contains('/'))
+            })
+            .unwrap();
+        let word = |node: &str| vocab::place_word(node).unwrap().to_owned();
+        let way = Way::Exit {
+            from: word(&exit.from),
+            to: word(&exit.to),
+        };
+        let path = set_way(&dir, &way, "bow").unwrap();
+        assert_eq!(path, dir.join(&exit.origin.path));
+        let tree = data::read(&dir).unwrap();
+        let book = Book::from_tree(&data::pairs(&tree)).unwrap();
+        let set: Vec<_> = (book.exits.iter())
+            .filter(|e| e.origin == exit.origin)
+            .map(|e| e.needs.as_str())
+            .collect();
+        assert!(set.len() > 1 && set.iter().all(|n| *n == "bow"), "{set:?}");
+        let none = Way::Exit {
+            from: word(&exit.to),
+            to: word(&exit.to),
+        };
+        assert!(set_way(&dir, &none, "bow").is_err());
     }
 }

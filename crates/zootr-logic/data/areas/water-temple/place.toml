@@ -1,3 +1,29 @@
 name = "Water Temple"
 derived = true
 rooms = "water-temple"
+
+# Four locks and four keys (the original game had six keys for five).
+# A: the central pillar's west door, low water, into the pillar (rooms 1
+# and 2). B: the hall's west wall at mid water, into the jet room (10).
+# C: the hall's west wall at high water, to the waterfall, Dark Link and
+# the Longshot (rooms 5, 6, 22, 7, 21). D: the hall's north wall, low,
+# the half-flooded passage on to the boulders and the Boss Key (24, 15).
+# Keys 1 to 3 (rooms 4, 8, 18) lie behind no lock. Key 4 (room 20) and
+# lock D both need the Longshot, found past C, so before it Link can
+# open only A, B and C, with three keys. A Longshot found outside the
+# temple lets him open D first: then C needs key 4, which also needs
+# the Bow. The remake's walkthrough opens A, B, C, then D.
+[keys]
+keys = 0
+rooms = [
+    { room = 1, keys = 3 },
+    { room = 2, keys = 3 },
+    { room = 5, keys = 3 },
+    { room = 6, keys = 3 },
+    { room = 7, keys = 3 },
+    { room = 10, keys = 3 },
+    { room = 21, keys = 3 },
+    { room = 22, keys = 3 },
+    { room = 15, keys = 4 },
+    { room = 24, keys = 4 },
+]

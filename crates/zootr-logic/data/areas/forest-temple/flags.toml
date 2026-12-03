@@ -1,0 +1,19 @@
+# Boss defeats. The world reads the quest steps a boss sets, never the
+# reward Link holds, so gates name these. They're never shuffled.
+
+[[source]]
+name = "Beat PhantomGanon"
+place = "phantom-ganon-room"
+era = "adult"
+item = "beat:phantom-ganon"
+needs = "always"
+
+# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# `links.toml`.
+
+[[source]]
+name = "Forest Medallion"
+place = "phantom-ganon-room"
+era = "adult"
+item = "item:forest-medallion"
+needs = "always"

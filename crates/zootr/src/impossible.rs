@@ -1,53 +1,102 @@
-//! The checks no age can ever get, as `logic/impossible.toml` lists them
-//! after review. Generation leaves one out of the shuffle with its own
+//! The checks no age can ever get, each with its reason, reviewed by
+//! hand: `impossible = "reason"` on the check's own `[[check]]` in its
+//! place's `checks.toml`. Logic holding every item in the pool reaches no
+//! copy of them, and each reason says why that's the game and not a gap
+//! in the logic. Generation leaves one out of the shuffle with its own
 //! item only when it's listed and logic, holding every item, reaches no
-//! copy of it (`fill::impossible`), so a gap in logic never pins an item.
-//! `logic/gaps.toml` lists the unreached checks that are gaps in logic
-//! still to fix: only the test reads it, and they stay shuffled.
+//! copy of it (`fill::impossible`), so a gap in logic never pins an item,
+//! and the tracker shows none (needs-n-items spec, maintainer 2026-12-01).
+//!
+//! `gap = "why"` marks an unreached check that is a gap in logic still to
+//! fix, which the maintainer doesn't hold impossible: logic should reach
+//! it. Only the test reads it, and such checks stay shuffled. The test
+//! fails on an unreachable check neither marks, on a listed one logic
+//! reaches, and on a gap logic now reaches, so a fix takes its `gap` out.
+//!
+//! An entry with only the hash and one of the two (and a name) leaves the
+//! check's rule to the room layer or its other entry.
 
-use std::collections::HashSet;
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
+use crate::rules::data::{Lines, Origin};
+use crate::rules::rooms::tree::AREAS;
+
+/// What this module reads of a checks file.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Table {
     #[serde(default)]
-    check: Vec<Entry>,
+    check: Vec<toml::Spanned<Note>>,
 }
 
-/// One listed check.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Deserialize)]
+struct Note {
+    hash: u64,
+    impossible: Option<String>,
+    gap: Option<String>,
+}
+
+/// One marked check: its hash and why.
+#[derive(Debug)]
 struct Entry {
     hash: u64,
+    /// Why no age gets it, in the game's terms, or what logic lacks.
     #[cfg_attr(not(test), allow(dead_code))]
-    name: String,
-    /// Why no age gets it, in the game's terms.
-    #[cfg_attr(not(test), allow(dead_code))]
-    reason: String,
+    why: String,
 }
 
-/// The list's file in the data tree.
-pub(crate) const FILE: &str = "impossible.toml";
+/// Both lists: the impossible checks and the gaps.
+struct Lists {
+    impossible: Vec<Entry>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    gaps: Vec<Entry>,
+}
 
-/// The known gaps' file in the data tree, read only by the test.
-#[cfg(test)]
-pub(crate) const GAPS_FILE: &str = "gaps.toml";
+static LISTS: LazyLock<Lists> =
+    LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the impossible checks and gaps"));
 
-static LISTED: LazyLock<Vec<Entry>> =
-    LazyLock::new(|| load(crate::rules::data::built_in(FILE)).expect(FILE));
-
-fn load(text: &str) -> Result<Vec<Entry>> {
-    let table: Table = toml::from_str(text)?;
-    let mut seen = HashSet::new();
-    for e in &table.check {
-        ensure!(seen.insert(e.hash), "{} ({}) twice", e.name, e.hash);
-        ensure!(!e.reason.trim().is_empty(), "{} gives no reason", e.name);
+/// Each `impossible` and `gap` of the checks files of yours under
+/// `areas/` in `tree`. A check marked twice, both ways or without a why
+/// is refused.
+fn load(tree: &[(&str, &str)]) -> Result<Lists> {
+    let mut lists = Lists {
+        impossible: vec![],
+        gaps: vec![],
+    };
+    let mut seen: BTreeMap<u64, Origin> = BTreeMap::new();
+    let files = (tree.iter()).filter(|(p, _)| p.starts_with(AREAS) && p.ends_with("/checks.toml"));
+    for (path, text) in files {
+        let table: Table = toml::from_str(text).with_context(|| path.to_string())?;
+        let lines = Lines::new(path, text);
+        for spanned in table.check {
+            let (note, origin) = lines.take(spanned);
+            for (why, list) in [
+                (note.impossible, &mut lists.impossible),
+                (note.gap, &mut lists.gaps),
+            ] {
+                let Some(why) = why else { continue };
+                ensure!(
+                    !why.trim().is_empty(),
+                    "{origin}: check {} gives no why",
+                    note.hash
+                );
+                if let Some(other) = seen.insert(note.hash, origin.clone()) {
+                    anyhow::bail!(
+                        "check {} is marked twice, at {other} and {origin}",
+                        note.hash
+                    );
+                }
+                list.push(Entry {
+                    hash: note.hash,
+                    why,
+                });
+            }
+        }
     }
-    Ok(table.check)
+    Ok(lists)
 }
 
 /// Every check kind a setting deals, on: the seed the list is checked
@@ -85,54 +134,22 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
     settings
 }
 
-#[cfg(test)]
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Gaps {
-    #[serde(default)]
-    check: Vec<Gap>,
-}
-
-/// One unreached check logic should reach: a gap still to fix.
-#[cfg(test)]
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Gap {
-    hash: u64,
-    name: String,
-    #[allow(dead_code)]
-    area: String,
-    /// What logic lacks to reach it.
-    why: String,
-}
-
-#[cfg(test)]
-fn load_gaps(text: &str) -> Result<Vec<Gap>> {
-    let table: Gaps = toml::from_str(text)?;
-    let mut seen = HashSet::new();
-    for g in &table.check {
-        ensure!(seen.insert(g.hash), "{} ({}) twice", g.name, g.hash);
-        ensure!(!g.why.trim().is_empty(), "{} gives no why", g.name);
-    }
-    Ok(table.check)
-}
-
 /// The list and the known gaps as loaded, for the logic snapshot: each
 /// check's hash and why, by hash. Where an entry is written means nothing,
 /// and its name is the names file's.
 #[cfg(test)]
 pub(crate) fn snapshot() -> (String, String) {
-    let gaps = load_gaps(crate::rules::data::built_in(GAPS_FILE)).expect(GAPS_FILE);
-    let mut listed: Vec<(u64, &str)> = LISTED.iter().map(|e| (e.hash, e.reason.as_str())).collect();
-    let mut gaps: Vec<(u64, &str)> = gaps.iter().map(|g| (g.hash, g.why.as_str())).collect();
-    listed.sort();
-    gaps.sort();
-    (format!("{listed:?}"), format!("{gaps:?}"))
+    let sorted = |list: &[Entry]| {
+        let mut out: Vec<(u64, &str)> = list.iter().map(|e| (e.hash, e.why.as_str())).collect();
+        out.sort();
+        format!("{out:?}")
+    };
+    (sorted(&LISTS.impossible), sorted(&LISTS.gaps))
 }
 
 /// Whether the check `hash` is listed as impossible.
 pub fn listed(hash: u64) -> bool {
-    LISTED.iter().any(|e| e.hash == hash)
+    LISTS.impossible.iter().any(|e| e.hash == hash)
 }
 
 #[cfg(test)]
@@ -148,38 +165,36 @@ mod tests {
     use crate::shuffle::{Fixed, deal};
 
     #[test]
-    fn the_list_reads() {
-        assert!(LISTED.iter().all(|e| !e.name.is_empty()));
+    fn the_lists_read() {
+        assert!(!LISTS.impossible.is_empty() && !LISTS.gaps.is_empty());
+    }
+
+    /// A checks file of a fake place holding `text`.
+    fn one(text: &str) -> Result<Lists> {
+        load(&[("areas/fake-hill/checks.toml", text)])
     }
 
     #[test]
-    fn a_check_twice_or_without_a_reason_is_refused() {
-        let twice = "[[check]]\nhash = 1\nname = \"Fake\"\nreason = \"x\"\n";
-        assert!(load(&twice.repeat(2)).is_err());
-        assert!(load("[[check]]\nhash = 1\nname = \"Fake\"\nreason = \" \"\n").is_err());
-    }
-
-    fn gaps() -> Vec<Gap> {
-        load_gaps(crate::rules::data::built_in(GAPS_FILE)).expect(GAPS_FILE)
-    }
-
-    #[test]
-    fn the_gaps_read_and_none_is_also_listed_impossible() {
-        let gaps = gaps();
-        assert!(gaps.iter().all(|g| !g.name.is_empty()));
-        let both: Vec<&str> = (gaps.iter())
-            .filter(|g| listed(g.hash))
-            .map(|g| g.name.as_str())
-            .collect();
-        assert!(both.is_empty(), "both a gap and impossible: {both:?}");
-    }
-
-    #[test]
-    fn a_gap_twice_or_without_a_why_is_refused() {
-        let twice = "[[check]]\nhash = 1\nname = \"Fake\"\narea = \"Fake\"\nwhy = \"x\"\n";
-        assert!(load_gaps(&twice.repeat(2)).is_err());
-        let blank = "[[check]]\nhash = 1\nname = \"Fake\"\narea = \"Fake\"\nwhy = \"\"\n";
-        assert!(load_gaps(blank).is_err());
+    fn a_check_marked_twice_both_ways_or_without_a_why_is_refused() {
+        let impossible = "[[check]]\nhash = 1\nname = \"Fake\"\nimpossible = \"x\"\n";
+        let gap = "[[check]]\nhash = 1\nname = \"Fake\"\ngap = \"x\"\n";
+        let got = one(&format!("{impossible}{gap}")).err().unwrap();
+        assert!(
+            format!("{got:#}")
+                .contains("at areas/fake-hill/checks.toml:1 and areas/fake-hill/checks.toml:5"),
+            "{got:#}"
+        );
+        assert!(one(&impossible.repeat(2)).is_err());
+        assert!(one("[[check]]\nhash = 1\nimpossible = \" \"\n").is_err());
+        let lists = one(&format!("{impossible}[[check]]\nhash = 2\ngap = \"y\"\n")).unwrap();
+        assert_eq!((lists.impossible.len(), lists.gaps.len()), (1, 1));
+        // A derived file holds no marks.
+        assert!(
+            (load(&[("areas/fake-hill/checks.derived.toml", impossible)])
+                .unwrap()
+                .impossible)
+                .is_empty()
+        );
     }
 
     #[test]
@@ -200,7 +215,7 @@ mod tests {
             let what = c.map(|c| format!("{} {}", c.area, c.holder));
             format!("{} ({h})", named.or(what).unwrap_or_default())
         };
-        let gaps = gaps();
+        let gaps = &LISTS.gaps;
         let gap = |h: u64| gaps.iter().any(|g| g.hash == h);
         let unreached: BTreeSet<String> = (deal.free.iter())
             .filter(|c| !provable.contains(&c.hash) && !listed(c.hash) && !gap(c.hash))
@@ -210,7 +225,7 @@ mod tests {
             .filter(|g| provable.contains(&g.hash))
             .map(|g| name(g.hash))
             .collect();
-        let reached: BTreeSet<String> = (LISTED.iter())
+        let reached: BTreeSet<String> = (LISTS.impossible.iter())
             .filter(|e| provable.contains(&e.hash))
             .map(|e| name(e.hash))
             .collect();
@@ -226,7 +241,7 @@ mod tests {
         );
         assert!(
             closed.is_empty(),
-            "listed gaps logic now reaches: take them out of logic/gaps.toml:\n{}",
+            "listed gaps logic now reaches: take their `gap` out:\n{}",
             closed.into_iter().collect::<Vec<_>>().join("\n")
         );
     }

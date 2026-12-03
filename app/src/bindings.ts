@@ -1628,7 +1628,7 @@ export type Spot = {
 	 */
 	kept?: boolean,
 	/**
-	 *  Impossible on its seed: `logic/impossible.toml` lists it, and logic
+	 *  Impossible on its seed: its `[[check]]` says `impossible`, and logic
 	 *  holding every item in the pool reaches no copy of it. It keeps its
 	 *  own item, out of the shuffle and the tracker (`fill::impossible`).
 	 */

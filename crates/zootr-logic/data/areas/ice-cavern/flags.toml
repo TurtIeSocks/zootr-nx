@@ -1,0 +1,8 @@
+# Sheik at the end of the cavern, past the red ice and the Block Puzzle's
+# silver rupee gate.
+[[source]]
+name = "Serenade of Water"
+place = "ice-cavern"
+era = "adult"
+item = "item:serenade-of-water"
+needs = "blue-fire and silver:ice-cavern-block-puzzle"

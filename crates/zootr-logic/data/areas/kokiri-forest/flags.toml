@@ -1,0 +1,8 @@
+# The Kokiri shop. Gate Shop Shields & Tunics keeps it off sale until Link
+# has one from somewhere else, so it gives none then.
+[[source]]
+name = "Deku Shield"
+place = "kokiri-forest-child"
+era = "child"
+item = "item:deku-shield-chest"
+needs = "setting:gate-shop-shields=off"

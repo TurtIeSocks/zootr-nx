@@ -1,0 +1,79 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The Great Fairies, each behind a wall and Zelda's Lullaby. Their gifts
+# and the bracelet match their vanilla sources, which these replace.
+
+[[check]]
+hash = 7533377855264181032
+name = "Great Fairy of Wisdom"
+place = "death-mountain-crater-adult"
+era = "adult"
+needs = "hammer and zeldas-lullaby"
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 7517995748820283814
+name = "Sheik in the Crater"
+place = "death-mountain-crater-adult"
+era = "adult"
+needs = "goron-tunic"
+region = "death-mountain-crater-floor"
+quest-gate-ok = "the seed keeps her there until her scene plays (sheik_crater.rs)"
+
+# Checks a magic bean's ride reaches, with any other way up. A bean
+# planted as a child grows for the adult, so each wants an adult. The
+# leaves floating on water nearby are no rides (`tools.rs`): the ride
+# grows from the soil each check here stands above.
+
+# On the volcano, 16 m over the crater's soil. The soil lies by the
+# Bolero warp, on the crater floor past the gap, in the heat (#622).
+[[check]]
+hash = 744856631664786545
+name = "Volcano heart piece"
+needs = "adult and magic-beans and goron-tunic"
+region = "death-mountain-crater-floor"
+setting = "freestanding"
+
+# Hidden grottos whose chest a logic graph gates. Each grotto hides under
+# a cover the obstacle table doesn't read: a rock, or a patch of grass
+# the Song of Storms clears. Inside, the chest appears once Link clears
+# the room, so each rule names the cover and what clears the room.
+# Their enemies fall to whatever their damage tables take (`hurt`), and
+# only explosives beat a Beamos (here also its laser off the Mirror
+# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
+
+# Death Mountain Crater's upper ledge: under a breakable rock, two
+# Dinolfos.
+[[check]]
+hash = 9128916506605227251
+name = "West Purple Rupee"
+needs = "(explosives or hammer) and hurt"
+
+[[check]]
+hash = 6397182598322965076
+name = "Death Mountain Crater Child Gold Skulltula"
+gap = "Only the child gets it, from the bean patch in Death Mountain Crater, and its need asks for the patch's planted-bean flag, which logic never sets."
+
+[[check]]
+hash = 5416806354710087510
+name = "Death Mountain Crater Child Red Boulder 1"
+gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 13991526616466298561
+name = "Death Mountain Crater Child Red Boulder 2"
+gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 15044423826661592135
+name = "Death Mountain Crater Child Red Boulder 3"
+gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+
+[[check]]
+hash = 17444962966713158176
+name = "Death Mountain Crater Child Red Boulder 4"
+gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."

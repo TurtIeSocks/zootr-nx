@@ -1,0 +1,39 @@
+[[exit]]
+from = "kokiri-forest-child"
+to = "deku-tree"
+needs = "setting:open-forest or (kokiri-sword and deku-shield)"
+
+# The tree is dead by then, and debris blocks its mouth unless the setting
+# clears it.
+[[exit]]
+from = "kokiri-forest-adult"
+to = "deku-tree"
+needs = "setting:adult-deku-tree"
+
+# Boss doors. Boss keys are `always`, like small keys. Each rule is the
+# stricter of Ship's route through the dungeon and the maintainer's notes
+# on the remake (docs/research/ship-boss-logic.md): Dodongo wants bombs,
+# not bombchus, Barinade the slingshot, Phantom Ganon the Song of Time and
+# Morpha Zelda's Lullaby. Bongo Bongo needs no longshot once keys are
+# `always`. Barinade's door is past the Big Octo, which Link reaches
+# carrying Ruto (`lift`). Zelda's Lullaby brings the ocarina with it.
+#
+# Each door's tools carry their era, so a dungeon open to the other era
+# asks that era for them. Only Gohma's has a way for both: adult Link sends
+# the nuts back off the Hylian Shield and shoots the eye with the Bow.
+
+[[exit]]
+from = "deku-tree"
+to = "gohma-room"
+added = true
+needs = "((deku-shield and slingshot) or (hylian-shield and bow)) and (sticks or fire) and melee"
+
+# Inside each dungeon. A door's rule above holds at the door. Once doors
+# shuffle, a door adds what the dungeon behind it needs inside, which that
+# dungeon's own door had covered. A dungeon whose rules were written for one
+# era names that era until its other era is audited.
+
+# Both eras audited, adult since the Adult Deku Tree setting.
+[[inside]]
+place = "deku-tree"
+needs = "always"

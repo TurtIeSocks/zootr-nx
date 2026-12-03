@@ -1,0 +1,14 @@
+[[exit]]
+from = "kokiri-forest-child"
+to = "hyrule-field-child"
+needs = "setting:open-forest or beat:gohma"
+
+[[exit]]
+from = "zora-domain-child"
+to = "hyrule-field-child"
+needs = "silver-scale"
+
+[[exit]]
+from = "zora-domain/map-adult"
+to = "hyrule-field-adult"
+needs = "silver-scale"

@@ -10,39 +10,28 @@ use serde::Deserialize;
 use toml::Spanned;
 
 use super::data::{self, Lines, Origin, debug_but_origin};
-use super::{Book, CheckEntry, Ctx, Expr, kinds, parse, rooms, vocab};
+use super::rooms::tree::AREAS;
+use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
 pub(super) const ABILITIES: &str = "abilities.toml";
 
-/// The hand rule files, by path under the data root, in the order they
-/// load.
+/// The files at the data root that hold hand rules, in the order they
+/// load. Past `abilities.toml`, each holds only rules a derived room took
+/// the place of (`book.hand`), kept for the audit until the logic layout
+/// moves them out of the tree. Every other hand rule is in a place's
+/// files under `areas/` ([`halves`]).
 pub(super) const HAND: &[&str] = &[
     ABILITIES,
-    "exits.toml",
     "gifts.toml",
     "bottom-of-the-well.toml",
     "deku-tree.toml",
     "kokiri-forest.toml",
-    "hyrule-field.toml",
     "lost-woods.toml",
-    "gerudo-valley.toml",
-    "death-mountain-crater.toml",
-    "haunted-wasteland.toml",
-    "death-mountain-trail.toml",
-    "zora-domain.toml",
-    "zora-river.toml",
-    "gerudo-fortress.toml",
-    "desert-colossus.toml",
-    "vanilla.toml",
-    "shops.toml",
     "bosses.toml",
-    "cows.toml",
-    "fish.toml",
     "beans.toml",
     "goron-city.toml",
-    "graveyard.toml",
     "water-temple.toml",
     "spirit-temple.toml",
     "ganons-castle.toml",
@@ -78,8 +67,10 @@ struct RuleFile {
     ride: Vec<Spanned<RideRule>>,
 }
 
-/// What a shopkeeper there only by a flag needs: logic can't read the
-/// game's flag, so his shelf's checks ask this instead.
+/// What a shopkeeper there only by a flag needs, by the flag's GameData
+/// hash, in his place's `flags.toml`: logic can't read the game's flag, so
+/// his shelf's checks ask this instead. A keeper's flag with no rule fails
+/// the world's build.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct KeeperRule {
@@ -95,7 +86,9 @@ struct CheckRule {
     /// (`check_names`) replaces it.
     #[serde(default)]
     name: String,
-    needs: String,
+    /// None in an entry that only says why the check is impossible or a
+    /// gap, which leaves its rule to the room layer or another entry.
+    needs: Option<String>,
     /// Where a check with no placement is, like a gift, or one whose
     /// placement isn't where Link gets it.
     place: Option<String>,
@@ -108,11 +101,20 @@ struct CheckRule {
     /// by the time Link reaches it (`zootr logic quest-gates`).
     #[serde(rename = "quest-gate-ok")]
     quest_gate_ok: Option<String>,
+    /// Why no age can ever get it, read by `impossible`.
+    impossible: Option<String>,
+    /// What logic lacks to reach it, read by `impossible`'s test.
+    gap: Option<String>,
 }
 
-/// What an exit between two maps needs. One the game's data doesn't have,
-/// like a boss door, says it's `added`.
-#[derive(Deserialize)]
+/// What an exit between two maps needs, in the `links.toml` of the place
+/// it leads to. The game's exits are area sensors that need nothing, so
+/// each rule is an NPC, a door or a hazard on the way, written from the
+/// original game and on the playtest list. A rule covers the exit in every
+/// era it exists in. One the game's data doesn't have, like a boss door,
+/// says it's `added`. A `from` that names a folder above a place's leaves
+/// (`kakariko-village/map-adult`) leaves every map below it.
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExitRule {
     pub from: String,
@@ -235,7 +237,9 @@ pub struct RegionLink {
 
 debug_but_origin!(RegionLink { to, needs, expr });
 
-/// Where Link gets an item that isn't shuffled yet.
+/// Where Link gets an item that isn't shuffled yet, so logic knows, in
+/// its place's `flags.toml`. An entry goes the day its source joins the
+/// pool. Rules follow the original game and are on the playtest list.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRule {
@@ -270,8 +274,8 @@ pub(super) fn always() -> Expr {
 /// `bombchus`.
 pub fn settings_read() -> BTreeSet<String> {
     let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
-    (hand(data::BUILT_IN).expect("every hand file is built in"))
-        .into_iter()
+    let files = hand_files(data::BUILT_IN).expect("every hand file is built in");
+    (files.iter())
         .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
         .filter_map(|w| w.strip_prefix("setting:"))
         .map(|w| w.split_once('=').map_or(w, |(id, _)| id))
@@ -292,6 +296,22 @@ pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a 
         .collect()
 }
 
+/// Whether `hash` is a real check: one the names files name.
+fn real(hash: u64) -> bool {
+    crate::check_names::of(hash).is_some()
+}
+
+/// Every hand rule in `tree`: the files of [`HAND`], then the hand half
+/// of each file of yours under `areas/` ([`halves`]), every line where it
+/// is in its file.
+pub(super) fn hand_files(tree: &[(&str, &str)]) -> Result<Vec<(String, String)>> {
+    let mut out: Vec<(String, String)> = (hand(tree)?.into_iter())
+        .map(|(p, t)| (p.to_owned(), t.to_owned()))
+        .collect();
+    out.extend(halves::split(tree, real)?.hand);
+    Ok(out)
+}
+
 impl Book {
     /// The book from the data built in.
     pub fn load() -> Result<Self> {
@@ -306,12 +326,18 @@ impl Book {
 
     /// The book from a data tree, each file by its path in it.
     pub(super) fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
-        let rooms: Vec<(&str, &str)> = (tree.iter().copied())
-            .filter(|(path, _)| rooms::claims(path))
-            .collect();
-        Self::from_parts(&hand(tree)?, &rooms)
+        let halves = halves::split(tree, real)?;
+        let mut rooms: Vec<(&str, &str)> = data::pairs(&halves.rooms);
+        rooms.extend(
+            (tree.iter().copied())
+                .filter(|(path, _)| rooms::claims(path) && !path.starts_with(AREAS)),
+        );
+        let mut files = hand(tree)?;
+        files.extend(data::pairs(&halves.hand));
+        Self::from_parts(&files, &rooms)
     }
 
+    #[cfg(test)]
     pub(crate) fn from_files(files: &[(&str, &str)]) -> Result<Self> {
         Self::from_parts(files, &[])
     }
@@ -336,12 +362,13 @@ impl Book {
             kinds: Vec::new(),
             hand: BTreeMap::new(),
         };
+        // The places first: an exit may leave every map below a folder.
+        (book.rooms, book.places) = rooms::load(room_files)?;
+        book.kinds = kinds::load(room_files)?;
         for &(name, text) in files {
             book.add(name, text)
                 .with_context(|| format!("logic/{name}"))?;
         }
-        (book.rooms, book.places) = rooms::load(room_files)?;
-        book.kinds = kinds::load(room_files)?;
         book.take_room_checks();
         book.validate()?;
         Ok(book)
@@ -427,6 +454,14 @@ impl Book {
         let file: RuleFile = toml::from_str(text)?;
         for spanned in file.check {
             let (rule, origin) = lines.take(spanned);
+            let Some(needs) = rule.needs else {
+                ensure!(
+                    rule.impossible.is_some() || rule.gap.is_some(),
+                    "{origin}: check {} has no needs: a rule needs them, and a note says it's `impossible` or a `gap`",
+                    rule.hash
+                );
+                continue;
+            };
             let place = match (rule.place, rule.era) {
                 (Some(place), Some(era)) => Some((
                     vocab::node(&place).with_context(|| origin.to_string())?,
@@ -440,7 +475,7 @@ impl Book {
             };
             let entry = CheckEntry {
                 name: rule.name,
-                needs: need(&rule.needs, &origin)?,
+                needs: need(&needs, &origin)?,
                 place,
                 region: rule.region,
                 optional: rule.setting.is_some(),
@@ -460,11 +495,21 @@ impl Book {
         for spanned in file.exit {
             let (mut exit, origin) = lines.take(spanned);
             let node = |word: &str| vocab::node(word).with_context(|| origin.to_string());
-            exit.from = node(&exit.from)?;
+            let froms = match exit.from.contains('/') {
+                true => self
+                    .maps_under(&exit.from)
+                    .with_context(|| origin.to_string())?,
+                false => vec![node(&exit.from)?],
+            };
             exit.to = node(&exit.to)?;
             exit.expr = need(&exit.needs, &origin)?;
             exit.origin = origin;
-            self.exits.push(exit);
+            for from in froms {
+                self.exits.push(ExitRule {
+                    from,
+                    ..exit.clone()
+                });
+            }
         }
         for spanned in file.ride {
             let (mut ride, origin) = lines.take(spanned);
@@ -535,6 +580,21 @@ impl Book {
             self.origins.keepers.insert(hash, origin);
         }
         Ok(())
+    }
+
+    /// The maps of the leaves under `folder`, a place's folder and a path
+    /// in it: `kakariko-village/map-adult` holds both adult maps.
+    fn maps_under(&self, folder: &str) -> Result<Vec<String>> {
+        let (place, dir) = folder.split_once('/').unwrap_or((folder, ""));
+        let place = (self.places.iter())
+            .find(|p| p.folder == place)
+            .with_context(|| format!("no place `{place}`"))?;
+        let maps: Vec<String> = (place.maps.iter())
+            .filter(|(d, _)| d == dir || d.starts_with(&format!("{dir}/")))
+            .map(|(_, node)| node.clone())
+            .collect();
+        ensure!(!maps.is_empty(), "`{folder}` holds no map");
+        Ok(maps)
     }
 
     /// Resolves every rule once, so an unknown word or a loop fails at load.
@@ -671,10 +731,42 @@ mod tests {
         let err = format!("{:#}", err.unwrap());
         assert!(err.contains("at A.toml:1 and B.toml:1"), "{err}");
         assert!(Book::from_files(&[ok, ("A.toml", "[[check]]\nhash = 1\n")]).is_err());
+        // An entry with no need only marks the check, and is no rule.
+        let marked = "[[check]]\nhash = 1\nimpossible = \"x\"\n";
+        let book = Book::from_files(&[ok, ("A.toml", marked)]).unwrap();
+        assert!(book.check(1).is_none());
+        let both = Book::from_files(&[ok, ("A.toml", marked), ("B.toml", twice)]).unwrap();
+        assert_eq!(both.check(1).unwrap().origin.path, "B.toml");
         assert!(Book::from_files(&[ok, ("A.toml", twice)]).is_ok());
         let inside = "[[inside]]\nplace = \"deku-tree\"\nneeds = \"child\"\n";
         assert!(Book::from_files(&[ok, ("A.toml", inside)]).is_ok());
         assert!(Book::from_files(&[ok, ("A.toml", inside), ("B.toml", inside)]).is_err());
+    }
+
+    #[test]
+    fn an_exit_from_a_folder_leaves_every_map_below_it() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let mut froms: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+        for e in &book.exits {
+            froms
+                .entry(format!("{} {}", e.origin, e.to))
+                .or_default()
+                .insert(&e.from);
+        }
+        assert!(
+            froms.values().any(|f| f.len() == 2),
+            "no exit written for a folder"
+        );
+        let bad =
+            "[[exit]]\nfrom = \"fake-hill/map-adult\"\nto = \"deku-tree\"\nneeds = \"child\"\n";
+        let err = Book::from_files(&[(ABILITIES, ""), ("a.toml", bad)])
+            .err()
+            .unwrap();
+        assert!(
+            format!("{err:#}").contains("no place `fake-hill`"),
+            "{err:#}"
+        );
     }
 
     #[test]

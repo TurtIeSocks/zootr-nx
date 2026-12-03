@@ -53,7 +53,8 @@ pub fn room_folder(room: u32, slug: Option<&str>) -> String {
     }
 }
 
-/// `place.toml` as written.
+/// `place.toml` as written. A dungeon's small key counts and silver
+/// rupee puzzles are read by their own modules (`key_rooms`, `silver`).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawPlace {
@@ -62,6 +63,10 @@ struct RawPlace {
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
+    #[serde(default, rename = "keys")]
+    _keys: Option<serde::de::IgnoredAny>,
+    #[serde(default, rename = "silver-puzzle")]
+    _silver: Option<serde::de::IgnoredAny>,
 }
 
 /// A place: a dungeon or an overworld area, by its folder.
@@ -72,7 +77,8 @@ pub struct Place {
     /// Its display name: `Dodongo's Cavern`.
     pub name: String,
     /// Whether its derived files drive logic. Without, they're loaded and
-    /// checked, and only your entries count.
+    /// checked, and only your entries count. A place with no leaves, one
+    /// derive hasn't mapped yet, has none.
     pub derived: bool,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
@@ -116,8 +122,13 @@ impl Place {
             );
         }
         ensure!(
-            rooms.is_some() != !raw.maps.is_empty(),
-            "{origin}: a place has `rooms` (a dungeon) or `[maps]` (an area), one of the two"
+            !(rooms.is_some() && !raw.maps.is_empty()),
+            "{origin}: a place has `rooms` (a dungeon) or `[maps]` (an area), not both"
+        );
+        // A place derive hasn't mapped yet holds your files alone.
+        ensure!(
+            rooms.is_some() || !raw.maps.is_empty() || !raw.derived,
+            "{origin}: a place with no `rooms` or `[maps]` has nothing derived"
         );
         let mut maps = vec![];
         for (dir, w) in &raw.maps {
@@ -480,6 +491,21 @@ pub(super) mod tests {
             (s.dir.as_str(), s.kind, s.derived),
             ("areas/fake-hall/room-01", "links", true)
         );
+    }
+
+    #[test]
+    fn a_place_has_rooms_or_maps_or_nothing_derived() {
+        let read = |text: &str| Place::read("areas/fake-hill/place.toml", text);
+        let maps = "\n[maps]\nmap-child = \"fake-hill-child\"\n";
+        let both = format!("name = \"Fake\"\nderived = false\nrooms = \"fake-hill\"{maps}");
+        assert!(read(&both).is_err());
+        let bare = read("name = \"Fake\"\nderived = false\n").unwrap();
+        assert!(bare.maps.is_empty() && bare.rooms.is_none());
+        assert!(read("name = \"Fake\"\nderived = true\n").is_err());
+        // A dungeon's keys and puzzles are other modules'.
+        let keyed =
+            "name = \"Fake\"\nderived = false\n[keys]\nkeys = 0\n[[silver-puzzle]]\nname = \"x\"\n";
+        assert!(read(keyed).is_ok());
     }
 
     #[test]

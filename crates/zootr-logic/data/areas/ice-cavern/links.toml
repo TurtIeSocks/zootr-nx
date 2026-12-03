@@ -1,0 +1,8 @@
+# Inside each dungeon. A door's rule above holds at the door. Once doors
+# shuffle, a door adds what the dungeon behind it needs inside, which that
+# dungeon's own door had covered. A dungeon whose rules were written for one
+# era names that era until its other era is audited.
+
+[[inside]]
+place = "ice-cavern"
+needs = "adult"

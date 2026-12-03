@@ -1,0 +1,142 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# On Impa's roof. The hookshot is the safe way up.
+[[check]]
+hash = 9780435211847824593
+name = "Man on the Roof"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "hookshot"
+
+# NPC gifts, dealt only with the setting on.
+
+[[check]]
+hash = 15692166203658509037
+name = "Anju"
+place = "kakariko-village-child"
+era = "child"
+needs = "lift"
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 4624030970593856299
+name = "Windmill Man"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "ocarina"
+
+[[check]]
+hash = 9447699849637278794
+name = "Sheik in Kakariko"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+
+# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
+# that open them are only in logic with Gold Skulltulas shuffled.
+
+[[check]]
+hash = 9060474567289915003
+name = "House of Skulltula: 10"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*10"
+
+[[check]]
+hash = 909723496375037131
+name = "House of Skulltula: 20"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*20"
+
+[[check]]
+hash = 16284910007420782019
+name = "House of Skulltula: 30"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*30"
+
+[[check]]
+hash = 4405219083245412012
+name = "House of Skulltula: 40"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*40"
+
+[[check]]
+hash = 11445577403649451289
+name = "House of Skulltula: 50"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*50"
+
+[[check]]
+hash = 4522352553331655338
+name = "House of Skulltula: 100"
+place = "kakariko-village-child"
+era = "child"
+needs = "item:gold-skulltula-token*100"
+
+[[check]]
+hash = 887949387241974339
+name = "Kakariko shooting gallery"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "bow and wallet"
+
+# The adult trade chain, dealt only with trade-chain on. Each giver
+# trades whatever order Link finds the items in.
+
+# Anju's Pocket Egg, in Kakariko.
+[[check]]
+hash = 4829374028878320404
+name = "Anju as adult"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "always"
+
+# Talon, shown the Pocket Cucco: in Kakariko, or at the ranch once Epona is
+# won. Either one gives the check, once. The egg hatches into it, or Link
+# starts with it.
+[[check]]
+hash = 5600989862490052494
+name = "Talon: Pocket Cucco"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "item:pocket-egg or item:pocket-cucco"
+
+# Granny in the potion shop, shown the Odd Mushroom.
+[[check]]
+hash = 3994987831222113762
+name = "Granny: Odd Mushroom"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "item:odd-mushroom"
+
+# Granny's first sale, at Merchant Price (100 rupees vanilla), with no
+# bottle needed. Early Granny's Shop opens her shop from the start: her
+# talk never moves the trade chain. Off, it opens once Fado takes the Odd
+# Powder. She sits in her potion shop.
+[[check]]
+hash = 1333489285124955016
+name = "Granny"
+place = "kakariko-village-adult"
+era = "adult"
+needs = "wallet and (setting:early-granny or item:odd-powder)"
+setting = "merchants"
+quest-gate-ok = "Early Granny's Shop opens her shop from the start (gifts/granny.rs); off, the rule asks item:odd-powder, which an adult takes to Fado in the Lost Woods to move her quest past the step her shop waits on"
+
+# Cows, dealt with the `cows` setting. Each gives its check for Epona's
+# Song. A cow's hash is its lowest child-file placement hash, else its
+# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+
+# In Impa's house.
+[[check]]
+hash = 3581309213670406493
+name = "Kakariko cow"
+needs = "eponas-song"
+setting = "cows"

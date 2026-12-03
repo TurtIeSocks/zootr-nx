@@ -1,5 +1,5 @@
 # Boss heart containers. Each is placed in its dungeon's boss room, so
-# this puts it on the boss's stage, past the boss door in `exits.toml`.
+# this puts it on the boss's stage, past the boss door in its `links.toml`.
 # Beating the boss is taken as reaching it, as the medallion sources do.
 
 [[check]]

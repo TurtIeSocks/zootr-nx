@@ -1,0 +1,9 @@
+[[exit]]
+from = "zora-river-child"
+to = "lost-woods-child"
+needs = "silver-scale"
+
+[[exit]]
+from = "zora-river-adult"
+to = "lost-woods-adult"
+needs = "silver-scale"

@@ -1,0 +1,7 @@
+# The Royal Family's Tomb opens to Zelda's Lullaby.
+[[source]]
+name = "Sun's Song"
+place = "graveyard-child"
+era = "child"
+item = "item:suns-song"
+needs = "zeldas-lullaby"

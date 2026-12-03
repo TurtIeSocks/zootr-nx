@@ -1,0 +1,27 @@
+# The climb to Ganondorf, past the six trials' barrier. With Ganon's
+# Trials on Done the barrier is down. On All Six, coarsely, the room asks
+# for every trial's tools at once, with the Light Arrows for each barrier
+# in the climb:
+# - Forest: the Hover Boots, or the Song of Time block and Hookshot, and
+#   magic, the Bow and Din's Fire or Fire Arrows
+# - Water: blue fire for the red ice and the hammer for the rusted switch
+# - Shadow: the Golden Gauntlets, Bow, Lens of Truth and Hover Boots
+# - Spirit: the Hookshot, the Mirror Shield for the sun switches and
+#   Bombchus
+# - Fire: the Golden Gauntlets and Longshot
+# - Light: the Golden Gauntlets and Hookshot, and the castle's one small
+#   key, which the boss key door's need deals with keys as copies
+[[exit]]
+from = "inside-ganons-castle"
+to = "ganondorf-room"
+added = true
+needs = "trials-cleared and magic and bow and item:light-arrows and master-sword"
+
+# Inside each dungeon. A door's rule above holds at the door. Once doors
+# shuffle, a door adds what the dungeon behind it needs inside, which that
+# dungeon's own door had covered. A dungeon whose rules were written for one
+# era names that era until its other era is audited.
+
+[[inside]]
+place = "inside-ganons-castle"
+needs = "adult"

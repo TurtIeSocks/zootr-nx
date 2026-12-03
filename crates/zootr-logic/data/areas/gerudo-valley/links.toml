@@ -1,0 +1,27 @@
+# Gerudo Valley. Each age's map is one place, so without a rule a check
+# would ask for every obstacle in its map: the grotto's invisible chest
+# (the Lens), the Octorok Grotto's silver rock and the boulders. Each
+# check here says what it needs instead. The navmesh splits both maps at
+# the big bridge, and the far side is a region of its own: the fortress
+# side, which the fortress's exit lands in and child Link never meets.
+# Rules from the original game, on the playtest list.
+
+# The fortress side, past the big bridge. The door to the fortress stands
+# beside its arrival, so it leaves from here.
+[[region]]
+name = "gerudo-valley-fortress-side"
+map = "gerudo-valley"
+arrivals = ["gerudo-valley-from-gerudo-fortress"]
+
+[[region.link]]
+to = "gerudo-valley"
+needs = "valley-crossing"
+
+# The Hyrule Field side, the rest of the valley.
+[[region]]
+name = "gerudo-valley"
+map = "gerudo-valley"
+
+[[region.link]]
+to = "gerudo-valley-fortress-side"
+needs = "valley-crossing"

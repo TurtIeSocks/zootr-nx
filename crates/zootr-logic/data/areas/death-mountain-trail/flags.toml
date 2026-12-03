@@ -1,0 +1,20 @@
+# The Great Fairy at the top of Death Mountain.
+[[source]]
+name = "Din's Fire"
+place = "death-mountain-trail-child"
+era = "child"
+item = "item:dins-fire"
+needs = "explosives and zeldas-lullaby"
+
+# The adult trade chain, which ends with the Claim Check at the summit. A
+# rule can't say "reach each stop", so it asks for what the stops need: a
+# way into Zora's Domain, King Zora thawed (frozen, he takes nothing), a
+# way across Gerudo Valley's bridge for the carpenter. It stands at the
+# summit, Biggoron's.
+[[source]]
+name = "Claim Check"
+place = "death-mountain-trail-adult"
+era = "adult"
+region = "death-mountain-trail-summit"
+item = "item:claim-check"
+needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side"

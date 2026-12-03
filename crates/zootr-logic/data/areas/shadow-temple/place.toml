@@ -1,3 +1,86 @@
 name = "Shadow Temple"
 derived = true
 rooms = "shadow-temple"
+
+# Five locks, five keys, a chain from the entrance. Rooms 0 to 7, 26 and
+# 30 (the entrance, the whispering walls, the Beamos junction and its
+# side rooms) lie before any lock, so they take the default 0. The key in
+# room 6's chest needs no lock, so Link starts the chain with one key.
+#   Lock 1, east wall of the Beamos junction (room 5) at 96,86,1.4: leads
+#     to the guillotine corridor (room 8), then the huge pit (room 9) and
+#     everything off it: rooms 10 and 31 (the invisible blades, whose door
+#     has no lock here) and room 11 (falling spikes, a key chest).
+#     Ship's first locked exit. 1 key.
+#   Lock 2, south of the floor spikes room (room 12) at 56.9,52.5,45.5:
+#     leads from the pit (room 9) to room 12 and the skull pot room (13,
+#     the key lying in the open). Ship's floor spikes south door. Link
+#     could also have opened lock 1, so 2 keys.
+#   Lock 3, north end of room 12 at 56.9,56,26.5: leads to the wind room
+#     (14), the hint alcove (15) and the Gibdo room (16, a key chest).
+#     Ship's door onto the wind tunnel. 3 keys.
+#   Lock 4, north of the Gibdo room at 109.7,52,-27.1: leads to the boat
+#     room (17) and the boat (29), then the maze (18, 20, 21, the last key
+#     chest) and the chasm and boss door rooms (22 to 24). Ship's door to
+#     the dock. 4 keys.
+#   Lock 5, north of the maze hub (room 18) at -181.8,41.3,-61.8: leads to
+#     the spiked walls room (19, the Boss Key and a magic jar). Ship has no
+#     lock here: its fifth lock is the door before the boss door (room 22
+#     here), which has no chain in the remake, so rooms 22 to 24 count 4.
+#     Link could have opened locks 1 to 4 first, so 5 keys.
+# Every key chest can be taken in turn: room 6 (0), room 11 (1), room 13
+# (2), room 16 (3), room 21 (4), five keys in all.
+[keys]
+keys = 0
+rooms = [
+    { room = 8, keys = 1 },
+    { room = 9, keys = 1 },
+    { room = 10, keys = 1 },
+    { room = 11, keys = 1 },
+    { room = 31, keys = 1 },
+    { room = 12, keys = 2 },
+    { room = 13, keys = 2 },
+    { room = 14, keys = 3 },
+    { room = 15, keys = 3 },
+    { room = 16, keys = 3 },
+    { room = 17, keys = 4 },
+    { room = 18, keys = 4 },
+    { room = 20, keys = 4 },
+    { room = 21, keys = 4 },
+    { room = 22, keys = 4 },
+    { room = 23, keys = 4 },
+    { room = 24, keys = 4 },
+    { room = 29, keys = 4 },
+    { room = 19, keys = 5 },
+]
+
+# 04. The bars across the alcove in the room's (6) east wall. The alcove
+# is part of room 6, open from the Beamos junction, so it's no room of its
+# own: its chest and two pots are listed by hash. The puzzle's unlock scene
+# aims at the bars.
+[[silver-puzzle]]
+counter = 2699463646692811448
+name = "Spinning Blade Room"
+rooms = []
+checks = [
+    1111717451118505545, # Shadow Temple B2 Early Silver Rupee Chest
+    6702955117999869897, # Shadow Temple B2 Early Silver Rupee Room Pot 1
+    1516979191701649719, # Shadow Temple B2 Early Silver Rupee Room Pot 2
+]
+
+# 05. The shutter between the Guillotine Hall (9), where the five rupees
+# lie, and the Falling Spikes Room (11). Room 11 opens off the hall alone:
+# its two chests, pots and Gold Skulltula are behind the rupees.
+[[silver-puzzle]]
+counter = 2682914567583010156
+name = "Falling Spikes Room"
+rooms = [11]
+checks = []
+
+# 06. The shutter between the Invisible Spikes (12) and the Skull Pot Room
+# (13). Room 13, with the freestanding key and its two pots, opens off
+# room 12 alone.
+[[silver-puzzle]]
+counter = 8473538806559085468
+name = "Invisible Spikes"
+rooms = [13]
+checks = []

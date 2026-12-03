@@ -1,0 +1,39 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The carpet merchant's first sale, 90 rupees, which every wallet holds.
+# He sits in the Wasteland before the Lens of Truth part, and only the
+# Hover Boots reach him in the remake (the maintainer, 2026-11-18).
+# Bombchus stay on sale after it.
+[[check]]
+hash = 17038515111946271548
+name = "Carpet merchant"
+place = "haunted-wasteland-adult"
+era = "adult"
+needs = "hover-boots and wallet"
+setting = "merchants"
+
+[[check]]
+hash = 17072091790119450948
+name = "Haunted Wasteland Child Crate"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."
+
+[[check]]
+hash = 2769366735314972197
+name = "Haunted Wasteland Child Pot 1"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."
+
+[[check]]
+hash = 4476280516446896621
+name = "Haunted Wasteland Child Pot 2"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."
+
+[[check]]
+hash = 7610536230682784975
+name = "Haunted Wasteland Child Pot 3"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."
+
+[[check]]
+hash = 15199213860662802000
+name = "Haunted Wasteland Child Pot 4"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."

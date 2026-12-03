@@ -1,0 +1,41 @@
+# Gifts aren't placed actors, so each says where it is. A gift's hash is
+# its id in `gifts/mod.rs`.
+
+# The Great Fairies, each behind a wall and Zelda's Lullaby. Their gifts
+# and the bracelet match their vanilla sources, which these replace.
+
+[[check]]
+hash = 8102167512715863528
+name = "Great Fairy of Power"
+place = "hyrule-castle"
+era = "child"
+needs = "explosives and zeldas-lullaby"
+
+# Songs, dealt only with the setting on. Each is where its vanilla source
+# is and needs what it does, since the scene that teaches it starts the
+# same way.
+
+[[check]]
+hash = 9485640170203711850
+name = "Impa"
+place = "hyrule-castle"
+era = "child"
+needs = "courtyard"
+
+# Gifts handed over inside a cutscene, dealt with the NPC gifts. Each is
+# where its vanilla source is and needs what it does.
+[[check]]
+hash = 4575241808838949671
+name = "Zelda's letter"
+place = "hyrule-castle"
+era = "child"
+needs = "courtyard"
+quest-gate-ok = "her courtyard scene moves the castle quest to Step04 before she hands it over"
+
+# Malon at the castle wall, who hands over the cucco with the gifts on.
+[[check]]
+hash = 10551859442360452256
+name = "Weird Egg"
+place = "hyrule-castle"
+era = "child"
+needs = "always"

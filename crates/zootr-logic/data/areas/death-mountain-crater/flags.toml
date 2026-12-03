@@ -1,0 +1,7 @@
+[[source]]
+name = "Bolero of Fire"
+place = "death-mountain-crater-adult"
+era = "adult"
+region = "death-mountain-crater-floor"
+item = "item:bolero-of-fire"
+needs = "goron-tunic"
