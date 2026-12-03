@@ -62,13 +62,13 @@ impl World for Slot {
         Checked::new(&dump, &Start::read(&self.starts, name)?)
     }
 
-    fn join(&self, note: &str) -> Result<usize> {
+    fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {
         let joined = queue()?.ask(Ask::Join {
             session: self.session.clone(),
             note: note.into(),
             urgent: false,
             both: false,
-            on: Some(SLOTS.into()),
+            on: Some(on.unwrap_or(SLOTS).into()),
             patch: None,
         })?;
         Ok(joined.place.unwrap_or_default())

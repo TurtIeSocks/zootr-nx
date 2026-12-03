@@ -17,8 +17,8 @@ pub trait World: Send + Sync + 'static {
     /// The start `NAME`, read and checked.
     fn read(&self, name: &str) -> Result<Checked>;
 
-    /// Join the line for any slot, saying `note`. Its place.
-    fn join(&self, note: &str) -> Result<usize>;
+    /// Join the line for slot `on`, else any, saying `note`. Its place.
+    fn join(&self, note: &str, on: Option<&str>) -> Result<usize>;
 
     /// Wait for a slot: the granted game's name.
     fn wait(&self) -> Result<String>;
@@ -73,8 +73,8 @@ pub struct Times {
     pub minute: Duration,
     /// Past the box, with no `finish`, before the server finishes the run.
     pub past: Duration,
-    /// What an end gives a call still on the line, short of a bake or a
-    /// boot.
+    /// What an end gives a call still on the line, short of a step that
+    /// writes to the slot.
     pub line: Duration,
 }
 

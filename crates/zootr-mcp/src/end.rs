@@ -88,7 +88,8 @@ impl fmt::Display for Finished {
 
 impl Runner {
     /// End the run, once, whatever ended it: every call ended, the line
-    /// waited for (a bake or a boot to its end, anything else for a time),
+    /// waited for (a step that writes to the slot to its end, anything
+    /// else for a time),
     /// the game this run booted quit, then the turn given back unless it
     /// was lost or the game may still be up. `holding` when the caller
     /// has the line. A run ended before says why.
@@ -132,6 +133,8 @@ impl Runner {
             let record = self.record();
             (record.booted, record.process, record.joined)
         };
+        // Whatever the quit does, the hold is renewed no more.
+        self.record().keeper = None;
         let mut finished = Finished::default();
         if booted {
             let game = self.record().game.clone().unwrap_or_default();
@@ -157,8 +160,6 @@ impl Runner {
         if let Some(turn) = turn.as_mut() {
             *turn.line() = None;
         }
-        // Whatever the quit did, the hold is renewed no more.
-        self.record().keeper = None;
         finished.kept = match (joined, &why, &finished.unclosed) {
             (false, ..) => None,
             (true, End::Lost, _) => Some("it was lost, so it isn't this run's".into()),
@@ -196,9 +197,10 @@ impl Runner {
         }
     }
 
-    /// The line once free: at once, or after a bake or a boot whatever it
-    /// takes (a boot is bounded by its own limit), or after `within` for
-    /// anything else. `None` once it's given up on.
+    /// The line once free: at once, or after a step that writes to the
+    /// slot whatever it takes (a stopped seed ends at its next check, a
+    /// boot at its own limit), or after `within` for anything else, the
+    /// setup included. `None` once it's given up on.
     fn wait_line(&self, within: Duration) -> Option<crate::frame::Turn> {
         let start = Instant::now();
         loop {
@@ -206,7 +208,7 @@ impl Runner {
                 return Some(turn);
             }
             let step = self.record().step;
-            if ![Step::Bake, Step::Boot].contains(&step) && start.elapsed() >= within {
+            if ![Step::Seed, Step::Bake, Step::Boot].contains(&step) && start.elapsed() >= within {
                 return None;
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -383,6 +385,9 @@ mod tests {
         world.panicking_quit();
         let crashed = server.end(Ended::Interrupted).await.unwrap_err();
         assert_eq!(crashed.outcome, "the tool crashed", "{crashed}");
+        let renewed = world.renewed();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(world.renewed(), renewed, "the keeper stopped all the same");
         let again = server.end(Ended::Closed).await.unwrap_err();
         assert_eq!(again.outcome, "stopped", "{again}");
         assert!(again.why.ends_with("SIGINT"), "{again}");
@@ -577,6 +582,48 @@ mod tests {
                 .any(|s| ["bake", "boot", "free"].contains(&s.as_str())),
             "{log:?}"
         );
+    }
+
+    /// A start on a fresh fake world, granted, with `step` held, once it
+    /// has come.
+    async fn held_at(
+        step: &'static str,
+        seen: &str,
+    ) -> (crate::Server, FakeWorld, tokio::task::JoinHandle<Value>) {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold(step);
+        let (client, ..) = client(server.clone(), pending()).await;
+        let starting =
+            tokio::spawn(
+                async move { call(&client, "start", json!({ "name": "fake-run" })).await },
+            );
+        world.seen(seen).await;
+        (server, world, starting)
+    }
+
+    #[tokio::test]
+    async fn an_end_waits_for_the_seed_to_stop_before_it_frees_the_turn() {
+        let (server, world, starting) = held_at("seed", "seed").await;
+        let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        tokio::time::sleep(QUICK.line * 2).await;
+        assert!(!world.log().contains(&"free".into()), "{:?}", world.log());
+        world.release("seed");
+        assert!(ending.await.unwrap().unwrap().freed);
+        assert_eq!(starting.await.unwrap()["outcome"], "stopped");
+        let log = world.log();
+        assert_eq!(log[log.len() - 2..], ["stopped", "free"], "{log:?}");
+    }
+
+    #[tokio::test]
+    async fn a_hold_kept_once_an_end_is_under_way_is_never_renewed() {
+        let (server, world, starting) = held_at("keep", "keep FakeSlot").await;
+        let ended = server.end(Ended::Closed).await.unwrap();
+        assert!(ended.freed, "{ended}");
+        world.release("keep");
+        assert_eq!(starting.await.unwrap()["outcome"], "stopped");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(world.renewed(), 0, "{:?}", world.log());
     }
 
     #[tokio::test]

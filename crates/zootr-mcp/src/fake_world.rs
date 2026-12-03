@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, ensure};
 use zootr::progress::Stopper;
 use zootr::turn::held::{self, Kept, Renewed};
-use zootr_live::play::boot::Unbooted;
+use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{Closed, Input};
 
 use crate::check::Checked;
@@ -225,8 +225,11 @@ guide = "fake guide, lines 1-2"
         })
     }
 
-    fn join(&self, _: &str) -> Result<usize> {
+    fn join(&self, _: &str, on: Option<&str>) -> Result<usize> {
         self.with(|s| s.in_line = true);
+        if let Some(on) = on {
+            self.did(format!("join on {on}"));
+        }
         self.step("join");
         Ok(1)
     }
@@ -257,6 +260,7 @@ guide = "fake guide, lines 1-2"
 
     fn keep(&self, game: &str) -> Result<Kept> {
         self.did(format!("keep {game}"));
+        self.held("keep");
         ensure!(
             !self.with(|s| s.no_keep),
             "the fake queue can't hold {game}"
@@ -308,28 +312,26 @@ guide = "fake guide, lines 1-2"
         input: &mut Box<dyn Input>,
         save: Option<&str>,
     ) -> Result<Option<u32>, Unbooted> {
-        self.step("boot");
-        if input.running() {
-            return Err(Unbooted::Refused(anyhow::anyhow!(
-                "the fake game is already running"
-            )));
-        }
-        input
-            .launch(save.map(Path::new))
-            .map_err(Unbooted::Refused)?;
-        let process = input.process().ok().flatten();
-        self.held("booting");
-        let failing = self.with(|s| {
-            let failing = s.failing;
-            s.failing = failing.saturating_sub(1);
-            failing
-        });
-        if failing > 0 {
-            self.with(|s| s.up = false);
-            let error = anyhow::anyhow!("the fake game quit before play");
-            return Err(Unbooted::Failed { error, process });
-        }
-        Ok(process)
+        let launch = |input: &mut Box<dyn Input>| {
+            self.step("boot");
+            ensure!(!input.running(), "the fake game is already running");
+            input.launch(save.map(Path::new))
+        };
+        let play = |input: &mut Box<dyn Input>, process: &mut Option<u32>| {
+            *process = input.process().ok().flatten();
+            self.held("booting");
+            let failing = self.with(|s| {
+                let failing = s.failing;
+                s.failing = failing.saturating_sub(1);
+                failing
+            });
+            if failing > 0 {
+                self.with(|s| s.up = false);
+                anyhow::bail!("the fake game quit before play");
+            }
+            Ok(())
+        };
+        Ok(boot::sorted(input, launch, play)?.1)
     }
 
     fn setup(&self, _: &Checked) -> Result<Vec<String>> {

@@ -57,6 +57,8 @@ pub(crate) struct Record {
     pub stopping: bool,
     pub joined: bool,
     pub game: Option<String>,
+    /// The first game the run kept: the process plays it from then on.
+    named: Option<String>,
     /// Dropped, the hold is renewed no more.
     pub keeper: Option<std::sync::mpsc::Sender<()>>,
     /// Stops the seed's build before it installs, while it runs.
@@ -201,7 +203,8 @@ impl Runner {
     fn queue(self: &Arc<Self>) -> Stepped {
         if !self.record().joined {
             let note = self.checked().note.clone();
-            let joined = self.world.join(&note);
+            let named = self.record().named.clone();
+            let joined = self.world.join(&note, named.as_deref());
             let mut record = self.record();
             joined.map_err(|e| failed("joining the line", e))?;
             record.joined = true;
@@ -236,11 +239,23 @@ impl Runner {
                 }
             }
         };
+        self.record().named.get_or_insert_with(|| game.clone());
         let kept = match self.world.keep(&game) {
             Ok(kept) => kept,
             Err(e) => return Err(self.ungranted(failed("holding the slot", e))),
         };
-        self.record().keeper = Some(kept.stop);
+        {
+            let mut record = self.record();
+            // An end under way gave the turn back: the hold dropped here is never renewed.
+            if record.stopping {
+                return Err(self
+                    .frame
+                    .over()
+                    .unwrap_or_else(|| cancelled(Step::Queue))
+                    .into());
+            }
+            record.keeper = Some(kept.stop);
+        }
         let (runner, lost) = (self.clone(), kept.lost);
         std::thread::spawn(move || {
             // Closed with nothing once the keeper stops.
@@ -340,12 +355,16 @@ impl Runner {
             (record.booted, record.process) = (false, None);
         }
         let save = self.checked().save.clone();
+        let launched = |process| {
+            let mut record = self.record();
+            (record.booted, record.process) = (true, process);
+        };
         match self.world.boot(&mut input, save.as_deref()) {
-            Ok(process) => (self.record().booted, self.record().process) = (true, process),
+            Ok(process) => launched(process),
             Err(Unbooted::Refused(_)) if input.running() => return Err(self.game_up()),
             Err(Unbooted::Refused(e)) => return Err(failed(e).into()),
             Err(Unbooted::Failed { error, process }) => {
-                (self.record().booted, self.record().process) = (true, process);
+                launched(process);
                 return Err(failed(error).into());
             }
         }
@@ -785,7 +804,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_hold_that_cant_be_kept_frees_the_turn_and_the_next_start_joins_again() {
+    async fn a_hold_that_cant_be_kept_frees_the_turn_and_the_next_start_joins_again_for_its_slot() {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
         world.failing_keep(true);
@@ -808,10 +827,10 @@ mod tests {
         let log = world.log();
         let joins = log.iter().filter(|s| *s == "join").count();
         assert_eq!(joins, 2, "{log:?}");
-        assert_eq!(
-            log[..6],
-            ["read", "join", "wait", "keep FakeSlot", "free", "join"]
-        );
+        // The process plays the game it first kept: it rejoins for that one.
+        let rejoined = ["free", "join on FakeSlot", "join", "wait", "keep FakeSlot"];
+        assert_eq!(log[..4], ["read", "join", "wait", "keep FakeSlot"]);
+        assert_eq!(log[4..9], rejoined, "{log:?}");
         client.cancel().await.unwrap();
     }
 
