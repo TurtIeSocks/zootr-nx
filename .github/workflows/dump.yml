@@ -1,7 +1,8 @@
 name: Dump tests
 # After every merge to main, one chain on the self-hosted dump runner,
 # which holds the game dump: a fresh export of the AP world, then the
-# whole zootr suite, then once a day the tests too slow for every merge.
+# tests this merge owes (dump-suite.sh picks them), then once a day the
+# sweep: every test, and the tests too slow for every merge.
 # A PR runs only the name guards there (ci.yml).
 #
 # A run is never cancelled. With cancel-in-progress off, GitHub lets the
@@ -43,7 +44,7 @@ jobs:
 
       # Read here, on the box, where the file that says so is: an `if` on
       # the `daily` job can only read another job's output.
-      - name: Is the slow tier due?
+      - name: Is the sweep due?
         id: daily
         run: echo "due=$(.github/scripts/dump-suite.sh due)" >> "$GITHUB_OUTPUT"
 
@@ -130,8 +131,9 @@ jobs:
               echo "::warning::couldn't approve run $id: approve it on the PR"
           done
 
-  # The whole suite, after the export so the two never share the box, and
-  # whatever the export did: a red export says nothing about the tests.
+  # The tests this merge owes, after the export so the two never share
+  # the box, and whatever the export did: a red export says nothing about
+  # the tests.
   suite:
     name: Suite
     needs: export
@@ -149,19 +151,21 @@ jobs:
         id: tests
         run: .github/scripts/dump-suite.sh
 
-  # The tests too slow for every merge, once a day: each pair of options
-  # against the seeds table, about half an hour on the box. A cron can't
-  # start a job there (the runner refuses `schedule`), and a second run
-  # beside a merge's would put two heavy jobs on the box, so the chain
-  # carries it: after the suite, when the last green one is over 20 hours
-  # old. A day with no merge runs nothing: main's tree didn't change.
+  # Once a day, every test (a merge's run leaves the slow ones whose
+  # module didn't change), timed for the runs after it, then the tests
+  # too slow for every merge: each pair of options against the seeds
+  # table. A cron can't start a job there (the runner refuses
+  # `schedule`), and a second run beside a merge's would put two heavy
+  # jobs on the box, so the chain carries it: after the suite, when the
+  # last green one is over 20 hours old. A day with no merge runs
+  # nothing: main's tree didn't change.
   daily:
-    name: Slow tier
+    name: Sweep
     needs: [export, suite]
     # Whatever the suite did: its tests aren't these.
     if: ${{ !cancelled() && needs.export.outputs.daily == 'true' }}
     runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 60
+    timeout-minutes: 90
     outputs:
       failed: ${{ steps.tests.outputs.failed }}
     steps:
@@ -169,15 +173,15 @@ jobs:
 
       - uses: ./.github/actions/dump-toolchain
 
-      - name: The slow tests, with the dump
+      - name: Every test, then the slow ones, with the dump
         id: tests
-        run: .github/scripts/dump-suite.sh daily
+        run: .github/scripts/dump-suite.sh sweep
 
   # Says in an issue that this run was red, and closes the issue when a
   # later one is green (main-red.sh). Nobody watches main's runs, and a red
   # one used to sit there until someone looked. On a hosted runner, which
   # has gh. Two issues at most: one for the export and the suite, one for
-  # the slow tier, which a merge's run mostly skips.
+  # the sweep, which a merge's run mostly skips.
   report:
     name: Red main issue
     needs: [export, pr, suite, daily]
@@ -206,10 +210,10 @@ jobs:
           .github/scripts/main-red.sh "Dump tests" "$RESULT"
           '^(Export the AP world|Open, update or close the AP export PR|Suite)$' "$TESTS"
 
-      - name: The slow tier
+      - name: The sweep
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.daily.result }}
           TESTS: ${{ needs.daily.outputs.failed }}
-        run: .github/scripts/main-red.sh "Dump tests, daily" "$RESULT" '^Slow tier$' "$TESTS"
+        run: .github/scripts/main-red.sh "Dump tests, daily" "$RESULT" '^Sweep$' "$TESTS"
