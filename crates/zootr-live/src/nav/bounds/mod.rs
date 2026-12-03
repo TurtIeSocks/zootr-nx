@@ -336,6 +336,31 @@ impl<'l> Sight<'l> {
         })
     }
 
+    /// `level` with no room files, abyss or obstacle, as a test judges a
+    /// made-up level.
+    #[cfg(test)]
+    pub(crate) fn bare(level: &'l Level) -> Self {
+        Self {
+            level,
+            graph: level.graph(),
+            round: Round::of(&level.walls),
+            parts: vec![],
+            logic: None,
+            abysses: vec![],
+            obstacles: vec![],
+        }
+    }
+
+    /// The level it judges.
+    pub fn level(&self) -> &'l Level {
+        self.level
+    }
+
+    /// Its level's graph.
+    pub fn graph(&self) -> &Graph<'l> {
+        &self.graph
+    }
+
     /// The highest collision floor under `p`, within reach of his feet.
     fn collision_under(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
         (self.level.walls.solid.iter())

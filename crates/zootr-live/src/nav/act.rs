@@ -110,18 +110,13 @@ pub(super) fn stand_from(
 ) -> (Option<Side>, [f32; 3]) {
     let at = placement.pose.at;
     match act {
-        Act::Face { stand } | Act::Break { stand, .. } => {
-            let level = |p: [f32; 3]| [p[0], at[1], p[2]];
-            let footed = |p: &[f32; 3]| {
-                (graph.locate(level(*p))).is_some_and(|s| dist(s.at, level(*p)) <= FOOTED)
-            };
+        Act::Face { .. } | Act::Break { .. } => {
+            let footed = |p: &[f32; 3]| footed(graph, at[1], *p);
             let walked = |p: &[f32; 3]| route::plan(graph, link, *p).is_ok();
-            let pose = warp::facing(&placement.name, &placement.pose);
-            let side = |side| (side, warp::landing_at(&pose, side, stand));
-            let sides = || warp::ranked(first, then).map(side);
-            let found = (sides().find(|(_, p)| footed(p) && walked(p)))
-                .or_else(|| sides().find(|(_, p)| footed(p)));
-            let (side, spot) = found.unwrap_or_else(|| side(first));
+            let sides = use_spots(placement, act, first, then);
+            let found = (sides.iter().find(|(_, p)| footed(p) && walked(p)))
+                .or_else(|| sides.iter().find(|(_, p)| footed(p)));
+            let (side, spot) = *found.unwrap_or(&sides[0]);
             (Some(side), spot)
         }
         Act::Through { stand } => {
@@ -130,6 +125,31 @@ pub(super) fn stand_from(
         }
         Act::Over => (None, at),
     }
+}
+
+/// The spots Link stands at to act on `placement` by `act`, by its sides
+/// as it faces ([`warp::facing`]), `first` first, then `then`'s, then the
+/// others: none for a thing walked through or over.
+pub(crate) fn use_spots(
+    placement: &Placement,
+    act: Act,
+    first: Side,
+    then: &[Side],
+) -> Vec<(Side, [f32; 3])> {
+    let (Act::Face { stand } | Act::Break { stand, .. }) = act else {
+        return vec![];
+    };
+    let pose = warp::facing(&placement.name, &placement.pose);
+    (warp::ranked(first, then))
+        .map(|side| (side, warp::landing_at(&pose, side, stand)))
+        .collect()
+}
+
+/// Whether `p` has floor within [`FOOTED`] of it at height `y`, its
+/// holder's level.
+pub(crate) fn footed(graph: &Graph, y: f32, p: [f32; 3]) -> bool {
+    let level = [p[0], y, p[2]];
+    (graph.locate(level)).is_some_and(|s| dist(s.at, level) <= FOOTED)
 }
 
 /// Whether a walk got Link close enough to act: he arrived, or it stopped
