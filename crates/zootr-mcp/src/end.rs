@@ -2,6 +2,7 @@
 //! this run booted quit first, then the turn given back.
 
 use std::fmt;
+use std::sync::TryLockError;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -92,7 +93,15 @@ impl Runner {
     /// was lost or the game may still be up. `holding` when the caller
     /// has the line. A run ended before says why.
     pub fn end(&self, why: End, holding: bool) -> Result<Finished, Box<Said>> {
-        let mut ended = self.ended.lock().unwrap_or_else(|e| e.into_inner());
+        let mut ended = match self.ended.try_lock() {
+            Ok(ended) => ended,
+            Err(TryLockError::Poisoned(e)) => e.into_inner(),
+            // An end under way waits for the line this caller holds: it goes on.
+            Err(TryLockError::WouldBlock) if holding => {
+                return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
+            }
+            Err(TryLockError::WouldBlock) => self.ended.lock().unwrap_or_else(|e| e.into_inner()),
+        };
         if *ended {
             return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
         }
@@ -469,6 +478,61 @@ mod tests {
         assert_eq!(ending(&world), [FULL, "free"]);
         assert!(!world.is_up());
         starting.abort();
+    }
+
+    /// A start whose boot finds another holder's game up while `end`
+    /// waits for it. Its answer, the world and the server.
+    async fn up_in_the_boot_while(
+        end: impl AsyncFnOnce(crate::Server, FakeWorld),
+    ) -> (Value, FakeWorld, crate::Server) {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.hold("boot");
+        let (client, ..) = client(server.clone(), pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("boot").await;
+        world.up();
+        end(server.clone(), world.clone()).await;
+        tokio::time::sleep(QUICK.line * 2).await;
+        world.release("boot");
+        let said = tokio::time::timeout(SENSE, starting).await;
+        let said = said
+            .expect("the end and the boot waited for each other")
+            .unwrap();
+        (said, world, server)
+    }
+
+    #[tokio::test]
+    async fn a_boot_that_finds_a_game_up_while_an_end_waits_lets_the_end_go_and_quits_nothing() {
+        let closed = async |server: crate::Server, _: FakeWorld| {
+            tokio::spawn(async move { server.end(Ended::Closed).await });
+        };
+        let (said, world, _) = up_in_the_boot_while(closed).await;
+        assert_eq!(said["outcome"], "stopped", "{said}");
+        world.seen("free").await;
+        let log = world.log();
+        assert!(!log.iter().any(|s| s.starts_with("quit")), "{log:?}");
+        assert_eq!(log.iter().filter(|s| *s == "free").count(), 1, "{log:?}");
+        let lost = async |_: crate::Server, world: FakeWorld| {
+            world.lose();
+            world.seen("lost").await;
+        };
+        let (said, world, server) = up_in_the_boot_while(lost).await;
+        assert_eq!(said["outcome"], "turn lost", "{said}");
+        // A later end answers at once only once the first is done.
+        let later = tokio::time::timeout(SENSE, server.end(Ended::Closed)).await;
+        assert_eq!(
+            later.expect("the lost end finished").unwrap_err().outcome,
+            "turn lost"
+        );
+        let log = world.log();
+        assert!(
+            !log.iter().any(|s| s.starts_with("quit") || s == "free"),
+            "{log:?}"
+        );
     }
 
     #[tokio::test]
