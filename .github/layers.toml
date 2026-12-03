@@ -28,7 +28,6 @@ modules = [
 [up]
 "ap/bench.rs" = ["recorder"]
 "ap/bench_live.rs" = ["dev", "live", "play", "recorder"]
-"ap/client.rs" = ["dev"]
 "ap/game.rs" = ["dev", "live"]
 "beans/rides.rs" = ["nav"]
 "config/rebuild.rs" = ["live"]

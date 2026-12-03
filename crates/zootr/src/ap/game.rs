@@ -20,6 +20,16 @@ use crate::notice::Shown;
 use crate::steps;
 use crate::tracker::{Flag, Tracker};
 
+/// Marks an error that came after a give reached Link: it counts as given.
+#[derive(Debug)]
+pub struct Landed;
+
+impl std::fmt::Display for Landed {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "the give landed")
+    }
+}
+
 /// What the core needs of the running game.
 pub trait Game {
     /// Link is in play: no load and no event.
@@ -31,7 +41,7 @@ pub trait Game {
     /// How many received items Link has been given, from the save.
     fn given(&mut self) -> Result<usize>;
     /// Give Link `actor`. Says what he got: a progressive item's level.
-    /// An error marked [`crate::dev::Landed`] came after the item reached him.
+    /// An error marked [`Landed`] came after the item reached him.
     fn give(&mut self, actor: &str) -> Result<String>;
     /// Save that `given` received items have been given.
     fn count(&mut self, given: usize) -> Result<()>;
@@ -189,7 +199,6 @@ impl Game for Live {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
-    use crate::dev::Landed;
 
     #[derive(Default)]
     pub(in crate::ap) struct Fake {
