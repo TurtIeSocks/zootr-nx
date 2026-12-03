@@ -158,8 +158,8 @@ pub enum Request {
     GiveLevel(String, Option<Swap>),
     /// Start an event by name, with Link as its starter.
     Play(String),
-    /// Move Link to a point of the current map.
-    Warp([f32; 3]),
+    /// Move Link to a point of the current map, and turn him to a yaw.
+    Warp([f32; 3], Option<f32>),
     /// Where Link stands.
     Where,
     /// A received item's banner, with the popup for the item actor of a
@@ -417,7 +417,7 @@ impl<M: Memory> Dev<M> {
             (_, Outcome::Unanswered) => UNANSWERED,
             (Request::Time(_), _) => "set",
             (Request::Step(..) | Request::Give(..) | Request::GiveLevel(..), _) => "ran",
-            (Request::Warp(_), _) => "warped",
+            (Request::Warp(..), _) => "warped",
             (Request::Where, _) => "found",
             (Request::Notice(..), _) => "shown",
             (Request::AgeHere, _) => "swapped in place",
@@ -443,7 +443,7 @@ impl<M: Memory> Dev<M> {
                 (Ask::GiveLevel, 0, Some([&**actor, check, then]))
             }
             Request::Play(event) => (Ask::Play, 0, Some([&**event, "", ""])),
-            Request::Warp(_) => (Ask::Warp, 0, None),
+            Request::Warp(..) => (Ask::Warp, 0, None),
             Request::Where => (Ask::Where, 0, None),
             Request::AgeHere => (Ask::AgeHere, 0, None),
             Request::Notice(actor, kind) => (Ask::Notice, *kind as u32, Some([&**actor, "", ""])),
@@ -454,11 +454,13 @@ impl<M: Memory> Dev<M> {
         if let Some(texts) = texts {
             writes.push((field(offset_of!(Mailbox, map)), names(texts)?));
         }
-        if let Request::Warp(at) = request {
+        if let Request::Warp(at, yaw) = request {
             writes.push((
                 field(offset_of!(Mailbox, at)),
                 at.map(f32::to_le_bytes).concat(),
             ));
+            let yaw = yaw.unwrap_or(f32::NAN).to_le_bytes();
+            writes.push((field(offset_of!(Mailbox, yaw)), yaw.to_vec()));
         }
         let words = [ask as u32, hour].map(u32::to_le_bytes).concat();
         writes.push((field(offset_of!(Mailbox, ask)), words));
@@ -668,12 +670,18 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Move Link to `at`, and again until he stays: right after some maps
-    /// load, the game puts him back where he arrived.
+    /// load, the game puts him back where he arrived. He keeps his facing.
     pub fn warp(&self, at: [f32; 3]) -> Result<&'static str> {
+        self.warp_facing(at, None)
+    }
+
+    /// [`Dev::warp`], turning him to `yaw` (0 facing `+z`) when there's one.
+    /// The hook turns him over the frames after he lands.
+    pub fn warp_facing(&self, at: [f32; 3], yaw: Option<f32>) -> Result<&'static str> {
         let start = Instant::now();
         let mut before = None;
         loop {
-            let tried = self.ask(&Request::Warp(at)).and_then(|done| {
+            let tried = self.ask(&Request::Warp(at, yaw)).and_then(|done| {
                 std::thread::sleep(STAY);
                 Ok((done, self.link()?))
             });
@@ -850,6 +858,22 @@ mod tests {
         let start = Instant::now();
         assert!(dev.warp([0.0; 3]).unwrap_err().is::<live::OutOfTime>());
         assert!(start.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn a_warp_sends_its_yaw_and_nan_for_none() {
+        let dev = hooked();
+        let mail = dev.main + u64::from(MAILBOX);
+        let read = |field: usize, n| dev.game.read(mail + field as u64, n).unwrap();
+        let at = [1.0, 2.0, 3.0];
+        assert_eq!(
+            dev.send(&Request::Warp(at, Some(0.5))).unwrap(),
+            Outcome::Done
+        );
+        assert_eq!(floats::<3>(&read(offset_of!(Mailbox, at), 12)), at);
+        assert_eq!(floats::<1>(&read(offset_of!(Mailbox, yaw), 4)), [0.5]);
+        dev.send(&Request::Warp(at, None)).unwrap();
+        assert!(floats::<1>(&read(offset_of!(Mailbox, yaw), 4))[0].is_nan());
     }
 
     #[test]
