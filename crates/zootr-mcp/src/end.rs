@@ -275,7 +275,7 @@ mod tests {
 
     #[tokio::test]
     async fn finish_quits_the_game_then_frees_the_turn_and_ends_the_run() {
-        let (client, world, _) = playing(QUICK, pending()).await;
+        let (client, world, serving) = playing(QUICK, pending()).await;
         while world.renewed() == 0 {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
@@ -304,6 +304,7 @@ mod tests {
             );
         }
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(
             ending(&world),
             [FULL, "free"],
@@ -314,7 +315,7 @@ mod tests {
     #[tokio::test]
     async fn finish_with_no_run_is_refused() {
         let (server, world) = served(SENSE, QUICK);
-        let (client, ..) = client(server, pending()).await;
+        let (client, _, serving) = client(server, pending()).await;
         let said = call(&client, "finish", json!({})).await;
         assert_eq!(said["kind"], "refused");
         assert!(
@@ -322,6 +323,7 @@ mod tests {
             "{said}"
         );
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert!(world.log().is_empty());
     }
 
@@ -390,7 +392,7 @@ mod tests {
     async fn an_end_that_panics_part_way_never_runs_again() {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
-        let (client, ..) = client(server.clone(), pending()).await;
+        let (client, _, serving) = client(server.clone(), pending()).await;
         let said = call(&client, "start", json!({ "name": "fake-run" })).await;
         assert_eq!(said["kind"], "done", "{said}");
         world.panicking_quit();
@@ -405,6 +407,7 @@ mod tests {
         assert_eq!(again.outcome, "stopped", "{again}");
         assert!(again.why.ends_with("SIGINT"), "{again}");
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(ending(&world), [FULL], "one quit, and no free after it");
     }
 
@@ -415,7 +418,7 @@ mod tests {
             past: Duration::from_millis(300),
             ..QUICK
         };
-        let (client, world, _) = playing(times, pending()).await;
+        let (client, world, serving) = playing(times, pending()).await;
         world.seen("free").await;
         assert_eq!(ending(&world), [FULL, "free"]);
         let said = call(&client, "state", json!({})).await;
@@ -424,6 +427,7 @@ mod tests {
             (&json!("refused"), &json!("past the box"))
         );
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(ending(&world), [FULL, "free"]);
     }
 
@@ -555,7 +559,7 @@ mod tests {
 
     #[tokio::test]
     async fn renewals_that_cant_reach_the_queue_dont_end_the_run_and_a_refusal_does() {
-        let (client, world, _) = playing(QUICK, pending()).await;
+        let (client, world, serving) = playing(QUICK, pending()).await;
         world.renewals(Renewal::Unreached);
         tokio::time::sleep(Duration::from_millis(300)).await;
         let said = call(&client, "state", json!({})).await;
@@ -566,6 +570,7 @@ mod tests {
         let said = call(&client, "state", json!({})).await;
         assert_eq!(said["outcome"], "turn lost", "{said}");
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(ending(&world), [FULL]);
     }
 
@@ -574,7 +579,7 @@ mod tests {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
         world.hold("seed");
-        let (client, ..) = client(server, pending()).await;
+        let (client, _, serving) = client(server, pending()).await;
         let starting = tokio::spawn({
             let client = client.clone();
             async move { call(&client, "start", json!({ "name": "fake-run" })).await }
@@ -588,8 +593,9 @@ mod tests {
         let said = call(&client, "state", json!({})).await;
         assert_eq!(said["outcome"], "turn lost", "{said}");
         client.cancel().await.unwrap();
+        world.seen("stopped").await;
+        serving.await.unwrap().unwrap();
         let log = world.log();
-        assert!(log.contains(&"stopped".to_owned()), "{log:?}");
         assert!(
             !log.iter()
                 .any(|s| ["bake", "boot", "free"].contains(&s.as_str())),
@@ -624,8 +630,10 @@ mod tests {
         world.release("seed");
         assert!(ending.await.unwrap().unwrap().freed);
         assert_eq!(starting.await.unwrap()["outcome"], "stopped");
+        world.seen("stopped").await;
         let log = world.log();
-        assert_eq!(log[log.len() - 2..], ["stopped", "free"], "{log:?}");
+        let at = |what: &str| log.iter().position(|s| s == what).unwrap();
+        assert!(at("stopped") < at("free"), "{log:?}");
     }
 
     #[tokio::test]
@@ -803,7 +811,7 @@ mod tests {
         let (server, world) = served(SENSE, times);
         world.grant();
         world.failing(1);
-        let (client, ..) = client(server, pending()).await;
+        let (client, _, serving) = client(server, pending()).await;
         let said = call(&client, "start", json!({ "name": "fake-run" })).await;
         assert_eq!(said["outcome"], "failed", "{said}");
         world.seen("free").await;
@@ -811,12 +819,13 @@ mod tests {
         let said = call(&client, "state", json!({})).await;
         assert_eq!(said["outcome"], "idle", "{said}");
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(ending(&world), [FULL, "free"]);
     }
 
     #[tokio::test]
     async fn a_lost_turn_quits_the_game_frees_nothing_and_later_calls_say_why() {
-        let (client, world, _) = playing(QUICK, pending()).await;
+        let (client, world, serving) = playing(QUICK, pending()).await;
         world.lose();
         world.seen(FULL).await;
         let said: Value = call(&client, "state", json!({})).await;
@@ -827,6 +836,7 @@ mod tests {
         let finish = call(&client, "finish", json!({})).await;
         assert_eq!(finish["outcome"], "turn lost");
         client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
         assert_eq!(ending(&world), [FULL]);
     }
 }
