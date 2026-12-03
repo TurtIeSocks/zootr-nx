@@ -63,10 +63,7 @@ pub struct Times {
     pub past: Duration,
     /// What an end gives a call still on the line, short of a bake.
     pub line: Duration,
-    /// The quit, when the end has all the time it needs.
-    pub quit: Duration,
-    /// The line's and the quit's time on SIGINT, which the client
-    /// follows with a kill.
+    /// The line's time on SIGINT, which the client follows with a kill.
     pub brief: Duration,
 }
 
@@ -77,7 +74,6 @@ impl Default for Times {
             minute: Duration::from_secs(60),
             past: Duration::from_secs(10 * 60),
             line: Duration::from_secs(5),
-            quit: zootr::play::QUIT,
             brief: Duration::from_millis(200),
         }
     }

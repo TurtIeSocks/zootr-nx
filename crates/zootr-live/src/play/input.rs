@@ -17,7 +17,7 @@ const BUTTONS: [&str; 24] = [
     "RS", "LLeft", "LUp", "LRight", "LDown", "RLeft", "RUp", "RRight", "RDown",
 ];
 /// How long the game gets to quit.
-pub const QUIT: Duration = Duration::from_secs(30);
+pub(super) const QUIT: Duration = Duration::from_secs(30);
 
 /// Refuse `buttons` (names joined with `+`) unless each is a button.
 pub fn check_buttons(buttons: &str) -> Result<()> {
@@ -147,9 +147,9 @@ pub trait Input {
         Ok(None)
     }
 
-    /// [`Input::quit`] within `within`, ending `process` (read before by
-    /// [`Input::process`]) if the game stays up.
-    fn quit_within(&mut self, _process: Option<u32>, _within: Duration) -> Result<Closed> {
+    /// [`Input::quit`] of the game `process` serves (read before by
+    /// [`Input::process`]): nothing is asked or ended once it serves no more.
+    fn quit_known(&mut self, _process: u32) -> Result<Closed> {
         self.quit()
     }
 
@@ -214,8 +214,8 @@ impl<I: Input + ?Sized> Input for Box<I> {
         (**self).process()
     }
 
-    fn quit_within(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
-        (**self).quit_within(process, within)
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        (**self).quit_known(process)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {

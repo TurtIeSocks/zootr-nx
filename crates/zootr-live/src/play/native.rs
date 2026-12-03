@@ -93,9 +93,15 @@ impl Native {
     /// Ask the game to quit and wait for it to go, `within` for both. One
     /// still up after, whether it answered, refused or never answered the
     /// ask, has the process listening on its socket ended: `process` when
-    /// it was read before. Out of time from the deadline ends nothing.
+    /// it was read before, and then only while it holds the socket, the ask
+    /// included. Out of time from the deadline ends nothing.
     fn quitting(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
         let start = Instant::now();
+        if let Some(pid) = process
+            && peer::holds(pid, &self.socket).is_err()
+        {
+            return Ok(Closed::Already);
+        }
         // Read first: once a frozen game's queue is full no connect gets through.
         let pid = process.map_or_else(|| peer::peer(&self.socket), Ok);
         if pid.is_err() && !self.running() {
@@ -210,8 +216,8 @@ impl Input for Native {
         peer::peer(&self.socket).map(Some)
     }
 
-    fn quit_within(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
-        self.quitting(process, within)
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        self.quitting(Some(process), QUIT)
     }
 
     fn boot(&mut self) -> Result<Option<Boot>> {
@@ -400,23 +406,22 @@ mod tests {
         let process = game.process().unwrap();
         assert_eq!(process, Some(frozen.id()));
         let start = Instant::now();
-        let closed = game.quit_within(process, Duration::from_millis(300));
+        let closed = game.quitting(process, Duration::from_millis(300));
         assert_eq!(closed.unwrap(), Closed::Ended);
         assert!(start.elapsed() < QUIT, "{:?}", start.elapsed());
         assert!(frozen.gone(), "ended");
     }
 
-    /// A process read before that no longer holds the game's socket is
-    /// never signalled.
+    /// A process read before that no longer serves the game: the game now
+    /// on its socket is another's, so it is neither asked nor ended.
     #[cfg(target_os = "linux")]
     #[test]
-    fn a_process_read_before_that_holds_the_socket_no_more_is_left_alone() {
-        let (_frozen, socket) = super::peer::kids::frozen("zootr-native-moved", 64);
+    fn a_stale_process_and_another_game_on_the_socket_send_no_ask() {
+        let (mut game, sent, _socket) = fake("zootr-native-moved");
         let idle = super::peer::kids::sleeping();
-        let mut game = Native::new("/none".into(), vec![], vec![], socket);
-        let err = game.quit_within(Some(idle.id()), Duration::from_millis(300));
-        let err = format!("{:#}", err.unwrap_err());
-        assert!(err.contains("doesn't hold"), "{err}");
+        assert_eq!(game.quit_known(idle.id()).unwrap(), Closed::Already);
+        assert!(sent.try_recv().is_err(), "an ask was sent");
+        assert!(game.running(), "the other game stays up");
         assert!(!idle.gone(), "still up");
     }
 

@@ -14,10 +14,9 @@ use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
 use crate::config::Config;
 use crate::dev::Dev;
-use crate::gifts;
 use crate::history::History;
 use crate::live::{self, Game};
-use crate::play::{self, Launch, Report, Run, Script, Start, boot};
+use crate::play::{self, Launch, Report, Run, Script, boot};
 use crate::sweep::drills::{self, Skill};
 use crate::sweep::gauntlet::{self, Gauntlet};
 use crate::sweep::judge::{Judge, ModelJudge};
@@ -27,7 +26,7 @@ use crate::sweep::report;
 use crate::sweep::resume::Yielding;
 use crate::turn;
 use crate::vision::Vision;
-use crate::{kept, recorder};
+use crate::recorder;
 
 /// How long the game gets to start and load.
 const LAUNCH: Duration = Duration::from_secs(180);
@@ -75,20 +74,9 @@ fn boot_on(
     start: &StartArgs,
     limit: Duration,
 ) -> Result<PathBuf> {
-    turn::hold(&start.session)?;
-    let (from, name) = match launch {
-        Launch::Kept(name) => (Start::Save(kept::path(name)?), name.as_str()),
-        Launch::New => (Start::New, "new"),
-    };
-    let save = boot::prepare(&from, name)?;
-    boot::boot(input, target, Some(&save), limit)?;
-    if !start.bottle_tutorial {
-        let game = Game::attach(target)?;
-        for flag in gifts::BOTTLE_TUTORIAL_DONE {
-            game.set(live::hash(flag)?, "true")?;
-        }
-    }
-    Ok(save)
+    let held = || turn::hold(&start.session);
+    let booted = boot::held(input, target, launch, held, start.bottle_tutorial, limit)?;
+    Ok(booted.save)
 }
 
 pub(super) fn play(

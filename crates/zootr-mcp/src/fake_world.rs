@@ -48,7 +48,6 @@ pub const QUICK: Times = Times {
     minute: Duration::from_secs(60),
     past: Duration::from_secs(600),
     line: Duration::from_millis(300),
-    quit: Duration::from_secs(30),
     brief: Duration::from_millis(200),
 };
 
@@ -292,8 +291,8 @@ impl Input for FakeWorld {
         Ok(Some(4242))
     }
 
-    fn quit_within(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
-        self.did(format!("quit {process:?} within {within:?}"));
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        self.did(format!("quit {process}"));
         self.held("quit");
         Ok(match self.with(|s| std::mem::take(&mut s.up)) {
             true => Closed::Asked,
@@ -302,7 +301,11 @@ impl Input for FakeWorld {
     }
 
     fn quit(&mut self) -> Result<Closed> {
-        self.quit_within(None, zootr::play::QUIT)
+        self.did("quit");
+        Ok(match self.with(|s| std::mem::take(&mut s.up)) {
+            true => Closed::Asked,
+            false => Closed::Already,
+        })
     }
 }
 

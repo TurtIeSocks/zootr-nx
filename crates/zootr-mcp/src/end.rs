@@ -104,9 +104,9 @@ impl Runner {
             let _ = self.world.free();
         }
         let times = self.times;
-        let (line, quit) = match why.brief() {
-            true => (times.brief, times.brief),
-            false => (times.line, times.quit),
+        let line = match why.brief() {
+            true => times.brief,
+            false => times.line,
         };
         let mut turn = (!holding).then(|| self.wait_line(line)).flatten();
         let (booted, process, joined) = {
@@ -115,7 +115,10 @@ impl Runner {
         };
         let mut finished = Finished::default();
         if booted {
-            let quit = (self.world.input()).and_then(|mut input| input.quit_within(process, quit));
+            let quit = (self.world.input()).and_then(|mut input| match process {
+                Some(process) => input.quit_known(process),
+                None => input.quit(),
+            });
             match quit {
                 Ok(closed) => finished.closed = Some(closed),
                 Err(e) => finished.unclosed = Some(format!("{e:#}")),
@@ -188,7 +191,7 @@ mod tests {
     use crate::world::Times;
 
     const SENSE: Duration = Duration::from_secs(10);
-    const FULL: &str = "quit Some(4242) within 30s";
+    const FULL: &str = "quit 4242";
 
     /// A run on a fake world, in play, served until `signal`.
     async fn playing(
@@ -287,9 +290,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn sigint_quits_in_the_short_time_and_the_other_signals_in_the_full() {
-        let brief = "quit Some(4242) within 200ms";
-        assert_eq!(signalled(Ended::Interrupted).await, [brief, "free"]);
+    async fn each_signal_quits_the_game_it_booted_then_frees_the_turn() {
+        assert_eq!(signalled(Ended::Interrupted).await, [FULL, "free"]);
         assert_eq!(signalled(Ended::Terminated).await, [FULL, "free"]);
         assert_eq!(signalled(Ended::HungUp).await, [FULL, "free"]);
     }

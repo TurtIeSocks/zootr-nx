@@ -10,13 +10,13 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::{Boot, Input};
+use super::{Boot, Input, Launch};
 use crate::build::{self, Status};
 use crate::config::{Config, Target};
 use crate::dev::Dev;
 use crate::kept;
-use crate::live::Game;
-use crate::recorder;
+use crate::live::{self, Game};
+use crate::{gifts, recorder};
 
 /// How long a start gets: the first one prepares shaders.
 pub const LIMIT: Duration = Duration::from_secs(600);
@@ -56,6 +56,72 @@ pub fn prepare(start: &Start, name: &str) -> Result<PathBuf> {
     Ok(save)
 }
 
+/// A boot on a held slot that reached play: the run's save folder and
+/// the process serving the game, once its socket had one.
+#[derive(Debug)]
+pub struct Booted {
+    pub save: PathBuf,
+    pub process: Option<u32>,
+}
+
+/// A boot that didn't reach play.
+#[derive(Debug)]
+pub enum Unbooted {
+    /// Refused before anything was launched: the slot is as it was.
+    Refused(anyhow::Error),
+    /// The game was launched and never reached play. `process` serves it,
+    /// once its socket had one.
+    Failed {
+        error: anyhow::Error,
+        process: Option<u32>,
+    },
+}
+
+impl std::fmt::Display for Unbooted {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Unbooted::Refused(error) | Unbooted::Failed { error, .. } => write!(f, "{error:#}"),
+        }
+    }
+}
+
+impl std::error::Error for Unbooted {}
+
+/// Start the game on `launch` from a run folder of its own, once `held`
+/// says this run holds the slot, into play. Once Link is in play the
+/// bottle tutorial is marked done, unless `tutorial` keeps it.
+pub fn held(
+    input: &mut impl Input,
+    target: &Target,
+    launch: &Launch,
+    held: impl FnOnce() -> Result<()>,
+    tutorial: bool,
+    limit: Duration,
+) -> Result<Booted, Unbooted> {
+    held().map_err(Unbooted::Refused)?;
+    let (from, name) = match launch {
+        Launch::Kept(name) => (
+            Start::Save(kept::path(name).map_err(Unbooted::Refused)?),
+            name.as_str(),
+        ),
+        Launch::New => (Start::New, "new"),
+    };
+    let save = prepare(&from, name).map_err(Unbooted::Refused)?;
+    let mut process = None;
+    launched(input, target, Some(&save), limit, &mut process)?;
+    let marked = || -> Result<()> {
+        if !tutorial {
+            let game = Game::attach(target)?;
+            for flag in gifts::BOTTLE_TUTORIAL_DONE {
+                game.set(live::hash(flag)?, "true")?;
+            }
+        }
+        Ok(())
+    };
+    marked().map_err(|error| Unbooted::Failed { error, process })?;
+    Ok(Booted { save, process })
+}
+
 /// Start the game on `save` (its own saves when `None`) and press A
 /// through the menus until play. A target with no `{save}` harness line
 /// gets `save` restored over its save folder instead.
@@ -65,11 +131,35 @@ pub fn boot(
     save: Option<&Path>,
     limit: Duration,
 ) -> Result<()> {
-    ensure!(
-        !input.running(),
-        "the game is already running, and it may be the maintainer's"
-    );
-    built(target)?;
+    Ok(launched(input, target, save, limit, &mut None)?)
+}
+
+/// [`boot`], `process` read as soon as the game's socket has one.
+fn launched(
+    input: &mut impl Input,
+    target: &Target,
+    save: Option<&Path>,
+    limit: Duration,
+    process: &mut Option<u32>,
+) -> Result<(), Unbooted> {
+    let ready = || -> Result<()> {
+        ensure!(
+            !input.running(),
+            "the game is already running, and it may be the maintainer's"
+        );
+        built(target)
+    };
+    ready().map_err(Unbooted::Refused)?;
+    launch(input, target, save).map_err(Unbooted::Refused)?;
+    let look = |since| by_memory(target, since);
+    into_play(input, look, (limit, LOOK), process).map_err(|error| Unbooted::Failed {
+        error,
+        process: *process,
+    })
+}
+
+/// Launch the game on `save`.
+fn launch(input: &mut impl Input, target: &Target, save: Option<&Path>) -> Result<()> {
     match save {
         Some(from) if !target.names_save() => {
             ensure!(
@@ -81,16 +171,15 @@ pub fn boot(
             let to = (target.save_dir.as_ref())
                 .with_context(|| format!("{} has no save folder to restore into", target.name))?;
             restore(from, to).context("restoring the save")?;
-            input.launch(None)?;
+            input.launch(None)
         }
         _ => {
             if let Some(save) = save {
                 share_cache(target, save)?;
             }
-            input.launch(save)?
+            input.launch(save)
         }
     }
-    into_play(input, |since| by_memory(target, since), (limit, LOOK))
 }
 
 /// Make sure a game that bakes the hook patch in was built with the one
@@ -162,6 +251,7 @@ fn into_play(
     input: &mut impl Input,
     look: impl Fn(Duration) -> Boot,
     (limit, tick): (Duration, Duration),
+    process: &mut Option<u32>,
 ) -> Result<()> {
     let start = Instant::now();
     let mut seen = false;
@@ -175,7 +265,12 @@ fn into_play(
         // Once up, a game that's gone has crashed or quit: waiting out the
         // limit would only hide it.
         match input.running() {
-            true => seen = true,
+            true => {
+                seen = true;
+                if process.is_none() {
+                    *process = input.process().ok().flatten();
+                }
+            }
             false if seen => bail!(
                 "the game quit before play{}",
                 input.crash().map(|c| format!(": {c}")).unwrap_or_default()
@@ -274,6 +369,8 @@ mod tests {
         no_keys: bool,
         /// Fail this many status requests first.
         no_status: u32,
+        /// The process serving it, once it runs.
+        pid: Option<u32>,
     }
 
     impl Input for Fake {
@@ -310,9 +407,30 @@ mod tests {
         fn shot(&mut self, _: &Path) -> Result<()> {
             bail!("no shot")
         }
+        fn process(&self) -> Result<Option<u32>> {
+            Ok(self.pid)
+        }
     }
 
     const QUICK: (Duration, Duration) = (Duration::from_millis(200), Duration::ZERO);
+
+    fn fake_target(name: &str, mod_dir: PathBuf) -> Target {
+        Target {
+            name: name.into(),
+            app: "nothing runs this".into(),
+            mod_dir,
+            settings_file: None,
+            save_dir: None,
+            args: vec![],
+            control: None,
+            bridge: None,
+            env: vec![],
+            harness_env: vec![],
+            rebuild: None,
+            game: None,
+            release: None,
+        }
+    }
 
     #[test]
     fn a_stale_target_with_no_command_refuses_before_launch() {
@@ -325,21 +443,7 @@ mod tests {
             "# fake build\nzootr\tzootr.pchtxt\t00000000\tcode\t\n",
         )
         .unwrap();
-        let target = Target {
-            name: "FakeBaked".into(),
-            app: dir.join("nothing runs this"),
-            mod_dir,
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-        };
+        let target = fake_target("FakeBaked", mod_dir);
         let mut game = Fake::default();
         let err = boot(&mut game, &target, None, Duration::ZERO).unwrap_err();
         let err = err.to_string();
@@ -347,6 +451,51 @@ mod tests {
         assert!(err.contains("rebuild it by hand"), "{err}");
         assert_eq!(game.launches, 0);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_boot_on_a_slot_not_held_or_with_a_game_up_launches_nothing() {
+        let target = fake_target("FakeSlot", PathBuf::from("nowhere"));
+        let mut game = Fake::default();
+        let not_held = || bail!("FakeSession doesn't hold FakeSlot");
+        let unbooted = held(&mut game, &target, &Launch::New, not_held, true, QUICK.0);
+        let Err(Unbooted::Refused(e)) = unbooted else {
+            panic!("not refused: {unbooted:?}");
+        };
+        assert!(e.to_string().contains("doesn't hold"), "{e}");
+        let mut game = Fake {
+            up: Cell::new(u32::MAX),
+            ..Fake::default()
+        };
+        let unbooted = launched(&mut game, &target, None, QUICK.0, &mut None);
+        assert!(
+            matches!(unbooted, Err(Unbooted::Refused(_))),
+            "{unbooted:?}"
+        );
+        assert_eq!(game.launches, 0);
+    }
+
+    #[test]
+    fn a_boot_that_fails_after_its_launch_says_the_process_it_read() {
+        let target = fake_target("FakeSlot", PathBuf::from("nowhere"));
+        let mut game = Fake {
+            up: Cell::new(u32::MAX),
+            pid: Some(4242),
+            ..Fake::default()
+        };
+        let mut process = None;
+        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut process).unwrap_err();
+        assert!(err.to_string().contains("never reached play"), "{err}");
+        assert_eq!(process, Some(4242));
+        let mut game = Fake {
+            pid: Some(4242),
+            ..Fake::default()
+        };
+        let unbooted = launched(&mut game, &target, None, QUICK.0, &mut None);
+        let Err(Unbooted::Failed { process, .. }) = unbooted else {
+            panic!("not a failure after the launch: {unbooted:?}");
+        };
+        assert_eq!((process, game.launches), (None, 1), "never up, never read");
     }
 
     #[test]
@@ -361,7 +510,7 @@ mod tests {
                 _ => Boot::Play,
             }
         };
-        into_play(&mut game, look, QUICK).unwrap();
+        into_play(&mut game, look, QUICK, &mut None).unwrap();
         assert_eq!(game.presses, ["A"; 3]);
         assert_eq!(looks.get(), 6);
     }
@@ -369,7 +518,7 @@ mod tests {
     #[test]
     fn a_start_gives_up_at_its_limit() {
         let mut game = Fake::default();
-        let err = into_play(&mut game, |_| Boot::Starting, QUICK).unwrap_err();
+        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut None).unwrap_err();
         assert!(err.to_string().contains("never reached play"), "{err}");
         assert!(game.presses.is_empty());
     }
@@ -380,7 +529,7 @@ mod tests {
             no_keys: true,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Menus, QUICK).unwrap_err();
+        let err = into_play(&mut game, |_| Boot::Menus, QUICK, &mut None).unwrap_err();
         let err = format!("{err:#}");
         assert!(err.contains("never reached play"), "{err}");
         assert!(err.contains("pressing A: no control file"), "{err}");
@@ -388,7 +537,7 @@ mod tests {
             no_status: u32::MAX,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Play, QUICK).unwrap_err();
+        let err = into_play(&mut game, |_| Boot::Play, QUICK, &mut None).unwrap_err();
         assert!(format!("{err:#}").contains("the bridge is down"), "{err:#}");
     }
 
@@ -398,7 +547,7 @@ mod tests {
             no_status: 1,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Starting, QUICK).unwrap_err();
+        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut None).unwrap_err();
         assert_eq!(format!("{err:#}"), "the game never reached play");
     }
 
@@ -410,7 +559,7 @@ mod tests {
             ..Fake::default()
         });
         let long = (Duration::from_secs(60), Duration::ZERO);
-        let err = into_play(&mut game, |_| Boot::Starting, long).unwrap_err();
+        let err = into_play(&mut game, |_| Boot::Starting, long, &mut None).unwrap_err();
         assert_eq!(err.to_string(), "the game quit before play: CRASH sig=11");
     }
 
