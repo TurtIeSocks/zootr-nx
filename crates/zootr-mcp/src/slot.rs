@@ -216,9 +216,12 @@ impl Play for Live {
         })
     }
 
-    fn placed(&mut self, state: Option<&State>) -> Result<Where> {
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        part("settle", || bounds::settled(&self.dev))
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
         let (dev, reader) = (&self.dev, &self.reader);
-        let at = part("settle", || bounds::settled(dev))?;
         let read;
         let state = match state {
             Some(state) => state,

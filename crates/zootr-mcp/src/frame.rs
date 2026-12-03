@@ -24,9 +24,37 @@ pub trait Play: Send {
     /// What the game is doing, as `zootr dev state` reads it.
     fn stated(&mut self) -> Result<Stated>;
 
+    /// Where Link stands once he's still.
+    fn settled(&mut self) -> Result<[f32; 3]>;
+
+    /// Whether `at` is in bounds, on the map and age `state` read after
+    /// the settle, or read now when not given.
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where>;
+
     /// Where Link stands, and whether that's in bounds, as `zootr dev
-    /// where` reads it: on the map and age `state` read, when given.
-    fn placed(&mut self, state: Option<&State>) -> Result<Where>;
+    /// where` reads it.
+    fn placed(&mut self) -> Result<Where> {
+        let at = self.settled()?;
+        self.judged(at, None)
+    }
+
+    /// `state`'s reads: where Link settles, then the state once, then the
+    /// verdict on that state. Where he stands is its own result, unless
+    /// its error ends the connection.
+    fn read(&mut self) -> Result<(Stated, Result<Where>)> {
+        let at = unless_final(self.settled())?;
+        let stated = self.stated()?;
+        let placed = unless_final(at.and_then(|at| self.judged(at, Some(&stated.state))))?;
+        Ok((stated, placed))
+    }
+}
+
+/// `read` as it is, or its error once that error ends the connection.
+fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
+    match read {
+        Err(e) if live::is_final(&e) => Err(e),
+        read => Ok(read),
+    }
 }
 
 /// Opens a connection to the run's game whose waits end at the deadline

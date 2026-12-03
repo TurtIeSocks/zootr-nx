@@ -395,7 +395,7 @@ impl Runner {
             return Said::gave_up("failed", "the game's connection is gone: call start again");
         };
         let tried = || "tried start's read of where Link stands".to_owned();
-        let placed = match run.within(self.sense, tried, |game| game.placed(None)) {
+        let placed = match run.within(self.sense, tried, |game| game.placed()) {
             Ok(placed) => placed,
             Err(said) => return *said,
         };

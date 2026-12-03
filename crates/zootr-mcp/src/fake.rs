@@ -38,6 +38,10 @@ pub struct Fakes {
     pub called: Arc<AtomicUsize>,
     /// Times the state was read, by a call or for where Link stands.
     pub states: Arc<AtomicUsize>,
+    /// The map Link is on.
+    map: Arc<Mutex<String>>,
+    /// The map Link's settle ends on, once.
+    moves_to: Arc<Mutex<Option<String>>>,
     busy: Arc<AtomicBool>,
     released: Arc<AtomicBool>,
     enters: mpsc::UnboundedSender<usize>,
@@ -53,6 +57,8 @@ impl Fakes {
             reached: Arc::default(),
             called: Arc::default(),
             states: Arc::default(),
+            map: Arc::new(Mutex::new("FakeHill_Child".into())),
+            moves_to: Arc::default(),
             busy: Arc::default(),
             released: Arc::default(),
             enters,
@@ -80,6 +86,11 @@ impl Fakes {
         let next = tokio::time::timeout(Duration::from_secs(10), entered.recv());
         let next = next.await.expect("no call entered the game within 10 s");
         next.unwrap()
+    }
+
+    /// Link's next settle ends on `map`.
+    pub fn moving_to(&self, map: &str) {
+        *self.moves_to.lock().unwrap() = Some(map.into());
     }
 
     /// Let a call that [`Act::Waits`] answer.
@@ -114,14 +125,27 @@ impl Fake {
 }
 
 impl Play for Fake {
-    fn placed(&mut self, state: Option<&State>) -> Result<Where> {
-        if state.is_none() {
-            self.fakes.states.fetch_add(1, Ordering::SeqCst);
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
+            *self.fakes.map.lock().unwrap() = map;
         }
+        Ok([1.0, 2.0, 3.0])
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        let fakes = &self.fakes;
+        let (map, child) = match state {
+            Some(state) => (state.map.clone(), state.child),
+            None => {
+                fakes.states.fetch_add(1, Ordering::SeqCst);
+                let map = fakes.map.lock().unwrap().clone();
+                (map, fakes.called.load(Ordering::SeqCst) <= 1)
+            }
+        };
         Ok(Where {
-            map: "FakeHill_Child".into(),
-            at: "1.0,2.0,3.0".into(),
-            child: self.fakes.called.load(Ordering::SeqCst) <= 1,
+            map,
+            at: format!("{:.1},{:.1},{:.1}", at[0], at[1], at[2]),
+            child,
             under: Under::Navmesh,
             part: None,
             reach: None,
@@ -153,7 +177,7 @@ impl Play for Fake {
             }
         }
         let state = State {
-            map: "FakeHill_Child".into(),
+            map: fakes.map.lock().unwrap().clone(),
             child: call == 0,
             loading: false,
             event: true,

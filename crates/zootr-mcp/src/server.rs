@@ -12,7 +12,6 @@ use serde_json::json;
 use zootr::world::Era;
 use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
-use zootr_live::live;
 use zootr_live::nav::bounds::{Verdict, Where};
 
 use crate::end::{End, Finished};
@@ -133,16 +132,8 @@ impl Server {
     )]
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let cancelled = context.ct.cancelled();
-        let verb = |game: &mut dyn crate::frame::Play| {
-            crate::timings::call("state", || {
-                let stated = game.stated()?;
-                let placed = match game.placed(Some(&stated.state)) {
-                    Err(e) if live::is_final(&e) => return Err(e),
-                    placed => placed,
-                };
-                Ok((stated, placed))
-            })
-        };
+        let verb =
+            |game: &mut dyn crate::frame::Play| crate::timings::call("state", || game.read());
         let read = (self.frame)
             .call("state", self.sense, cancelled, verb)
             .await;
@@ -248,6 +239,20 @@ mod tests {
             1,
             "the state read once"
         );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn state_judges_where_link_settles_on_the_map_he_settles_on() {
+        let server = crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK).0;
+        let (run, fakes) = Fakes::run([]);
+        server.hold(run).await;
+        let client = client(server).await;
+        fakes.moving_to("FakeLake");
+        let said = call(&client, "state").await;
+        assert_eq!(said["link"]["map"], "FakeLake", "{said}");
+        assert_eq!(said["evidence"]["map"], "FakeLake", "{said}");
+        assert_eq!(said["evidence"]["where"]["map"], "FakeLake", "{said}");
         client.cancel().await.unwrap();
     }
 
